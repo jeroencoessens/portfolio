@@ -1,0 +1,102 @@
+{
+  "id": "world_v3_binary",
+  "version": "World v3 \u2014 Binary",
+  "date": "2026-06-22",
+  "label_mode": "binary",
+  "classes": [
+    {
+      "index": 0,
+      "name": "Not farm",
+      "color": "#95a5a6"
+    },
+    {
+      "index": 1,
+      "name": "Farm",
+      "color": "#2ecc71"
+    }
+  ],
+  "model": "ResNet-50 (Sentinel-2, 10 m)",
+  "notes": "Binary farm / not-farm. World v3 rebuilds the 5 training countries (USA, Brazil, Chile, Mexico, Thailand) with a held-out eval set and country/class-balanced splits; per-country eval metrics included.",
+  "n_points": 142806,
+  "n_countries": 107,
+  "labeled_count": 17765,
+  "headline_metrics": {
+    "accuracy": 0.903,
+    "precision": 0.9094,
+    "recall": 0.9749,
+    "f1": 0.941,
+    "tp": 311,
+    "fp": 31,
+    "fn": 8,
+    "tn": 52,
+    "loss": 0.246734
+  },
+  "per_country_metrics": {
+    "Brazil": {
+      "accuracy": 0.9388,
+      "precision": 0.9565,
+      "recall": 0.9778,
+      "f1": 0.967,
+      "tp": 88,
+      "fp": 4,
+      "fn": 2,
+      "tn": 4,
+      "loss": 0.192762,
+      "n": 98
+    },
+    "Chile": {
+      "accuracy": 0.7841,
+      "precision": 0.7736,
+      "recall": 0.984,
+      "f1": 0.8662,
+      "tp": 123,
+      "fp": 36,
+      "fn": 2,
+      "tn": 15,
+      "loss": 0.471104,
+      "n": 176
+    },
+    "Mexico": {
+      "accuracy": 0.8472,
+      "precision": 0.8487,
+      "recall": 0.9619,
+      "f1": 0.9018,
+      "tp": 101,
+      "fp": 18,
+      "fn": 4,
+      "tn": 21,
+      "loss": 0.401067,
+      "n": 144
+    },
+    "Thailand": {
+      "accuracy": 0.834,
+      "precision": 0.8564,
+      "recall": 0.9096,
+      "f1": 0.8822,
+      "tp": 161,
+      "fp": 27,
+      "fn": 16,
+      "tn": 55,
+      "loss": 0.460133,
+      "n": 259
+    },
+    "United States": {
+      "accuracy": 0.8627,
+      "precision": 0.8602,
+      "recall": 0.9877,
+      "f1": 0.9195,
+      "tp": 80,
+      "fp": 13,
+      "fn": 1,
+      "tn": 8,
+      "loss": 0.302424,
+      "n": 102
+    }
+  },
+  "source_kind": "parquet",
+  "generated_from": "scored_candidates.parquet",
+  "data": {
+    "points": "points.geojson",
+    "format": "geojson"
+  }
+}

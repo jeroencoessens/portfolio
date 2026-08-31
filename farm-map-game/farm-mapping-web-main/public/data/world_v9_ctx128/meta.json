@@ -1,0 +1,187 @@
+{
+  "id": "world_v9_ctx128",
+  "version": "World v9 \u2014 Wide context (128px)",
+  "date": "2026-07-20",
+  "label_mode": "three_class",
+  "classes": [
+    {
+      "index": 0,
+      "name": "Not farm",
+      "color": "#95a5a6"
+    },
+    {
+      "index": 1,
+      "name": "Poultry",
+      "color": "#e67e22"
+    },
+    {
+      "index": 2,
+      "name": "Other farm",
+      "color": "#8e44ad"
+    }
+  ],
+  "model": "ResNet-50 + SSL4EO-S12 (Sentinel-2, 10 m)",
+  "notes": "Geofix re-run: the patch store had a stale cluster_id->image mapping causing ~34.6% of labeled-country patches to show a different location's imagery than their label (found 2026-07-20, see docs/EXPERIMENTS_LOG.md). Store repaired + pipeline now validates patch coordinates at every join. Test macro-F1 0.90 (was 0.71), eval macro-F1 0.64 (was 0.47) -- generalization (BGD/NGA) roughly unchanged at 0.44 (was 0.42).",
+  "n_points": 15769,
+  "n_countries": 52,
+  "labeled_count": 15769,
+  "headline_metrics": {
+    "accuracy": 0.7361376673040153,
+    "precision": 0.6993561662020443,
+    "recall": 0.6155726850379524,
+    "f1": 0.6405380197001815,
+    "f1_class0": 0.6481481481481481,
+    "f1_class1": 0.815450643776824,
+    "f1_class2": 0.45801526717557256
+  },
+  "headline_source": "eval slice (deduplicated points)",
+  "per_country_metrics": {
+    "Brazil": {
+      "accuracy": 0.7174,
+      "precision": 0.6029,
+      "recall": 0.5881,
+      "f1": 0.5947,
+      "f1_class0": 0.5882,
+      "f1_class1": 0.8088,
+      "f1_class2": 0.3871,
+      "confusion_matrix": [
+        [
+          5,
+          4,
+          0
+        ],
+        [
+          3,
+          55,
+          10
+        ],
+        [
+          0,
+          9,
+          6
+        ]
+      ],
+      "loss": 0.73269,
+      "n": 92
+    },
+    "Chile": {
+      "accuracy": 0.7239,
+      "precision": 0.7093,
+      "recall": 0.6178,
+      "f1": 0.6413,
+      "f1_class0": 0.6557,
+      "f1_class1": 0.7977,
+      "f1_class2": 0.4706,
+      "confusion_matrix": [
+        [
+          20,
+          17,
+          2
+        ],
+        [
+          2,
+          69,
+          6
+        ],
+        [
+          0,
+          10,
+          8
+        ]
+      ],
+      "loss": 0.954444,
+      "n": 134
+    },
+    "Mexico": {
+      "accuracy": 0.7851,
+      "precision": 0.788,
+      "recall": 0.7147,
+      "f1": 0.7292,
+      "f1_class0": 0.6429,
+      "f1_class1": 0.8571,
+      "f1_class2": 0.6875,
+      "confusion_matrix": [
+        [
+          18,
+          15,
+          3
+        ],
+        [
+          1,
+          66,
+          2
+        ],
+        [
+          1,
+          4,
+          11
+        ]
+      ],
+      "loss": 0.884363,
+      "n": 121
+    },
+    "Thailand": {
+      "accuracy": 0.631,
+      "precision": 0.6501,
+      "recall": 0.5535,
+      "f1": 0.5585,
+      "f1_class0": 0.64,
+      "f1_class1": 0.7021,
+      "f1_class2": 0.3333,
+      "confusion_matrix": [
+        [
+          16,
+          13,
+          1
+        ],
+        [
+          2,
+          33,
+          2
+        ],
+        [
+          2,
+          11,
+          4
+        ]
+      ],
+      "loss": 1.131695,
+      "n": 84
+    },
+    "United States": {
+      "accuracy": 0.8043,
+      "precision": 0.6602,
+      "recall": 0.5896,
+      "f1": 0.5869,
+      "f1_class0": 0.6875,
+      "f1_class1": 0.8732,
+      "f1_class2": 0.2,
+      "confusion_matrix": [
+        [
+          11,
+          10,
+          0
+        ],
+        [
+          0,
+          62,
+          6
+        ],
+        [
+          0,
+          2,
+          1
+        ]
+      ],
+      "loss": 0.85331,
+      "n": 92
+    }
+  },
+  "source_kind": "parquet",
+  "generated_from": "scored_candidates.parquet",
+  "patch_imagery_hash": "cc5a6ebb502a",
+  "data": {
+    "points": "points.geojson",
+    "format": "geojson"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "world_v10_mex_binary",
+  "version": "Mexico \u2014 Farm vs Not-Farm (geofix)",
+  "date": "2026-07-20",
+  "label_mode": "binary",
+  "classes": [
+    {
+      "index": 0,
+      "name": "Not farm",
+      "color": "#95a5a6"
+    },
+    {
+      "index": 1,
+      "name": "Farm",
+      "color": "#2ecc71"
+    }
+  ],
+  "model": "ResNet-50 + SoftCon (Sentinel-2, 10 m)",
+  "notes": "Corrected re-run: the patch store had a stale cluster_id->image mapping causing ~38% of Mexico's labeled patches to show the wrong location's imagery (found 2026-07-20, see docs/EXPERIMENTS_LOG.md). Store repaired + pipeline now validates patch coordinates. Test AUC 0.99 (was 0.74), eval AUC 0.93 (was 0.73) -- the earlier release understated real single-country binary discriminative power.",
+  "n_points": 2492,
+  "n_countries": 1,
+  "labeled_count": 2492,
+  "headline_metrics": {
+    "accuracy": 0.8283582089552238,
+    "precision": 0.834096109839817,
+    "recall": 0.7069160997732427,
+    "f1": 0.7369184805804523,
+    "f1_class0": 0.5818181818181818,
+    "f1_class1": 0.8920187793427229
+  },
+  "headline_source": "eval slice (deduplicated points)",
+  "per_country_metrics": {
+    "Mexico": {
+      "accuracy": 0.8284,
+      "precision": 0.8261,
+      "recall": 0.9694,
+      "f1": 0.892,
+      "tp": 95,
+      "fp": 20,
+      "fn": 3,
+      "tn": 16,
+      "loss": 0.491058,
+      "n": 134
+    }
+  },
+  "source_kind": "parquet",
+  "generated_from": "scored_candidates.parquet",
+  "patch_imagery_hash": "cc5a6ebb502a",
+  "data": {
+    "points": "points.geojson",
+    "format": "geojson"
+  }
+}

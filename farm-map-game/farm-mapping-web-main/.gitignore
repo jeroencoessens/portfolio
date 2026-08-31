@@ -1,0 +1,25 @@
+node_modules
+dist
+dist-ssr
+*.local
+*.tsbuildinfo
+.DS_Store
+
+# The uncompressed CSV is a local preview: the app builds filtered CSV/GeoJSON
+# downloads client-side from the loaded points. Its .gz twin IS committed --
+# on releases exported with --slim-geojson it is the only copy of the full
+# column set, since the map payload drops audit-trail columns.
+public/data/**/points.csv
+.env
+.env.*
+!.env.example
+
+# Python (export script)
+__pycache__/
+*.pyc
+.venv/
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea

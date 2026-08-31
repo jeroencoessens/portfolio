@@ -1,0 +1,40 @@
+{
+  "source_dataset": "world_v10_fourclass_v9",
+  "source_version": "World v10 \u2014 4-class SoftCon, full world (round_3)",
+  "source_date": "2026-08-04",
+  "classes": [
+    {
+      "index": 0,
+      "name": "Not farm",
+      "color": "#95a5a6"
+    },
+    {
+      "index": 1,
+      "name": "Poultry",
+      "color": "#e67e22"
+    },
+    {
+      "index": 2,
+      "name": "Pigs",
+      "color": "#3498db"
+    },
+    {
+      "index": 3,
+      "name": "Cattle",
+      "color": "#27ae60"
+    }
+  ],
+  "n_points": 15487,
+  "countries": {
+    "Brunei": 63,
+    "Laos": 103,
+    "Indonesia": 2442,
+    "Myanmar": 126,
+    "Singapore": 32,
+    "Vietnam": 1910,
+    "Malaysia": 2617,
+    "Philippines": 2344,
+    "Thailand": 5847,
+    "Timor-Leste": 3
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "id": "multiclass_v2",
+  "version": "Multiclass v2 (preview)",
+  "date": "2026-05-28",
+  "label_mode": "multiclass",
+  "classes": [
+    {
+      "index": 0,
+      "name": "Not farm",
+      "color": "#95a5a6"
+    },
+    {
+      "index": 1,
+      "name": "Poultry: Meat",
+      "color": "#e67e22"
+    },
+    {
+      "index": 2,
+      "name": "Poultry: Eggs",
+      "color": "#f1c40f"
+    },
+    {
+      "index": 3,
+      "name": "Poultry: Unspecified",
+      "color": "#e74c3c"
+    },
+    {
+      "index": 4,
+      "name": "Pigs",
+      "color": "#3498db"
+    },
+    {
+      "index": 5,
+      "name": "Cattle",
+      "color": "#27ae60"
+    },
+    {
+      "index": 6,
+      "name": "Other",
+      "color": "#8e44ad"
+    }
+  ],
+  "model": "ResNet-50 (Sentinel-2, 10 m)",
+  "notes": "7-class taxonomy (poultry meat/eggs, pigs, cattle, other) on the v2 labeled set \u2014 a preview of species-level classification. Lower accuracy than the binary model; included to demonstrate multiclass visualization.",
+  "n_points": 15489,
+  "n_countries": 51,
+  "labeled_count": 15489,
+  "headline_metrics": {
+    "accuracy": 0.516,
+    "precision": 0.4128,
+    "recall": 0.4248,
+    "f1": 0.3968,
+    "f1_class0": 0.8113,
+    "f1_class1": 0.4444,
+    "f1_class2": 0.3333,
+    "f1_class3": 0.5536,
+    "f1_class4": 0.4348,
+    "f1_class5": 0.0,
+    "f1_class6": 0.2,
+    "loss": 1.271973
+  },
+  "per_country_metrics": null,
+  "source_kind": "parquet",
+  "generated_from": "scored_candidates.parquet",
+  "data": {
+    "points": "points.geojson",
+    "format": "geojson"
+  }
+}

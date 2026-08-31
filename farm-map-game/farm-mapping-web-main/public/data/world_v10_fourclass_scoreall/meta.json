@@ -1,0 +1,235 @@
+{
+  "id": "world_v10_fourclass_scoreall",
+  "version": "World v10 \u2014 4-class SoftCon, full world scoring",
+  "date": "2026-07-21",
+  "label_mode": "four_class",
+  "classes": [
+    {
+      "index": 0,
+      "name": "Not farm",
+      "color": "#95a5a6"
+    },
+    {
+      "index": 1,
+      "name": "Poultry",
+      "color": "#e67e22"
+    },
+    {
+      "index": 2,
+      "name": "Pigs",
+      "color": "#3498db"
+    },
+    {
+      "index": 3,
+      "name": "Cattle",
+      "color": "#27ae60"
+    }
+  ],
+  "model": "ResNet-50 + SoftCon (Sentinel-2, 10 m)",
+  "notes": "Full-coverage scoring pass: the world_v10_fourclass_softcon model applied to EVERY candidate we hold \u2014 133,880 of 135,919 (98.5%), across 109 countries. The 2,039 unscored have no usable Sentinel-2 patch (empty composites; retried and still failing). Includes 904 rows no previous run could score: 'Ambiguous' (dropped unconditionally by every label mode) and the Mixed/Other/Unknown/PigsOrPoultry farm types the 3-/4-class modes drop; they carry label=-1, so they were scored but never trained on, and their original label text is preserved. Headline metrics are the 523-row eval slice only \u2014 the map also contains this model's own 9,727 training rows, which are NOT a performance claim. IMPORTANT CAVEAT: 66% of all points are predicted Poultry, far above the labeled base rate, so on unlabeled out-of-distribution countries treat predictions as a screening prior rather than a classification. The map layer carries only rendered fields; the complete 33-column audit trail (every upstream column, all rows) is the points.csv.gz download. Scored via 4 country-sharded pods (configs/rachel_clusters/world_v10_fourclass_scoreall_shard*.yaml); the config shown is the training recipe that produced the checkpoint.",
+  "n_points": 133880,
+  "n_countries": 109,
+  "labeled_count": 15769,
+  "headline_metrics": {
+    "accuracy": 0.745697896749522,
+    "precision": 0.6735823115759105,
+    "recall": 0.5497352758476229,
+    "f1": 0.5856259379988396,
+    "f1_class0": 0.7074235807860262,
+    "f1_class1": 0.8320950965824666,
+    "f1_class2": 0.4029850746268656,
+    "f1_class3": 0.4
+  },
+  "headline_source": "eval slice (deduplicated points)",
+  "per_country_metrics": {
+    "Brazil": {
+      "accuracy": 0.6957,
+      "precision": 0.4274,
+      "recall": 0.4508,
+      "f1": 0.4378,
+      "f1_class0": 0.6316,
+      "f1_class1": 0.797,
+      "f1_class2": 0.3226,
+      "f1_class3": 0.0,
+      "confusion_matrix": [
+        [
+          6,
+          3,
+          0,
+          0
+        ],
+        [
+          4,
+          53,
+          11,
+          0
+        ],
+        [
+          0,
+          9,
+          5,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0
+        ]
+      ],
+      "loss": 1.134052,
+      "n": 92
+    },
+    "Chile": {
+      "accuracy": 0.7612,
+      "precision": 0.7746,
+      "recall": 0.7455,
+      "f1": 0.7501,
+      "f1_class0": 0.7385,
+      "f1_class1": 0.8519,
+      "f1_class2": 0.4103,
+      "f1_class3": 1.0,
+      "confusion_matrix": [
+        [
+          24,
+          7,
+          8,
+          0
+        ],
+        [
+          2,
+          69,
+          6,
+          0
+        ],
+        [
+          0,
+          9,
+          8,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "loss": 0.766046,
+      "n": 134
+    },
+    "Mexico": {
+      "accuracy": 0.7355,
+      "precision": 0.6519,
+      "recall": 0.5622,
+      "f1": 0.5921,
+      "f1_class0": 0.678,
+      "f1_class1": 0.8105,
+      "f1_class2": 0.48,
+      "f1_class3": 0.4,
+      "confusion_matrix": [
+        [
+          20,
+          13,
+          2,
+          1
+        ],
+        [
+          3,
+          62,
+          4,
+          0
+        ],
+        [
+          0,
+          7,
+          6,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          1
+        ]
+      ],
+      "loss": 0.799671,
+      "n": 121
+    },
+    "Thailand": {
+      "accuracy": 0.6786,
+      "precision": 0.6476,
+      "recall": 0.6297,
+      "f1": 0.6342,
+      "f1_class0": 0.7407,
+      "f1_class1": 0.75,
+      "f1_class2": 0.4118,
+      "confusion_matrix": [
+        [
+          20,
+          5,
+          5
+        ],
+        [
+          2,
+          30,
+          5
+        ],
+        [
+          2,
+          8,
+          7
+        ]
+      ],
+      "loss": 1.00177,
+      "n": 84
+    },
+    "United States": {
+      "accuracy": 0.8478,
+      "precision": 0.5268,
+      "recall": 0.6236,
+      "f1": 0.4995,
+      "f1_class0": 0.6875,
+      "f1_class1": 0.9103,
+      "f1_class2": 0.4,
+      "f1_class3": 0.0,
+      "confusion_matrix": [
+        [
+          11,
+          10,
+          0,
+          0
+        ],
+        [
+          0,
+          66,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          1,
+          0
+        ]
+      ],
+      "loss": 0.793616,
+      "n": 92
+    }
+  },
+  "source_kind": "parquet",
+  "generated_from": "scored_candidates.parquet",
+  "patch_imagery_hash": "cc5a6ebb502a",
+  "data": {
+    "points": "points.geojson",
+    "format": "geojson",
+    "full_csv": "points.csv.gz",
+    "geojson_is_slim": true
+  }
+}

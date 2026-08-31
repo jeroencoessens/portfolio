@@ -1,0 +1,187 @@
+{
+  "id": "world_v10_softcon_ctx128",
+  "version": "World v10 \u2014 SoftCon + wide context (128px)",
+  "date": "2026-07-20",
+  "label_mode": "three_class",
+  "classes": [
+    {
+      "index": 0,
+      "name": "Not farm",
+      "color": "#95a5a6"
+    },
+    {
+      "index": 1,
+      "name": "Poultry",
+      "color": "#e67e22"
+    },
+    {
+      "index": 2,
+      "name": "Other farm",
+      "color": "#8e44ad"
+    }
+  ],
+  "model": "ResNet-50 + SoftCon (Sentinel-2, 10 m)",
+  "notes": "Experiment: combines the SoftCon backbone with a wider 128px context crop (vs the standard 64px baseline, world_v9_softcon), testing whether more spatial context resolves the eval OtherFarm->Poultry confusion. Verdict: partial. Eval macro-F1 0.648 (baseline 0.631, +0.017) and OtherFarm->Poultry confusion drops from 52% to 42% -- a real but smaller improvement than balanced-class sampling. Test macro-F1 0.897 (baseline 0.890). Trained on the repaired patch store (see docs/EXPERIMENTS_LOG.md 2026-07-20).",
+  "n_points": 15769,
+  "n_countries": 52,
+  "labeled_count": 15769,
+  "headline_metrics": {
+    "accuracy": 0.7265774378585086,
+    "precision": 0.680065144195579,
+    "recall": 0.6439709438210188,
+    "f1": 0.6484278202014704,
+    "f1_class0": 0.672645739910314,
+    "f1_class1": 0.8072289156626506,
+    "f1_class2": 0.46540880503144655
+  },
+  "headline_source": "eval slice (deduplicated points)",
+  "per_country_metrics": {
+    "Brazil": {
+      "accuracy": 0.6522,
+      "precision": 0.5482,
+      "recall": 0.5934,
+      "f1": 0.5594,
+      "f1_class0": 0.5263,
+      "f1_class1": 0.752,
+      "f1_class2": 0.4,
+      "confusion_matrix": [
+        [
+          5,
+          3,
+          1
+        ],
+        [
+          5,
+          47,
+          16
+        ],
+        [
+          0,
+          7,
+          8
+        ]
+      ],
+      "loss": 1.117185,
+      "n": 92
+    },
+    "Chile": {
+      "accuracy": 0.7388,
+      "precision": 0.7135,
+      "recall": 0.6491,
+      "f1": 0.6619,
+      "f1_class0": 0.7097,
+      "f1_class1": 0.8144,
+      "f1_class2": 0.4615,
+      "confusion_matrix": [
+        [
+          22,
+          13,
+          4
+        ],
+        [
+          1,
+          68,
+          8
+        ],
+        [
+          0,
+          9,
+          9
+        ]
+      ],
+      "loss": 0.950775,
+      "n": 134
+    },
+    "Mexico": {
+      "accuracy": 0.7686,
+      "precision": 0.7663,
+      "recall": 0.7619,
+      "f1": 0.7347,
+      "f1_class0": 0.7018,
+      "f1_class1": 0.8194,
+      "f1_class2": 0.6829,
+      "confusion_matrix": [
+        [
+          20,
+          14,
+          2
+        ],
+        [
+          1,
+          59,
+          9
+        ],
+        [
+          0,
+          2,
+          14
+        ]
+      ],
+      "loss": 0.87955,
+      "n": 121
+    },
+    "Thailand": {
+      "accuracy": 0.6429,
+      "precision": 0.6034,
+      "recall": 0.5667,
+      "f1": 0.5676,
+      "f1_class0": 0.6792,
+      "f1_class1": 0.7273,
+      "f1_class2": 0.2963,
+      "confusion_matrix": [
+        [
+          18,
+          9,
+          3
+        ],
+        [
+          2,
+          32,
+          3
+        ],
+        [
+          3,
+          10,
+          4
+        ]
+      ],
+      "loss": 1.05381,
+      "n": 84
+    },
+    "United States": {
+      "accuracy": 0.8043,
+      "precision": 0.6641,
+      "recall": 0.6849,
+      "f1": 0.6147,
+      "f1_class0": 0.625,
+      "f1_class1": 0.8857,
+      "f1_class2": 0.3333,
+      "confusion_matrix": [
+        [
+          10,
+          9,
+          2
+        ],
+        [
+          1,
+          62,
+          5
+        ],
+        [
+          0,
+          1,
+          2
+        ]
+      ],
+      "loss": 0.778414,
+      "n": 92
+    }
+  },
+  "source_kind": "parquet",
+  "generated_from": "scored_candidates.parquet",
+  "patch_imagery_hash": "cc5a6ebb502a",
+  "data": {
+    "points": "points.geojson",
+    "format": "geojson"
+  }
+}

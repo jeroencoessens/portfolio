@@ -1,0 +1,5 @@
+# Only needed for `--parquet` mode of export_dataset.py.
+# `--from-html` mode uses the Python standard library only.
+geopandas>=0.14
+pandas>=2.0
+pyarrow>=14.0

@@ -1,0 +1,235 @@
+{
+  "id": "world_v10_fourclass_v8",
+  "version": "World v10 \u2014 4-class SoftCon, full world (round_2 + positives rebalance)",
+  "date": "2026-08-03",
+  "label_mode": "four_class",
+  "classes": [
+    {
+      "index": 0,
+      "name": "Not farm",
+      "color": "#95a5a6"
+    },
+    {
+      "index": 1,
+      "name": "Poultry",
+      "color": "#e67e22"
+    },
+    {
+      "index": 2,
+      "name": "Pigs",
+      "color": "#3498db"
+    },
+    {
+      "index": 3,
+      "name": "Cattle",
+      "color": "#27ae60"
+    }
+  ],
+  "model": "ResNet-50 + SoftCon (Sentinel-2, 10 m), round_2 labels + rebalanced positives",
+  "notes": "Companion to the round_2 release (world_v10_fourclass_v7), published alongside it rather than replacing it. Same data and identical model/optimiser/schedule; the ONLY change is the split assignment. round_2 promoted 962 farm false-positive corrections into training, all of them NotFarm; this run adds the missing half -- 1,740 farm POSITIVES from the same qual_eval pool on Rachel's own convention (<=50/country, 80:20 train:val, seeded), so 87 countries now carry both farm and not-farm training examples instead of only negatives. Why it matters: the round_2 model cut farm false positives only by shifting its decision threshold -- its ROC-AUC did not improve and at a matched false-positive rate it gave identical recall, i.e. it had simply become reluctant to say 'farm' in unfamiliar countries. This model improves the ranking itself: ROC-AUC rises on every slice (Albania+DR Congo 0.772 -> 0.912, Bangladesh+Nigeria 0.910 -> 0.936, inference countries 0.952 -> 0.981, eval 0.903 -> 0.919, training-country test flat at 0.993). Against the pre-round_2 baseline it lowers false positives AND raises recall simultaneously on the inference countries (FP 4.9% -> 3.6%, recall 86.8% -> 88.9%); Albania's false-positive rate falls 66.2% -> 12.9% while keeping 80% of farms (round_2 kept 42.5%). Per-class on the inference countries vs baseline: Pigs +0.124, Poultry +0.080, NotFarm +0.010; training countries unchanged within 0.02. CAVEATS: Bangladesh+Nigeria regressed at the default threshold (FP 3.1% -> 6.2%) even though their AUC improved -- an operating-point problem, so per-class threshold calibration is the natural next step; the Pigs->Poultry confusion is structurally unchanged (true pigs land on Poultry ~45% in every model version to date); and Cattle remains unmeasurable at 155 training rows. Scored over all 157,102 candidates, 154,908 (98.6%) with usable imagery. Map layer carries rendered fields only; the full 40-column audit trail is the points.csv.gz download.",
+  "n_points": 154908,
+  "n_countries": 167,
+  "labeled_count": 29543,
+  "headline_metrics": {
+    "accuracy": 0.7782026768642447,
+    "precision": 0.783917671662085,
+    "recall": 0.5398772539206355,
+    "f1": 0.578171740666664,
+    "f1_class0": 0.757201646090535,
+    "f1_class1": 0.8478581979320532,
+    "f1_class2": 0.4576271186440678,
+    "f1_class3": 0.25
+  },
+  "headline_source": "eval slice (deduplicated points)",
+  "per_country_metrics": {
+    "Brazil": {
+      "accuracy": 0.7065,
+      "precision": 0.4355,
+      "recall": 0.4403,
+      "f1": 0.4378,
+      "f1_class0": 0.6667,
+      "f1_class1": 0.8088,
+      "f1_class2": 0.2759,
+      "f1_class3": 0.0,
+      "confusion_matrix": [
+        [
+          6,
+          3,
+          0,
+          0
+        ],
+        [
+          3,
+          55,
+          10,
+          0
+        ],
+        [
+          0,
+          10,
+          4,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0
+        ]
+      ],
+      "loss": 1.007708,
+      "n": 92
+    },
+    "Chile": {
+      "accuracy": 0.7761,
+      "precision": 0.538,
+      "recall": 0.5001,
+      "f1": 0.5131,
+      "f1_class0": 0.7647,
+      "f1_class1": 0.8503,
+      "f1_class2": 0.4375,
+      "f1_class3": 0.0,
+      "confusion_matrix": [
+        [
+          26,
+          10,
+          3,
+          0
+        ],
+        [
+          1,
+          71,
+          5,
+          0
+        ],
+        [
+          1,
+          9,
+          7,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0
+        ]
+      ],
+      "loss": 0.6809,
+      "n": 134
+    },
+    "Mexico": {
+      "accuracy": 0.8347,
+      "precision": 0.8677,
+      "recall": 0.6635,
+      "f1": 0.72,
+      "f1_class0": 0.8485,
+      "f1_class1": 0.8649,
+      "f1_class2": 0.6667,
+      "f1_class3": 0.5,
+      "confusion_matrix": [
+        [
+          28,
+          8,
+          0,
+          0
+        ],
+        [
+          2,
+          64,
+          3,
+          0
+        ],
+        [
+          0,
+          5,
+          8,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          1
+        ]
+      ],
+      "loss": 0.596412,
+      "n": 121
+    },
+    "Thailand": {
+      "accuracy": 0.7143,
+      "precision": 0.7033,
+      "recall": 0.6589,
+      "f1": 0.6693,
+      "f1_class0": 0.7368,
+      "f1_class1": 0.7711,
+      "f1_class2": 0.5,
+      "confusion_matrix": [
+        [
+          21,
+          7,
+          2
+        ],
+        [
+          3,
+          32,
+          2
+        ],
+        [
+          3,
+          7,
+          7
+        ]
+      ],
+      "loss": 0.781803,
+      "n": 84
+    },
+    "United States": {
+      "accuracy": 0.8478,
+      "precision": 0.4964,
+      "recall": 0.6318,
+      "f1": 0.5003,
+      "f1_class0": 0.6857,
+      "f1_class1": 0.9155,
+      "f1_class2": 0.4,
+      "f1_class3": 0.0,
+      "confusion_matrix": [
+        [
+          12,
+          9,
+          0,
+          0
+        ],
+        [
+          1,
+          65,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          1,
+          0
+        ]
+      ],
+      "loss": 0.721048,
+      "n": 92
+    }
+  },
+  "source_kind": "parquet",
+  "generated_from": "scored_candidates.parquet",
+  "patch_imagery_hash": "cc5a6ebb502a",
+  "data": {
+    "points": "points.geojson",
+    "format": "geojson",
+    "full_csv": "points.csv.gz",
+    "geojson_is_slim": true
+  }
+}

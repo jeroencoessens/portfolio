@@ -1,0 +1,13 @@
+# Origin lock — rejects any request that did not come through Cloudflare.
+#
+# Cloudflare Access gates the public hostname, but Railway's edge routes purely
+# on the Host header: anyone who learns the origin address can send
+# `Host: <our hostname>` straight to it and skip the login entirely. Cloudflare
+# adds X-Origin-Lock via a Transform Rule, so a request without it never
+# transited Access.
+#
+# The secret is read from the environment at parse time, so it never lands on
+# disk. docker-entrypoint.sh installs this file only when ORIGIN_LOCK_SECRET is
+# set — see docs/AUTHENTICATION.md.
+@no_origin_lock not header X-Origin-Lock "{$ORIGIN_LOCK_SECRET}"
+respond @no_origin_lock "Forbidden" 403

@@ -1,0 +1,34 @@
+# Railway injects $PORT; default to 8080 for local `docker run`.
+{
+	admin off
+	auto_https off
+}
+
+:{$PORT:8080} {
+	root * /srv
+	encode gzip zstd
+
+	# Access control, installed at container start by docker-entrypoint.sh.
+	# An empty glob is not an error, so this is a no-op when no lock is active.
+	import /etc/caddy/conf.d/*.caddy
+
+	# SPA fallback: serve the requested file, else hand off to the React router.
+	try_files {path} /index.html
+	file_server
+
+	# Fingerprinted JS/CSS get content-hashed filenames, so they're safe to
+	# cache forever.
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	# Data files (registry/meta/summary/points) live at stable URLs but change
+	# when datasets are re-exported, so force revalidation. Caddy serves ETags,
+	# so unchanged files return a tiny 304 instead of re-downloading.
+	@data path /data/*
+	header @data Cache-Control "no-cache"
+
+	# The HTML shell + favicon must also revalidate so a new deploy (with new
+	# hashed asset names) is picked up immediately rather than from cache.
+	@shell not path /assets/* /data/*
+	header @shell Cache-Control "no-cache"
+}

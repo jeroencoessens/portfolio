@@ -1,0 +1,235 @@
+{
+  "id": "world_v10_fourclass_v6",
+  "version": "World v10 \u2014 4-class SoftCon, full world (v6 data + v6 model)",
+  "date": "2026-07-23",
+  "label_mode": "four_class",
+  "classes": [
+    {
+      "index": 0,
+      "name": "Not farm",
+      "color": "#95a5a6"
+    },
+    {
+      "index": 1,
+      "name": "Poultry",
+      "color": "#e67e22"
+    },
+    {
+      "index": 2,
+      "name": "Pigs",
+      "color": "#3498db"
+    },
+    {
+      "index": 3,
+      "name": "Cattle",
+      "color": "#27ae60"
+    }
+  ],
+  "model": "ResNet-50 + SoftCon (Sentinel-2, 10 m), trained on v6 labels",
+  "notes": "Model RETRAINED on the v6 labels, then scored over all 157,102 v6 candidates (154,905 scored, 98.6%; the rest lack a usable Sentinel-2 patch). Supersedes the prior v6 map, which used the OLD softcon checkpoint (trained on v5's 7-country labels) scored on v6 data. Training uses Rachel's final_label and her cnn_split_assigned splits verbatim; this run also fixed two bugs the corrected data exposed: (1) her qual_eval split value (14,701 labels) was previously unrecognised and silently dropped -- now a first-class held-out slice; (2) the eval/gen/qual hold-outs weren't stripped of unlabeled rows, which crashed the loss on CUDA. Held-out metrics (the model never trained on these): test macro-F1 0.811, eval 0.562, qual_eval (14,701 labels) 0.498, generalization 0.353. Headline is the 523-label eval slice for continuity. Full 40-column audit trail is points.csv.gz.",
+  "n_points": 154905,
+  "n_countries": 167,
+  "labeled_count": 29385,
+  "headline_metrics": {
+    "accuracy": 0.7304015296367112,
+    "precision": 0.5927226391844964,
+    "recall": 0.5477823951683796,
+    "f1": 0.5622593718338399,
+    "f1_class0": 0.6978723404255319,
+    "f1_class1": 0.8206686930091184,
+    "f1_class2": 0.3971631205673759,
+    "f1_class3": 0.3333333333333333
+  },
+  "headline_source": "eval slice (deduplicated points)",
+  "per_country_metrics": {
+    "Brazil": {
+      "accuracy": 0.6304,
+      "precision": 0.3844,
+      "recall": 0.4287,
+      "f1": 0.3988,
+      "f1_class0": 0.5714,
+      "f1_class1": 0.746,
+      "f1_class2": 0.2778,
+      "f1_class3": 0.0,
+      "confusion_matrix": [
+        [
+          6,
+          3,
+          0,
+          0
+        ],
+        [
+          5,
+          47,
+          16,
+          0
+        ],
+        [
+          1,
+          8,
+          5,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0
+        ]
+      ],
+      "loss": 1.333691,
+      "n": 92
+    },
+    "Chile": {
+      "accuracy": 0.7388,
+      "precision": 0.7541,
+      "recall": 0.7212,
+      "f1": 0.7288,
+      "f1_class0": 0.7077,
+      "f1_class1": 0.8293,
+      "f1_class2": 0.3784,
+      "f1_class3": 1.0,
+      "confusion_matrix": [
+        [
+          23,
+          10,
+          6,
+          0
+        ],
+        [
+          2,
+          68,
+          7,
+          0
+        ],
+        [
+          1,
+          9,
+          7,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "loss": 0.777191,
+      "n": 134
+    },
+    "Mexico": {
+      "accuracy": 0.7438,
+      "precision": 0.6213,
+      "recall": 0.5971,
+      "f1": 0.5952,
+      "f1_class0": 0.6897,
+      "f1_class1": 0.8243,
+      "f1_class2": 0.5333,
+      "f1_class3": 0.3333,
+      "confusion_matrix": [
+        [
+          20,
+          12,
+          2,
+          2
+        ],
+        [
+          2,
+          61,
+          6,
+          0
+        ],
+        [
+          0,
+          5,
+          8,
+          0
+        ],
+        [
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "loss": 0.799154,
+      "n": 121
+    },
+    "Thailand": {
+      "accuracy": 0.6905,
+      "precision": 0.6532,
+      "recall": 0.6409,
+      "f1": 0.6446,
+      "f1_class0": 0.75,
+      "f1_class1": 0.7595,
+      "f1_class2": 0.4242,
+      "confusion_matrix": [
+        [
+          21,
+          5,
+          4
+        ],
+        [
+          2,
+          30,
+          5
+        ],
+        [
+          3,
+          7,
+          7
+        ]
+      ],
+      "loss": 0.900275,
+      "n": 84
+    },
+    "United States": {
+      "accuracy": 0.837,
+      "precision": 0.496,
+      "recall": 0.6282,
+      "f1": 0.4984,
+      "f1_class0": 0.6857,
+      "f1_class1": 0.9078,
+      "f1_class2": 0.4,
+      "f1_class3": 0.0,
+      "confusion_matrix": [
+        [
+          12,
+          9,
+          0,
+          0
+        ],
+        [
+          0,
+          64,
+          3,
+          1
+        ],
+        [
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          0
+        ]
+      ],
+      "loss": 0.772182,
+      "n": 92
+    }
+  },
+  "source_kind": "parquet",
+  "generated_from": "scored_candidates_newmodel.parquet",
+  "patch_imagery_hash": "cc5a6ebb502a",
+  "data": {
+    "points": "points.geojson",
+    "format": "geojson",
+    "full_csv": "points.csv.gz",
+    "geojson_is_slim": true
+  }
+}

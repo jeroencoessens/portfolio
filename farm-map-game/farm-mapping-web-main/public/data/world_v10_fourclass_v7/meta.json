@@ -1,0 +1,235 @@
+{
+  "id": "world_v10_fourclass_v7",
+  "version": "World v10 \u2014 4-class SoftCon, full world (round_2 data)",
+  "date": "2026-07-30",
+  "label_mode": "four_class",
+  "classes": [
+    {
+      "index": 0,
+      "name": "Not farm",
+      "color": "#95a5a6"
+    },
+    {
+      "index": 1,
+      "name": "Poultry",
+      "color": "#e67e22"
+    },
+    {
+      "index": 2,
+      "name": "Pigs",
+      "color": "#3498db"
+    },
+    {
+      "index": 3,
+      "name": "Cattle",
+      "color": "#27ae60"
+    }
+  ],
+  "model": "ResNet-50 + SoftCon (Sentinel-2, 10 m), trained on round_2 labels",
+  "notes": "Trained on Rachel's round_2 labels, which add 962 farm false-positive corrections (all NotFarm -- largely solar arrays and greenhouse / plastic crop covers) promoted into training across 106 previously-untrained countries, plus 28 label fixes and two new fully-labelled generalization countries (Albania, DR Congo). Scored over all 157,102 candidates; 154,908 (98.6%) have usable imagery. READ THIS BEFORE USING: at the default argmax threshold this model reports far fewer farm false positives than its predecessor -- on Albania+DR Congo the false-positive rate drops 66.2% to 5.0%, and across the inference countries 4.9% to 0.6% -- BUT farm RECALL drops just as sharply, from 92.5% to 42.5% on Albania+DR Congo and 85.6% to 54.8% across the inference countries. It now misses roughly half the real farms outside the training countries. Threshold-free ROC-AUC did NOT improve (Albania+DR Congo 0.777 -> 0.772; at a matched false-positive rate both models give identical recall), so this is a shift of the decision threshold toward NotFarm, not better discrimination: the added labels were 100% negatives, so the only thing the model learned about those countries is 'not a farm'. Treat the farm predictions here as high-precision / low-recall -- good for confirming sites, poor for finding them. Training-country slices are preserved or slightly better (test macro-F1 0.809, eval 0.609 vs 0.562). A positives-rebalanced successor is in training. Map layer carries rendered fields only; the full 40-column audit trail is the points.csv.gz download.",
+  "n_points": 154908,
+  "n_countries": 167,
+  "labeled_count": 29543,
+  "headline_metrics": {
+    "accuracy": 0.768642447418738,
+    "precision": 0.6454861757587042,
+    "recall": 0.5881120918384545,
+    "f1": 0.6093782659751164,
+    "f1_class0": 0.7443609022556391,
+    "f1_class1": 0.8377125193199382,
+    "f1_class2": 0.4918032786885246,
+    "f1_class3": 0.36363636363636365
+  },
+  "headline_source": "eval slice (deduplicated points)",
+  "per_country_metrics": {
+    "Brazil": {
+      "accuracy": 0.6848,
+      "precision": 0.4187,
+      "recall": 0.4897,
+      "f1": 0.4402,
+      "f1_class0": 0.5,
+      "f1_class1": 0.7903,
+      "f1_class2": 0.4706,
+      "f1_class3": 0.0,
+      "confusion_matrix": [
+        [
+          6,
+          3,
+          0,
+          0
+        ],
+        [
+          7,
+          49,
+          11,
+          1
+        ],
+        [
+          2,
+          4,
+          8,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0
+        ]
+      ],
+      "loss": 1.169655,
+      "n": 92
+    },
+    "Chile": {
+      "accuracy": 0.806,
+      "precision": 0.8124,
+      "recall": 0.7871,
+      "f1": 0.7972,
+      "f1_class0": 0.7949,
+      "f1_class1": 0.8608,
+      "f1_class2": 0.5333,
+      "f1_class3": 1.0,
+      "confusion_matrix": [
+        [
+          31,
+          7,
+          1,
+          0
+        ],
+        [
+          5,
+          68,
+          4,
+          0
+        ],
+        [
+          3,
+          6,
+          8,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "loss": 0.614601,
+      "n": 134
+    },
+    "Mexico": {
+      "accuracy": 0.7851,
+      "precision": 0.8108,
+      "recall": 0.6072,
+      "f1": 0.663,
+      "f1_class0": 0.806,
+      "f1_class1": 0.8243,
+      "f1_class2": 0.5217,
+      "f1_class3": 0.5,
+      "confusion_matrix": [
+        [
+          27,
+          9,
+          0,
+          0
+        ],
+        [
+          4,
+          61,
+          4,
+          0
+        ],
+        [
+          0,
+          7,
+          6,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          1
+        ]
+      ],
+      "loss": 0.642551,
+      "n": 121
+    },
+    "Thailand": {
+      "accuracy": 0.7143,
+      "precision": 0.684,
+      "recall": 0.6631,
+      "f1": 0.668,
+      "f1_class0": 0.7419,
+      "f1_class1": 0.7792,
+      "f1_class2": 0.4828,
+      "confusion_matrix": [
+        [
+          23,
+          4,
+          3
+        ],
+        [
+          5,
+          30,
+          2
+        ],
+        [
+          4,
+          6,
+          7
+        ]
+      ],
+      "loss": 0.900718,
+      "n": 84
+    },
+    "United States": {
+      "accuracy": 0.8261,
+      "precision": 0.483,
+      "recall": 0.6245,
+      "f1": 0.4798,
+      "f1_class0": 0.6857,
+      "f1_class1": 0.9,
+      "f1_class2": 0.3333,
+      "f1_class3": 0.0,
+      "confusion_matrix": [
+        [
+          12,
+          8,
+          1,
+          0
+        ],
+        [
+          1,
+          63,
+          3,
+          1
+        ],
+        [
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          1,
+          0,
+          0
+        ]
+      ],
+      "loss": 0.753105,
+      "n": 92
+    }
+  },
+  "source_kind": "parquet",
+  "generated_from": "scored_candidates.parquet",
+  "patch_imagery_hash": "cc5a6ebb502a",
+  "data": {
+    "points": "points.geojson",
+    "format": "geojson",
+    "full_csv": "points.csv.gz",
+    "geojson_is_slim": true
+  }
+}

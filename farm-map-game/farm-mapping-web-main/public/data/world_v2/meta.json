@@ -1,0 +1,41 @@
+{
+  "id": "world_v2",
+  "version": "World v2",
+  "date": "2026-06-06",
+  "label_mode": "binary",
+  "classes": [
+    {
+      "index": 0,
+      "name": "Not farm",
+      "color": "#95a5a6"
+    },
+    {
+      "index": 1,
+      "name": "Farm",
+      "color": "#2ecc71"
+    }
+  ],
+  "model": "ResNet-50 (Sentinel-2, 10 m)",
+  "notes": "Binary farm / not-farm ResNet-50 (rachel_baseline checkpoint) scored over Rachel's building-density clusters in 109 countries.",
+  "n_points": 132506,
+  "n_countries": 107,
+  "labeled_count": 16496,
+  "headline_metrics": {
+    "accuracy": 0.936,
+    "precision": 0.9409,
+    "recall": 0.9795,
+    "f1": 0.9598,
+    "tp": 191,
+    "fp": 12,
+    "fn": 4,
+    "tn": 43,
+    "loss": 0.210979
+  },
+  "per_country_metrics": null,
+  "source_kind": "html",
+  "generated_from": "maps_world_v2.html",
+  "data": {
+    "points": "points.geojson",
+    "format": "geojson"
+  }
+}

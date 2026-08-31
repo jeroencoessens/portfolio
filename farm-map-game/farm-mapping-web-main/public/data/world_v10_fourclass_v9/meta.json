@@ -1,0 +1,235 @@
+{
+  "id": "world_v10_fourclass_v9",
+  "version": "World v10 \u2014 4-class SoftCon, full world (round_3)",
+  "date": "2026-08-04",
+  "label_mode": "four_class",
+  "classes": [
+    {
+      "index": 0,
+      "name": "Not farm",
+      "color": "#95a5a6"
+    },
+    {
+      "index": 1,
+      "name": "Poultry",
+      "color": "#e67e22"
+    },
+    {
+      "index": 2,
+      "name": "Pigs",
+      "color": "#3498db"
+    },
+    {
+      "index": 3,
+      "name": "Cattle",
+      "color": "#27ae60"
+    }
+  ],
+  "model": "ResNet-50 + SoftCon (Sentinel-2, 10 m), round_3 labels",
+  "notes": "Third release in the round_2 -> round_3 line, published alongside world_v10_fourclass_v7 and _v8 rather than replacing them. Trained on Rachel's round_3 splits, which promote 1,963 farm clusters from the qual_eval pool into train(1,571)/val(392), capped at 70 per country over all eligible clusters (80:20) and restricted to the three model farm classes (no Farm: Unknown). The cap admits every farm in LMICs while limiting European farms. FINDING: this is statistically indistinguishable from the v8 release, which applied the same idea with a 50-per-country cap -- ROC-AUC is flat to three decimals on the largest held-out slices (inference countries 0.983 both; Albania+DR Congo 0.912 -> 0.916; training-country test 0.993 -> 0.994). Most countries have fewer than 50 eligible farms, so the two caps select nearly the same rows: train composition lands at Poultry 7,616 vs 7,490, Pigs 1,576 vs 1,532, Cattle 153 vs 155, NotFarm 2,750 in both. Practical implication: once farm positives are present at all, the exact per-country cap is not a sensitive knob. A paired class-balanced variant was also trained and is NOT published -- balancing consistently trades out-of-domain for in-domain accuracy (eval +0.046 but generalization -0.054 here; +0.027 / -0.016 in an earlier independent experiment), and since the inference countries are the target, the unbalanced model is the right choice. Remaining known limits, unchanged across this whole line: the Pigs->Poultry confusion sits near 45% in every version, and Cattle is unmeasurable at 153 training rows. Scored over all 157,102 candidates; 154,908 (98.6%) have usable imagery. Map layer carries rendered fields only; the full 40-column audit trail is the points.csv.gz download.",
+  "n_points": 154908,
+  "n_countries": 167,
+  "labeled_count": 29543,
+  "headline_metrics": {
+    "accuracy": 0.7667304015296367,
+    "precision": 0.685407606721808,
+    "recall": 0.5624962747877097,
+    "f1": 0.6023405388471178,
+    "f1_class0": 0.752,
+    "f1_class1": 0.8363095238095238,
+    "f1_class2": 0.42105263157894735,
+    "f1_class3": 0.4
+  },
+  "headline_source": "eval slice (deduplicated points)",
+  "per_country_metrics": {
+    "Brazil": {
+      "accuracy": 0.6413,
+      "precision": 0.3434,
+      "recall": 0.3658,
+      "f1": 0.3533,
+      "f1_class0": 0.5,
+      "f1_class1": 0.7704,
+      "f1_class2": 0.1429,
+      "f1_class3": 0.0,
+      "confusion_matrix": [
+        [
+          5,
+          4,
+          0,
+          0
+        ],
+        [
+          5,
+          52,
+          11,
+          0
+        ],
+        [
+          1,
+          11,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0
+        ]
+      ],
+      "loss": 1.18792,
+      "n": 92
+    },
+    "Chile": {
+      "accuracy": 0.791,
+      "precision": 0.8108,
+      "recall": 0.7565,
+      "f1": 0.7761,
+      "f1_class0": 0.7714,
+      "f1_class1": 0.8503,
+      "f1_class2": 0.4828,
+      "f1_class3": 1.0,
+      "confusion_matrix": [
+        [
+          27,
+          11,
+          1,
+          0
+        ],
+        [
+          2,
+          71,
+          4,
+          0
+        ],
+        [
+          2,
+          8,
+          7,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "loss": 0.648347,
+      "n": 134
+    },
+    "Mexico": {
+      "accuracy": 0.8017,
+      "precision": 0.7104,
+      "recall": 0.649,
+      "f1": 0.6742,
+      "f1_class0": 0.8235,
+      "f1_class1": 0.8333,
+      "f1_class2": 0.64,
+      "f1_class3": 0.4,
+      "confusion_matrix": [
+        [
+          28,
+          8,
+          0,
+          0
+        ],
+        [
+          4,
+          60,
+          4,
+          1
+        ],
+        [
+          0,
+          5,
+          8,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          1
+        ]
+      ],
+      "loss": 0.603697,
+      "n": 121
+    },
+    "Thailand": {
+      "accuracy": 0.7381,
+      "precision": 0.7127,
+      "recall": 0.6684,
+      "f1": 0.6753,
+      "f1_class0": 0.7719,
+      "f1_class1": 0.8095,
+      "f1_class2": 0.4444,
+      "confusion_matrix": [
+        [
+          22,
+          6,
+          2
+        ],
+        [
+          1,
+          34,
+          2
+        ],
+        [
+          4,
+          7,
+          6
+        ]
+      ],
+      "loss": 0.751243,
+      "n": 84
+    },
+    "United States": {
+      "accuracy": 0.837,
+      "precision": 0.493,
+      "recall": 0.6282,
+      "f1": 0.4968,
+      "f1_class0": 0.6857,
+      "f1_class1": 0.9014,
+      "f1_class2": 0.4,
+      "f1_class3": 0.0,
+      "confusion_matrix": [
+        [
+          12,
+          9,
+          0,
+          0
+        ],
+        [
+          2,
+          64,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          1,
+          0
+        ]
+      ],
+      "loss": 0.732707,
+      "n": 92
+    }
+  },
+  "source_kind": "parquet",
+  "generated_from": "scored_candidates.parquet",
+  "patch_imagery_hash": "cc5a6ebb502a",
+  "data": {
+    "points": "points.geojson",
+    "format": "geojson",
+    "full_csv": "points.csv.gz",
+    "geojson_is_slim": true
+  }
+}

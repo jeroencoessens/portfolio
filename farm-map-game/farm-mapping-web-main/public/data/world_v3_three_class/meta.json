@@ -1,0 +1,187 @@
+{
+  "id": "world_v3_three_class",
+  "version": "World v3 \u2014 3-class",
+  "date": "2026-07-21",
+  "label_mode": "three_class",
+  "classes": [
+    {
+      "index": 0,
+      "name": "Not farm",
+      "color": "#95a5a6"
+    },
+    {
+      "index": 1,
+      "name": "Poultry",
+      "color": "#e67e22"
+    },
+    {
+      "index": 2,
+      "name": "Other farm",
+      "color": "#8e44ad"
+    }
+  ],
+  "model": "ResNet-50 ImageNet (Sentinel-2, 4-band)",
+  "notes": "Geofix re-run: the patch store had a stale cluster_id->image mapping causing ~34.6% of labeled-country patches to show a different location's imagery than their label (found 2026-07-20, see docs/EXPERIMENTS_LOG.md). Store repaired + pipeline now validates patch coordinates at every join. First relaunch attempt stalled on infra (12+ hours, zero checkpoints on a bad pod/GPU); retried on a fresh pod. Test macro-F1 0.72, eval macro-F1 0.52 (up from 0.40 pre-geofix), generalization macro-F1 0.40 (up from 0.30). Filtered to the labeled candidate set (15,769 pts) to match scope with sibling releases -- the underlying run also scored the ~117k unlabeled rest-of-world candidates, consistent with v9-family's labeled_only convention.",
+  "n_points": 15769,
+  "n_countries": 52,
+  "labeled_count": 15769,
+  "headline_metrics": {
+    "accuracy": 0.5525812619502868,
+    "precision": 0.5628767039550094,
+    "recall": 0.548466844019068,
+    "f1": 0.5227387295352303,
+    "f1_class0": 0.682170542635659,
+    "f1_class1": 0.6389413988657845,
+    "f1_class2": 0.2471042471042471
+  },
+  "headline_source": "eval slice (deduplicated points)",
+  "per_country_metrics": {
+    "Brazil": {
+      "accuracy": 0.3696,
+      "precision": 0.4255,
+      "recall": 0.4807,
+      "f1": 0.3753,
+      "f1_class0": 0.4615,
+      "f1_class1": 0.4421,
+      "f1_class2": 0.2222,
+      "confusion_matrix": [
+        [
+          6,
+          0,
+          3
+        ],
+        [
+          9,
+          21,
+          38
+        ],
+        [
+          2,
+          6,
+          7
+        ]
+      ],
+      "loss": 4.231483,
+      "n": 92
+    },
+    "Chile": {
+      "accuracy": 0.5821,
+      "precision": 0.6214,
+      "recall": 0.5639,
+      "f1": 0.5443,
+      "f1_class0": 0.6349,
+      "f1_class1": 0.7164,
+      "f1_class2": 0.2817,
+      "confusion_matrix": [
+        [
+          20,
+          1,
+          18
+        ],
+        [
+          4,
+          48,
+          25
+        ],
+        [
+          0,
+          8,
+          10
+        ]
+      ],
+      "loss": 0.81267,
+      "n": 134
+    },
+    "Mexico": {
+      "accuracy": 0.562,
+      "precision": 0.5628,
+      "recall": 0.5264,
+      "f1": 0.5233,
+      "f1_class0": 0.7188,
+      "f1_class1": 0.629,
+      "f1_class2": 0.2222,
+      "confusion_matrix": [
+        [
+          23,
+          7,
+          6
+        ],
+        [
+          4,
+          39,
+          26
+        ],
+        [
+          1,
+          9,
+          6
+        ]
+      ],
+      "loss": 0.927911,
+      "n": 121
+    },
+    "Thailand": {
+      "accuracy": 0.5595,
+      "precision": 0.5611,
+      "recall": 0.565,
+      "f1": 0.5317,
+      "f1_class0": 0.8182,
+      "f1_class1": 0.4364,
+      "f1_class2": 0.3404,
+      "confusion_matrix": [
+        [
+          27,
+          0,
+          3
+        ],
+        [
+          6,
+          12,
+          19
+        ],
+        [
+          3,
+          6,
+          8
+        ]
+      ],
+      "loss": 0.772106,
+      "n": 84
+    },
+    "United States": {
+      "accuracy": 0.6739,
+      "precision": 0.5463,
+      "recall": 0.5418,
+      "f1": 0.5029,
+      "f1_class0": 0.6154,
+      "f1_class1": 0.8099,
+      "f1_class2": 0.0833,
+      "confusion_matrix": [
+        [
+          12,
+          4,
+          5
+        ],
+        [
+          4,
+          49,
+          15
+        ],
+        [
+          2,
+          0,
+          1
+        ]
+      ],
+      "loss": 0.729167,
+      "n": 92
+    }
+  },
+  "source_kind": "parquet",
+  "generated_from": "scored_candidates_labeled_only.parquet",
+  "patch_imagery_hash": "cc5a6ebb502a",
+  "data": {
+    "points": "points.geojson",
+    "format": "geojson"
+  }
+}

@@ -1,0 +1,514 @@
+{
+  "datasets": [
+    {
+      "id": "world_v10_fourclass_v9",
+      "version": "World v10 \u2014 4-class SoftCon, full world (round_3)",
+      "date": "2026-08-04",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.7667304015296367,
+        "precision": 0.685407606721808,
+        "recall": 0.5624962747877097,
+        "f1": 0.6023405388471178
+      },
+      "dir": "world_v10_fourclass_v9"
+    },
+    {
+      "id": "world_v10_fourclass_r4_a_s42",
+      "version": "Round 4 \u2014 arm A: baseline (v9/v6 recipe) (seed 42)",
+      "date": "2026-08-26",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.7820267686424475,
+        "precision": 0.7862944943958616,
+        "recall": 0.6133980303057055,
+        "f1": 0.6686005639097744
+      },
+      "dir": "world_v10_fourclass_r4_a_s42"
+    },
+    {
+      "id": "world_v10_fourclass_r4_a_s43",
+      "version": "Round 4 \u2014 arm A: baseline (v9/v6 recipe) (seed 43)",
+      "date": "2026-08-26",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.780114722753346,
+        "precision": 0.7239069690992768,
+        "recall": 0.6321056852758744,
+        "f1": 0.6658537429085374
+      },
+      "dir": "world_v10_fourclass_r4_a_s43"
+    },
+    {
+      "id": "world_v10_fourclass_r4_a_s44",
+      "version": "Round 4 \u2014 arm A: baseline (v9/v6 recipe) (seed 44)",
+      "date": "2026-08-26",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.7762906309751434,
+        "precision": 0.7187937675070029,
+        "recall": 0.6294701343644614,
+        "f1": 0.6622478054226567
+      },
+      "dir": "world_v10_fourclass_r4_a_s44"
+    },
+    {
+      "id": "world_v10_fourclass_r4_b_s42",
+      "version": "Round 4 \u2014 arm B: freeze0 only (seed 42)",
+      "date": "2026-08-26",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.8107074569789675,
+        "precision": 0.8281610999497739,
+        "recall": 0.6370795994266517,
+        "f1": 0.6988752489381815
+      },
+      "dir": "world_v10_fourclass_r4_b_s42"
+    },
+    {
+      "id": "world_v10_fourclass_r4_b_s43",
+      "version": "Round 4 \u2014 arm B: freeze0 only (seed 43)",
+      "date": "2026-08-26",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.7896749521988528,
+        "precision": 0.7930688232567338,
+        "recall": 0.6651730103621094,
+        "f1": 0.6972803655660377
+      },
+      "dir": "world_v10_fourclass_r4_b_s43"
+    },
+    {
+      "id": "world_v10_fourclass_r4_b_s44",
+      "version": "Round 4 \u2014 arm B: freeze0 only (seed 44)",
+      "date": "2026-08-26",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.8145315487571702,
+        "precision": 0.7372225662030862,
+        "recall": 0.6321057789077811,
+        "f1": 0.6726257705637672
+      },
+      "dir": "world_v10_fourclass_r4_b_s44"
+    },
+    {
+      "id": "world_v10_fourclass_r4_c_s42",
+      "version": "Round 4 \u2014 arm C: 6 bands only (seed 42)",
+      "date": "2026-08-26",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.7743785850860421,
+        "precision": 0.6909243170293844,
+        "recall": 0.5612261579725428,
+        "f1": 0.6025476567100416
+      },
+      "dir": "world_v10_fourclass_r4_c_s42"
+    },
+    {
+      "id": "world_v10_fourclass_r4_c_s43",
+      "version": "Round 4 \u2014 arm C: 6 bands only (seed 43)",
+      "date": "2026-08-26",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.7743785850860421,
+        "precision": 0.6774254686200499,
+        "recall": 0.6059024216421324,
+        "f1": 0.6356129103944649
+      },
+      "dir": "world_v10_fourclass_r4_c_s43"
+    },
+    {
+      "id": "world_v10_fourclass_r4_c_s44",
+      "version": "Round 4 \u2014 arm C: 6 bands only (seed 44)",
+      "date": "2026-08-26",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.7762906309751434,
+        "precision": 0.7751778394019774,
+        "recall": 0.6099787803347314,
+        "f1": 0.662231979248471
+      },
+      "dir": "world_v10_fourclass_r4_c_s44"
+    },
+    {
+      "id": "world_v10_fourclass_r4_d_s42",
+      "version": "Round 4 \u2014 arm D: freeze0 + 6 bands (seed 42)",
+      "date": "2026-08-26",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.7820267686424475,
+        "precision": 0.7248755161525382,
+        "recall": 0.604764606711214,
+        "f1": 0.6494392969577607
+      },
+      "dir": "world_v10_fourclass_r4_d_s42"
+    },
+    {
+      "id": "world_v10_fourclass_r4_d_s43",
+      "version": "Round 4 \u2014 arm D: freeze0 + 6 bands (seed 43)",
+      "date": "2026-08-26",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.7839388145315488,
+        "precision": 0.698041053101294,
+        "recall": 0.6566334861941091,
+        "f1": 0.6749365702994734
+      },
+      "dir": "world_v10_fourclass_r4_d_s43"
+    },
+    {
+      "id": "world_v10_fourclass_r4_d_s44",
+      "version": "Round 4 \u2014 arm D: freeze0 + 6 bands (seed 44)",
+      "date": "2026-08-26",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.7973231357552581,
+        "precision": 0.6524416438545191,
+        "recall": 0.5846929354993871,
+        "f1": 0.6123736639865672
+      },
+      "dir": "world_v10_fourclass_r4_d_s44"
+    },
+    {
+      "id": "world_v10_fourclass_r4_e_s42",
+      "version": "Round 4 \u2014 arm E: DenseNet-121 (ImageNet init, +freeze0 +6 bands) (seed 42)",
+      "date": "2026-08-26",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.7839388145315488,
+        "precision": 0.7197532467532468,
+        "recall": 0.6065723579349831,
+        "f1": 0.6482433020909204
+      },
+      "dir": "world_v10_fourclass_r4_e_s42"
+    },
+    {
+      "id": "world_v10_fourclass_r4_e_s43",
+      "version": "Round 4 \u2014 arm E: DenseNet-121 (ImageNet init, +freeze0 +6 bands) (seed 43)",
+      "date": "2026-08-26",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.7877629063097514,
+        "precision": 0.6284772004416539,
+        "recall": 0.5732091693993807,
+        "f1": 0.5957044345183432
+      },
+      "dir": "world_v10_fourclass_r4_e_s43"
+    },
+    {
+      "id": "world_v10_fourclass_r4_e_s44",
+      "version": "Round 4 \u2014 arm E: DenseNet-121 (ImageNet init, +freeze0 +6 bands) (seed 44)",
+      "date": "2026-08-26",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.8107074569789675,
+        "precision": 0.727455658376711,
+        "recall": 0.6106501344821701,
+        "f1": 0.6485127058521327
+      },
+      "dir": "world_v10_fourclass_r4_e_s44"
+    },
+    {
+      "id": "world_v10_fourclass_r4_f_s42",
+      "version": "Round 4 \u2014 arm F: freeze5 + full-LR unfreeze (seed 42)",
+      "date": "2026-08-26",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.7820267686424475,
+        "precision": 0.7003662343900096,
+        "recall": 0.6472163635400565,
+        "f1": 0.6705319047230811
+      },
+      "dir": "world_v10_fourclass_r4_f_s42"
+    },
+    {
+      "id": "world_v10_fourclass_r4_f_s43",
+      "version": "Round 4 \u2014 arm F: freeze5 + full-LR unfreeze (seed 43)",
+      "date": "2026-08-26",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.7896749521988528,
+        "precision": 0.7395665149130378,
+        "recall": 0.633128413217401,
+        "f1": 0.6751997624446604
+      },
+      "dir": "world_v10_fourclass_r4_f_s43"
+    },
+    {
+      "id": "world_v10_fourclass_r4_f_s44",
+      "version": "Round 4 \u2014 arm F: freeze5 + full-LR unfreeze (seed 44)",
+      "date": "2026-08-26",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.8011472275334608,
+        "precision": 0.7531142284367833,
+        "recall": 0.6180305625244447,
+        "f1": 0.6676043397481137
+      },
+      "dir": "world_v10_fourclass_r4_f_s44"
+    },
+    {
+      "id": "world_v10_fourclass_v8",
+      "version": "World v10 \u2014 4-class SoftCon, full world (round_2 + positives rebalance)",
+      "date": "2026-08-03",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.7782026768642447,
+        "precision": 0.783917671662085,
+        "recall": 0.5398772539206355,
+        "f1": 0.578171740666664
+      },
+      "dir": "world_v10_fourclass_v8"
+    },
+    {
+      "id": "world_v10_fourclass_v7",
+      "version": "World v10 \u2014 4-class SoftCon, full world (round_2 data)",
+      "date": "2026-07-30",
+      "label_mode": "four_class",
+      "n_points": 154908,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.768642447418738,
+        "precision": 0.6454861757587042,
+        "recall": 0.5881120918384545,
+        "f1": 0.6093782659751164
+      },
+      "dir": "world_v10_fourclass_v7"
+    },
+    {
+      "id": "world_v10_fourclass_v6",
+      "version": "World v10 \u2014 4-class SoftCon, full world (v6 data + v6 model)",
+      "date": "2026-07-23",
+      "label_mode": "four_class",
+      "n_points": 154905,
+      "n_countries": 167,
+      "headline": {
+        "accuracy": 0.7304015296367112,
+        "precision": 0.5927226391844964,
+        "recall": 0.5477823951683796,
+        "f1": 0.5622593718338399
+      },
+      "dir": "world_v10_fourclass_v6"
+    },
+    {
+      "id": "world_v3_three_class",
+      "version": "World v3 \u2014 3-class",
+      "date": "2026-07-21",
+      "label_mode": "three_class",
+      "n_points": 15769,
+      "n_countries": 52,
+      "headline": {
+        "accuracy": 0.5525812619502868,
+        "precision": 0.5628767039550094,
+        "recall": 0.548466844019068,
+        "f1": 0.5227387295352303
+      },
+      "dir": "world_v3_three_class"
+    },
+    {
+      "id": "world_v10_fourclass_scoreall",
+      "version": "World v10 \u2014 4-class SoftCon, full world scoring",
+      "date": "2026-07-21",
+      "label_mode": "four_class",
+      "n_points": 133880,
+      "n_countries": 109,
+      "headline": {
+        "accuracy": 0.745697896749522,
+        "precision": 0.6735823115759105,
+        "recall": 0.5497352758476229,
+        "f1": 0.5856259379988396
+      },
+      "dir": "world_v10_fourclass_scoreall"
+    },
+    {
+      "id": "world_v10_fourclass_softcon",
+      "version": "World v10 \u2014 4-class SoftCon (Poultry/Pigs/Cattle split)",
+      "date": "2026-07-20",
+      "label_mode": "four_class",
+      "n_points": 15769,
+      "n_countries": 52,
+      "headline": {
+        "accuracy": 0.745697896749522,
+        "precision": 0.6735823115759105,
+        "recall": 0.5497352758476229,
+        "f1": 0.5856259379988396
+      },
+      "dir": "world_v10_fourclass_softcon"
+    },
+    {
+      "id": "world_v10_softcon_balanced",
+      "version": "World v10 \u2014 SoftCon + balanced class sampling",
+      "date": "2026-07-20",
+      "label_mode": "three_class",
+      "n_points": 15769,
+      "n_countries": 52,
+      "headline": {
+        "accuracy": 0.7265774378585086,
+        "precision": 0.6670776469376104,
+        "recall": 0.668633360087633,
+        "f1": 0.657877777626994
+      },
+      "dir": "world_v10_softcon_balanced"
+    },
+    {
+      "id": "world_v10_softcon_ctx128",
+      "version": "World v10 \u2014 SoftCon + wide context (128px)",
+      "date": "2026-07-20",
+      "label_mode": "three_class",
+      "n_points": 15769,
+      "n_countries": 52,
+      "headline": {
+        "accuracy": 0.7265774378585086,
+        "precision": 0.680065144195579,
+        "recall": 0.6439709438210188,
+        "f1": 0.6484278202014704
+      },
+      "dir": "world_v10_softcon_ctx128"
+    },
+    {
+      "id": "world_v10_mex_binary",
+      "version": "Mexico \u2014 Farm vs Not-Farm (geofix)",
+      "date": "2026-07-20",
+      "label_mode": "binary",
+      "n_points": 2492,
+      "n_countries": 1,
+      "headline": {
+        "accuracy": 0.8283582089552238,
+        "precision": 0.834096109839817,
+        "recall": 0.7069160997732427,
+        "f1": 0.7369184805804523
+      },
+      "dir": "world_v10_mex_binary"
+    },
+    {
+      "id": "world_v9_ctx128",
+      "version": "World v9 \u2014 Wide context (128px)",
+      "date": "2026-07-20",
+      "label_mode": "three_class",
+      "n_points": 15769,
+      "n_countries": 52,
+      "headline": {
+        "accuracy": 0.7361376673040153,
+        "precision": 0.6993561662020443,
+        "recall": 0.6155726850379524,
+        "f1": 0.6405380197001815
+      },
+      "dir": "world_v9_ctx128"
+    },
+    {
+      "id": "world_v9_softcon",
+      "version": "World v9 \u2014 SoftCon",
+      "date": "2026-07-20",
+      "label_mode": "three_class",
+      "n_points": 15769,
+      "n_countries": 52,
+      "headline": {
+        "accuracy": 0.7284894837476099,
+        "precision": 0.6634720188515325,
+        "recall": 0.6175763969866918,
+        "f1": 0.6309702088203226
+      },
+      "dir": "world_v9_softcon"
+    },
+    {
+      "id": "world_v3_binary",
+      "version": "World v3 \u2014 Binary",
+      "date": "2026-06-22",
+      "label_mode": "binary",
+      "n_points": 142806,
+      "n_countries": 107,
+      "headline": {
+        "accuracy": 0.903,
+        "precision": 0.9094,
+        "recall": 0.9749,
+        "f1": 0.941
+      },
+      "dir": "world_v3_binary"
+    },
+    {
+      "id": "world_v3_multiclass",
+      "version": "World v3 \u2014 Multiclass",
+      "date": "2026-06-22",
+      "label_mode": "multiclass",
+      "n_points": 142806,
+      "n_countries": 107,
+      "headline": {
+        "accuracy": 0.3806,
+        "precision": 0.3904,
+        "recall": 0.4278,
+        "f1": 0.3352
+      },
+      "dir": "world_v3_multiclass"
+    },
+    {
+      "id": "world_v2",
+      "version": "World v2",
+      "date": "2026-06-06",
+      "label_mode": "binary",
+      "n_points": 132506,
+      "n_countries": 107,
+      "headline": {
+        "accuracy": 0.936,
+        "precision": 0.9409,
+        "recall": 0.9795,
+        "f1": 0.9598
+      },
+      "dir": "world_v2"
+    },
+    {
+      "id": "multiclass_v2",
+      "version": "Multiclass v2 (preview)",
+      "date": "2026-05-28",
+      "label_mode": "multiclass",
+      "n_points": 15489,
+      "n_countries": 51,
+      "headline": {
+        "accuracy": 0.516,
+        "precision": 0.4128,
+        "recall": 0.4248,
+        "f1": 0.3968
+      },
+      "dir": "multiclass_v2"
+    }
+  ]
+}

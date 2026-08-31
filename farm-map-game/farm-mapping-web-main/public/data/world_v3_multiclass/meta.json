@@ -1,0 +1,145 @@
+{
+  "id": "world_v3_multiclass",
+  "version": "World v3 \u2014 Multiclass",
+  "date": "2026-06-22",
+  "label_mode": "multiclass",
+  "classes": [
+    {
+      "index": 0,
+      "name": "Not farm",
+      "color": "#95a5a6"
+    },
+    {
+      "index": 1,
+      "name": "Poultry: Meat",
+      "color": "#e67e22"
+    },
+    {
+      "index": 2,
+      "name": "Poultry: Eggs",
+      "color": "#f1c40f"
+    },
+    {
+      "index": 3,
+      "name": "Poultry: Unspecified",
+      "color": "#e74c3c"
+    },
+    {
+      "index": 4,
+      "name": "Pigs",
+      "color": "#3498db"
+    },
+    {
+      "index": 5,
+      "name": "Cattle",
+      "color": "#27ae60"
+    },
+    {
+      "index": 6,
+      "name": "Other",
+      "color": "#8e44ad"
+    }
+  ],
+  "model": "ResNet-50 (Sentinel-2, 10 m)",
+  "notes": "Seven classes (poultry meat/eggs/unspecified, pigs, cattle, other, not-farm). World v3 rebuilds the 5 training countries (USA, Brazil, Chile, Mexico, Thailand) with a held-out eval set and country/class-balanced splits; per-country eval metrics included.",
+  "n_points": 142806,
+  "n_countries": 107,
+  "labeled_count": 17765,
+  "headline_metrics": {
+    "accuracy": 0.3806,
+    "precision": 0.3904,
+    "recall": 0.4278,
+    "f1": 0.3352,
+    "f1_class0": 0.7073,
+    "f1_class1": 0.2436,
+    "f1_class2": 0.1296,
+    "f1_class3": 0.3667,
+    "f1_class4": 0.4414,
+    "f1_class5": 0.1481,
+    "f1_class6": 0.3095,
+    "loss": 1.518532
+  },
+  "per_country_metrics": {
+    "Brazil": {
+      "accuracy": 0.1837,
+      "precision": 0.19,
+      "recall": 0.2981,
+      "f1": 0.1433,
+      "f1_class0": 0.5263,
+      "f1_class1": 0.0,
+      "f1_class2": 0.1333,
+      "f1_class3": 0.1818,
+      "f1_class4": 0.1613,
+      "f1_class5": 0.0,
+      "f1_class6": 0.0,
+      "loss": 2.459321,
+      "n": 98
+    },
+    "Chile": {
+      "accuracy": 0.3352,
+      "precision": 0.2663,
+      "recall": 0.3037,
+      "f1": 0.2035,
+      "f1_class0": 0.5128,
+      "f1_class1": 0.0,
+      "f1_class2": 0.0,
+      "f1_class3": 0.4462,
+      "f1_class4": 0.2432,
+      "f1_class5": 0.2222,
+      "f1_class6": 0.0,
+      "loss": 1.636092,
+      "n": 176
+    },
+    "Mexico": {
+      "accuracy": 0.2361,
+      "precision": 0.2567,
+      "recall": 0.2761,
+      "f1": 0.2016,
+      "f1_class0": 0.4762,
+      "f1_class1": 0.125,
+      "f1_class2": 0.1644,
+      "f1_class3": 0.16,
+      "f1_class4": 0.3429,
+      "f1_class5": 0.1429,
+      "f1_class6": 0.0,
+      "loss": 2.05119,
+      "n": 144
+    },
+    "Thailand": {
+      "accuracy": 0.3089,
+      "precision": 0.3249,
+      "recall": 0.1826,
+      "f1": 0.1776,
+      "f1_class0": 0.678,
+      "f1_class1": 0.1579,
+      "f1_class2": 0.0,
+      "f1_class3": 0.0215,
+      "f1_class4": 0.3061,
+      "f1_class5": 0.0,
+      "f1_class6": 0.08,
+      "loss": 2.009329,
+      "n": 259
+    },
+    "United States": {
+      "accuracy": 0.2255,
+      "precision": 0.2655,
+      "recall": 0.3114,
+      "f1": 0.1871,
+      "f1_class0": 0.5882,
+      "f1_class1": 0.0,
+      "f1_class2": 0.25,
+      "f1_class3": 0.1644,
+      "f1_class4": 0.125,
+      "f1_class5": 0.0,
+      "f1_class6": 0.1818,
+      "loss": 1.867623,
+      "n": 102
+    }
+  },
+  "source_kind": "parquet",
+  "generated_from": "scored_candidates.parquet",
+  "data": {
+    "points": "points.geojson",
+    "format": "geojson"
+  }
+}

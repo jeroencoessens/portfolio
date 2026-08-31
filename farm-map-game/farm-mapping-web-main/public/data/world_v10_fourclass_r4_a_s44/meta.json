@@ -1,0 +1,235 @@
+{
+  "id": "world_v10_fourclass_r4_a_s44",
+  "version": "Round 4 \u2014 arm A: baseline (v9/v6 recipe) (seed 44)",
+  "date": "2026-08-26",
+  "label_mode": "four_class",
+  "classes": [
+    {
+      "index": 0,
+      "name": "Not farm",
+      "color": "#95a5a6"
+    },
+    {
+      "index": 1,
+      "name": "Poultry",
+      "color": "#e67e22"
+    },
+    {
+      "index": 2,
+      "name": "Pigs",
+      "color": "#3498db"
+    },
+    {
+      "index": 3,
+      "name": "Cattle",
+      "color": "#27ae60"
+    }
+  ],
+  "model": "ResNet-50 (Sentinel-2, 10 m)",
+  "notes": "round_4 labels; arm A = baseline (v9/v6 recipe); seed 44.",
+  "n_points": 154908,
+  "n_countries": 167,
+  "labeled_count": 29734,
+  "headline_metrics": {
+    "accuracy": 0.7762906309751434,
+    "precision": 0.7187937675070029,
+    "recall": 0.6294701343644614,
+    "f1": 0.6622478054226567,
+    "f1_class0": 0.7559055118110237,
+    "f1_class1": 0.8396946564885497,
+    "f1_class2": 0.5079365079365079,
+    "f1_class3": 0.5454545454545454
+  },
+  "headline_source": "eval slice (deduplicated points)",
+  "per_country_metrics": {
+    "Brazil": {
+      "accuracy": 0.7174,
+      "precision": 0.428,
+      "recall": 0.4582,
+      "f1": 0.4414,
+      "f1_class0": 0.6,
+      "f1_class1": 0.8209,
+      "f1_class2": 0.3448,
+      "f1_class3": 0.0,
+      "confusion_matrix": [
+        [
+          6,
+          3,
+          0,
+          0
+        ],
+        [
+          4,
+          55,
+          9,
+          0
+        ],
+        [
+          1,
+          8,
+          5,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0
+        ]
+      ],
+      "loss": 1.044171,
+      "n": 92
+    },
+    "Chile": {
+      "accuracy": 0.7687,
+      "precision": 0.7726,
+      "recall": 0.7531,
+      "f1": 0.7605,
+      "f1_class0": 0.8169,
+      "f1_class1": 0.825,
+      "f1_class2": 0.4,
+      "f1_class3": 1.0,
+      "confusion_matrix": [
+        [
+          29,
+          8,
+          2,
+          0
+        ],
+        [
+          2,
+          66,
+          9,
+          0
+        ],
+        [
+          1,
+          9,
+          7,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "loss": 0.667453,
+      "n": 134
+    },
+    "Mexico": {
+      "accuracy": 0.7934,
+      "precision": 0.7391,
+      "recall": 0.7341,
+      "f1": 0.7351,
+      "f1_class0": 0.7761,
+      "f1_class1": 0.831,
+      "f1_class2": 0.6667,
+      "f1_class3": 0.6667,
+      "confusion_matrix": [
+        [
+          26,
+          9,
+          1,
+          0
+        ],
+        [
+          5,
+          59,
+          4,
+          1
+        ],
+        [
+          0,
+          4,
+          9,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          2
+        ]
+      ],
+      "loss": 0.624135,
+      "n": 121
+    },
+    "Thailand": {
+      "accuracy": 0.7738,
+      "precision": 0.7728,
+      "recall": 0.742,
+      "f1": 0.7529,
+      "f1_class0": 0.7869,
+      "f1_class1": 0.8052,
+      "f1_class2": 0.6667,
+      "confusion_matrix": [
+        [
+          24,
+          4,
+          2
+        ],
+        [
+          5,
+          31,
+          1
+        ],
+        [
+          2,
+          5,
+          10
+        ]
+      ],
+      "loss": 0.74037,
+      "n": 84
+    },
+    "United States": {
+      "accuracy": 0.8261,
+      "precision": 0.4751,
+      "recall": 0.6162,
+      "f1": 0.4825,
+      "f1_class0": 0.6286,
+      "f1_class1": 0.9014,
+      "f1_class2": 0.4,
+      "f1_class3": 0.0,
+      "confusion_matrix": [
+        [
+          11,
+          10,
+          0,
+          0
+        ],
+        [
+          1,
+          64,
+          3,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          0
+        ]
+      ],
+      "loss": 0.788673,
+      "n": 92
+    }
+  },
+  "source_kind": "parquet",
+  "generated_from": "scored_candidates.parquet",
+  "patch_imagery_hash": null,
+  "data": {
+    "points": "points.geojson",
+    "format": "geojson",
+    "full_csv": "points.csv.gz",
+    "geojson_is_slim": true
+  }
+}

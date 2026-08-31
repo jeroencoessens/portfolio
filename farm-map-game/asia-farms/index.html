@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Asia Farms - South-East Asia Farm Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="map"></div>
+
+  <div class="topbar">
+    <div class="brand">🌏 Asia Farms</div>
+    <div class="filters">
+      <label>
+        Country
+        <select id="country-filter">
+          <option value="">All</option>
+        </select>
+      </label>
+      <span id="point-count"></span>
+    </div>
+  </div>
+
+  <div class="back-link"><a href="../index.html">&larr; Back</a></div>
+
+  <div class="bottom-left-stack">
+    <div class="legend" id="legend">
+      <h3>Categories</h3>
+    </div>
+
+    <div class="review-panel">
+      <label class="legend-row">
+        <input type="checkbox" id="review-toggle" />
+        ⚠️ Farms to check
+      </label>
+      <button id="focus-area-btn" class="secondary">🎯 Today's focus area</button>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
