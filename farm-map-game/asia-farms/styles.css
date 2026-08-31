@@ -69,6 +69,44 @@ html, body {
   font-size: 12px;
 }
 
+.slider-label {
+  min-width: 190px;
+}
+
+.slider-label input[type="range"] {
+  flex: 1;
+  accent-color: var(--green);
+}
+
+#distance-value {
+  color: var(--muted);
+  min-width: 60px;
+  text-align: right;
+}
+
+.back-link {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1000;
+  display: flex;
+  gap: 8px;
+}
+
+.back-link a {
+  background: white;
+  color: var(--dark);
+  text-decoration: none;
+  padding: 8px 14px;
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.back-link a:hover { color: var(--green); }
+
 /* Legend / categories panel */
 .bottom-left-stack {
   position: absolute;
@@ -79,6 +117,44 @@ html, body {
   flex-direction: column;
   gap: 10px;
   align-items: flex-start;
+}
+
+/* Basemap switcher panel */
+.basemap-panel {
+  background: white;
+  padding: 10px 14px;
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+  font-size: 12px;
+  min-width: 210px;
+}
+
+.basemap-panel h3 {
+  margin: 0 0 6px 0;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.basemap-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.basemap-btn {
+  width: auto;
+  flex: 1;
+  padding: 5px 8px;
+  font-size: 11px;
+  border-radius: 6px;
+  background: #f1f3f4;
+  color: var(--dark);
+  white-space: nowrap;
+}
+
+.basemap-btn.active {
+  background: var(--green);
+  color: white;
 }
 
 .legend {
@@ -200,23 +276,3 @@ html, body {
   height: 100%;
   background: var(--green);
 }
-
-.back-link {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 1000;
-}
-
-.back-link a {
-  background: white;
-  color: var(--dark);
-  text-decoration: none;
-  padding: 8px 14px;
-  border-radius: 10px;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.15);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.back-link a:hover { color: var(--green); }

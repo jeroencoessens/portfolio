@@ -4,13 +4,48 @@
 
 const map = L.map("map", { preferCanvas: true }).setView([10, 108], 5);
 
-L.tileLayer(
-  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-  {
-    attribution: "Tiles &copy; Esri",
-    maxZoom: 18,
-  }
-).addTo(map);
+// Basemap options, so a player has visual reference points (roads, older
+// imagery, etc.) to judge whether a spot really looks like a farm.
+//
+// "Historical" uses Esri's World Imagery Wayback archive, release #10 --
+// verified (via direct tile comparison) to be the real, earliest available
+// dated satellite release, from 2014-02-20. World Imagery Wayback only goes
+// back to 2014; a Bing endpoint that's commonly claimed online to serve a
+// 2010-2014 archive was tested here and found to just return current Bing
+// imagery, so it isn't used. See README.md "Basemap options" for details.
+const basemaps = {
+  esri: L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    { attribution: "Tiles &copy; Esri", maxZoom: 18 }
+  ),
+  google: L.tileLayer("https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}", {
+    attribution: "Tiles &copy; Google",
+    maxZoom: 20,
+  }),
+  historical: L.tileLayer(
+    "https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/10/{z}/{y}/{x}",
+    { attribution: "Tiles &copy; Esri (World Imagery Wayback, 2014-02-20)", maxZoom: 18 }
+  ),
+};
+
+let currentBasemap = "esri";
+basemaps[currentBasemap].addTo(map);
+
+function switchBasemap(id) {
+  if (id === currentBasemap || !basemaps[id]) return;
+  map.removeLayer(basemaps[currentBasemap]);
+  currentBasemap = id;
+  basemaps[id].addTo(map);
+  document.querySelectorAll(".basemap-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.basemap === id);
+  });
+}
+
+function initBasemapPanel() {
+  document.querySelectorAll(".basemap-btn").forEach((btn) => {
+    btn.addEventListener("click", () => switchBasemap(btn.dataset.basemap));
+  });
+}
 
 let classes = [];
 let allFeatures = [];
@@ -32,9 +67,55 @@ function lighten(hex, amount) {
   return `rgb(${r},${g},${b})`;
 }
 
-function popupHTML(props) {
+// Player votes ("is this actually a farm?"), saved locally so progress
+// survives a refresh. Shared with the globe page via the same localStorage key.
+const VOTES_KEY = "asiaFarmsVotes";
+let votes = {};
+try {
+  votes = JSON.parse(localStorage.getItem(VOTES_KEY)) || {};
+} catch {
+  votes = {};
+}
+
+function getVote(id) {
+  return votes[id] || null;
+}
+
+// Marker instances currently on the map, keyed by farm id, so a vote can
+// restyle/refresh an already-open popup without a full layer re-render.
+const markerIndex = new Map();
+
+function styleForFeature(props, variant = "category") {
+  const vote = getVote(props.id);
+  if (vote === "yes") return { radius: 6, weight: 2, color: "#1b5e20", fillColor: "#43a047", fillOpacity: 0.95 };
+  if (vote === "no") return { radius: 6, weight: 2, color: "#b71c1c", fillColor: "#ef5350", fillOpacity: 0.95 };
+  if (variant === "review") return { radius: 6, weight: 2, color: "#c62828", fillColor: "#ffca28", fillOpacity: 0.9 };
+  const cls = classForIndex(props.pl);
+  return { radius: 5, weight: 1, color: "#263238", fillColor: cls.color, fillOpacity: 0.85 };
+}
+
+window.voteFarm = function (id, vote) {
+  votes[id] = votes[id] === vote ? null : vote;
+  if (!votes[id]) delete votes[id];
+  localStorage.setItem(VOTES_KEY, JSON.stringify(votes));
+
+  const entry = markerIndex.get(id);
+  if (!entry) return;
+  const { layer, feature } = entry;
+  layer.setStyle(styleForFeature(feature.properties, entry.variant));
+  layer.setPopupContent(popupHTML(feature));
+};
+
+window.zoomToFarm = function (lat, lng) {
+  map.setView([lat, lng], 18, { animate: true });
+};
+
+function popupHTML(feature) {
+  const props = feature.properties;
+  const [lng, lat] = feature.geometry.coordinates;
   const cls = classForIndex(props.pl);
   const pct = Math.round((props.score || 0) * 100);
+  const vote = getVote(props.id);
   const verified = props.final_label
     ? `<div class="popup-row"><span class="label">Verified label:</span> ${props.final_label}</div>`
     : "";
@@ -50,6 +131,11 @@ function popupHTML(props) {
       ${verified}
       ${original}
       <div class="popup-row"><span class="label">ID:</span> ${props.id}</div>
+      <div class="vote-row">
+        <button class="vote-btn vote-yes ${vote === "yes" ? "active" : ""}" onclick="voteFarm('${props.id}', 'yes')">\u2705 Farm</button>
+        <button class="vote-btn vote-no ${vote === "no" ? "active" : ""}" onclick="voteFarm('${props.id}', 'no')">\u274c Not a farm</button>
+      </div>
+      <button class="zoom-btn" onclick="zoomToFarm(${lat}, ${lng})">\ud83d\udd0d Zoom in to inspect</button>
     </div>
   `;
 }
@@ -58,10 +144,40 @@ function currentCountry() {
   return document.getElementById("country-filter").value;
 }
 
+// "Cluster density" slider: filters farm points (not "Not farm") by their
+// precomputed nearest-neighbor distance (data/asia_farms.geojson `nn_dist_km`,
+// see scripts/extract_data.py). Independent of country/category selection --
+// the threshold itself never changes based on what's currently toggled on.
+let nnDistRange = { min: 0.01, max: 1000 };
+let distanceThresholdKm = Infinity;
+
+function sliderToThresholdKm(value) {
+  if (value <= 0) return Infinity;
+  if (value >= 100) return nnDistRange.min;
+  const t = value / 100;
+  const logMin = Math.log(nnDistRange.min);
+  const logMax = Math.log(nnDistRange.max);
+  return Math.exp(logMax + (logMin - logMax) * t);
+}
+
+function formatThresholdLabel(value, km) {
+  if (value <= 0) return "All farms";
+  if (km < 1) return `\u2264 ${Math.round(km * 1000)} m`;
+  return `\u2264 ${km.toFixed(1)} km`;
+}
+
+function passesDistanceFilter(props) {
+  if (props.pl === 0) return true; // "Not farm" is exempt, no nn_dist_km computed
+  return props.nn_dist_km != null && props.nn_dist_km <= distanceThresholdKm;
+}
+
 function featuresForCategory(index) {
   const country = currentCountry();
   return allFeatures.filter(
-    (f) => f.properties.pl === index && (!country || f.properties.country === country)
+    (f) =>
+      f.properties.pl === index &&
+      (!country || f.properties.country === country) &&
+      passesDistanceFilter(f.properties)
   );
 }
 
@@ -95,19 +211,13 @@ function computeHotspots(features, cellSizeDeg = 0.75, maxCircles = 12, minCount
 }
 
 function buildDotsLayer(index, features) {
-  const cls = classForIndex(index);
   const group = L.layerGroup();
   for (const f of features) {
     const [lng, lat] = f.geometry.coordinates;
-    L.circleMarker([lat, lng], {
-      radius: 5,
-      weight: 1,
-      color: "#263238",
-      fillColor: cls.color,
-      fillOpacity: 0.85,
-    })
-      .bindPopup(popupHTML(f.properties))
+    const marker = L.circleMarker([lat, lng], styleForFeature(f.properties))
+      .bindPopup(popupHTML(f))
       .addTo(group);
+    markerIndex.set(f.properties.id, { layer: marker, feature: f, variant: "category" });
   }
   return group;
 }
@@ -139,7 +249,7 @@ function buildHotspotsLayer(index, features) {
   const group = L.layerGroup();
   for (const spot of computeHotspots(features)) {
     const radius = 15000 + Math.sqrt(spot.count) * 6000;
-    L.circle([spot.lat, spot.lng], {
+    const circle = L.circle([spot.lat, spot.lng], {
       radius,
       color: cls.color,
       weight: 2,
@@ -158,6 +268,9 @@ function buildHotspotsLayer(index, features) {
         }, 0);
       })
       .addTo(group);
+    // Push behind any dots sharing the canvas renderer, so a dot at the same
+    // pixel always wins hit-testing and stays clickable underneath the circle.
+    circle.bringToBack();
   }
   return group;
 }
@@ -275,7 +388,10 @@ function isReviewCandidate(props) {
 function reviewFeaturesFiltered() {
   const country = currentCountry();
   return allFeatures.filter(
-    (f) => isReviewCandidate(f.properties) && (!country || f.properties.country === country)
+    (f) =>
+      isReviewCandidate(f.properties) &&
+      (!country || f.properties.country === country) &&
+      passesDistanceFilter(f.properties)
   );
 }
 
@@ -289,15 +405,10 @@ function renderReviewLayer() {
   const group = L.layerGroup();
   for (const f of reviewFeaturesFiltered()) {
     const [lng, lat] = f.geometry.coordinates;
-    L.circleMarker([lat, lng], {
-      radius: 6,
-      weight: 2,
-      color: "#c62828",
-      fillColor: "#ffca28",
-      fillOpacity: 0.9,
-    })
-      .bindPopup(popupHTML(f.properties))
+    const marker = L.circleMarker([lat, lng], styleForFeature(f.properties, "review"))
+      .bindPopup(popupHTML(f))
       .addTo(group);
+    markerIndex.set(f.properties.id, { layer: marker, feature: f, variant: "review" });
   }
   reviewLayer = group.addTo(map);
 }
@@ -338,6 +449,9 @@ function renderFocusArea() {
   })
     .bindTooltip(`Today's focus area — ~${focusArea.count} dots need your help. Refreshes at midnight.`)
     .addTo(map);
+  // Push behind any dots sharing the canvas renderer, so a dot at the same
+  // pixel always wins hit-testing and stays clickable underneath the circle.
+  focusLayer.bringToBack();
 }
 
 function initReviewControls() {
@@ -361,6 +475,18 @@ function initReviewControls() {
   });
 }
 
+function initDistanceSlider() {
+  const slider = document.getElementById("distance-slider");
+  const label = document.getElementById("distance-value");
+  slider.addEventListener("input", (e) => {
+    const value = Number(e.target.value);
+    distanceThresholdKm = sliderToThresholdKm(value);
+    label.textContent = formatThresholdLabel(value, distanceThresholdKm);
+    renderAllCategories();
+    renderReviewLayer();
+  });
+}
+
 async function init() {
   const [meta, data] = await Promise.all([
     fetch("data/meta.json").then((r) => r.json()),
@@ -372,12 +498,17 @@ async function init() {
   classes.forEach((c) => {
     categoryState[c.index] = { enabled: true, heatmap: false };
   });
+  if (meta.nn_dist_km_range?.min && meta.nn_dist_km_range?.max) {
+    nnDistRange = { min: meta.nn_dist_km_range.min, max: meta.nn_dist_km_range.max };
+  }
   focusArea = computeFocusArea();
 
   renderLegend();
   populateCountryFilter(meta.countries);
   renderAllCategories();
   initReviewControls();
+  initDistanceSlider();
+  initBasemapPanel();
 }
 
 init();

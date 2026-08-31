@@ -19,13 +19,30 @@
           <option value="">All</option>
         </select>
       </label>
+      <label class="slider-label">
+        Cluster density
+        <input type="range" id="distance-slider" min="0" max="100" value="0" step="1" />
+        <span id="distance-value">All farms</span>
+      </label>
       <span id="point-count"></span>
     </div>
   </div>
 
-  <div class="back-link"><a href="../index.html">&larr; Back</a></div>
+  <div class="back-link">
+    <a href="../index.html">&larr; Back</a>
+    <a href="globe/index.html">🌐 3D Globe</a>
+  </div>
 
   <div class="bottom-left-stack">
+    <div class="basemap-panel" id="basemap-panel">
+      <h3>Basemap</h3>
+      <div class="basemap-buttons">
+        <button class="basemap-btn active" data-basemap="esri">Normal</button>
+        <button class="basemap-btn" data-basemap="google">Google</button>
+        <button class="basemap-btn" data-basemap="historical" title="Esri World Imagery Wayback, 2014-02-20 — the earliest verified dated release available">2014 (oldest)</button>
+      </div>
+    </div>
+
     <div class="legend" id="legend">
       <h3>Categories</h3>
     </div>
