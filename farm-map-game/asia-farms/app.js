@@ -67,61 +67,30 @@ function lighten(hex, amount) {
   return `rgb(${r},${g},${b})`;
 }
 
-// Player votes ("is this actually a farm?"), saved locally so progress
-// survives a refresh. Shared with the globe page via the same localStorage key.
+// Player votes on whether a point is really a farm, saved locally only for now.
 const VOTES_KEY = "asiaFarmsVotes";
-let votes = {};
-try {
-  votes = JSON.parse(localStorage.getItem(VOTES_KEY)) || {};
-} catch {
-  votes = {};
-}
+const votes = JSON.parse(localStorage.getItem(VOTES_KEY) || "{}");
 
-function getVote(id) {
-  return votes[id] || null;
-}
-
-// Marker instances currently on the map, keyed by farm id, so a vote can
-// restyle/refresh an already-open popup without a full layer re-render.
-const markerIndex = new Map();
-
-function styleForFeature(props, variant = "category") {
-  const vote = getVote(props.id);
-  if (vote === "yes") return { radius: 6, weight: 2, color: "#1b5e20", fillColor: "#43a047", fillOpacity: 0.95 };
-  if (vote === "no") return { radius: 6, weight: 2, color: "#b71c1c", fillColor: "#ef5350", fillOpacity: 0.95 };
-  if (variant === "review") return { radius: 6, weight: 2, color: "#c62828", fillColor: "#ffca28", fillOpacity: 0.9 };
-  const cls = classForIndex(props.pl);
-  return { radius: 5, weight: 1, color: "#263238", fillColor: cls.color, fillOpacity: 0.85 };
-}
-
-window.voteFarm = function (id, vote) {
-  votes[id] = votes[id] === vote ? null : vote;
-  if (!votes[id]) delete votes[id];
+function saveVotes() {
   localStorage.setItem(VOTES_KEY, JSON.stringify(votes));
+}
 
-  const entry = markerIndex.get(id);
-  if (!entry) return;
-  const { layer, feature } = entry;
-  layer.setStyle(styleForFeature(feature.properties, entry.variant));
-  layer.setPopupContent(popupHTML(feature));
-};
+function voteColor(vote) {
+  if (vote === "yes") return "#16a34a";
+  if (vote === "no") return "#ef4444";
+  return "#1e293b";
+}
 
-window.zoomToFarm = function (lat, lng) {
-  map.setView([lat, lng], 18, { animate: true });
-};
-
-function popupHTML(feature) {
-  const props = feature.properties;
-  const [lng, lat] = feature.geometry.coordinates;
+function popupHTML(props) {
   const cls = classForIndex(props.pl);
   const pct = Math.round((props.score || 0) * 100);
-  const vote = getVote(props.id);
   const verified = props.final_label
     ? `<div class="popup-row"><span class="label">Verified label:</span> ${props.final_label}</div>`
     : "";
   const original = props.original_label
     ? `<div class="popup-row"><span class="label">Source note:</span> ${props.original_label}</div>`
     : "";
+  const vote = votes[props.id];
   return `
     <div class="popup">
       <h3><span class="swatch" style="background:${cls.color}"></span> ${cls.name}</h3>
@@ -131,13 +100,60 @@ function popupHTML(feature) {
       ${verified}
       ${original}
       <div class="popup-row"><span class="label">ID:</span> ${props.id}</div>
-      <div class="vote-row">
-        <button class="vote-btn vote-yes ${vote === "yes" ? "active" : ""}" onclick="voteFarm('${props.id}', 'yes')">\u2705 Farm</button>
-        <button class="vote-btn vote-no ${vote === "no" ? "active" : ""}" onclick="voteFarm('${props.id}', 'no')">\u274c Not a farm</button>
+      <div class="vote-question">Is this really a farm?</div>
+      <div class="popup-actions">
+        <button class="vote-btn af-pill-btn vote-yes ${vote === "yes" ? "active" : ""}" data-vote="yes">\u2705 Yes</button>
+        <button class="vote-btn af-pill-btn vote-no ${vote === "no" ? "active" : ""}" data-vote="no">\u274c No</button>
       </div>
-      <button class="zoom-btn" onclick="zoomToFarm(${lat}, ${lng})">\ud83d\udd0d Zoom in to inspect</button>
+      <button class="zoom-btn af-pill-btn">\ud83d\udd0d Zoom in</button>
     </div>
   `;
+}
+
+// Applies a vote, restyles the marker in place, and refreshes its (still
+// open) popup content -- avoids rebuilding the whole layer mid-interaction.
+function castVote(marker, voteValue) {
+  const id = marker.feature.properties.id;
+  votes[id] = votes[id] === voteValue ? undefined : voteValue; // click again to un-vote
+  if (votes[id] === undefined) delete votes[id];
+  saveVotes();
+  const vote = votes[id];
+  marker.setStyle({ color: voteColor(vote), weight: vote ? 3 : 1 });
+  marker.setPopupContent(popupHTML(marker.feature.properties));
+  // setPopupContent replaces the DOM, so buttons need their listeners re-wired.
+  wirePopupButtons(marker);
+}
+
+function wirePopupButtons(marker) {
+  const popup = marker.getPopup();
+  const root = popup && popup._contentNode;
+  if (!root) return;
+  root.querySelectorAll(".vote-btn").forEach((btn) => {
+    // Leaflet's popup click-guard only blocks mousedown/touchstart, not the
+    // native "click" -- without stopping it here it bubbles up to the map
+    // and its default closePopupOnClick behavior closes the popup we're
+    // trying to update.
+    btn.addEventListener("click", (evt) => {
+      evt.stopPropagation();
+      castVote(marker, btn.dataset.vote);
+    });
+  });
+  const zoomBtn = root.querySelector(".zoom-btn");
+  if (zoomBtn) {
+    zoomBtn.addEventListener("click", (evt) => {
+      evt.stopPropagation();
+      const [lng, lat] = marker.feature.geometry.coordinates;
+      map.setView([lat, lng], 18);
+    });
+  }
+}
+
+function initVoting() {
+  map.on("popupopen", (e) => {
+    const marker = e.popup._source;
+    if (!marker || !marker.feature) return;
+    wirePopupButtons(marker);
+  });
 }
 
 function currentCountry() {
@@ -211,13 +227,20 @@ function computeHotspots(features, cellSizeDeg = 0.75, maxCircles = 12, minCount
 }
 
 function buildDotsLayer(index, features) {
+  const cls = classForIndex(index);
   const group = L.layerGroup();
   for (const f of features) {
     const [lng, lat] = f.geometry.coordinates;
-    const marker = L.circleMarker([lat, lng], styleForFeature(f.properties))
-      .bindPopup(popupHTML(f))
-      .addTo(group);
-    markerIndex.set(f.properties.id, { layer: marker, feature: f, variant: "category" });
+    const vote = votes[f.properties.id];
+    const marker = L.circleMarker([lat, lng], {
+      radius: 5,
+      weight: vote ? 3 : 1,
+      color: voteColor(vote),
+      fillColor: cls.color,
+      fillOpacity: 0.85,
+    }).bindPopup(popupHTML(f.properties));
+    marker.feature = f;
+    marker.addTo(group);
   }
   return group;
 }
@@ -334,7 +357,7 @@ function renderLegend() {
         <span class="swatch" style="background:${c.color}"></span>
         ${c.name}
       </label>
-      ${c.index !== 0 ? `<button class="heat-toggle" data-index="${c.index}" title="Toggle heatmap">🔥</button>` : ""}
+      ${c.index !== 0 ? `<button class="heat-toggle af-pill-btn" data-index="${c.index}" title="Toggle heatmap">🔥</button>` : ""}
     `;
     el.appendChild(row);
   });
@@ -405,10 +428,16 @@ function renderReviewLayer() {
   const group = L.layerGroup();
   for (const f of reviewFeaturesFiltered()) {
     const [lng, lat] = f.geometry.coordinates;
-    const marker = L.circleMarker([lat, lng], styleForFeature(f.properties, "review"))
-      .bindPopup(popupHTML(f))
-      .addTo(group);
-    markerIndex.set(f.properties.id, { layer: marker, feature: f, variant: "review" });
+    const vote = votes[f.properties.id];
+    const marker = L.circleMarker([lat, lng], {
+      radius: 6,
+      weight: vote ? 3 : 2,
+      color: vote ? voteColor(vote) : "#f59e0b",
+      fillColor: "#fde68a",
+      fillOpacity: 0.9,
+    }).bindPopup(popupHTML(f.properties));
+    marker.feature = f;
+    marker.addTo(group);
   }
   reviewLayer = group.addTo(map);
 }
@@ -441,10 +470,10 @@ function renderFocusArea() {
   const radius = 15000 + Math.sqrt(focusArea.count) * 6000;
   focusLayer = L.circle([focusArea.lat, focusArea.lng], {
     radius,
-    color: "#fbc02d",
+    color: "#f59e0b",
     weight: 3,
     dashArray: "8,6",
-    fillColor: "#fbc02d",
+    fillColor: "#f59e0b",
     fillOpacity: 0.08,
   })
     .bindTooltip(`Today's focus area — ~${focusArea.count} dots need your help. Refreshes at midnight.`)
@@ -509,6 +538,7 @@ async function init() {
   initReviewControls();
   initDistanceSlider();
   initBasemapPanel();
+  initVoting();
 }
 
 init();

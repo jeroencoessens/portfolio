@@ -1,0 +1,145 @@
+/* Asia Farms - shared design tokens & base components.
+   Imported by both the 2D map (styles.css) and the 3D globe (globe/styles.css)
+   so the two experiences stay visually consistent without a build step. */
+
+:root {
+  /* Palette: vibrant, playful, but still readable over satellite imagery */
+  --af-primary: #16a34a;        /* emerald - farms, "yes" votes, primary actions */
+  --af-primary-dark: #15803d;
+  --af-primary-light: #dcfce7;
+  --af-accent: #f59e0b;         /* amber - energy, focus area, attention */
+  --af-accent-dark: #d97706;
+  --af-info: #0ea5e9;           /* sky blue - satellite / globe / tech */
+  --af-violet: #8b5cf6;         /* violet - playful highlight */
+  --af-danger: #ef4444;         /* rose - "no" votes, warnings */
+  --af-dark: #1e293b;
+  --af-muted: #64748b;
+  --af-surface: rgba(255, 255, 255, 0.94);
+  --af-surface-solid: #ffffff;
+  --af-border: rgba(15, 23, 42, 0.08);
+  --af-pill-bg: #eef2f6;
+  --af-pill-bg-hover: #e2e8f0;
+
+  --af-radius-sm: 8px;
+  --af-radius: 14px;
+  --af-radius-lg: 20px;
+
+  --af-shadow: 0 10px 30px rgba(15, 23, 42, 0.2);
+  --af-shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.14);
+
+  --af-transition: 160ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  --af-font: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html, body {
+  font-family: var(--af-font);
+}
+
+/* Shared "glass card" look for every floating UI panel (legend, basemap
+   switcher, filters, review panel, ...). Add class="panel" alongside a
+   page-specific class to opt in without touching any JS selectors. */
+.panel {
+  background: var(--af-surface);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--af-border);
+  border-radius: var(--af-radius);
+  box-shadow: var(--af-shadow-sm);
+  transition: box-shadow var(--af-transition), transform var(--af-transition);
+}
+
+.panel:hover {
+  box-shadow: var(--af-shadow);
+}
+
+.panel > h3,
+.panel h3 {
+  margin: 0 0 8px 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--af-muted);
+}
+
+/* Base button reset + motion. Pages layer their own colors/sizes on top. */
+button {
+  font-family: var(--af-font);
+  border: none;
+  cursor: pointer;
+  transition: transform var(--af-transition), background var(--af-transition),
+    box-shadow var(--af-transition), color var(--af-transition);
+}
+
+button:hover {
+  transform: translateY(-1px);
+}
+
+button:active {
+  transform: translateY(0) scale(0.97);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Pill-style toggle/segmented buttons (basemap switcher, heat toggle, vote
+   buttons, ...). Combine with a page-specific class for sizing. */
+.af-pill-btn {
+  background: var(--af-pill-bg);
+  color: var(--af-dark);
+  border-radius: var(--af-radius-sm);
+  font-weight: 600;
+}
+
+.af-pill-btn:hover {
+  background: var(--af-pill-bg-hover);
+}
+
+.af-pill-btn.active {
+  background: var(--af-primary);
+  color: white;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.35);
+}
+
+/* Nav-style pill links (back / 3D globe / 2D map buttons) */
+.af-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  font-weight: 600;
+  border-radius: var(--af-radius-sm);
+  transition: transform var(--af-transition), box-shadow var(--af-transition), background var(--af-transition);
+}
+
+.af-nav-link:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--af-shadow-sm);
+}
+
+/* Popups, shared look between Leaflet and MapLibre */
+.popup {
+  font-family: var(--af-font);
+}
+
+.popup h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--af-dark);
+}
+
+@keyframes af-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.06); opacity: 0.85; }
+}
+
+@keyframes af-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}

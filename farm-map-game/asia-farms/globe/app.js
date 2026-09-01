@@ -60,6 +60,21 @@ function classForIndex(index) {
   return classes.find((c) => c.index === index) || { name: "Unknown", color: "#95a5a6" };
 }
 
+// Player votes on whether a point is really a farm, saved locally only for
+// now -- same localStorage key as the 2D map, so votes are shared.
+const VOTES_KEY = "asiaFarmsVotes";
+const votes = JSON.parse(localStorage.getItem(VOTES_KEY) || "{}");
+
+function saveVotes() {
+  localStorage.setItem(VOTES_KEY, JSON.stringify(votes));
+}
+
+function voteColor(vote) {
+  if (vote === "yes") return "#16a34a";
+  if (vote === "no") return "#ef4444";
+  return "#1e293b";
+}
+
 function popupHTML(props) {
   const cls = classForIndex(props.pl);
   const pct = Math.round((props.score || 0) * 100);
@@ -69,6 +84,7 @@ function popupHTML(props) {
   const original = props.original_label
     ? `<div class="popup-row"><span class="label">Source note:</span> ${props.original_label}</div>`
     : "";
+  const vote = votes[props.id];
   return `
     <div class="popup">
       <h3><span class="swatch" style="background:${cls.color}"></span> ${cls.name}</h3>
@@ -78,8 +94,40 @@ function popupHTML(props) {
       ${verified}
       ${original}
       <div class="popup-row"><span class="label">ID:</span> ${props.id}</div>
+      <div class="vote-question">Is this really a farm?</div>
+      <div class="popup-actions">
+        <button class="vote-btn af-pill-btn vote-yes ${vote === "yes" ? "active" : ""}" data-vote="yes">\u2705 Yes</button>
+        <button class="vote-btn af-pill-btn vote-no ${vote === "no" ? "active" : ""}" data-vote="no">\u274c No</button>
+      </div>
+      <button class="zoom-btn af-pill-btn">\ud83d\udd0d Zoom in</button>
     </div>
   `;
+}
+
+// Re-attach button listeners after every popup.setHTML() call, since it
+// replaces the DOM (a fresh set of buttons has no listeners of its own).
+function wirePopupButtons(popup, feature) {
+  const root = popup.getElement();
+  if (!root) return;
+  root.querySelectorAll(".vote-btn").forEach((btn) => {
+    btn.addEventListener("click", () => castVote(feature, btn.dataset.vote, popup));
+  });
+  const zoomBtn = root.querySelector(".zoom-btn");
+  if (zoomBtn) {
+    zoomBtn.addEventListener("click", () => {
+      map.flyTo({ center: feature.geometry.coordinates, zoom: 18 });
+    });
+  }
+}
+
+function castVote(feature, voteValue, popup) {
+  const id = feature.properties.id;
+  votes[id] = votes[id] === voteValue ? undefined : voteValue; // click again to un-vote
+  if (votes[id] === undefined) delete votes[id];
+  saveVotes();
+  map.setFeatureState({ source: "points", id }, { vote: votes[id] || null });
+  popup.setHTML(popupHTML(feature.properties));
+  wirePopupButtons(popup, feature);
 }
 
 function applyCategoryFilter() {
@@ -142,7 +190,7 @@ async function init() {
   initBasemapPanel();
 
   map.on("load", () => {
-    map.addSource("points", { type: "geojson", data });
+    map.addSource("points", { type: "geojson", data, promoteId: "id" });
     map.addLayer({
       id: "points",
       type: "circle",
@@ -150,20 +198,33 @@ async function init() {
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, 2, 8, 6],
         "circle-color": ["match", ["get", "pl"], ...classes.flatMap((c) => [c.index, c.color]), "#95a5a6"],
-        "circle-stroke-width": 1,
-        "circle-stroke-color": "#263238",
+        "circle-stroke-width": ["case", ["!=", ["feature-state", "vote"], null], 3, 1],
+        "circle-stroke-color": [
+          "case",
+          ["==", ["feature-state", "vote"], "yes"],
+          "#16a34a",
+          ["==", ["feature-state", "vote"], "no"],
+          "#ef4444",
+          "#1e293b",
+        ],
         "circle-opacity": 0.85,
       },
+    });
+
+    // Restore vote coloring for whatever was already voted on in a past session.
+    Object.keys(votes).forEach((id) => {
+      map.setFeatureState({ source: "points", id }, { vote: votes[id] });
     });
 
     map.on("mouseenter", "points", () => (map.getCanvas().style.cursor = "pointer"));
     map.on("mouseleave", "points", () => (map.getCanvas().style.cursor = ""));
     map.on("click", "points", (e) => {
       const feature = e.features[0];
-      new maplibregl.Popup()
+      const popup = new maplibregl.Popup()
         .setLngLat(feature.geometry.coordinates)
         .setHTML(popupHTML(feature.properties))
         .addTo(map);
+      wirePopupButtons(popup, feature);
     });
   });
 }

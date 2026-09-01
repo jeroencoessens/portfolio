@@ -4,31 +4,35 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Asia Farms - 3D Globe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.0.0/dist/maplibre-gl.css" />
+  <link rel="stylesheet" href="../theme.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div id="globe"></div>
 
   <div class="topbar">
-    <div class="brand">🌐 Asia Farms — 3D Globe</div>
+    <div class="brand panel">🌐 Asia Farms — 3D Globe</div>
   </div>
 
   <div class="back-link">
-    <a href="../index.html">&larr; Asia Farms (2D)</a>
+    <a class="af-nav-link" href="../index.html">&larr; Asia Farms (2D)</a>
   </div>
 
   <div class="bottom-left-stack">
-    <div class="basemap-panel" id="basemap-panel">
+    <div class="basemap-panel panel" id="basemap-panel">
       <h3>Basemap</h3>
       <div class="basemap-buttons">
-        <button class="basemap-btn active" data-basemap="esri">Normal</button>
-        <button class="basemap-btn" data-basemap="google">Google</button>
-        <button class="basemap-btn" data-basemap="historical" title="Esri World Imagery Wayback, 2014-02-20 — the earliest verified dated release available">2014 (oldest)</button>
+        <button class="basemap-btn af-pill-btn active" data-basemap="esri">Normal</button>
+        <button class="basemap-btn af-pill-btn" data-basemap="google">Google</button>
+        <button class="basemap-btn af-pill-btn" data-basemap="historical" title="Esri World Imagery Wayback, 2014-02-20 — the earliest verified dated release available">2014 (oldest)</button>
       </div>
     </div>
 
-    <div class="legend" id="legend">
+    <div class="legend panel" id="legend">
       <h3>Categories</h3>
     </div>
   </div>
