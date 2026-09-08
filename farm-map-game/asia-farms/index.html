@@ -12,7 +12,33 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div id="map"></div>
+  <div id="map-wrapper">
+    <div id="map"></div>
+    <div id="split-view" class="hidden">
+      <div id="split-map"></div>
+      <div id="split-card" class="split-panel panel">
+        <div class="split-panel-header">
+          <div class="split-info">
+            <span class="split-badge" id="split-badge">🎯 TODAY'S FOCUS</span>
+            <span class="split-counter" id="split-counter">1 / 100</span>
+          </div>
+          <div class="split-nav-actions">
+            <button id="split-prev-btn" class="af-pill-btn split-nav-btn" title="Previous farm (Left arrow)">◀</button>
+            <button id="split-next-btn" class="af-pill-btn split-nav-btn" title="Next farm (Right arrow)">▶</button>
+            <button id="split-close-btn" class="af-pill-btn split-close-btn" title="Close splitscreen (Esc)">✕</button>
+          </div>
+        </div>
+        <div id="split-card-body" class="split-card-body"></div>
+        <div class="split-card-voting">
+          <div class="vote-question">Is this really a farm?</div>
+          <div class="popup-actions">
+            <button id="split-vote-yes" class="vote-btn af-pill-btn vote-yes" data-vote="yes">✅ Yes</button>
+            <button id="split-vote-no" class="vote-btn af-pill-btn vote-no" data-vote="no">❌ No</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="topbar">
     <div class="brand panel">🌏 Asia Farms</div>

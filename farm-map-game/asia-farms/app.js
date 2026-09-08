@@ -28,14 +28,35 @@ const basemaps = {
   ),
 };
 
+const splitBasemaps = {
+  esri: L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    { attribution: "Tiles &copy; Esri", maxZoom: 18 }
+  ),
+  google: L.tileLayer("https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}", {
+    attribution: "Tiles &copy; Google",
+    maxZoom: 20,
+  }),
+  historical: L.tileLayer(
+    "https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/10/{z}/{y}/{x}",
+    { attribution: "Tiles &copy; Esri (World Imagery Wayback, 2014-02-20)", maxZoom: 18 }
+  ),
+};
+
 let currentBasemap = "esri";
 basemaps[currentBasemap].addTo(map);
 
 function switchBasemap(id) {
   if (id === currentBasemap || !basemaps[id]) return;
   map.removeLayer(basemaps[currentBasemap]);
+  if (splitMap && splitBasemaps[currentBasemap]) {
+    splitMap.removeLayer(splitBasemaps[currentBasemap]);
+  }
   currentBasemap = id;
   basemaps[id].addTo(map);
+  if (splitMap && splitBasemaps[id]) {
+    splitBasemaps[id].addTo(splitMap);
+  }
   document.querySelectorAll(".basemap-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.basemap === id);
   });
@@ -85,21 +106,21 @@ function popupHTML(props) {
   const cls = classForIndex(props.pl);
   const pct = Math.round((props.score || 0) * 100);
   const verified = props.final_label
-    ? `<div class="popup-row"><span class="label">Verified label:</span> ${props.final_label}</div>`
+    ? `<div class="popup-row"><span class="label">Verified label:</span> ${escapeHtml(props.final_label)}</div>`
     : "";
   const original = props.original_label
-    ? `<div class="popup-row"><span class="label">Source note:</span> ${props.original_label}</div>`
+    ? `<div class="popup-row"><span class="label">Source note:</span> ${escapeHtml(props.original_label)}</div>`
     : "";
   const vote = votes[props.id];
   return `
     <div class="popup">
-      <h3><span class="swatch" style="background:${cls.color}"></span> ${cls.name}</h3>
-      <div class="popup-row"><span class="label">Country:</span> ${props.country}</div>
-      <div class="popup-row"><span class="label">Confidence:</span> ${pct}% (${props.tier})</div>
+      <h3><span class="swatch" style="background:${cls.color}"></span> ${escapeHtml(cls.name)}</h3>
+      <div class="popup-row"><span class="label">Country:</span> ${escapeHtml(props.country || "—")}</div>
+      <div class="popup-row"><span class="label">Confidence:</span> ${pct}% (${escapeHtml(props.tier || "—")})</div>
       <div class="confidence-bar"><div class="confidence-bar-fill" style="width:${pct}%; background:${cls.color}"></div></div>
       ${verified}
       ${original}
-      <div class="popup-row"><span class="label">ID:</span> ${props.id}</div>
+      <div class="popup-row"><span class="label">ID:</span> ${escapeHtml(props.id)}</div>
       <div class="vote-question">Is this really a farm?</div>
       <div class="popup-actions">
         <button class="vote-btn af-pill-btn vote-yes ${vote === "yes" ? "active" : ""}" data-vote="yes">\u2705 Yes</button>
@@ -108,6 +129,25 @@ function popupHTML(props) {
       <button class="zoom-btn af-pill-btn">\ud83d\udd0d Zoom in</button>
     </div>
   `;
+}
+
+function updateLeftMarkerStyle(id, vote) {
+  Object.values(categoryLayers).forEach((layers) => {
+    if (layers.dots) {
+      layers.dots.eachLayer((layer) => {
+        if (layer.feature && layer.feature.properties.id === id) {
+          layer.setStyle({ color: voteColor(vote), weight: vote ? 3 : 1 });
+        }
+      });
+    }
+  });
+  if (reviewLayer) {
+    reviewLayer.eachLayer((layer) => {
+      if (layer.feature && layer.feature.properties.id === id) {
+        layer.setStyle({ color: vote ? voteColor(vote) : "#f59e0b", weight: vote ? 3 : 2 });
+      }
+    });
+  }
 }
 
 // Applies a vote, restyles the marker in place, and refreshes its (still
@@ -122,6 +162,15 @@ function castVote(marker, voteValue) {
   marker.setPopupContent(popupHTML(marker.feature.properties));
   // setPopupContent replaces the DOM, so buttons need their listeners re-wired.
   wirePopupButtons(marker);
+
+  // Synchronize styling with the corresponding marker on the left map
+  updateLeftMarkerStyle(id, vote);
+
+  // If voting on main map while splitscreen is inspecting the same farm, update split card & marker
+  if (splitState.active && splitMarker && splitMarker.feature.properties.id === id) {
+    splitMarker.setStyle({ color: vote ? voteColor(vote) : "#ffffff", weight: vote ? 3 : 2 });
+    renderSplitCardDetails(splitMarker.feature.properties);
+  }
 }
 
 function wirePopupButtons(marker) {
@@ -357,7 +406,10 @@ function renderLegend() {
         <span class="swatch" style="background:${c.color}"></span>
         ${c.name}
       </label>
-      ${c.index !== 0 ? `<button class="heat-toggle af-pill-btn" data-index="${c.index}" title="Toggle heatmap">🔥</button>` : ""}
+      <div class="legend-actions">
+        ${c.index !== 0 ? `<button class="heat-toggle af-pill-btn" data-index="${c.index}" title="Toggle heatmap">🔥</button>` : ""}
+        <button class="example-btn af-pill-btn" data-index="${c.index}" title="Browse top verified & high-confidence ${c.name} examples in split screen">⭐ Examples</button>
+      </div>
     `;
     el.appendChild(row);
   });
@@ -377,6 +429,31 @@ function renderLegend() {
       categoryState[index].heatmap = !categoryState[index].heatmap;
       updateHeatButton(index);
       renderCategory(index);
+    });
+  });
+
+  el.querySelectorAll(".example-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const index = Number(btn.dataset.index);
+      const cls = classForIndex(index);
+      const exampleFarms = getCategoryExampleFarms(index);
+      if (!exampleFarms.length) {
+        alert(`No examples found for ${cls.name}.`);
+        return;
+      }
+      if (!categoryState[index].enabled) {
+        categoryState[index].enabled = true;
+        const cb = el.querySelector(`.category-checkbox[data-index="${index}"]`);
+        if (cb) cb.checked = true;
+        renderCategory(index);
+      }
+      openSplitscreen({
+        mode: "category",
+        title: `${cls.name} Examples`,
+        badge: `⭐ ${cls.name} Top Examples`,
+        farms: exampleFarms,
+        startIndex: 0,
+      });
     });
   });
 }
@@ -483,6 +560,288 @@ function renderFocusArea() {
   focusLayer.bringToBack();
 }
 
+function getFocusAreaFarms() {
+  if (!focusArea) return [];
+  const [[s, w], [n, e]] = focusArea.bounds;
+  const inBounds = allFeatures.filter((f) => {
+    if (!isReviewCandidate(f.properties)) return false;
+    const [lng, lat] = f.geometry.coordinates;
+    return lat >= s && lat <= n && lng >= w && lng <= e;
+  });
+  return inBounds.length ? inBounds : reviewFeaturesFiltered();
+}
+
+function getCategoryExampleFarms(clsIndex) {
+  const country = currentCountry();
+  const candidates = allFeatures.filter((f) => {
+    if (f.properties.pl !== clsIndex) return false;
+    if (country && f.properties.country !== country) return false;
+    return true;
+  });
+
+  function isVerifiedPositive(props) {
+    if (!props.final_label) return 0;
+    const label = props.final_label.toLowerCase();
+    if (clsIndex === 0 && label === "notfarm") return 2;
+    if (clsIndex === 1 && label.includes("poultry")) return 2;
+    if (clsIndex === 2 && label.includes("pig")) return 2;
+    if (clsIndex === 3 && label.includes("cattle")) return 2;
+    if (clsIndex > 0 && label.startsWith("farm:")) return 1;
+    return 0;
+  }
+
+  candidates.sort((a, b) => {
+    const vA = isVerifiedPositive(a.properties);
+    const vB = isVerifiedPositive(b.properties);
+    if (vA !== vB) return vB - vA;
+    return (b.properties.score || 0) - (a.properties.score || 0);
+  });
+
+  return candidates.slice(0, 100);
+}
+
+/* ==================== SPLITSCREEN INSPECTOR ==================== */
+
+const splitState = {
+  active: false,
+  mode: null,
+  title: "",
+  badge: "",
+  farms: [],
+  currentIndex: 0,
+};
+
+let splitMap = null;
+let splitMarker = null;
+let leftHighlightLayer = null;
+
+function initSplitMap() {
+  splitMap = L.map("split-map", {
+    preferCanvas: true,
+    zoomControl: true,
+  }).setView([10, 108], 17);
+
+  splitBasemaps[currentBasemap].addTo(splitMap);
+}
+
+function updateLeftMapHighlight(lat, lng, color) {
+  if (leftHighlightLayer) {
+    map.removeLayer(leftHighlightLayer);
+    leftHighlightLayer = null;
+  }
+  const halo = L.circleMarker([lat, lng], {
+    radius: 16,
+    weight: 3,
+    color: "#f59e0b",
+    fillColor: "#f59e0b",
+    fillOpacity: 0.25,
+    className: "active-farm-halo",
+  });
+  const centerDot = L.circleMarker([lat, lng], {
+    radius: 7,
+    weight: 2,
+    color: "#ffffff",
+    fillColor: color || "#f59e0b",
+    fillOpacity: 1.0,
+  });
+  leftHighlightLayer = L.layerGroup([halo, centerDot]).addTo(map);
+}
+
+function escapeHtml(str) {
+  if (str == null) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function renderSplitCardDetails(props) {
+  const cls = classForIndex(props.pl);
+  const pct = Math.round((props.score || 0) * 100);
+  const verified = props.final_label
+    ? `<div class="popup-row" title="${escapeHtml(props.final_label)}"><span class="label">Verified:</span> ${escapeHtml(props.final_label)}</div>`
+    : `<div class="popup-row empty-row"><span class="label">Verified:</span> <span class="muted-val">Unlabeled</span></div>`;
+  const original = props.original_label
+    ? `<div class="popup-row" title="${escapeHtml(props.original_label)}"><span class="label">Source:</span> ${escapeHtml(props.original_label)}</div>`
+    : `<div class="popup-row empty-row"><span class="label">Source:</span> <span class="muted-val">—</span></div>`;
+  const vote = votes[props.id];
+
+  const bodyEl = document.getElementById("split-card-body");
+  if (bodyEl) {
+    bodyEl.innerHTML = `
+      <div class="split-card-title">
+        <span class="swatch" style="background:${cls.color}"></span>
+        <strong>${escapeHtml(cls.name)}</strong>
+        <span class="split-card-id">${escapeHtml(props.id)}</span>
+      </div>
+      <div class="popup-row"><span class="label">Country:</span> ${escapeHtml(props.country || "—")}</div>
+      <div class="popup-row"><span class="label">Confidence:</span> ${pct}% (${escapeHtml(props.tier || "—")})</div>
+      <div class="confidence-bar"><div class="confidence-bar-fill" style="width:${pct}%; background:${cls.color}"></div></div>
+      ${verified}
+      ${original}
+    `;
+  }
+
+  const yesBtn = document.getElementById("split-vote-yes");
+  const noBtn = document.getElementById("split-vote-no");
+  if (yesBtn && noBtn) {
+    yesBtn.classList.toggle("active", vote === "yes");
+    noBtn.classList.toggle("active", vote === "no");
+  }
+}
+
+function castSplitCardVote(voteValue) {
+  if (!splitState.active || !splitState.farms.length) return;
+  const farm = splitState.farms[splitState.currentIndex];
+  const id = farm.properties.id;
+  votes[id] = votes[id] === voteValue ? undefined : voteValue;
+  if (votes[id] === undefined) delete votes[id];
+  saveVotes();
+  const vote = votes[id];
+
+  if (splitMarker) {
+    splitMarker.setStyle({ color: vote ? voteColor(vote) : "#1e293b", weight: vote ? 3 : 2 });
+  }
+
+  const yesBtn = document.getElementById("split-vote-yes");
+  const noBtn = document.getElementById("split-vote-no");
+  if (yesBtn && noBtn) {
+    yesBtn.classList.toggle("active", vote === "yes");
+    noBtn.classList.toggle("active", vote === "no");
+  }
+
+  updateLeftMarkerStyle(id, vote);
+}
+
+function showSplitFarm(index) {
+  if (!splitState.active || !splitState.farms.length) return;
+  if (index < 0) index = splitState.farms.length - 1;
+  if (index >= splitState.farms.length) index = 0;
+  splitState.currentIndex = index;
+
+  const farm = splitState.farms[index];
+  const [lng, lat] = farm.geometry.coordinates;
+
+  document.getElementById("split-counter").textContent = `${index + 1} / ${splitState.farms.length}`;
+
+  splitMap.invalidateSize({ pan: false });
+  splitMap.setView([lat, lng], 17, { animate: false });
+
+  const cls = classForIndex(farm.properties.pl);
+  const vote = votes[farm.properties.id];
+
+  if (splitMarker) {
+    splitMap.removeLayer(splitMarker);
+  }
+
+  splitMarker = L.circleMarker([lat, lng], {
+    radius: 8,
+    weight: vote ? 3 : 2,
+    color: vote ? voteColor(vote) : "#1e293b",
+    fillColor: cls.color,
+    fillOpacity: 0.9,
+  }).addTo(splitMap);
+  splitMarker.feature = farm;
+
+  renderSplitCardDetails(farm.properties);
+
+  updateLeftMapHighlight(lat, lng, cls.color);
+
+  map.invalidateSize({ pan: false });
+  if (!map.getBounds().contains([lat, lng])) {
+    map.panTo([lat, lng], { animate: true });
+  }
+}
+
+function openSplitscreen({ mode, title, badge, farms, startIndex = 0 }) {
+  if (!farms || farms.length === 0) {
+    alert("No farms found for this selection.");
+    return;
+  }
+
+  splitState.active = true;
+  splitState.mode = mode;
+  splitState.title = title;
+  splitState.badge = badge;
+  splitState.farms = farms;
+  splitState.currentIndex = startIndex;
+
+  document.body.classList.add("splitscreen-active");
+  document.getElementById("split-view").classList.remove("hidden");
+  document.getElementById("split-badge").textContent = badge;
+
+  if (!splitMap) {
+    initSplitMap();
+  }
+
+  map.invalidateSize({ pan: false });
+  splitMap.invalidateSize({ pan: false });
+
+  setTimeout(() => {
+    map.invalidateSize({ pan: false });
+    splitMap.invalidateSize({ pan: false });
+    showSplitFarm(startIndex);
+  }, 50);
+}
+
+function closeSplitscreen() {
+  splitState.active = false;
+  splitState.farms = [];
+  document.body.classList.remove("splitscreen-active");
+  document.getElementById("split-view").classList.add("hidden");
+
+  if (leftHighlightLayer) {
+    map.removeLayer(leftHighlightLayer);
+    leftHighlightLayer = null;
+  }
+
+  if (splitMarker && splitMap) {
+    splitMap.removeLayer(splitMarker);
+    splitMarker = null;
+  }
+
+  setTimeout(() => {
+    map.invalidateSize({ pan: false });
+  }, 50);
+}
+
+function initSplitControls() {
+  document.getElementById("split-prev-btn").addEventListener("click", () => {
+    showSplitFarm(splitState.currentIndex - 1);
+  });
+  document.getElementById("split-next-btn").addEventListener("click", () => {
+    showSplitFarm(splitState.currentIndex + 1);
+  });
+  document.getElementById("split-close-btn").addEventListener("click", () => {
+    closeSplitscreen();
+  });
+
+  const splitVoteYes = document.getElementById("split-vote-yes");
+  const splitVoteNo = document.getElementById("split-vote-no");
+  if (splitVoteYes) {
+    splitVoteYes.addEventListener("click", () => castSplitCardVote("yes"));
+  }
+  if (splitVoteNo) {
+    splitVoteNo.addEventListener("click", () => castSplitCardVote("no"));
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (!splitState.active) return;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      showSplitFarm(splitState.currentIndex - 1);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      showSplitFarm(splitState.currentIndex + 1);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      closeSplitscreen();
+    }
+  });
+}
+
 function initReviewControls() {
   const toggle = document.getElementById("review-toggle");
   const focusBtn = document.getElementById("focus-area-btn");
@@ -501,6 +860,15 @@ function initReviewControls() {
       renderFocusArea();
     }
     map.fitBounds(focusArea.bounds, { maxZoom: 12 });
+
+    const focusFarms = getFocusAreaFarms();
+    openSplitscreen({
+      mode: "focus",
+      title: "Today's Focus Area",
+      badge: "🎯 Today's Focus",
+      farms: focusFarms,
+      startIndex: 0,
+    });
   });
 }
 
@@ -539,6 +907,7 @@ async function init() {
   initDistanceSlider();
   initBasemapPanel();
   initVoting();
+  initSplitControls();
 }
 
 init();

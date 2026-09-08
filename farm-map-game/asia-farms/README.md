@@ -48,11 +48,17 @@ zones, badges, points, leaderboards — see [../FEATURES.md](../FEATURES.md) and
 - **"Farms to check"**: a cross-category toggle that surfaces every
   low-confidence prediction (`tier` = `low`/`very_low`) — i.e. exactly the
   points where the model itself is unsure and a human vote would help most.
-- **"Today's focus area"**: a deterministic daily-rotating circle covering a
-  ~100-point cluster of low-confidence predictions, meant to concentrate
-  many participants' attention on the same area during the same day (see
-  "How the daily focus area works" below). This is the seed of the future
-  "daily quest" gamification loop.
+- **"Today's focus area" & Splitscreen Inspector**: a deterministic daily-rotating
+  circle covering a ~100-point cluster of low-confidence predictions. Clicking it
+  opens an equal 50/50 splitscreen inspector on the right zoomed into level 17 with
+  the farm centered cleanly and unobstructed. All metadata, voting actions, navigation
+  arrows (`◀`/`▶`, keyboard `Left`/`Right`), and the close button (`✕` / `Esc`) are
+  consolidated into a bottom-floating inspector card, while highlighting the inspected farm
+  on the overview map with a pulsing halo.
+- **Category Reference Examples (`⭐ Examples`)**: a button next to each category
+  in the Categories panel that opens the splitscreen inspector on the top verified
+  and highest-confidence true-positive examples (sorted descending, up to 100 farms
+  for the active country filter), giving players a visual reference to compare against.
 - **Cluster density slider**: filters farm predictions (Poultry/Pigs/Cattle)
   by their precomputed nearest-neighbor distance, to spot real clusters and
   hide isolated one-off points. All the way left shows every farm; all the

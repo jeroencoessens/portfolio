@@ -56,6 +56,16 @@ map.touchPitch.enable();
 let classes = [];
 const categoryEnabled = {};
 
+function escapeHtml(str) {
+  if (str == null) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
 function classForIndex(index) {
   return classes.find((c) => c.index === index) || { name: "Unknown", color: "#95a5a6" };
 }
@@ -79,21 +89,21 @@ function popupHTML(props) {
   const cls = classForIndex(props.pl);
   const pct = Math.round((props.score || 0) * 100);
   const verified = props.final_label
-    ? `<div class="popup-row"><span class="label">Verified label:</span> ${props.final_label}</div>`
+    ? `<div class="popup-row"><span class="label">Verified label:</span> ${escapeHtml(props.final_label)}</div>`
     : "";
   const original = props.original_label
-    ? `<div class="popup-row"><span class="label">Source note:</span> ${props.original_label}</div>`
+    ? `<div class="popup-row"><span class="label">Source note:</span> ${escapeHtml(props.original_label)}</div>`
     : "";
   const vote = votes[props.id];
   return `
     <div class="popup">
-      <h3><span class="swatch" style="background:${cls.color}"></span> ${cls.name}</h3>
-      <div class="popup-row"><span class="label">Country:</span> ${props.country}</div>
-      <div class="popup-row"><span class="label">Confidence:</span> ${pct}% (${props.tier})</div>
+      <h3><span class="swatch" style="background:${cls.color}"></span> ${escapeHtml(cls.name)}</h3>
+      <div class="popup-row"><span class="label">Country:</span> ${escapeHtml(props.country || "—")}</div>
+      <div class="popup-row"><span class="label">Confidence:</span> ${pct}% (${escapeHtml(props.tier || "—")})</div>
       <div class="confidence-bar"><div class="confidence-bar-fill" style="width:${pct}%; background:${cls.color}"></div></div>
       ${verified}
       ${original}
-      <div class="popup-row"><span class="label">ID:</span> ${props.id}</div>
+      <div class="popup-row"><span class="label">ID:</span> ${escapeHtml(props.id)}</div>
       <div class="vote-question">Is this really a farm?</div>
       <div class="popup-actions">
         <button class="vote-btn af-pill-btn vote-yes ${vote === "yes" ? "active" : ""}" data-vote="yes">\u2705 Yes</button>
@@ -163,7 +173,7 @@ function renderLegend() {
       <label>
         <input type="checkbox" data-index="${c.index}" class="category-checkbox" checked />
         <span class="swatch" style="background:${c.color}"></span>
-        ${c.name}
+        ${escapeHtml(c.name)}
       </label>
     `;
     el.appendChild(row);
