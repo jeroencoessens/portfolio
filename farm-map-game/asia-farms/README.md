@@ -41,7 +41,7 @@ zones, badges, points, leaderboards — see [../FEATURES.md](../FEATURES.md) and
   reference points to judge when/whether a structure looks like a farm.
 - **Categories panel**: a checkbox per predicted class (Not
   farm / Poultry / Pigs / Cattle) to show/hide that class's dots.
-- **Heatmap mode**: each farm category (not "Not farm") has a 🔥 toggle that
+- **Heatmap mode**: each farm category (not "Not farm") has a Heat toggle that
   swaps its dots for a density heatmap, plus a handful of "hotspot" circles
   marking the densest concentrations — click one to zoom in and switch that
   category back to dots so you can inspect individual points.
@@ -52,10 +52,10 @@ zones, badges, points, leaderboards — see [../FEATURES.md](../FEATURES.md) and
   circle covering a ~100-point cluster of low-confidence predictions. Clicking it
   opens an equal 50/50 splitscreen inspector on the right zoomed into level 17 with
   the farm centered cleanly and unobstructed. All metadata, voting actions, navigation
-  arrows (`◀`/`▶`, keyboard `Left`/`Right`), and the close button (`✕` / `Esc`) are
+  Prev/Next controls (keyboard `Left`/`Right`), and the close button (`✕` / `Esc`) are
   consolidated into a bottom-floating inspector card, while highlighting the inspected farm
   on the overview map with a pulsing halo.
-- **Category Reference Examples (`⭐ Examples`)**: a button next to each category
+- **Category Reference Examples (`Examples`)**: a button next to each category
   in the Categories panel that opens the splitscreen inspector on the top verified
   and highest-confidence true-positive examples (sorted descending, up to 100 farms
   for the active country filter), giving players a visual reference to compare against.
@@ -69,7 +69,7 @@ zones, badges, points, leaderboards — see [../FEATURES.md](../FEATURES.md) and
   country, verified/original label (when the point was human-labeled during
   model training), and its source id.
 - **[`globe/`](globe/)**: an experimental 3D-globe view of the same dataset
-  (see "3D globe experiment" below), reachable via the "🌐 3D Globe" button.
+  (see "3D globe experiment" below), reachable via the "3D Globe" button.
 
 ## Project structure
 

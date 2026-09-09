@@ -1,46 +1,30 @@
 // Asia Farms - simple satellite map of the model's South-East Asia predictions.
-// Data is pre-extracted (see scripts/extract_data.py) from the farm-mapping
-// reference dataset into data/asia_farms.geojson + data/meta.json.
+// Shared UI/data helpers live in shared.js so 2D and globe stay consistent.
+
+"use strict";
+
+const {
+  BASEMAP_CONFIGS,
+  votes,
+  saveVotes,
+  escapeHtml,
+  voteColor,
+  classForIndex: sharedClassForIndex,
+  popupHTML: sharedPopupHTML,
+} = window.AsiaFarmsShared;
 
 const map = L.map("map", { preferCanvas: true }).setView([10, 108], 5);
 
-// Basemap options, so a player has visual reference points (roads, older
-// imagery, etc.) to judge whether a spot really looks like a farm.
-//
-// "Historical" uses Esri's World Imagery Wayback archive, release #10 --
-// verified (via direct tile comparison) to be the real, earliest available
-// dated satellite release, from 2014-02-20. World Imagery Wayback only goes
-// back to 2014; a Bing endpoint that's commonly claimed online to serve a
-// 2010-2014 archive was tested here and found to just return current Bing
-// imagery, so it isn't used. See README.md "Basemap options" for details.
 const basemaps = {
-  esri: L.tileLayer(
-    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    { attribution: "Tiles &copy; Esri", maxZoom: 18 }
-  ),
-  google: L.tileLayer("https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}", {
-    attribution: "Tiles &copy; Google",
-    maxZoom: 20,
-  }),
-  historical: L.tileLayer(
-    "https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/10/{z}/{y}/{x}",
-    { attribution: "Tiles &copy; Esri (World Imagery Wayback, 2014-02-20)", maxZoom: 18 }
-  ),
+  esri: L.tileLayer(BASEMAP_CONFIGS.esri.url, BASEMAP_CONFIGS.esri.options),
+  google: L.tileLayer(BASEMAP_CONFIGS.google.url, BASEMAP_CONFIGS.google.options),
+  historical: L.tileLayer(BASEMAP_CONFIGS.historical.url, BASEMAP_CONFIGS.historical.options),
 };
 
 const splitBasemaps = {
-  esri: L.tileLayer(
-    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    { attribution: "Tiles &copy; Esri", maxZoom: 18 }
-  ),
-  google: L.tileLayer("https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}", {
-    attribution: "Tiles &copy; Google",
-    maxZoom: 20,
-  }),
-  historical: L.tileLayer(
-    "https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/10/{z}/{y}/{x}",
-    { attribution: "Tiles &copy; Esri (World Imagery Wayback, 2014-02-20)", maxZoom: 18 }
-  ),
+  esri: L.tileLayer(BASEMAP_CONFIGS.esri.url, BASEMAP_CONFIGS.esri.options),
+  google: L.tileLayer(BASEMAP_CONFIGS.google.url, BASEMAP_CONFIGS.google.options),
+  historical: L.tileLayer(BASEMAP_CONFIGS.historical.url, BASEMAP_CONFIGS.historical.options),
 };
 
 let currentBasemap = "esri";
@@ -77,7 +61,7 @@ const categoryState = {};
 const categoryLayers = {}; // { dots, heat, hotspots } layer groups, created lazily per category
 
 function classForIndex(index) {
-  return classes.find((c) => c.index === index) || { name: "Unknown", color: "#95a5a6" };
+  return sharedClassForIndex(classes, index);
 }
 
 function lighten(hex, amount) {
@@ -88,47 +72,8 @@ function lighten(hex, amount) {
   return `rgb(${r},${g},${b})`;
 }
 
-// Player votes on whether a point is really a farm, saved locally only for now.
-const VOTES_KEY = "asiaFarmsVotes";
-const votes = JSON.parse(localStorage.getItem(VOTES_KEY) || "{}");
-
-function saveVotes() {
-  localStorage.setItem(VOTES_KEY, JSON.stringify(votes));
-}
-
-function voteColor(vote) {
-  if (vote === "yes") return "#16a34a";
-  if (vote === "no") return "#ef4444";
-  return "#1e293b";
-}
-
 function popupHTML(props) {
-  const cls = classForIndex(props.pl);
-  const pct = Math.round((props.score || 0) * 100);
-  const verified = props.final_label
-    ? `<div class="popup-row"><span class="label">Verified label:</span> ${escapeHtml(props.final_label)}</div>`
-    : "";
-  const original = props.original_label
-    ? `<div class="popup-row"><span class="label">Source note:</span> ${escapeHtml(props.original_label)}</div>`
-    : "";
-  const vote = votes[props.id];
-  return `
-    <div class="popup">
-      <h3><span class="swatch" style="background:${cls.color}"></span> ${escapeHtml(cls.name)}</h3>
-      <div class="popup-row"><span class="label">Country:</span> ${escapeHtml(props.country || "—")}</div>
-      <div class="popup-row"><span class="label">Confidence:</span> ${pct}% (${escapeHtml(props.tier || "—")})</div>
-      <div class="confidence-bar"><div class="confidence-bar-fill" style="width:${pct}%; background:${cls.color}"></div></div>
-      ${verified}
-      ${original}
-      <div class="popup-row"><span class="label">ID:</span> ${escapeHtml(props.id)}</div>
-      <div class="vote-question">Is this really a farm?</div>
-      <div class="popup-actions">
-        <button class="vote-btn af-pill-btn vote-yes ${vote === "yes" ? "active" : ""}" data-vote="yes">\u2705 Yes</button>
-        <button class="vote-btn af-pill-btn vote-no ${vote === "no" ? "active" : ""}" data-vote="no">\u274c No</button>
-      </div>
-      <button class="zoom-btn af-pill-btn">\ud83d\udd0d Zoom in</button>
-    </div>
-  `;
+  return sharedPopupHTML(props, classes);
 }
 
 function updateLeftMarkerStyle(id, vote) {
@@ -407,8 +352,8 @@ function renderLegend() {
         ${c.name}
       </label>
       <div class="legend-actions">
-        ${c.index !== 0 ? `<button class="heat-toggle af-pill-btn" data-index="${c.index}" title="Toggle heatmap">🔥</button>` : ""}
-        <button class="example-btn af-pill-btn" data-index="${c.index}" title="Browse top verified & high-confidence ${c.name} examples in split screen">⭐ Examples</button>
+        ${c.index !== 0 ? `<button class="heat-toggle af-pill-btn" data-index="${c.index}" title="Toggle heatmap">Heat</button>` : ""}
+        <button class="example-btn af-pill-btn" data-index="${c.index}" title="Browse top verified & high-confidence ${c.name} examples in split screen">Examples</button>
       </div>
     `;
     el.appendChild(row);
@@ -450,7 +395,7 @@ function renderLegend() {
       openSplitscreen({
         mode: "category",
         title: `${cls.name} Examples`,
-        badge: `⭐ ${cls.name} Top Examples`,
+        badge: `${cls.name} Examples`,
         farms: exampleFarms,
         startIndex: 0,
       });
@@ -645,16 +590,6 @@ function updateLeftMapHighlight(lat, lng, color) {
     fillOpacity: 1.0,
   });
   leftHighlightLayer = L.layerGroup([halo, centerDot]).addTo(map);
-}
-
-function escapeHtml(str) {
-  if (str == null) return "";
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
 }
 
 function renderSplitCardDetails(props) {
@@ -865,7 +800,7 @@ function initReviewControls() {
     openSplitscreen({
       mode: "focus",
       title: "Today's Focus Area",
-      badge: "🎯 Today's Focus",
+      badge: "Today's Focus",
       farms: focusFarms,
       startIndex: 0,
     });

@@ -10,6 +10,17 @@
 // dated satellite release, from 2014-02-20. See ../README.md "Basemap
 // options" for why a commonly-suggested Bing "archive" endpoint isn't used
 // (tested and found to just return current imagery, not 2010-2014).
+"use strict";
+
+const {
+  BASEMAP_CONFIGS,
+  votes,
+  saveVotes,
+  escapeHtml,
+  classForIndex: sharedClassForIndex,
+  popupHTML: sharedPopupHTML,
+} = window.AsiaFarmsShared;
+
 const map = new maplibregl.Map({
   container: "globe",
   style: {
@@ -18,25 +29,21 @@ const map = new maplibregl.Map({
     sources: {
       esri: {
         type: "raster",
-        tiles: [
-          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-        ],
+        tiles: [BASEMAP_CONFIGS.esri.url],
         tileSize: 256,
-        attribution: "Tiles &copy; Esri",
+        attribution: BASEMAP_CONFIGS.esri.options.attribution,
       },
       google: {
         type: "raster",
-        tiles: ["https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}"],
+        tiles: [BASEMAP_CONFIGS.google.url],
         tileSize: 256,
-        attribution: "Tiles &copy; Google",
+        attribution: BASEMAP_CONFIGS.google.options.attribution,
       },
       historical: {
         type: "raster",
-        tiles: [
-          "https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/10/{z}/{y}/{x}",
-        ],
+        tiles: [BASEMAP_CONFIGS.historical.url],
         tileSize: 256,
-        attribution: "Tiles &copy; Esri (World Imagery Wayback, 2014-02-20)",
+        attribution: BASEMAP_CONFIGS.historical.options.attribution,
       },
     },
     layers: [
@@ -56,62 +63,12 @@ map.touchPitch.enable();
 let classes = [];
 const categoryEnabled = {};
 
-function escapeHtml(str) {
-  if (str == null) return "";
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
-
 function classForIndex(index) {
-  return classes.find((c) => c.index === index) || { name: "Unknown", color: "#95a5a6" };
-}
-
-// Player votes on whether a point is really a farm, saved locally only for
-// now -- same localStorage key as the 2D map, so votes are shared.
-const VOTES_KEY = "asiaFarmsVotes";
-const votes = JSON.parse(localStorage.getItem(VOTES_KEY) || "{}");
-
-function saveVotes() {
-  localStorage.setItem(VOTES_KEY, JSON.stringify(votes));
-}
-
-function voteColor(vote) {
-  if (vote === "yes") return "#16a34a";
-  if (vote === "no") return "#ef4444";
-  return "#1e293b";
+  return sharedClassForIndex(classes, index);
 }
 
 function popupHTML(props) {
-  const cls = classForIndex(props.pl);
-  const pct = Math.round((props.score || 0) * 100);
-  const verified = props.final_label
-    ? `<div class="popup-row"><span class="label">Verified label:</span> ${escapeHtml(props.final_label)}</div>`
-    : "";
-  const original = props.original_label
-    ? `<div class="popup-row"><span class="label">Source note:</span> ${escapeHtml(props.original_label)}</div>`
-    : "";
-  const vote = votes[props.id];
-  return `
-    <div class="popup">
-      <h3><span class="swatch" style="background:${cls.color}"></span> ${escapeHtml(cls.name)}</h3>
-      <div class="popup-row"><span class="label">Country:</span> ${escapeHtml(props.country || "—")}</div>
-      <div class="popup-row"><span class="label">Confidence:</span> ${pct}% (${escapeHtml(props.tier || "—")})</div>
-      <div class="confidence-bar"><div class="confidence-bar-fill" style="width:${pct}%; background:${cls.color}"></div></div>
-      ${verified}
-      ${original}
-      <div class="popup-row"><span class="label">ID:</span> ${escapeHtml(props.id)}</div>
-      <div class="vote-question">Is this really a farm?</div>
-      <div class="popup-actions">
-        <button class="vote-btn af-pill-btn vote-yes ${vote === "yes" ? "active" : ""}" data-vote="yes">\u2705 Yes</button>
-        <button class="vote-btn af-pill-btn vote-no ${vote === "no" ? "active" : ""}" data-vote="no">\u274c No</button>
-      </div>
-      <button class="zoom-btn af-pill-btn">\ud83d\udd0d Zoom in</button>
-    </div>
-  `;
+  return sharedPopupHTML(props, classes);
 }
 
 // Re-attach button listeners after every popup.setHTML() call, since it
