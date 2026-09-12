@@ -49,7 +49,7 @@ html, body {
   background: #0b1a13;
 }
 
-/* Fixed vertical-height bottom inspector card so cycling is rock-steady */
+/* Responsive bottom inspector card with steady layout and scrollable body */
 .split-panel {
   position: absolute;
   bottom: 16px;
@@ -57,14 +57,15 @@ html, body {
   transform: translateX(-50%);
   z-index: 1000;
   width: calc(100% - 32px);
-  max-width: 380px;
-  height: 255px;
+  max-width: 400px;
+  min-height: 290px;
+  max-height: min(390px, calc(100vh - 40px));
   box-sizing: border-box;
-  padding: 12px 16px;
+  padding: 12px 16px 10px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  box-shadow: var(--af-shadow);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.18), 0 4px 10px rgba(0, 0, 0, 0.08);
+  border-radius: var(--af-radius-lg, 12px);
   animation: af-fade-in 200ms ease-out;
 }
 
@@ -127,14 +128,34 @@ html, body {
 }
 
 .split-card-body {
-  flex: 1;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 2px;
+  gap: 3px;
   overflow-y: auto;
   min-height: 0;
-  padding: 4px 0;
+  max-height: 155px;
+  padding: 4px 6px 4px 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
+}
+
+.split-card-body::-webkit-scrollbar {
+  width: 5px;
+}
+
+.split-card-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.split-card-body::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 4px;
+}
+
+.split-card-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.32);
 }
 
 .split-card-title {
@@ -145,6 +166,7 @@ html, body {
   font-weight: 700;
   color: var(--af-dark);
   margin-bottom: 2px;
+  flex-shrink: 0;
 }
 
 .split-card-id {
@@ -155,11 +177,10 @@ html, body {
 }
 
 .split-card-body .popup-row {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   font-size: 12px;
+  line-height: 1.4;
   margin: 1px 0;
+  word-break: break-word;
 }
 
 .split-card-body .popup-row.empty-row .muted-val {
@@ -284,5 +305,138 @@ body.splitscreen-active .topbar {
 
 .leaflet-popup-content {
   margin: 14px 16px;
+}
+
+/* ==================== SPLIT-SCREEN TABS (mobile) ==================== */
+.split-tabs {
+  display: none; /* only shown on mobile when splitscreen is active */
+}
+
+/* External links in split card */
+.split-card-links {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0 8px;
+  flex-shrink: 0;
+}
+
+.split-card-links .ext-link-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 7px 8px;
+  border-radius: var(--af-radius-sm);
+  background: #e0f2fe;
+  color: #0369a1;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: background var(--af-transition), transform var(--af-transition), box-shadow var(--af-transition);
+}
+
+.split-card-links .ext-link-btn:hover {
+  background: #bae6fd;
+  color: #075985;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+}
+
+/* ==================== MOBILE SPLITSCREEN ==================== */
+@media (max-width: 768px) {
+  /* Splitscreen: full-width swipeable tabs */
+  #split-view {
+    width: 100%;
+    border-left: none;
+    box-shadow: none;
+  }
+
+  body.splitscreen-active .topbar {
+    max-width: none;
+  }
+
+  /* Tab bar */
+  .split-tabs {
+    display: none; /* still hidden unless splitscreen is active */
+  }
+
+  body.splitscreen-active .split-tabs {
+    display: flex;
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1200;
+    gap: 4px;
+    background: var(--af-surface);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--af-border);
+    border-radius: var(--af-radius);
+    padding: 4px;
+    box-shadow: var(--af-shadow-sm);
+  }
+
+  .split-tab {
+    font-family: var(--af-font);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 16px;
+    border: none;
+    border-radius: var(--af-radius-sm);
+    background: transparent;
+    color: var(--af-muted);
+    cursor: pointer;
+    transition: background var(--af-transition), color var(--af-transition);
+    white-space: nowrap;
+  }
+
+  .split-tab.active {
+    background: var(--af-primary);
+    color: white;
+    box-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
+  }
+
+  /* Swipeable: hide one at a time */
+  body.splitscreen-active #map-wrapper {
+    position: relative;
+  }
+
+  body.splitscreen-active.tab-map #map {
+    display: block;
+  }
+  body.splitscreen-active.tab-map #split-view {
+    display: none;
+  }
+
+  body.splitscreen-active.tab-inspector #map {
+    display: none;
+  }
+  body.splitscreen-active.tab-inspector #split-view {
+    display: flex;
+    width: 100%;
+  }
+  body.splitscreen-active.tab-inspector #split-view.hidden {
+    display: flex;
+  }
+
+  /* Split panel card: full width */
+  .split-panel {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-width: none;
+    transform: none;
+    height: auto;
+    max-height: 50vh;
+  }
+
+  .split-nav-btn {
+    padding: 7px 14px;
+    font-size: 12px;
+  }
 }
 

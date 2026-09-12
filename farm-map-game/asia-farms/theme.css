@@ -275,7 +275,7 @@ button:disabled {
   height: 7px;
   border-radius: 4px;
   background: #eceff1;
-  margin-top: 6px;
+  margin: 6px 0 8px;
   overflow: hidden;
 }
 
@@ -345,4 +345,220 @@ button:disabled {
 @keyframes af-fade-in {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==================== EXTERNAL LINK BUTTONS ==================== */
+.external-links {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ext-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 10px;
+  flex: 1;
+  justify-content: center;
+  background: #e0f2fe;
+  color: #0369a1;
+  border-radius: var(--af-radius-sm);
+  transition: background var(--af-transition), transform var(--af-transition);
+}
+
+.ext-link-btn:hover {
+  background: #bae6fd;
+  color: #075985;
+  transform: translateY(-1px);
+}
+
+/* ==================== LABELS TOGGLE ==================== */
+.labels-toggle-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.labels-toggle-label input[type="checkbox"] {
+  accent-color: var(--af-info);
+}
+
+.labels-toggle-label.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.labels-toggle-label.disabled input[type="checkbox"] {
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* ==================== MOBILE HAMBURGER MENU ==================== */
+.mobile-menu-btn {
+  display: none; /* hidden on desktop */
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  z-index: 1100;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--af-surface);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--af-border);
+  box-shadow: var(--af-shadow);
+  font-size: 22px;
+  color: var(--af-dark);
+  cursor: pointer;
+  transition: transform var(--af-transition), box-shadow var(--af-transition);
+  line-height: 1;
+}
+
+.mobile-menu-btn:hover {
+  box-shadow: var(--af-shadow);
+  transform: scale(1.05);
+}
+
+.mobile-menu-btn.open {
+  background: var(--af-primary);
+  color: white;
+  box-shadow: 0 4px 16px rgba(22, 163, 74, 0.4);
+}
+
+.mobile-menu-backdrop {
+  display: none; /* hidden on desktop */
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+
+.mobile-menu-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ==================== MOBILE RESPONSIVE ==================== */
+@media (max-width: 768px) {
+  /* Hamburger visible */
+  .mobile-menu-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mobile-menu-backdrop {
+    display: block;
+  }
+
+  /* Bottom-left panels: slide-up drawer */
+  .bottom-left-stack {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 1080;
+    max-height: 70vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    transform: translateY(100%);
+    transition: transform 300ms cubic-bezier(0.4, 0, 0.2, 1);
+    padding: 12px;
+    padding-bottom: 72px; /* room above hamburger */
+    border-radius: var(--af-radius-lg) var(--af-radius-lg) 0 0;
+    background: var(--af-surface);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 -8px 32px rgba(15, 23, 42, 0.25);
+  }
+
+  .bottom-left-stack.open {
+    transform: translateY(0);
+  }
+
+  .bottom-left-stack .panel {
+    width: 100%;
+    min-width: unset;
+    box-shadow: none;
+    border: 1px solid var(--af-border);
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* Topbar: stack vertically */
+  .topbar {
+    top: 6px;
+    left: 6px;
+    right: 6px;
+    gap: 6px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .topbar .brand {
+    padding: 6px 12px;
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .filters {
+    padding: 6px 10px;
+    gap: 8px;
+    font-size: 11px;
+    flex-wrap: wrap;
+  }
+
+  .filters label {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .slider-label {
+    min-width: unset !important;
+    flex: 1 1 100%;
+  }
+
+  /* Back-link: smaller */
+  .back-link {
+    top: 6px;
+    right: 6px;
+    gap: 4px;
+  }
+
+  .back-link a {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+
+  /* Touch-friendly tap targets */
+  .af-pill-btn,
+  .vote-btn,
+  .basemap-btn,
+  .heat-toggle,
+  .example-btn {
+    min-height: 38px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  /* Leaflet controls */
+  .leaflet-control-zoom a {
+    width: 36px !important;
+    height: 36px !important;
+    line-height: 36px !important;
+    font-size: 18px !important;
+  }
 }

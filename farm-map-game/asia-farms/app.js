@@ -18,32 +18,71 @@ const map = L.map("map", { preferCanvas: true }).setView([10, 108], 5);
 const basemaps = {
   esri: L.tileLayer(BASEMAP_CONFIGS.esri.url, BASEMAP_CONFIGS.esri.options),
   google: L.tileLayer(BASEMAP_CONFIGS.google.url, BASEMAP_CONFIGS.google.options),
+  google_labels: L.tileLayer(BASEMAP_CONFIGS.google_labels.url, BASEMAP_CONFIGS.google_labels.options),
   historical: L.tileLayer(BASEMAP_CONFIGS.historical.url, BASEMAP_CONFIGS.historical.options),
 };
 
 const splitBasemaps = {
   esri: L.tileLayer(BASEMAP_CONFIGS.esri.url, BASEMAP_CONFIGS.esri.options),
   google: L.tileLayer(BASEMAP_CONFIGS.google.url, BASEMAP_CONFIGS.google.options),
+  google_labels: L.tileLayer(BASEMAP_CONFIGS.google_labels.url, BASEMAP_CONFIGS.google_labels.options),
   historical: L.tileLayer(BASEMAP_CONFIGS.historical.url, BASEMAP_CONFIGS.historical.options),
 };
 
 let currentBasemap = "esri";
+let labelsEnabled = false;
 basemaps[currentBasemap].addTo(map);
+
+function isMobile() {
+  return window.matchMedia("(max-width: 768px)").matches;
+}
+
+// Resolve which actual tile key to use, based on basemap + labels state
+function resolvedTileKey(basemapId) {
+  if (basemapId === "google" && labelsEnabled) return "google_labels";
+  return basemapId;
+}
 
 function switchBasemap(id) {
   if (id === currentBasemap || !basemaps[id]) return;
-  map.removeLayer(basemaps[currentBasemap]);
-  if (splitMap && splitBasemaps[currentBasemap]) {
-    splitMap.removeLayer(splitBasemaps[currentBasemap]);
+  const oldKey = resolvedTileKey(currentBasemap);
+  map.removeLayer(basemaps[oldKey]);
+  if (splitMap && splitBasemaps[oldKey]) {
+    splitMap.removeLayer(splitBasemaps[oldKey]);
   }
   currentBasemap = id;
-  basemaps[id].addTo(map);
-  if (splitMap && splitBasemaps[id]) {
-    splitBasemaps[id].addTo(splitMap);
+  const newKey = resolvedTileKey(id);
+  basemaps[newKey].addTo(map);
+  if (splitMap && splitBasemaps[newKey]) {
+    splitBasemaps[newKey].addTo(splitMap);
   }
   document.querySelectorAll(".basemap-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.basemap === id);
   });
+  updateLabelsToggleState();
+}
+
+function updateLabelsToggleState() {
+  const label = document.querySelector(".labels-toggle-label");
+  if (label) {
+    label.classList.toggle("disabled", currentBasemap !== "google");
+  }
+}
+
+function applyLabelsToggle(enabled) {
+  if (currentBasemap !== "google") return;
+  const oldKey = enabled ? "google" : "google_labels";
+  const newKey = enabled ? "google_labels" : "google";
+  if (map.hasLayer(basemaps[oldKey])) {
+    map.removeLayer(basemaps[oldKey]);
+    basemaps[newKey].addTo(map);
+  }
+  if (splitMap) {
+    if (splitMap.hasLayer(splitBasemaps[oldKey])) {
+      splitMap.removeLayer(splitBasemaps[oldKey]);
+      splitBasemaps[newKey].addTo(splitMap);
+    }
+  }
 }
 
 function initBasemapPanel() {
@@ -72,8 +111,8 @@ function lighten(hex, amount) {
   return `rgb(${r},${g},${b})`;
 }
 
-function popupHTML(props) {
-  return sharedPopupHTML(props, classes);
+function popupHTML(props, coords) {
+  return sharedPopupHTML(props, classes, coords);
 }
 
 function updateLeftMarkerStyle(id, vote) {
@@ -104,7 +143,8 @@ function castVote(marker, voteValue) {
   saveVotes();
   const vote = votes[id];
   marker.setStyle({ color: voteColor(vote), weight: vote ? 3 : 1 });
-  marker.setPopupContent(popupHTML(marker.feature.properties));
+  const [mLng, mLat] = marker.feature.geometry.coordinates;
+  marker.setPopupContent(popupHTML(marker.feature.properties, { lat: mLat, lng: mLng }));
   // setPopupContent replaces the DOM, so buttons need their listeners re-wired.
   wirePopupButtons(marker);
 
@@ -232,7 +272,7 @@ function buildDotsLayer(index, features) {
       color: voteColor(vote),
       fillColor: cls.color,
       fillOpacity: 0.85,
-    }).bindPopup(popupHTML(f.properties));
+    }).bindPopup(popupHTML(f.properties, { lat, lng }));
     marker.feature = f;
     marker.addTo(group);
   }
@@ -457,7 +497,7 @@ function renderReviewLayer() {
       color: vote ? voteColor(vote) : "#f59e0b",
       fillColor: "#fde68a",
       fillOpacity: 0.9,
-    }).bindPopup(popupHTML(f.properties));
+    }).bindPopup(popupHTML(f.properties, { lat, lng }));
     marker.feature = f;
     marker.addTo(group);
   }
@@ -566,7 +606,7 @@ function initSplitMap() {
     zoomControl: true,
   }).setView([10, 108], 17);
 
-  splitBasemaps[currentBasemap].addTo(splitMap);
+  splitBasemaps[resolvedTileKey(currentBasemap)].addTo(splitMap);
 }
 
 function updateLeftMapHighlight(lat, lng, color) {
@@ -617,6 +657,20 @@ function renderSplitCardDetails(props) {
       ${verified}
       ${original}
     `;
+  }
+
+  const linksEl = document.getElementById("split-card-links");
+  if (linksEl) {
+    if (splitState.active && splitState.farms.length) {
+      const farm = splitState.farms[splitState.currentIndex];
+      const [lng, lat] = farm.geometry.coordinates;
+      linksEl.innerHTML = `
+        <a class="ext-link-btn af-pill-btn" href="https://www.google.com/maps/@${lat},${lng},17z" target="_blank" rel="noopener" title="Open location in Google Maps satellite view">📍 Google Maps</a>
+        <a class="ext-link-btn af-pill-btn" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}" target="_blank" rel="noopener" title="Open Google Street View (if road coverage exists nearby)">🔭 Street View</a>
+      `;
+    } else {
+      linksEl.innerHTML = "";
+    }
   }
 
   const yesBtn = document.getElementById("split-vote-yes");
@@ -707,6 +761,14 @@ function openSplitscreen({ mode, title, badge, farms, startIndex = 0 }) {
   document.getElementById("split-view").classList.remove("hidden");
   document.getElementById("split-badge").textContent = badge;
 
+  // On mobile, default to inspector tab and show tab bar
+  if (isMobile()) {
+    document.body.classList.remove("tab-map");
+    document.body.classList.add("tab-inspector");
+    document.getElementById("split-tabs").classList.remove("hidden");
+    setActiveTab("inspector");
+  }
+
   if (!splitMap) {
     initSplitMap();
   }
@@ -724,8 +786,9 @@ function openSplitscreen({ mode, title, badge, farms, startIndex = 0 }) {
 function closeSplitscreen() {
   splitState.active = false;
   splitState.farms = [];
-  document.body.classList.remove("splitscreen-active");
+  document.body.classList.remove("splitscreen-active", "tab-map", "tab-inspector");
   document.getElementById("split-view").classList.add("hidden");
+  document.getElementById("split-tabs").classList.add("hidden");
 
   if (leftHighlightLayer) {
     map.removeLayer(leftHighlightLayer);
@@ -819,6 +882,95 @@ function initDistanceSlider() {
   });
 }
 
+/* ==================== LABELS TOGGLE ==================== */
+
+function initLabelsToggle() {
+  const checkbox = document.getElementById("labels-toggle");
+  updateLabelsToggleState(); // disable if not on google basemap initially
+  checkbox.addEventListener("change", (e) => {
+    labelsEnabled = e.target.checked;
+    applyLabelsToggle(labelsEnabled);
+  });
+}
+
+/* ==================== MOBILE HAMBURGER MENU ==================== */
+
+function initMobileMenu() {
+  const btn = document.getElementById("mobile-menu-btn");
+  const backdrop = document.getElementById("mobile-menu-backdrop");
+  const stack = document.getElementById("bottom-left-stack");
+
+  function toggleMenu(open) {
+    const isOpen = typeof open === "boolean" ? open : !stack.classList.contains("open");
+    stack.classList.toggle("open", isOpen);
+    backdrop.classList.toggle("open", isOpen);
+    btn.classList.toggle("open", isOpen);
+    btn.textContent = isOpen ? "✕" : "☰";
+  }
+
+  btn.addEventListener("click", () => toggleMenu());
+  backdrop.addEventListener("click", () => toggleMenu(false));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && stack.classList.contains("open")) {
+      toggleMenu(false);
+    }
+  });
+}
+
+/* ==================== SWIPEABLE SPLIT TABS (mobile) ==================== */
+
+function setActiveTab(tabName) {
+  document.querySelectorAll(".split-tab").forEach((t) => {
+    t.classList.toggle("active", t.dataset.tab === tabName);
+  });
+  document.body.classList.remove("tab-map", "tab-inspector");
+  document.body.classList.add(`tab-${tabName}`);
+
+  // After switching tab, let both maps recalculate their sizes
+  setTimeout(() => {
+    map.invalidateSize({ pan: false });
+    if (splitMap) splitMap.invalidateSize({ pan: false });
+  }, 60);
+}
+
+function initSplitTabs() {
+  document.querySelectorAll(".split-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      if (!splitState.active) return;
+      setActiveTab(tab.dataset.tab);
+    });
+  });
+
+  // Swipe detection on map-wrapper
+  let touchStartX = 0;
+  let touchStartY = 0;
+  const wrapper = document.getElementById("map-wrapper");
+
+  wrapper.addEventListener("touchstart", (e) => {
+    if (!splitState.active || !isMobile()) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+
+  wrapper.addEventListener("touchend", (e) => {
+    if (!splitState.active || !isMobile()) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    // Only trigger if horizontal swipe > 50px and more horizontal than vertical
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (dx < 0) {
+        // swipe left → inspector
+        setActiveTab("inspector");
+      } else {
+        // swipe right → map
+        setActiveTab("map");
+      }
+    }
+  }, { passive: true });
+}
+
+/* ==================== INIT ==================== */
+
 async function init() {
   const [meta, data] = await Promise.all([
     fetch("data/meta.json").then((r) => r.json()),
@@ -843,6 +995,9 @@ async function init() {
   initBasemapPanel();
   initVoting();
   initSplitControls();
+  initLabelsToggle();
+  initMobileMenu();
+  initSplitTabs();
 }
 
 init();

@@ -13,6 +13,10 @@
 </head>
 <body>
   <div id="map-wrapper">
+    <div id="split-tabs" class="split-tabs hidden">
+      <button class="split-tab active" data-tab="map">🗺️ Map</button>
+      <button class="split-tab" data-tab="inspector">🔍 Inspector</button>
+    </div>
     <div id="map"></div>
     <div id="split-view" class="hidden">
       <div id="split-map"></div>
@@ -29,6 +33,7 @@
           </div>
         </div>
         <div id="split-card-body" class="split-card-body"></div>
+        <div id="split-card-links" class="split-card-links"></div>
         <div class="split-card-voting">
           <div class="vote-question">Is this really a farm?</div>
           <div class="popup-actions">
@@ -54,6 +59,10 @@
         <input type="range" id="distance-slider" min="0" max="100" value="0" step="1" />
         <span id="distance-value">All farms</span>
       </label>
+      <label class="labels-toggle-label" title="Labels are only available when Google basemap is selected">
+        <input type="checkbox" id="labels-toggle" />
+        Labels
+      </label>
       <span id="point-count"></span>
     </div>
   </div>
@@ -63,7 +72,10 @@
     <a class="af-nav-link" href="globe/index.html">3D Globe</a>
   </div>
 
-  <div class="bottom-left-stack">
+  <button id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Toggle panels">☰</button>
+  <div id="mobile-menu-backdrop" class="mobile-menu-backdrop"></div>
+
+  <div class="bottom-left-stack" id="bottom-left-stack">
     <div class="basemap-panel panel" id="basemap-panel">
       <h3>Basemap</h3>
       <div class="basemap-buttons">

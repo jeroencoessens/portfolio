@@ -10,6 +10,10 @@ window.AsiaFarmsShared = (() => {
       url: "https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}",
       options: { attribution: "Tiles &copy; Google", maxZoom: 20 },
     },
+    google_labels: {
+      url: "https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}",
+      options: { attribution: "Tiles &copy; Google", maxZoom: 20 },
+    },
     historical: {
       url: "https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/10/{z}/{y}/{x}",
       options: { attribution: "Tiles &copy; Esri (World Imagery Wayback, 2014-02-20)", maxZoom: 18 },
@@ -43,7 +47,7 @@ window.AsiaFarmsShared = (() => {
     return classes.find((c) => c.index === index) || { name: "Unknown", color: "#95a5a6" };
   }
 
-  function popupHTML(props, classes) {
+  function popupHTML(props, classes, coords) {
     const cls = classForIndex(classes, props.pl);
     const pct = Math.round((props.score || 0) * 100);
     const verified = props.final_label
@@ -53,6 +57,13 @@ window.AsiaFarmsShared = (() => {
       ? `<div class="popup-row"><span class="label">Source note:</span> ${escapeHtml(props.original_label)}</div>`
       : "";
     const vote = votes[props.id];
+
+    const extLinks = coords
+      ? `<div class="external-links">
+          <a class="ext-link-btn af-pill-btn" href="https://www.google.com/maps/@${coords.lat},${coords.lng},17z" target="_blank" rel="noopener" title="Open location in Google Maps satellite view">📍 Google Maps</a>
+          <a class="ext-link-btn af-pill-btn" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${coords.lat},${coords.lng}" target="_blank" rel="noopener" title="Open Google Street View (if road coverage exists nearby)">🔭 Street View</a>
+        </div>`
+      : "";
 
     return `
       <div class="popup">
@@ -69,6 +80,7 @@ window.AsiaFarmsShared = (() => {
           <button class="vote-btn af-pill-btn vote-no ${vote === "no" ? "active" : ""}" data-vote="no">No</button>
         </div>
         <button class="zoom-btn af-pill-btn">Zoom in</button>
+        ${extLinks}
       </div>
     `;
   }
