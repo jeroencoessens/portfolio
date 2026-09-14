@@ -15,19 +15,17 @@ const {
 
 const map = L.map("map", { preferCanvas: true }).setView([10, 108], 5);
 
-const basemaps = {
-  esri: L.tileLayer(BASEMAP_CONFIGS.esri.url, BASEMAP_CONFIGS.esri.options),
-  google: L.tileLayer(BASEMAP_CONFIGS.google.url, BASEMAP_CONFIGS.google.options),
-  google_labels: L.tileLayer(BASEMAP_CONFIGS.google_labels.url, BASEMAP_CONFIGS.google_labels.options),
-  historical: L.tileLayer(BASEMAP_CONFIGS.historical.url, BASEMAP_CONFIGS.historical.options),
-};
+function createBasemapLayers() {
+  return {
+    esri: L.tileLayer(BASEMAP_CONFIGS.esri.url, BASEMAP_CONFIGS.esri.options),
+    google: L.tileLayer(BASEMAP_CONFIGS.google.url, BASEMAP_CONFIGS.google.options),
+    google_labels: L.tileLayer(BASEMAP_CONFIGS.google_labels.url, BASEMAP_CONFIGS.google_labels.options),
+    historical: L.tileLayer(BASEMAP_CONFIGS.historical.url, BASEMAP_CONFIGS.historical.options),
+  };
+}
 
-const splitBasemaps = {
-  esri: L.tileLayer(BASEMAP_CONFIGS.esri.url, BASEMAP_CONFIGS.esri.options),
-  google: L.tileLayer(BASEMAP_CONFIGS.google.url, BASEMAP_CONFIGS.google.options),
-  google_labels: L.tileLayer(BASEMAP_CONFIGS.google_labels.url, BASEMAP_CONFIGS.google_labels.options),
-  historical: L.tileLayer(BASEMAP_CONFIGS.historical.url, BASEMAP_CONFIGS.historical.options),
-};
+const basemaps = createBasemapLayers();
+const splitBasemaps = createBasemapLayers();
 
 let currentBasemap = "esri";
 let labelsEnabled = false;
@@ -93,6 +91,12 @@ function initBasemapPanel() {
 
 let classes = [];
 let allFeatures = [];
+const featuresByCategory = {}; // index -> array of features
+const featureById = new Map(); // id -> feature object
+let reviewCandidates = []; // low/very_low confidence features
+let selectedCountry = ""; // cached from country-filter dropdown
+const categoryCounts = {}; // index -> current visible point count
+let sliderRafId = null; // for requestAnimationFrame throttling
 
 // Per-category UI/layer state, keyed by class index.
 // enabled: shown at all. heatmap: dots vs. heatmap+hotspot display (not used for "Not farm").
@@ -115,22 +119,15 @@ function popupHTML(props, coords) {
   return sharedPopupHTML(props, classes, coords);
 }
 
+// O(1) marker styling update using featureById Map lookup instead of 15,000-marker scan
 function updateLeftMarkerStyle(id, vote) {
-  Object.values(categoryLayers).forEach((layers) => {
-    if (layers.dots) {
-      layers.dots.eachLayer((layer) => {
-        if (layer.feature && layer.feature.properties.id === id) {
-          layer.setStyle({ color: voteColor(vote), weight: vote ? 3 : 1 });
-        }
-      });
-    }
-  });
-  if (reviewLayer) {
-    reviewLayer.eachLayer((layer) => {
-      if (layer.feature && layer.feature.properties.id === id) {
-        layer.setStyle({ color: vote ? voteColor(vote) : "#f59e0b", weight: vote ? 3 : 2 });
-      }
-    });
+  const f = featureById.get(id);
+  if (!f) return;
+  if (f._marker) {
+    f._marker.setStyle({ color: voteColor(vote), weight: vote ? 3 : 1 });
+  }
+  if (f._reviewMarker) {
+    f._reviewMarker.setStyle({ color: vote ? voteColor(vote) : "#f59e0b", weight: vote ? 3 : 2 });
   }
 }
 
@@ -191,7 +188,7 @@ function initVoting() {
 }
 
 function currentCountry() {
-  return document.getElementById("country-filter").value;
+  return selectedCountry;
 }
 
 // "Cluster density" slider: filters farm points (not "Not farm") by their
@@ -222,13 +219,25 @@ function passesDistanceFilter(props) {
 }
 
 function featuresForCategory(index) {
-  const country = currentCountry();
-  return allFeatures.filter(
-    (f) =>
-      f.properties.pl === index &&
-      (!country || f.properties.country === country) &&
-      passesDistanceFilter(f.properties)
-  );
+  const list = featuresByCategory[index] || [];
+  const country = selectedCountry;
+  const isNoDistanceFilter = distanceThresholdKm === Infinity;
+  const isNotFarm = index === 0;
+
+  // Fast path: if no country filter and no distance filter applies
+  if (!country && (isNoDistanceFilter || isNotFarm)) {
+    return list;
+  }
+
+  const result = [];
+  for (let i = 0; i < list.length; i++) {
+    const f = list[i];
+    const props = f.properties;
+    if (country && props.country !== country) continue;
+    if (!isNotFarm && props.nn_dist_km != null && props.nn_dist_km > distanceThresholdKm) continue;
+    result.push(f);
+  }
+  return result;
 }
 
 // Bin features into a lat/lng grid to find hotspots when a category is in heatmap mode.
@@ -260,23 +269,14 @@ function computeHotspots(features, cellSizeDeg = 0.75, maxCircles = 12, minCount
     }));
 }
 
+// Uses pre-instantiated, pre-bound markers for instant zero-allocation layer updates
 function buildDotsLayer(index, features) {
-  const cls = classForIndex(index);
-  const group = L.layerGroup();
-  for (const f of features) {
-    const [lng, lat] = f.geometry.coordinates;
-    const vote = votes[f.properties.id];
-    const marker = L.circleMarker([lat, lng], {
-      radius: 5,
-      weight: vote ? 3 : 1,
-      color: voteColor(vote),
-      fillColor: cls.color,
-      fillOpacity: 0.85,
-    }).bindPopup(popupHTML(f.properties, { lat, lng }));
-    marker.feature = f;
-    marker.addTo(group);
+  const count = features.length;
+  const markers = new Array(count);
+  for (let i = 0; i < count; i++) {
+    markers[i] = features[i]._marker;
   }
-  return group;
+  return L.layerGroup(markers);
 }
 
 function buildHeatLayer(index, features) {
@@ -335,21 +335,23 @@ function buildHotspotsLayer(index, features) {
 function clearCategoryLayers(index) {
   const layers = categoryLayers[index];
   if (!layers) return;
-  for (const key of Object.keys(layers)) {
-    if (layers[key]) map.removeLayer(layers[key]);
-  }
+  if (layers.dots) map.removeLayer(layers.dots);
+  if (layers.heat) map.removeLayer(layers.heat);
+  if (layers.hotspots) map.removeLayer(layers.hotspots);
   categoryLayers[index] = {};
 }
 
-function renderCategory(index) {
+function renderCategory(index, updateCount = true) {
   clearCategoryLayers(index);
   const state = categoryState[index];
-  if (!state.enabled) {
-    updatePointCount();
+  if (!state || !state.enabled) {
+    categoryCounts[index] = 0;
+    if (updateCount) updatePointCount();
     return;
   }
 
   const features = featuresForCategory(index);
+  categoryCounts[index] = features.length;
   const layers = {};
   if (state.heatmap) {
     layers.heat = buildHeatLayer(index, features).addTo(map);
@@ -358,18 +360,25 @@ function renderCategory(index) {
     layers.dots = buildDotsLayer(index, features).addTo(map);
   }
   categoryLayers[index] = layers;
-  updatePointCount();
+  if (updateCount) updatePointCount();
 }
 
 function renderAllCategories() {
-  classes.forEach((c) => renderCategory(c.index));
+  for (let i = 0; i < classes.length; i++) {
+    renderCategory(classes[i].index, false);
+  }
+  updatePointCount();
 }
 
+// O(1) count summation using cached category counts instead of re-filtering the entire dataset
 function updatePointCount() {
-  const total = classes.reduce((sum, c) => {
-    if (!categoryState[c.index].enabled) return sum;
-    return sum + featuresForCategory(c.index).length;
-  }, 0);
+  let total = 0;
+  for (let i = 0; i < classes.length; i++) {
+    const idx = classes[i].index;
+    if (categoryState[idx]?.enabled) {
+      total += categoryCounts[idx] || 0;
+    }
+  }
   document.getElementById("point-count").textContent = `${total.toLocaleString()} points`;
 }
 
@@ -453,7 +462,8 @@ function populateCountryFilter(countries) {
       opt.textContent = `${name} (${countries[name]})`;
       select.appendChild(opt);
     });
-  select.addEventListener("change", () => {
+  select.addEventListener("change", (e) => {
+    selectedCountry = e.target.value;
     renderAllCategories();
     renderReviewLayer();
   });
@@ -471,13 +481,17 @@ function isReviewCandidate(props) {
 }
 
 function reviewFeaturesFiltered() {
-  const country = currentCountry();
-  return allFeatures.filter(
-    (f) =>
-      isReviewCandidate(f.properties) &&
-      (!country || f.properties.country === country) &&
-      passesDistanceFilter(f.properties)
-  );
+  const country = selectedCountry;
+  const isNoDistanceFilter = distanceThresholdKm === Infinity;
+  const result = [];
+  for (let i = 0; i < reviewCandidates.length; i++) {
+    const f = reviewCandidates[i];
+    const props = f.properties;
+    if (country && props.country !== country) continue;
+    if (!isNoDistanceFilter && props.pl !== 0 && props.nn_dist_km != null && props.nn_dist_km > distanceThresholdKm) continue;
+    result.push(f);
+  }
+  return result;
 }
 
 function renderReviewLayer() {
@@ -487,21 +501,13 @@ function renderReviewLayer() {
   }
   if (!reviewState.enabled) return;
 
-  const group = L.layerGroup();
-  for (const f of reviewFeaturesFiltered()) {
-    const [lng, lat] = f.geometry.coordinates;
-    const vote = votes[f.properties.id];
-    const marker = L.circleMarker([lat, lng], {
-      radius: 6,
-      weight: vote ? 3 : 2,
-      color: vote ? voteColor(vote) : "#f59e0b",
-      fillColor: "#fde68a",
-      fillOpacity: 0.9,
-    }).bindPopup(popupHTML(f.properties, { lat, lng }));
-    marker.feature = f;
-    marker.addTo(group);
+  const features = reviewFeaturesFiltered();
+  const count = features.length;
+  const markers = new Array(count);
+  for (let i = 0; i < count; i++) {
+    markers[i] = features[i]._reviewMarker;
   }
-  reviewLayer = group.addTo(map);
+  reviewLayer = L.layerGroup(markers).addTo(map);
 }
 
 // Deterministic "today's focus area": bin every low-confidence point across
@@ -509,8 +515,7 @@ function renderReviewLayer() {
 // pick one seeded by today's local date so it's stable all day and rotates
 // at local midnight.
 function computeFocusArea() {
-  const candidates = allFeatures.filter((f) => isReviewCandidate(f.properties));
-  const bins = computeHotspots(candidates, 1.0, 9999, 30);
+  const bins = computeHotspots(reviewCandidates, 1.0, 9999, 30);
   const inRange = bins.filter((b) => b.count >= 60 && b.count <= 150);
   const pool = (inRange.length ? inRange : bins)
     .sort((a, b) => Math.abs(a.count - 100) - Math.abs(b.count - 100))
@@ -548,8 +553,7 @@ function renderFocusArea() {
 function getFocusAreaFarms() {
   if (!focusArea) return [];
   const [[s, w], [n, e]] = focusArea.bounds;
-  const inBounds = allFeatures.filter((f) => {
-    if (!isReviewCandidate(f.properties)) return false;
+  const inBounds = reviewCandidates.filter((f) => {
     const [lng, lat] = f.geometry.coordinates;
     return lat >= s && lat <= n && lng >= w && lng <= e;
   });
@@ -557,12 +561,9 @@ function getFocusAreaFarms() {
 }
 
 function getCategoryExampleFarms(clsIndex) {
-  const country = currentCountry();
-  const candidates = allFeatures.filter((f) => {
-    if (f.properties.pl !== clsIndex) return false;
-    if (country && f.properties.country !== country) return false;
-    return true;
-  });
+  const country = selectedCountry;
+  const list = featuresByCategory[clsIndex] || [];
+  const candidates = country ? list.filter((f) => f.properties.country === country) : list.slice();
 
   function isVerifiedPositive(props) {
     if (!props.final_label) return 0;
@@ -870,6 +871,20 @@ function initReviewControls() {
   });
 }
 
+function renderDistanceFilteredLayers() {
+  // Category 0 ("Not farm") is exempt from nn_dist_km, so only re-render categories 1..N
+  for (let i = 0; i < classes.length; i++) {
+    const idx = classes[i].index;
+    if (idx !== 0 && categoryState[idx]?.enabled) {
+      renderCategory(idx, false);
+    }
+  }
+  updatePointCount();
+  if (reviewState.enabled) {
+    renderReviewLayer();
+  }
+}
+
 function initDistanceSlider() {
   const slider = document.getElementById("distance-slider");
   const label = document.getElementById("distance-value");
@@ -877,8 +892,12 @@ function initDistanceSlider() {
     const value = Number(e.target.value);
     distanceThresholdKm = sliderToThresholdKm(value);
     label.textContent = formatThresholdLabel(value, distanceThresholdKm);
-    renderAllCategories();
-    renderReviewLayer();
+
+    if (sliderRafId) cancelAnimationFrame(sliderRafId);
+    sliderRafId = requestAnimationFrame(() => {
+      sliderRafId = null;
+      renderDistanceFilteredLayers();
+    });
   });
 }
 
@@ -981,7 +1000,57 @@ async function init() {
   allFeatures = data.features;
   classes.forEach((c) => {
     categoryState[c.index] = { enabled: true, heatmap: false };
+    featuresByCategory[c.index] = [];
+    categoryCounts[c.index] = 0;
   });
+
+  // Pre-create circle markers and build lookups once for 60fps zero-allocation runtime performance
+  for (let i = 0; i < allFeatures.length; i++) {
+    const f = allFeatures[i];
+    const props = f.properties;
+    const [lng, lat] = f.geometry.coordinates;
+    const cls = classForIndex(props.pl);
+    const vote = votes[props.id];
+
+    // Regular dot marker (lazy popup evaluation on click)
+    const marker = L.circleMarker([lat, lng], {
+      radius: 5,
+      weight: vote ? 3 : 1,
+      color: voteColor(vote),
+      fillColor: cls.color,
+      fillOpacity: 0.85,
+    });
+    marker.feature = f;
+    marker.bindPopup((layer) => {
+      const [mLng, mLat] = layer.feature.geometry.coordinates;
+      return popupHTML(layer.feature.properties, { lat: mLat, lng: mLng });
+    });
+    f._marker = marker;
+
+    // Review marker (for low / very_low confidence points)
+    if (isReviewCandidate(props)) {
+      const rMarker = L.circleMarker([lat, lng], {
+        radius: 6,
+        weight: vote ? 3 : 2,
+        color: vote ? voteColor(vote) : "#f59e0b",
+        fillColor: "#fde68a",
+        fillOpacity: 0.9,
+      });
+      rMarker.feature = f;
+      rMarker.bindPopup((layer) => {
+        const [mLng, mLat] = layer.feature.geometry.coordinates;
+        return popupHTML(layer.feature.properties, { lat: mLat, lng: mLng });
+      });
+      f._reviewMarker = rMarker;
+      reviewCandidates.push(f);
+    }
+
+    if (featuresByCategory[props.pl]) {
+      featuresByCategory[props.pl].push(f);
+    }
+    featureById.set(props.id, f);
+  }
+
   if (meta.nn_dist_km_range?.min && meta.nn_dist_km_range?.max) {
     nnDistRange = { min: meta.nn_dist_km_range.min, max: meta.nn_dist_km_range.max };
   }
