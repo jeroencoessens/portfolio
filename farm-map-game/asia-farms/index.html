@@ -59,10 +59,6 @@
         <input type="range" id="distance-slider" min="0" max="100" value="0" step="1" />
         <span id="distance-value">All farms</span>
       </label>
-      <label class="labels-toggle-label" title="Labels are only available when Google basemap is selected">
-        <input type="checkbox" id="labels-toggle" />
-        Labels
-      </label>
       <span id="point-count"></span>
     </div>
   </div>
@@ -79,9 +75,9 @@
     <div class="basemap-panel panel" id="basemap-panel">
       <h3>Basemap</h3>
       <div class="basemap-buttons">
-        <button class="basemap-btn af-pill-btn active" data-basemap="esri">Normal</button>
-        <button class="basemap-btn af-pill-btn" data-basemap="google">Google</button>
-        <button class="basemap-btn af-pill-btn" data-basemap="historical" title="Esri World Imagery Wayback, 2014-02-20 — the earliest verified dated release available">2014 (oldest)</button>
+        <button class="basemap-btn af-pill-btn active" data-basemap="google">current</button>
+        <button class="basemap-btn af-pill-btn" data-basemap="esri" title="An alternative map from older satellite data">alternative</button>
+        <button class="basemap-btn af-pill-btn" data-basemap="historical" title="A map with older satellite data from 2014">2014 data</button>
       </div>
     </div>
 

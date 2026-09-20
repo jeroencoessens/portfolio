@@ -35,9 +35,10 @@ const map = new maplibregl.Map({
       },
       google: {
         type: "raster",
-        tiles: [BASEMAP_CONFIGS.google.url],
+        // Hybrid tiles so place labels match the 2D map's default Google basemap.
+        tiles: [BASEMAP_CONFIGS.google_labels.url],
         tileSize: 256,
-        attribution: BASEMAP_CONFIGS.google.options.attribution,
+        attribution: BASEMAP_CONFIGS.google_labels.options.attribution,
       },
       historical: {
         type: "raster",
@@ -47,8 +48,8 @@ const map = new maplibregl.Map({
       },
     },
     layers: [
-      { id: "esri", type: "raster", source: "esri" },
-      { id: "google", type: "raster", source: "google", layout: { visibility: "none" } },
+      { id: "google", type: "raster", source: "google" },
+      { id: "esri", type: "raster", source: "esri", layout: { visibility: "none" } },
       { id: "historical", type: "raster", source: "historical", layout: { visibility: "none" } },
     ],
   },
@@ -102,7 +103,7 @@ function applyCategoryFilter() {
   map.setFilter("points", ["in", ["get", "pl"], ["literal", visible]]);
 }
 
-const basemapLayers = ["esri", "google", "historical"];
+const basemapLayers = ["google", "esri", "historical"];
 
 function switchBasemap(id) {
   if (!basemapLayers.includes(id)) return;

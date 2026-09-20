@@ -61,7 +61,6 @@ window.AsiaFarmsShared = (() => {
     const extLinks = coords
       ? `<div class="external-links">
           <a class="ext-link-btn af-pill-btn" href="https://www.google.com/maps/@${coords.lat},${coords.lng},17z" target="_blank" rel="noopener" title="Open location in Google Maps satellite view">📍 Google Maps</a>
-          <a class="ext-link-btn af-pill-btn" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${coords.lat},${coords.lng}" target="_blank" rel="noopener" title="Open Google Street View (if road coverage exists nearby)">🔭 Street View</a>
         </div>`
       : "";
 

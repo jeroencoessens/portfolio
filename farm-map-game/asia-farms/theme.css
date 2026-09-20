@@ -376,29 +376,6 @@ button:disabled {
   transform: translateY(-1px);
 }
 
-/* ==================== LABELS TOGGLE ==================== */
-.labels-toggle-label {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.labels-toggle-label input[type="checkbox"] {
-  accent-color: var(--af-info);
-}
-
-.labels-toggle-label.disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.labels-toggle-label.disabled input[type="checkbox"] {
-  cursor: not-allowed;
-  pointer-events: none;
-}
-
 /* ==================== MOBILE HAMBURGER MENU ==================== */
 .mobile-menu-btn {
   display: none; /* hidden on desktop */
