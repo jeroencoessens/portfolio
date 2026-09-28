@@ -1,5 +1,5 @@
-// Asia Farms - simple satellite map of the model's South-East Asia predictions.
-// Shared UI/data helpers live in shared.js so 2D and globe stay consistent.
+// Asia Farms — unified MapLibre map (flat + globe projection).
+// Filter / vote / check-mode logic lives here; shared helpers in shared.js.
 
 "use strict";
 
@@ -11,171 +11,151 @@ const {
   voteColor,
   classForIndex: sharedClassForIndex,
   popupHTML: sharedPopupHTML,
+  pointInBbox,
+  defaultCheckRegion,
 } = window.AsiaFarmsShared;
 
-function isMobile() {
-  return window.matchMedia("(max-width: 768px)").matches;
+/* ==================== CONFIGURATION ==================== */
+
+// Model confidence threshold for dot color saturation.
+// Values range from 0.0 to 1.0 (e.g. 0.80 = 80%).
+// Farms with confidence >= CONFIDENCE_SATURATION_THRESHOLD are shown with full vibrant color.
+// Farms with confidence < CONFIDENCE_SATURATION_THRESHOLD are shown slightly desaturated.
+// TWEAK THIS EASILY HERE:
+const CONFIDENCE_SATURATION_THRESHOLD = 0.80; // < 80% desaturated, >= 80% full saturation
+
+/**
+ * Blend a hex color towards its luminance grayscale value to desaturate it.
+ * @param {string} hex - e.g. "#e67e22"
+ * @param {number} amount - 0.0 (no change) to 1.0 (full grayscale)
+ */
+function desaturateColor(hex, amount = 0.55) {
+  const num = parseInt(hex.replace("#", ""), 16);
+  const r = (num >> 16) & 255;
+  const g = (num >> 8) & 255;
+  const b = num & 255;
+  const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+  const nr = Math.round(r * (1 - amount) + gray * amount);
+  const ng = Math.round(g * (1 - amount) + gray * amount);
+  const nb = Math.round(b * (1 - amount) + gray * amount);
+  return `#${((1 << 24) + (nr << 16) + (ng << 8) + nb).toString(16).slice(1)}`;
 }
 
-// --- Mobile farm-dot tap target (visuals unchanged) ---
-// Desired total hit radius in px. Leaflet Canvas `tolerance` adds to the
-// drawn circleMarker radius (DOT_VISUAL_RADIUS). Tweak MOBILE_DOT_HIT_RADIUS
-// if taps still feel too tight or too generous on a phone.
-const MOBILE_DOT_HIT_RADIUS = 15;
-const DOT_VISUAL_RADIUS = 5;
+/* ==================== MAP SETUP ==================== */
 
-const map = L.map("map", {
-  preferCanvas: true,
-  renderer: L.canvas({
-    tolerance: isMobile() ? Math.max(0, MOBILE_DOT_HIT_RADIUS - DOT_VISUAL_RADIUS) : 0,
-  }),
-}).setView([10, 108], 5);
+const BASEMAP_IDS = ["google", "esri", "historical"];
+let currentBasemap = "google";
+const urlProjection = new URLSearchParams(window.location.search).get("projection");
+let currentProjection = urlProjection === "globe" ? "globe" : "mercator";
 
-function createBasemapLayers() {
+function buildStyle() {
+  const sources = {};
+  const layers = [];
+  for (const id of BASEMAP_IDS) {
+    const cfg = BASEMAP_CONFIGS[id];
+    sources[id] = {
+      type: "raster",
+      tiles: [cfg.url],
+      tileSize: 256,
+      attribution: cfg.attribution,
+      maxzoom: cfg.maxZoom || 18,
+    };
+    layers.push({
+      id,
+      type: "raster",
+      source: id,
+      layout: { visibility: id === currentBasemap ? "visible" : "none" },
+    });
+  }
   return {
-    esri: L.tileLayer(BASEMAP_CONFIGS.esri.url, BASEMAP_CONFIGS.esri.options),
-    // Google always uses hybrid tiles (imagery + place labels).
-    google: L.tileLayer(BASEMAP_CONFIGS.google_labels.url, BASEMAP_CONFIGS.google_labels.options),
-    historical: L.tileLayer(BASEMAP_CONFIGS.historical.url, BASEMAP_CONFIGS.historical.options),
+    version: 8,
+    projection: { type: currentProjection },
+    sources,
+    layers,
   };
 }
 
-const basemaps = createBasemapLayers();
-const splitBasemaps = createBasemapLayers();
+const map = new maplibregl.Map({
+  container: "map",
+  style: buildStyle(),
+  center: [108, 10],
+  zoom: 4.5,
+  attributionControl: { compact: true },
+});
 
-let currentBasemap = "google";
-basemaps[currentBasemap].addTo(map);
-
-function switchBasemap(id) {
-  if (id === currentBasemap || !basemaps[id]) return;
-  map.removeLayer(basemaps[currentBasemap]);
-  if (splitMap && splitBasemaps[currentBasemap]) {
-    splitMap.removeLayer(splitBasemaps[currentBasemap]);
-  }
-  currentBasemap = id;
-  basemaps[id].addTo(map);
-  if (splitMap && splitBasemaps[id]) {
-    splitBasemaps[id].addTo(splitMap);
-  }
-  document.querySelectorAll(".basemap-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.basemap === id);
-  });
-}
-
-function initBasemapPanel() {
-  document.querySelectorAll(".basemap-btn").forEach((btn) => {
-    btn.addEventListener("click", () => switchBasemap(btn.dataset.basemap));
-  });
-}
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+map.touchPitch.enable();
 
 let classes = [];
 let allFeatures = [];
-const featuresByCategory = {}; // index -> array of features
-const featureById = new Map(); // id -> feature object
-let reviewCandidates = []; // low/very_low confidence features
-let selectedCountry = ""; // cached from country-filter dropdown
-const categoryCounts = {}; // index -> current visible point count
-let sliderRafId = null; // for requestAnimationFrame throttling
+const featuresByCategory = {};
+const featureById = new Map();
+let selectedCountry = "";
+let nnDistRange = { min: 0.01, max: 1000 };
+let distanceThresholdKm = Infinity;
+let sliderRafId = null;
 
-// Per-category UI/layer state, keyed by class index.
-// enabled: shown at all. heatmap: dots vs. heatmap+hotspot display (not used for "Not farm").
-const categoryState = {};
-const categoryLayers = {}; // { dots, heat, hotspots } layer groups, created lazily per category
+/** Region used by "Start checking farms here!" — country, place bbox, or default. */
+let activeRegion = defaultCheckRegion();
+
+const categoryEnabled = {};
+
+const checkState = {
+  active: false,
+  mode: null, // "region" | "examples"
+  title: "",
+  badge: "",
+  farms: [],
+  currentIndex: 0,
+  highlightId: null,
+};
+
+let activePopup = null;
 
 function classForIndex(index) {
   return sharedClassForIndex(classes, index);
-}
-
-function lighten(hex, amount) {
-  const n = parseInt(hex.slice(1), 16);
-  const r = Math.min(255, ((n >> 16) & 255) + amount);
-  const g = Math.min(255, ((n >> 8) & 255) + amount);
-  const b = Math.min(255, (n & 255) + amount);
-  return `rgb(${r},${g},${b})`;
 }
 
 function popupHTML(props, coords) {
   return sharedPopupHTML(props, classes, coords);
 }
 
-// O(1) marker styling update using featureById Map lookup instead of 15,000-marker scan
-function updateLeftMarkerStyle(id, vote) {
-  const f = featureById.get(id);
-  if (!f) return;
-  if (f._marker) {
-    f._marker.setStyle({ color: voteColor(vote), weight: vote ? 3 : 1 });
-  }
-  if (f._reviewMarker) {
-    f._reviewMarker.setStyle({ color: vote ? voteColor(vote) : "#f59e0b", weight: vote ? 3 : 2 });
-  }
-}
+/* ==================== BASEMAP + PROJECTION ==================== */
 
-// Applies a vote, restyles the marker in place, and refreshes its (still
-// open) popup content -- avoids rebuilding the whole layer mid-interaction.
-function castVote(marker, voteValue) {
-  const id = marker.feature.properties.id;
-  votes[id] = votes[id] === voteValue ? undefined : voteValue; // click again to un-vote
-  if (votes[id] === undefined) delete votes[id];
-  saveVotes();
-  const vote = votes[id];
-  marker.setStyle({ color: voteColor(vote), weight: vote ? 3 : 1 });
-  const [mLng, mLat] = marker.feature.geometry.coordinates;
-  marker.setPopupContent(popupHTML(marker.feature.properties, { lat: mLat, lng: mLng }));
-  // setPopupContent replaces the DOM, so buttons need their listeners re-wired.
-  wirePopupButtons(marker);
-
-  // Synchronize styling with the corresponding marker on the left map
-  updateLeftMarkerStyle(id, vote);
-
-  // If voting on main map while splitscreen is inspecting the same farm, update split card & marker
-  if (splitState.active && splitMarker && splitMarker.feature.properties.id === id) {
-    splitMarker.setStyle({ color: vote ? voteColor(vote) : "#ffffff", weight: vote ? 3 : 2 });
-    renderSplitCardDetails(splitMarker.feature.properties);
-  }
-}
-
-function wirePopupButtons(marker) {
-  const popup = marker.getPopup();
-  const root = popup && popup._contentNode;
-  if (!root) return;
-  root.querySelectorAll(".vote-btn").forEach((btn) => {
-    // Leaflet's popup click-guard only blocks mousedown/touchstart, not the
-    // native "click" -- without stopping it here it bubbles up to the map
-    // and its default closePopupOnClick behavior closes the popup we're
-    // trying to update.
-    btn.addEventListener("click", (evt) => {
-      evt.stopPropagation();
-      castVote(marker, btn.dataset.vote);
-    });
+function switchBasemap(id) {
+  if (!BASEMAP_IDS.includes(id) || id === currentBasemap) return;
+  BASEMAP_IDS.forEach((layerId) => {
+    if (map.getLayer(layerId)) {
+      map.setLayoutProperty(layerId, "visibility", layerId === id ? "visible" : "none");
+    }
   });
-  const zoomBtn = root.querySelector(".zoom-btn");
-  if (zoomBtn) {
-    zoomBtn.addEventListener("click", (evt) => {
-      evt.stopPropagation();
-      const [lng, lat] = marker.feature.geometry.coordinates;
-      map.setView([lat, lng], 18);
-    });
-  }
-}
-
-function initVoting() {
-  map.on("popupopen", (e) => {
-    const marker = e.popup._source;
-    if (!marker || !marker.feature) return;
-    wirePopupButtons(marker);
+  currentBasemap = id;
+  document.querySelectorAll(".basemap-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.basemap === id);
   });
 }
 
-function currentCountry() {
-  return selectedCountry;
+function switchProjection(type) {
+  if (type !== "globe" && type !== "mercator") return;
+  currentProjection = type;
+  map.setProjection({ type });
+  document.querySelectorAll(".projection-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.projection === type);
+  });
 }
 
-// "Cluster density" slider: filters farm points (not "Not farm") by their
-// precomputed nearest-neighbor distance (data/asia_farms.geojson `nn_dist_km`,
-// see scripts/extract_data.py). Independent of country/category selection --
-// the threshold itself never changes based on what's currently toggled on.
-let nnDistRange = { min: 0.01, max: 1000 };
-let distanceThresholdKm = Infinity;
+function initBasemapPanel() {
+  document.querySelectorAll(".basemap-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.basemap === currentBasemap);
+    btn.addEventListener("click", () => switchBasemap(btn.dataset.basemap));
+  });
+  document.querySelectorAll(".projection-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.projection === currentProjection);
+    btn.addEventListener("click", () => switchProjection(btn.dataset.projection));
+  });
+}
+
+/* ==================== FILTERS ==================== */
 
 function sliderToThresholdKm(value) {
   if (value <= 0) return Infinity;
@@ -193,356 +173,290 @@ function formatThresholdLabel(value, km) {
 }
 
 function passesDistanceFilter(props) {
-  if (props.pl === 0) return true; // "Not farm" is exempt, no nn_dist_km computed
+  if (props.pl === 0) return true;
+  if (distanceThresholdKm === Infinity) return true;
   return props.nn_dist_km != null && props.nn_dist_km <= distanceThresholdKm;
 }
 
-function featuresForCategory(index) {
-  const list = featuresByCategory[index] || [];
-  const country = selectedCountry;
-  const isNoDistanceFilter = distanceThresholdKm === Infinity;
-  const isNotFarm = index === 0;
-
-  // Fast path: if no country filter and no distance filter applies
-  if (!country && (isNoDistanceFilter || isNotFarm)) {
-    return list;
-  }
-
-  const result = [];
-  for (let i = 0; i < list.length; i++) {
-    const f = list[i];
-    const props = f.properties;
-    if (country && props.country !== country) continue;
-    if (!isNotFarm && props.nn_dist_km != null && props.nn_dist_km > distanceThresholdKm) continue;
-    result.push(f);
-  }
-  return result;
+function passesMapFilters(feature) {
+  const props = feature.properties;
+  if (!categoryEnabled[props.pl]) return false;
+  if (selectedCountry && props.country !== selectedCountry) return false;
+  if (!passesDistanceFilter(props)) return false;
+  return true;
 }
 
-// Bin features into a lat/lng grid to find hotspots when a category is in heatmap mode.
-function computeHotspots(features, cellSizeDeg = 0.75, maxCircles = 12, minCount = 4) {
-  const bins = new Map();
-  for (const f of features) {
-    const [lng, lat] = f.geometry.coordinates;
-    const gx = Math.floor(lng / cellSizeDeg);
-    const gy = Math.floor(lat / cellSizeDeg);
-    const key = `${gx}_${gy}`;
-    const bin = bins.get(key) || { count: 0, latSum: 0, lngSum: 0, gx, gy };
-    bin.count += 1;
-    bin.latSum += lat;
-    bin.lngSum += lng;
-    bins.set(key, bin);
-  }
-  return Array.from(bins.values())
-    .filter((b) => b.count >= minCount)
-    .sort((a, b) => b.count - a.count)
-    .slice(0, maxCircles)
-    .map((b) => ({
-      lat: b.latSum / b.count,
-      lng: b.lngSum / b.count,
-      count: b.count,
-      bounds: [
-        [b.gy * cellSizeDeg, b.gx * cellSizeDeg],
-        [(b.gy + 1) * cellSizeDeg, (b.gx + 1) * cellSizeDeg],
-      ],
-    }));
-}
+/** MapLibre filter for the points layer (categories + country + density). */
+function buildMapFilter() {
+  const enabled = classes.filter((c) => categoryEnabled[c.index]).map((c) => c.index);
+  const parts = [["in", ["get", "pl"], ["literal", enabled.length ? enabled : [-1]]]];
 
-// Uses pre-instantiated, pre-bound markers for instant zero-allocation layer updates
-function buildDotsLayer(index, features) {
-  const count = features.length;
-  const markers = new Array(count);
-  for (let i = 0; i < count; i++) {
-    markers[i] = features[i]._marker;
-  }
-  return L.layerGroup(markers);
-}
-
-function buildHeatLayer(index, features) {
-  const cls = classForIndex(index);
-  const points = features.map((f) => {
-    const [lng, lat] = f.geometry.coordinates;
-    return [lat, lng, 0.6];
-  });
-  const layer = L.heatLayer(points, {
-    radius: 22,
-    blur: 18,
-    maxZoom: 10,
-    gradient: { 0.2: lighten(cls.color, 60), 0.6: cls.color, 1.0: cls.color },
-  });
-  // The heat canvas sits above the vector renderer's canvas and, unlike Leaflet's
-  // own Path layers, doesn't disable pointer events -- it silently swallows every
-  // click meant for the hotspot circles drawn on top of it. Let clicks pass through.
-  layer.on("add", () => {
-    const canvas = layer._canvas;
-    if (canvas) canvas.style.pointerEvents = "none";
-  });
-  return layer;
-}
-
-function buildHotspotsLayer(index, features) {
-  const cls = classForIndex(index);
-  const group = L.layerGroup();
-  for (const spot of computeHotspots(features)) {
-    const radius = 15000 + Math.sqrt(spot.count) * 6000;
-    const circle = L.circle([spot.lat, spot.lng], {
-      radius,
-      color: cls.color,
-      weight: 2,
-      fillColor: cls.color,
-      fillOpacity: 0.15,
-    })
-      .bindTooltip(`${cls.name} hotspot: ${spot.count} points — click to explore`)
-      .on("click", () => {
-        // Deferred: mutating/removing the layer that's still dispatching this
-        // click (inside the same tick) left Leaflet's drag handler stuck.
-        setTimeout(() => {
-          categoryState[index].heatmap = false;
-          updateHeatButton(index);
-          renderCategory(index);
-          map.fitBounds(spot.bounds, { maxZoom: 12 });
-        }, 0);
-      })
-      .addTo(group);
-    // Push behind any dots sharing the canvas renderer, so a dot at the same
-    // pixel always wins hit-testing and stays clickable underneath the circle.
-    circle.bringToBack();
-  }
-  return group;
-}
-
-function clearCategoryLayers(index) {
-  const layers = categoryLayers[index];
-  if (!layers) return;
-  if (layers.dots) map.removeLayer(layers.dots);
-  if (layers.heat) map.removeLayer(layers.heat);
-  if (layers.hotspots) map.removeLayer(layers.hotspots);
-  categoryLayers[index] = {};
-}
-
-function renderCategory(index, updateCount = true) {
-  clearCategoryLayers(index);
-  const state = categoryState[index];
-  if (!state || !state.enabled) {
-    categoryCounts[index] = 0;
-    if (updateCount) updatePointCount();
-    return;
+  if (selectedCountry) {
+    parts.push(["==", ["get", "country"], selectedCountry]);
   }
 
-  const features = featuresForCategory(index);
-  categoryCounts[index] = features.length;
-  const layers = {};
-  if (state.heatmap) {
-    layers.heat = buildHeatLayer(index, features).addTo(map);
-    layers.hotspots = buildHotspotsLayer(index, features).addTo(map);
-  } else {
-    layers.dots = buildDotsLayer(index, features).addTo(map);
+  if (distanceThresholdKm !== Infinity) {
+    parts.push([
+      "any",
+      ["==", ["get", "pl"], 0],
+      ["<=", ["coalesce", ["get", "nn_dist_km"], 99999], distanceThresholdKm],
+    ]);
   }
-  categoryLayers[index] = layers;
-  if (updateCount) updatePointCount();
+
+  return parts.length === 1 ? parts[0] : ["all", ...parts];
 }
 
-function renderAllCategories() {
-  for (let i = 0; i < classes.length; i++) {
-    renderCategory(classes[i].index, false);
-  }
+function applyMapFilter() {
+  if (!map.getLayer("points")) return;
+  map.setFilter("points", buildMapFilter());
   updatePointCount();
 }
 
-// O(1) count summation using cached category counts instead of re-filtering the entire dataset
 function updatePointCount() {
   let total = 0;
-  for (let i = 0; i < classes.length; i++) {
-    const idx = classes[i].index;
-    if (categoryState[idx]?.enabled) {
-      total += categoryCounts[idx] || 0;
+  for (let i = 0; i < allFeatures.length; i++) {
+    if (passesMapFilters(allFeatures[i])) total += 1;
+  }
+  const el = document.getElementById("point-count");
+  if (el) el.textContent = `${total.toLocaleString()} points`;
+}
+
+function updateRegionHint() {
+  const el = document.getElementById("check-region-hint");
+  if (!el) return;
+  el.textContent = `Current Region: ${activeRegion.label}`;
+}
+
+/* ==================== REGION / PLACE SEARCH ==================== */
+
+function setActiveRegion(region) {
+  activeRegion = region;
+  updateRegionHint();
+}
+
+function setCountryRegion(countryName) {
+  if (!countryName) {
+    setActiveRegion(defaultCheckRegion());
+    return;
+  }
+  const farms = allFeatures.filter((f) => f.properties.country === countryName);
+  let bbox = null;
+  if (farms.length) {
+    let west = Infinity;
+    let south = Infinity;
+    let east = -Infinity;
+    let north = -Infinity;
+    for (const f of farms) {
+      const [lng, lat] = f.geometry.coordinates;
+      if (lng < west) west = lng;
+      if (lng > east) east = lng;
+      if (lat < south) south = lat;
+      if (lat > north) north = lat;
+    }
+    bbox = { west, south, east, north };
+  }
+  setActiveRegion({
+    type: "country",
+    label: countryName,
+    country: countryName,
+    bbox,
+  });
+}
+
+function flyToRegion(region) {
+  if (region.bbox) {
+    map.fitBounds(
+      [
+        [region.bbox.west, region.bbox.south],
+        [region.bbox.east, region.bbox.north],
+      ],
+      { padding: 48, duration: 1200, maxZoom: 12 }
+    );
+    return;
+  }
+  if (region.center) {
+    map.flyTo({
+      center: [region.center.lng, region.center.lat],
+      zoom: 9,
+      duration: 1200,
+    });
+  }
+}
+
+function nominatimBbox(result) {
+  // Nominatim: boundingbox = [south, north, west, east] as strings
+  if (!result.boundingbox || result.boundingbox.length < 4) return null;
+  const [south, north, west, east] = result.boundingbox.map(Number);
+  return { west, south, east, north };
+}
+
+async function searchPlaces(query) {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  const url =
+    "https://nominatim.openstreetmap.org/search?" +
+    new URLSearchParams({
+      q,
+      format: "json",
+      addressdetails: "1",
+      limit: "6",
+      // SE Asia focus — still allows typing any place for testing.
+      countrycodes: "id,th,vn,my,ph,mm,la,bn,sg,tl,kh",
+    });
+  const res = await fetch(url, {
+    headers: { Accept: "application/json" },
+  });
+  if (!res.ok) return [];
+  return res.json();
+}
+
+function initPlaceSearch() {
+  const input = document.getElementById("place-search");
+  const list = document.getElementById("place-suggestions");
+  let debounceId = null;
+  let latestQuery = "";
+
+  function hideSuggestions() {
+    list.classList.add("hidden");
+    list.innerHTML = "";
+  }
+
+  function showSuggestions(results) {
+    list.innerHTML = "";
+    if (!results.length) {
+      hideSuggestions();
+      return;
+    }
+    results.forEach((r) => {
+      const li = document.createElement("li");
+      li.className = "place-suggestion";
+      li.setAttribute("role", "option");
+      li.textContent = r.display_name;
+      li.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        selectPlace(r);
+      });
+      list.appendChild(li);
+    });
+    list.classList.remove("hidden");
+  }
+
+  function selectPlace(result) {
+    const bbox = nominatimBbox(result);
+    const lat = Number(result.lat);
+    const lng = Number(result.lon);
+    const label = result.display_name.split(",").slice(0, 2).join(",").trim() || result.display_name;
+
+    input.value = label;
+    hideSuggestions();
+
+    // If Nominatim result is a country that matches our dropdown, sync filters.
+    const select = document.getElementById("country-filter");
+    let matchedCountry = "";
+    const display = (result.display_name || "").toLowerCase();
+    const addrCountry = (result.address && (result.address.country || "")).toLowerCase();
+    for (const opt of select.options) {
+      if (!opt.value) continue;
+      const name = opt.value.toLowerCase();
+      if (display.startsWith(name) || addrCountry === name || addrCountry.includes(name)) {
+        matchedCountry = opt.value;
+        break;
+      }
+    }
+
+    const isCountryResult =
+      result.addresstype === "country" ||
+      result.type === "administrative" ||
+      result.class === "boundary";
+
+    if (matchedCountry && isCountryResult) {
+      select.value = matchedCountry;
+      selectedCountry = matchedCountry;
+      setCountryRegion(matchedCountry);
+      applyMapFilter();
+      flyToRegion(activeRegion);
+      return;
+    }
+
+    // City / area: use geocoder bbox for the checking list; don't force country filter.
+    setActiveRegion({
+      type: "bbox",
+      label,
+      center: { lat, lng },
+      bbox: bbox || null,
+    });
+    if (bbox) {
+      flyToRegion(activeRegion);
+    } else {
+      map.flyTo({ center: [lng, lat], zoom: 11, duration: 1200 });
     }
   }
-  document.getElementById("point-count").textContent = `${total.toLocaleString()} points`;
-}
 
-function updateHeatButton(index) {
-  const btn = document.querySelector(`.heat-toggle[data-index="${index}"]`);
-  if (btn) btn.classList.toggle("active", categoryState[index].heatmap);
-}
-
-function renderLegend() {
-  const el = document.getElementById("legend");
-  el.innerHTML = "<h3>Categories</h3>";
-  classes.forEach((c) => {
-    const state = categoryState[c.index];
-    const row = document.createElement("div");
-    row.className = "legend-row";
-    row.innerHTML = `
-      <label>
-        <input type="checkbox" data-index="${c.index}" class="category-checkbox" ${state.enabled ? "checked" : ""} />
-        <span class="swatch" style="background:${c.color}"></span>
-        ${c.name}
-      </label>
-      <div class="legend-actions">
-        ${c.index !== 0 ? `<button class="heat-toggle af-pill-btn" data-index="${c.index}" title="Toggle heatmap">Heat</button>` : ""}
-        <button class="example-btn af-pill-btn" data-index="${c.index}" title="Browse top verified & high-confidence ${c.name} examples in split screen">Examples</button>
-      </div>
-    `;
-    el.appendChild(row);
-  });
-
-  el.querySelectorAll(".category-checkbox").forEach((cb) => {
-    cb.addEventListener("change", (e) => {
-      const index = Number(e.target.dataset.index);
-      categoryState[index].enabled = e.target.checked;
-      renderCategory(index);
-    });
-  });
-
-  el.querySelectorAll(".heat-toggle").forEach((btn) => {
-    const index = Number(btn.dataset.index);
-    btn.classList.toggle("active", categoryState[index].heatmap);
-    btn.addEventListener("click", () => {
-      categoryState[index].heatmap = !categoryState[index].heatmap;
-      updateHeatButton(index);
-      renderCategory(index);
-    });
-  });
-
-  el.querySelectorAll(".example-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const index = Number(btn.dataset.index);
-      const cls = classForIndex(index);
-      const exampleFarms = getCategoryExampleFarms(index);
-      if (!exampleFarms.length) {
-        alert(`No examples found for ${cls.name}.`);
-        return;
+  input.addEventListener("input", () => {
+    const q = input.value;
+    latestQuery = q;
+    clearTimeout(debounceId);
+    if (q.trim().length < 2) {
+      hideSuggestions();
+      return;
+    }
+    debounceId = setTimeout(async () => {
+      try {
+        const results = await searchPlaces(q);
+        if (latestQuery !== q) return;
+        showSuggestions(results);
+      } catch {
+        hideSuggestions();
       }
-      if (!categoryState[index].enabled) {
-        categoryState[index].enabled = true;
-        const cb = el.querySelector(`.category-checkbox[data-index="${index}"]`);
-        if (cb) cb.checked = true;
-        renderCategory(index);
-      }
-      openSplitscreen({
-        mode: "category",
-        title: `${cls.name} Examples`,
-        badge: `${cls.name} Examples`,
-        farms: exampleFarms,
-        startIndex: 0,
-      });
-    });
+    }, 280);
+  });
+
+  input.addEventListener("keydown", async (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const q = input.value.trim();
+    if (!q) return;
+    try {
+      const results = await searchPlaces(q);
+      if (results.length) selectPlace(results[0]);
+      else hideSuggestions();
+    } catch {
+      hideSuggestions();
+    }
+  });
+
+  input.addEventListener("blur", () => {
+    setTimeout(hideSuggestions, 150);
   });
 }
 
-function populateCountryFilter(countries) {
-  const select = document.getElementById("country-filter");
-  Object.keys(countries)
-    .sort()
-    .forEach((name) => {
-      const opt = document.createElement("option");
-      opt.value = name;
-      opt.textContent = `${name} (${countries[name]})`;
-      select.appendChild(opt);
-    });
-  select.addEventListener("change", (e) => {
-    selectedCountry = e.target.value;
-    renderAllCategories();
-    renderReviewLayer();
-  });
-}
+/* ==================== CHECKING LIST ==================== */
 
-// "Farms to check": low-confidence points across every category, i.e. the
-// ones the model itself can't resolve and needs a human vote on.
-const reviewState = { enabled: false };
-let reviewLayer = null;
-let focusLayer = null;
-let focusArea = null;
+function farmsInActiveRegion() {
+  const region = activeRegion || defaultCheckRegion();
+  const out = [];
+  for (let i = 0; i < allFeatures.length; i++) {
+    const f = allFeatures[i];
+    if (!passesMapFilters(f)) continue;
 
-function isReviewCandidate(props) {
-  return props.tier === "low" || props.tier === "very_low";
-}
+    if (region.type === "country" && region.country) {
+      if (f.properties.country === region.country) out.push(f);
+      continue;
+    }
 
-function reviewFeaturesFiltered() {
-  const country = selectedCountry;
-  const isNoDistanceFilter = distanceThresholdKm === Infinity;
-  const result = [];
-  for (let i = 0; i < reviewCandidates.length; i++) {
-    const f = reviewCandidates[i];
-    const props = f.properties;
-    if (country && props.country !== country) continue;
-    if (!isNoDistanceFilter && props.pl !== 0 && props.nn_dist_km != null && props.nn_dist_km > distanceThresholdKm) continue;
-    result.push(f);
-  }
-  return result;
-}
-
-function renderReviewLayer() {
-  if (reviewLayer) {
-    map.removeLayer(reviewLayer);
-    reviewLayer = null;
-  }
-  if (!reviewState.enabled) return;
-
-  const features = reviewFeaturesFiltered();
-  const count = features.length;
-  const markers = new Array(count);
-  for (let i = 0; i < count; i++) {
-    markers[i] = features[i]._reviewMarker;
-  }
-  reviewLayer = L.layerGroup(markers).addTo(map);
-}
-
-// Deterministic "today's focus area": bin every low-confidence point across
-// the whole region into a grid, keep cells with roughly ~100 points, then
-// pick one seeded by today's local date so it's stable all day and rotates
-// at local midnight.
-function computeFocusArea() {
-  const bins = computeHotspots(reviewCandidates, 1.0, 9999, 30);
-  const inRange = bins.filter((b) => b.count >= 60 && b.count <= 150);
-  const pool = (inRange.length ? inRange : bins)
-    .sort((a, b) => Math.abs(a.count - 100) - Math.abs(b.count - 100))
-    .slice(0, 10);
-
-  const dayKey = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, local time
-  let hash = 0;
-  for (let i = 0; i < dayKey.length; i++) hash = (hash * 31 + dayKey.charCodeAt(i)) >>> 0;
-  return { ...pool[hash % pool.length], dayKey };
-}
-
-function renderFocusArea() {
-  if (focusLayer) {
-    map.removeLayer(focusLayer);
-    focusLayer = null;
-  }
-  if (!reviewState.enabled || !focusArea) return;
-
-  const radius = 15000 + Math.sqrt(focusArea.count) * 6000;
-  focusLayer = L.circle([focusArea.lat, focusArea.lng], {
-    radius,
-    color: "#f59e0b",
-    weight: 3,
-    dashArray: "8,6",
-    fillColor: "#f59e0b",
-    fillOpacity: 0.08,
-  })
-    .bindTooltip(`Today's focus area — ~${focusArea.count} dots need your help. Refreshes at midnight.`)
-    .addTo(map);
-  // Push behind any dots sharing the canvas renderer, so a dot at the same
-  // pixel always wins hit-testing and stays clickable underneath the circle.
-  focusLayer.bringToBack();
-}
-
-function getFocusAreaFarms() {
-  if (!focusArea) return [];
-  const [[s, w], [n, e]] = focusArea.bounds;
-  const inBounds = reviewCandidates.filter((f) => {
     const [lng, lat] = f.geometry.coordinates;
-    return lat >= s && lat <= n && lng >= w && lng <= e;
-  });
-  return inBounds.length ? inBounds : reviewFeaturesFiltered();
+    if (region.bbox && pointInBbox(lng, lat, region.bbox)) {
+      out.push(f);
+    }
+  }
+  return out;
 }
 
 function getCategoryExampleFarms(clsIndex) {
-  const country = selectedCountry;
   const list = featuresByCategory[clsIndex] || [];
-  const candidates = country ? list.filter((f) => f.properties.country === country) : list.slice();
+  const candidates = selectedCountry
+    ? list.filter((f) => f.properties.country === selectedCountry)
+    : list.slice();
 
   function isVerifiedPositive(props) {
     if (!props.final_label) return 0;
@@ -565,302 +479,239 @@ function getCategoryExampleFarms(clsIndex) {
   return candidates.slice(0, 100);
 }
 
-/* ==================== SPLITSCREEN INSPECTOR ==================== */
+/* ==================== CHECK MODE UI ==================== */
 
-const splitState = {
-  active: false,
-  mode: null,
-  title: "",
-  badge: "",
-  farms: [],
-  currentIndex: 0,
-};
-
-let splitMap = null;
-let splitMarker = null;
-let leftHighlightLayer = null;
-
-function initSplitMap() {
-  splitMap = L.map("split-map", {
-    preferCanvas: true,
-    zoomControl: true,
-  }).setView([10, 108], 17);
-
-  splitBasemaps[currentBasemap].addTo(splitMap);
-}
-
-function updateLeftMapHighlight(lat, lng, color) {
-  if (leftHighlightLayer) {
-    map.removeLayer(leftHighlightLayer);
-    leftHighlightLayer = null;
+function clearHighlight() {
+  if (checkState.highlightId != null && map.getSource("points")) {
+    try {
+      map.setFeatureState({ source: "points", id: checkState.highlightId }, { highlight: false });
+    } catch {
+      /* source may not be ready */
+    }
   }
-  const halo = L.circleMarker([lat, lng], {
-    radius: 16,
-    weight: 3,
-    color: "#f59e0b",
-    fillColor: "#f59e0b",
-    fillOpacity: 0.25,
-    className: "active-farm-halo",
-  });
-  const centerDot = L.circleMarker([lat, lng], {
-    radius: 7,
-    weight: 2,
-    color: "#ffffff",
-    fillColor: color || "#f59e0b",
-    fillOpacity: 1.0,
-  });
-  leftHighlightLayer = L.layerGroup([halo, centerDot]).addTo(map);
+  checkState.highlightId = null;
 }
 
-function renderSplitCardDetails(props) {
+function setHighlight(feature) {
+  clearHighlight();
+  const id = feature.properties.id;
+  checkState.highlightId = id;
+  map.setFeatureState({ source: "points", id }, { highlight: true });
+}
+
+function closePopup() {
+  if (activePopup) {
+    activePopup.remove();
+    activePopup = null;
+  }
+}
+
+function renderCheckCard() {
+  if (!checkState.active || !checkState.farms.length) return;
+  const farm = checkState.farms[checkState.currentIndex];
+  const props = farm.properties;
   const cls = classForIndex(props.pl);
-  const pct = Math.round((props.score || 0) * 100);
+  const vote = votes[props.id];
+  const [lng, lat] = farm.geometry.coordinates;
+
+  document.getElementById("check-badge").textContent = checkState.badge;
+  document.getElementById("check-counter").textContent =
+    `${checkState.currentIndex + 1} / ${checkState.farms.length}`;
+
   const verified = props.final_label
     ? `<div class="popup-row" title="${escapeHtml(props.final_label)}"><span class="label">Verified:</span> ${escapeHtml(props.final_label)}</div>`
     : `<div class="popup-row empty-row"><span class="label">Verified:</span> <span class="muted-val">Unlabeled</span></div>`;
   const original = props.original_label
     ? `<div class="popup-row" title="${escapeHtml(props.original_label)}"><span class="label">Source:</span> ${escapeHtml(props.original_label)}</div>`
     : `<div class="popup-row empty-row"><span class="label">Source:</span> <span class="muted-val">—</span></div>`;
-  const vote = votes[props.id];
 
-  const bodyEl = document.getElementById("split-card-body");
-  if (bodyEl) {
-    bodyEl.innerHTML = `
-      <div class="split-card-title">
-        <span class="swatch" style="background:${cls.color}"></span>
-        <strong>${escapeHtml(cls.name)}</strong>
-        <span class="split-card-id">${escapeHtml(props.id)}</span>
-      </div>
-      <div class="popup-row"><span class="label">Country:</span> ${escapeHtml(props.country || "—")}</div>
-      <div class="popup-row"><span class="label">Confidence:</span> ${pct}% (${escapeHtml(props.tier || "—")})</div>
-      <div class="confidence-bar"><div class="confidence-bar-fill" style="width:${pct}%; background:${cls.color}"></div></div>
-      ${verified}
-      ${original}
-    `;
-  }
+  const pct = props.score != null ? Math.round(props.score * 100) : null;
+  const tier = props.tier ? ` (${escapeHtml(props.tier)})` : "";
+  const confidenceHtml = pct != null
+    ? `<div class="popup-row"><span class="label">Confidence:</span> ${pct}%${tier}</div>
+       <div class="confidence-bar"><div class="confidence-bar-fill" style="width:${pct}%; background:${cls.color}"></div></div>`
+    : "";
+  //${confidenceHtml}
 
-  const linksEl = document.getElementById("split-card-links");
-  if (linksEl) {
-    if (splitState.active && splitState.farms.length) {
-      const farm = splitState.farms[splitState.currentIndex];
-      const [lng, lat] = farm.geometry.coordinates;
-      linksEl.innerHTML = `
-        <a class="ext-link-btn af-pill-btn" href="https://www.google.com/maps/@${lat},${lng},17z" target="_blank" rel="noopener" title="Open location in Google Maps satellite view">📍 Google Maps</a>
-      `;
-    } else {
-      linksEl.innerHTML = "";
-    }
-  }
+  document.getElementById("check-card-body").innerHTML = `
+    <div class="check-card-title">
+      <span class="swatch" style="background:${cls.color}"></span>
+      <strong>${escapeHtml(cls.name)}</strong>
+      <span class="check-card-id">${escapeHtml(props.id)}</span>
+    </div>
+    <div class="popup-row"><span class="label">Country:</span> ${escapeHtml(props.country || "—")}</div>
+    ${verified}
+    ${original}
+  `;
 
-  const yesBtn = document.getElementById("split-vote-yes");
-  const noBtn = document.getElementById("split-vote-no");
-  if (yesBtn && noBtn) {
-    yesBtn.classList.toggle("active", vote === "yes");
-    noBtn.classList.toggle("active", vote === "no");
-  }
+  document.getElementById("check-card-links").innerHTML = `
+    <a class="ext-link-btn af-pill-btn" href="https://www.google.com/maps/@${lat},${lng},17z" target="_blank" rel="noopener" title="Open location in Google Maps satellite view">📍 Google Maps</a>
+  `;
+
+  document.getElementById("check-vote-yes").classList.toggle("active", vote === "yes");
+  document.getElementById("check-vote-no").classList.toggle("active", vote === "no");
 }
 
-function castSplitCardVote(voteValue) {
-  if (!splitState.active || !splitState.farms.length) return;
-  const farm = splitState.farms[splitState.currentIndex];
+function showCheckFarm(index) {
+  if (!checkState.farms.length) return;
+  checkState.currentIndex = (index + checkState.farms.length) % checkState.farms.length;
+  const farm = checkState.farms[checkState.currentIndex];
+  const [lng, lat] = farm.geometry.coordinates;
+
+  // Ensure category is visible so the highlighted point is on the map.
+  if (!categoryEnabled[farm.properties.pl]) {
+    categoryEnabled[farm.properties.pl] = true;
+    const cb = document.querySelector(`.category-checkbox[data-index="${farm.properties.pl}"]`);
+    if (cb) cb.checked = true;
+    applyMapFilter();
+  }
+
+  setHighlight(farm);
+  renderCheckCard();
+  map.flyTo({
+    center: [lng, lat],
+    zoom: Math.max(map.getZoom(), 17),
+    duration: 800,
+  });
+}
+
+function openCheckMode({ mode, title, badge, farms, startIndex = 0 }) {
+  if (!farms.length) {
+    alert("No farms found in this region with the current filters.");
+    return;
+  }
+  closePopup();
+  checkState.active = true;
+  checkState.mode = mode;
+  checkState.title = title;
+  checkState.badge = badge;
+  checkState.farms = farms;
+  document.getElementById("check-card").classList.remove("hidden");
+  document.body.classList.add("check-mode-active");
+  showCheckFarm(startIndex);
+}
+
+function closeCheckMode() {
+  if (!checkState.active) return;
+  checkState.active = false;
+  checkState.farms = [];
+  clearHighlight();
+  document.getElementById("check-card").classList.add("hidden");
+  document.body.classList.remove("check-mode-active");
+}
+
+function castCheckVote(voteValue) {
+  if (!checkState.active || !checkState.farms.length) return;
+  const farm = checkState.farms[checkState.currentIndex];
   const id = farm.properties.id;
   votes[id] = votes[id] === voteValue ? undefined : voteValue;
   if (votes[id] === undefined) delete votes[id];
   saveVotes();
-  const vote = votes[id];
-
-  if (splitMarker) {
-    splitMarker.setStyle({ color: vote ? voteColor(vote) : "#1e293b", weight: vote ? 3 : 2 });
-  }
-
-  const yesBtn = document.getElementById("split-vote-yes");
-  const noBtn = document.getElementById("split-vote-no");
-  if (yesBtn && noBtn) {
-    yesBtn.classList.toggle("active", vote === "yes");
-    noBtn.classList.toggle("active", vote === "no");
-  }
-
-  updateLeftMarkerStyle(id, vote);
+  map.setFeatureState({ source: "points", id }, { vote: votes[id] || null });
+  renderCheckCard();
 }
 
-function showSplitFarm(index) {
-  if (!splitState.active || !splitState.farms.length) return;
-  if (index < 0) index = splitState.farms.length - 1;
-  if (index >= splitState.farms.length) index = 0;
-  splitState.currentIndex = index;
-
-  const farm = splitState.farms[index];
-  const [lng, lat] = farm.geometry.coordinates;
-
-  document.getElementById("split-counter").textContent = `${index + 1} / ${splitState.farms.length}`;
-
-  splitMap.invalidateSize({ pan: false });
-  splitMap.setView([lat, lng], 17, { animate: false });
-
-  const cls = classForIndex(farm.properties.pl);
-  const vote = votes[farm.properties.id];
-
-  if (splitMarker) {
-    splitMap.removeLayer(splitMarker);
-  }
-
-  splitMarker = L.circleMarker([lat, lng], {
-    radius: 8,
-    weight: vote ? 3 : 2,
-    color: vote ? voteColor(vote) : "#1e293b",
-    fillColor: cls.color,
-    fillOpacity: 0.9,
-  }).addTo(splitMap);
-  splitMarker.feature = farm;
-
-  renderSplitCardDetails(farm.properties);
-
-  updateLeftMapHighlight(lat, lng, cls.color);
-
-  map.invalidateSize({ pan: false });
-  if (!map.getBounds().contains([lat, lng])) {
-    map.panTo([lat, lng], { animate: true });
-  }
-}
-
-function openSplitscreen({ mode, title, badge, farms, startIndex = 0 }) {
-  if (!farms || farms.length === 0) {
-    alert("No farms found for this selection.");
-    return;
-  }
-
-  splitState.active = true;
-  splitState.mode = mode;
-  splitState.title = title;
-  splitState.badge = badge;
-  splitState.farms = farms;
-  splitState.currentIndex = startIndex;
-
-  document.body.classList.add("splitscreen-active");
-  document.getElementById("split-view").classList.remove("hidden");
-  document.getElementById("split-badge").textContent = badge;
-
-  // On mobile, default to inspector tab and show tab bar
-  if (isMobile()) {
-    document.body.classList.remove("tab-map");
-    document.body.classList.add("tab-inspector");
-    document.getElementById("split-tabs").classList.remove("hidden");
-    setActiveTab("inspector");
-  }
-
-  if (!splitMap) {
-    initSplitMap();
-  }
-
-  map.invalidateSize({ pan: false });
-  splitMap.invalidateSize({ pan: false });
-
-  setTimeout(() => {
-    map.invalidateSize({ pan: false });
-    splitMap.invalidateSize({ pan: false });
-    showSplitFarm(startIndex);
-  }, 50);
-}
-
-function closeSplitscreen() {
-  splitState.active = false;
-  splitState.farms = [];
-  document.body.classList.remove("splitscreen-active", "tab-map", "tab-inspector");
-  document.getElementById("split-view").classList.add("hidden");
-  document.getElementById("split-tabs").classList.add("hidden");
-
-  if (leftHighlightLayer) {
-    map.removeLayer(leftHighlightLayer);
-    leftHighlightLayer = null;
-  }
-
-  if (splitMarker && splitMap) {
-    splitMap.removeLayer(splitMarker);
-    splitMarker = null;
-  }
-
-  setTimeout(() => {
-    map.invalidateSize({ pan: false });
-  }, 50);
-}
-
-function initSplitControls() {
-  document.getElementById("split-prev-btn").addEventListener("click", () => {
-    showSplitFarm(splitState.currentIndex - 1);
-  });
-  document.getElementById("split-next-btn").addEventListener("click", () => {
-    showSplitFarm(splitState.currentIndex + 1);
-  });
-  document.getElementById("split-close-btn").addEventListener("click", () => {
-    closeSplitscreen();
+function initCheckControls() {
+  document.getElementById("start-check-btn").addEventListener("click", () => {
+    if (!activeRegion) setActiveRegion(defaultCheckRegion());
+    const farms = farmsInActiveRegion();
+    openCheckMode({
+      mode: "region",
+      title: activeRegion.label,
+      badge: activeRegion.label,
+      farms,
+      startIndex: 0,
+    });
   });
 
-  const splitVoteYes = document.getElementById("split-vote-yes");
-  const splitVoteNo = document.getElementById("split-vote-no");
-  if (splitVoteYes) {
-    splitVoteYes.addEventListener("click", () => castSplitCardVote("yes"));
-  }
-  if (splitVoteNo) {
-    splitVoteNo.addEventListener("click", () => castSplitCardVote("no"));
-  }
+  document.getElementById("check-prev-btn").addEventListener("click", () => {
+    showCheckFarm(checkState.currentIndex - 1);
+  });
+  document.getElementById("check-next-btn").addEventListener("click", () => {
+    showCheckFarm(checkState.currentIndex + 1);
+  });
+  document.getElementById("check-close-btn").addEventListener("click", closeCheckMode);
+
+  document.getElementById("check-vote-yes").addEventListener("click", () => castCheckVote("yes"));
+  document.getElementById("check-vote-no").addEventListener("click", () => castCheckVote("no"));
 
   document.addEventListener("keydown", (e) => {
-    if (!splitState.active) return;
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      showSplitFarm(splitState.currentIndex - 1);
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      showSplitFarm(splitState.currentIndex + 1);
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      closeSplitscreen();
-    }
+    if (!checkState.active) return;
+    if (e.key === "Escape") closeCheckMode();
+    if (e.key === "ArrowLeft") showCheckFarm(checkState.currentIndex - 1);
+    if (e.key === "ArrowRight") showCheckFarm(checkState.currentIndex + 1);
   });
 }
 
-function initReviewControls() {
-  const toggle = document.getElementById("review-toggle");
-  const focusBtn = document.getElementById("focus-area-btn");
+/* ==================== LEGEND / COUNTRY / SLIDER ==================== */
 
-  toggle.addEventListener("change", (e) => {
-    reviewState.enabled = e.target.checked;
-    renderReviewLayer();
-    renderFocusArea();
+function renderLegend() {
+  const el = document.getElementById("legend");
+  el.innerHTML = "<h3>Categories</h3>";
+  classes.forEach((c) => {
+    const row = document.createElement("div");
+    row.className = "legend-row";
+    row.innerHTML = `
+      <label>
+        <input type="checkbox" data-index="${c.index}" class="category-checkbox" ${categoryEnabled[c.index] ? "checked" : ""} />
+        <span class="swatch" style="background:${c.color}"></span>
+        ${escapeHtml(c.name)}
+      </label>
+      <div class="legend-actions">
+        <button class="example-btn af-pill-btn" data-index="${c.index}" title="Browse top verified ${escapeHtml(c.name)} examples">Examples</button>
+      </div>
+    `;
+    el.appendChild(row);
   });
 
-  focusBtn.addEventListener("click", () => {
-    if (!reviewState.enabled) {
-      reviewState.enabled = true;
-      toggle.checked = true;
-      renderReviewLayer();
-      renderFocusArea();
-    }
-    map.fitBounds(focusArea.bounds, { maxZoom: 12 });
+  el.querySelectorAll(".category-checkbox").forEach((cb) => {
+    cb.addEventListener("change", (e) => {
+      categoryEnabled[Number(e.target.dataset.index)] = e.target.checked;
+      applyMapFilter();
+    });
+  });
 
-    const focusFarms = getFocusAreaFarms();
-    openSplitscreen({
-      mode: "focus",
-      title: "Today's Focus Area",
-      badge: "Today's Focus",
-      farms: focusFarms,
-      startIndex: 0,
+  el.querySelectorAll(".example-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const index = Number(btn.dataset.index);
+      const cls = classForIndex(index);
+      const exampleFarms = getCategoryExampleFarms(index);
+      if (!exampleFarms.length) {
+        alert(`No examples found for ${cls.name}.`);
+        return;
+      }
+      openCheckMode({
+        mode: "examples",
+        title: `${cls.name} Examples`,
+        badge: `${cls.name} Examples`,
+        farms: exampleFarms,
+        startIndex: 0,
+      });
     });
   });
 }
 
-function renderDistanceFilteredLayers() {
-  // Category 0 ("Not farm") is exempt from nn_dist_km, so only re-render categories 1..N
-  for (let i = 0; i < classes.length; i++) {
-    const idx = classes[i].index;
-    if (idx !== 0 && categoryState[idx]?.enabled) {
-      renderCategory(idx, false);
+function populateCountryFilter(countries) {
+  const select = document.getElementById("country-filter");
+  Object.keys(countries)
+    .sort()
+    .forEach((name) => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = `${name} (${countries[name]})`;
+      select.appendChild(opt);
+    });
+
+  select.addEventListener("change", (e) => {
+    selectedCountry = e.target.value;
+    if (selectedCountry) {
+      setCountryRegion(selectedCountry);
+      flyToRegion(activeRegion);
+    } else {
+      setActiveRegion(defaultCheckRegion());
     }
-  }
-  updatePointCount();
-  if (reviewState.enabled) {
-    renderReviewLayer();
-  }
+    applyMapFilter();
+  });
 }
 
 function initDistanceSlider() {
@@ -870,16 +721,135 @@ function initDistanceSlider() {
     const value = Number(e.target.value);
     distanceThresholdKm = sliderToThresholdKm(value);
     label.textContent = formatThresholdLabel(value, distanceThresholdKm);
-
     if (sliderRafId) cancelAnimationFrame(sliderRafId);
     sliderRafId = requestAnimationFrame(() => {
       sliderRafId = null;
-      renderDistanceFilteredLayers();
+      applyMapFilter();
     });
   });
 }
 
-/* ==================== MOBILE HAMBURGER MENU ==================== */
+/* ==================== POINTS LAYER + POPUPS ==================== */
+
+function wirePopupButtons(popup, feature) {
+  const root = popup.getElement();
+  if (!root) return;
+  root.querySelectorAll(".vote-btn").forEach((btn) => {
+    btn.addEventListener("click", (evt) => {
+      evt.stopPropagation();
+      castPopupVote(feature, btn.dataset.vote, popup);
+    });
+  });
+  const zoomBtn = root.querySelector(".zoom-btn");
+  if (zoomBtn) {
+    zoomBtn.addEventListener("click", (evt) => {
+      evt.stopPropagation();
+      map.flyTo({ center: feature.geometry.coordinates, zoom: 18, duration: 800 });
+    });
+  }
+}
+
+function castPopupVote(feature, voteValue, popup) {
+  const id = feature.properties.id;
+  votes[id] = votes[id] === voteValue ? undefined : voteValue;
+  if (votes[id] === undefined) delete votes[id];
+  saveVotes();
+  map.setFeatureState({ source: "points", id }, { vote: votes[id] || null });
+  const [lng, lat] = feature.geometry.coordinates;
+  popup.setHTML(popupHTML(feature.properties, { lat, lng }));
+  wirePopupButtons(popup, feature);
+
+  if (checkState.active && checkState.farms[checkState.currentIndex]?.properties.id === id) {
+    renderCheckCard();
+  }
+}
+
+function addPointsLayer(geojson) {
+  map.addSource("points", {
+    type: "geojson",
+    data: geojson,
+    promoteId: "id",
+  });
+
+  const saturatedColors = classes.flatMap((c) => [c.index, c.color]);
+  const desaturatedColors = classes.flatMap((c) => [c.index, desaturateColor(c.color, 0.55)]);
+
+  map.addLayer({
+    id: "points",
+    type: "circle",
+    source: "points",
+    paint: {
+      "circle-radius": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        ["case", ["boolean", ["feature-state", "highlight"], false], 10, 3],
+        10,
+        ["case", ["boolean", ["feature-state", "highlight"], false], 12, 6],
+        16,
+        ["case", ["boolean", ["feature-state", "highlight"], false], 14, 8],
+      ],
+      "circle-color": [
+        "case",
+        ["<", ["coalesce", ["get", "score"], 0], CONFIDENCE_SATURATION_THRESHOLD],
+        ["match", ["get", "pl"], ...desaturatedColors, "#9ba2a3"],
+        ["match", ["get", "pl"], ...saturatedColors, "#95a5a6"],
+      ],
+      "circle-stroke-width": [
+        "case",
+        ["boolean", ["feature-state", "highlight"], false],
+        3,
+        ["case", ["!=", ["feature-state", "vote"], null], 3, 1],
+      ],
+      "circle-stroke-color": [
+        "case",
+        ["boolean", ["feature-state", "highlight"], false],
+        "#f59e0b",
+        [
+          "match",
+          ["feature-state", "vote"],
+          "yes",
+          voteColor("yes"),
+          "no",
+          voteColor("no"),
+          "#1e293b",
+        ],
+      ],
+      "circle-opacity": 0.9,
+    },
+  });
+
+  // Restore saved votes onto feature-state.
+  Object.keys(votes).forEach((id) => {
+    map.setFeatureState({ source: "points", id }, { vote: votes[id] });
+  });
+
+  applyMapFilter();
+
+  map.on("mouseenter", "points", () => {
+    map.getCanvas().style.cursor = "pointer";
+  });
+  map.on("mouseleave", "points", () => {
+    map.getCanvas().style.cursor = "";
+  });
+
+  map.on("click", "points", (e) => {
+    if (!e.features?.length) return;
+    if (checkState.active) return; // use the check panel while checking
+    const feature = e.features[0];
+    const full = featureById.get(feature.properties.id) || feature;
+    const [lng, lat] = full.geometry.coordinates;
+    closePopup();
+    activePopup = new maplibregl.Popup({ offset: 12, maxWidth: "300px" })
+      .setLngLat([lng, lat])
+      .setHTML(popupHTML(full.properties, { lat, lng }))
+      .addTo(map);
+    wirePopupButtons(activePopup, full);
+  });
+}
+
+/* ==================== MOBILE MENU ==================== */
 
 function initMobileMenu() {
   const btn = document.getElementById("mobile-menu-btn");
@@ -897,62 +867,8 @@ function initMobileMenu() {
   btn.addEventListener("click", () => toggleMenu());
   backdrop.addEventListener("click", () => toggleMenu(false));
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && stack.classList.contains("open")) {
-      toggleMenu(false);
-    }
+    if (e.key === "Escape" && stack.classList.contains("open")) toggleMenu(false);
   });
-}
-
-/* ==================== SWIPEABLE SPLIT TABS (mobile) ==================== */
-
-function setActiveTab(tabName) {
-  document.querySelectorAll(".split-tab").forEach((t) => {
-    t.classList.toggle("active", t.dataset.tab === tabName);
-  });
-  document.body.classList.remove("tab-map", "tab-inspector");
-  document.body.classList.add(`tab-${tabName}`);
-
-  // After switching tab, let both maps recalculate their sizes
-  setTimeout(() => {
-    map.invalidateSize({ pan: false });
-    if (splitMap) splitMap.invalidateSize({ pan: false });
-  }, 60);
-}
-
-function initSplitTabs() {
-  document.querySelectorAll(".split-tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      if (!splitState.active) return;
-      setActiveTab(tab.dataset.tab);
-    });
-  });
-
-  // Swipe detection on map-wrapper
-  let touchStartX = 0;
-  let touchStartY = 0;
-  const wrapper = document.getElementById("map-wrapper");
-
-  wrapper.addEventListener("touchstart", (e) => {
-    if (!splitState.active || !isMobile()) return;
-    touchStartX = e.touches[0].clientX;
-    touchStartY = e.touches[0].clientY;
-  }, { passive: true });
-
-  wrapper.addEventListener("touchend", (e) => {
-    if (!splitState.active || !isMobile()) return;
-    const dx = e.changedTouches[0].clientX - touchStartX;
-    const dy = e.changedTouches[0].clientY - touchStartY;
-    // Only trigger if horizontal swipe > 50px and more horizontal than vertical
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      if (dx < 0) {
-        // swipe left → inspector
-        setActiveTab("inspector");
-      } else {
-        // swipe right → map
-        setActiveTab("map");
-      }
-    }
-  }, { passive: true });
 }
 
 /* ==================== INIT ==================== */
@@ -966,73 +882,42 @@ async function init() {
   classes = meta.classes;
   allFeatures = data.features;
   classes.forEach((c) => {
-    categoryState[c.index] = { enabled: true, heatmap: false };
+    // Automatically deselect "Not farm" from categories on website load
+    const isNotFarm = c.index === 0 || /not[\s_-]*farm/i.test(c.name);
+    categoryEnabled[c.index] = !isNotFarm;
     featuresByCategory[c.index] = [];
-    categoryCounts[c.index] = 0;
   });
 
-  // Pre-create circle markers and build lookups once for 60fps zero-allocation runtime performance
   for (let i = 0; i < allFeatures.length; i++) {
     const f = allFeatures[i];
-    const props = f.properties;
-    const [lng, lat] = f.geometry.coordinates;
-    const cls = classForIndex(props.pl);
-    const vote = votes[props.id];
-
-    // Regular dot marker (lazy popup evaluation on click)
-    const marker = L.circleMarker([lat, lng], {
-      radius: DOT_VISUAL_RADIUS,
-      weight: vote ? 3 : 1,
-      color: voteColor(vote),
-      fillColor: cls.color,
-      fillOpacity: 0.85,
-    });
-    marker.feature = f;
-    marker.bindPopup((layer) => {
-      const [mLng, mLat] = layer.feature.geometry.coordinates;
-      return popupHTML(layer.feature.properties, { lat: mLat, lng: mLng });
-    });
-    f._marker = marker;
-
-    // Review marker (for low / very_low confidence points)
-    if (isReviewCandidate(props)) {
-      const rMarker = L.circleMarker([lat, lng], {
-        radius: 6,
-        weight: vote ? 3 : 2,
-        color: vote ? voteColor(vote) : "#f59e0b",
-        fillColor: "#fde68a",
-        fillOpacity: 0.9,
-      });
-      rMarker.feature = f;
-      rMarker.bindPopup((layer) => {
-        const [mLng, mLat] = layer.feature.geometry.coordinates;
-        return popupHTML(layer.feature.properties, { lat: mLat, lng: mLng });
-      });
-      f._reviewMarker = rMarker;
-      reviewCandidates.push(f);
-    }
-
-    if (featuresByCategory[props.pl]) {
-      featuresByCategory[props.pl].push(f);
-    }
-    featureById.set(props.id, f);
+    featureById.set(f.properties.id, f);
+    const list = featuresByCategory[f.properties.pl];
+    if (list) list.push(f);
   }
 
   if (meta.nn_dist_km_range?.min && meta.nn_dist_km_range?.max) {
     nnDistRange = { min: meta.nn_dist_km_range.min, max: meta.nn_dist_km_range.max };
   }
-  focusArea = computeFocusArea();
 
+  setActiveRegion(defaultCheckRegion());
   renderLegend();
   populateCountryFilter(meta.countries);
-  renderAllCategories();
-  initReviewControls();
   initDistanceSlider();
   initBasemapPanel();
-  initVoting();
-  initSplitControls();
+  initPlaceSearch();
+  initCheckControls();
   initMobileMenu();
-  initSplitTabs();
+
+  function onMapReady() {
+    if (map.getSource("points")) return;
+    addPointsLayer(data);
+  }
+
+  if (map.isStyleLoaded() || map.loaded()) {
+    onMapReady();
+  } else {
+    map.on("load", onMapReady);
+  }
 }
 
 init();

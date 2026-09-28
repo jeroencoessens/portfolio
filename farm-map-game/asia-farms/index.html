@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,43 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.0.0/dist/maplibre-gl.css" />
   <link rel="stylesheet" href="theme.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
+
 <body>
-  <div id="map-wrapper">
-    <div id="split-tabs" class="split-tabs hidden">
-      <button class="split-tab active" data-tab="map">🗺️ Map</button>
-      <button class="split-tab" data-tab="inspector">🔍 Inspector</button>
-    </div>
-    <div id="map"></div>
-    <div id="split-view" class="hidden">
-      <div id="split-map"></div>
-      <div id="split-card" class="split-panel panel">
-        <div class="split-panel-header">
-          <div class="split-info">
-            <span class="split-badge" id="split-badge">TODAY'S FOCUS</span>
-            <span class="split-counter" id="split-counter">1 / 100</span>
-          </div>
-          <div class="split-nav-actions">
-            <button id="split-prev-btn" class="af-pill-btn split-nav-btn" title="Previous farm (Left arrow)">Prev</button>
-            <button id="split-next-btn" class="af-pill-btn split-nav-btn" title="Next farm (Right arrow)">Next</button>
-            <button id="split-close-btn" class="af-pill-btn split-close-btn" title="Close splitscreen (Esc)">✕</button>
-          </div>
-        </div>
-        <div id="split-card-body" class="split-card-body"></div>
-        <div id="split-card-links" class="split-card-links"></div>
-        <div class="split-card-voting">
-          <div class="vote-question">Is this really a farm?</div>
-          <div class="popup-actions">
-            <button id="split-vote-yes" class="vote-btn af-pill-btn vote-yes" data-vote="yes">Yes</button>
-            <button id="split-vote-no" class="vote-btn af-pill-btn vote-no" data-vote="no">No</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+  <div id="map"></div>
 
   <div class="topbar">
     <div class="brand panel">Asia Farms</div>
@@ -54,6 +25,10 @@
           <option value="">All</option>
         </select>
       </label>
+      <div class="place-search">
+        <input id="place-search" type="text" placeholder="City or country…" autocomplete="off" spellcheck="false" />
+        <ul id="place-suggestions" class="place-suggestions hidden" role="listbox"></ul>
+      </div>
       <label class="slider-label">
         Cluster density
         <input type="range" id="distance-slider" min="0" max="100" value="0" step="1" />
@@ -65,7 +40,6 @@
 
   <div class="back-link">
     <a class="af-nav-link" href="../index.html">&larr; Back</a>
-    <a class="af-nav-link" href="globe/index.html">3D Globe</a>
   </div>
 
   <button id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Toggle panels">☰</button>
@@ -75,9 +49,15 @@
     <div class="basemap-panel panel" id="basemap-panel">
       <h3>Basemap</h3>
       <div class="basemap-buttons">
-        <button class="basemap-btn af-pill-btn active" data-basemap="google">current</button>
-        <button class="basemap-btn af-pill-btn" data-basemap="esri" title="An alternative map from older satellite data">alternative</button>
-        <button class="basemap-btn af-pill-btn" data-basemap="historical" title="A map with older satellite data from 2014">2014 data</button>
+        <button class="basemap-btn af-pill-btn active" data-basemap="google">default</button>
+        <button class="basemap-btn af-pill-btn" data-basemap="esri"
+          title="An alternative map from older satellite data">alternative</button>
+        <button class="basemap-btn af-pill-btn" data-basemap="historical"
+          title="A map with older satellite data from 2014">2014 data</button>
+      </div>
+      <div class="projection-buttons">
+        <button class="projection-btn af-pill-btn active" data-projection="mercator">Flat</button>
+        <button class="projection-btn af-pill-btn" data-projection="globe">Globe</button>
       </div>
     </div>
 
@@ -85,18 +65,39 @@
       <h3>Categories</h3>
     </div>
 
-    <div class="review-panel panel">
-      <label class="legend-row">
-        <input type="checkbox" id="review-toggle" />
-        Farms to check
-      </label>
-      <button id="focus-area-btn" class="secondary">Today's focus area</button>
+    <div class="check-panel panel">
+      <p class="check-region-hint" id="check-region-hint">Current Region: Jakarta area (default)</p>
+      <button id="start-check-btn" class="secondary">Start checking farms here!</button>
     </div>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <!-- Farm checking inspector (main map only — no second map) -->
+  <div id="check-card" class="check-card panel hidden">
+    <div class="check-card-header">
+      <div class="check-info">
+        <span class="check-badge" id="check-badge">CHECKING</span>
+        <span class="check-counter" id="check-counter">1 / 1</span>
+      </div>
+      <div class="check-nav-actions">
+        <button id="check-prev-btn" class="af-pill-btn check-nav-btn" title="Previous farm (Left arrow)">Prev</button>
+        <button id="check-next-btn" class="af-pill-btn check-nav-btn" title="Next farm (Right arrow)">Next</button>
+        <button id="check-close-btn" class="af-pill-btn check-close-btn" title="Back to map (Esc)">✕</button>
+      </div>
+    </div>
+    <div id="check-card-body" class="check-card-body"></div>
+    <div id="check-card-links" class="check-card-links"></div>
+    <div class="check-card-voting">
+      <div class="vote-question">Is this really a farm?</div>
+      <div class="popup-actions">
+        <button id="check-vote-yes" class="vote-btn af-pill-btn vote-yes" data-vote="yes">Yes</button>
+        <button id="check-vote-no" class="vote-btn af-pill-btn vote-no" data-vote="no">No</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/maplibre-gl@5.0.0/dist/maplibre-gl.js"></script>
   <script src="shared.js"></script>
   <script src="app.js"></script>
 </body>
+
 </html>

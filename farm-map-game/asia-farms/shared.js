@@ -1,23 +1,32 @@
 "use strict";
 
+// Shared config + helpers for Asia Farms (single MapLibre app: flat + globe).
 window.AsiaFarmsShared = (() => {
   const BASEMAP_CONFIGS = {
     esri: {
       url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-      options: { attribution: "Tiles &copy; Esri", maxZoom: 18 },
+      attribution: "Tiles &copy; Esri",
+      maxZoom: 18,
     },
     google: {
-      url: "https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}",
-      options: { attribution: "Tiles &copy; Google", maxZoom: 20 },
-    },
-    google_labels: {
+      // Hybrid imagery + place labels (default basemap).
       url: "https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}",
-      options: { attribution: "Tiles &copy; Google", maxZoom: 20 },
+      attribution: "Tiles &copy; Google",
+      maxZoom: 20,
     },
     historical: {
       url: "https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/10/{z}/{y}/{x}",
-      options: { attribution: "Tiles &copy; Esri (World Imagery Wayback, 2014-02-20)", maxZoom: 18 },
+      attribution: "Tiles &copy; Esri (World Imagery Wayback, 2014-02-20)",
+      maxZoom: 18,
     },
+  };
+
+  // Default region when the user starts checking without selecting a place/country.
+  // TWEAK THESE to change the fallback check area.
+  const DEFAULT_CHECK_REGION = {
+    label: "Jakarta area",
+    center: { lat: -6.2, lng: 106.8 },
+    radiusKm: 80,
   };
 
   const VOTES_KEY = "asiaFarmsVotes";
@@ -49,7 +58,13 @@ window.AsiaFarmsShared = (() => {
 
   function popupHTML(props, classes, coords) {
     const cls = classForIndex(classes, props.pl);
-    const pct = Math.round((props.score || 0) * 100);
+    const pct = props.score != null ? Math.round(props.score * 100) : null;
+    const tier = props.tier ? ` (${escapeHtml(props.tier)})` : "";
+    const confidenceHtml = pct != null
+      ? `<div class="popup-row"><span class="label">Confidence:</span> ${pct}%${tier}</div>
+        <div class="confidence-bar"><div class="confidence-bar-fill" style="width:${pct}%; background:${cls.color}"></div></div>`
+      : "";
+    //${confidenceHtml}
     const verified = props.final_label
       ? `<div class="popup-row"><span class="label">Verified label:</span> ${escapeHtml(props.final_label)}</div>`
       : "";
@@ -68,11 +83,10 @@ window.AsiaFarmsShared = (() => {
       <div class="popup">
         <h3><span class="swatch" style="background:${cls.color}"></span> ${escapeHtml(cls.name)}</h3>
         <div class="popup-row"><span class="label">Country:</span> ${escapeHtml(props.country || "-")}</div>
-        <div class="popup-row"><span class="label">Confidence:</span> ${pct}% (${escapeHtml(props.tier || "-")})</div>
-        <div class="confidence-bar"><div class="confidence-bar-fill" style="width:${pct}%; background:${cls.color}"></div></div>
+        
         ${verified}
         ${original}
-        <div class="popup-row"><span class="label">ID:</span> ${escapeHtml(props.id)}</div>
+        <!--<div class="popup-row"><span class="label">ID:</span> ${escapeHtml(props.id)}</div>-->
         <div class="vote-question">Is this really a farm?</div>
         <div class="popup-actions">
           <button class="vote-btn af-pill-btn vote-yes ${vote === "yes" ? "active" : ""}" data-vote="yes">Yes</button>
@@ -84,8 +98,36 @@ window.AsiaFarmsShared = (() => {
     `;
   }
 
+  /** Approximate bbox from center + radius (km). Good enough for farm filtering. */
+  function bboxFromCenterRadiusKm(lat, lng, radiusKm) {
+    const dLat = radiusKm / 111.32;
+    const dLng = radiusKm / (111.32 * Math.cos((lat * Math.PI) / 180));
+    return {
+      west: lng - dLng,
+      south: lat - dLat,
+      east: lng + dLng,
+      north: lat + dLat,
+    };
+  }
+
+  function pointInBbox(lng, lat, bbox) {
+    return lng >= bbox.west && lng <= bbox.east && lat >= bbox.south && lat <= bbox.north;
+  }
+
+  function defaultCheckRegion() {
+    const { center, radiusKm, label } = DEFAULT_CHECK_REGION;
+    return {
+      type: "radius",
+      label,
+      center,
+      radiusKm,
+      bbox: bboxFromCenterRadiusKm(center.lat, center.lng, radiusKm),
+    };
+  }
+
   return {
     BASEMAP_CONFIGS,
+    DEFAULT_CHECK_REGION,
     VOTES_KEY,
     votes,
     saveVotes,
@@ -93,5 +135,8 @@ window.AsiaFarmsShared = (() => {
     voteColor,
     classForIndex,
     popupHTML,
+    bboxFromCenterRadiusKm,
+    pointInBbox,
+    defaultCheckRegion,
   };
 })();

@@ -1,320 +1,155 @@
 # Asia Farms
 
-A satellite map of a machine-learning model's factory-farm predictions across
-South-East Asia, built as the next-generation base for the `farm-map-game`
-family of prototypes: **the goal is to turn human verification of the model's
-uncertain predictions into an engaging, gamified experience**, producing a
-reliable, human-checked dataset of categorized farms (poultry / pigs / cattle)
-across the region.
+A satellite map of machine-learning factory-farm predictions across South-East Asia, built as the next-generation base for the `farm-map-game` family of prototypes: **the goal is to turn human verification of the model's predictions into an engaging, gamified experience**, producing a reliable, human-checked dataset of categorized farms (poultry / pigs / cattle) across the region.
 
-This folder is intentionally the simplest, cleanest prototype in
-`farm-map-game/` — a solid, easy-to-extend base to layer gamification on top
-of, rather than another one-off experiment.
+This folder is intentionally the cleanest, most capable prototype in `farm-map-game/` — a GPU-accelerated MapLibre GL JS map supporting both **flat (Mercator)** and **3D globe** views, region-focused farm checking, geocoding place search, confidence-aware visual styling, and human-in-the-loop voting.
+
+---
 
 ## Why this project exists
 
-`farm-map-game/` already has several prototypes (`farm-map`, `farm-map-zones`,
-`zone-quest-v2`, ...) exploring different gamification mechanics (voting,
-zones, badges, points, leaderboards — see [../FEATURES.md](../FEATURES.md) and
-[../README.md](../README.md)) on top of a **world-wide, all-classes** dataset.
-`asia-farms` narrows scope on purpose:
+`farm-map-game/` has several prototypes exploring different gamification mechanics (voting, zones, badges, points, leaderboards — see [../FEATURES.md](../FEATURES.md) and [../README.md](../README.md)) on top of a world-wide dataset. `asia-farms` narrows scope on purpose:
 
-- **Region**: South-East Asia only (Thailand, Indonesia, Vietnam, Malaysia,
-  Philippines, Myanmar, Laos, Brunei, Singapore, Timor-Leste) — a manageable,
-  high-value slice to pilot human-in-the-loop verification before scaling
-  back out to the rest of the world.
-- **Data model**: a single flat GeoJSON + meta file instead of the full
-  multi-release/multi-format registry the reference app uses — easy to
-  regenerate, easy to reason about, easy to swap for a fresher model export.
-- **UI**: plain Leaflet + vanilla JS, no build step, no framework — so
-  gamification features (scoring, streaks, badges, leaderboards, etc.) can be
-  bolted on incrementally without fighting a framework/toolchain first.
+- **Region**: South-East Asia (Thailand, Indonesia, Vietnam, Malaysia, Philippines, Myanmar, Laos, Brunei, Singapore, Timor-Leste) — a manageable, high-value slice to pilot human-in-the-loop verification before scaling back out globally.
+- **Data model**: A single flat GeoJSON (`data/asia_farms.geojson`, 15,487 points; 9,796 farm predictions + 5,691 non-farm points) and metadata file (`data/meta.json`) — easy to regenerate, inspect, and update when new model releases land.
+- **Unified MapLibre GL JS architecture**: Fast WebGL GPU rendering with instant switching between flat Mercator and full 3D Globe projections. No heavy frameworks or build steps required.
 
-## What it does today
+---
 
-- Renders every prediction as a point on a satellite basemap (`index.html`,
-  `app.js`, `styles.css`).
-- **Basemap panel** (bottom-left, above Categories): switch the satellite
-  imagery between Esri (current, "Normal"), Google, and a verified real
-  historical layer from 2014-02-20 (the earliest dated satellite imagery
-  publicly available anywhere, see "Basemap options" below) — useful
-  reference points to judge when/whether a structure looks like a farm.
-- **Categories panel**: a checkbox per predicted class (Not
-  farm / Poultry / Pigs / Cattle) to show/hide that class's dots.
-- **Heatmap mode**: each farm category (not "Not farm") has a Heat toggle that
-  swaps its dots for a density heatmap, plus a handful of "hotspot" circles
-  marking the densest concentrations — click one to zoom in and switch that
-  category back to dots so you can inspect individual points.
-- **"Farms to check"**: a cross-category toggle that surfaces every
-  low-confidence prediction (`tier` = `low`/`very_low`) — i.e. exactly the
-  points where the model itself is unsure and a human vote would help most.
-- **"Today's focus area" & Splitscreen Inspector**: a deterministic daily-rotating
-  circle covering a ~100-point cluster of low-confidence predictions. Clicking it
-  opens an equal 50/50 splitscreen inspector on the right zoomed into level 17 with
-  the farm centered cleanly and unobstructed. All metadata, voting actions, navigation
-  Prev/Next controls (keyboard `Left`/`Right`), and the close button (`✕` / `Esc`) are
-  consolidated into a bottom-floating inspector card, while highlighting the inspected farm
-  on the overview map with a pulsing halo.
-- **Category Reference Examples (`Examples`)**: a button next to each category
-  in the Categories panel that opens the splitscreen inspector on the top verified
-  and highest-confidence true-positive examples (sorted descending, up to 100 farms
-  for the active country filter), giving players a visual reference to compare against.
-- **Cluster density slider**: filters farm predictions (Poultry/Pigs/Cattle)
-  by their precomputed nearest-neighbor distance, to spot real clusters and
-  hide isolated one-off points. All the way left shows every farm; all the
-  way right keeps only the tightest pairs. Independent of which categories
-  are toggled on (see "How the cluster density slider works" below).
-- Country filter and a live point-count, both country- and category-aware.
-- Clicking any dot opens a popup with predicted class, confidence %, tier,
-  country, verified/original label (when the point was human-labeled during
-  model training), and its source id.
-- **[`globe/`](globe/)**: an experimental 3D-globe view of the same dataset
-  (see "3D globe experiment" below), reachable via the "3D Globe" button.
+## Key Features
 
-## Project structure
+### 1. Unified 2D Flat Map & 3D Globe Projections
+- Switch seamlessly between **Flat** (Mercator) and **Globe** (3D sphere) projections via the Basemap panel in the bottom-left corner.
+- Powered by **MapLibre GL JS v5.0.0**, rendering all ~15.5k points in a single GPU-accelerated circle layer with smooth panning, tilting (pitch), and rotation.
+- Deep-linkable: passing `?projection=globe` (e.g. via `globe/index.html` redirect) automatically starts the map in 3D globe mode.
+
+### 2. Multi-Provider Basemap Switcher
+Switch between satellite imagery sources to cross-reference and verify structures:
+- **current (Google Hybrid)**: High-resolution satellite imagery with built-in road and place labels (`lyrs=y`), serving as the default basemap.
+- **alternative (Esri World Imagery)**: Alternative satellite capture from Esri.
+- **2014 data (Esri Wayback 2014-02-20)**: Verified real historical satellite imagery from release #10 of Esri's World Imagery Wayback archive — the earliest publicly accessible dated satellite release at farm-inspection resolution.
+
+### 3. Categories & Confidence-Aware Styling
+- **Categories**: Predicted classes include **Not farm** (grey), **Poultry** (orange), **Pigs** (blue), and **Cattle** (green).
+- **Default Selection**: On website load, **"Not farm" points are automatically deselected** so players see suspected factory farms immediately. You can re-enable "Not farm" at any time via its checkbox.
+- **Model Confidence & Visual Desaturation**:
+  - Popups and the inspector card display the model's confidence percentage (`score * 100%`), tier (`high`, `medium`, `low`, `very_low`), and a proportional color-coded confidence bar.
+  - **Dot Color Desaturation**: Dots with confidence score **< 80%** are automatically rendered slightly desaturated/muted, while dots with confidence **≥ 80%** render in full vivid saturation.
+  - **Easy configuration**: The threshold is defined as `CONFIDENCE_SATURATION_THRESHOLD = 0.80;` at the top of [`app.js`](app.js) and can be changed in seconds.
+
+### 4. Interactive Popups & Local Verification Voting
+- Clicking any dot opens a popup displaying:
+  - Category name and color swatch
+  - Country
+  - Model confidence percentage and tier with a confidence bar
+  - Ground-truth label and source notes (if verified during training)
+  - Point ID and coordinates
+  - Quick **"Zoom in"** button to jump directly to zoom 18
+  - **Google Maps** external satellite link
+  - **"Is this really a farm?" Yes / No voting buttons**
+- Votes are saved to `localStorage` (`asiaFarmsVotes`) and visually reflected directly on the map dots with colored stroke outlines (green for Yes, red for No).
+
+### 5. "Start Checking Farms Here!" (Region-Focused Inspector)
+- Click **"Start checking farms here!"** to enter focused checking mode without leaving the map:
+  - Filters farms in the active inspection region (default: Jakarta area, 80 km radius).
+  - Flies directly to each farm at close zoom level (≥ 17) and highlights it with an amber halo.
+  - Presents a clean floating inspector panel with farm details, verified labels, Google Maps satellite link, and **Yes / No** voting buttons.
+  - Navigate between farms using **Prev** / **Next** buttons or keyboard shortcuts (**Left Arrow** / **Right Arrow**). Exit anytime with **✕** or **Esc**.
+- The button is housed in a dedicated panel (`.check-panel`) styled with generous margins and padding to ensure a clean, comfortable fit.
+
+### 6. Place Search (City / Country Geocoder)
+- Use the **"Go to"** input in the topbar to search for any city, region, or country across South-East Asia.
+- Integrated with OpenStreetMap Nominatim geocoding with debounced auto-complete suggestions.
+- Selecting a place automatically flies the map to the target bounding box and sets it as the **active region** for the farm-checking inspector.
+
+### 7. Category Reference Examples
+- Click the **"Examples"** button next to any category in the legend to browse the top verified, highest-confidence true-positive examples for that class.
+- Gives human reviewers visual ground-truth references to compare ambiguous satellite structures against.
+
+### 8. Cluster Density Slider
+- Slide between "All farms" and tight farm clusters (logarithmic scale from nearest-neighbor distance).
+- Uses precomputed distances (`nn_dist_km`) to immediately filter out isolated one-off points and highlight dense agricultural belts without browser lag.
+
+---
+
+## Project Structure
 
 ```
 asia-farms/
-├── index.html            # Map page, panel markup
-├── app.js                # All map/UI logic (no build step, no framework)
-├── styles.css            # All styling
-├── globe/                 # Experimental 3D-globe view of the same data (MapLibre GL JS)
-│   ├── index.html
-│   ├── app.js
-│   └── styles.css
+├── index.html            # Main unified map application (MapLibre GL JS flat + globe)
+├── app.js                # Core application logic, filters, layers, check mode, search
+├── shared.js             # Shared basemap configs, default region, voting storage, popup HTML
+├── styles.css            # Layout, topbar, filters, place search, check-card inspector styling
+├── theme.css             # Design tokens, buttons, swatches, confidence bar, panel chrome
+├── globe/
+│   └── index.html        # Redirects to ../index.html?projection=globe for backward compatibility
 ├── scripts/
-│   └── extract_data.py   # Regenerates data/ from the reference dataset
+│   └── extract_data.py   # Data extraction and nearest-neighbor distance calculation script
 └── data/
-    ├── asia_farms.geojson  # Slimmed-down SEA-only points (generated)
-    └── meta.json            # Classes, source dataset info, per-country counts (generated)
+    ├── asia_farms.geojson # 15,487 SE Asia prediction points (generated)
+    └── meta.json          # Categories, source info, per-country counts, NN distance range
 ```
 
-## How the data was created
+---
 
-The source of truth is the `farm-mapping` model's own reference frontend,
-vendored here at [`../farm-mapping-web-main`](../farm-mapping-web-main). That
-project publishes each model release as `public/data/<id>/points.geojson` +
-`meta.json`, registered in `public/data/registry.json`; the entry at index 0
-of that registry is what its frontend loads by default, i.e. the
-current "best"/latest release.
+## How the Data Was Created
+
+The source dataset is derived from the `farm-mapping` model repository (`world_v10_fourclass_v9` — a 4-class SoftCon/ResNet-50 model):
 
 [`scripts/extract_data.py`](scripts/extract_data.py):
-1. Reads `points.geojson` + `meta.json` from that default release
-   (currently `world_v10_fourclass_v9` — a 4-class SoftCon/ResNet-50 model:
-   Not farm / Poultry / Pigs / Cattle).
-2. Filters points down to the 10 SE Asia countries/territories the source
-   dataset has coverage for.
-3. Trims each feature's properties down to only what the UI needs (id,
-   country, predicted class index `pl`, confidence `score`/`tier`, and the
-   ground-truth `final_label`/`original_label`/`split` where available).
-4. Computes each farm point's (`pl != 0`) nearest-neighbor distance in km
-   (`nn_dist_km`, grid-bucketed brute force, no scipy/sklearn dependency —
-   see "How the cluster density slider works") and writes the min/p50/p90/p99/max
-   of that distribution into `meta.json` for the slider's scale.
-5. Writes `data/asia_farms.geojson` (points) and `data/meta.json` (classes,
-   source dataset provenance, per-country counts, `nn_dist_km_range`).
+1. Reads GeoJSON predictions and metadata for the 10 South-East Asian countries.
+2. Trims feature properties to essentials: `id`, `country`, predicted class `pl`, confidence `score`/`tier`, ground truth `final_label`/`original_label`/`split`.
+3. Precomputes each farm's nearest-neighbor distance in km (`nn_dist_km`) using grid-bucketed spatial indexing.
+4. Generates `data/asia_farms.geojson` and `data/meta.json`.
 
-To regenerate after a new model release lands in `farm-mapping-web-main`:
-
+To regenerate the dataset from updated model exports:
 ```bash
 cd farm-map-game/asia-farms
 python3 scripts/extract_data.py
 ```
 
-No third-party Python packages required — it only depends on the reference
-project's already-exported GeoJSON. If a future release changes id/location,
-update `SOURCE_DATASET_DIR` (or `SEA_COUNTRIES`, if country coding changes)
-at the top of the script.
+---
 
-## How the daily focus area works
+## Configuration & Customization
 
-`computeFocusArea()` in `app.js`:
-1. Takes every low-confidence point in the *entire* dataset (not filtered by
-   country/category — the focus area is a single global target).
-2. Bins them into a ~1°×1° lat/lng grid and keeps cells with roughly 60–150
-   points (a "human can meaningfully clear this in a day" size, ~100).
-3. Picks one of the top 10 candidate cells (closest to exactly 100 points)
-   using a hash of **today's local date** (`YYYY-MM-DD`) as a seed.
+### Confidence Saturation Threshold
+To adjust the confidence cutoff for dot desaturation, edit [`app.js`](app.js):
+```javascript
+// Model confidence threshold for dot color saturation (0.0 to 1.0, e.g. 0.80 = 80%).
+// Farms with confidence >= CONFIDENCE_SATURATION_THRESHOLD are shown with full vibrant color.
+// Farms with confidence < CONFIDENCE_SATURATION_THRESHOLD are shown slightly desaturated.
+const CONFIDENCE_SATURATION_THRESHOLD = 0.80;
+```
 
-Because the seed is the calendar date, every visitor sees the same focus
-area all day, and it rotates automatically at local midnight without any
-backend — no server, cron job, or database required. The trade-off: it's
-computed client-side from whatever data shipped in `data/asia_farms.geojson`,
-so it's only ever as fresh as the last `extract_data.py` run, and "midnight"
-is each visitor's own local midnight, not a single global one.
+### Default Checking Region
+To change the default area used when clicking "Start checking farms here!" without a search active, edit [`shared.js`](shared.js):
+```javascript
+const DEFAULT_CHECK_REGION = {
+  label: "Jakarta area",
+  center: { lat: -6.2, lng: 106.8 },
+  radiusKm: 80,
+};
+```
 
-## How the cluster density slider works
+---
 
-The goal is to let a player dial from "show everything" down to "only real,
-tight clusters of farms", ignoring one-off isolated predictions — without
-recomputing anything expensive in the browser on every slider move.
+## Running Locally
 
-- **Metric**: for every farm prediction (`pl != 0`, so "Not farm" points are
-  exempt from filtering and always shown), `scripts/extract_data.py`
-  precomputes the great-circle distance in km to its single nearest *other*
-  farm point (`nn_dist_km`), using a grid-bucketed brute-force search (bin
-  points into a lat/lng grid, expand outward ring by ring until a neighbor is
-  found, check one extra ring to be safe) — no scipy/sklearn/KD-tree needed,
-  and it comfortably runs in under a second for ~10k farm points.
-- **Slider → threshold**: the slider (0–100) maps log-scale onto
-  `[meta.nn_dist_km_range.max, meta.nn_dist_km_range.min]` — 0 always means
-  "no filtering at all" (threshold = infinity) regardless of the data range,
-  100 means "only the single tightest pair in the dataset qualifies".
-- **Filtering**: a farm point passes if `nn_dist_km <= threshold`. This is
-  applied consistently everywhere farm points are drawn (category dots,
-  heatmap/hotspots, and the "farms to check" layer), and — per design — the
-  threshold itself doesn't depend on which categories/country are currently
-  toggled, so the slider always measures density against the *whole* farm
-  dataset, not just what's currently visible.
-
-## 3D globe experiment
-
-[`globe/`](globe/) is a separate, deliberately minimal experiment: the same
-`data/asia_farms.geojson` rendered on an actual 3D globe instead of a flat
-web-mercator map, using [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/)
-(open-source, no API key, WebGL-accelerated):
-
-- Same Esri World Imagery raster tiles as the 2D map, just reprojected onto
-  a sphere via the style spec's `projection: { type: "globe" }`.
-- Points rendered as a single GPU-accelerated GeoJSON circle layer (color
-  driven by a `match` expression on `pl`), not per-point DOM/canvas markers —
-  scales comfortably past the ~15k points here.
-- Pan (drag), zoom (scroll/pinch), and rotate all come for free from
-  MapLibre's default interaction handlers — no custom touch/mouse code was
-  needed for it to work on both desktop and mobile.
-- Deliberately simpler than the 2D map for now: category checkboxes +
-  clickable popups only (no heatmap, no "farms to check", no cluster-density
-  slider yet) — a foundation to extend once the globe view proves useful,
-  not a port of every 2D feature on day one.
-
-**Version pin matters here**: `maplibre-gl@4.7.1` (the newest 4.x on unpkg at
-the time of writing) has no globe support at all — `projection` in the style
-is silently ignored and it just renders flat Mercator. Globe projection
-needs `maplibre-gl@5.x`+ (pinned to `5.0.0` in `globe/index.html`); the style
-JSON's root-level `projection: { type: "globe" }` is what actually enables
-it, not a `Map` constructor option.
-
-## Basemap options
-
-The Esri/Google/Historical switcher exists so a player has visual reference
-points (older imagery, a different provider's cloud/color correction) to help
-judge whether a spot really looks like a farm.
-
-**How old can "old" get?** Verified by direct testing (fetching and visually
-comparing actual tiles, not just trusting documentation) before building this:
-
-- **Esri World Imagery Wayback** publishes a new dated, versioned release of
-  the World Imagery basemap periodically, and keeps every past release
-  browsable forever. Its own config
-  (`https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json`)
-  lists 196 releases at the time of writing; sorting by date confirms the
-  *earliest* is release `10`, **2014-02-20** — fetching that exact release's
-  tile over Ho Chi Minh City and comparing it byte-for-byte and visually
-  against today's tile confirmed it's real, different, older imagery (visibly
-  less built-up, with cloud cover the current tile doesn't have). This is the
-  layer used for "2014 (oldest)" here, via
-  `.../World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/10/{z}/{y}/{x}`
-  (a standard `{z}/{y}/{x}` template, works directly in Leaflet and MapLibre).
-  **2014-02-20 is the genuine earliest release** — World Imagery Wayback does
-  not go back to 2010 or earlier.
-- **A Bing "g=854" quadkey endpoint** is commonly cited online (and was
-  previously used here, copying `zone-quest-v2`) as serving a "2010-2014
-  archive". Testing it the same way (same coordinates, same zoom) shows it
-  returns imagery that's visually identical in building/road density to
-  *today's* imagery, not older imagery — i.e. this claim doesn't hold up, and
-  the endpoint has been removed here. Worth flagging if `zone-quest-v2` is
-  revisited, since it likely has the same issue.
-- No free, unauthenticated, non-API-key tile service was found that goes
-  further back than 2014-02-20 at farm-inspection resolution (sub-meter to a
-  few meters). Older-still imagery exists (Landsat back to the 1970s-1980s,
-  via NASA GIBS or USGS EarthExplorer) but tops out around 30 m resolution —
-  nowhere near enough to make out individual farm buildings, so it isn't
-  useful for this project's purpose even though it's technically "older".
-
-**Other providers worth adding later**, roughly in order of usefulness for
-this project (spotting/confirming farms in SE Asia):
-- **More Wayback releases** — since the whole Wayback archive is just a
-  `releaseNum` swap in the same URL template, adding a few more historical
-  checkpoints (e.g. one every year or two) instead of only the single oldest
-  one is a very cheap follow-up and the most genuinely useful "time travel"
-  option available, and a good candidate for a future proper Historical
-  Mode/time slider (as `zone-quest-v2` does with its provider timeline).
-- **Sentinel-2 Cloudless (EOx)** — free, no key, 10 m resolution, good color
-  for vegetation vs. built structures; `maxZoom` is capped around 15 so it's
-  a "context" layer more than a close-inspection one.
-- **OpenStreetMap** — free, shows roads/village labels, useful to confirm
-  "is this rural enough to be a farm" without any imagery interpretation.
-- **USGS Imagery** — free, another independent satellite source/cloud pass
-  for cross-checking an ambiguous Esri/Google tile.
-- **Sentinel Hub** — real historical Sentinel-2 imagery from 2015-present
-  (see `zone-quest-v2`'s implementation), but requires a free API signup, so
-  it's a bigger lift than the others and best done if/when historical
-  time-travel becomes a real feature here rather than just a reference tile.
-
-## Running locally
-
-Plain static files — any static server works. From the repo root:
+Because the application fetches local GeoJSON and JSON data, it must be served over HTTP:
 
 ```bash
 cd farm-map-game
-python3 -m http.server 8765
-# then open http://localhost:8765/asia-farms/index.html
+python3 -m http.server 8080
+# Open http://localhost:8080/asia-farms/index.html in your browser
 ```
 
-(A `fetch()` of local JSON/GeoJSON files needs http(s), not `file://` — see
-[../README.md](../README.md) for other server options.)
+---
 
-## Design principles for this prototype
+## Technical Notes & Gotchas
 
-- **No build step.** Plain `<script>` tags (Leaflet + leaflet.heat from a
-  CDN) and vanilla JS. Keeps the barrier to hacking on it near zero.
-- **One flat data file pair**, not a release registry. If/when multiple
-  model versions need to be compared here, that's a deliberate future step,
-  not something to preemptively build out now.
-- **State lives in a few plain objects** (`categoryState`, `reviewState`,
-  `focusArea`) rendered imperatively into Leaflet layers — no framework,
-  no virtual DOM. Good enough at this data scale (~15k points) and keeps
-  the mental model small while gamification mechanics are still being
-  designed.
-
-## Known gotchas (see also inline comments in `app.js`)
-
-- `leaflet.heat`'s canvas sits above the vector-renderer canvas and doesn't
-  disable pointer events by default — it silently swallows clicks meant for
-  layers drawn on top of it (e.g. hotspot circles). Fixed by setting
-  `pointerEvents = "none"` on the heat canvas once added.
-- Never mutate/remove the Leaflet layer that is *currently dispatching* the
-  click event you're handling (e.g. clicking a hotspot circle that then
-  gets removed as part of the same handler) — do it via `setTimeout(fn, 0)`
-  or the map can get stuck in a "dragging" cursor state.
-- MapLibre GL JS's globe projection needs v5.x+ — see "3D globe experiment"
-  above.
-
-## Future intentions
-
-This is meant to become the **primary, ongoing** farm-verification game,
-replacing the older world-wide prototypes as the main product once proven
-out on the SE Asia slice. Planned direction, in roughly the order it makes
-sense to build:
-
-1. **Voting / labeling loop**: let a participant confirm or correct a
-   point's predicted class (not just view it), starting with the "Farms to
-   check" set — this is the actual human-in-the-loop data collection this
-   whole project exists for.
-2. **Persistence**: votes need to go somewhere (a lightweight backend or
-   serverless function + database) so they can (a) be aggregated into a
-   clean, exportable dataset and (b) eventually retrain/fine-tune the model.
-3. **Gamification on top of voting**: points, streaks, badges, per-country
-   leaderboards — reusing proven ideas from `../farm-map-zones` and
-   `../zone-quest-v2` ([../FEATURES.md](../FEATURES.md)), but wired to real
-   votes instead of static data.
-4. **Make "today's focus area" a real daily quest**: surface it more
-   prominently, show progress toward clearing it, and reward participants
-   who help clear it, since it already concentrates attention where the
-   model needs help most.
-5. **Feed verified labels back into `farm-mapping`**: once enough
-   consensus-backed votes exist, they become new ground truth for the next
-   training round — closing the loop between this game and the model that
-   powers it.
-6. **Expand region coverage** once the SE Asia loop works end-to-end, using
-   the same `extract_data.py` pattern for other regions.
+1. **MapLibre Zoom Expressions**:
+   - In MapLibre GL JS, any expression referencing `["zoom"]` must have `interpolate` or `step` as its **top-level** expression. Naming `["zoom"]` inside a nested `case` or `match` expression causes a runtime style-compilation error. In `app.js`, `circle-radius` places `interpolate` at the top level and nests conditional feature-state cases inside the zoom stops.
+2. **Globe Projection Requirements**:
+   - Globe projection requires MapLibre GL JS v5.0.0+ (`map.setProjection({ type: "globe" })`). MapLibre 4.x silently ignores the globe projection.
+3. **Local Storage Votes**:
+   - Votes are keyed by farm point `id` in `localStorage["asiaFarmsVotes"]`. Clearing browser cache or running in Incognito will start with a fresh vote slate.
