@@ -15,12 +15,14 @@ leaderboards. Here, that same Python code runs inside the browser:
 ```
 page ── api("/api/…") ──▶ engine/client.js ──▶ engine/worker.js (a Web Worker)
                                                  └─ Pyodide (Python in WebAssembly)
-                                                    └─ engine/bridge.py → engine/server/ (the game's rules, unchanged)
+                                                    └─ engine/bridge.py → the game's server/ (unchanged, packed in engine/server.json)
                                                        └─ SQLite, kept in the browser's IndexedDB
 ```
 
-- **Rules**: `engine/server/` is an unmodified copy of the game's `server/`. `engine/bridge.py` calls
-  its routes directly instead of through `http.server`.
+- **Rules**: `engine/server.json` holds an unmodified copy of the game's `server/`, packed into one
+  file (GitHub Pages does not publish files starting with `_`, such as `__init__.py`). The worker
+  unpacks it inside Pyodide, and `engine/bridge.py` calls its routes directly instead of through
+  `http.server`.
 - **Data**: the deck is `data/farm-spotter/` at the repository root (see `data/README.md`).
 - **Game state** (players, votes, points) lives in this browser only, in IndexedDB. It is never shared
   between visitors: every visitor plays against the made-up demo players. Add `?reset=1` to any page
@@ -38,7 +40,7 @@ about a second.
 |---|---|
 | `index.html`, `shared/`, `games/`, `stats/` | the game's front end, copied by the build script (site-root paths made relative) |
 | `shared/api.js` | written by the build script: re-exports `engine/client.js` |
-| `engine/server/`, `engine/manifest.json` | the game's rules and the list of files the engine loads, copied by the build script |
+| `engine/server.json`, `engine/manifest.json` | the game's rules (packed) and the list of files the engine loads, written by the build script |
 | `engine/client.js`, `engine/worker.js`, `engine/bridge.py` | the in-browser engine (hand-written) |
 
 ## Updating

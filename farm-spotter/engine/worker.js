@@ -25,26 +25,27 @@ const sync = (populate) =>
 
 async function init(reset) {
   py = await loadPyodide({ indexURL: PYODIDE });
-  const [manifest, bridge] = await Promise.all([
-    fetch(new URL("engine/manifest.json", SITE)).then((r) => r.json()),
-    fetch(new URL("engine/bridge.py", SITE)).then((r) => r.text()),
+  const get = (url) =>
+    fetch(new URL(url, SITE)).then((r) => {
+      if (!r.ok) throw new Error(`${url}: ${r.status}`);
+      return r;
+    });
+  const manifest = await get("engine/manifest.json").then((r) => r.json());
+  const [bundle, bridge] = await Promise.all([
+    get(manifest.bundle).then((r) => r.json()),
+    get("engine/bridge.py").then((r) => r.text()),
     py.loadPackage("sqlite3"),
   ]);
 
   // The game's code and data, at the paths server/config.py expects.
-  const entries = Object.entries(manifest.files);
-  const texts = await Promise.all(
-    entries.map(([, url]) =>
-      fetch(new URL(url, SITE)).then((r) => {
-        if (!r.ok) throw new Error(`${url}: ${r.status}`);
-        return r.text();
-      }),
-    ),
-  );
-  entries.forEach(([path, ], i) => {
+  const write = (path, text) => {
     py.FS.mkdirTree(path.slice(0, path.lastIndexOf("/")));
-    py.FS.writeFile(path, texts[i]);
-  });
+    py.FS.writeFile(path, text);
+  };
+  for (const [path, source] of Object.entries(bundle.files)) write(path, source);
+  const entries = Object.entries(manifest.files);
+  const texts = await Promise.all(entries.map(([, url]) => get(url).then((r) => r.text())));
+  entries.forEach(([path], i) => write(path, texts[i]));
 
   // The game state, kept in IndexedDB.
   py.FS.mkdirTree(STATE);

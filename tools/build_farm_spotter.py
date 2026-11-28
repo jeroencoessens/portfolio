@@ -20,7 +20,7 @@ What it does:
      turns the site-root paths ("/shared/…") into relative ones so it works under
      jeroencoessens.github.io/portfolio/farm-spotter/, and points shared/api.js at the in-browser
      engine instead of the server.
-     → farm-spotter/index.html, shared/, games/, stats/, engine/server/, engine/manifest.json
+     → farm-spotter/index.html, shared/, games/, stats/, engine/server.json, engine/manifest.json
 
 Hand-written files that this script leaves alone: farm-spotter/engine/client.js, worker.js,
 bridge.py and farm-spotter/README.md.
@@ -203,22 +203,30 @@ def sync_code(games: Path) -> None:
         'export * from "../engine/client.js";\n'
     )
 
-    server = SITE / "engine" / "server"
-    if server.exists():
-        shutil.rmtree(server)
-    shutil.copytree(games / "server", server, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store"))
+    # The game's rules, packed into one JSON file: GitHub Pages (Jekyll) does not publish files whose
+    # name starts with "_", such as __init__.py, and one file is one download instead of two dozen.
+    old = SITE / "engine" / "server"  # earlier builds copied the .py files one by one
+    if old.exists():
+        shutil.rmtree(old)
+    src = games / "server"
+    bundle = {f"/app/server/{p.relative_to(src).as_posix()}": p.read_text()
+              for p in sorted(src.rglob("*.py")) if "__pycache__" not in p.parts}
+    (SITE / "engine" / "server.json").write_text(json.dumps({
+        "built": date.today().isoformat(),
+        "about": f"farm-mapping-games/server, unmodified, packed by tools/build_farm_spotter.py: path in Pyodide's file system → source.",
+        "files": bundle,
+    }, ensure_ascii=False, indent=1) + "\n")
 
-    files = {f"/app/server/{p.relative_to(server).as_posix()}": f"engine/server/{p.relative_to(server).as_posix()}"
-             for p in sorted(server.rglob("*.py"))}
-    files["/app/web/games/registry.json"] = "games/registry.json"
+    files = {"/app/web/games/registry.json": "games/registry.json"}
     for name in ("cards.json", "missions.json", "explore.json"):
         files[f"/app/data/{name}"] = f"../data/farm-spotter/{name}"
     (SITE / "engine" / "manifest.json").write_text(json.dumps({
         "built": date.today().isoformat(),
-        "about": "The files the in-browser engine loads into Pyodide's file system: path there → URL from farm-spotter/.",
+        "about": "What the in-browser engine loads into Pyodide's file system: the game's rules (bundle) and these files (path there → URL from farm-spotter/).",
+        "bundle": "engine/server.json",
         "files": files,
     }, indent=1) + "\n")
-    log(f"code     web/ and server/ ({len(files) - 4} Python files) → {SITE.relative_to(ROOT)}/")
+    log(f"code     web/ and server/ ({len(bundle)} Python files, packed) → {SITE.relative_to(ROOT)}/")
 
 
 def main() -> None:
