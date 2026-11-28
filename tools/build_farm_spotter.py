@@ -35,6 +35,7 @@ from __future__ import annotations
 import argparse
 import csv
 import gzip
+import hashlib
 import json
 import re
 import shutil
@@ -197,12 +198,6 @@ def sync_code(games: Path) -> None:
         depth = 0 if rel == Path("games/registry.json") else len(rel.parts) - 1
         relativize(path, depth)
 
-    (SITE / "shared" / "api.js").write_text(
-        "// Static test copy: the game's API, answered in the browser by the Python game rules (Pyodide)\n"
-        "// instead of by the server. Written by tools/build_farm_spotter.py; see farm-spotter/README.md.\n"
-        'export * from "../engine/client.js";\n'
-    )
-
     # The game's rules, packed into one JSON file: GitHub Pages (Jekyll) does not publish files whose
     # name starts with "_", such as __init__.py, and one file is one download instead of two dozen.
     old = SITE / "engine" / "server"  # earlier builds copied the .py files one by one
@@ -227,6 +222,31 @@ def sync_code(games: Path) -> None:
         "files": files,
     }, indent=1) + "\n")
     log(f"code     web/ and server/ ({len(bundle)} Python files, packed) → {SITE.relative_to(ROOT)}/")
+    stamp_version()
+
+
+def stamp_version() -> None:
+    """A version for this build, from everything the engine loads, carried in shared/api.js's import.
+
+    GitHub Pages lets browsers keep files for 10 minutes, and a page could otherwise run a new
+    client.js with an old worker or deck. client.js passes the version on to the worker and every
+    file it loads, so a new build is a new set of URLs, and an unchanged build keeps its cache.
+    """
+    h = hashlib.sha1()
+    engine = sorted((SITE / "engine").glob("*")) + sorted(DECK.glob("*.json"))
+    for path in engine + [SITE / "games" / "registry.json"]:
+        if path.is_file() and path.name != "build.json":
+            h.update(path.name.encode())
+            h.update(path.read_bytes())
+    version = h.hexdigest()[:10]
+    (SITE / "shared" / "api.js").write_text(
+        "// Static test copy: the game's API, answered in the browser by the Python game rules (Pyodide)\n"
+        "// instead of by the server. Written by tools/build_farm_spotter.py; see farm-spotter/README.md.\n"
+        "// ?v= is this build's version (a hash of the engine and the deck): it keeps browsers from\n"
+        "// mixing files from two builds. Run the build script after any change to engine/ or the deck.\n"
+        f'export * from "../engine/client.js?v={version}";\n'
+    )
+    log(f"version  {version} (shared/api.js)")
 
 
 def main() -> None:
@@ -235,13 +255,22 @@ def main() -> None:
     ap.add_argument("--atlas-data", type=Path, default=ATLAS, help="a published Atlas public/data folder")
     ap.add_argument("--release", default=RELEASE, help=f"default {RELEASE}")
     ap.add_argument("--code-only", action="store_true", help="only copy the code, keep the deck")
+    ap.add_argument("--version-only", action="store_true",
+                    help="only stamp a new version (after editing farm-spotter/engine/ by hand)")
     args = ap.parse_args()
+    if args.version_only:
+        return version_only()
     games = args.games_repo.expanduser().resolve()
     if not (games / "server" / "app.py").exists():
         sys.exit(f"{games} does not look like farm-mapping-games (no server/app.py)")
     if not args.code_only:
         build_deck(games, args.atlas_data.expanduser().resolve(), args.release)
     sync_code(games)
+
+
+def version_only() -> None:
+    """After editing engine/client.js, worker.js or bridge.py by hand: a new version, nothing copied."""
+    stamp_version()
 
 
 if __name__ == "__main__":

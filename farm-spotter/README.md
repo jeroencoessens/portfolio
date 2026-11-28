@@ -45,12 +45,32 @@ about a second.
 
 ## Updating
 
-When the game changes in its own repository, copy it again:
+When the game changes in `~/REPOS/Dreadnought/farm-mapping-games`:
 
 ```bash
 python3 tools/build_farm_spotter.py              # code and deck
-python3 tools/build_farm_spotter.py --code-only  # code only
+python3 tools/build_farm_spotter.py --code-only  # code only (keeps data/farm-spotter/)
 ```
 
-Don't edit the copied files by hand: the next build overwrites them. Change the hand-written engine
-files or the build script instead.
+Then commit and push. GitHub Pages republishes in a minute or two (the repository's Actions tab
+shows the "pages build and deployment" run), and the new build reaches visitors from then on.
+
+Don't edit the copied files (`index.html`, `shared/`, `games/`, `stats/`, `engine/server.json`) by
+hand: the next build overwrites them. Change the game in its own repository, or the hand-written
+engine files (`engine/client.js`, `worker.js`, `bridge.py`) here. After editing an engine file by hand,
+stamp a new version so browsers pick it up:
+
+```bash
+python3 tools/build_farm_spotter.py --version-only
+```
+
+### Two GitHub Pages details the build takes care of
+
+- **No files starting with `_`.** Pages runs the site through Jekyll, which leaves out every file whose
+  name starts with an underscore (`__init__.py`, `__main__.py`). The build packs the game's Python
+  into `engine/server.json` for that reason. Keep new engine files free of leading underscores.
+- **Browser caches.** Pages lets browsers keep files for 10 minutes, so after a push a browser could
+  run a new page with an old worker or deck. The build stamps a version (a hash of the engine and the
+  deck) into `shared/api.js`, and the engine asks for every file with it (`?v=…`), so a browser never
+  mixes two builds. If a page still shows an error right after a push, reload it once the deploy has
+  finished (Cmd+Shift+R skips the cache).

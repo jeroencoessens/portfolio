@@ -8,6 +8,9 @@ const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
 importScripts(PYODIDE + "pyodide.js");
 
 const SITE = new URL("../", self.location.href); // farm-spotter/
+// This build's version (client.js starts the worker as worker.js?v=…). Each file below is asked for
+// with it, so a new build never reads an old file from the browser's cache.
+const VERSION = new URL(self.location.href).searchParams.get("v") || "dev";
 const STATE = "/farm-spotter-state"; // also the IndexedDB database's name, so keep it distinctive
 const ENV = {
   DATA_DIR: "/app/data",
@@ -20,16 +23,24 @@ const ENV = {
 
 let py, dispatch;
 
+/** A line for the page's loading screen (client.js). */
+const step = (text) => self.postMessage({ type: "progress", text });
+
 const sync = (populate) =>
   new Promise((resolve, reject) => py.FS.syncfs(populate, (err) => (err ? reject(err) : resolve())));
 
 async function init(reset) {
+  step("Loading the game engine");
   py = await loadPyodide({ indexURL: PYODIDE });
-  const get = (url) =>
-    fetch(new URL(url, SITE)).then((r) => {
+  step("Loading the game rules");
+  const get = (url) => {
+    const u = new URL(url, SITE);
+    u.searchParams.set("v", VERSION);
+    return fetch(u, VERSION === "dev" ? { cache: "no-cache" } : {}).then((r) => {
       if (!r.ok) throw new Error(`${url}: ${r.status}`);
       return r;
     });
+  };
   const manifest = await get("engine/manifest.json").then((r) => r.json());
   const [bundle, bridge] = await Promise.all([
     get(manifest.bundle).then((r) => r.json()),
@@ -43,11 +54,13 @@ async function init(reset) {
     py.FS.writeFile(path, text);
   };
   for (const [path, source] of Object.entries(bundle.files)) write(path, source);
+  step("Loading the farm sites");
   const entries = Object.entries(manifest.files);
   const texts = await Promise.all(entries.map(([, url]) => get(url).then((r) => r.text())));
   entries.forEach(([path], i) => write(path, texts[i]));
 
   // The game state, kept in IndexedDB.
+  step("Restoring your progress");
   py.FS.mkdirTree(STATE);
   py.FS.mount(py.FS.filesystems.IDBFS, {}, STATE);
   await sync(true);
@@ -58,6 +71,7 @@ async function init(reset) {
   }
 
   py.runPython(`import json, os; os.environ.update(json.loads(${JSON.stringify(JSON.stringify(ENV))}))`);
+  step("Setting up the games");
   py.runPython(bridge);
   dispatch = py.globals.get("dispatch");
   await sync(false);
