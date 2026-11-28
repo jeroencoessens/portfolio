@@ -875,8 +875,8 @@ function initMobileMenu() {
 
 async function init() {
   const [meta, data] = await Promise.all([
-    fetch("data/meta.json").then((r) => r.json()),
-    fetch("data/asia_farms.geojson").then((r) => r.json()),
+    fetch("../../data/asia-farms/meta.json").then((r) => r.json()),
+    fetch("../../data/asia-farms/asia_farms.geojson").then((r) => r.json()),
   ]);
 
   classes = meta.classes;

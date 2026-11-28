@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#16122f" />
+    <title>Farm Spotter Arcade</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%2316122f'/><path d='M9 17l5 5 9-11' fill='none' stroke='%23ffcf3f' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./shared/theme.css" />
+    <style>
+      .hub {
+        width: min(980px, 100%);
+        margin: 0 auto;
+        padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+        display: grid;
+        gap: 22px;
+      }
+      .hub-top {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: 1;
+        min-width: 220px;
+      }
+      .brand-mark {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        display: grid;
+        place-items: center;
+        font-size: 1.4rem;
+      }
+      .brand h1 {
+        font-size: 1.6rem;
+      }
+      .brand small {
+        display: block;
+        color: var(--ink-3);
+        font-weight: 700;
+      }
+      .proto {
+        font-size: 0.7rem;
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: var(--surface-2);
+        color: var(--ink-2);
+        vertical-align: middle;
+        margin-left: 6px;
+        font-family: var(--font-body);
+        font-weight: 800;
+      }
+      .player-card {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--surface);
+        padding: 6px 14px 6px 6px;
+        border-radius: 999px;
+        min-width: 0;
+      }
+      .player-card div {
+        display: grid;
+        min-width: 0;
+      }
+      .player-card b,
+      .player-card small {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .player-card small {
+        color: var(--ink-3);
+        font-weight: 700;
+        font-size: 0.8rem;
+      }
+      .intro {
+        font-size: 1.1rem;
+        color: var(--ink-2);
+        margin: 0;
+      }
+      .games {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 14px;
+      }
+      .game {
+        position: relative;
+        display: grid;
+        gap: 8px;
+        align-content: start;
+        padding: 18px;
+        border-radius: var(--radius);
+        background: var(--surface);
+        border: 0;
+        text-decoration: none;
+        color: inherit;
+        cursor: pointer;
+        text-align: left;
+        font: inherit;
+        transition: transform 0.15s, background 0.15s;
+      }
+      .game:hover {
+        transform: translateY(-3px);
+        background: var(--surface-2);
+      }
+      /* A playable game takes its own colour (registry "tone"): orange Farm or Not?, teal Mission Map,
+         violet Sort the Barns. */
+      .game.playable {
+        background: var(--tone);
+        color: var(--tone-ink);
+      }
+      .game.playable p {
+        color: var(--tone-ink);
+      }
+      .game-n {
+        font-family: var(--font-display);
+        font-weight: 600;
+        color: var(--ink-3);
+      }
+      .playable .game-n {
+        color: var(--tone-ink);
+      }
+      .game h2 {
+        font-size: 1.35rem;
+      }
+      .game p {
+        margin: 0;
+        color: var(--ink-2);
+      }
+      .status {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        font-size: 0.75rem;
+        font-weight: 800;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: var(--surface-2);
+        color: var(--ink-3);
+      }
+      .playable .status,
+      .playable .btn-primary {
+        background: var(--tone-ink);
+        color: var(--tone);
+        box-shadow: none;
+      }
+      .edition-name {
+        display: block;
+        font-size: 0.62em;
+        margin-top: 2px;
+        opacity: 0.8;
+      }
+      .play-cta {
+        margin-top: 6px;
+        justify-self: start;
+      }
+      footer {
+        color: var(--ink-3);
+        font-size: 0.85rem;
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hub">
+      <header class="hub-top">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true" id="brand-mark"></span>
+          <div>
+            <h1 class="display">Farm Spotter <span class="proto">prototype</span></h1>
+            <small>Games that map animal farming from space</small>
+          </div>
+        </div>
+        <button class="player-card" id="player" hidden></button>
+        <button class="icon-btn" id="btn-board" aria-label="Leaderboard"></button>
+        <button class="icon-btn" id="btn-guide" aria-label="Field guide"></button>
+      </header>
+      <p class="intro">
+        Short daily games for activist communities. Every answer checks what our machine learning model found on satellite images, and the
+        best spotters climb their crew's leaderboard.
+      </p>
+      <section class="games" id="games" aria-label="Games"></section>
+      <footer>
+        <span id="release"></span>
+        <a href="./stats/">Model and crowd stats</a>
+      </footer>
+    </main>
+    <script type="module">
+      import { api } from "./shared/api.js";
+      import { openGuide } from "./shared/guide.js";
+      import { openLeaderboard } from "./shared/leaderboard.js";
+      import { icon } from "./shared/icons.js";
+      import { applyHost, ensurePlayer } from "./shared/player.js";
+      import { avatar, fmt, h, modal } from "./shared/ui.js";
+
+      applyHost();
+      document.getElementById("brand-mark").append(icon("check"));
+      document.getElementById("btn-board").append(icon("trophy"));
+      document.getElementById("btn-guide").append(icon("book"));
+      document.getElementById("btn-board").onclick = () => openLeaderboard();
+      document.getElementById("btn-guide").onclick = () => openGuide();
+
+      const TONES = { farm: ["var(--farm)", "#2a1000"], not: ["var(--not)", "#062b28"], unsure: ["var(--unsure)", "#1a1040"] };
+      const games = await api("/api/games");
+      document.getElementById("games").replaceChildren(
+        ...games.map((g, i) => {
+          const playable = g.status === "playable";
+          const tone = TONES[g.tone] || TONES.farm;
+          const card = h(
+            playable ? "a" : "button",
+            {
+              class: `game${playable ? " playable" : ""}`,
+              href: playable ? g.path : null,
+              type: playable ? null : "button",
+              style: playable ? { "--tone": tone[0], "--tone-ink": tone[1] } : null,
+            },
+            h("span", { class: "status" }, playable ? "Play" : "Idea"),
+            h("span", { class: "game-n", "aria-hidden": "true" }, String(i + 1).padStart(2, "0")),
+            h("h2", { class: "display" }, g.title, g.edition ? h("span", { class: "edition-name" }, g.edition) : null),
+            h("p", {}, g.tagline),
+            playable ? h("span", { class: "btn btn-primary play-cta" }, `Play · ${g.minutes} min`) : null,
+          );
+          if (!playable) {
+            card.onclick = () =>
+              modal({
+                title: g.title,
+                content: [
+                  h("p", { class: "lead" }, g.pitch),
+                  h("p", {}, h("b", {}, "What it tells us: "), g.data),
+                  h("p", { class: "muted" }, "An idea, not built yet. See docs/GAME_IDEAS.md."),
+                ],
+              });
+          }
+          return card;
+        }),
+      );
+
+      api("/api/model").then((m) => {
+        document.getElementById("release").textContent =
+          `Model ${m.name}${m.trained ? `, trained ${m.trained}` : ""} · next version ${m.next_name} expected ${m.next_update}`;
+      });
+
+      const { player } = await ensurePlayer();
+      const el = document.getElementById("player");
+      el.hidden = false;
+      el.replaceChildren(
+        avatar(player.name),
+        h("div", {}, h("b", {}, player.name), h("small", {}, `${player.community} · level ${player.level.level} · ${fmt(player.points)} points${player.streak ? ` · ${player.streak}-day streak` : ""}`)),
+      );
+      el.onclick = async () => {
+        await ensurePlayer({ forceForm: true });
+        location.reload();
+      };
+    </script>
+  </body>
+</html>

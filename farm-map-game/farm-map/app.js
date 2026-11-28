@@ -348,7 +348,7 @@ function loadFarms(farms, minProbability = 0) {
   applyFilter(0.5);
 }
 
-fetch('vietnam_json.json')
+fetch('../../data/vietnam-farms/vietnam_json.json')
   .then(r => r.json())
   .then(data => {
     // Store all farm data for later loading

@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE_DATASET_DIR = ROOT.parent / "farm-mapping-web-main" / "public" / "data" / "world_v10_fourclass_v9"
-OUT_DIR = ROOT / "data"
+OUT_DIR = ROOT.parent.parent / "data" / "asia-farms"  # the portfolio's shared data folder (data/README.md)
 
 # South-East Asia countries as they appear in the source dataset (mix of
 # full names for "training" countries and ISO3 codes for "inference" ones).

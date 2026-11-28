@@ -1,0 +1,35 @@
+{
+  "built": "2026-11-28",
+  "by": "tools/build_farm_spotter.py",
+  "release": {
+    "id": "world_v10_fourclass_r4_c_s44",
+    "version": "Round 4 — arm C: 6 bands only (seed 44)",
+    "date": "2026-08-26"
+  },
+  "source": "farm-map-game/farm-mapping-web-main/public/data",
+  "countries": {
+    "Brazil": 3220,
+    "Thailand": 2751,
+    "Malaysia": 1955,
+    "Indonesia": 1836,
+    "Vietnam": 1809,
+    "Philippines": 1768,
+    "Myanmar": 62,
+    "Brunei": 41,
+    "Laos": 41,
+    "Singapore": 23,
+    "Timor-Leste": 2
+  },
+  "cards": 13508,
+  "pools": {
+    "guide": 32,
+    "gold": 1915,
+    "mystery": 11561
+  },
+  "patches": 1508,
+  "missions": [
+    "subang-2026-11",
+    "rangkasbitung-2026-12"
+  ],
+  "explore_areas": 10
+}

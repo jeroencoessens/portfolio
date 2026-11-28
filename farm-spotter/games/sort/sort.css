@@ -1,0 +1,299 @@
+/* Sort the Barns: the board of four farms, the bins, the results. The rest of the game shell:
+   /shared/game.css. Violet is this game's colour; the bins take the kind colours below. */
+
+:root {
+  --b-poultry: #ffcf3f;
+  --b-pigs: #ff9ec4;
+  --b-cattle: #c9a27e;
+  --b-not: var(--not);
+  --b-unsure: var(--unsure);
+}
+
+.k-drag {
+  background: var(--unsure);
+}
+.k-look {
+  background: var(--not);
+}
+.k-check {
+  background: var(--good);
+}
+
+#play {
+  position: relative;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  width: min(520px, 100%);
+  margin: 0 auto;
+  padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+  gap: 10px;
+}
+
+/* ---- the board ---- */
+
+.sort-board {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.tile {
+  position: relative;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #0d1a14;
+  touch-action: none;
+  cursor: grab;
+  transition: transform 0.15s, opacity 0.15s, box-shadow 0.15s;
+  outline: 0;
+}
+.tile > .sat {
+  position: absolute;
+  inset: 0;
+}
+.tile.selected {
+  box-shadow: 0 0 0 4px var(--accent);
+  transform: scale(0.97);
+}
+.tile.lifted {
+  opacity: 0.35;
+}
+.tile-flag {
+  position: absolute;
+  left: 8px;
+  top: 6px;
+  font-size: 1.1rem;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+  pointer-events: none;
+}
+.tile-look {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: rgba(10, 6, 30, 0.72);
+  color: #fff;
+  cursor: pointer;
+}
+.tile-look .icon {
+  width: 18px;
+  height: 18px;
+}
+/* The bin a farm is in, until the board is checked. */
+.tile-bin {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: none;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 999px;
+  background: var(--bc);
+  color: #16122f;
+  font-weight: 800;
+  font-size: 0.82rem;
+  pointer-events: none;
+}
+.tile.sorted .tile-bin {
+  display: inline-flex;
+}
+.tile-bin span {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+.tile-bin .icon {
+  width: 16px;
+  height: 16px;
+}
+.tile .dev-peek {
+  position: absolute;
+  left: 6px;
+  right: 46px;
+  top: 30px;
+  font-size: 0.72rem;
+}
+/* After the check: what we know about each farm. */
+.tile-result {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  font-weight: 800;
+  font-size: 0.8rem;
+  line-height: 1.15;
+  background: var(--rc);
+  color: var(--rc-ink, #16122f);
+  animation: rise 0.25s cubic-bezier(0.2, 1, 0.3, 1);
+}
+.tile-result .icon {
+  width: 16px;
+  height: 16px;
+}
+.tile:has(.tile-result) .tile-bin {
+  bottom: 40px;
+}
+.r-good {
+  --rc: var(--good);
+}
+.r-half {
+  --rc: color-mix(in srgb, var(--good) 55%, var(--accent));
+}
+.r-bad {
+  --rc: var(--bad);
+}
+.r-flag {
+  --rc: var(--accent);
+}
+.r-new {
+  --rc: var(--not);
+}
+.r-neutral {
+  --rc: var(--unsure);
+}
+
+/* ---- the bins ---- */
+
+.bins {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  transition: opacity 0.2s;
+}
+/* The board's summary, in the page flow where the bins were. */
+.fb.inline {
+  position: relative;
+  padding: 0;
+  flex: none;
+}
+.bin {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 74px;
+  padding: 8px 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  touch-action: manipulation;
+  transition: transform 0.12s, background 0.12s;
+}
+.bin-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 1.35rem;
+  background: var(--bc);
+  color: #16122f;
+}
+.bin-mark .icon {
+  width: 20px;
+  height: 20px;
+}
+.bin small {
+  font-weight: 800;
+  font-size: 0.72rem;
+  line-height: 1.1;
+  text-align: center;
+}
+.bin-n {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+.bins .bin.ready {
+  background: var(--surface-2);
+}
+.bin.over,
+.bin.on {
+  background: var(--surface-3);
+  transform: translateY(-4px);
+}
+.b-poultry {
+  --bc: var(--b-poultry);
+}
+.b-pigs {
+  --bc: var(--b-pigs);
+}
+.b-cattle {
+  --bc: var(--b-cattle);
+}
+.b-not_farm {
+  --bc: var(--b-not);
+}
+.b-unsure {
+  --bc: var(--b-unsure);
+}
+.check-btn {
+  min-height: 52px;
+  flex: none;
+}
+
+/* The dragged farm, under the finger. */
+.ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  pointer-events: none;
+  border-radius: 16px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+.ghost .sat-thumb {
+  border-radius: 16px;
+}
+
+/* A farm large: zoom, the model's view, and the bins. */
+.look .look-view .sat {
+  aspect-ratio: 1;
+  width: 100%;
+  max-height: 52dvh;
+  border-radius: var(--radius-sm);
+}
+.bins.in-modal {
+  margin-top: 12px;
+}
+.bins.in-modal .bin {
+  background: var(--surface-2);
+}
+
+@media (max-height: 700px) {
+  #play {
+    gap: 6px;
+    padding-top: 6px;
+  }
+  .bin {
+    min-height: 62px;
+  }
+  .bin-mark {
+    width: 30px;
+    height: 30px;
+    font-size: 1.1rem;
+  }
+}

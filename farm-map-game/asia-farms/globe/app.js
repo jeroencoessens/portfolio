@@ -1,5 +1,5 @@
 // Asia Farms - 3D globe experiment.
-// Same data as the 2D map (../data/asia_farms.geojson + meta.json), rendered
+// Same data as the 2D map (data/asia-farms/ at the repository root), rendered
 // with MapLibre GL JS's built-in "globe" projection instead of flat tiles.
 // Kept intentionally simple: satellite globe + clickable, category-colored
 // points + popups. Pan/zoom/rotate all come from MapLibre's default touch
@@ -146,8 +146,8 @@ function renderLegend() {
 
 async function init() {
   const [meta, data] = await Promise.all([
-    fetch("../data/meta.json").then((r) => r.json()),
-    fetch("../data/asia_farms.geojson").then((r) => r.json()),
+    fetch("../../../data/asia-farms/meta.json").then((r) => r.json()),
+    fetch("../../../data/asia-farms/asia_farms.geojson").then((r) => r.json()),
   ]);
 
   classes = meta.classes;

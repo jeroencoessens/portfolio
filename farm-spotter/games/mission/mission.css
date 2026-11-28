@@ -1,0 +1,645 @@
+/* Mission Map: the mission card, the map and its markers, the sheets over the map. The rest of the
+   game shell: /shared/game.css. Teal is this game's colour; dots on the map take the answer colours
+   (orange farm, teal not a farm, violet not sure), yellow marks the player's own pins. */
+
+:root {
+  --mission: var(--not);
+  --mission-ink: #062b28;
+}
+
+/* ---- start and end: the mission card ---- */
+
+.mission {
+  background: var(--mission);
+  color: var(--mission-ink);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  display: grid;
+  gap: 6px;
+}
+.mission-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mission-kicker {
+  font-weight: 800;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.mission-days {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  background: var(--mission-ink);
+  color: var(--mission);
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.mission-name {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.05;
+}
+.mission-area,
+.mission-why,
+.mission-stats,
+.mission-you,
+.mission-next {
+  margin: 0;
+}
+.mission-area {
+  font-weight: 800;
+}
+.mission-why {
+  font-size: 0.95rem;
+}
+.mission-bar {
+  height: 12px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--mission-ink) 22%, var(--mission));
+  overflow: hidden;
+  margin-top: 6px;
+}
+.mission-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--mission-ink);
+}
+.mission-stats {
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+.mission-you {
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.mission-next {
+  margin-top: 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  opacity: 0.8;
+}
+.mission.compact {
+  gap: 4px;
+}
+/* The community's numbers on the mission card: votes, how much was looked at, farms found. */
+.tallies {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.tally {
+  display: grid;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--mission-ink) 12%, var(--mission));
+}
+.tally b {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.45rem;
+  line-height: 1.1;
+}
+.tally small {
+  font-weight: 800;
+  font-size: 0.74rem;
+  line-height: 1.15;
+}
+
+/* The explore edition: areas to pick from */
+#explore-panel {
+  display: grid;
+  gap: 10px;
+}
+#explore-panel[hidden] {
+  display: none;
+}
+.explore-lead {
+  margin: 0;
+}
+#explore-panel .tabs {
+  margin-bottom: 0;
+  padding-bottom: 2px;
+}
+.area-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.area-card {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+}
+@media (hover: hover) {
+  .area-card:hover {
+    background: var(--surface-2);
+  }
+}
+.area-thumb {
+  flex: none;
+}
+.area-thumb .sat-thumb {
+  border-radius: 12px;
+}
+.area-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.area-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+.area-why {
+  color: var(--ink-2);
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+.area-stats {
+  color: var(--ink-3);
+  font-weight: 800;
+  font-size: 0.75rem;
+  margin-top: 2px;
+}
+.area-stats.fresh {
+  color: var(--mission);
+}
+.area-go {
+  flex: none;
+  color: var(--ink-3);
+}
+
+.k-site {
+  background: var(--surface-3);
+}
+.k-site i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+}
+.k-pin {
+  background: var(--accent);
+}
+.k-model {
+  background: var(--unsure);
+}
+
+/* ---- play: the map under the HUD ---- */
+
+#play {
+  position: relative;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 10px 14px 0;
+  gap: 8px;
+}
+.prompt-row .prompt {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Leaflet's layers stack in the hundreds: keep them inside the map, under the sheets and dialogs. */
+.map-wrap {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  flex: 1 1 auto;
+  margin: 0 -14px;
+  min-height: 240px;
+}
+.map {
+  position: absolute;
+  inset: 0;
+}
+@media (min-width: 761px) {
+  .map-wrap {
+    margin: 0 0 14px;
+  }
+  .map {
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+}
+.leaflet-container {
+  background: #0d1a14;
+  font: inherit;
+  outline: 0;
+}
+.leaflet-control-attribution.leaflet-control {
+  background: rgba(0, 0, 0, 0.45);
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.6rem;
+  padding: 1px 6px;
+  border-radius: 6px 0 0 0;
+  margin: 0;
+}
+.area-edge {
+  stroke: var(--accent);
+}
+/* Looked at closely by players: shaded only when zoomed out, where it shows what is left to search. */
+.looked {
+  fill: var(--mission);
+  fill-opacity: 0;
+  transition: fill-opacity 0.2s;
+}
+.show-looked .looked {
+  fill-opacity: 0.38;
+}
+.map-zoom {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  z-index: 500;
+  display: grid;
+  gap: 8px;
+}
+.map-zoom .sat-btn:disabled {
+  opacity: 0.4;
+}
+.map-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  z-index: 500;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(10, 6, 30, 0.84);
+  color: #fff;
+  font-size: 0.9rem;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.map-bar b {
+  color: var(--accent);
+}
+.map-bar.quiet {
+  opacity: 0.35;
+}
+
+/* ---- markers ---- */
+
+.pt {
+  background: none;
+  border: 0;
+}
+.pt .site,
+.legend .site {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #16122f;
+  box-shadow: 0 0 0 3px rgba(10, 6, 30, 0.85), 0 2px 8px rgba(0, 0, 0, 0.5);
+  transition: transform 0.15s, opacity 0.15s;
+}
+.site.s-open {
+  background: #fff;
+}
+.site.s-cleared {
+  width: 12px;
+  height: 12px;
+  background: #b9b3d8;
+  opacity: 0.75;
+}
+.site.s-yours {
+  width: 24px;
+  height: 24px;
+}
+.site .icon {
+  width: 14px;
+  height: 14px;
+}
+.site.a-farm {
+  background: var(--farm);
+}
+.site.a-not {
+  background: var(--not);
+}
+.site.a-unsure {
+  background: var(--unsure);
+}
+@media (hover: hover) {
+  .leaflet-marker-icon:hover .site {
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+}
+/* Far out, the dots shrink so the area stays readable; close in, they grow to tap. */
+.map[data-z="far"] .site {
+  width: 10px;
+  height: 10px;
+  box-shadow: 0 0 0 2px rgba(10, 6, 30, 0.85);
+}
+.map[data-z="far"] .site .icon {
+  display: none;
+}
+.map[data-z="near"] .site.s-open {
+  width: 22px;
+  height: 22px;
+}
+/* The open site: its dot steps aside for the "this site" box. */
+.selected .site {
+  opacity: 0;
+}
+.reticle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--reticle, 160px);
+  height: var(--reticle, 160px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.reticle i {
+  position: absolute;
+  width: 22%;
+  height: 22%;
+  border: 4px solid var(--accent);
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.7));
+}
+.reticle i:nth-child(1) {
+  left: 0;
+  top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-top-left-radius: 8px;
+}
+.reticle i:nth-child(2) {
+  right: 0;
+  top: 0;
+  border-left: 0;
+  border-bottom: 0;
+  border-top-right-radius: 8px;
+}
+.reticle i:nth-child(3) {
+  right: 0;
+  bottom: 0;
+  border-left: 0;
+  border-top: 0;
+  border-bottom-right-radius: 8px;
+}
+.reticle i:nth-child(4) {
+  left: 0;
+  bottom: 0;
+  border-right: 0;
+  border-top: 0;
+  border-bottom-left-radius: 8px;
+}
+.pt .pin,
+.legend .pin {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--accent);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7));
+}
+.pin .icon {
+  width: 36px;
+  height: 36px;
+}
+.pin .icon svg {
+  fill: var(--accent-ink);
+}
+.pin.found-pin {
+  color: var(--good);
+}
+.pin.draft {
+  animation: drop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both, hover 1.4s 0.5s ease-in-out infinite;
+}
+@keyframes drop {
+  from {
+    transform: translateY(-24px);
+    opacity: 0;
+  }
+}
+@keyframes hover {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.pt .found,
+.legend .found {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--good);
+  color: #10261a;
+  box-shadow: 0 0 0 3px rgba(10, 6, 30, 0.85);
+}
+.found .icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---- sheets over the map ---- */
+
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  padding: 0 8px calc(8px + env(safe-area-inset-bottom));
+  animation: rise 0.22s cubic-bezier(0.2, 1, 0.3, 1);
+}
+.sheet-panel {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: 0 -8px 30px rgba(5, 2, 28, 0.45);
+  display: grid;
+  gap: 12px;
+}
+.sheet-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.sheet-head > div {
+  flex: 1;
+  min-width: 0;
+}
+.sheet-head h2 {
+  font-size: 1.3rem;
+}
+.sheet-head p {
+  margin: 4px 0 0;
+}
+.sheet .actions {
+  padding: 0 0 2px;
+}
+.sheet .act > .icon {
+  width: 64px;
+  height: 64px;
+  padding: 18px;
+}
+.sheet .act-unsure > .icon {
+  width: 50px;
+  height: 50px;
+  padding: 14px;
+}
+.sheet-actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+}
+.kind-sheet {
+  bottom: 0;
+}
+
+/* A pin's feedback: the player's own find, in the pin colour. */
+.fb-pin {
+  --tone: var(--accent);
+  --tone-ink: var(--accent-ink);
+}
+
+/* "Ask the model" */
+.ask {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+.ask > small {
+  font-size: 0.8rem;
+}
+.ask-btn {
+  background: var(--unsure);
+  color: #16122f;
+}
+.ask-wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-weight: 800;
+}
+.spinner.small {
+  width: 22px;
+  height: 22px;
+  border-width: 3px;
+  flex: none;
+}
+.ask-result {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.ask-result b {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+.ask-result p {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+}
+.ask-result small {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-3);
+  font-weight: 700;
+}
+.ask-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--unsure);
+  color: #16122f;
+}
+.ask-result.yes .ask-icon {
+  background: var(--farm);
+}
+.ask-result.no .ask-icon {
+  background: var(--not);
+}
+
+/* ---- how it works ---- */
+
+.legend {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.legend-sample {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 12px;
+  background: #3b5a3a;
+}
+.looked-sample {
+  position: absolute;
+  inset: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--mission) 60%, transparent);
+}
+.legend-sample .pin {
+  position: absolute;
+  inset: 0;
+}
+
+@media (max-height: 700px) {
+  #play {
+    gap: 6px;
+    padding-top: 6px;
+  }
+  .sheet .act > .icon {
+    width: 56px;
+    height: 56px;
+    padding: 16px;
+  }
+}

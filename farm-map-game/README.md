@@ -91,7 +91,7 @@ FarmMapGame/
 │   ├── index.html
 │   ├── app.js
 │   ├── styles.css
-│   └── vietnam_json.json  # Farm data
+│   └── (farm data: data/vietnam-farms/vietnam_json.json at the portfolio root)
 ├── farm-map-tinder/       # Zone Tinder (rapid voting)
 │   ├── index.html
 │   ├── app.js

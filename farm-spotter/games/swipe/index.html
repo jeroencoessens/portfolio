@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#16122f" />
+    <title>Farm or Not?</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%2316122f'/><path d='M9 17l5 5 9-11' fill='none' stroke='%23ffcf3f' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../../shared/theme.css" />
+    <link rel="stylesheet" href="../../shared/game.css" />
+    <link rel="stylesheet" href="./swipe.css" />
+  </head>
+  <body data-screen="loading">
+    <!-- Start -->
+    <section class="screen" id="start" aria-labelledby="start-title">
+      <div class="wrap">
+        <header class="topbar">
+          <a class="icon-btn" href="../../" data-hide-embed aria-label="Back to the arcade" data-icon="left"></a>
+          <button class="me" id="me" aria-label="Your profile"></button>
+          <button class="icon-btn" data-open="guide" aria-label="Field guide"></button>
+          <button class="icon-btn" data-open="board" aria-label="Leaderboard"></button>
+        </header>
+
+        <div class="hero">
+          <h1 class="title" id="start-title">Farm or Not?</h1>
+          <p class="lead" id="lead">Help our machine learning model find animal farms on satellite images.</p>
+        </div>
+
+        <div class="editions" id="editions" role="tablist" aria-label="Where to play"></div>
+
+        <div id="notices"></div>
+
+        <button class="btn btn-primary btn-big btn-block" id="btn-start">Start today's round</button>
+        <p class="muted small center round-note" id="round-note">15 sites. A few are from our records, the rest are new to us.</p>
+
+        <div class="model-card" id="model-card" hidden></div>
+
+        <div class="howto" aria-label="How to play">
+          <div class="howto-item"><span class="key k-not" data-icon="left"></span><b>Not a farm</b></div>
+          <div class="howto-item"><span class="key k-unsure" data-icon="up"></span><b>Not sure</b></div>
+          <div class="howto-item"><span class="key k-farm" data-icon="right"></span><b>Farm</b></div>
+        </div>
+
+        <section class="panel mini">
+          <h2 class="panel-title">Today in <span id="crew-name">your crew</span></h2>
+          <div id="mini-board"><p class="muted center">Loading…</p></div>
+          <button class="btn btn-ghost btn-block" data-open="board">Full leaderboard</button>
+        </section>
+      </div>
+    </section>
+
+    <!-- Play -->
+    <section class="screen" id="play" aria-label="Farm or Not round">
+      <header class="hud">
+        <button class="icon-btn small" id="btn-quit" aria-label="Leave the round" data-icon="x"></button>
+        <div class="progress" id="progress" role="progressbar" aria-label="Round progress"></div>
+        <div class="score" id="score" aria-label="Points this round"><span data-icon="star"></span><b id="score-n">0</b></div>
+      </header>
+      <div class="prompt-row">
+        <h1 class="prompt" id="prompt">Is this an animal farm?</h1>
+        <span class="chip streak" id="streak" hidden><span data-icon="flame"></span><b>0</b></span>
+        <button class="icon-btn small" data-open="guide" aria-label="Field guide (G)"></button>
+      </div>
+      <div id="dev-slot"></div>
+      <div class="deck" id="deck"></div>
+      <div class="actions" id="actions">
+        <button class="act act-not" data-answer="not_farm" data-icon="x" aria-label="Not a farm (left arrow)"><small>Not a farm</small></button>
+        <button class="act act-unsure" data-answer="unsure" data-icon="question" aria-label="Not sure (up arrow)"><small>Not sure</small></button>
+        <button class="act act-farm" data-answer="farm" data-icon="check" aria-label="Farm (right arrow)"><small>Farm</small></button>
+      </div>
+      <div class="kind-sheet" id="kinds" hidden>
+        <div class="kind-head">
+          <button class="icon-btn small" id="btn-kind-back" aria-label="Back (Esc)" data-icon="left"></button>
+          <div>
+            <h2>What kind of farm?</h2>
+            <p class="muted small">Bonus points for a kind. Not sure is fine.</p>
+          </div>
+        </div>
+      </div>
+      <div class="fb" id="fb" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <!-- End -->
+    <section class="screen" id="end" aria-labelledby="end-title">
+      <div class="wrap" id="end-body"></div>
+    </section>
+
+    <div class="screen loading" id="loading" aria-hidden="true"><div class="spinner"></div></div>
+
+    <script type="module" src="./swipe.js"></script>
+  </body>
+</html>

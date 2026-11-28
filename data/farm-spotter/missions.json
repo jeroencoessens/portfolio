@@ -1,0 +1,35 @@
+{
+  "about": "Copied from farm-mapping-games by tools/build_farm_spotter.py; the last mission's end is moved to 2099 so the test site always has one. Mission Map: one area at a time that every player looks at together. The server plays the mission whose start..end (inclusive, UTC dates) holds today. bbox is [west, south, east, north] in degrees; keep it under about 40 km a side so the map stays playable. After adding or moving a mission, run scripts/extract_dataset.py so the deck holds every Atlas site in its area. `why` is shown to players as is.",
+  "missions": [
+    {
+      "id": "subang-2026-11",
+      "name": "Subang",
+      "area": "West Java, Indonesia",
+      "iso3": "IDN",
+      "bbox": [
+        107.55,
+        -6.65,
+        107.85,
+        -6.4
+      ],
+      "start": "2026-11-01",
+      "end": "2026-11-30",
+      "why": "One of the densest clusters of candidate sites in Indonesia, most of them predicted poultry farms."
+    },
+    {
+      "id": "rangkasbitung-2026-12",
+      "name": "Rangkasbitung",
+      "area": "Banten, Indonesia",
+      "iso3": "IDN",
+      "bbox": [
+        106.05,
+        -6.45,
+        106.4,
+        -6.15
+      ],
+      "start": "2026-12-01",
+      "end": "2099-12-31",
+      "why": "Farms and look-alikes side by side: the model calls a third of the sites here not a farm."
+    }
+  ]
+}

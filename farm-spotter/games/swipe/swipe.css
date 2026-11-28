@@ -1,0 +1,184 @@
+/* Farm or Not?: the deck of cards and its gestures. The rest of the game shell, the edition tabs
+   included: /shared/game.css */
+
+/* ---- play ---- */
+
+#play {
+  position: relative;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  width: min(480px, 100%);
+  margin: 0 auto;
+  padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+  gap: 8px;
+}
+.deck {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 220px;
+  max-height: 640px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.card {
+  position: absolute;
+  inset: 0;
+  border-radius: 26px;
+  overflow: hidden;
+  background: #0d1a14;
+  box-shadow: 0 14px 30px rgba(5, 2, 28, 0.45);
+  touch-action: none;
+  transition: transform 0.28s cubic-bezier(0.2, 1, 0.3, 1), opacity 0.28s, filter 0.28s, box-shadow 0.2s;
+  will-change: transform;
+  cursor: grab;
+}
+.card > .sat {
+  position: absolute;
+  inset: 0;
+}
+.card.dragging {
+  transition: none;
+  cursor: grabbing;
+}
+/* The next site stays blurred until it is its turn: behind the card being swiped, and on top while
+   the feedback about the last answer is open. */
+.card.next {
+  transform: scale(0.94) translateY(16px);
+  filter: blur(14px) brightness(0.55) saturate(0.6);
+  pointer-events: none;
+}
+.card.top.veiled {
+  filter: blur(18px) brightness(0.5) saturate(0.6);
+  transform: scale(0.96);
+  cursor: pointer;
+}
+.deck.waiting .card.next {
+  opacity: 0;
+}
+.card.next .card-top,
+.card.next .sat-controls,
+.card.next .sat-attr,
+.card.top.veiled .card-top,
+.card.top.veiled .sat-controls,
+.card.top.veiled .sat-attr {
+  opacity: 0;
+}
+.card.top {
+  z-index: 2;
+}
+.card.fly-right,
+.card.fly-left,
+.card.fly-up {
+  opacity: 0;
+  transition: transform 0.4s ease-in, opacity 0.4s ease-in;
+}
+.card.fly-right {
+  transform: translate(130%, -6%) rotate(20deg) !important;
+}
+.card.fly-left {
+  transform: translate(-130%, -6%) rotate(-20deg) !important;
+}
+.card.fly-up {
+  transform: translateY(-120%) !important;
+}
+.card.pick-farm {
+  box-shadow: 0 0 0 5px var(--farm);
+}
+.card-top {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 64px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  z-index: 3;
+  pointer-events: none;
+}
+.chip.glass {
+  background: rgba(10, 6, 30, 0.78);
+  color: #fff;
+}
+.chip.practice {
+  background: var(--unsure);
+  color: #16122f;
+}
+.stamp {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.5rem, 7vw, 2.1rem);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 14px;
+  border-radius: 14px;
+  color: #16122f;
+  white-space: nowrap;
+}
+.stamp-farm {
+  top: 22%;
+  left: 18px;
+  background: var(--farm);
+  transform: rotate(-12deg);
+  opacity: var(--farm-o, 0);
+}
+.stamp-not {
+  top: 22%;
+  right: 18px;
+  background: var(--not);
+  transform: rotate(12deg);
+  opacity: var(--not-o, 0);
+}
+.stamp-unsure {
+  bottom: 20%;
+  left: 50%;
+  background: var(--unsure);
+  transform: translateX(-50%);
+  opacity: var(--unsure-o, 0);
+}
+.hint {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 44px;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  animation: sway 1.6s ease-in-out infinite;
+}
+.hint span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(10, 6, 30, 0.82);
+  color: #fff;
+  font-weight: 800;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+}
+@keyframes sway {
+  50% {
+    transform: translateX(8px);
+  }
+}
+.card .dev-peek {
+  position: absolute;
+  left: 10px;
+  right: 60px;
+  top: 54px;
+  z-index: 5;
+}
+
+/* Small phones (iPhone SE and the like): the deck keeps its room, the chrome gets smaller. */
+@media (max-height: 700px) {
+  #play {
+    gap: 6px;
+    padding-top: 6px;
+  }
+}

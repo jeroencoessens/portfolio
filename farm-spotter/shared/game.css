@@ -1,0 +1,1106 @@
+/* The game shell every game shares: screens, the start and end screens, the in-round HUD, the
+   answer buttons, the kind picker, the feedback sheet, developer access. Tokens: /shared/theme.css
+   Style rules: solid colour blocks, no outlines, no gradients; colour carries meaning
+   (orange farm, teal not a farm, violet not sure, yellow points and flags). */
+
+.screen {
+  display: none;
+}
+body[data-screen="start"] #start,
+body[data-screen="end"] #end {
+  display: block;
+}
+body[data-screen="play"] #play {
+  display: flex;
+}
+body[data-screen="loading"] #loading {
+  display: grid;
+}
+/* While playing, the page itself never scrolls or bounces: every gesture belongs to the cards. */
+html.lock,
+html.lock body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  height: 100%;
+}
+
+.wrap {
+  width: min(480px, 100%);
+  margin: 0 auto;
+  padding: 12px 16px calc(28px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* no child may push the page wider than the phone */
+  gap: 14px;
+}
+.small {
+  font-size: 0.86rem;
+}
+
+.loading {
+  position: fixed;
+  inset: 0;
+  place-items: center;
+}
+.spinner {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 5px solid var(--surface-2);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- start ---- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.me {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px 5px 5px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.me-text {
+  display: grid;
+  min-width: 0;
+}
+.me-text b,
+.me-text small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.me-text small {
+  color: var(--ink-3);
+  font-weight: 700;
+  font-size: 0.78rem;
+}
+
+.hero {
+  text-align: center;
+  padding: 10px 0 0;
+}
+.title {
+  font-size: clamp(2.3rem, 10vw, 3.1rem);
+  font-weight: 700;
+  color: var(--accent);
+}
+.hero .lead {
+  margin: 6px 0 0;
+}
+
+.model-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+}
+.model-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.model-col {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+.model-col small {
+  color: var(--ink-3);
+  font-weight: 800;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.model-col b {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+.model-col span {
+  color: var(--ink-2);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.model-col.next b {
+  color: var(--accent);
+}
+.model-arrow {
+  color: var(--ink-3);
+  font-size: 1.3rem;
+}
+.model-line {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}
+.model-card.compact .model-line {
+  font-size: 0.95rem;
+}
+.model-card.compact .model-line b {
+  color: var(--ink);
+}
+
+.notice {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.notice b {
+  display: block;
+}
+.notice p {
+  margin: 1px 0 0;
+  color: var(--ink-2);
+  font-size: 0.88rem;
+}
+.notice-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-3);
+  color: var(--ink);
+  flex: none;
+}
+.notice.good .notice-icon {
+  background: var(--good);
+  color: #10261a;
+}
+.notice.hot .notice-icon {
+  background: var(--farm);
+  color: #2a1000;
+}
+.notice.dev .notice-icon {
+  background: var(--dev);
+  color: #fff;
+}
+
+/* Editions: where to play (Farm or Not?: your region or the focus region; Mission Map: this month
+   or an area you pick) */
+.editions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.edition,
+.region-row {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  touch-action: manipulation;
+}
+.edition.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.ed-mark {
+  font-size: 1.6rem;
+  line-height: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+}
+.ed-mark .icon {
+  width: 26px;
+  height: 26px;
+}
+.ed-text {
+  display: grid;
+  min-width: 0;
+}
+.ed-text b {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ed-text small {
+  font-size: 0.78rem;
+  font-weight: 800;
+  opacity: 0.75;
+}
+/* On the chosen local tab: tap it again to change the region. */
+.ed-change {
+  margin-left: auto;
+  opacity: 0.7;
+}
+.region-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.region-row {
+  background: var(--surface-2);
+}
+.region-row b {
+  flex: 1;
+}
+.region-row small {
+  color: var(--ink-3);
+  font-weight: 700;
+}
+.region-row.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.region-row.on small {
+  color: inherit;
+}
+
+#notices {
+  display: grid;
+  gap: 10px;
+}
+#notices:empty {
+  display: none;
+}
+
+.howto {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.howto-item {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 0.9rem;
+  text-align: center;
+}
+.key {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  font-size: 1.3rem;
+  color: #16122f;
+}
+.k-not {
+  background: var(--not);
+}
+.k-unsure {
+  background: var(--unsure);
+}
+.k-farm {
+  background: var(--farm);
+}
+.round-note {
+  margin: -4px 0 0;
+}
+
+.panel {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.panel-title {
+  font-size: 1.2rem;
+}
+
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.icon-btn.small {
+  width: 44px;
+  height: 44px;
+  font-size: 1rem;
+}
+.progress {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+}
+.progress i {
+  flex: 1;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  transition: background 0.3s;
+}
+.progress i.done {
+  background: var(--accent);
+}
+.progress i.now {
+  background: var(--surface-3);
+}
+.score {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  background: var(--surface);
+  padding: 6px 12px;
+  border-radius: 999px;
+  min-width: 76px;
+  justify-content: center;
+  white-space: nowrap;
+  color: var(--accent);
+}
+.score b {
+  font-weight: 600;
+}
+.prompt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.prompt {
+  flex: 1;
+  font-size: clamp(1.2rem, 5vw, 1.5rem);
+}
+.streak {
+  background: var(--farm);
+  color: #2a1000;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(16px, 7vw, 34px);
+  padding-top: 4px;
+  transition: opacity 0.2s;
+}
+.actions.hidden-under {
+  opacity: 0;
+  pointer-events: none;
+}
+.act {
+  appearance: none;
+  border: 0;
+  touch-action: manipulation;
+  background: none;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  cursor: pointer;
+  padding: 0;
+}
+.act > .icon {
+  width: 72px;
+  height: 72px;
+  padding: 20px;
+  border-radius: 50%;
+  color: #16122f;
+  background: var(--c);
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--c) 58%, #000);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.act:active > .icon {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--c) 58%, #000);
+}
+.act small {
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+.act-not {
+  --c: var(--not);
+}
+.act-farm {
+  --c: var(--farm);
+}
+.act-unsure {
+  --c: var(--unsure);
+}
+.act-unsure > .icon {
+  width: 56px;
+  height: 56px;
+  padding: 15px;
+}
+
+.kind-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  background: var(--surface);
+  border-radius: var(--radius) var(--radius) 0 0;
+  padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
+  animation: rise 0.22s cubic-bezier(0.2, 1, 0.3, 1);
+}
+.kind-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.kind-head h2 {
+  font-size: 1.25rem;
+}
+.kind-head p {
+  margin: 0;
+}
+.kind-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.kind {
+  appearance: none;
+  border: 0;
+  touch-action: manipulation;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  padding: 10px 4px 8px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  cursor: pointer;
+  position: relative;
+  min-height: 84px;
+  transition: background 0.12s;
+}
+.kind:focus-visible {
+  background: var(--surface-3);
+}
+@media (hover: hover) {
+  .kind:hover {
+    background: var(--surface-3);
+  }
+  .kind.kind-unsure:hover {
+    background: color-mix(in srgb, var(--unsure) 85%, #fff);
+  }
+}
+.kind-emoji {
+  font-size: 1.9rem;
+  line-height: 1.1;
+}
+.kind b {
+  font-size: 0.85rem;
+  line-height: 1.15;
+  text-align: center;
+}
+.kind small {
+  position: absolute;
+  top: 4px;
+  right: 7px;
+  font-size: 0.7rem;
+  color: var(--ink-3);
+  font-weight: 800;
+}
+/* "Not sure" is a real answer: make it as easy to find as the kinds. */
+.kind.kind-unsure {
+  background: var(--unsure);
+  color: #16122f;
+}
+.kind.kind-unsure:focus-visible {
+  background: color-mix(in srgb, var(--unsure) 85%, #fff);
+}
+.kind.kind-unsure small {
+  color: #16122f;
+}
+.kind.kind-unsure .kind-emoji .icon {
+  width: 30px;
+  height: 30px;
+}
+
+/* ---- feedback sheet: over the actions, the next site blurred above it ---- */
+
+.fb {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 12;
+  padding: 0 8px calc(8px + env(safe-area-inset-bottom));
+  animation: rise 0.24s cubic-bezier(0.2, 1, 0.3, 1);
+}
+.fb.closing {
+  animation: sink 0.16s ease-in forwards;
+}
+@keyframes sink {
+  to {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+}
+.fb-panel {
+  --tone: var(--unsure);
+  --tone-ink: #16122f;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: 0 -8px 30px rgba(5, 2, 28, 0.45);
+  display: grid;
+  gap: 10px;
+  touch-action: none;
+}
+.fb-agree,
+.fb-good {
+  --tone: var(--good);
+  --tone-ink: #10261a;
+}
+.fb-bad {
+  --tone: var(--bad);
+  --tone-ink: #2b0a12;
+}
+.fb-flag {
+  --tone: var(--accent);
+  --tone-ink: var(--accent-ink);
+}
+.fb-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fb-thumb {
+  position: relative;
+  flex: none;
+  width: 60px;
+  height: 60px;
+}
+.sat-thumb {
+  display: block;
+  border-radius: 14px;
+  background-color: #0d1a14;
+}
+/* The player's own answer, pinned to the image's top-left corner. */
+.fb-you-mark {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #16122f;
+  box-shadow: 0 0 0 3px var(--surface);
+}
+.fb-you-mark .icon {
+  width: 15px;
+  height: 15px;
+}
+.m-farm {
+  background: var(--farm);
+}
+.m-not {
+  background: var(--not);
+}
+.m-unsure {
+  background: var(--unsure);
+}
+.m-pin {
+  background: var(--accent);
+}
+.fb-head {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.fb-you {
+  color: var(--ink-3);
+  font-weight: 800;
+  font-size: 0.78rem;
+}
+.fb-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fb-title {
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.2rem;
+  line-height: 1.15;
+}
+.fb-tag {
+  flex: none;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--accent-ink);
+  color: var(--accent);
+}
+/* The game's reaction, with the points it paid, at the far right. */
+.fb-verdict {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.fb-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--tone);
+  color: var(--tone-ink);
+}
+.fb-icon .icon {
+  width: 22px;
+  height: 22px;
+}
+.fb-pts {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 0.95rem;
+}
+.fb-more {
+  display: grid;
+  gap: 4px;
+}
+.fb-line,
+.fb-meta {
+  margin: 0;
+}
+.fb-line {
+  font-size: 1rem;
+  color: var(--ink);
+}
+.fb-meta {
+  font-size: 0.86rem;
+  color: var(--ink-3);
+}
+.fb-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.fb-actions .btn {
+  min-height: 52px;
+}
+.fb-next {
+  flex: 1;
+}
+/* A flag on a site the model was sure about: the whole sheet turns the flag colour. */
+.fb-flag.fb-strong {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.fb-flag.fb-strong .fb-icon,
+.fb-flag.fb-strong .fb-pts,
+.fb-flag.fb-strong .fb-next {
+  background: var(--accent-ink);
+  color: var(--accent);
+}
+.fb-flag.fb-strong .fb-you,
+.fb-flag.fb-strong .fb-line,
+.fb-flag.fb-strong .fb-meta {
+  color: var(--accent-ink);
+}
+.fb-flag.fb-strong .fb-you-mark {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+/* From level 5: the title and a bar that runs out, then the next site. A tap opens the rest. */
+.fb-panel.short {
+  cursor: pointer;
+  padding: 10px 12px 12px;
+}
+.fb-panel.short .fb-more {
+  display: none;
+}
+.fb-panel.short .fb-thumb {
+  width: 44px;
+  height: 44px;
+}
+.fb-panel.short .sat-thumb {
+  transform: scale(0.733);
+  transform-origin: 0 0;
+}
+.fb-panel.short .fb-you-mark {
+  width: 22px;
+  height: 22px;
+}
+.fb-panel.short .fb-verdict {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+}
+.fb-panel.short .fb-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+.fb-panel.short .fb-icon .icon {
+  width: 18px;
+  height: 18px;
+}
+.fb-timer {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.fb-timer i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--tone);
+  transform-origin: 0 50%;
+  animation: run-down linear forwards;
+}
+.fb-flag.fb-strong .fb-timer {
+  background: color-mix(in srgb, var(--accent-ink) 25%, var(--accent));
+}
+.fb-flag.fb-strong .fb-timer i {
+  background: var(--accent-ink);
+}
+@keyframes run-down {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ---- developer access ---- */
+
+:root {
+  --dev: #d6336c;
+}
+.dev-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.dev-tag {
+  background: var(--dev);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.dev-btn {
+  appearance: none;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-weight: 800;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.dev-btn .icon {
+  width: 15px;
+  height: 15px;
+}
+.dev-btn[aria-pressed="true"] {
+  background: var(--dev);
+  color: #fff;
+}
+.dev-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.dev-peek {
+  display: grid;
+  gap: 1px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--dev);
+  color: #fff;
+  font-size: 0.82rem;
+  pointer-events: none;
+}
+
+/* ---- end: the animals behind the farms you found ---- */
+
+.end-chip {
+  margin-top: 8px;
+  background: var(--surface);
+}
+.animals {
+  background: var(--farm);
+  color: #2a1000;
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  display: grid;
+  gap: 2px;
+  text-align: center;
+}
+.animals-kicker {
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+.animals-n {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.4rem;
+  line-height: 1.1;
+}
+.animals-n b {
+  font-size: 2.6rem;
+  font-weight: 700;
+}
+.animals-line {
+  margin: 2px 0 0;
+  font-weight: 700;
+}
+.animals-kinds {
+  margin: 6px 0 0;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+.animals-note {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+/* ---- profile / end ---- */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.stat {
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: grid;
+}
+#end .stat {
+  background: var(--surface);
+}
+.stat b {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.stat small {
+  color: var(--ink-3);
+  font-weight: 700;
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+.section-h {
+  margin: 16px 0 8px;
+  font-size: 1.1rem;
+}
+.badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.badge {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 3px;
+  padding: 12px 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  opacity: 0.5;
+}
+.badge.earned {
+  opacity: 1;
+}
+.badge.pop {
+  animation: pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.medal {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface-3);
+  color: var(--ink-2);
+  font-size: 1.3rem;
+  margin-bottom: 2px;
+}
+.badge.earned .medal {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.badge b {
+  font-size: 0.85rem;
+}
+.badge small {
+  font-size: 0.72rem;
+  color: var(--ink-3);
+  line-height: 1.2;
+}
+.level {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 4px;
+}
+.level-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.level-row small {
+  color: var(--ink-3);
+  font-weight: 700;
+}
+.bar {
+  height: 12px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--accent);
+}
+
+.end-hero {
+  text-align: center;
+  padding-top: 22px;
+}
+.end-points {
+  font-family: var(--font-display);
+  font-size: 3rem;
+  color: var(--accent);
+  margin-top: 4px;
+}
+.end-points small {
+  font-size: 1.1rem;
+  color: var(--ink-2);
+}
+.rank-line {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+.end-actions {
+  display: grid;
+  gap: 10px;
+}
+.end-actions .row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.why .why-view .sat {
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  max-height: 46dvh;
+  width: 100%;
+}
+.why-truth {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  margin: 12px 0 2px;
+}
+
+/* Small phones (iPhone SE and the like): the content keeps its room, the chrome gets smaller. */
+@media (max-height: 700px) {
+  .prompt {
+    font-size: 1.15rem;
+  }
+  .act > .icon {
+    width: 62px;
+    height: 62px;
+    padding: 17px;
+  }
+  .act-unsure > .icon {
+    width: 50px;
+    height: 50px;
+    padding: 13px;
+  }
+  .hero {
+    padding-top: 2px;
+  }
+  .title {
+    font-size: 2.2rem;
+  }
+}
+
+/* Short landscape phones: every pixel goes to the imagery. */
+@media (max-height: 520px) {
+  .prompt-row .prompt {
+    font-size: 1.05rem;
+  }
+  .act > .icon {
+    width: 54px;
+    height: 54px;
+    padding: 15px;
+  }
+  .act-unsure > .icon {
+    width: 44px;
+    height: 44px;
+    padding: 12px;
+  }
+  .act small {
+    display: none;
+  }
+}

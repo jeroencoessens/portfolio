@@ -11,7 +11,7 @@ This folder is intentionally the cleanest, most capable prototype in `farm-map-g
 `farm-map-game/` has several prototypes exploring different gamification mechanics (voting, zones, badges, points, leaderboards — see [../FEATURES.md](../FEATURES.md) and [../README.md](../README.md)) on top of a world-wide dataset. `asia-farms` narrows scope on purpose:
 
 - **Region**: South-East Asia (Thailand, Indonesia, Vietnam, Malaysia, Philippines, Myanmar, Laos, Brunei, Singapore, Timor-Leste) — a manageable, high-value slice to pilot human-in-the-loop verification before scaling back out globally.
-- **Data model**: A single flat GeoJSON (`data/asia_farms.geojson`, 15,487 points; 9,796 farm predictions + 5,691 non-farm points) and metadata file (`data/meta.json`) — easy to regenerate, inspect, and update when new model releases land.
+- **Data model**: A single flat GeoJSON (`../../data/asia-farms/asia_farms.geojson`, 15,487 points; 9,796 farm predictions + 5,691 non-farm points) and metadata file (`meta.json` beside it) — easy to regenerate, inspect, and update when new model releases land.
 - **Unified MapLibre GL JS architecture**: Fast WebGL GPU rendering with instant switching between flat Mercator and full 3D Globe projections. No heavy frameworks or build steps required.
 
 ---
@@ -85,9 +85,15 @@ asia-farms/
 │   └── index.html        # Redirects to ../index.html?projection=globe for backward compatibility
 ├── scripts/
 │   └── extract_data.py   # Data extraction and nearest-neighbor distance calculation script
-└── data/
-    ├── asia_farms.geojson # 15,487 SE Asia prediction points (generated)
-    └── meta.json          # Categories, source info, per-country counts, NN distance range
+```
+
+The data lives in the portfolio's shared data folder, `data/asia-farms/` at the repository root
+(see `data/README.md` there):
+
+```
+data/asia-farms/
+├── asia_farms.geojson     # 15,487 SE Asia prediction points (generated)
+└── meta.json              # Categories, source info, per-country counts, NN distance range
 ```
 
 ---
@@ -100,7 +106,7 @@ The source dataset is derived from the `farm-mapping` model repository (`world_v
 1. Reads GeoJSON predictions and metadata for the 10 South-East Asian countries.
 2. Trims feature properties to essentials: `id`, `country`, predicted class `pl`, confidence `score`/`tier`, ground truth `final_label`/`original_label`/`split`.
 3. Precomputes each farm's nearest-neighbor distance in km (`nn_dist_km`) using grid-bucketed spatial indexing.
-4. Generates `data/asia_farms.geojson` and `data/meta.json`.
+4. Generates `asia_farms.geojson` and `meta.json` in the portfolio's `data/asia-farms/`.
 
 To regenerate the dataset from updated model exports:
 ```bash

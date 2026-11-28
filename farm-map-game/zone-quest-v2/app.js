@@ -114,7 +114,7 @@ function saveGameState() {
 
 async function loadFarmData() {
   try {
-    const response = await fetch('../farm-map/vietnam_json.json');
+    const response = await fetch('../../data/vietnam-farms/vietnam_json.json');
     const data = await response.json();
 
     allFarms = data.Farms

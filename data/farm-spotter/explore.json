@@ -1,0 +1,178 @@
+{
+ "about": "Written by scripts/extract_dataset.py: the areas players pick from in Mission Map's explore edition. Edit the rule with its --explore-* flags, not this file.",
+ "built": "2026-11-28",
+ "rule": {
+  "regions": "Southeast Asia,Latin America",
+  "per_region": 8,
+  "cell": 0.1,
+  "min_farms": 5,
+  "hotspots": ""
+ },
+ "areas": [
+  {
+   "iso3": "BRN",
+   "region": "Southeast Asia",
+   "source": "candidates",
+   "bbox": [
+    114.7931,
+    4.7913,
+    114.9131,
+    4.9113
+   ],
+   "name": "Brunei",
+   "why": [
+    "10 sites the model calls farms",
+    "Few known farms in Brunei: 28 in our records"
+   ],
+   "id": "x-75174e78"
+  },
+  {
+   "iso3": "IDN",
+   "region": "Southeast Asia",
+   "source": "candidates",
+   "bbox": [
+    107.686,
+    -6.5142,
+    107.806,
+    -6.3942
+   ],
+   "name": "Southern Indonesia",
+   "why": [
+    "39 sites the model calls farms, 1 of them pigs",
+    "Few known farms in Indonesia: 41 in our records"
+   ],
+   "id": "x-7f5396c5"
+  },
+  {
+   "iso3": "MMR",
+   "region": "Southeast Asia",
+   "source": "candidates",
+   "bbox": [
+    96.0848,
+    17.0954,
+    96.2048,
+    17.2154
+   ],
+   "name": "Southern Myanmar",
+   "why": [
+    "5 sites the model calls farms, 1 of them pigs",
+    "Few known farms in Myanmar: 44 in our records"
+   ],
+   "id": "x-d9dc5c5a"
+  },
+  {
+   "iso3": "PHL",
+   "region": "Southeast Asia",
+   "source": "candidates",
+   "bbox": [
+    120.9817,
+    15.1809,
+    121.1017,
+    15.3009
+   ],
+   "name": "North-western Philippines",
+   "why": [
+    "29 sites the model calls farms, 3 of them pigs",
+    "Few known farms in Philippines: 59 in our records"
+   ],
+   "id": "x-c274e30e"
+  },
+  {
+   "iso3": "VNM",
+   "region": "Southeast Asia",
+   "source": "candidates",
+   "bbox": [
+    106.992,
+    10.9813,
+    107.112,
+    11.1013
+   ],
+   "name": "Southern Vietnam",
+   "why": [
+    "29 sites the model calls farms, 4 of them pigs"
+   ],
+   "id": "x-887fb497"
+  },
+  {
+   "iso3": "MYS",
+   "region": "Southeast Asia",
+   "source": "candidates",
+   "bbox": [
+    100.6941,
+    4.1816,
+    100.8141,
+    4.3016
+   ],
+   "name": "Western Malaysia",
+   "why": [
+    "22 sites the model calls farms"
+   ],
+   "id": "x-d369cfaa"
+  },
+  {
+   "iso3": "THA",
+   "region": "Southeast Asia",
+   "source": "candidates",
+   "bbox": [
+    99.5966,
+    13.687,
+    99.7166,
+    13.807
+   ],
+   "name": "South-western Thailand",
+   "why": [
+    "42 sites the model calls farms, 8 of them pigs"
+   ],
+   "id": "x-3bfe023c"
+  },
+  {
+   "iso3": "IDN",
+   "region": "Southeast Asia",
+   "source": "candidates",
+   "bbox": [
+    114.6803,
+    -3.6281,
+    114.8003,
+    -3.5081
+   ],
+   "name": "Eastern Indonesia",
+   "why": [
+    "27 sites the model calls farms",
+    "Few known farms in Indonesia: 41 in our records"
+   ],
+   "id": "x-34ae5439"
+  },
+  {
+   "iso3": "BRA",
+   "region": "Latin America",
+   "source": "candidates",
+   "bbox": [
+    -53.4119,
+    -24.7112,
+    -53.2919,
+    -24.5912
+   ],
+   "name": "South-western Brazil",
+   "why": [
+    "57 sites the model calls farms, 27 of them pigs"
+   ],
+   "id": "x-97108e02"
+  },
+  {
+   "iso3": "BRA",
+   "region": "Latin America",
+   "source": "candidates",
+   "bbox": [
+    -54.2968,
+    -25.0232,
+    -54.1768,
+    -24.9032
+   ],
+   "name": "South-western Brazil 2",
+   "why": [
+    "41 sites the model calls farms, 13 of them pigs"
+   ],
+   "id": "x-8ad1a867"
+  }
+ ]
+}

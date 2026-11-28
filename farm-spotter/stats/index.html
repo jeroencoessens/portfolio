@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Farm Spotter stats</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../shared/theme.css" />
+    <style>
+      main {
+        width: min(980px, 100%);
+        margin: 0 auto;
+        padding: 20px 16px 40px;
+        display: grid;
+        gap: 18px;
+      }
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 10px;
+      }
+      .kpi {
+        background: var(--surface);
+        border-radius: var(--radius-sm);
+        padding: 12px 14px;
+      }
+      .kpi b {
+        display: block;
+        font-family: var(--font-display);
+        font-size: 1.7rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .kpi small {
+        color: var(--ink-3);
+        font-weight: 700;
+      }
+      section {
+        background: var(--surface);
+        border-radius: var(--radius);
+        padding: 16px;
+        overflow-x: auto;
+      }
+      h2 {
+        font-size: 1.25rem;
+        margin-bottom: 4px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 560px;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        padding: 8px 10px;
+        text-align: right;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      th {
+        color: var(--ink-3);
+        font-size: 0.82rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a href="../">← Arcade</a>
+      <div>
+        <h1 class="display">What the crowd tells us</h1>
+        <p class="muted" id="sub"></p>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <section>
+        <h2>Sites from our records: players and the model on the same sites</h2>
+        <p class="muted">Sites with a label in our records (registers, OpenStreetMap, expert reviewers), mixed into every round. Demo players never vote.</p>
+        <table id="known"></table>
+      </section>
+      <section>
+        <h2>Unknown sites, by why they were picked</h2>
+        <p class="muted" id="rule"></p>
+        <table id="unknown"></table>
+      </section>
+    </main>
+    <script type="module">
+      import { api } from "../shared/api.js";
+      import { fmt, h, pct } from "../shared/ui.js";
+
+      const s = await api("/api/stats");
+      const share = (a, b) => (b ? pct(a / b) : "–");
+      document.getElementById("sub").textContent = `Release ${s.release}`;
+      const kpi = (v, l) => h("div", { class: "kpi" }, h("b", {}, v), h("small", {}, l));
+      document.getElementById("kpis").replaceChildren(
+        kpi(fmt(s.players), "players"),
+        kpi(fmt(s.rounds), "rounds finished"),
+        kpi(fmt(s.votes), "answers"),
+        kpi(share(s.known_sites.players_right, s.known_sites.answered), "match our records"),
+        kpi(fmt(s.review_queue.sites), `flagged for review (${fmt(s.review_queue.high_priority)} priority)`),
+        kpi(s.median_ms ? `${(s.median_ms / 1000).toFixed(1)} s` : "–", "median time per site"),
+        kpi(share(s.answers.unsure || 0, s.votes), "answered “not sure”"),
+        kpi(share(s.repeats.same, s.repeats.checked), `same answer when a site came back (${fmt(s.repeats.checked)})`),
+        kpi(fmt(s.missions.missed_found), `missed farms found on Mission Map (${fmt(s.missions.pins)} pins)`),
+      );
+
+      const KIND = { not_farm: "Not a farm", poultry: "Poultry", pigs: "Pigs", cattle: "Cattle" };
+      const known = Object.entries(s.known_sites.by_kind);
+      document.getElementById("known").replaceChildren(
+        h("tr", {}, ["Our records say", "Answers", "Players match", "Model matches", "Kind named", "Kind matches"].map((t) => h("th", {}, t))),
+        ...(known.length
+          ? known.map(([k, r]) =>
+              h("tr", {},
+                h("td", {}, KIND[k] || k),
+                h("td", {}, fmt(r.answered)),
+                h("td", {}, share(r.players_right, r.answered)),
+                h("td", {}, share(r.model_right, r.answered)),
+                h("td", {}, fmt(r.kind_named)),
+                h("td", {}, share(r.kind_right, r.kind_named))))
+          : [h("tr", {}, h("td", { colspan: 6 }, "No answers yet."))]),
+      );
+
+      const r = s.settle_rule;
+      document.getElementById("rule").textContent =
+        `A site settles at ${r.min_voters}+ farm / not-farm votes, a summed trust weight of ${r.min_weight}+, and ${pct(r.share)} of the weight on one side. Votes weigh by how often each player matches our records.`;
+      const FOCUS = {
+        uncertain: "Uncertain prediction",
+        weak_class: "Pigs / cattle prediction",
+        check_farm: "Spot check: confident farm",
+        check_not_farm: "Spot check: confident not-farm",
+        disputed: "Record the model disputes",
+        mission: "In a Mission Map area",
+      };
+      document.getElementById("unknown").replaceChildren(
+        h("tr", {}, ["Focus", "In deck", "Sites voted", "Votes", "Settled", "Contested", "Crowd: farm", "Agrees with model", "Agrees with record"].map((t) => h("th", {}, t))),
+        ...Object.entries(s.unknown_sites).map(([f, v]) =>
+          h("tr", {},
+            h("td", {}, FOCUS[f] || f),
+            h("td", {}, fmt(v.available)),
+            h("td", {}, fmt(v.sites || 0)),
+            h("td", {}, fmt(v.votes || 0)),
+            h("td", {}, fmt(v.settled || 0)),
+            h("td", {}, fmt(v.contested || 0)),
+            h("td", {}, share(v.crowd_says_farm || 0, v.settled)),
+            h("td", {}, share(v.agrees_with_model || 0, v.settled)),
+            h("td", {}, f === "disputed" ? share(v.agrees_with_record || 0, v.settled) : "–"))),
+      );
+    </script>
+  </body>
+</html>

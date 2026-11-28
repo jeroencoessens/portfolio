@@ -1,0 +1,91 @@
+[
+  {
+    "id": "swipe",
+    "title": "Farm or Not?",
+    "edition": "Your region",
+    "tagline": "Swipe through sites in your community's own country. 15 sites, about 4 minutes.",
+    "status": "playable",
+    "path": "./games/swipe/",
+    "minutes": 4,
+    "pitch": "One satellite image at a time: is it an animal farm? You learn whether the model agrees, and sites where you disagree go to our team for review. Your votes go into the model's next version.",
+    "data": "Farm / not-farm votes and the kind of farm on the model's most uncertain predictions, in the community's own region."
+  },
+  {
+    "id": "swipe-focus",
+    "title": "Farm or Not?",
+    "edition": "{focus}",
+    "tagline": "The same game in the project's focus region, {focus}.",
+    "status": "playable",
+    "path": "./games/swipe/?edition=focus",
+    "minutes": 4,
+    "pitch": "Every site in a round comes from {focus}, the region the project wants mapped first.",
+    "data": "Votes where the project needs them most."
+  },
+  {
+    "id": "mission",
+    "title": "Mission Map",
+    "edition": "This month: {mission}",
+    "tagline": "This month's area, the same for everyone. Check the model's sites and pin the farms it missed.",
+    "status": "playable",
+    "path": "./games/mission/",
+    "minutes": 5,
+    "tone": "not",
+    "pitch": "A map of one area, with every site the model looked at. Check them, and hunt for farms with no dot: when several players pin the same farm on their own, it goes on the map.",
+    "data": "Votes on every site in one area, and farms the model never saw."
+  },
+  {
+    "id": "mission-explore",
+    "title": "Mission Map",
+    "edition": "Explore",
+    "tagline": "Pick an area where the model's building data runs thin, and hunt for the farms it never saw.",
+    "status": "playable",
+    "path": "./games/mission/?edition=explore",
+    "minutes": 5,
+    "tone": "not",
+    "pitch": "Areas in Southeast Asia, Latin America, Africa and South Asia where the model found a few farms: where there are some, there are probably more.",
+    "data": "Missed farms and searched ground where the building database is thinnest."
+  },
+  {
+    "id": "sort",
+    "title": "Sort the Barns",
+    "tagline": "Four farms the model found. Birds, pigs or cows? Sort each into its bin.",
+    "status": "playable",
+    "path": "./games/sort/",
+    "minutes": 4,
+    "tone": "unsure",
+    "pitch": "Boards of four farms the model found, two from our records. Drag each into its bin; a clean board earns a bonus.",
+    "data": "The kind of farm where the model is weakest: pigs and cattle, and pig sheds it takes for poultry."
+  },
+  {
+    "id": "radar",
+    "title": "Farm Radar",
+    "tagline": "Nine squares of a farming hot spot. Tap every square with sheds in it.",
+    "status": "concept",
+    "pitch": "A 3 × 3 grid of satellite squares from places where intensive farming is expected (the Gilbert et al. maps of intensively farmed chickens and pigs) but the model has few or no sites. Tap each square with long sheds. Your crew's colour fills the ground it swept.",
+    "data": "Where farms are, and are not, square by square, in regions the building database misses: it points the Mission Map hunters at the right places and shows the team where the model is blind."
+  },
+  {
+    "id": "trace",
+    "title": "Trace the Sheds",
+    "tagline": "Outline every shed on a farm and watch the animal count add up.",
+    "status": "concept",
+    "pitch": "Drag a box over each shed of a confirmed farm. As you trace, the roof area turns into an estimate of the animals inside: \"this shed alone holds about 20,000 birds\".",
+    "data": "Building outlines where the model's building database has none (new candidates for the model), shed counts and roof areas: the base for real animal estimates instead of today's placeholders."
+  },
+  {
+    "id": "time",
+    "title": "Time Machine",
+    "tagline": "Slide back through the years. When did this farm appear?",
+    "status": "concept",
+    "pitch": "Scrub through dated satellite images of a farm until its sheds vanish, then see what grew around it since. A shareable before-and-after.",
+    "data": "Construction years and expansions: how fast industrial farming grows region by region, for campaigns, and dated examples for teaching the model to spot new farms."
+  },
+  {
+    "id": "trail",
+    "title": "Paper Trail",
+    "tagline": "Match a farm to the public record: permits, companies, news.",
+    "status": "concept",
+    "pitch": "For players who like digging: a confirmed farm, and a hunt through public sources (permit registers, company filings, local news) for who runs it and how many animals it may keep. Desk research only, never a visit.",
+    "data": "Verified labels with a source in countries where we have almost none, and who owns which farms: the evidence campaigns run on."
+  }
+]
