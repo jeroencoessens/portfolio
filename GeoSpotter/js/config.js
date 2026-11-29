@@ -42,6 +42,7 @@ export const CONFIG = {
     art: { label: 'Art', alignment: 'neutral', color: '#9b6bff', asset: 'crystal', model: null, scale: 1 },
     water: { label: 'Water', alignment: 'neutral', color: '#2fb6ff', asset: 'fountain', model: null, scale: 1 },
     culture: { label: 'Culture', alignment: 'neutral', color: '#ff8a3d', asset: 'tower', model: null, scale: 1 },
+    square: { label: 'Square', alignment: 'neutral', color: '#7a8cff', asset: 'beacon', model: null, scale: 1 }, // squares & pedestrian plazas
     wiki: { label: 'Landmark', alignment: 'neutral', color: '#24c6b5', asset: 'beacon', model: null, scale: 1 },
     place: { label: 'Place', alignment: 'neutral', color: '#9aa5ad', asset: 'beacon', model: null, scale: 0.7 }, // dense test mode
   },
@@ -92,13 +93,22 @@ export const CONFIG = {
   TERRAIN: {
     ENABLED: true,
     DEM_TILEJSON_URL: 'https://tiles.mapterhorn.com/tilejson.json',
+    // Finest elevation tiles to fetch. Gentle relief doesn't need more than z14 (~5 m);
+    // Mapterhorn has z16 in most places. Higher = sharper slopes, more downloads.
+    DEM_MAX_ZOOM: 14,
     EXAGGERATION: 1.3, // 1 = real heights. Keep it low: this is texture, not a mountain sim
     HILLSHADE: true, // soft shading on slopes, visible even when heights are small
     HILLSHADE_EXAGGERATION: 0.25,
   },
 
   CAMERA: {
-    FOLLOW_SHARPNESS: 6, // higher = avatar catches up with GPS fixes faster (per second)
+    // With GPS, the avatar (and the camera locked to it) follows where the filter predicts
+    // you are now on a critically damped spring. Seconds: higher = smoother but laggier.
+    // Tested on simulated 1 Hz GPS noise: 1.0 cut on-screen jerk ~15× vs the old glide.
+    FOLLOW_SMOOTH_TIME_S: 1.0,
+    // The camera orbits the player's own ground height (smoothed), not whatever terrain
+    // happens to be under the screen centre, so slopes don't make the view bob.
+    ELEVATION_SHARPNESS: 3,
     ROTATE_WITH_HEADING: false, // true = map turns with your compass heading
     DRAG_ROTATE_DEG_PER_PX: 0.3, // one-finger / mouse horizontal drag rotates the camera (negative = inverted)
     DRAG_PITCH_DEG_PER_PX: 0.15, // vertical drag tilts it
@@ -115,9 +125,13 @@ export const CONFIG = {
     FIRST_FIX_GRACE_MS: 25000,
     // Fixes worse than this are ignored once we have a decent one (cell-tower jumps).
     MAX_ACCEPTED_ACCURACY_M: 120,
-    // Kalman filter process noise: how fast we believe the player can change speed (m/s).
-    // Lower = smoother but laggier.
-    PROCESS_NOISE_MPS: 3,
+    // Kalman filter (position + velocity): how hard we believe the player can speed up
+    // or turn, in m/s². Lower = smoother but slower to follow a turn.
+    // 0.3 measured smoothest on simulated walks; 0.5–1 follows sharp turns sooner.
+    ACCEL_NOISE_MPS2: 0.3,
+    // Between fixes (≈1 per second) the avatar keeps moving along the estimated velocity,
+    // for at most this long, so walking looks continuous instead of stop-start.
+    PREDICT_MAX_S: 2,
     // Below this speed GPS "course" is noise, so we don't rotate the avatar with it.
     MIN_SPEED_FOR_COURSE_MPS: 0.8,
   },
@@ -151,8 +165,10 @@ export const CONFIG = {
   POI: {
     // The world is split into fixed grid cells; each cell is fetched once and cached.
     CELL_SIZE_DEG: 0.01, // ≈ 1.1 km north–south, ~0.7 km east–west at 50° latitude
-    LOAD_RADIUS_M: 500, // make sure all cells within this distance are loaded
+    LOAD_RADIUS_M: 500, // make sure all cells within this distance are loaded (grows with the draw radius, up to MAX_LOAD_RADIUS_M)
+    MAX_LOAD_RADIUS_M: 1000, // bigger areas make Overpass queries slow and likely to fail
     KEEP_RADIUS_M: 2000, // drop POIs farther than this from the player (memory)
+    // Defaults for the debug panel's "Objects" sliders (it remembers your changes):
     RENDER_RADIUS_M: 400, // only draw POIs within this distance…
     MAX_RENDERED: 80, // …and at most this many, nearest first (each costs ~5 draw calls)
     CACHE_TTL_MS: 7 * 24 * 3600 * 1000, // OSM data changes slowly
@@ -169,7 +185,8 @@ export const CONFIG = {
     OVERPASS_SERVER_TIMEOUT_S: 25,
     // Server time limit + up to ~15 s waiting for a free slot on busy public servers + transfer.
     OVERPASS_CLIENT_TIMEOUT_MS: 55000,
-    OVERPASS_MAX_RESULTS: 600,
+    OVERPASS_MAX_RESULTS: 600, // per request, at least…
+    OVERPASS_MAX_RESULTS_PER_CELL: 200, // …or this much per grid cell in the request
     // If Overpass hasn't answered after this long, show Wikipedia results meanwhile.
     INTERIM_AFTER_MS: 4000,
     // Back-off after Overpass fails on every endpoint (doubles each time, capped).

@@ -18,8 +18,14 @@ const OVERPASS_FILTERS = [
   'nwr[amenity~"^(fountain|place_of_worship|library|arts_centre|theatre|animal_shelter|hunting_stand)$"]',
   'nwr[man_made~"^(lighthouse|windmill|watermill|water_tower|obelisk)$"]',
   'nwr[natural~"^(peak|spring|waterfall)$"]',
+  // public space and water (neutral): squares, plazas, drinking water, named ponds/lakes
+  'nwr[place=square][name]',
+  'way[highway=pedestrian][area=yes][name]',
+  'nwr[amenity=drinking_water]',
+  'nwr[natural=water][water~"^(pond|lake)$"][name]',
   // green space and protected nature (good)
   'nwr[leisure~"^(park|garden|playground|nature_reserve|bird_hide)$"][name]',
+  'nwr[leisure=dog_park]',
   'nwr[boundary=national_park]',
   'nwr[landuse=forest][name]',
   'nwr[natural=wood][name]',
@@ -53,6 +59,7 @@ export function classifyOsm(t) {
     t.leisure === 'park' ||
     t.leisure === 'garden' ||
     t.leisure === 'playground' ||
+    t.leisure === 'dog_park' ||
     t.landuse === 'forest' ||
     t.natural === 'wood' ||
     t.tourism === 'viewpoint' ||
@@ -61,7 +68,15 @@ export function classifyOsm(t) {
   )
     return 'nature';
   // Neutral
-  if (t.amenity === 'fountain' || t.natural === 'spring' || t.natural === 'waterfall') return 'water';
+  if (
+    t.amenity === 'fountain' ||
+    t.amenity === 'drinking_water' ||
+    t.natural === 'spring' ||
+    t.natural === 'waterfall' ||
+    t.natural === 'water'
+  )
+    return 'water';
+  if (t.place === 'square' || t.highway === 'pedestrian') return 'square';
   if (t.tourism === 'artwork' || t.tourism === 'gallery' || t.amenity === 'arts_centre' || t.amenity === 'theatre')
     return 'art';
   if (/^(memorial|monument|wayside_cross|wayside_shrine)$/.test(t.historic) || t.man_made === 'obelisk')
@@ -85,6 +100,8 @@ const NICE_NAMES = {
   national_park: 'National park',
   forest: 'Forest',
   wood: 'Woods',
+  drinking_water: 'Drinking water',
+  dog_park: 'Dog park',
 };
 
 function fallbackName(t) {
@@ -104,6 +121,7 @@ export function classifyWikiTitle(title) {
   if (/\b(national park|nature reserve|wildlife (refuge|sanctuary|reserve)|animal sanctuary|bird sanctuary)\b/i.test(title))
     return 'sanctuary';
   if (/\b(park|gardens?|forest|woods?|heath|common)\b/i.test(title)) return 'nature';
+  if (/\b(square|plaza|piazza|plein|grote markt)\b/i.test(title)) return 'square';
   return 'wiki';
 }
 

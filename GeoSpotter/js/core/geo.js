@@ -67,3 +67,19 @@ export function angleDelta(a, b) {
 
 /** Frame-rate independent exponential smoothing factor (0..1) for a given sharpness (1/s). */
 export const smoothingFactor = (sharpness, dtSeconds) => 1 - Math.exp(-sharpness * dtSeconds);
+
+/**
+ * Critically damped spring toward a moving target (the same maths as Unity's
+ * Mathf.SmoothDamp, Game Programming Gems 4 §1.10). Unlike exponential smoothing,
+ * velocity stays continuous when the target jumps, so a GPS correction turns
+ * into a gentle curve instead of a dash.
+ * @returns {[number, number]} [new value, new velocity]
+ */
+export function smoothDamp(current, target, velocity, smoothTimeS, dtSeconds) {
+  const omega = 2 / Math.max(1e-4, smoothTimeS);
+  const x = omega * dtSeconds;
+  const decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const change = current - target;
+  const temp = (velocity + omega * change) * dtSeconds;
+  return [target + (change + temp) * decay, (velocity - omega * temp) * decay];
+}

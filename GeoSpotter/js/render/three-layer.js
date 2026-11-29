@@ -46,6 +46,7 @@ export class ThreeLayer {
     this.accuracyDisc = null;
     this.time = 0;
     this.elevationTimer = 0;
+    this.gpuStats = null; // {calls, triangles} of the last frame, for the debug panel
     this.ready = this.#buildStatic();
   }
 
@@ -96,6 +97,8 @@ export class ThreeLayer {
     // The map canvas can be resized (rotation, URL bar); always match its buffer.
     this.renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     this.renderer.render(this.scene, this.camera);
+    const info = this.renderer.info.render; // reset by three.js at every render()
+    this.gpuStats = { calls: info.calls, triangles: info.triangles };
   }
 
   onRemove() {

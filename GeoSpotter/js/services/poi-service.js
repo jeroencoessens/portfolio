@@ -5,7 +5,7 @@
 // minute ago) is served from localStorage instead of hitting Overpass again.
 //
 // Flow on every (throttled) player update:
-//   1. List the cells within LOAD_RADIUS_M of the player.
+//   1. List the cells within the load radius (LOAD_RADIUS_M, or setLoadRadius()) of the player.
 //   2. Load any of them that are cached (and still fresh) from localStorage.
 //   3. Fetch the rest in ONE Overpass request covering their bounding rectangle.
 //      If Overpass is slow (> INTERIM_AFTER_MS), show Wikipedia landmarks meanwhile.
@@ -22,7 +22,7 @@ import { fetchOverpass, fetchWikipedia } from './poi-sources.js';
 
 // Bump the version whenever the query or classification changes, so phones don't
 // keep week-old cells with the old kinds. Old versions are evicted as space is needed.
-const CELL_PREFIX = 'cell:v2:';
+const CELL_PREFIX = 'cell:v3:'; // v3: squares, drinking water, ponds/lakes, dog parks
 
 export class PoiService extends Emitter {
   constructor(cfg) {
@@ -45,6 +45,7 @@ export class PoiService extends Emitter {
     this.wikiLoading = false;
     /** How many of the cells around the player have full OSM data / only Wikipedia / nothing. */
     this.coverage = { needed: 0, overpass: 0, wikipedia: 0 };
+    this.loadRadiusM = cfg.LOAD_RADIUS_M;
   }
 
   // --- grid helpers ---------------------------------------------------------
@@ -83,6 +84,14 @@ export class PoiService extends Emitter {
     if (moved < 25 && performance.now() - this.lastCheck.t < 2000) return;
     this.lastCheck = { lat, lng, t: performance.now() };
     this.#tick();
+  }
+
+  /** Load places further out (or less far). Takes effect immediately. */
+  setLoadRadius(m) {
+    if (m === this.loadRadiusM) return;
+    this.loadRadiusM = m;
+    this.lastCheck = null;
+    if (this.player) this.#tick();
   }
 
   /** Forget everything (memory + localStorage) and fetch again. */
@@ -125,7 +134,7 @@ export class PoiService extends Emitter {
   #tick() {
     if (!this.player) return;
     const { lat, lng } = this.player;
-    const needed = this.#cellsAround(lat, lng, this.cfg.LOAD_RADIUS_M);
+    const needed = this.#cellsAround(lat, lng, this.loadRadiusM);
 
     // 1) Pull cached cells into memory.
     let changed = false;
@@ -170,7 +179,7 @@ export class PoiService extends Emitter {
     this.#fetch(missing);
   }
 
-  #updateCoverage(needed = this.#cellsAround(this.player.lat, this.player.lng, this.cfg.LOAD_RADIUS_M)) {
+  #updateCoverage(needed = this.#cellsAround(this.player.lat, this.player.lng, this.loadRadiusM)) {
     const c = { needed: needed.length, overpass: 0, wikipedia: 0 };
     for (const k of needed) {
       const src = this.cells.get(k)?.source;
@@ -220,7 +229,9 @@ export class PoiService extends Emitter {
         endpoints: this.cfg.OVERPASS_ENDPOINTS,
         serverTimeoutS: this.cfg.OVERPASS_SERVER_TIMEOUT_S,
         clientTimeoutMs: this.cfg.OVERPASS_CLIENT_TIMEOUT_MS,
-        maxResults: this.cfg.OVERPASS_MAX_RESULTS,
+        // The cap guards against huge answers; scale it with the area so a big
+        // rectangle isn't cut off arbitrarily (which would cache half-empty cells).
+        maxResults: Math.max(this.cfg.OVERPASS_MAX_RESULTS, this.cfg.OVERPASS_MAX_RESULTS_PER_CELL * rectKeys.length),
         signal,
         onProgress: (p) => {
           if (this.loading) Object.assign(this.loading, p);

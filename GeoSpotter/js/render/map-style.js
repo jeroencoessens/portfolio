@@ -19,6 +19,11 @@ export const PALETTE = {
   roadMajor: '#ffe592',
   path: '#f3fbdf',
   rail: '#a9c2b4',
+  // Transit overlay (debug panel → "Train, metro & tram lines")
+  train: '#4f5d63',
+  metro: '#2f6fe0',
+  tram: '#ff7a1a',
+  lightRail: '#9b51e0',
   label: '#2f5d3a',
   labelHalo: '#effbe9',
   hillShadow: '#3f8a55',
@@ -38,6 +43,92 @@ const roadClass = (...classes) => ['all', isLine, notTunnel, ['match', ['get', '
 const MAJOR = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'];
 const MINOR = ['minor', 'service', 'track', 'busway', 'raceway'];
 const PATH = ['path', 'pedestrian'];
+
+/**
+ * Train, metro and tram lines plus stations, straight from the OpenMapTiles data the
+ * map already loads (transportation: class rail/transit with subclass subway, tram,
+ * light_rail; poi: class railway with subclass station, subway, tram_stop). Hidden until
+ * switched on (MapView.setTransitVisible). The tiles carry no line numbers or official
+ * colours; those would need OSM route relations (see docs/DECISIONS.md).
+ */
+function transitLayers(P) {
+  const hidden = { visibility: 'none' };
+  const sub = (...values) => ['match', ['get', 'subclass'], values, true, false];
+  const tunnel = ['==', ['get', 'brunnel'], 'tunnel'];
+  const lineColor = ['match', ['get', 'subclass'], 'subway', P.metro, 'tram', P.tram, 'light_rail', P.lightRail, P.train];
+  return [
+    {
+      // Underground metro: a faint dashed line, so you still see where it runs.
+      id: 'transit-tunnels',
+      type: 'line',
+      source: 'omt',
+      'source-layer': 'transportation',
+      filter: ['all', isLine, ['==', ['get', 'class'], 'transit'], tunnel],
+      layout: { ...hidden, 'line-cap': 'round' },
+      paint: { 'line-color': lineColor, 'line-width': widthByZoom(1.5, 10), 'line-opacity': 0.45, 'line-dasharray': [1, 1.5] },
+    },
+    {
+      id: 'transit-rail-casing',
+      type: 'line',
+      source: 'omt',
+      'source-layer': 'transportation',
+      filter: ['all', isLine, notTunnel, ['==', ['get', 'class'], 'rail']],
+      layout: hidden,
+      paint: { 'line-color': P.train, 'line-width': widthByZoom(2.5, 16) },
+    },
+    {
+      // Classic railway look: white dashes inside a dark line.
+      id: 'transit-rail-dashes',
+      type: 'line',
+      source: 'omt',
+      'source-layer': 'transportation',
+      filter: ['all', isLine, notTunnel, ['==', ['get', 'class'], 'rail']],
+      layout: hidden,
+      paint: { 'line-color': '#ffffff', 'line-width': widthByZoom(1, 7), 'line-dasharray': [3, 3] },
+    },
+    {
+      id: 'transit-lines',
+      type: 'line',
+      source: 'omt',
+      'source-layer': 'transportation',
+      filter: ['all', isLine, notTunnel, ['==', ['get', 'class'], 'transit']],
+      layout: { ...hidden, 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': lineColor, 'line-width': widthByZoom(2, 14) },
+    },
+    {
+      id: 'transit-stops',
+      type: 'circle',
+      source: 'omt',
+      'source-layer': 'poi',
+      filter: ['all', ['==', ['get', 'class'], 'railway'], sub('station', 'halt', 'subway', 'tram_stop')],
+      layout: hidden,
+      paint: {
+        'circle-color': ['match', ['get', 'subclass'], 'subway', P.metro, 'tram_stop', P.tram, P.train],
+        'circle-radius': ['match', ['get', 'subclass'], 'tram_stop', 5, 8],
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': 2.5,
+      },
+    },
+    {
+      id: 'transit-stop-names',
+      type: 'symbol',
+      source: 'omt',
+      'source-layer': 'poi',
+      minzoom: 15,
+      filter: ['all', ['==', ['get', 'class'], 'railway'], sub('station', 'halt', 'subway', 'tram_stop')],
+      layout: {
+        ...hidden,
+        'text-field': ['coalesce', ['get', 'name:latin'], ['get', 'name']],
+        'text-font': ['Noto Sans Regular'],
+        'text-size': ['match', ['get', 'subclass'], 'tram_stop', 11, 13],
+        'text-offset': [0, 1.1],
+        'text-anchor': 'top',
+        'text-optional': true,
+      },
+      paint: { 'text-color': '#1f2d33', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 },
+    },
+  ];
+}
 
 /** Build the style object from CONFIG.MAP and CONFIG.TERRAIN. */
 export function buildMapStyle(mapCfg, terrainCfg = {}) {
@@ -184,6 +275,8 @@ export function buildMapStyle(mapCfg, terrainCfg = {}) {
     },
   ];
 
+  layers.push(...transitLayers(P));
+
   if (mapCfg.SHOW_STREET_NAMES) {
     layers.push({
       id: 'street-names',
@@ -206,8 +299,11 @@ export function buildMapStyle(mapCfg, terrainCfg = {}) {
   const sources = { omt: { type: 'vector', url: mapCfg.TILEJSON_URL } };
   if (withTerrain) {
     // MapLibre recommends separate sources for terrain and hillshade (different tile needs).
-    sources['dem-terrain'] = { type: 'raster-dem', url: terrainCfg.DEM_TILEJSON_URL };
-    sources['dem-hillshade'] = { type: 'raster-dem', url: terrainCfg.DEM_TILEJSON_URL };
+    // Explicit source options win over the TileJSON. Its tiles exist up to z16 (z17 in
+    // some regions) but it doesn't say so, so MapLibre asked for z17–22 and got 404s.
+    const dem = { type: 'raster-dem', url: terrainCfg.DEM_TILEJSON_URL, maxzoom: terrainCfg.DEM_MAX_ZOOM ?? 14 };
+    sources['dem-terrain'] = { ...dem };
+    sources['dem-hillshade'] = { ...dem };
   }
 
   return {

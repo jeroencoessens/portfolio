@@ -122,8 +122,7 @@ export class UI {
   setMode(mode, accuracyM = null) {
     const badge = $('mode-badge');
     badge.classList.toggle('sim', mode === 'sim');
-    badge.textContent =
-      mode === 'sim' ? 'DEMO' : Number.isFinite(accuracyM) ? `GPS ±${Math.round(accuracyM)} m` : 'GPS';
+    badge.textContent = mode === 'sim' ? 'Demo' : Number.isFinite(accuracyM) ? `GPS ±${Math.round(accuracyM)} m` : 'GPS';
     $('sim-hint').hidden = mode !== 'sim';
   }
 
@@ -132,8 +131,9 @@ export class UI {
   }
 
   /**
-   * Update the place card. Skips DOM writes when nothing visible changed.
-   * @param {{name:string, line:string, inRange:boolean, bad:boolean, color:string, action:string|null}} c
+   * Update the place card and the bottom action button. Skips DOM writes when nothing changed.
+   * @param {{name:string, line:string, inRange:boolean, bad:boolean, color:string,
+   *          action:{label:string, points:number}|null}} c
    */
   updateNearest(c) {
     const key = JSON.stringify(c);
@@ -144,9 +144,15 @@ export class UI {
     $('nearest-dot').style.background = c.color || '#ccc';
     $('nearest').classList.toggle('in-range', c.inRange);
     $('nearest').classList.toggle('bad', c.bad);
+    $('range-tag').hidden = !c.inRange;
     const btn = $('nearest-action');
     btn.hidden = !c.action;
-    if (c.action) btn.textContent = c.action;
+    $('hud').classList.toggle('has-action', !!c.action);
+    if (c.action) {
+      $('action-label').textContent = c.action.label;
+      $('action-points').textContent = `+${c.action.points}`;
+      btn.setAttribute('aria-label', `${c.action.label} ${c.name} for ${c.action.points} points`);
+    }
   }
 
   setPoints(total, { bump = false } = {}) {
@@ -180,9 +186,9 @@ export class UI {
       return;
     }
     $('loader-text').textContent = info.text;
+    el.title = info.detail || info.text; // full details on hover (desktop)
     el.classList.toggle('warn', !!info.warn);
     el.querySelector('.mini-spinner').hidden = !info.busy;
-    el.querySelector('.loader-bar').hidden = !info.busy;
     el.hidden = false;
   }
 

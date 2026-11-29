@@ -1,74 +1,117 @@
 // Toggleable debug panel: live readouts plus knobs for testing at a desk or in the field.
+// Sections fold (<details>) so the panel stays short on a phone.
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+// Sliders run 0–100; these map that onto useful, roughly logarithmic ranges.
+const nice = (v) => (v < 100 ? Math.round(v / 5) * 5 : v < 1000 ? Math.round(v / 10) * 10 : Math.round(v / 50) * 50);
+const SCALES = {
+  // 10 … 3000 objects
+  maxDrawn: { to: (x) => nice(10 * 300 ** (x / 100)), from: (v) => (100 * Math.log(v / 10)) / Math.log(300), unit: '' },
+  // 100 m … 3 km
+  drawRadius: { to: (x) => nice(100 * 30 ** (x / 100)), from: (v) => (100 * Math.log(v / 100)) / Math.log(30), unit: ' m' },
+  // 0 … 3000 decoys (quadratic: fine steps near zero)
+  testObjects: { to: (x) => nice(3000 * (x / 100) ** 2), from: (v) => 100 * Math.sqrt(v / 3000), unit: '' },
+};
 
 export class DebugPanel {
   /**
    * @param {HTMLElement} el
-   * @param {{radiusM:number, followHeading:boolean, terrain:boolean, tilePois:boolean, densePois:boolean,
-   *          presets:{name:string, lat:number, lng:number}[]}} opts
+   * @param {{radiusM:number, followHeading:boolean, terrain:boolean, tilePois:boolean, densePois:boolean, transit:boolean,
+   *          maxDrawn:number, drawRadiusM:number, presets:{name:string, lat:number, lng:number}[]}} opts
    */
   constructor(el, opts) {
     this.el = el;
     this.handlers = {};
     const presetOptions = opts.presets.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join('');
-    this.el.innerHTML = `
-      <h3>Debug</h3>
+    const slider = (id, name, label, value) => `
       <div class="row">
-        <span>Location</span>
+        <label for="${id}">${label}</label>
+        <input id="${id}" data-scale="${name}" type="range" min="0" max="100" step="0.5" value="${SCALES[name].from(value).toFixed(1)}" />
+        <span class="val" data-f="${name}">${value}${SCALES[name].unit}</span>
+      </div>`;
+    const check = (id, on, label) => `<label class="row"><input id="${id}" type="checkbox" ${on ? 'checked' : ''} /> ${label}</label>`;
+
+    this.el.innerHTML = `
+      <div class="row head">
+        <span class="title">Debug</span>
         <span class="seg" role="group" aria-label="Location source">
           <button type="button" data-mode="gps" aria-pressed="false">GPS</button>
           <button type="button" data-mode="sim" aria-pressed="false">Simulated</button>
         </span>
       </div>
 
-      <h3>Go to</h3>
-      <div class="row">
-        <select id="dbg-preset" aria-label="Jump to a test location">
-          <option value="">Popular test spots…</option>${presetOptions}
-        </select>
-      </div>
-      <form class="row" id="dbg-search">
-        <input id="dbg-search-q" type="search" placeholder="Place name or lat, lng" aria-label="Search a place" autocomplete="off" />
-        <button type="submit" class="btn-small">Go</button>
-      </form>
-      <div class="row">
-        <button type="button" class="btn-small" data-act="from-gps">Walk virtually from my real position</button>
-      </div>
+      <details open>
+        <summary>Go to</summary>
+        <div class="row">
+          <select id="dbg-preset" aria-label="Jump to a test location">
+            <option value="">Popular test spots…</option>${presetOptions}
+          </select>
+        </div>
+        <form class="row" id="dbg-search">
+          <input id="dbg-search-q" type="search" placeholder="Place name or lat, lng" aria-label="Search a place" autocomplete="off" />
+          <button type="submit" class="btn-small">Go</button>
+        </form>
+        <div class="row">
+          <button type="button" class="btn-small" data-act="from-gps">Walk virtually from my real position</button>
+        </div>
+      </details>
 
-      <h3>Status</h3>
-      <dl>
-        <dt>lat, lng</dt><dd data-f="pos">—</dd>
-        <dt>accuracy</dt><dd data-f="acc">—</dd>
-        <dt>heading</dt><dd data-f="heading">—</dd>
-        <dt>speed</dt><dd data-f="speed">—</dd>
-        <dt>nearest</dt><dd data-f="nearest">—</dd>
-        <dt>in range</dt><dd data-f="inrange">—</dd>
-        <dt>POIs</dt><dd data-f="pois">—</dd>
-        <dt>areas</dt><dd data-f="areas">—</dd>
-        <dt>source</dt><dd data-f="source">—</dd>
-        <dt>points</dt><dd data-f="points">—</dd>
-        <dt>FPS</dt><dd data-f="fps">—</dd>
-      </dl>
+      <details open>
+        <summary>Status</summary>
+        <dl>
+          <dt>lat, lng</dt><dd data-f="pos">—</dd>
+          <dt>accuracy</dt><dd data-f="acc">—</dd>
+          <dt>heading</dt><dd data-f="heading">—</dd>
+          <dt>speed</dt><dd data-f="speed">—</dd>
+          <dt>nearest</dt><dd data-f="nearest">—</dd>
+          <dt>in range</dt><dd data-f="inrange">—</dd>
+          <dt>places</dt><dd data-f="pois">—</dd>
+          <dt>areas</dt><dd data-f="areas">—</dd>
+          <dt>source</dt><dd data-f="source">—</dd>
+          <dt>points</dt><dd data-f="points">—</dd>
+          <dt>FPS</dt><dd data-f="fps">—</dd>
+        </dl>
+      </details>
 
-      <h3>Settings</h3>
-      <div class="row">
-        <label for="dbg-radius">Radius</label>
-        <input id="dbg-radius" type="range" min="5" max="150" step="1" value="${opts.radiusM}" />
-        <span data-f="radius">${opts.radiusM} m</span>
-      </div>
-      <label class="row"><input id="dbg-follow" type="checkbox" ${opts.followHeading ? 'checked' : ''} /> Camera turns with heading</label>
-      <label class="row"><input id="dbg-terrain" type="checkbox" ${opts.terrain ? 'checked' : ''} /> 3D terrain relief</label>
-      <label class="row"><input id="dbg-tiles" type="checkbox" ${opts.tilePois ? 'checked' : ''} /> POIs from map tiles (instant)</label>
-      <label class="row"><input id="dbg-dense" type="checkbox" ${opts.densePois ? 'checked' : ''} /> Dense: every shop &amp; café as a place</label>
+      <details>
+        <summary>Objects &amp; performance</summary>
+        ${slider('dbg-max', 'maxDrawn', 'Max drawn', opts.maxDrawn)}
+        ${slider('dbg-draw', 'drawRadius', 'Draw radius', opts.drawRadiusM)}
+        ${slider('dbg-test', 'testObjects', 'Test objects', 0)}
+        <dl>
+          <dt>drawn</dt><dd data-f="drawn">—</dd>
+          <dt>GPU</dt><dd data-f="gpu">—</dd>
+          <dt>data</dt><dd data-f="data">—</dd>
+        </dl>
+        <p class="note">Test objects are random decoys around you (not real places, no points) to find the limit where FPS drops. They reset on reload.</p>
+        <div class="row"><button type="button" class="btn-small" data-act="objects-default">Back to defaults</button></div>
+      </details>
 
-      <div class="row wrap">
-        <button type="button" class="btn-small" data-act="reload">Reload places</button>
-        <button type="button" class="btn-small" data-act="clear">Clear cache</button>
-        <button type="button" class="btn-small" data-act="reset">Reset points</button>
-        <button type="button" class="btn-small" data-act="export">Export GPS log</button>
-      </div>
-      <div class="keys">Demo: tap/click map to walk · WASD/arrows · Shift = run · \` toggles this panel · URL: ?sim=1&amp;lat=…&amp;lng=…&amp;debug=1</div>
+      <details>
+        <summary>Map &amp; game</summary>
+        <div class="row">
+          <label for="dbg-radius">Reach</label>
+          <input id="dbg-radius" type="range" min="5" max="150" step="1" value="${opts.radiusM}" />
+          <span class="val" data-f="radius">${opts.radiusM} m</span>
+        </div>
+        ${check('dbg-follow', opts.followHeading, 'Camera turns with heading')}
+        ${check('dbg-terrain', opts.terrain, '3D terrain relief')}
+        ${check('dbg-transit', opts.transit, 'Train, metro &amp; tram lines')}
+        ${check('dbg-tiles', opts.tilePois, 'Places from map tiles (instant)')}
+        ${check('dbg-dense', opts.densePois, 'Dense: every shop &amp; café as a place')}
+      </details>
+
+      <details>
+        <summary>Tools</summary>
+        <div class="row wrap">
+          <button type="button" class="btn-small" data-act="reload">Reload places</button>
+          <button type="button" class="btn-small" data-act="clear">Clear cache</button>
+          <button type="button" class="btn-small" data-act="reset">Reset points</button>
+          <button type="button" class="btn-small" data-act="export">Export GPS log</button>
+        </div>
+        <div class="keys">Demo: tap/click map to walk · WASD/arrows · Shift = run · \` toggles this panel · URL: ?sim=1&amp;lat=…&amp;lng=…&amp;debug=1</div>
+      </details>
     `;
     this.fields = Object.fromEntries([...el.querySelectorAll('[data-f]')].map((n) => [n.dataset.f, n]));
 
@@ -102,13 +145,23 @@ export class DebugPanel {
       this.fields.radius.textContent = `${v} m`;
       this.handlers.radius?.(v);
     });
+
+    // Object sliders: the label follows the thumb; the (possibly heavy) change applies on release.
+    el.querySelectorAll('[data-scale]').forEach((input) => {
+      const name = input.dataset.scale;
+      const value = () => SCALES[name].to(Number(input.value));
+      input.addEventListener('input', () => (this.fields[name].textContent = `${value()}${SCALES[name].unit}`));
+      input.addEventListener('change', () => this.handlers[name]?.(value()));
+    });
+
     const bindCheck = (id, name) => el.querySelector(id).addEventListener('change', (e) => this.handlers[name]?.(e.target.checked));
     bindCheck('#dbg-follow', 'follow');
     bindCheck('#dbg-terrain', 'terrain');
+    bindCheck('#dbg-transit', 'transit');
     bindCheck('#dbg-tiles', 'tilePois');
     bindCheck('#dbg-dense', 'densePois');
 
-    const acts = { 'from-gps': 'fromGps', reload: 'reload', clear: 'clear', reset: 'reset', export: 'export' };
+    const acts = { 'from-gps': 'fromGps', reload: 'reload', clear: 'clear', reset: 'reset', export: 'export', 'objects-default': 'objectsDefault' };
     for (const [act, name] of Object.entries(acts)) {
       el.querySelector(`[data-act="${act}"]`).addEventListener('click', () => this.handlers[name]?.());
     }
@@ -117,7 +170,8 @@ export class DebugPanel {
     el.addEventListener('keydown', (e) => e.stopPropagation());
   }
 
-  /** Register callbacks: mode, goto, search, fromGps, radius, follow, terrain, tilePois, densePois, reload, clear, reset, export. */
+  /** Register callbacks: mode, goto, search, fromGps, radius, follow, terrain, transit, tilePois, densePois,
+   *  maxDrawn, drawRadius, testObjects, objectsDefault, reload, clear, reset, export. */
   on(handlers) {
     Object.assign(this.handlers, handlers);
   }
@@ -132,6 +186,13 @@ export class DebugPanel {
 
   setMode(mode) {
     this.el.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  }
+
+  /** Move an object slider (e.g. after "Back to defaults"). */
+  setObjectSlider(name, value) {
+    const input = this.el.querySelector(`[data-scale="${name}"]`);
+    input.value = SCALES[name].from(Math.max(value, name === 'testObjects' ? 0 : 1)).toFixed(1);
+    this.fields[name].textContent = `${value}${SCALES[name].unit}`;
   }
 
   /** Called a few times per second with a plain snapshot object. */
@@ -149,10 +210,13 @@ export class DebugPanel {
     f.speed.textContent = `${s.speedMps.toFixed(1)} m/s`;
     f.nearest.textContent = s.nearestName ? `${s.nearestName} — ${s.nearestDistanceM.toFixed(1)} m` : '—';
     f.inrange.textContent = String(s.inRange);
-    f.pois.textContent = `${s.poisLoaded} loaded (${s.poisOverpass} OSM · ${s.poisWiki} wiki · ${s.poisTiles} tiles) · ${s.poisRendered} drawn`;
+    f.pois.textContent = `${s.poisLoaded} loaded (${s.poisOverpass} OSM · ${s.poisWiki} wiki · ${s.poisTiles} tiles)`;
     f.areas.textContent = `${s.coverage.overpass}/${s.coverage.needed} OSM · ${s.coverage.wikipedia} wiki-only · ${s.cells} cached`;
     f.source.textContent = `${s.lastSource} · ${s.poiState}${s.lastDurationMs ? ` · ${(s.lastDurationMs / 1000).toFixed(1)} s` : ''}${s.lastError ? ` · ⚠ ${s.lastError}` : ''}`;
     f.points.textContent = `${s.points} (${s.visited} visits · ${s.acted} liberated/witnessed)`;
     f.fps.textContent = String(Math.round(s.fps));
+    f.drawn.textContent = `${s.poisRendered} of ${s.drawCandidates} within ${s.drawRadiusM} m (max ${s.maxDrawn}${s.testObjects ? ` · ${s.testObjects} test` : ''})`;
+    f.gpu.textContent = s.gpu ? `${s.gpu.calls} draw calls · ${(s.gpu.triangles / 1000).toFixed(0)}k triangles (3D layer)` : '—';
+    f.data.textContent = `loaded within ${s.loadRadiusM} m · kept within ${s.keepRadiusM} m`;
   }
 }

@@ -11,7 +11,7 @@ import { CONFIG } from './config.js';
 import { GameState } from './core/game-state.js';
 import { Progress } from './core/progress.js';
 import { PositionFilter } from './core/position-filter.js';
-import { angleDelta, smoothingFactor, wrap360 } from './core/geo.js';
+import { angleDelta, destinationPoint, haversineM, metersPerDegree, smoothDamp, smoothingFactor, wrap360 } from './core/geo.js';
 import { GpsProvider, requestCompassPermission } from './services/gps-provider.js';
 import { SimProvider } from './services/sim-provider.js';
 import { PoiService } from './services/poi-service.js';
@@ -43,6 +43,9 @@ const settings = {
   terrain: CONFIG.TERRAIN.ENABLED,
   tilePois: true,
   densePois: false,
+  transit: false,
+  maxDrawn: CONFIG.POI.MAX_RENDERED,
+  drawRadiusM: CONFIG.POI.RENDER_RADIUS_M,
   ...(storage.get('settings')?.data || {}),
 };
 const saveSettings = () => storage.set('settings', settings);
@@ -57,7 +60,7 @@ const progress = new Progress({
   store: { load: () => storage.get('progress')?.data, save: (d) => storage.set('progress', d) },
 });
 const filter = new PositionFilter({
-  processNoiseMps: CONFIG.GEO.PROCESS_NOISE_MPS,
+  accelNoiseMps2: CONFIG.GEO.ACCEL_NOISE_MPS2,
   maxAcceptedAccuracyM: CONFIG.GEO.MAX_ACCEPTED_ACCURACY_M,
 });
 const poiService = new PoiService(CONFIG.POI);
@@ -68,8 +71,14 @@ const debug = new DebugPanel(document.getElementById('debug'), {
   terrain: settings.terrain,
   tilePois: settings.tilePois,
   densePois: settings.densePois,
+  transit: settings.transit,
+  maxDrawn: settings.maxDrawn,
+  drawRadiusM: settings.drawRadiusM,
   presets: CONFIG.SIM.PRESETS,
 });
+// Draw further → load data further (within reason: big Overpass queries fail more).
+const loadRadiusFor = (drawRadiusM) => Math.min(CONFIG.POI.MAX_LOAD_RADIUS_M, Math.max(CONFIG.POI.LOAD_RADIUS_M, drawRadiusM));
+poiService.setLoadRadius(loadRadiusFor(settings.drawRadiusM));
 
 let mode = 'none'; // 'gps' | 'sim'
 let gps = null;
@@ -87,11 +96,15 @@ const view = {
   lat: 0,
   lng: 0,
   snap: true, // next frame jumps straight to the target (no glide)
+  vN: 0, // velocity of the displayed avatar (m/s), for the follow spring
+  vE: 0,
   heading: 0,
   headingSource: 'none',
   compassHeading: null,
   compassAt: 0,
   renderSetAt: null, // where we last recomputed which POIs to draw
+  elevation: 0, // smoothed ground height under the avatar (m, exaggerated like the map)
+  elevSnap: true,
 };
 
 // ---------------------------------------------------------------------------
@@ -118,6 +131,34 @@ async function boot() {
       settings.terrain = v;
       saveSettings();
       mapView?.setTerrainEnabled(v);
+    },
+    transit: (v) => {
+      settings.transit = v;
+      saveSettings();
+      mapView?.setTransitVisible(v);
+    },
+    maxDrawn: (v) => {
+      settings.maxDrawn = v;
+      saveSettings();
+      refreshRenderSet(true);
+    },
+    drawRadius: (v) => {
+      settings.drawRadiusM = v;
+      saveSettings();
+      poiService.setLoadRadius(loadRadiusFor(v));
+      if (testObjects.count) spawnTestObjects(testObjects.count); // fill the new radius
+      refreshRenderSet(true);
+    },
+    testObjects: (n) => spawnTestObjects(n),
+    objectsDefault: () => {
+      settings.maxDrawn = CONFIG.POI.MAX_RENDERED;
+      settings.drawRadiusM = CONFIG.POI.RENDER_RADIUS_M;
+      saveSettings();
+      debug.setObjectSlider('maxDrawn', settings.maxDrawn);
+      debug.setObjectSlider('drawRadius', settings.drawRadiusM);
+      debug.setObjectSlider('testObjects', 0);
+      poiService.setLoadRadius(loadRadiusFor(settings.drawRadiusM));
+      spawnTestObjects(0);
     },
     tilePois: (v) => {
       settings.tilePois = v;
@@ -199,6 +240,7 @@ async function ensureMap(lat, lng) {
   mapView.map.once('style.load', () => {
     mapView.map.addLayer(layer);
     if (!settings.terrain) mapView.setTerrainEnabled(false);
+    mapView.setTransitVisible(settings.transit);
   });
   mapView.map.on('error', (e) => console.warn('[map]', e.error?.message || e));
   mapView.on('tap', ({ lat: tLat, lng: tLng }) => {
@@ -473,24 +515,29 @@ poiService.on('status', ({ state, message }) => {
   else if (state === 'ready' && message) ui.toast(message);
 });
 
-/** Text for the loading pill under the place card. */
+/** One short line under the place card while places load (details in the debug panel). */
 function updateLoader() {
   const info = poiService.loadInfo;
   const o = info.overpass;
+  const found = game.pois.size ? ` · ${game.pois.size} found` : '';
   if (o) {
     const secs = Math.round((Date.now() - o.startedAt) / 1000);
-    const step = o.phase === 'downloading' ? `receiving ${Math.max(1, Math.round(o.bytes / 1024))} KB` : `server working · ${secs}s`;
-    const backup = o.attempt > 1 ? ` · backup server ${o.attempt - 1}/${o.attempts - 1}` : '';
-    const have = game.pois.size ? ` · ${game.pois.size} shown so far` : '';
-    return ui.setLoader({ busy: true, text: `Loading OpenStreetMap places… ${step}${backup}${have}` });
+    const step = o.phase === 'downloading' ? `${Math.max(1, Math.round(o.bytes / 1024))} KB` : `${secs} s`;
+    const backup = o.attempt > 1 ? ' · backup server' : '';
+    return ui.setLoader({
+      busy: true,
+      text: `Finding places · ${step}${backup}${found}`,
+      detail: `OpenStreetMap (Overpass): ${o.phase === 'downloading' ? 'receiving data' : 'server working'} for ${secs} s, server ${o.attempt}/${o.attempts}, ${o.cells} map areas`,
+    });
   }
-  if (info.wikipedia) return ui.setLoader({ busy: true, text: 'Loading Wikipedia landmarks…' });
+  if (info.wikipedia) return ui.setLoader({ busy: true, text: `Finding landmarks${found}`, detail: 'Wikipedia GeoSearch' });
   const c = info.coverage;
   if (info.retryInMs > 0 && c.overpass < c.needed) {
     return ui.setLoader({
       busy: false,
       warn: true,
-      text: `OpenStreetMap is busy · ${c.overpass}/${c.needed} areas loaded · retrying in ${Math.ceil(info.retryInMs / 1000)}s`,
+      text: `Map data busy · retry in ${Math.ceil(info.retryInMs / 1000)} s`,
+      detail: `OpenStreetMap servers are busy: ${c.overpass}/${c.needed} areas loaded. Showing what we have.`,
     });
   }
   ui.setLoader(null);
@@ -542,30 +589,30 @@ function act() {
 function updateNearestCard() {
   const { poi, distance } = focusPoi();
   if (!poi) {
-    return ui.updateNearest({ name: 'No places nearby yet', line: '', inRange: false, bad: false, color: '#ccc', action: null });
+    return ui.updateNearest({ name: 'No places nearby yet', line: 'Keep walking, or try demo mode', inRange: false, bad: false, color: '#ccc', action: null });
   }
   const k = kindOf(poi);
   const inRange = game.isNear(poi.id);
   const state = progress.stateOf(poi);
-  const where = inRange ? 'in range' : formatDistance(distance);
+  const away = formatDistance(distance);
   let line;
   let action = null;
   switch (state) {
     case 'open':
-      line = inRange ? `${k.label} · animals need you!` : `${k.label} · ${where}`;
-      if (inRange) action = `${k.action} +${k.points}`;
+      line = inRange ? `${k.label} · animals need you` : `${k.label} · ${away} · walk up to ${k.action.toLowerCase()}`;
+      if (inRange) action = { label: k.action, points: k.points };
       break;
     case 'done':
       line = `${k.label} · ${k.action === 'Liberate' ? 'liberated' : 'witnessed'} ✓`;
       break;
     case 'ready':
-      line = `${k.label} · +${k.points} on arrival · ${where}`;
+      line = `${k.label} · +${k.points} on arrival · ${away}`;
       break;
     case 'cooldown':
-      line = `${k.label} · visited · again in ${Math.ceil(progress.cooldownLeft(poi) / 60000)} min`;
+      line = `${k.label} · visited ✓ · again in ${Math.ceil(progress.cooldownLeft(poi) / 60000)} min`;
       break;
     default:
-      line = `${k.label} · ${where}`;
+      line = inRange ? k.label : `${k.label} · ${away}`;
   }
   ui.updateNearest({ name: poi.name, line, inRange, bad: state === 'open', color: k.color, action });
 }
@@ -576,23 +623,47 @@ function refreshSpentStates() {
   for (const entry of layer.poiObjects.values()) layer.setPoiState(entry.poi.id, { spent: progress.isSpent(entry.poi) });
 }
 
-/** Choose which POIs to draw: the nearest MAX_RENDERED within RENDER_RADIUS_M. */
+/** Choose which POIs to draw: the nearest `maxDrawn` within `drawRadiusM` (debug panel → Objects). */
 function refreshRenderSet(force = false) {
   if (!layer || !game.player.hasFix) return;
   const p = game.player;
-  if (!force && view.renderSetAt) {
-    const dLat = (p.lat - view.renderSetAt.lat) * 111000;
-    const dLng = (p.lng - view.renderSetAt.lng) * 111000 * Math.cos((p.lat * Math.PI) / 180);
-    if (Math.hypot(dLat, dLng) < 20) return;
-  }
+  if (!force && view.renderSetAt && haversineM(p.lat, p.lng, view.renderSetAt.lat, view.renderSetAt.lng) < 20) return;
   view.renderSetAt = { lat: p.lat, lng: p.lng };
-  const list = [...game.pois.values()]
-    .map((poi) => ({ poi, d: game.distances.get(poi.id) ?? Infinity }))
-    .filter((x) => x.d <= CONFIG.POI.RENDER_RADIUS_M)
-    .sort((a, b) => a.d - b.d)
-    .slice(0, CONFIG.POI.MAX_RENDERED)
-    .map((x) => x.poi);
+  const r = settings.drawRadiusM;
+  const candidates = [];
+  for (const poi of game.pois.values()) {
+    const d = game.distances.get(poi.id) ?? Infinity;
+    if (d <= r) candidates.push({ poi, d });
+  }
+  for (const poi of testObjects.pois) {
+    const d = haversineM(p.lat, p.lng, poi.lat, poi.lng);
+    if (d <= r) candidates.push({ poi, d });
+  }
+  candidates.sort((a, b) => a.d - b.d);
+  view.drawCandidates = candidates.length;
+  const list = candidates.slice(0, settings.maxDrawn).map((x) => x.poi);
   layer.syncPois(list, (poi) => ({ near: game.isNear(poi.id), spent: progress.isSpent(poi) }));
+}
+
+// Performance testing: random decoys around the player, drawn like places but not part of
+// the game (no proximity, no points). Not saved, so a reload always starts at zero.
+const testObjects = { count: 0, pois: [], center: null };
+
+function spawnTestObjects(count) {
+  testObjects.count = count;
+  testObjects.pois = [];
+  const p = game.player;
+  if (count && p.hasFix) {
+    const kinds = Object.keys(CONFIG.POI_KINDS);
+    const r = settings.drawRadiusM;
+    for (let i = 0; i < count; i++) {
+      // sqrt() spreads them evenly over the disc instead of bunching them in the middle.
+      const at = destinationPoint(p.lat, p.lng, Math.random() * 360, r * Math.sqrt(Math.random()));
+      testObjects.pois.push({ id: `test:${i}`, name: `Test object ${i + 1}`, kind: kinds[i % kinds.length], lat: at.lat, lng: at.lng, source: 'test' });
+    }
+    testObjects.center = { lat: p.lat, lng: p.lng };
+  }
+  refreshRenderSet(true);
 }
 
 // ---------------------------------------------------------------------------
@@ -617,16 +688,33 @@ function loop(now) {
 
   const p = game.player;
   if (p.hasFix && mapView) {
-    // 1) Glide the displayed avatar toward the latest (filtered) position.
+    // 1) Displayed avatar position. Demo mode is already smooth. With GPS, aim at where the
+    //    filter predicts you are now (it keeps walking between the ~1 Hz fixes) and glide there.
     if (view.snap || mode === 'sim') {
+      if (view.snap) view.elevSnap = true; // teleport / first fix: no slow camera rise either
       view.lat = p.lat;
       view.lng = p.lng;
+      view.vN = 0;
+      view.vE = 0;
       view.snap = false;
     } else {
-      const k = smoothingFactor(CONFIG.CAMERA.FOLLOW_SHARPNESS, dt);
-      view.lat += (p.lat - view.lat) * k;
-      view.lng += (p.lng - view.lng) * k;
+      const aim = filter.predict(Date.now(), { maxAheadS: CONFIG.GEO.PREDICT_MAX_S }) || p;
+      const m = metersPerDegree(view.lat);
+      const T = CONFIG.CAMERA.FOLLOW_SMOOTH_TIME_S;
+      let dN;
+      let dE;
+      [dN, view.vN] = smoothDamp(0, (aim.lat - view.lat) * m.lat, view.vN, T, dt);
+      [dE, view.vE] = smoothDamp(0, (aim.lng - view.lng) * m.lng, view.vE, T, dt);
+      view.lat += dN / m.lat;
+      view.lng += dE / m.lng;
     }
+    // Ground height under the avatar, smoothed; the camera orbits this height. A big jump
+    // means elevation data just arrived (or we teleported): snap, or the camera would
+    // spend a second inside a hill.
+    const ground = layer.elevationAt(view.lat, view.lng);
+    if (view.elevSnap || Math.abs(ground - view.elevation) > 15) view.elevation = ground;
+    else view.elevation += (ground - view.elevation) * smoothingFactor(CONFIG.CAMERA.ELEVATION_SHARPNESS, dt);
+    view.elevSnap = false;
 
     // 2) Heading: compass (if fresh) > direction of travel > keep the last one.
     let target = null;
@@ -641,8 +729,13 @@ function loop(now) {
 
     const moving = p.speedMps > 0.5;
     layer.updatePlayer(view.lat, view.lng, view.heading, moving, mode === 'gps' ? p.accuracyM : 0);
-    mapView.follow(view.lat, view.lng, settings.followHeading && target !== null ? view.heading : null);
+    mapView.follow(view.lat, view.lng, settings.followHeading && target !== null ? view.heading : null, view.elevation);
     refreshRenderSet();
+
+    // Test objects follow you once you leave their area (walked or teleported away).
+    if (testObjects.count && haversineM(p.lat, p.lng, testObjects.center.lat, testObjects.center.lng) > settings.drawRadiusM / 2) {
+      spawnTestObjects(testObjects.count);
+    }
 
     // 3) Pick up POIs from map tiles that finished loading.
     if (tilePois && now - tileScanAt > 1500) {
@@ -699,6 +792,13 @@ function snapshot() {
     poisWiki,
     poisTiles,
     poisRendered: layer?.renderedCount ?? 0,
+    drawCandidates: view.drawCandidates ?? 0,
+    drawRadiusM: settings.drawRadiusM,
+    maxDrawn: settings.maxDrawn,
+    testObjects: testObjects.count,
+    gpu: layer?.gpuStats ?? null,
+    loadRadiusM: poiService.loadRadiusM,
+    keepRadiusM: CONFIG.POI.KEEP_RADIUS_M,
     cells: poiService.cellCount,
     coverage: poiService.coverage,
     lastSource: poiService.stats.lastSource,

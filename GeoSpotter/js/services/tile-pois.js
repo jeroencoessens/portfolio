@@ -16,7 +16,7 @@ import { classifyOsm } from './poi-sources.js';
 // OSM values we treat like the curated Overpass query (see OVERPASS_FILTERS).
 const CURATED = new Set([
   'zoo', 'aquarium', 'butcher', 'slaughterhouse', 'hunting_stand', 'animal_shelter', 'nature_reserve', 'bird_hide',
-  'park', 'garden', 'playground', 'viewpoint', 'picnic_site', 'peak', 'spring', 'waterfall', 'fountain',
+  'park', 'garden', 'playground', 'dog_park', 'viewpoint', 'picnic_site', 'peak', 'spring', 'waterfall', 'fountain', 'drinking_water',
   'artwork', 'gallery', 'arts_centre', 'theatre', 'memorial', 'monument', 'wayside_cross', 'wayside_shrine',
   'attraction', 'museum', 'castle', 'ruins', 'archaeological_site', 'fort', 'city_gate', 'place_of_worship',
   'library', 'lighthouse', 'windmill', 'watermill', 'water_tower', 'obelisk',
