@@ -277,3 +277,30 @@ footer {
   flex: 1;
   margin-top: 0;
 }
+
+/* =========================
+   Field tests (prototypes), kept apart from the main projects
+   ========================= */
+
+.field-tests {
+  margin-top: 64px;
+  padding-top: 40px;
+  border-top: 1px dashed #cfd8dc;
+}
+
+.section-title {
+  margin: 0 0 4px;
+  font-size: 22px;
+  color: var(--dark);
+}
+
+.section-intro {
+  margin: 0 0 24px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* A single card in its own grid shouldn't stretch across the full width. */
+.field-tests .projects {
+  grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr));
+}
