@@ -40,13 +40,14 @@ export class UI {
     $('btn-error-sim').addEventListener('click', () => this.handlers.startSim?.());
     $('btn-error-retry').addEventListener('click', () => this.handlers.retry?.());
     $('btn-debug').addEventListener('click', () => this.handlers.toggleDebug?.());
+    $('btn-guide').addEventListener('click', () => this.handlers.openGuide?.());
     $('nearest-action').addEventListener('click', (e) => {
       e.stopPropagation();
       this.handlers.act?.();
     });
   }
 
-  /** Register callbacks: startGps, startSim, retry, toggleDebug, act. */
+  /** Register callbacks: startGps, startSim, retry, toggleDebug, openGuide, act. */
   on(handlers) {
     Object.assign(this.handlers, handlers);
   }
@@ -123,7 +124,25 @@ export class UI {
     const badge = $('mode-badge');
     badge.classList.toggle('sim', mode === 'sim');
     badge.textContent = mode === 'sim' ? 'Demo' : Number.isFinite(accuracyM) ? `GPS ±${Math.round(accuracyM)} m` : 'GPS';
-    $('sim-hint').hidden = mode !== 'sim';
+  }
+
+  /**
+   * The line under the place card: biome · season · time of day · weather.
+   * @param {{icon:string, label:string}[]} parts  icons are SVG strings
+   */
+  setContext(parts) {
+    const el = $('context');
+    const key = parts.map((p) => p.label).join('|');
+    if (key === this.contextKey) return;
+    this.contextKey = key;
+    el.innerHTML = parts.map((p) => `<span>${p.icon}${p.label.replace(/[&<>]/g, '')}</span>`).join('');
+    el.hidden = !parts.length;
+  }
+
+  /** Small number on the field-guide button: species found. */
+  setGuideCount(n) {
+    $('guide-count').hidden = !n;
+    $('guide-count').textContent = String(n);
   }
 
   setDebugOpen(open) {

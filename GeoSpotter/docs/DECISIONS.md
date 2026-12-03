@@ -152,3 +152,88 @@ Gone: `v6.db.transport.rest` (DNS fails; DB blocked datacenter IPs in May 2026, 
 | ESA WorldCover WMTS | 10 m land cover overlay | CORS OK (WMTS) | free | CC BY 4.0 |
 | eBird, xeno-canto, Mapillary | Birds, bird song, street photos | keys (eBird's is personal) | — | non-commercial / CC | later |
 | WDPA / Protected Planet | Protected areas | token, no redistribution | — | non-commercial | avoid (use OSM/OpenFreeMap parks) |
+
+## Update 3 (3 Dec 2026): a living, nature-first world
+
+### Review of the two design briefs
+
+**Photo Garden** (snap real plants, an album, a farm):
+
+| Idea | Verdict for GeoSpotter | Why |
+|---|---|---|
+| Album with empty slots that show what's still out there | **Adopted**: the field guide | The strongest collection driver, and cheap |
+| Closed list of visual types (18 plant types), variety by tint/size/season | **Adopted**: 30 art archetypes + tint per species | Consistent art without per-species assets |
+| Reveal card: name, fact, place, season | **Adopted** | Most of the "magic" is here, not in recognition |
+| No dead ends ("mystery seed") | **Adopted in spirit**: a failed snap just says "a bit blurry", retry freely | Cozy, no frustration |
+| AI vision per photo to identify plants | **Not now** | A key can't live in a static page (needs a backend proxy); every scan costs money; wrong IDs need an "that's wrong" flow; photos of people and screens need handling; and the result must still map to a closed list for consistent art. Pl@ntNet's free tier (500 IDs/day per the brief, *unverified*) doesn't remove the backend need |
+| Farm that grows over days | **Later** | A good return reason, but a separate game loop |
+| Privacy rules (no faces, strip GPS) | Kept for later, if photos ever come in | |
+
+**Walk to Build** (area types give resources by distance walked, build a home):
+
+| Idea | Verdict | Why |
+|---|---|---|
+| Area type decides what you get | **Adopted** as biomes → which species spawn | Same idea, aimed at nature instead of building materials |
+| Distance walked per area type | **Adopted (light)**: the field guide logs km per biome | The data for a resource layer later, without an economy yet |
+| Weather/night/season modify yields, never the only source | **Adopted**: season and daylight pick the pool; rain/snow add *bonus* spawns on top | Keeps the base world the same for everyone |
+| Anti-cheat speed cap ~12 km/h | **Adopted**: no observing above 3.4 m/s in GPS mode | Walking game, not a driving game |
+| Precomputed H3 hex grid of area types | **Replaced** by decoding the same OpenFreeMap z14 tiles in the browser | No build step today. A pre-built grid stays the scalable path |
+| House, buildings, needs, workshop, trading | **Later / probably a different game** | Big scope; it pulls focus from nature |
+| Browsers stop GPS with the screen off → GPX upload for testing | Agreed limitation; the Wake Lock keeps the screen on while playing | |
+
+### Scan and collect without AI
+
+The question: how to "scan and collect" in a nature game without AI recognition and its cost, setup and inconsistent art.
+
+**Answer: decide what's there from data, and make the scan a moment rather than a recognition step.**
+
+1. **A static, curated catalogue** (`js/data/catalog.js`). Each species has: realm, biomes, local seasons, day/twilight/night, optional weather, rarity, art archetype, tint and one true fact. AI is useful *offline* to draft entries against this schema; a human then checks them. It's not used at runtime.
+2. **Real-world context** works out where you are: realm, biome from map data, season, daylight, weather.
+3. **A world seed** decides where and when each species appears, so everyone shares one world (below).
+4. **Observe** is a short focus game (timing a breathing ring), followed by the reveal card. There's no camera and no API cost, and every result is a catalogue entry with consistent art.
+
+The real camera can come back later as a **keepsake** (your photo as the album sticker, as in Photo Garden) without being the identification step.
+
+### Seeded spawns: the same world for everyone, with no server
+
+| Question | Choice |
+|---|---|
+| Where can things spawn? | One point per ~35 m grid cell, at `hash(WORLD_SEED, row, column)`. Rows are latitude bands, each with its own longitude step, so cells stay square |
+| Is that point natural? | The biome under it, from OpenFreeMap **z14** tiles decoded in the browser (`@mapbox/vector-tile` + `pbf`) with point-in-polygon. This is the same data at a fixed zoom for everyone, unlike `queryRenderedFeatures`, which depends on the view. Buildings and zoos → no wildlife |
+| How many? | `DENSITY[biome]`: forest 0.45 … town 0.035, using the same hash's dice roll |
+| What is there now? | Every 30 min (staggered per point by a hashed phase), `hash(seed, cell, slot)` picks from the catalogue entries that fit the realm, biome, season and daylight. The pick is weighted by rarity, plus an implicit "nothing" weight so a rare-only pool usually stays empty |
+| Weather | Only adds *bonus* spawns on top, so a phone without weather data still sees the same base world |
+| Verified | A fresh `BiomeMap` (a "second phone") produced the identical 51 spawns. After 31 min, 33 points showed different species. Over 12 h of slots in Regent's Park in winter daytime: ~88 % common, ~11 % uncommon, <1 % rare. The rare weights were then raised |
+
+The world changes when the seed, the catalogue or the OSM data changes. That's the same property Pokémon GO's OSM-driven spawns have. Bumping the seed is a "world reset".
+
+### Camera rebuild (Pokémon GO feel)
+
+- **Cause of the remaining jitter:** MapLibre's own scroll/pinch handlers ran their own easing while our follow code called `jumpTo` every frame, so the two fought, worst while pinching.
+- **Fix:**
+  - `interactive: false`, with every gesture ours.
+  - Gestures only change a rig state, applied with one `jumpTo` per frame.
+- **Gestures:**
+  - Drag rotates the world around the player like a turntable (the ground under your finger follows it, reversing the previous direction as requested), with flick inertia.
+  - Pinch, wheel and trackpad zoom, with the tilt coupled to the zoom (45° zoomed out → 70° zoomed in).
+  - Two-finger twist rotates.
+- **Standing still:** the GPS display spring softens to 2.5 s, to calm the drift.
+- **Tested** with synthetic pointer events:
+  - A drag to the right above the player turned the view −35°.
+  - A pinch went from zoom 17.8 to 18.86, with the tilt following.
+  - The wheel zoomed from 17.8 to 19.3 and tilted from 58° to 70°.
+- **Gotcha:** `setPointerCapture` throws for unknown pointer ids, so it's wrapped in try/catch.
+
+### Nature-first map and places
+
+- **Places:** only nature and animal kinds remain:
+  - **Bad for animals:** captivity, exploitation.
+  - **Good:** sanctuary, plant-based/organic, forest, park & garden, water, wild place.
+  - **Neutral:** drinking water and fountains.
+  - Monuments, art, culture, squares, generic Wikipedia landmarks and the "Dense" shop mode are gone.
+  - The cache is now `cell:v4:`.
+- **Map palette:** grouped by biome (forest, park, meadow, scrub, wetland, farmland, sand, rock, ice, water, town).
+  - Seasonal sets: spring, summer, autumn, temperate winter, snow (boreal, polar and alpine winters), and lush (tropics).
+  - Twilight and night darken everything toward ink blue and dim the 3D lights.
+  - Built-up land and buildings are muted, and zoos are tinted a dull red.
+- **Weather:** Open-Meteo (CORS `*`, no key, CC BY 4.0, 10k calls/day for non-commercial use). It gets a position rounded to 0.1°, cached for 30 min, and is credited in the attribution.

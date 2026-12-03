@@ -12,33 +12,42 @@
 // Which OSM features count as POIs. Edit freely; keep each line a cheap tag filter.
 // Animal-related tags were checked on taginfo (Nov 2026) to be in common use.
 const OVERPASS_FILTERS = [
-  // general landmarks (neutral)
-  'nwr[tourism~"^(attraction|artwork|viewpoint|museum|gallery|picnic_site|zoo|aquarium)$"]',
-  'nwr[historic~"^(memorial|monument|castle|ruins|archaeological_site|wayside_cross|wayside_shrine|fort|city_gate)$"]',
-  'nwr[amenity~"^(fountain|place_of_worship|library|arts_centre|theatre|animal_shelter|hunting_stand)$"]',
-  'nwr[man_made~"^(lighthouse|windmill|watermill|water_tower|obelisk)$"]',
-  'nwr[natural~"^(peak|spring|waterfall)$"]',
-  // public space and water (neutral): squares, plazas, drinking water, named ponds/lakes
-  'nwr[place=square][name]',
-  'way[highway=pedestrian][area=yes][name]',
-  'nwr[amenity=drinking_water]',
-  'nwr[natural=water][water~"^(pond|lake)$"][name]',
-  // green space and protected nature (good)
-  'nwr[leisure~"^(park|garden|playground|nature_reserve|bird_hide)$"][name]',
-  'nwr[leisure=dog_park]',
-  'nwr[boundary=national_park]',
-  'nwr[landuse=forest][name]',
-  'nwr[natural=wood][name]',
-  'nwr["diet:vegan"~"^(only|yes)$"]',
-  // captivity and exploitation (bad)
+  // Nature and animals only: businesses, buildings and monuments are left out on purpose.
+  // --- bad for animals ---
+  'nwr[tourism~"^(zoo|aquarium)$"]',
   'nwr[attraction=animal]', // individual enclosures inside zoos
   'nwr[shop=butcher]',
   'nwr[industrial=slaughterhouse]',
+  'nwr[amenity=hunting_stand]',
   'nwr[building~"^(cowshed|sty)$"]',
   'nwr[landuse=aquaculture]',
+  // --- good for animals ---
+  'nwr[amenity=animal_shelter]',
+  'nwr[leisure~"^(nature_reserve|bird_hide)$"]',
+  'nwr[boundary=national_park]',
+  'nwr["diet:vegan"~"^(only|yes)$"]',
+  'nwr[shop=organic]',
+  'nwr[shop][organic~"^(only|yes)$"]',
+  // --- green space ---
+  'nwr[leisure~"^(park|garden)$"][name]',
+  'nwr[landuse=allotments][name]',
+  'nwr[leisure=dog_park]',
+  'nwr[tourism=picnic_site]',
+  // --- forests ---
+  'nwr[landuse=forest][name]',
+  'nwr[natural=wood][name]',
+  // --- water ---
+  'nwr[natural~"^(spring|waterfall)$"]',
+  'nwr[natural=water][water~"^(pond|lake|reflecting_pool|oxbow)$"][name]',
+  'nwr[amenity~"^(fountain|drinking_water)$"]',
+  // --- wild places ---
+  'nwr[natural~"^(peak|cave_entrance|beach|cliff|dune|rock|stone)$"][name]',
+  'nwr[natural=tree][name]',
+  'nwr[natural=tree][denotation=natural_monument]',
+  'nwr[tourism=viewpoint]',
 ];
 
-/** OSM tags → game kind. First match wins, so order = priority. */
+/** OSM tags → game kind (or null: not a nature/animal place). First match wins. */
 export function classifyOsm(t) {
   // Bad for animals
   if (t.tourism === 'zoo' || t.tourism === 'aquarium' || t.attraction === 'animal') return 'captivity';
@@ -54,34 +63,16 @@ export function classifyOsm(t) {
   // Good for animals
   if (t.amenity === 'animal_shelter' || t.leisure === 'nature_reserve' || t.boundary === 'national_park' || t.leisure === 'bird_hide')
     return 'sanctuary';
-  if (t['diet:vegan'] === 'only' || t['diet:vegan'] === 'yes') return 'vegan';
-  if (
-    t.leisure === 'park' ||
-    t.leisure === 'garden' ||
-    t.leisure === 'playground' ||
-    t.leisure === 'dog_park' ||
-    t.landuse === 'forest' ||
-    t.natural === 'wood' ||
-    t.tourism === 'viewpoint' ||
-    t.tourism === 'picnic_site' ||
-    t.natural === 'peak'
-  )
-    return 'nature';
-  // Neutral
-  if (
-    t.amenity === 'fountain' ||
-    t.amenity === 'drinking_water' ||
-    t.natural === 'spring' ||
-    t.natural === 'waterfall' ||
-    t.natural === 'water'
-  )
-    return 'water';
-  if (t.place === 'square' || t.highway === 'pedestrian') return 'square';
-  if (t.tourism === 'artwork' || t.tourism === 'gallery' || t.amenity === 'arts_centre' || t.amenity === 'theatre')
-    return 'art';
-  if (/^(memorial|monument|wayside_cross|wayside_shrine)$/.test(t.historic) || t.man_made === 'obelisk')
-    return 'monument';
-  return 'culture'; // museums, attractions, churches, libraries, castles, windmills…
+  if (t['diet:vegan'] === 'only' || t['diet:vegan'] === 'yes' || t.shop === 'organic' || (t.shop && /^(only|yes)$/.test(t.organic || '')))
+    return 'vegan';
+  // Nature
+  if (t.landuse === 'forest' || t.natural === 'wood') return 'forest';
+  if (t.leisure === 'park' || t.leisure === 'garden' || t.landuse === 'allotments' || t.leisure === 'dog_park' || t.tourism === 'picnic_site')
+    return 'green';
+  if (t.natural === 'spring' || t.natural === 'waterfall' || t.natural === 'water') return 'water';
+  if (t.amenity === 'fountain' || t.amenity === 'drinking_water') return 'fountain';
+  if (/^(peak|cave_entrance|beach|cliff|dune|rock|stone|tree)$/.test(t.natural || '') || t.tourism === 'viewpoint') return 'wild';
+  return null;
 }
 
 const pretty = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ') : 'Place');
@@ -102,6 +93,13 @@ const NICE_NAMES = {
   wood: 'Woods',
   drinking_water: 'Drinking water',
   dog_park: 'Dog park',
+  fountain: 'Fountain',
+  spring: 'Spring',
+  waterfall: 'Waterfall',
+  viewpoint: 'Viewpoint',
+  picnic_site: 'Picnic spot',
+  cave_entrance: 'Cave',
+  organic: 'Organic shop',
 };
 
 function fallbackName(t) {
@@ -120,9 +118,11 @@ export function classifyWikiTitle(title) {
   if (/\b(slaughterhouse|abattoir|stockyards?|fur farm)\b/i.test(title)) return 'exploitation';
   if (/\b(national park|nature reserve|wildlife (refuge|sanctuary|reserve)|animal sanctuary|bird sanctuary)\b/i.test(title))
     return 'sanctuary';
-  if (/\b(park|gardens?|forest|woods?|heath|common)\b/i.test(title)) return 'nature';
-  if (/\b(square|plaza|piazza|plein|grote markt)\b/i.test(title)) return 'square';
-  return 'wiki';
+  if (/\b(forest|woods?|bos|wald|forêt)\b/i.test(title)) return 'forest';
+  if (/\b(park|gardens?|heath|common|arboretum|botanic)\b/i.test(title)) return 'green';
+  if (/\b(lake|pond|lagoon|waterfall|spring|river|brook|meer|vijver|lac|étang)\b/i.test(title)) return 'water';
+  if (/\b(mountain|hill|peak|cave|beach|dunes?|cliffs?|gorge|valley)\b/i.test(title)) return 'wild';
+  return null; // not a nature or animal place: skipped
 }
 
 export function buildOverpassQuery(b, serverTimeoutS, maxResults) {
@@ -224,7 +224,7 @@ export async function fetchOverpass(bbox, { endpoints, serverTimeoutS, clientTim
         lastError = new SourceError(`${host}: ${json.remark}`);
         continue;
       }
-      return (json.elements || []).map(overpassElementToPoi).filter(Boolean);
+      return (json.elements || []).map(overpassElementToPoi).filter((p) => p && p.kind);
     } catch (err) {
       if (signal?.aborted) throw err;
       const timedOut = err.name === 'TimeoutError' || ctrl.signal.reason?.name === 'TimeoutError';
@@ -271,5 +271,5 @@ export async function fetchWikipedia(lat, lng, radiusM, { lang = 'en', userAgent
     kind: classifyWikiTitle(g.title),
     source: 'wikipedia',
     tags: { wikipedia: `${lang}:${g.title}` },
-  }));
+  })).filter((p) => p.kind); // only nature and animal places
 }

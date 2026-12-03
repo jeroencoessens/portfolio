@@ -24,7 +24,9 @@
       "imports": {
         "maplibre-gl": "https://cdn.jsdelivr.net/npm/maplibre-gl@6.18.0/dist/maplibre-gl.mjs",
         "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+        "@mapbox/vector-tile": "https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@2.0.4/+esm",
+        "pbf": "https://cdn.jsdelivr.net/npm/pbf@4.0.1/+esm"
       }
     }
   </script>
@@ -50,6 +52,7 @@
             </div>
           </div>
         </div>
+        <div id="context" class="context-line" aria-label="Where and when you are" hidden></div>
         <div id="loader" class="status-line" role="status" hidden>
           <span class="mini-spinner" aria-hidden="true"></span>
           <span id="loader-text">Loading places…</span>
@@ -69,7 +72,10 @@
     <div id="toast" class="toast" role="status" hidden></div>
 
     <div class="hud-bottom">
-      <p id="sim-hint" class="hint" hidden>Tap the map to walk<span class="kbd-only"> · WASD / arrows · Shift to run</span></p>
+      <button id="btn-guide" class="btn-round btn-guide" type="button" aria-label="Field guide" title="Field guide">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+        <span class="btn-badge" id="guide-count" hidden>0</span>
+      </button>
       <button id="nearest-action" class="btn-game" type="button" hidden>
         <span id="action-label">Liberate</span>
         <span id="action-points" class="btn-points">+50</span>
@@ -81,6 +87,10 @@
       </button>
     </div>
   </div>
+
+  <!-- ===================== Overlays (built by js/ui/observe.js and field-guide.js) ===================== -->
+  <section id="observe" class="overlay" hidden role="dialog" aria-modal="true" aria-label="Observe wildlife"></section>
+  <section id="guide" class="overlay guide" hidden role="dialog" aria-modal="true" aria-labelledby="guide-title"></section>
 
   <!-- ===================== Debug panel ===================== -->
   <aside id="debug" class="debug" hidden aria-label="Debug panel"></aside>
@@ -98,15 +108,16 @@
       <h1 id="intro-title">GeoSpotter</h1>
       <p class="lead">Walk your city for the animals.</p>
       <ul class="legend">
-        <li><span class="dot" style="background:#3fbf5f"></span>Parks, nature reserves, shelters and vegan spots: visit them for points.</li>
+        <li><span class="dot" style="background:#3fbf5f"></span>Parks, forests, water, shelters and plant-based spots: visit them for points.</li>
+        <li><span class="dot" style="background:#2fa8ef"></span>Wildlife and plants appear in real nature, by season and time of day. Walk up, observe them and fill your field guide.</li>
         <li><span class="dot" style="background:#e0483e"></span>Zoos, butchers, slaughterhouses: walk up and liberate them (in the game).</li>
       </ul>
       <button id="btn-start-gps" class="btn btn-primary" type="button">Use my location</button>
       <button id="btn-start-sim" class="btn btn-secondary" type="button">Explore in demo mode</button>
       <p id="intro-note" class="note"></p>
       <p class="privacy">
-        Your position stays in your browser. To find nearby places, the game asks
-        OpenStreetMap and Wikipedia for the area around you.
+        Your position stays in your browser. To find nearby places and the weather, the game
+        asks OpenStreetMap, Wikipedia and Open-Meteo about the area around you (weather: rounded to ~10 km).
       </p>
     </div>
   </section>

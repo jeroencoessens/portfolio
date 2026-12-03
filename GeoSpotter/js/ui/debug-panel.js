@@ -17,7 +17,7 @@ const SCALES = {
 export class DebugPanel {
   /**
    * @param {HTMLElement} el
-   * @param {{radiusM:number, followHeading:boolean, terrain:boolean, tilePois:boolean, densePois:boolean, transit:boolean,
+   * @param {{radiusM:number, followHeading:boolean, reverseDrag:boolean, terrain:boolean, tilePois:boolean, transit:boolean,
    *          maxDrawn:number, drawRadiusM:number, presets:{name:string, lat:number, lng:number}[]}} opts
    */
   constructor(el, opts) {
@@ -75,6 +75,24 @@ export class DebugPanel {
       </details>
 
       <details>
+        <summary>World</summary>
+        <dl>
+          <dt>biome</dt><dd data-f="biome">—</dd>
+          <dt>context</dt><dd data-f="world">—</dd>
+          <dt>weather</dt><dd data-f="weather">—</dd>
+          <dt>spawns</dt><dd data-f="spawns">—</dd>
+          <dt>guide</dt><dd data-f="guide">—</dd>
+        </dl>
+        <p class="note">Spawns are the same on every phone: they come from the world seed, the map data and the clock. Overrides below are for testing on this device only.</p>
+        <div class="row"><label for="dbg-season">Season</label>
+          <select id="dbg-season" data-override="season"><option value="">Real</option><option>spring</option><option>summer</option><option>autumn</option><option>winter</option></select></div>
+        <div class="row"><label for="dbg-daylight">Time of day</label>
+          <select id="dbg-daylight" data-override="daylight"><option value="">Real</option><option>day</option><option>twilight</option><option>night</option></select></div>
+        <div class="row"><label for="dbg-weather">Weather</label>
+          <select id="dbg-weather" data-override="weather"><option value="">Real</option><option>clear</option><option>cloudy</option><option>rain</option><option>snow</option><option>fog</option></select></div>
+      </details>
+
+      <details>
         <summary>Objects &amp; performance</summary>
         ${slider('dbg-max', 'maxDrawn', 'Max drawn', opts.maxDrawn)}
         ${slider('dbg-draw', 'drawRadius', 'Draw radius', opts.drawRadiusM)}
@@ -96,10 +114,10 @@ export class DebugPanel {
           <span class="val" data-f="radius">${opts.radiusM} m</span>
         </div>
         ${check('dbg-follow', opts.followHeading, 'Camera turns with heading')}
+        ${check('dbg-reverse', opts.reverseDrag, 'Reverse drag direction')}
         ${check('dbg-terrain', opts.terrain, '3D terrain relief')}
         ${check('dbg-transit', opts.transit, 'Train, metro &amp; tram lines')}
         ${check('dbg-tiles', opts.tilePois, 'Places from map tiles (instant)')}
-        ${check('dbg-dense', opts.densePois, 'Dense: every shop &amp; café as a place')}
       </details>
 
       <details>
@@ -108,9 +126,10 @@ export class DebugPanel {
           <button type="button" class="btn-small" data-act="reload">Reload places</button>
           <button type="button" class="btn-small" data-act="clear">Clear cache</button>
           <button type="button" class="btn-small" data-act="reset">Reset points</button>
+          <button type="button" class="btn-small" data-act="reset-guide">Reset field guide</button>
           <button type="button" class="btn-small" data-act="export">Export GPS log</button>
         </div>
-        <div class="keys">Demo: tap/click map to walk · WASD/arrows · Shift = run · \` toggles this panel · URL: ?sim=1&amp;lat=…&amp;lng=…&amp;debug=1</div>
+        <div class="keys">Demo: tap/click the map to walk · WASD/arrows · Shift = run · Q/E rotate · +/− zoom · \` toggles this panel · URL: ?sim=1&amp;lat=…&amp;lng=…&amp;debug=1</div>
       </details>
     `;
     this.fields = Object.fromEntries([...el.querySelectorAll('[data-f]')].map((n) => [n.dataset.f, n]));
@@ -159,9 +178,12 @@ export class DebugPanel {
     bindCheck('#dbg-terrain', 'terrain');
     bindCheck('#dbg-transit', 'transit');
     bindCheck('#dbg-tiles', 'tilePois');
-    bindCheck('#dbg-dense', 'densePois');
+    bindCheck('#dbg-reverse', 'reverseDrag');
+    el.querySelectorAll('[data-override]').forEach((sel) =>
+      sel.addEventListener('change', () => this.handlers.override?.(sel.dataset.override, sel.value || null))
+    );
 
-    const acts = { 'from-gps': 'fromGps', reload: 'reload', clear: 'clear', reset: 'reset', export: 'export', 'objects-default': 'objectsDefault' };
+    const acts = { 'from-gps': 'fromGps', reload: 'reload', clear: 'clear', reset: 'reset', 'reset-guide': 'resetGuide', export: 'export', 'objects-default': 'objectsDefault' };
     for (const [act, name] of Object.entries(acts)) {
       el.querySelector(`[data-act="${act}"]`).addEventListener('click', () => this.handlers[name]?.());
     }
@@ -170,8 +192,8 @@ export class DebugPanel {
     el.addEventListener('keydown', (e) => e.stopPropagation());
   }
 
-  /** Register callbacks: mode, goto, search, fromGps, radius, follow, terrain, transit, tilePois, densePois,
-   *  maxDrawn, drawRadius, testObjects, objectsDefault, reload, clear, reset, export. */
+  /** Register callbacks: mode, goto, search, fromGps, radius, follow, reverseDrag, terrain, transit, tilePois,
+   *  override(name, value), maxDrawn, drawRadius, testObjects, objectsDefault, reload, clear, reset, resetGuide, export. */
   on(handlers) {
     Object.assign(this.handlers, handlers);
   }
@@ -218,5 +240,11 @@ export class DebugPanel {
     f.drawn.textContent = `${s.poisRendered} of ${s.drawCandidates} within ${s.drawRadiusM} m (max ${s.maxDrawn}${s.testObjects ? ` · ${s.testObjects} test` : ''})`;
     f.gpu.textContent = s.gpu ? `${s.gpu.calls} draw calls · ${(s.gpu.triangles / 1000).toFixed(0)}k triangles (3D layer)` : '—';
     f.data.textContent = `loaded within ${s.loadRadiusM} m · kept within ${s.keepRadiusM} m`;
+    const w = s.world || {};
+    f.biome.textContent = w.biome === undefined ? 'loading map data…' : w.biome === null ? 'none (building / zoo)' : w.biome;
+    f.world.textContent = w.ctx ? `${w.ctx.season} · ${w.ctx.daylight} · ${w.ctx.zone} · ${w.ctx.realm}` : '—';
+    f.weather.textContent = w.ctx?.weather ? `${w.ctx.weather}${w.ctx.tempC !== null ? ` · ${w.ctx.tempC} °C` : ''}` : 'unknown';
+    f.spawns.textContent = `${w.spawns ?? 0} around you${w.pending ? ` · ${w.pending} waiting for map data` : ''} · seed "${w.seed}"`;
+    f.guide.textContent = `${w.found ?? 0} species found · catalogue v${w.catalogVersion ?? '?'} (${w.catalogSize ?? 0} species)`;
   }
 }

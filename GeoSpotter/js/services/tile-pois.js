@@ -7,24 +7,24 @@
 // Tiles only exist for what the camera has looked at, so POIs found here are kept
 // in memory (until far away) rather than disappearing when you turn around.
 //
-// `dense` mode also keeps every shop, café, bank… as a neutral "place": handy for
-// testing the proximity mechanic in quiet areas.
+// Only nature and animal places are kept (CURATED + classifyOsm). The old "dense" test
+// mode (every shop as a place) was removed when the game turned to nature: seeded
+// wildlife spawns now fill quiet areas instead.
 
 import { haversineM } from '../core/geo.js';
 import { classifyOsm } from './poi-sources.js';
 
 // OSM values we treat like the curated Overpass query (see OVERPASS_FILTERS).
 const CURATED = new Set([
+  // nature and animal places only (see classifyOsm)
   'zoo', 'aquarium', 'butcher', 'slaughterhouse', 'hunting_stand', 'animal_shelter', 'nature_reserve', 'bird_hide',
-  'park', 'garden', 'playground', 'dog_park', 'viewpoint', 'picnic_site', 'peak', 'spring', 'waterfall', 'fountain', 'drinking_water',
-  'artwork', 'gallery', 'arts_centre', 'theatre', 'memorial', 'monument', 'wayside_cross', 'wayside_shrine',
-  'attraction', 'museum', 'castle', 'ruins', 'archaeological_site', 'fort', 'city_gate', 'place_of_worship',
-  'library', 'lighthouse', 'windmill', 'watermill', 'water_tower', 'obelisk',
+  'park', 'garden', 'dog_park', 'picnic_site', 'viewpoint', 'peak', 'spring', 'waterfall', 'fountain', 'drinking_water',
+  'cave_entrance', 'beach', 'organic',
 ]);
 
 // Green spaces only count when they have a name (same rule as the Overpass query),
 // otherwise every private back garden becomes a POI.
-const NEEDS_NAME = new Set(['park', 'garden', 'playground', 'nature_reserve']);
+const NEEDS_NAME = new Set(['park', 'garden', 'nature_reserve', 'peak', 'beach']);
 
 export class TilePoiSource {
   constructor(map, { sourceId = 'omt', sourceLayer = 'poi', keepRadiusM = 2000 } = {}) {
@@ -33,15 +33,12 @@ export class TilePoiSource {
     this.sourceLayer = sourceLayer;
     this.keepRadiusM = keepRadiusM;
     this.enabled = true;
-    this.dense = false;
     /** @type {Map<string, object>} */
     this.pois = new Map();
   }
 
-  setOptions({ enabled = this.enabled, dense = this.dense }) {
-    if (dense !== this.dense) this.pois.clear(); // re-scan with the new filter
+  setOptions({ enabled = this.enabled }) {
     this.enabled = enabled;
-    this.dense = dense;
   }
 
   /** Read POIs from the currently loaded tiles. Returns true if the set changed. */
@@ -60,7 +57,7 @@ export class TilePoiSource {
       const props = f.properties || {};
       const value = props.subclass || props.class;
       const curated = CURATED.has(value);
-      if (!curated && !this.dense) continue;
+      if (!curated) continue;
       if (NEEDS_NAME.has(value) && !props.name) continue;
       const [pLng, pLat] = f.geometry.coordinates;
       // Feature ids are stable across tiles, so the same POI in two tile buffers dedupes.
@@ -69,13 +66,15 @@ export class TilePoiSource {
 
       // The tiles keep the OSM value but not its key, so try it under every key
       // the classifier looks at (e.g. 'zoo' → tourism=zoo, 'butcher' → shop=butcher).
-      const t = { tourism: value, amenity: value, leisure: value, shop: value, historic: value, natural: value, man_made: value, industrial: value };
+      const t = { tourism: value, amenity: value, leisure: value, shop: value, natural: value, industrial: value };
+      const kind = classifyOsm(t);
+      if (!kind) continue;
       this.pois.set(id, {
         id,
         lat: pLat,
         lng: pLng,
         name: props['name:latin'] || props.name || prettify(value),
-        kind: curated ? classifyOsm(t) : 'place',
+        kind,
         source: 'tiles',
         tags: { [props.class || 'class']: value },
       });

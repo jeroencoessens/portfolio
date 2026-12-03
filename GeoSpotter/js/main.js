@@ -4,6 +4,8 @@
 //                                                     │                └──► Progress (points)
 //                                                     └──► PoiService (Overpass/Wikipedia) ─┐
 //                                     TilePoiSource (POIs inside the map tiles) ────────────┴─► mergePois ─► GameState
+//   world context (season, daylight, realm, weather) + BiomeMap ──► SpawnService (seeded wildlife) ──┘
+//                                                                    └► Observe ► Collection (field guide)
 //
 // Only this file knows about every module. core/ has no idea MapLibre or three.js exist.
 
@@ -19,6 +21,14 @@ import { TilePoiSource, mergePois } from './services/tile-pois.js';
 import { storage } from './services/storage.js';
 import { UI, formatDistance } from './ui/ui.js';
 import { DebugPanel } from './ui/debug-panel.js';
+import { contextAt } from './core/world.js';
+import { Collection } from './core/collection.js';
+import { SpawnService } from './services/spawn-service.js';
+import { WeatherService } from './services/weather.js';
+import { ObserveUI } from './ui/observe.js';
+import { FieldGuideUI } from './ui/field-guide.js';
+import { svgIcon } from './data/icons.js';
+import { paletteFor } from './render/map-style.js';
 
 // MapLibre/three.js are imported lazily: if the CDN or WebGL fails, the intro and
 // error screens still work.
@@ -42,8 +52,8 @@ const settings = {
   followHeading: CONFIG.CAMERA.ROTATE_WITH_HEADING,
   terrain: CONFIG.TERRAIN.ENABLED,
   tilePois: true,
-  densePois: false,
   transit: false,
+  reverseDrag: false,
   maxDrawn: CONFIG.POI.MAX_RENDERED,
   drawRadiusM: CONFIG.POI.RENDER_RADIUS_M,
   ...(storage.get('settings')?.data || {}),
@@ -70,12 +80,32 @@ const debug = new DebugPanel(document.getElementById('debug'), {
   followHeading: settings.followHeading,
   terrain: settings.terrain,
   tilePois: settings.tilePois,
-  densePois: settings.densePois,
   transit: settings.transit,
+  reverseDrag: settings.reverseDrag,
   maxDrawn: settings.maxDrawn,
   drawRadiusM: settings.drawRadiusM,
   presets: CONFIG.SIM.PRESETS,
 });
+const collection = new Collection({
+  store: { load: () => storage.get('collection')?.data, save: (d) => storage.set('collection', d) },
+});
+const weather = new WeatherService();
+const spawnService = new SpawnService({ rules: CONFIG.SPAWNS, tileJsonUrl: CONFIG.MAP.TILEJSON_URL });
+const observeUI = new ObserveUI(CONFIG);
+const guideUI = new FieldGuideUI({ cfg: CONFIG, collection });
+let catalogInfo = { version: null, size: 0 };
+// The catalogue is a big static list: load it after the first paint.
+import('./data/catalog.js')
+  .then(({ CATALOG, CATALOG_VERSION }) => {
+    spawnService.setCatalog(CATALOG);
+    guideUI.setCatalog(CATALOG);
+    catalogInfo = { version: CATALOG_VERSION, size: CATALOG.length };
+  })
+  .catch((err) => console.error('[catalog]', err));
+
+/** Where and when we are (season, daylight, realm, weather…); refreshed every few seconds. */
+const world = { ctx: null, overrides: {}, biome: undefined, at: 0, walkedFrom: null };
+
 // Draw further → load data further (within reason: big Overpass queries fail more).
 const loadRadiusFor = (drawRadiusM) => Math.min(CONFIG.POI.MAX_LOAD_RADIUS_M, Math.max(CONFIG.POI.LOAD_RADIUS_M, drawRadiusM));
 poiService.setLoadRadius(loadRadiusFor(settings.drawRadiusM));
@@ -90,7 +120,7 @@ let firstFixTimer = null;
 let rawAccuracyM = NaN;
 let lastGps = null; // last filtered GPS position, for "walk virtually from my real position"
 const gpsLog = []; // raw + filtered fixes, exportable from the debug panel
-const sources = { primary: [], tiles: [] }; // Overpass/Wikipedia vs map-tile POIs
+const sources = { primary: [], tiles: [], spawns: [] }; // Overpass/Wikipedia, map-tile POIs, seeded wildlife
 
 const view = {
   lat: 0,
@@ -112,8 +142,10 @@ const view = {
 // ---------------------------------------------------------------------------
 
 async function boot() {
-  ui.on({ startGps, startSim: () => startSim(), retry, toggleDebug, act });
+  ui.on({ startGps, startSim: () => startSim(), retry, toggleDebug, act, openGuide });
   ui.setPoints(progress.total);
+  ui.setGuideCount(collection.speciesCount);
+  guideUI.onClose = () => document.getElementById('btn-guide').focus({ preventScroll: true });
   debug.on({
     mode: (m) => (m === 'gps' ? startGps() : startSim()),
     goto: (p) => goTo(p),
@@ -126,6 +158,21 @@ async function boot() {
     follow: (v) => {
       settings.followHeading = v;
       saveSettings();
+    },
+    reverseDrag: (v) => {
+      settings.reverseDrag = v;
+      saveSettings();
+      if (mapView) mapView.dragRotateSign = (v ? -1 : 1) * CONFIG.CAMERA.DRAG_ROTATE_SIGN;
+    },
+    override: (name, value) => {
+      world.overrides[name] = value;
+      refreshWorld(true);
+    },
+    resetGuide: () => {
+      collection.reset();
+      ui.setGuideCount(0);
+      spawnService.dirty = true;
+      ui.toast('Field guide reset.');
     },
     terrain: (v) => {
       settings.terrain = v;
@@ -165,14 +212,6 @@ async function boot() {
       saveSettings();
       tilePois?.setOptions({ enabled: v });
       if (!v) sources.tiles = [];
-      publishPois();
-    },
-    densePois: (v) => {
-      settings.densePois = v;
-      saveSettings();
-      tilePois?.setOptions({ dense: v });
-      sources.tiles = [];
-      tileScanAt = 0; // rescan now
       publishPois();
     },
     reload: () => {
@@ -225,7 +264,9 @@ async function ensureMap(lat, lng) {
   }
   if (mapView) return true; // another caller won the race while we were importing
   try {
-    mapView = new MapView(document.getElementById('map'), CONFIG, { lat, lng });
+    refreshWorld(true, { lat, lng });
+    mapView = new MapView(document.getElementById('map'), CONFIG, { lat, lng }, paletteFor(world.ctx));
+    mapView.dragRotateSign = (settings.reverseDrag ? -1 : 1) * CONFIG.CAMERA.DRAG_ROTATE_SIGN;
   } catch (err) {
     console.error(err);
     ui.showError('webgl', err.message);
@@ -234,18 +275,29 @@ async function ensureMap(lat, lng) {
   layer = new ThreeLayer(CONFIG);
   layer.setOrigin(lat, lng);
   tilePois = new TilePoiSource(mapView.map, { keepRadiusM: CONFIG.POI.KEEP_RADIUS_M });
-  tilePois.setOptions({ enabled: settings.tilePois, dense: settings.densePois });
+  tilePois.setOptions({ enabled: settings.tilePois });
 
   // Add the 3D layer as soon as the style is parsed (don't wait for every tile).
   mapView.map.once('style.load', () => {
     mapView.map.addLayer(layer);
     if (!settings.terrain) mapView.setTerrainEnabled(false);
     mapView.setTransitVisible(settings.transit);
+    layer.setDaylight(world.ctx.daylight);
   });
   mapView.map.on('error', (e) => console.warn('[map]', e.error?.message || e));
-  mapView.on('tap', ({ lat: tLat, lng: tLng }) => {
+  mapView.on('tap', ({ x, y, lat: tLat, lng: tLng }) => {
+    // Tapped an object? Select it (and observe it straight away if it's wildlife in range).
+    const el = mapView.map.getContainer();
+    const hit = layer.pick(x, y, el.clientWidth, el.clientHeight);
+    if (hit && !hit.id.startsWith('test:')) {
+      view.selected = { id: hit.id, at: performance.now() };
+      updateNearestCard();
+      if (hit.spawn && game.isNear(hit.id)) act();
+      else if (hit.spawn) ui.toast(`Walk closer to observe it (${formatDistance(game.distances.get(hit.id))}).`);
+      return;
+    }
     if (mode === 'sim') sim.walkTo(tLat, tLng);
-    else ui.toast('Tap-to-walk works in demo mode (debug panel → Simulated).');
+    else ui.toast('Tap a badge or place to see what it is. Tap-to-walk is for demo mode.');
   });
   requestAnimationFrame(loop);
   return true;
@@ -497,11 +549,34 @@ function exportGpsLog() {
 // POIs: merge sources → game state
 // ---------------------------------------------------------------------------
 
-/** Overpass/Wikipedia first; tile POIs only where they add something new. */
+/** Overpass/Wikipedia first; tile POIs only where they add something new; then wildlife. */
 function publishPois() {
-  game.setPois(mergePois(sources.primary, settings.tilePois ? sources.tiles : []));
+  game.setPois([...mergePois(sources.primary, settings.tilePois ? sources.tiles : []), ...sources.spawns]);
   refreshRenderSet(true);
 }
+
+/** Seeded spawns → POI objects (minus the ones this player already observed). */
+spawnService.on('spawns', ({ spawns }) => {
+  sources.spawns = spawns
+    .filter((s) => !collection.isCollected(s.instance))
+    .map((s) => {
+      const known = collection.has(s.entry.id);
+      return {
+        // The id changes with the time slot and with "known", so the badge is rebuilt then.
+        id: `spawn:${s.instance}:${known ? 1 : 0}`,
+        lat: s.lat,
+        lng: s.lng,
+        kind: 'spawn',
+        name: known ? s.entry.name : `Unknown ${groupNoun(s.entry.group)}`,
+        source: 'spawn',
+        spawn: { ...s, known },
+      };
+    });
+  publishPois();
+});
+
+const GROUP_NOUN = { bird: 'bird', mammal: 'mammal', insect: 'insect', spider: 'spider', mollusc: 'snail', amphibian: 'amphibian', reptile: 'reptile', fish: 'fish', plant: 'plant', tree: 'tree', fungus: 'fungus' };
+const groupNoun = (g) => GROUP_NOUN[g] || 'creature';
 
 poiService.on('pois', ({ pois }) => {
   sources.primary = pois;
@@ -519,7 +594,8 @@ poiService.on('status', ({ state, message }) => {
 function updateLoader() {
   const info = poiService.loadInfo;
   const o = info.overpass;
-  const found = game.pois.size ? ` · ${game.pois.size} found` : '';
+  const places = game.pois.size - sources.spawns.length;
+  const found = places ? ` · ${places} found` : '';
   if (o) {
     const secs = Math.round((Date.now() - o.startedAt) / 1000);
     const step = o.phase === 'downloading' ? `${Math.max(1, Math.round(o.bytes / 1024))} KB` : `${secs} s`;
@@ -547,7 +623,7 @@ function updateLoader() {
 // Game events → view
 // ---------------------------------------------------------------------------
 
-const kindOf = (poi) => CONFIG.POI_KINDS[poi.kind] || CONFIG.POI_KINDS.wiki;
+const kindOf = (poi) => CONFIG.POI_KINDS[poi.kind] || CONFIG.POI_KINDS.green;
 
 game.on('poi:enter', ({ poi }) => {
   layer?.setPoiState(poi.id, { near: true });
@@ -555,8 +631,8 @@ game.on('poi:enter', ({ poi }) => {
 });
 game.on('poi:exit', ({ poi }) => layer?.setPoiState(poi.id, { near: false }));
 
-progress.on('reward', ({ poi, points, total, label }) => {
-  ui.reward(points, label, poi.name);
+progress.on('reward', ({ poi, points, total, label, kind }) => {
+  if (kind !== 'discovery') ui.reward(points, label, poi.name); // wildlife has its own reveal card
   ui.setPoints(total, { bump: true });
   layer?.celebrate(poi.id);
   layer?.setPoiState(poi.id, { spent: progress.isSpent(poi) });
@@ -565,31 +641,131 @@ progress.on('reward', ({ poi, points, total, label }) => {
 });
 progress.on('total', ({ total }) => ui.setPoints(total));
 
-/** Card target: an in-range place with an action waiting wins; otherwise the nearest place. */
+/** Can the player do something here right now (observe wildlife, liberate…)? */
+const actionable = (poi) => (poi.spawn ? !collection.isCollected(poi.spawn.instance) : progress.canAct(poi));
+
+/**
+ * Card target: something you tapped (for a while), else an in-range thing with an action
+ * waiting (wildlife first), else the nearest place.
+ */
 function focusPoi() {
+  const sel = view.selected;
+  if (sel && performance.now() - sel.at < 15000 && game.pois.has(sel.id)) {
+    return { poi: game.pois.get(sel.id), distance: game.distances.get(sel.id) ?? Infinity };
+  }
+  view.selected = null;
   let best = null;
-  let bestD = Infinity;
+  let bestScore = Infinity;
   for (const id of game.nearIds) {
     const poi = game.pois.get(id);
-    const d = game.distances.get(id) ?? Infinity;
-    if (poi && progress.canAct(poi) && d < bestD) {
+    if (!poi || !actionable(poi)) continue;
+    const score = (game.distances.get(id) ?? Infinity) + (poi.spawn ? 0 : 1000); // wildlife first
+    if (score < bestScore) {
       best = poi;
-      bestD = d;
+      bestScore = score;
     }
   }
-  return best ? { poi: best, distance: bestD } : { poi: game.nearest, distance: game.nearestDistanceM };
+  return best ? { poi: best, distance: game.distances.get(best.id) } : { poi: game.nearest, distance: game.nearestDistanceM };
 }
 
-/** Player taps the card's action button ("Liberate", "Bear witness"). */
-function act() {
+/** Too fast to observe? (GPS only: bikes, cars and trains don't count as a nature walk.) */
+const tooFast = () => mode === 'gps' && filter.speedMps > CONFIG.SPAWNS.MAX_OBSERVE_SPEED_MPS;
+
+/** Player taps the bottom action button ("Observe", "Liberate", "Bear witness"). */
+async function act() {
   const { poi } = focusPoi();
-  if (poi && game.isNear(poi.id)) progress.act(poi);
+  if (!poi || !game.isNear(poi.id)) return;
+  if (!poi.spawn) return progress.act(poi);
+  if (observeUI.isOpen) return;
+  if (tooFast()) return ui.toast('Too fast: wildlife hides from bikes and cars. Slow down to a walk.', { warn: true });
+  const { entry } = poi.spawn;
+  const result = await observeUI.open({ entry, known: poi.spawn.known, biomeLabel: CONFIG.BIOMES[poi.spawn.biome]?.label || 'wild' });
+  if (result !== 'observed') return;
+  const ctx = world.ctx;
+  const record = collection.observe(entry, poi.spawn, ctx);
+  if (!record) return;
+  const first = record.count === 1;
+  const points = (CONFIG.SPAWNS.POINTS[entry.rarity] || 10) * (first ? 2 : 1);
+  progress.grant(poi, points, first ? 'New species' : 'Observed');
+  const B = CONFIG.BIOMES[poi.spawn.biome];
+  observeUI.reveal({
+    entry,
+    record,
+    first,
+    points,
+    chips: [
+      B && { icon: B.icon, label: B.label },
+      { icon: SEASON_ICON[ctx.season], label: cap(ctx.season) },
+      { icon: DAYLIGHT_ICON[ctx.daylight], label: cap(ctx.daylight) },
+    ].filter(Boolean),
+  });
+  ui.setGuideCount(collection.speciesCount);
+  layer?.celebrate(poi.id);
+  if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.([20, 30, 40]);
+  spawnService.dirty = true; // drop the observed one (and turn same-species badges from grey to colour)
+}
+
+function openGuide() {
+  if (observeUI.isOpen) return;
+  guideUI.open(world.ctx || {});
+}
+
+const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
+const SEASON_ICON = { spring: 'ui:sprout', summer: 'ui:sun', autumn: 'ui:leaf', winter: 'ui:snowflake' };
+const DAYLIGHT_ICON = { day: 'ui:sun', twilight: 'ui:sunset', night: 'ui:moon' };
+const WEATHER_ICON = { clear: 'ui:sun', cloudy: 'ui:cloud', fog: 'ui:cloud-fog', rain: 'ui:cloud-rain', snow: 'ui:cloud-snow', storm: 'ui:cloud-lightning' };
+
+/**
+ * Recompute where/when we are (cheap; every few seconds, or now with force). Recolours the
+ * map when the season or daylight changes, and feeds the spawn rules.
+ */
+function refreshWorld(force = false, at = game.player.hasFix ? game.player : null) {
+  if (!at) return;
+  const now = Date.now();
+  if (!force && now - world.at < 5000) return;
+  world.at = now;
+  const elevationM = layer && mapView?.terrainEnabled ? layer.elevationAt(at.lat, at.lng) / CONFIG.TERRAIN.EXAGGERATION : 0;
+  world.ctx = contextAt({ lat: at.lat, lng: at.lng, elevationM, weather: weather.current, overrides: world.overrides });
+  weather.update(at.lat, at.lng).then((w) => {
+    if (w && !world.overrides.weather && world.ctx && world.ctx.weather !== w.condition) refreshWorld(true);
+  });
+  if (mapView) {
+    mapView.setPalette(paletteFor(world.ctx));
+    layer?.setDaylight(world.ctx.daylight);
+  }
+  updateContextLine();
+}
+
+function updateContextLine() {
+  const c = world.ctx;
+  if (!c) return;
+  const icon = (k) => svgIcon(k, { size: 14 });
+  const B = CONFIG.BIOMES[world.biome];
+  const parts = [];
+  if (B) parts.push({ icon: icon(B.icon), label: B.label });
+  parts.push({ icon: icon(SEASON_ICON[c.season]), label: cap(c.season) });
+  parts.push({ icon: icon(DAYLIGHT_ICON[c.daylight]), label: cap(c.daylight) });
+  if (c.weather) parts.push({ icon: icon(WEATHER_ICON[c.weather] || 'ui:cloud'), label: `${c.tempC !== null && c.tempC !== undefined && !world.overrides.weather ? `${c.tempC}°` : cap(c.weather)}` });
+  ui.setContext(parts);
 }
 
 function updateNearestCard() {
   const { poi, distance } = focusPoi();
   if (!poi) {
-    return ui.updateNearest({ name: 'No places nearby yet', line: 'Keep walking, or try demo mode', inRange: false, bad: false, color: '#ccc', action: null });
+    return ui.updateNearest({ name: 'Nothing nearby yet', line: 'Head for a park, a forest or some water', inRange: false, bad: false, color: '#ccc', action: null });
+  }
+  if (poi.spawn) {
+    const s = poi.spawn;
+    const inRange = game.isNear(poi.id);
+    const where = CONFIG.BIOMES[s.biome]?.label || '';
+    const rarity = CONFIG.RARITY[s.entry.rarity];
+    const line = inRange
+      ? tooFast()
+        ? 'Slow down to a walk to observe'
+        : `${rarity} · in the ${where.toLowerCase()}${s.known ? '' : ' · new to you?'}`
+      : `${rarity} · ${formatDistance(distance)}${s.bonus ? ` · out in the ${world.ctx?.weather}` : ''}`;
+    const points = (CONFIG.SPAWNS.POINTS[s.entry.rarity] || 10) * (s.known ? 1 : 2);
+    return ui.updateNearest({ name: poi.name, line, inRange, bad: false, color: s.entry.tint, action: inRange ? { label: 'Observe', points } : null });
   }
   const k = kindOf(poi);
   const inRange = game.isNear(poi.id);
@@ -700,7 +876,10 @@ function loop(now) {
     } else {
       const aim = filter.predict(Date.now(), { maxAheadS: CONFIG.GEO.PREDICT_MAX_S }) || p;
       const m = metersPerDegree(view.lat);
-      const T = CONFIG.CAMERA.FOLLOW_SMOOTH_TIME_S;
+      // Softer while standing still (GPS drift is pure noise then), tighter while walking.
+      const C = CONFIG.CAMERA;
+      const walk = Math.min(1, Math.max(0, (filter.speedMps - 0.3) / 0.7));
+      const T = C.REST_SMOOTH_TIME_S + (C.FOLLOW_SMOOTH_TIME_S - C.REST_SMOOTH_TIME_S) * walk;
       let dN;
       let dE;
       [dN, view.vN] = smoothDamp(0, (aim.lat - view.lat) * m.lat, view.vN, T, dt);
@@ -729,8 +908,21 @@ function loop(now) {
 
     const moving = p.speedMps > 0.5;
     layer.updatePlayer(view.lat, view.lng, view.heading, moving, mode === 'gps' ? p.accuracyM : 0);
-    mapView.follow(view.lat, view.lng, settings.followHeading && target !== null ? view.heading : null, view.elevation);
+    mapView.update(dt, { lat: view.lat, lng: view.lng, elevationM: view.elevation, headingDeg: settings.followHeading && target !== null ? view.heading : null });
     refreshRenderSet();
+
+    // 4) The living world: context, spawns, the biome you're in, distance walked per biome.
+    refreshWorld();
+    if (world.ctx) spawnService.update(p.lat, p.lng, world.ctx);
+    world.biome = spawnService.biomeAt(p.lat, p.lng);
+    if (world.walkedFrom) {
+      const d = haversineM(world.walkedFrom.lat, world.walkedFrom.lng, p.lat, p.lng);
+      // Count real steps only: ignore GPS jumps, teleports and anything faster than a jog.
+      if (d > 5 && d < 60 && !tooFast()) {
+        if (mode === 'gps') collection.addWalk(world.biome, d);
+        world.walkedFrom = { lat: p.lat, lng: p.lng };
+      } else if (d >= 60) world.walkedFrom = { lat: p.lat, lng: p.lng };
+    } else world.walkedFrom = { lat: p.lat, lng: p.lng };
 
     // Test objects follow you once you leave their area (walked or teleported away).
     if (testObjects.count && haversineM(p.lat, p.lng, testObjects.center.lat, testObjects.center.lng) > settings.drawRadiusM / 2) {
@@ -755,11 +947,13 @@ function loop(now) {
     uiAt = now;
     if (p.hasFix) updateNearestCard();
     updateLoader();
+    updateContextLine();
     debug.update(snapshot());
   }
   if (now - spentAt > 2000) {
     spentAt = now;
     refreshSpentStates();
+    collection.flush();
   }
   requestAnimationFrame(loop);
 }
@@ -772,7 +966,7 @@ function snapshot() {
   for (const poi of game.pois.values()) {
     if (poi.source === 'overpass') poisOverpass++;
     else if (poi.source === 'wikipedia') poisWiki++;
-    else poisTiles++;
+    else if (poi.source === 'tiles') poisTiles++;
   }
   return {
     mode,
@@ -787,7 +981,7 @@ function snapshot() {
     nearestName: game.nearest?.name,
     nearestDistanceM: game.nearestDistanceM,
     inRange: game.nearIds.size,
-    poisLoaded: game.pois.size,
+    poisLoaded: game.pois.size - sources.spawns.length,
     poisOverpass,
     poisWiki,
     poisTiles,
@@ -799,6 +993,16 @@ function snapshot() {
     gpu: layer?.gpuStats ?? null,
     loadRadiusM: poiService.loadRadiusM,
     keepRadiusM: CONFIG.POI.KEEP_RADIUS_M,
+    world: {
+      biome: world.biome,
+      ctx: world.ctx,
+      spawns: sources.spawns.length,
+      pending: spawnService.pending,
+      seed: CONFIG.SPAWNS.WORLD_SEED,
+      found: collection.speciesCount,
+      catalogVersion: catalogInfo.version,
+      catalogSize: catalogInfo.size,
+    },
     cells: poiService.cellCount,
     coverage: poiService.coverage,
     lastSource: poiService.stats.lastSource,
@@ -849,6 +1053,10 @@ if (params.has('debug')) {
     get tilePois() {
       return tilePois;
     },
+    spawnService,
+    collection,
+    world,
+    act,
     teleport: (lat, lng) => goTo({ lat, lng, name: `${lat}, ${lng}` }),
   };
 }

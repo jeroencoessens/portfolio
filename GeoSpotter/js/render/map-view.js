@@ -1,42 +1,59 @@
-// MapLibre map + Pokémon GO-style camera.
-//   • the camera always follows the player (no panning); the player sits a bit
-//     below the screen centre so you see more of what's ahead
-//   • one-finger / mouse drag rotates (horizontal) and tilts (vertical)
-//   • pinch / scroll wheel zoom around the player
-//   • a short tap/click is reported as a 'tap' with its lat/lng (used for click-to-move)
+// MapLibre map + a Pokémon GO-style camera rig.
+//
+//   • The camera is locked on the player; there is no panning. The player sits
+//     PLAYER_SCREEN_OFFSET below the screen centre so you see more of what's ahead.
+//   • One finger / mouse drag spins the world like a turntable around the player:
+//     the ground under your finger follows it, and a flick keeps spinning (inertia).
+//   • Pinch / scroll wheel / trackpad pinch zoom. The tilt follows the zoom: zoomed in
+//     = low over the ground, zoomed out = more top-down, like Pokémon GO. No tilt drag.
+//   • Two-finger twist rotates too. Desktop: Q / E rotate, + / − zoom.
+//   • A short tap is reported as 'tap' {x, y, lat, lng} (select objects, tap-to-walk).
+//
+// All of MapLibre's own gesture handlers are off (`interactive: false`): they ran their
+// own easing in parallel with our per-frame follow, and the two fought (jitter while
+// pinching). Gestures only change this rig's state; update() applies it with ONE
+// jumpTo per frame.
 
 import * as maplibregl from 'maplibre-gl';
 import { Emitter } from '../core/events.js';
-import { destinationPoint } from '../core/geo.js';
-import { buildMapStyle } from './map-style.js';
+import { angleDelta, destinationPoint, smoothDamp, smoothingFactor, wrap360 } from '../core/geo.js';
+import { applyPalette, buildMapStyle } from './map-style.js';
 
-const TAP_MAX_MOVE_PX = 8;
-const TAP_MAX_MS = 400;
+const TAP_MAX_MOVE_PX = 10;
+const TAP_MAX_MS = 450;
+const PIVOT_DEADZONE_PX = 48; // too close to the player, angles are noisy: use horizontal motion instead
 
 export class MapView extends Emitter {
-  constructor(container, cfg, start) {
+  /** @param {object} palette  initial colours from paletteFor(context) */
+  constructor(container, cfg, start, palette) {
     super();
     this.cfg = cfg;
     const M = cfg.MAP;
+    const C = cfg.CAMERA;
+
+    this.cam = {
+      bearing: 0,
+      bearingVel: 0, // deg/s, for flick inertia
+      zoom: M.START_ZOOM,
+      zoomTarget: M.START_ZOOM,
+      keyRotate: 0, // -1 / 0 / 1 while Q / E is held
+      keyZoom: 0,
+      userRotatedAt: -Infinity, // pauses "camera follows heading" after a manual turn
+      headingVel: 0,
+    };
 
     // Throws GPUInitializationError when WebGL2 isn't available — caught by main.js.
     this.map = new maplibregl.Map({
       container,
-      style: buildMapStyle(M, cfg.TERRAIN),
+      style: buildMapStyle(M, cfg.TERRAIN, palette),
       center: [start.lng, start.lat],
       zoom: M.START_ZOOM,
-      pitch: M.PITCH,
+      pitch: this.pitchFor(M.START_ZOOM),
       minZoom: M.MIN_ZOOM,
       maxZoom: M.MAX_ZOOM,
-      minPitch: M.MIN_PITCH,
-      maxPitch: M.MAX_PITCH,
-      // We drive the camera ourselves; keep only zoom gestures from MapLibre.
-      dragPan: false,
-      dragRotate: false,
-      keyboard: false,
-      doubleClickZoom: false,
-      boxZoom: false,
-      touchPitch: false,
+      minPitch: 0,
+      maxPitch: 85,
+      interactive: false, // we own every gesture (see header)
       renderWorldCopies: false,
       pixelRatio: Math.min(window.devicePixelRatio || 1, M.MAX_PIXEL_RATIO),
       canvasContextAttributes: { antialias: true },
@@ -44,36 +61,45 @@ export class MapView extends Emitter {
         compact: true,
         customAttribution:
           'Places: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL), ' +
-          '<a href="https://www.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA)',
+          '<a href="https://www.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA) · ' +
+          'Weather: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0)',
       },
     });
 
-    // We set the camera's centre height ourselves (see follow()).
+    // We set the camera's centre height ourselves (see update()).
     this.map.setCenterClampedToGround(false);
-
-    // Zoom around the screen centre (= the player), never around the cursor.
-    this.map.scrollZoom.enable({ around: 'center' });
-    this.map.touchZoomRotate.enable({ around: 'center' });
+    this.dragRotateSign = C.DRAG_ROTATE_SIGN ?? 1;
 
     this.#installPointerHandling();
+    this.#installWheelAndKeys();
 
-    // MapLibre collapses the compact attribution on the first map drag, but we
-    // disabled panning, so it would stay open over the HUD. Show it for a few
-    // seconds, then fold it into the (i) button, which still opens it.
+    // MapLibre collapses the compact attribution on the first map drag, but its drag
+    // handlers are off, so it would stay open over the HUD. Fold it after a few seconds.
     setTimeout(() => {
       const el = this.map.getContainer().querySelector('.maplibregl-ctrl-attrib.maplibregl-compact');
-      if (!el) return; // wide screens: attribution is a single line, nothing to fold
+      if (!el) return;
       el.classList.remove('maplibregl-compact-show');
       el.removeAttribute('open');
     }, 8000);
   }
 
   get bearing() {
-    return this.map.getBearing();
+    return this.cam.bearing;
+  }
+
+  get zoom() {
+    return this.cam.zoom;
   }
 
   get terrainEnabled() {
     return !!this.map.getTerrain();
+  }
+
+  /** Pokémon GO coupling: tilt follows zoom (zoomed in = lower over the ground). */
+  pitchFor(zoom) {
+    const M = this.cfg.MAP;
+    const t = Math.min(1, Math.max(0, (zoom - M.MIN_ZOOM) / (M.MAX_ZOOM - M.MIN_ZOOM)));
+    return M.PITCH_ZOOMED_OUT + (M.PITCH_ZOOMED_IN - M.PITCH_ZOOMED_OUT) * t * t * (3 - 2 * t);
   }
 
   /** Turn the 3D relief (and hillshade) on or off at runtime. */
@@ -84,6 +110,15 @@ export class MapView extends Emitter {
     if (this.map.getLayer('hillshade')) this.map.setLayoutProperty('hillshade', 'visibility', on ? 'visible' : 'none');
   }
 
+  /** Recolour the map for a new season / daylight (see paletteFor in map-style.js). */
+  setPalette(palette) {
+    if (palette.key === this.paletteKey && palette.daylight === this.paletteDaylight) return;
+    this.paletteKey = palette.key;
+    this.paletteDaylight = palette.daylight;
+    if (this.map.isStyleLoaded()) applyPalette(this.map, palette);
+    else this.map.once('style.load', () => applyPalette(this.map, palette));
+  }
+
   /** Show or hide the train / metro / tram overlay (layers named transit-* in map-style.js). */
   setTransitVisible(on) {
     for (const layer of this.map.getStyle().layers) {
@@ -91,95 +126,211 @@ export class MapView extends Emitter {
     }
   }
 
+  /** Where the player is drawn on screen (px, relative to the map container). */
+  playerScreenPoint() {
+    const el = this.map.getContainer();
+    return { x: el.clientWidth / 2, y: el.clientHeight / 2 + el.clientHeight * this.cfg.MAP.PLAYER_SCREEN_OFFSET };
+  }
+
   /**
-   * Keep the player in view, PLAYER_SCREEN_OFFSET below the screen centre. Called every frame.
-   *
-   * We don't use MapLibre's `padding` for this: with a top padding and a steep pitch,
-   * MapLibre stops drawing tiles short of the horizon and leaves a band between map
-   * and sky (it looked "double rendered" on some GPUs). Instead the camera centre is
-   * put the right distance *ahead* of the player along the view direction.
-   *
-   * @param {number} lat
-   * @param {number} lng
-   * @param {number|null} bearing  null keeps the current bearing
-   * @param {number} elevationM  ground height under the player (already exaggerated), 0 without terrain.
-   *   The camera orbits that height. Letting MapLibre clamp the centre to the terrain under
-   *   the screen centre instead made the view bob over slopes and when finer DEM tiles arrived.
+   * Advance the rig and apply it. Call once per frame.
+   * @param {number} dt  seconds
+   * @param {{lat:number, lng:number, elevationM:number, headingDeg:number|null}} player
+   *   headingDeg: when not null, the camera eases toward it ("camera follows heading", debug option)
    */
-  follow(lat, lng, bearing = null, elevationM = 0) {
-    const m = this.map;
-    const b = bearing ?? m.getBearing();
-    const target = destinationPoint(lat, lng, b, this.lookAheadM(lat));
-    const opts = { center: [target.lng, target.lat], elevation: elevationM };
-    if (bearing !== null) opts.bearing = bearing;
-    m.jumpTo(opts);
+  update(dt, { lat, lng, elevationM = 0, headingDeg = null }) {
+    const C = this.cfg.CAMERA;
+    const M = this.cfg.MAP;
+    const cam = this.cam;
+    const now = performance.now();
+
+    // --- bearing: flick inertia, keys, optional heading follow ---
+    if (cam.keyRotate) {
+      cam.bearing = wrap360(cam.bearing + cam.keyRotate * C.KEY_ROTATE_DEG_PER_S * dt);
+      cam.userRotatedAt = now;
+    }
+    if (!this.gesture && Math.abs(cam.bearingVel) > 1) {
+      cam.bearing = wrap360(cam.bearing + cam.bearingVel * dt);
+      cam.bearingVel *= Math.exp(-C.SPIN_FRICTION * dt);
+    } else if (!this.gesture) {
+      cam.bearingVel = 0;
+    }
+    if (headingDeg !== null && !this.gesture && now - cam.userRotatedAt > C.HEADING_RESUME_MS) {
+      // Spring on the angle difference, so the turn starts and stops softly.
+      const [step, v] = smoothDamp(0, angleDelta(cam.bearing, headingDeg), cam.headingVel, C.HEADING_SMOOTH_TIME_S, dt);
+      cam.headingVel = v;
+      cam.bearing = wrap360(cam.bearing + step);
+    }
+
+    // --- zoom: pinch sets it directly; wheel/keys ease toward a target ---
+    if (cam.keyZoom) cam.zoomTarget += cam.keyZoom * 1.5 * dt;
+    cam.zoomTarget = Math.min(M.MAX_ZOOM, Math.max(M.MIN_ZOOM, cam.zoomTarget));
+    if (!this.pinching) cam.zoom += (cam.zoomTarget - cam.zoom) * smoothingFactor(C.ZOOM_SHARPNESS, dt);
+    const pitch = this.pitchFor(cam.zoom);
+
+    // --- centre: a fixed distance ahead of the player, at the player's ground height ---
+    const ahead = this.lookAheadM(lat, cam.zoom, pitch);
+    const c = destinationPoint(lat, lng, cam.bearing, ahead);
+    this.map.jumpTo({ center: [c.lng, c.lat], zoom: cam.zoom, pitch, bearing: cam.bearing, elevation: elevationM });
   }
 
   /**
    * Ground distance between the screen centre and the point PLAYER_SCREEN_OFFSET below it,
    * from the camera geometry alone (zoom, pitch, field of view, viewport height).
-   * An earlier version measured it with map.unproject(), but with terrain on that reads
-   * back a depth buffer, which fed noise from the previous frame into the camera.
+   * Don't measure it with map.unproject(): with terrain on that reads back last frame's
+   * depth buffer and feeds its noise into the camera.
    */
-  lookAheadM(lat) {
-    const m = this.map;
-    const h = m.getContainer().clientHeight;
+  lookAheadM(lat, zoom = this.map.getZoom(), pitchDeg = this.map.getPitch()) {
+    const h = this.map.getContainer().clientHeight;
     const k = h * this.cfg.MAP.PLAYER_SCREEN_OFFSET; // px below the centre
-    const fov = (m.getVerticalFieldOfView() * Math.PI) / 180;
+    const fov = (this.map.getVerticalFieldOfView() * Math.PI) / 180;
     const d = (0.5 / Math.tan(fov / 2)) * h; // camera → centre distance in px (= focal length)
-    const pitch = (m.getPitch() * Math.PI) / 180;
+    const pitch = (pitchDeg * Math.PI) / 180;
     const ray = pitch - Math.atan(k / d); // that screen row's ray, measured from straight down
     const px = d * Math.sin(pitch) - d * Math.cos(pitch) * Math.tan(ray);
-    const metresPerPx = (2 * Math.PI * 6378137 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** m.getZoom());
+    const metresPerPx = (2 * Math.PI * 6378137 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** zoom);
     return Math.max(0, px * metresPerPx);
   }
 
+  // --- gestures ----------------------------------------------------------------
+
   #installPointerHandling() {
     const el = this.map.getCanvasContainer();
-    const pointers = new Map();
-    let gesture = null; // {x, y, t, dragging, lastX, lastY}
+    const pointers = new Map(); // id → {x, y}
+    const C = this.cfg.CAMERA;
+    const local = (e) => {
+      const r = el.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+    // Angle of a screen point around the player (y grows downward, so + is clockwise).
+    const angleAt = (p) => {
+      const c = this.playerScreenPoint();
+      return Math.atan2(p.y - c.y, p.x - c.x);
+    };
+    const twoFinger = () => {
+      const [a, b] = [...pointers.values()];
+      return { dist: Math.hypot(b.x - a.x, b.y - a.y), angle: Math.atan2(b.y - a.y, b.x - a.x) };
+    };
 
     el.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      pointers.set(e.pointerId, e);
+      try {
+        el.setPointerCapture?.(e.pointerId); // keep getting moves when the finger leaves the canvas
+      } catch {
+        /* pointer already gone (or synthetic): capture is a nice-to-have */
+      }
+      const p = local(e);
+      pointers.set(e.pointerId, p);
+      this.cam.bearingVel = 0; // touching stops a spin, like grabbing a turntable
       if (pointers.size === 1) {
-        gesture = { x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY, t: performance.now(), dragging: false };
-      } else {
-        gesture = null; // two fingers = MapLibre's pinch zoom/rotate
+        this.gesture = { start: p, t: performance.now(), last: p, lastT: performance.now(), moved: false, tap: true };
+      } else if (pointers.size === 2) {
+        const g = twoFinger();
+        this.pinching = { dist: g.dist, angle: g.angle, zoom: this.cam.zoom, bearing: this.cam.bearing };
+        if (this.gesture) this.gesture.tap = false;
       }
     });
 
     el.addEventListener('pointermove', (e) => {
-      if (!gesture || !pointers.has(e.pointerId) || pointers.size > 1) return;
-      const dx = e.clientX - gesture.lastX;
-      const dy = e.clientY - gesture.lastY;
-      if (!gesture.dragging && Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) > TAP_MAX_MOVE_PX) {
-        gesture.dragging = true;
-        el.setPointerCapture?.(e.pointerId);
+      if (!pointers.has(e.pointerId)) return;
+      const p = local(e);
+      pointers.set(e.pointerId, p);
+      const M = this.cfg.MAP;
+
+      if (pointers.size >= 2 && this.pinching) {
+        // Pinch = zoom (log2 of the spread), twist = rotate (world turns with the fingers).
+        const g = twoFinger();
+        const z = this.pinching.zoom + Math.log2(g.dist / Math.max(1, this.pinching.dist));
+        this.cam.zoom = this.cam.zoomTarget = Math.min(M.MAX_ZOOM, Math.max(M.MIN_ZOOM, z));
+        const twist = (Math.atan2(Math.sin(g.angle - this.pinching.angle), Math.cos(g.angle - this.pinching.angle)) * 180) / Math.PI;
+        this.cam.bearing = wrap360(this.pinching.bearing - twist * this.dragRotateSign);
+        this.cam.userRotatedAt = performance.now();
+        return;
       }
-      if (gesture.dragging) {
-        const C = this.cfg.CAMERA;
-        // Same convention as MapLibre's own right-drag rotate: dragging right turns
-        // the camera clockwise, so the ground near the player follows your finger.
-        this.map.setBearing(this.map.getBearing() + dx * C.DRAG_ROTATE_DEG_PER_PX);
-        this.map.setPitch(this.map.getPitch() - dy * C.DRAG_PITCH_DEG_PER_PX);
-        this.emit('userrotate');
+
+      const g = this.gesture;
+      if (!g) return;
+      if (!g.moved && Math.hypot(p.x - g.start.x, p.y - g.start.y) > TAP_MAX_MOVE_PX) {
+        g.moved = true;
+        g.tap = false;
       }
-      gesture.lastX = e.clientX;
-      gesture.lastY = e.clientY;
+      if (!g.moved) return;
+
+      // Turntable: rotate by how far the finger travelled *around the player*.
+      const c = this.playerScreenPoint();
+      let deltaDeg;
+      if (Math.hypot(p.x - c.x, p.y - c.y) < PIVOT_DEADZONE_PX || Math.hypot(g.last.x - c.x, g.last.y - c.y) < PIVOT_DEADZONE_PX) {
+        deltaDeg = (p.x - g.last.x) * C.DRAG_ROTATE_DEG_PER_PX; // near the player: like dragging above it
+      } else {
+        const a = angleAt(p) - angleAt(g.last);
+        deltaDeg = (Math.atan2(Math.sin(a), Math.cos(a)) * 180) / Math.PI;
+      }
+      // The world turns with the finger → the camera turns the other way.
+      const db = -deltaDeg * this.dragRotateSign;
+      this.cam.bearing = wrap360(this.cam.bearing + db);
+      this.cam.userRotatedAt = performance.now();
+      const now = performance.now();
+      const dt = Math.max(1, now - g.lastT) / 1000;
+      this.cam.bearingVel = this.cam.bearingVel * 0.6 + (db / dt) * 0.4; // smoothed, for the flick
+      g.last = p;
+      g.lastT = now;
     });
 
     const end = (e) => {
-      const g = gesture;
+      if (!pointers.has(e.pointerId)) return;
       pointers.delete(e.pointerId);
-      if (pointers.size === 0) gesture = null;
-      if (!g || e.type === 'pointercancel' || g.dragging) return;
-      if (performance.now() - g.t > TAP_MAX_MS) return;
-      const rect = el.getBoundingClientRect();
-      const lngLat = this.map.unproject([e.clientX - rect.left, e.clientY - rect.top]);
-      this.emit('tap', { lat: lngLat.lat, lng: lngLat.lng });
+      const g = this.gesture;
+      if (pointers.size === 1) {
+        // Back to one finger after a pinch: restart the drag from here, no jump.
+        this.pinching = null;
+        const [p] = pointers.values();
+        this.gesture = { start: p, t: 0, last: p, lastT: performance.now(), moved: true, tap: false };
+        this.cam.bearingVel = 0;
+        return;
+      }
+      if (pointers.size > 0) return;
+      this.pinching = null;
+      this.gesture = null;
+      if (!g) return;
+      // A finger that stopped before lifting shouldn't fling the map.
+      if (performance.now() - g.lastT > 80) this.cam.bearingVel = 0;
+      const maxSpin = this.cfg.CAMERA.MAX_SPIN_DEG_PER_S;
+      this.cam.bearingVel = Math.max(-maxSpin, Math.min(maxSpin, this.cam.bearingVel));
+      if (!g.tap || e.type === 'pointercancel' || performance.now() - g.t > TAP_MAX_MS) return;
+      this.cam.bearingVel = 0;
+      const p = local(e);
+      const lngLat = this.map.unproject([p.x, p.y]);
+      this.emit('tap', { x: p.x, y: p.y, lat: lngLat.lat, lng: lngLat.lng });
     };
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
+  }
+
+  #installWheelAndKeys() {
+    const el = this.map.getCanvasContainer();
+    el.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        // Trackpad pinch arrives as a wheel event with ctrlKey; it needs more gain.
+        const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+        this.cam.zoomTarget -= px * (e.ctrlKey ? 0.012 : 0.0025);
+      },
+      { passive: false }
+    );
+    const keys = (down) => (e) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      const k = e.key.toLowerCase();
+      if (k === 'q') this.cam.keyRotate = down ? 1 : 0;
+      else if (k === 'e') this.cam.keyRotate = down ? -1 : 0;
+      else if (k === '+' || k === '=') this.cam.keyZoom = down ? 1 : 0;
+      else if (k === '-' || k === '_') this.cam.keyZoom = down ? -1 : 0;
+    };
+    window.addEventListener('keydown', keys(true));
+    window.addEventListener('keyup', keys(false));
+    window.addEventListener('blur', () => {
+      this.cam.keyRotate = 0;
+      this.cam.keyZoom = 0;
+    });
   }
 }

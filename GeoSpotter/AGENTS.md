@@ -1,20 +1,22 @@
 # GeoSpotter: project memory for agents
 
 Read this first. It condenses the decisions, gotchas and testing tricks from the build sessions
-(Nov 2026). **Keep it up to date**: when you change behaviour, fix a non-obvious bug or learn
+(Nov–Dec 2026). **Keep it up to date**: when you change behaviour, fix a non-obvious bug or learn
 something about an external service, add it here in the same change. Details live in
 [README.md](README.md) (how to run and test, for humans) and [docs/DECISIONS.md](docs/DECISIONS.md)
-(research with sources).
+(research, brief reviews, design reasoning).
 
 ## What it is
 
-- A browser location game prototype (Pokémon GO / geocaching style) with a **pro-animal theme**.
-  Real places become 3D objects on a tilted stylised map around your GPS position.
-  - **good:** parks, nature, shelters/sanctuaries, vegan food. Walking into range pays points (30 min cooldown).
-  - **bad:** zoos, aquariums, enclosures, butchers, slaughterhouses, hunting stands, farm sheds, fish farms.
-    You walk up and tap **Liberate** / **Bear witness** for points; one time only, and symbolic, in-game.
-  - **neutral:** monuments, art, water (fountains, drinking water, named ponds), squares/plazas, culture, Wikipedia landmarks.
-    They light up gold in range, no points.
+- A browser location game prototype (Pokémon GO meets a field guide) with a **pro-animal, nature-first theme**.
+  A tilted stylised 3D map around your GPS position, coloured by real biome, season, climate and daylight.
+  - **Wildlife spawns** (seeded, the same for everyone) inside natural areas. Walk up, **Observe**
+    (focus mini-game), and fill the **field guide**.
+  - **Good places** pay points on arrival (30 min cooldown): parks, forests, water, wild places, sanctuaries, plant-based/organic.
+  - **Bad places:** tap **Liberate** / **Bear witness** once (symbolic, in-game). These are zoos, aquariums, enclosures,
+    butchers, slaughterhouses, hunting stands, farm sheds and fish farms.
+  - **Neutral:** drinking water and fountains light up, no points.
+  - Businesses, buildings and monuments are **deliberately excluded** (the owner's direction, Dec 2026).
 - Lives in the owner's portfolio repo as `GeoSpotter/`.
   - Hosted on GitHub Pages: https://jeroencoessens.github.io/portfolio/GeoSpotter/ (case-sensitive).
   - Linked from the portfolio's **Field tests** section (`../index.html`, `../styles.css`, `../images/geospotter.jpg`).
@@ -25,9 +27,12 @@ something about an external service, add it here in the same change. Details liv
   (computer + phone) and say what you could not verify (usually: a real phone).
 - Ask when direction is unclear; otherwise state assumptions and continue.
 - **Constraints:**
-  - No build step: plain ES modules, CDN versions pinned in the import map (MapLibre GL JS 6.18.0, three.js r187).
+  - No build step: plain ES modules, CDN versions pinned in the import map
+    (MapLibre GL JS 6.18.0, three.js r187, @mapbox/vector-tile 2.0.4, pbf 4.0.1).
   - No backend, no secrets. Any future key must be referrer-restricted and treated as public.
   - Small modules, no over-engineering.
+- **Owner's direction on AI:** no runtime AI scanning (cost, setup, inconsistent art). Use curated lists plus
+  context plus the seed; AI is fine *offline* to draft catalogue entries that a human checks.
 - **Verify external APIs against current docs.** Mark anything unverified.
 - **Keep the docs current:** README "Testing steps" and this file.
 
@@ -35,33 +40,50 @@ something about an external service, add it here in the same change. Details liv
 
 ```
 GpsProvider/SimProvider ─fix─► PositionFilter ─► GameState ─events─► ThreeLayer (3D), UI
-                                             │              └► Progress (points, saved)
-                                             └► PoiService (Overpass → Wikipedia fallback, grid cache) ─┐
-                     TilePoiSource (poi layer of the map's own vector tiles) ───────────────────────────┴► mergePois ► GameState
-main.js wires it all and owns the frame loop. config.js holds every tunable.
+                                             │              └► Progress (points)
+                                             ├► PoiService (Overpass → Wikipedia fallback, grid cache) ─┐
+                     TilePoiSource (poi layer of the map's own vector tiles) ─────────────────────────┤► mergePois ┐
+  world.js context (season, daylight, zone, realm) + WeatherService ─┐                                │            ├► GameState
+                     BiomeMap (decoded z14 tiles) ─► SpawnService ─► core/spawns.js (seeded) ─────────────────────┘
+                                                                     Observe (ui/observe.js) ─► Collection (field guide)
+main.js wires it all and owns the frame loop. config.js holds every tunable. data/catalog.js holds the species.
 ```
 
 - `js/core/` is engine-agnostic (no DOM/map/three), meant to port 1:1 to Unity C# / Godot:
-  geo, Kalman filter, game state + proximity rule, progress, events.
-- `js/services/`: GPS, sim, Overpass/Wikipedia fetchers + OSM tag → kind (`classifyOsm`), cell cache, tile POIs, storage.
-- `js/render/`: MapLibre style (`map-style.js`), camera (`map-view.js`), three.js custom layer, procedural assets.
-- `js/ui/`: HUD/screens (`ui.js`), debug panel.
+  geo, Kalman filter, world context, seeded spawns, game state, progress, collection, events.
+- `js/services/`: GPS, sim, Overpass/Wikipedia + OSM tag → kind (`classifyOsm`), cell cache, tile POIs, biome map, spawns, weather, storage.
+- `js/render/`: palettes (`map-style.js`), camera rig (`map-view.js`), three.js layer, procedural assets and spawn badges.
+- `js/ui/`: HUD/screens (`ui.js`), observe + reveal, field guide, debug panel. `js/data/`: catalogue, icons.
 
 ## Rules that must not drift
 
 - **Proximity:**
   - Haversine distance; enter at `RADIUS_M` (30), exit at R + `HYSTERESIS_M` (4).
   - Game logic uses the *filtered* fix, never the display prediction.
+- **Seeded world** (`core/spawns.js`): it must stay deterministic. Same seed + catalogue version + map data + clock
+  means the same spawns on every device. Never use `Math.random()` there.
+  - **Catalogue:** sort by id before picking. Ids in `catalog.js` are permanent.
+  - **Weather** may only *add* bonus spawns, never change base picks.
+  - **The "nothing" weight** (`EMPTY_WEIGHT`) keeps rare-only pools mostly empty. Without it the otter appeared at
+    every winter-night pond.
+  - **Changing `WORLD_SEED`** reshuffles the whole world. Only do it deliberately (a "season reset").
+- **Biomes** come from **z14 tiles at a fixed zoom** (`biome-map.js`), never from `queryRenderedFeatures`
+  (that depends on the view, so players would disagree).
+  - The closed biome list is shared by `config.BIOMES`, `biome-map.js` and the catalogue.
+  - `null` means no wildlife (buildings, zoos); `undefined` means the tile isn't loaded yet.
 - **Rewards:**
   - good = pay on enter if not in cooldown.
   - bad = an explicit action, once.
-  - Progress persists through a `{load, save}` adapter.
+  - wildlife = `POINTS[rarity]`, ×2 for a new species. There's no observing above `MAX_OBSERVE_SPEED_MPS`
+    (3.4 m/s) in GPS mode.
 - **OSM data changes:** after changing the Overpass query or classification, bump `CELL_PREFIX` in `poi-service.js`
-  (now `cell:v3:`), so phones drop their cached cells.
+  (now `cell:v4:`).
 - **HUD visual language:**
-  - Tappable = raised pill/round button with a hard bottom edge (`.btn-game`, `.btn-round`).
-  - Info = flat label with `pointer-events: none` (`.panel`, `.tag`, `.status-line`, `.hint`, `.toast`). Don't mix them.
-  - The main action ("Liberate +50") is the big bottom-centre button, in thumb reach.
+  - Tappable = raised pill/round button with a hard bottom edge (`.btn-game`, `.btn-round`, `.btn-quiet` is underlined).
+  - Info = flat label with `pointer-events: none` (`.panel`, `.tag`, `.status-line`, `.context-line`, `.toast`).
+  - The main action ("Observe +20", "Liberate +50") is the big bottom-centre button. Field guide: bottom left. Debug: bottom right.
+- **Art:** every species uses one of a closed list of archetypes (`art:` keys in `data/icons.js`) plus a tint.
+  Don't add per-species images; add an archetype icon if needed (copy a Lucide/Tabler icon, keep the licence file).
 
 ## Gotchas learned the hard way
 
@@ -69,79 +91,85 @@ main.js wires it all and owns the frame loop. config.js holds every tunable.
   - ESM-only (`maplibre-gl.mjs`), WebGL2 required.
   - `map.transform` is gone, so Threebox doesn't work.
   - The custom layer uses `args.defaultProjectionData.mainMatrix`.
-- **Horizon "double render":** MapLibre `padding` plus a steep pitch leaves an undrawn band at the horizon. Never use
-  padding to offset the player. The camera centre is placed `lookAheadM()` ahead along the bearing instead.
-- **Camera look-ahead:**
-  - Compute it analytically (zoom, pitch, `getVerticalFieldOfView()`, viewport height).
-  - `map.unproject()` with terrain reads a depth buffer from the previous frame, which feeds noise back into the camera.
+- **MapLibre's own gesture handlers fought our per-frame follow** (jitter while pinching). The map is created with
+  `interactive: false`; `MapView` owns every gesture and applies one `jumpTo({center, zoom, pitch, bearing, elevation})`
+  per frame.
+- **Drag direction:** the owner wants the world to turn with the finger (turntable around the avatar,
+  `DRAG_ROTATE_SIGN` 1). It was flipped once on desktop and flipped back after the phone test. There's a debug toggle.
+- **`setPointerCapture` throws** for unknown pointer ids (synthetic events, or a finger that already lifted). Wrap it in try/catch.
+- **Horizon "double render":** MapLibre `padding` plus a steep pitch leaves an undrawn band at the horizon. Never use padding;
+  the camera centre is placed `lookAheadM()` ahead, computed analytically (not with `unproject`, which reads a noisy
+  depth buffer with terrain).
 - **Camera height:**
-  - `setCenterClampedToGround(false)`, then pass `elevation` (the player's smoothed ground height) to `jumpTo`.
-  - Snap when the jump is over 15 m: DEM data just arrived or a teleport happened. Otherwise the camera sits inside a hill.
-- **GPS smoothing** (tested on simulated 1 Hz noise, in-browser; there's no Node on the owner's Mac):
-  - Constant-velocity Kalman (`ACCEL_NOISE_MPS2` 0.3), `predict()` between fixes, and a SmoothDamp spring (1.0 s) for the display.
-  - Exponential "glide" causes a visible dash-then-stop every fix. Don't go back to it.
-  - When stopping, expect a few metres of overshoot.
-- **Mapterhorn DEM:**
-  - The TileJSON has no maxzoom, but tiles only exist up to z16 (z17 in some places).
-  - Set `maxzoom` on the source (`DEM_MAX_ZOOM` 14); explicit options override TileJSON. Otherwise you get 404 spam.
+  - `setCenterClampedToGround(false)`, then pass the player's smoothed ground height as `elevation`.
+  - Snap when the jump is over 15 m.
+- **GPS smoothing** (simulated in-browser; there's no Node on the owner's Mac):
+  - Constant-velocity Kalman (`ACCEL_NOISE_MPS2` 0.3), `predict()` between fixes, and a SmoothDamp spring.
+  - The spring is 1.0 s walking and 2.5 s standing still. Exponential "glide" dashes and stops every fix: don't go back.
+- **Mapterhorn DEM:** the TileJSON has no maxzoom, but tiles only exist to z16. Set `maxzoom` 14 on the source (else 404 spam).
 - **Overpass (public servers):**
   - Often 27–38 s and 502s; curl's default UA gets 406.
-  - Mitigations: form POST (a CORS simple request), 3 endpoints, back-off 15 s → 5 min, client timeout 55 s,
-    interim Wikipedia after 4 s, and `maxResults` scaled per cell.
-- **Wikipedia:** use `origin=*` plus an `Api-User-Agent` header.
-- **Nominatim:** max 1 request/s, submit-only search (no autocomplete).
+  - Mitigations: form POST, 3 endpoints, back-off, interim Wikipedia, `maxResults` per cell.
+- **Wikipedia:** use `origin=*` plus an `Api-User-Agent` header. Only titles classified as nature/animal are kept.
+- **Nominatim:** max 1 request/s, submit-only search.
+- **Open-Meteo:** no key, CORS `*`. Send coarse coordinates (0.1°) and cache for 30 min. Weather is optional; failures are ignored.
 - **Stale JS while testing:**
-  - `python3 -m http.server` sends no cache headers, so Chrome reuses old modules (heuristic freshness).
   - Use `tools/serve.py` (no-store); `.claude/launch.json` runs it on port 8123.
-  - If modules look stale, switch host (`127.0.0.1` vs `localhost`).
+  - If modules still look stale, switch host (`127.0.0.1` vs `localhost`).
   - GitHub Pages caches for 10 min.
 - **iOS:**
-  - `DeviceOrientationEvent.requestPermission()` must be called synchronously inside the tap handler (`startGps`).
+  - `DeviceOrientationEvent.requestPermission()` must be called synchronously inside the tap handler.
   - Compass heading comes from `webkitCompassHeading`.
-- **`navigator.vibrate`:** only after user activation (`navigator.userActivation.hasBeenActive`).
-- **URL params:** links pasted from chat arrive as `?sim=1&amp;debug=1`; main.js un-escapes `&amp;`.
-- **Compact attribution:** MapLibre only folds it on a map drag (which we disable), so we fold it after 8 s.
-- **Map tile POIs:** the OpenMapTiles `poi` layer.
-  - Parks/gardens/playgrounds count only when named (`NEEDS_NAME`), otherwise clutter.
-  - Dense mode adds every shop as kind `place`.
-- **Transit overlay:**
-  - From the same tiles: `transportation` class `rail` / `transit` (subclass `subway` | `tram` | `light_rail`, `brunnel=tunnel`),
-    and `poi` class `railway` (subclass `station` | `subway` | `tram_stop`).
-  - No line names or colours in the tiles; those need OSM route relations.
+- **Three.js inside MapLibre:** our camera has the view baked into `projectionMatrix`, so `THREE.Sprite` won't billboard.
+  Spawn badges are planes rotated to `-bearing` each frame.
+  - Picking projects object positions with the same matrix (`ThreeLayer.pick`).
+- **Other gotchas:**
+  - **`navigator.vibrate`:** only after user activation.
+  - **URL params:** links pasted from chat arrive as `&amp;`; main.js un-escapes them.
+  - **Compact attribution:** we fold it after 8 s ourselves.
+- **Transit overlay:** taken from the same tiles (`transportation` rail/transit, `poi` railway). No line names or colours.
 
 ## Data sources: where we are (details and pricing in docs/DECISIONS.md)
 
 - **In use** (all key-less, CORS OK):
-  - Overpass (primary)
+  - Overpass (primary places)
   - Wikipedia GeoSearch (interim/fallback)
-  - OpenFreeMap tile POIs and transit geometry
+  - OpenFreeMap tiles: rendering, tile POIs, biomes, transit
   - Mapterhorn DEM
-  - Nominatim (search)
+  - Nominatim (debug search)
+  - Open-Meteo (weather)
 - **Next candidates:**
-  - Overture base PMTiles: fountains, plazas, `animal_keeping`. CORS `*`, but the URL changes each monthly release.
-  - Transitous: transit line colours and live vehicles. Non-commercial, open-source use; send a Referer.
-  - iNaturalist, GBIF, Open-Meteo: wildlife sightings, weather.
-- **Paid fallback for POIs:** Geoapify (referrer-restricted key, 3k credits/day free).
+  - Overture base PMTiles: fountains, plazas, `animal_keeping`. The URL changes each monthly release.
+  - Transitous: transit colours.
+  - iNaturalist/GBIF: real sightings to tune rarity per region.
 - **Avoid:**
-  - Google Places / Mapbox Search: their terms require their own maps.
+  - Google Places / Mapbox Search: their terms require their maps.
   - Foursquare API: its key must stay secret.
-  - `db.transport.rest`: it's gone.
+  - `db.transport.rest`: gone.
+  - Runtime AI vision: the owner's call, see above.
 
 ## How to test (agents)
 
 - **Preview:**
   - Start the `portfolio-static` server from `.claude/launch.json`.
   - Open `http://127.0.0.1:8123/GeoSpotter/?sim=1&debug=1&lat=…&lng=…`.
-  - `?debug=1` exposes `window.geospotter`: `{CONFIG, game, progress, poiService, filter, map, layer, tilePois, teleport(lat,lng)}`.
-- **Hidden preview pane:** `requestAnimationFrame` drops to ~3 fps when the pane is hidden. Measure smoothness offline
-  (import the module in the page and simulate), not live.
+  - `?debug=1` exposes `window.geospotter`:
+    `{CONFIG, game, progress, poiService, filter, map, layer, tilePois, spawnService, collection, world, act, teleport(lat,lng)}`.
+- **Hidden preview pane:** rAF drops to ~3 fps and tiles load slowly; wait ~10 s.
+  Measure smoothness offline (import modules and simulate), not live.
 - **Fake GPS:** before clicking "Use my location", replace `navigator.geolocation.watchPosition`/`clearWatch` with a
   `setInterval` that calls the success callback with `{coords:{latitude, longitude, accuracy, heading:null, speed:null}, timestamp}`.
-- **Unit-ish tests:** run in the page with `await import('/GeoSpotter/js/core/…js?t=' + Date.now())` (cache-bust).
+- **Gestures:** dispatch `PointerEvent`s on `map.getCanvasContainer()` (touch type, ids 11/12 for pinch) and
+  `WheelEvent`s; then read `map.getBearing()`, `getZoom()`, `getPitch()`.
+- **Determinism test:** generate spawns twice, once with the live `spawnService.biomeAt` and once with a fresh `BiomeMap`.
+  Use a fixed clock; the outputs must match exactly.
+- **Observe flow:** teleport next to a spawn, click `#nearest-action`, poll `#vf-ring.sharp`, click `#observe-snap`.
+- **Unit-ish tests:** run in the page with `await import('/GeoSpotter/js/…js?t=' + Date.now())` (cache-bust).
 - **Good test spots:**
-  - London Zoo `51.5353,-0.1534` (many cages)
+  - Regent's Park `51.5313,-0.1600` (park biome, lots of spawns)
+  - London Zoo `51.5353,-0.1534` (cages; no wildlife inside)
   - Amsterdam Centraal `52.3779,4.8995` (transit)
-  - Telegraph Hill SF `37.8024,-122.4058` (terrain)
+  - Telegraph Hill SF `37.8024,-122.4058` (terrain, nearctic species)
 - **Phone checks need the owner** (deploy → Field tests → Play). Ask for the exported GPS log if movement feels off.
 
 ## Debug panel (what's there)
@@ -149,32 +177,42 @@ main.js wires it all and owns the frame loop. config.js holds every tunable.
 - **Location:** GPS/Simulated toggle.
 - **Go to:** presets, search (place or "lat, lng"), "Walk virtually from my real position".
 - **Status:** position, accuracy, heading, nearest, places per source, cell coverage, points, FPS.
-- **Objects & performance:**
-  - Max drawn 10–3000, draw radius 100 m–3 km (persisted; the load radius follows up to 1 km).
-  - Test objects 0–3000: render-only decoys, not saved.
-  - GPU readout (three.js draw calls/triangles, 3D layer only).
-- **Map & game:** reach (proximity radius), camera follows heading, terrain, transit lines, tile places, dense.
-- **Tools:** reload, clear cache, reset points, export GPS log (JSON of raw + filtered fixes).
+- **World:**
+  - Readouts: biome under you, context (season · daylight · zone · realm), weather, spawn count, seed, catalogue version.
+  - **Overrides** for season, time of day and weather (this device only).
+- **Objects & performance:** max drawn, draw radius, test objects, GPU readout.
+- **Map & game:** reach (proximity radius), camera follows heading, reverse drag, terrain, transit lines, tile places.
+- **Tools:** reload, clear cache, reset points, reset field guide, export GPS log.
 
 ## History
 
 1. **Phase 1 research + MVP:**
-   - Overpass/Wikipedia POIs, MapLibre + three.js custom layer, Kalman GPS filter, sim mode,
-     debug panel, proximity colour change.
-2. **Pro-animal theme and field-test tooling:**
-   - Points/liberation, portfolio card, drag-direction fix, horizon fix, map-tile POIs, Dense mode,
-     loading indicator, presets/search/walk-from-GPS, Mapterhorn terrain, GPS log export, PWA manifest.
+   - Overpass/Wikipedia POIs, MapLibre + three.js, Kalman GPS filter, sim mode, debug panel.
+2. **Pro-animal theme + field-test tooling:**
+   - Points/liberation, horizon fix, map-tile POIs, loading line, presets/search, terrain, GPS log, PWA.
 3. **First phone test → polish:**
-   - Jitter fix (CV Kalman + prediction + spring, analytic look-ahead, camera height).
-   - Object/performance sliders with test objects, transit overlay.
-   - HUD redesign (buttons vs labels, bottom action button), DEM maxzoom, no-cache dev server.
-   - Second data-source research round (DECISIONS.md), this file.
-   - New Square kind; drinking water, named ponds/lakes and dog parks added (cache v3).
+   - Jitter fix v1 (CV Kalman + spring, analytic look-ahead, camera height).
+   - Performance sliders, transit overlay, HUD redesign, DEM maxzoom, no-cache dev server.
+   - Data-source research, this file.
+4. **Living world (3 Dec 2026):**
+   - **Camera:** rebuilt Pokémon GO-style (own gestures, turntable drag reversed back, pinch with tilt, inertia),
+     plus adaptive standing-still smoothing.
+   - **World context:** biomes, seasons, climate zones and realms; seasonal and day/night palettes.
+   - **Nature-only places;** dense mode removed.
+   - **Seeded wildlife spawns** inside natural areas: a 139-species catalogue, observe mini-game, reveal card,
+     field guide and walking log per biome.
+   - **Open-Meteo weather.** Review of the "Photo Garden" and "Walk to Build" briefs (DECISIONS.md).
 
 ## Open threads / next steps
 
-- **Not yet verified on a real phone:** the new smoothing, the HUD and transit. Get the owner's feedback and a GPS log.
-- **Performance:** if Test objects shows phones struggle below ~300 objects, move to `InstancedMesh` per kind.
-- **Big parks** are a single point at their centroid; point-in-polygon would be better.
-- **Data independence:** a pre-built POI tileset (OSM + Overture) on Pages instead of live Overpass.
-- **Long-term loop:** undecided (what points buy, daily goals, a collection of freed species via `animal=*` tags).
+- **Not yet verified on a real phone:** the new camera feel (drag direction, pinch, inertia), spawn density, and
+  the observe flow. Get feedback and a GPS log.
+- **Catalogue:**
+  - Outside Europe it's thin (gaps at night and in some biomes).
+  - Rarity is global, not regional.
+  - Facts were written from memory: spot-check them.
+  - Ideas from the catalogue agent: add `beach` to coastal tropical species; tag introduced species where established.
+- **Biomes:** unmapped land defaults to town. A pre-built biome grid (the H3 idea from Walk to Build) would be sturdier.
+- **Later loop ideas from the briefs:** a garden or home that grows from observations and km walked per biome;
+  photos as album keepsakes (not identification); seasonal events.
+- **Big parks:** still a single *place* point (centroid); wildlife spawns cover the area now.

@@ -88,6 +88,11 @@ export class Progress extends Emitter {
     return true;
   }
 
+  /** Points from somewhere else (e.g. observing wildlife). kind 'discovery' skips the reward popup. */
+  grant(poi, points, label, now = Date.now()) {
+    this.#award(poi, points, 'discovery', label, now);
+  }
+
   reset() {
     this.data = { points: 0, visits: {}, done: {}, stats: { visited: 0, acted: 0 } };
     this.#save();

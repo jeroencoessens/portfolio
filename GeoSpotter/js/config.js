@@ -22,29 +22,73 @@ export const CONFIG = {
     ACCURACY_CIRCLE: '#2f7df6', // GPS accuracy disc
   },
 
-  // POI "kinds": each one gets its own procedural 3D asset and base colour.
+  // Place "kinds": real nature and animal places from OpenStreetMap, each with its own
+  // procedural 3D asset and colour family. Businesses, buildings and monuments are left
+  // out on purpose (the game is about nature); see classifyOsm() in services/poi-sources.js.
   //   alignment 'bad'     – animals are exploited here; walk up and tap `action` for points (once)
-  //   alignment 'good'    – good for animals; just walking into range earns points (cooldown)
-  //   alignment 'neutral' – ordinary landmarks; they still light up, but give no points
-  // To use your own model, set `model` to a .glb path relative to index.html,
-  // e.g. model: 'assets/models/tree.glb'. See assets/models/README.md.
-  // Which OSM tags map to which kind: classifyOsm() in js/services/poi-sources.js.
+  //   alignment 'good'    – good for animals or nature; walking into range earns points (cooldown)
+  //   alignment 'neutral' – lights up in range, no points (so the many drinking taps aren't a point farm)
+  // Colour families: red/brown = exploitation, pink = animals, lime = plant-based,
+  // greens = vegetation, blues = water, ochre = wild/geology.
+  // To use your own model, set `model` to a .glb path relative to index.html (assets/models/README.md).
   POI_KINDS: {
     // --- bad for animals ---
     captivity: { label: 'Captivity', alignment: 'bad', action: 'Liberate', points: 50, color: '#e0483e', asset: 'cage', model: null, scale: 1 },
     exploitation: { label: 'Exploitation', alignment: 'bad', action: 'Bear witness', points: 30, color: '#8d6e63', asset: 'barn', model: null, scale: 1 },
     // --- good for animals ---
-    sanctuary: { label: 'Sanctuary', alignment: 'good', points: 40, color: '#ff6f91', asset: 'heart', model: null, scale: 1 },
-    nature: { label: 'Nature', alignment: 'good', points: 15, color: '#3fbf5f', asset: 'tree', model: null, scale: 1 },
-    vegan: { label: 'Vegan food', alignment: 'good', points: 20, color: '#8bc34a', asset: 'sprout', model: null, scale: 1 },
-    // --- neutral ---
-    monument: { label: 'Monument', alignment: 'neutral', color: '#f2c14e', asset: 'obelisk', model: null, scale: 1 },
-    art: { label: 'Art', alignment: 'neutral', color: '#9b6bff', asset: 'crystal', model: null, scale: 1 },
-    water: { label: 'Water', alignment: 'neutral', color: '#2fb6ff', asset: 'fountain', model: null, scale: 1 },
-    culture: { label: 'Culture', alignment: 'neutral', color: '#ff8a3d', asset: 'tower', model: null, scale: 1 },
-    square: { label: 'Square', alignment: 'neutral', color: '#7a8cff', asset: 'beacon', model: null, scale: 1 }, // squares & pedestrian plazas
-    wiki: { label: 'Landmark', alignment: 'neutral', color: '#24c6b5', asset: 'beacon', model: null, scale: 1 },
-    place: { label: 'Place', alignment: 'neutral', color: '#9aa5ad', asset: 'beacon', model: null, scale: 0.7 }, // dense test mode
+    sanctuary: { label: 'Sanctuary', alignment: 'good', points: 40, color: '#ff6f91', asset: 'heart', model: null, scale: 1 }, // shelters, reserves, national parks, bird hides
+    vegan: { label: 'Plant-based', alignment: 'good', points: 20, color: '#8bc34a', asset: 'sprout', model: null, scale: 1 }, // vegan food, organic shops
+    // --- nature ---
+    forest: { label: 'Forest', alignment: 'good', points: 20, color: '#2e8b57', asset: 'pine', model: null, scale: 1 },
+    green: { label: 'Park & garden', alignment: 'good', points: 15, color: '#5ccf6e', asset: 'tree', model: null, scale: 1 }, // parks, gardens, allotments, dog parks, picnic spots
+    water: { label: 'Water', alignment: 'good', points: 15, color: '#2fa8ef', asset: 'pond', model: null, scale: 1 }, // springs, waterfalls, named ponds and lakes
+    wild: { label: 'Wild place', alignment: 'good', points: 25, color: '#b08d57', asset: 'peak', model: null, scale: 1 }, // peaks, caves, beaches, cliffs, notable trees, viewpoints
+    fountain: { label: 'Drinking water', alignment: 'neutral', color: '#5cc8ff', asset: 'fountain', model: null, scale: 0.8 },
+  },
+
+  // ---------------------------------------------------------------------------
+  // The living world: biomes, wildlife spawns, field guide
+  // ---------------------------------------------------------------------------
+  // Biomes come from the map data under each point (services/biome-map.js). Ids are a
+  // closed list shared with the species catalogue (js/data/catalog.js).
+  BIOMES: {
+    forest: { label: 'Forest', icon: 'ui:trees', color: '#2e8b57' },
+    park: { label: 'Park', icon: 'ui:tree-deciduous', color: '#5ccf6e' },
+    meadow: { label: 'Meadow', icon: 'ui:flower-2', color: '#a6c94f' },
+    wetland: { label: 'Wetland', icon: 'ui:droplets', color: '#3fae9a' },
+    water: { label: 'Water', icon: 'ui:waves', color: '#2fa8ef' },
+    beach: { label: 'Beach', icon: 'ui:shell', color: '#e0b95a' },
+    farmland: { label: 'Farmland', icon: 'ui:wheat', color: '#c9a44a' },
+    mountain: { label: 'Mountain', icon: 'ui:mountain', color: '#8d8a80' },
+    urban: { label: 'Town', icon: 'ui:building-2', color: '#8aa094' },
+  },
+
+  // Species groups (field guide sections) and rarity names.
+  GROUPS: {
+    bird: 'Birds', mammal: 'Mammals', insect: 'Insects', spider: 'Spiders', mollusc: 'Snails & shells',
+    amphibian: 'Amphibians', reptile: 'Reptiles', fish: 'Fish', plant: 'Plants', tree: 'Trees', fungus: 'Fungi',
+  },
+  RARITY: { 1: 'Common', 2: 'Uncommon', 3: 'Rare', 4: 'Very rare' },
+
+  // Seeded spawns (core/spawns.js): the same for every player, no server.
+  SPAWNS: {
+    // Change the seed and the whole world reshuffles (a "season reset"). Keep it stable otherwise.
+    WORLD_SEED: 'geospotter-world-1',
+    CELL_M: 35, // one possible spawn point per ~35 × 35 m cell
+    RADIUS_M: 320, // generate spawns this far around the player
+    SLOT_MIN: 30, // each spawn point re-rolls what's there every 30 minutes (staggered per point)
+    ACTIVE_CHANCE: 0.75, // share of spawn points occupied in a given slot
+    // Chance a cell's point spawns wildlife, per biome under it. Nature is dense, towns are sparse.
+    DENSITY: { forest: 0.45, wetland: 0.5, water: 0.3, meadow: 0.38, park: 0.36, beach: 0.3, mountain: 0.3, farmland: 0.12, urban: 0.035 },
+    WEATHER_BONUS_DENSITY: 0.1, // extra spawns of rain/snow species while it rains/snows
+    RARITY_WEIGHT: { 1: 60, 2: 30, 3: 14, 4: 6 },
+    // Weight of "nothing here" in every pick, so rarity stays rare where few species fit.
+    EMPTY_WEIGHT: 40,
+    POINTS: { 1: 10, 2: 20, 3: 40, 4: 80 }, // per observation; a new species doubles it
+    SCALE: 0.85, // size of the spawn badges relative to WORLD_SCALE
+    // Observing needs walking pace in GPS mode: faster than this (bike, car, train) and
+    // the animals "hide". From the Walk to Build brief (~12 km/h).
+    MAX_OBSERVE_SPEED_MPS: 3.4,
   },
 
   GAME: {
@@ -76,15 +120,15 @@ export const CONFIG = {
     TILEJSON_URL: 'https://tiles.openfreemap.org/planet',
     GLYPHS_URL: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     SHOW_STREET_NAMES: false, // Pokémon GO-like maps have no labels; flip for orientation
-    START_ZOOM: 17.6,
-    MIN_ZOOM: 15.5,
+    // Pokémon GO-style camera: pinch/scroll changes zoom, and the tilt follows the zoom
+    // (zoomed in = low over the ground with the horizon in view, zoomed out = more top-down).
+    START_ZOOM: 17.8,
+    MIN_ZOOM: 16,
     MAX_ZOOM: 19.5,
-    PITCH: 62, // camera tilt in degrees
-    MIN_PITCH: 40,
-    MAX_PITCH: 78, // tilt up far enough to see the horizon and sky
-    // Push the player toward the bottom of the screen so you see more ahead,
-    // as a fraction of the viewport height.
-    PLAYER_SCREEN_OFFSET: 0.18,
+    PITCH_ZOOMED_OUT: 45, // degrees from straight down, at MIN_ZOOM
+    PITCH_ZOOMED_IN: 70, // at MAX_ZOOM
+    // The player sits this far below the screen centre (fraction of the viewport height).
+    PLAYER_SCREEN_OFFSET: 0.15,
     MAX_PIXEL_RATIO: 2, // caps GPU load on high-DPI phones
   },
 
@@ -102,17 +146,27 @@ export const CONFIG = {
   },
 
   CAMERA: {
-    // With GPS, the avatar (and the camera locked to it) follows where the filter predicts
-    // you are now on a critically damped spring. Seconds: higher = smoother but laggier.
-    // Tested on simulated 1 Hz GPS noise: 1.0 cut on-screen jerk ~15× vs the old glide.
+    // Drag spins the world like a turntable around the player: the ground under your finger
+    // follows it (Pokémon GO). Set DRAG_ROTATE_SIGN to -1 to invert.
+    DRAG_ROTATE_SIGN: 1,
+    DRAG_ROTATE_DEG_PER_PX: 0.35, // only used right next to the player, where angles are noisy
+    SPIN_FRICTION: 3.5, // a flick keeps spinning; higher = stops sooner (per second)
+    MAX_SPIN_DEG_PER_S: 420,
+    KEY_ROTATE_DEG_PER_S: 90, // Q / E on desktop
+    ZOOM_SHARPNESS: 10, // how fast scroll-wheel zoom eases in (per second)
+    ROTATE_WITH_HEADING: false, // debug option: camera turns with your compass / walking direction
+    HEADING_SMOOTH_TIME_S: 0.6,
+    HEADING_RESUME_MS: 4000, // after you rotate by hand, heading-follow waits this long
+    // GPS display smoothing (spring time, seconds): the avatar and the locked camera follow
+    // where the filter predicts you are. Standing still, GPS drift is pure noise, so the
+    // spring gets softer; walking, it tightens so the avatar doesn't lag behind.
     FOLLOW_SMOOTH_TIME_S: 1.0,
+    REST_SMOOTH_TIME_S: 2.5,
     // The camera orbits the player's own ground height (smoothed), not whatever terrain
     // happens to be under the screen centre, so slopes don't make the view bob.
     ELEVATION_SHARPNESS: 3,
-    ROTATE_WITH_HEADING: false, // true = map turns with your compass heading
-    DRAG_ROTATE_DEG_PER_PX: 0.3, // one-finger / mouse horizontal drag rotates the camera (negative = inverted)
-    DRAG_PITCH_DEG_PER_PX: 0.15, // vertical drag tilts it
   },
+
 
   // ---------------------------------------------------------------------------
   // Location
@@ -170,7 +224,7 @@ export const CONFIG = {
     KEEP_RADIUS_M: 2000, // drop POIs farther than this from the player (memory)
     // Defaults for the debug panel's "Objects" sliders (it remembers your changes):
     RENDER_RADIUS_M: 400, // only draw POIs within this distance…
-    MAX_RENDERED: 80, // …and at most this many, nearest first (each costs ~5 draw calls)
+    MAX_RENDERED: 120, // …and at most this many, nearest first (places ~5 draw calls, spawns ~3)
     CACHE_TTL_MS: 7 * 24 * 3600 * 1000, // OSM data changes slowly
     FALLBACK_TTL_MS: 3600 * 1000, // Wikipedia-only cells are retried with Overpass after 1 h
     MAX_CACHED_CELLS: 80, // localStorage budget (≈30–60 KB per busy city cell)

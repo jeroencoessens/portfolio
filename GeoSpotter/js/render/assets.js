@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { svgIcon } from '../data/icons.js';
 
 // --- shared resources --------------------------------------------------------
 
@@ -132,6 +133,26 @@ geo.barnRoof = (() => {
 })();
 geo.barnDoor = new THREE.BoxGeometry(1.2, 1.9, 0.1).translate(0, 1.35, 1.62);
 
+// --- nature geometry ---
+geo.pineTiers = mergeGeometries([
+  new THREE.ConeGeometry(2.4, 3.2, 8).translate(0, 3.4, 0),
+  new THREE.ConeGeometry(1.9, 2.8, 8).translate(0, 5.0, 0),
+  new THREE.ConeGeometry(1.3, 2.4, 8).translate(0, 6.5, 0),
+]);
+geo.pineTrunk = new THREE.CylinderGeometry(0.3, 0.45, 2.2, 7).translate(0, 1.1, 0);
+geo.pondWater = new THREE.CircleGeometry(2.9, 24).rotateX(-Math.PI / 2).translate(0, 0.12, 0);
+geo.reeds = mergeGeometries(
+  [[-2.2, 0.8, 2.8], [-1.6, 1.4, 3.4], [2.0, -1.2, 2.6], [2.5, -0.4, 3.1], [-0.4, -2.4, 2.4]].map(([x, z, h]) =>
+    new THREE.CylinderGeometry(0.07, 0.1, h, 5).translate(x, h / 2, z)
+  )
+);
+geo.lilyPad = new THREE.CircleGeometry(0.7, 12, 0.3, Math.PI * 1.8).rotateX(-Math.PI / 2).translate(0.6, 0.18, 0.5);
+geo.peak = new THREE.ConeGeometry(2.7, 4.8, 5).translate(0, 2.4, 0);
+geo.peakSnow = new THREE.ConeGeometry(1.05, 1.9, 5).translate(0, 3.95, 0);
+geo.spawnRing = new THREE.RingGeometry(1.7, 2.3, 32).rotateX(-Math.PI / 2).translate(0, 0.1, 0);
+geo.spawnDisc = new THREE.CircleGeometry(1.7, 32).rotateX(-Math.PI / 2).translate(0, 0.09, 0);
+geo.badge = new THREE.PlaneGeometry(3.6, 3.6);
+
 geo.pot = new THREE.CylinderGeometry(1.3, 0.95, 1.5, 14).translate(0, 1.55, 0);
 geo.stem = new THREE.CylinderGeometry(0.13, 0.16, 2.4, 6).translate(0, 3.3, 0);
 geo.leaf = new THREE.SphereGeometry(1, 12, 8).scale(1.25, 0.22, 0.65);
@@ -210,6 +231,36 @@ const BUILDERS = {
     pin.position.y = 5.5;
     v.root.add(pin);
     return { ...v, highlight: [mat], floaters: [pin], spinners: [pin] };
+  },
+
+  // --- nature ---
+
+  /** Forest: a stacked conifer. */
+  pine(color) {
+    const v = base(color);
+    const mat = toon(color);
+    const tree = new THREE.Group();
+    tree.add(new THREE.Mesh(geo.pineTrunk, WOOD), new THREE.Mesh(geo.pineTiers, mat));
+    v.root.add(tree);
+    return { ...v, highlight: [mat], floaters: [], spinners: [] };
+  },
+
+  /** Natural water: a pond with reeds, plus a floating drop so it reads from afar. */
+  pond(color) {
+    const v = base(color);
+    const water = toon(color, { transparent: true, opacity: 0.9 });
+    const drop = new THREE.Mesh(geo.drop, water);
+    drop.position.y = 5;
+    v.root.add(new THREE.Mesh(geo.pondWater, water), new THREE.Mesh(geo.reeds, STEM), new THREE.Mesh(geo.lilyPad, STEM), drop);
+    return { ...v, highlight: [water], floaters: [drop], spinners: [] };
+  },
+
+  /** Wild places (peaks, caves, beaches, old trees, viewpoints): a little mountain. */
+  peak(color) {
+    const v = base(color);
+    const mat = toon(color);
+    v.root.add(new THREE.Mesh(geo.peak, mat), new THREE.Mesh(geo.peakSnow, STONE));
+    return { ...v, highlight: [mat], floaters: [], spinners: [] };
   },
 
   // --- animal theme ---
@@ -372,9 +423,83 @@ export function setVisualState(visual, { near, spent }, colors) {
 }
 
 export function disposeVisual(visual) {
-  // Geometries are shared; only per-instance materials need disposing.
+  // Geometries and textures are shared; only per-instance materials need disposing.
   for (const m of visual.highlight) m.dispose();
   visual.ringMat.dispose();
+  for (const m of visual.extraMaterials || []) m.dispose();
+}
+
+// --- wildlife spawns -------------------------------------------------------------------
+//
+// A spawn is a flat "badge" (the archetype icon from js/data/icons.js on a white disc
+// with a coloured rim) floating over a pulsing ring. The badge always turns to face the
+// camera (ThreeLayer sets badge.rotation.y). One texture per archetype + colour, shared.
+
+const badgeTextures = new Map(); // "art|tint" → Promise<THREE.Texture>
+
+function badgeTexture(art, tint) {
+  const key = `${art}|${tint}`;
+  if (!badgeTextures.has(key)) {
+    badgeTextures.set(
+      key,
+      new Promise((resolve) => {
+        const size = 128;
+        const c = document.createElement('canvas');
+        c.width = c.height = size;
+        const g = c.getContext('2d');
+        g.beginPath();
+        g.arc(size / 2, size / 2, size / 2 - 6, 0, Math.PI * 2);
+        g.fillStyle = '#ffffff';
+        g.fill();
+        g.lineWidth = 9;
+        g.strokeStyle = tint;
+        g.stroke();
+        const img = new Image();
+        img.onload = () => {
+          g.drawImage(img, size * 0.22, size * 0.22, size * 0.56, size * 0.56);
+          const tex = new THREE.CanvasTexture(c);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          resolve(tex);
+        };
+        img.onerror = () => resolve(new THREE.CanvasTexture(c));
+        img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgIcon(`art:${art}`, { size: 72, color: tint, stroke: 2.2 }))}`;
+      })
+    );
+  }
+  return badgeTextures.get(key);
+}
+
+/**
+ * @param {{art:string, tint:string, rarity:number}} entry  catalogue entry
+ * @param {{known:boolean}} opts  known = already in the player's field guide
+ */
+export async function createSpawnVisual(entry, { known = true, worldScale = 1, rareColor = '#ffcf33' } = {}) {
+  const root = new THREE.Group();
+  root.add(blobShadow(4));
+  const rare = entry.rarity >= 3;
+  const ringMat = new THREE.MeshBasicMaterial({ color: rare ? rareColor : entry.tint, transparent: true, opacity: 0.9, depthWrite: false });
+  const discMat = new THREE.MeshBasicMaterial({ color: entry.tint, transparent: true, opacity: 0.22, depthWrite: false });
+  root.add(new THREE.Mesh(geo.spawnRing, ringMat), new THREE.Mesh(geo.spawnDisc, discMat));
+  // Unknown species show a grey "?"-style badge (the silhouette, desaturated) until observed once.
+  const tex = await badgeTexture(entry.art, known ? entry.tint : '#8a979e');
+  const badgeMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  const badge = new THREE.Mesh(geo.badge, badgeMat);
+  badge.position.y = 4.2;
+  badge.renderOrder = 2;
+  root.add(badge);
+  root.scale.setScalar(worldScale);
+  ringMat.userData.baseColor = ringMat.color.clone();
+  return {
+    root,
+    ring: null,
+    ringMat,
+    highlight: [],
+    extraMaterials: [discMat, badgeMat],
+    floaters: [badge],
+    spinners: [],
+    badge,
+    state: { near: false, spent: false },
+  };
 }
 
 // --- player avatar ---------------------------------------------------------------

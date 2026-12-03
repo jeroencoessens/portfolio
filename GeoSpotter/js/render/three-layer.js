@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { MercatorCoordinate } from 'maplibre-gl';
-import { createPoiVisual, createAvatar, setVisualState, disposeVisual, preloadModels } from './assets.js';
+import { createPoiVisual, createSpawnVisual, createAvatar, setVisualState, disposeVisual, preloadModels } from './assets.js';
 import { haversineM } from '../core/geo.js';
 
 const REBASE_DISTANCE_M = 1500;
@@ -51,10 +51,10 @@ export class ThreeLayer {
   }
 
   async #buildStatic() {
-    this.scene.add(new THREE.HemisphereLight('#ffffff', '#6fae7a', 2.2));
-    const sun = new THREE.DirectionalLight('#ffffff', 2.4);
-    sun.position.set(-0.6, 1, 0.4); // from the north-west, like a classic map
-    this.scene.add(sun);
+    this.hemi = new THREE.HemisphereLight('#ffffff', '#6fae7a', 2.2);
+    this.sun = new THREE.DirectionalLight('#ffffff', 2.4);
+    this.sun.position.set(-0.6, 1, 0.4); // from the north-west, like a classic map
+    this.scene.add(this.hemi, this.sun);
 
     await preloadModels(Object.values(this.cfg.POI_KINDS).map((k) => k.model));
     this.player = await createAvatar(this.cfg.PLAYER, this.cfg.RENDER.WORLD_SCALE);
@@ -78,6 +78,42 @@ export class ThreeLayer {
     this.rangeGroup = new THREE.Group();
     this.scene.add(this.rangeGroup);
     this.setProximityRadius(this.cfg.PROXIMITY.RADIUS_M);
+  }
+
+  /** Softer, bluer light at twilight and night, to match the map palette. */
+  setDaylight(daylight) {
+    const L = { day: [2.2, 2.4, '#ffffff'], twilight: [1.7, 1.6, '#ffd2a8'], night: [1.1, 0.7, '#9db4ff'] }[daylight] || [2.2, 2.4, '#ffffff'];
+    if (!this.hemi) return;
+    this.hemi.intensity = L[0];
+    this.sun.intensity = L[1];
+    this.sun.color.set(L[2]);
+  }
+
+  /**
+   * The object drawn nearest to a screen point (CSS px in the map container), within
+   * `radiusPx`, or null. Projects each object's ground point and its top with the same
+   * matrix MapLibre used for the last frame.
+   */
+  pick(x, y, width, height, radiusPx = 44) {
+    const m = this.camera.projectionMatrix;
+    const v = new THREE.Vector4();
+    let best = null;
+    let bestD = radiusPx;
+    for (const entry of this.poiObjects.values()) {
+      const root = entry.visual.root;
+      for (const up of [0, 4.5 * root.scale.y]) {
+        v.set(root.position.x, root.position.y + up, root.position.z, 1).applyMatrix4(m);
+        if (v.w <= 0) continue;
+        const sx = ((v.x / v.w + 1) / 2) * width;
+        const sy = ((1 - v.y / v.w) / 2) * height;
+        const d = Math.hypot(sx - x, sy - y);
+        if (d < bestD) {
+          bestD = d;
+          best = entry.poi;
+        }
+      }
+    }
+    return best;
   }
 
   // --- MapLibre CustomLayerInterface -----------------------------------------
@@ -201,8 +237,11 @@ export class ThreeLayer {
     for (const poi of wanted.values()) {
       if (this.poiObjects.has(poi.id) || this.pending.has(poi.id)) continue;
       this.pending.add(poi.id);
-      const kind = this.cfg.POI_KINDS[poi.kind] || this.cfg.POI_KINDS.wiki;
-      createPoiVisual(kind, this.cfg.RENDER.WORLD_SCALE).then((visual) => {
+      const kind = this.cfg.POI_KINDS[poi.kind] || this.cfg.POI_KINDS.green;
+      const make = poi.spawn
+        ? createSpawnVisual(poi.spawn.entry, { known: poi.spawn.known, worldScale: this.cfg.RENDER.WORLD_SCALE * this.cfg.SPAWNS.SCALE, rareColor: this.cfg.COLORS.POI_NEAR })
+        : createPoiVisual(kind, this.cfg.RENDER.WORLD_SCALE);
+      make.then((visual) => {
         this.pending.delete(poi.id);
         if (!this.wantedIds?.has(poi.id)) return disposeVisual(visual); // gone while loading
         this.#place(visual.root, poi.lat, poi.lng);
@@ -246,9 +285,12 @@ export class ThreeLayer {
     const refreshHeights = this.elevationTimer > ELEVATION_REFRESH_S;
     if (refreshHeights) this.elevationTimer = 0;
 
+    // Badges turn to face the camera (a plane facing +Z faces a camera at bearing 0).
+    const yaw = this.map ? (-this.map.getBearing() * Math.PI) / 180 : 0;
     for (const entry of this.poiObjects.values()) {
       const v = entry.visual;
       const root = v.root;
+      if (v.badge) v.badge.rotation.y = yaw;
       if (refreshHeights) root.position.y = this.elevationAt(entry.poi.lat, entry.poi.lng);
       for (const f of v.floaters) f.position.y = (f.userData.baseY ??= f.position.y) + Math.sin(t * 2 + entry.phase) * 0.4;
       for (const sp of v.spinners) sp.rotation.y += dt * (v.state.near ? 2.5 : 0.6);
