@@ -36,61 +36,53 @@
   <div id="map" aria-label="Game map"></div>
 
   <!-- ===================== HUD =====================
-       Visual rule: things you can tap are raised, bold, pill/round BUTTONS
-       (.btn-game, .btn-round). Everything else is a flat, non-interactive label
-       (.panel, .tag, .status-line, .hint) that lets map gestures pass through. -->
+       The main view is (almost) text-free. Visual rule: things you can tap are raised,
+       bold, pill/round BUTTONS with a hard bottom edge; everything else is a flat label
+       that lets map gestures pass through. Words only appear in menus and, when you're
+       in reach of something, in the small "what is this" pill above the action button. -->
   <div id="hud" hidden>
-    <div class="hud-top">
-      <div class="hud-left">
-        <div id="nearest" class="panel nearest" aria-live="polite">
-          <span class="kind-dot" id="nearest-dot" aria-hidden="true"></span>
-          <div class="nearest-text">
-            <div class="nearest-name" id="nearest-name">Looking around…</div>
-            <div class="nearest-line">
-              <span id="range-tag" class="tag tag-range" hidden>In range</span>
-              <span id="nearest-dist"></span>
-            </div>
-          </div>
-        </div>
-        <div id="context" class="context-line" aria-label="Where and when you are" hidden></div>
-        <div id="loader" class="status-line" role="status" hidden>
-          <span class="mini-spinner" aria-hidden="true"></span>
-          <span id="loader-text">Loading places…</span>
-        </div>
-      </div>
-      <div class="hud-right">
-        <div id="points" class="panel points" role="status" aria-label="Points">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-            <path fill="currentColor" d="M12 13c-3 0-6 3.4-6 5.6C6 20.3 7.5 21 9 21c1.4 0 2-.6 3-.6s1.6.6 3 .6c1.5 0 3-.7 3-2.4 0-2.2-3-5.6-6-5.6ZM5.5 12.5C6.9 12.5 8 11 8 9.3S6.9 6 5.5 6 3 7.5 3 9.3s1.1 3.2 2.5 3.2Zm13 0c1.4 0 2.5-1.5 2.5-3.2S19.9 6 18.5 6 16 7.5 16 9.3s1.1 3.2 2.5 3.2ZM9 8.5c1.4 0 2.5-1.6 2.5-3.5S10.4 1.5 9 1.5 6.5 3.1 6.5 5 7.6 8.5 9 8.5Zm6 0c1.4 0 2.5-1.6 2.5-3.5S16.4 1.5 15 1.5 12.5 3.1 12.5 5s1.1 3.5 2.5 3.5Z"/>
-          </svg>
-          <span id="points-value">0</span>
-        </div>
-        <span id="mode-badge" class="tag tag-mode">GPS</span>
-      </div>
+    <div class="hud-tl">
+      <button id="btn-context" class="btn-round btn-sm" type="button" aria-label="Where and when: season, weather, region" title="Where and when">
+        <span id="ctx-icon"></span><span class="mini-badge" id="ctx-badge"></span>
+      </button>
+      <span id="loader" class="loader-dot" role="status" aria-label="Finding places nearby" title="Finding places nearby" hidden><span class="mini-spinner"></span></span>
+    </div>
+    <div class="hud-tr">
+      <button id="btn-debug" class="btn-round btn-xs" type="button" aria-label="Debug panel" aria-expanded="false" title="Debug panel"></button>
+      <span id="mode-badge" class="tag tag-mode">GPS</span>
     </div>
 
     <div id="toast" class="toast" role="status" hidden></div>
+    <div id="fx" class="fx" aria-hidden="true"></div>
 
     <div class="hud-bottom">
-      <button id="btn-guide" class="btn-round btn-guide" type="button" aria-label="Field guide" title="Field guide">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
-        <span class="btn-badge" id="guide-count" hidden>0</span>
+      <button id="btn-profile" class="btn-round btn-big" type="button" aria-label="Profile and level" title="Profile">
+        <svg class="xp-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" class="xp-track"/><circle cx="32" cy="32" r="29" class="xp-fill" id="xp-fill"/></svg>
+        <span id="profile-icon"></span>
+        <span class="level-badge" id="level-badge">1</span>
       </button>
-      <button id="nearest-action" class="btn-game" type="button" hidden>
-        <span id="action-label">Liberate</span>
-        <span id="action-points" class="btn-points">+50</span>
-      </button>
-      <button id="btn-debug" class="btn-round" type="button" aria-label="Debug panel" aria-expanded="false" title="Debug panel">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-          <path fill="currentColor" d="M12 2a4 4 0 0 0-4 4v.3A6 6 0 0 0 6.3 8H4v2h1.6a6 6 0 0 0-.1 1v1H3v2h2.5v1c0 .3 0 .7.1 1H4v2h2.3A6 6 0 0 0 18 18h2v-2h-1.6l.1-1v-1H21v-2h-2.5v-1l-.1-1H20V8h-2.3A6 6 0 0 0 16 6.3V6a4 4 0 0 0-4-4Zm-1 8h2v8h-2z"/>
-        </svg>
+      <div class="interact" id="interact" hidden>
+        <div class="target-pill" id="target-pill">
+          <span class="target-art" id="target-art"></span>
+          <span class="target-name" id="target-name"></span>
+          <span class="target-dots" id="target-dots" aria-hidden="true"></span>
+        </div>
+        <button id="nearest-action" class="btn-game" type="button">
+          <span id="action-icon"></span><span id="action-label">Observe</span><span id="action-cost" class="btn-points" hidden></span>
+        </button>
+      </div>
+      <button id="btn-bag" class="btn-round btn-big" type="button" aria-label="Bag: items and sticker book" title="Bag">
+        <span id="bag-icon"></span>
+        <span class="btn-badge btn-badge-film" id="bag-badge"></span>
       </button>
     </div>
   </div>
 
-  <!-- ===================== Overlays (built by js/ui/observe.js and field-guide.js) ===================== -->
+  <!-- ===================== Overlays (built by js/ui/*.js) ===================== -->
   <section id="observe" class="overlay" hidden role="dialog" aria-modal="true" aria-label="Observe wildlife"></section>
-  <section id="guide" class="overlay guide" hidden role="dialog" aria-modal="true" aria-labelledby="guide-title"></section>
+  <section id="sheet" class="overlay sheet" hidden></section>
+  <section id="ctxpop" class="ctxpop" hidden></section>
+  <section id="levelup" class="overlay levelup" hidden role="dialog" aria-label="Level up"></section>
 
   <!-- ===================== Debug panel ===================== -->
   <aside id="debug" class="debug" hidden aria-label="Debug panel"></aside>

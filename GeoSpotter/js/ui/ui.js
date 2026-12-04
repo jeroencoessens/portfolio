@@ -1,5 +1,7 @@
 // DOM-side UI: intro / status / error screens, HUD, toasts. No game logic here.
 
+import { svgIcon } from '../data/icons.js';
+
 const $ = (id) => document.getElementById(id);
 
 const SCREENS = ['screen-intro', 'screen-status', 'screen-error'];
@@ -40,14 +42,19 @@ export class UI {
     $('btn-error-sim').addEventListener('click', () => this.handlers.startSim?.());
     $('btn-error-retry').addEventListener('click', () => this.handlers.retry?.());
     $('btn-debug').addEventListener('click', () => this.handlers.toggleDebug?.());
-    $('btn-guide').addEventListener('click', () => this.handlers.openGuide?.());
+    $('btn-profile').addEventListener('click', () => this.handlers.openProfile?.());
+    $('btn-bag').addEventListener('click', () => this.handlers.openBag?.());
+    $('btn-context').addEventListener('click', () => this.handlers.openContext?.());
+    $('btn-debug').innerHTML = svgIcon('ui:bug', { size: 18 });
+    $('profile-icon').innerHTML = svgIcon('ui:user-round', { size: 28 });
+    $('bag-icon').innerHTML = svgIcon('ui:backpack', { size: 28 });
     $('nearest-action').addEventListener('click', (e) => {
       e.stopPropagation();
       this.handlers.act?.();
     });
   }
 
-  /** Register callbacks: startGps, startSim, retry, toggleDebug, openGuide, act. */
+  /** Register callbacks: startGps, startSim, retry, toggleDebug, openProfile, openBag, openContext, act. */
   on(handlers) {
     Object.assign(this.handlers, handlers);
   }
@@ -120,106 +127,91 @@ export class UI {
     this.setMode(mode);
   }
 
+  /** Small top-right tag: Demo, or GPS with a warning colour when accuracy is poor. */
   setMode(mode, accuracyM = null) {
     const badge = $('mode-badge');
     badge.classList.toggle('sim', mode === 'sim');
-    badge.textContent = mode === 'sim' ? 'Demo' : Number.isFinite(accuracyM) ? `GPS ±${Math.round(accuracyM)} m` : 'GPS';
-  }
-
-  /**
-   * The line under the place card: biome · season · time of day · weather.
-   * @param {{icon:string, label:string}[]} parts  icons are SVG strings
-   */
-  setContext(parts) {
-    const el = $('context');
-    const key = parts.map((p) => p.label).join('|');
-    if (key === this.contextKey) return;
-    this.contextKey = key;
-    el.innerHTML = parts.map((p) => `<span>${p.icon}${p.label.replace(/[&<>]/g, '')}</span>`).join('');
-    el.hidden = !parts.length;
-  }
-
-  /** Small number on the field-guide button: species found. */
-  setGuideCount(n) {
-    $('guide-count').hidden = !n;
-    $('guide-count').textContent = String(n);
+    badge.classList.toggle('weak', mode === 'gps' && Number.isFinite(accuracyM) && accuracyM > 30);
+    badge.textContent = mode === 'sim' ? 'Demo' : Number.isFinite(accuracyM) ? `GPS ±${Math.round(accuracyM)}` : 'GPS';
   }
 
   setDebugOpen(open) {
     $('btn-debug').setAttribute('aria-expanded', String(open));
   }
 
+  /** Context button face: season icon, with daylight (or weather) as a small badge. */
+  setContextButton(mainIcon, badgeIcon) {
+    const key = `${mainIcon}|${badgeIcon}`;
+    if (key === this.ctxKey) return;
+    this.ctxKey = key;
+    $('ctx-icon').innerHTML = svgIcon(mainIcon, { size: 24 });
+    $('ctx-badge').innerHTML = badgeIcon ? svgIcon(badgeIcon, { size: 14, stroke: 2.4 }) : '';
+  }
+
   /**
-   * Update the place card and the bottom action button. Skips DOM writes when nothing changed.
-   * @param {{name:string, line:string, inRange:boolean, bad:boolean, color:string,
-   *          action:{label:string, points:number}|null}} c
+   * What's in reach, and the one action. Pass null when nothing is in reach: the bottom
+   * centre then stays empty (exploring is the point).
+   * @param {{key:string, artSvg:string, color:string, name:string, dots?:boolean[],
+   *          action?:{icon:string, label:string, style:'observe'|'stop'|'bad', cost?:string, dim?:boolean}}|null} it
    */
-  updateNearest(c) {
-    const key = JSON.stringify(c);
-    if (key === this.lastNearestKey) return;
-    this.lastNearestKey = key;
-    $('nearest-name').textContent = c.name;
-    $('nearest-dist').textContent = c.line;
-    $('nearest-dot').style.background = c.color || '#ccc';
-    $('nearest').classList.toggle('in-range', c.inRange);
-    $('nearest').classList.toggle('bad', c.bad);
-    $('range-tag').hidden = !c.inRange;
+  setInteraction(it) {
+    const key = it ? JSON.stringify([it.key, it.name, it.dots, it.action]) : '';
+    if (key === this.interactKey) return;
+    this.interactKey = key;
+    $('interact').hidden = !it;
+    if (!it) return;
+    $('target-art').style.setProperty('--tint', it.color);
+    $('target-art').innerHTML = it.artSvg;
+    $('target-name').textContent = it.name;
+    $('target-dots').innerHTML = (it.dots || []).map((on) => `<i class="${on ? 'on' : ''}"></i>`).join('');
     const btn = $('nearest-action');
-    btn.hidden = !c.action;
-    $('hud').classList.toggle('has-action', !!c.action);
-    if (c.action) {
-      $('action-label').textContent = c.action.label;
-      $('action-points').textContent = `+${c.action.points}`;
-      btn.setAttribute('aria-label', `${c.action.label} ${c.name} for ${c.action.points} points`);
-    }
+    btn.hidden = !it.action;
+    if (!it.action) return;
+    btn.className = `btn-game ${it.action.style || ''}${it.action.dim ? ' dim' : ''}`;
+    $('action-icon').innerHTML = svgIcon(it.action.icon, { size: 22 });
+    $('action-label').textContent = it.action.label;
+    $('action-cost').hidden = !it.action.cost;
+    $('action-cost').innerHTML = it.action.cost || '';
+    btn.setAttribute('aria-label', `${it.action.label} ${it.name}`);
   }
 
-  setPoints(total, { bump = false } = {}) {
-    $('points-value').textContent = String(total);
-    if (bump) {
-      const el = $('points');
-      el.classList.remove('bump');
-      void el.offsetWidth; // restart the animation
-      el.classList.add('bump');
-    }
+  /** Level badge + XP ring around the profile button. */
+  setXp(level, fraction) {
+    $('level-badge').textContent = String(level);
+    const len = 182.2; // 2πr for r = 29
+    $('xp-fill').style.strokeDashoffset = String(len * (1 - Math.min(1, Math.max(0, fraction))));
   }
 
-  /** Big friendly "+40" in the middle of the screen. */
-  reward(points, title, name) {
-    const el = $('toast');
-    clearTimeout(this.toastTimer);
-    el.innerHTML = '';
-    const b = document.createElement('b');
-    b.textContent = `+${points}`;
-    el.append(b, document.createElement('br'), `${title}: ${name}`);
-    el.className = 'toast reward';
-    el.hidden = false;
-    this.toastTimer = setTimeout(() => (el.hidden = true), 2600);
+  /** Film count on the bag button (red when out). */
+  setFilm(n) {
+    const b = $('bag-badge');
+    b.textContent = String(n);
+    b.classList.toggle('out', n === 0);
   }
 
-  /** Loading pill; pass null to hide. */
+  /** Tiny spinner top-left while places load; details live in the debug panel. */
   setLoader(info) {
     const el = $('loader');
     if (!info) {
       el.hidden = true;
       return;
     }
-    $('loader-text').textContent = info.text;
-    el.title = info.detail || info.text; // full details on hover (desktop)
+    el.title = info.detail || info.text;
+    el.setAttribute('aria-label', info.text);
     el.classList.toggle('warn', !!info.warn);
-    el.querySelector('.mini-spinner').hidden = !info.busy;
     el.hidden = false;
   }
 
   /** Small status pill. `sticky` keeps it until replaced or hidden. */
-  toast(text, { warn = false, sticky = false, ms = 3500 } = {}) {
+  toast(text, { warn = false, sticky = false, ms = 3500, icon = null } = {}) {
     const el = $('toast');
     clearTimeout(this.toastTimer);
     if (!text) {
       el.hidden = true;
       return;
     }
-    el.textContent = text;
+    el.innerHTML = icon ? `${svgIcon(icon, { size: 18 })}<span></span>` : '<span></span>';
+    el.querySelector('span').textContent = text;
     el.className = warn ? 'toast warn' : 'toast';
     el.hidden = false;
     if (!sticky) this.toastTimer = setTimeout(() => (el.hidden = true), ms);

@@ -12,20 +12,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { svgIcon } from '../data/icons.js';
 
 // --- shared resources --------------------------------------------------------
 
-// Three-step toon ramp: flat, cartoony shading that is cheap on mobile GPUs.
-const gradientMap = (() => {
-  const tex = new THREE.DataTexture(new Uint8Array([110, 190, 255]), 3, 1, THREE.RedFormat);
-  tex.minFilter = THREE.NearestFilter;
-  tex.magFilter = THREE.NearestFilter;
-  tex.needsUpdate = true;
-  return tex;
-})();
+import { toon } from './toon.js';
 
-export const toon = (color, extra = {}) => new THREE.MeshToonMaterial({ color, gradientMap, ...extra });
+export { toon };
 
 const STONE = toon('#dfe7ee');
 const WOOD = toon('#8a5a3c');
@@ -48,14 +40,17 @@ const shadowTexture = (() => {
   g.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
 })();
-const SHADOW_MAT = new THREE.MeshBasicMaterial({ map: shadowTexture, transparent: true, depthWrite: false });
+// Ground decals ignore depth (no clipping into the relief) and sit on layer 1, which
+// ThreeLayer draws before everything else, so models always cover them.
+const DECAL_LAYER = 1;
+const SHADOW_MAT = new THREE.MeshBasicMaterial({ map: shadowTexture, transparent: true, depthWrite: false, depthTest: false });
 const SHADOW_GEO = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 
 function blobShadow(size) {
   const m = new THREE.Mesh(SHADOW_GEO, SHADOW_MAT);
   m.scale.set(size, 1, size);
   m.position.y = 0.05;
-  m.renderOrder = -1;
+  m.layers.set(DECAL_LAYER);
   return m;
 }
 
@@ -149,9 +144,6 @@ geo.reeds = mergeGeometries(
 geo.lilyPad = new THREE.CircleGeometry(0.7, 12, 0.3, Math.PI * 1.8).rotateX(-Math.PI / 2).translate(0.6, 0.18, 0.5);
 geo.peak = new THREE.ConeGeometry(2.7, 4.8, 5).translate(0, 2.4, 0);
 geo.peakSnow = new THREE.ConeGeometry(1.05, 1.9, 5).translate(0, 3.95, 0);
-geo.spawnRing = new THREE.RingGeometry(1.7, 2.3, 32).rotateX(-Math.PI / 2).translate(0, 0.1, 0);
-geo.spawnDisc = new THREE.CircleGeometry(1.7, 32).rotateX(-Math.PI / 2).translate(0, 0.09, 0);
-geo.badge = new THREE.PlaneGeometry(3.6, 3.6);
 
 geo.pot = new THREE.CylinderGeometry(1.3, 0.95, 1.5, 14).translate(0, 1.55, 0);
 geo.stem = new THREE.CylinderGeometry(0.13, 0.16, 2.4, 6).translate(0, 3.3, 0);
@@ -162,8 +154,9 @@ geo.leaf = new THREE.SphereGeometry(1, 12, 8).scale(1.25, 0.22, 0.65);
 function base(kindColor) {
   const root = new THREE.Group();
   root.add(blobShadow(7));
-  const ringMat = new THREE.MeshBasicMaterial({ color: kindColor, transparent: true, opacity: 0.85, depthWrite: false });
+  const ringMat = new THREE.MeshBasicMaterial({ color: kindColor, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false });
   const ring = new THREE.Mesh(geo.ring, ringMat);
+  ring.layers.set(DECAL_LAYER);
   root.add(ring);
   return { root, ring, ringMat };
 }
@@ -409,16 +402,24 @@ export async function createPoiVisual(kindCfg, worldScale = 1) {
 
 /**
  * Apply a POI's visual state.
- *   near  – player in range: highlight materials take the "near" colour (always wins)
- *   spent – visited recently / liberated: washed-out colours + the asset's own onSpent()
+ *   near    – player in range: highlight materials take the "near" colour (always wins)
+ *   spent   – liberated: washed-out colours + the asset's own onSpent()
+ *   visited – stops: 1 right after a visit → 0 when ready again; the colour fades from
+ *             COLORS.POI_VISITED back to the place's own colour (Pokéstop-style)
  */
-export function setVisualState(visual, { near, spent }, colors) {
-  visual.state = { near, spent };
+export function setVisualState(visual, { near, spent, visited = 0 }, colors) {
+  visual.state = { near, spent, visited };
+  const v = Math.min(1, Math.max(0, visited));
   for (const m of visual.highlight) {
-    m.color.copy(near ? colors.near : spent ? m.userData.spentColor : m.userData.baseColor);
+    if (near) m.color.copy(colors.near);
+    else if (spent) m.color.copy(m.userData.spentColor);
+    else m.color.copy(m.userData.baseColor).lerp(colors.visited, v * 0.9);
     if (m.emissive) m.emissive.copy(near ? colors.nearEmissive : m.userData.baseEmissive);
   }
-  visual.ringMat.color.copy(near ? colors.near : spent ? colors.done : visual.ringMat.userData.baseColor);
+  const ring = visual.ringMat;
+  if (near) ring.color.copy(colors.near);
+  else if (spent) ring.color.copy(colors.done);
+  else ring.color.copy(ring.userData.baseColor).lerp(colors.visited, v);
   visual.onSpent?.(spent);
 }
 
@@ -427,79 +428,6 @@ export function disposeVisual(visual) {
   for (const m of visual.highlight) m.dispose();
   visual.ringMat.dispose();
   for (const m of visual.extraMaterials || []) m.dispose();
-}
-
-// --- wildlife spawns -------------------------------------------------------------------
-//
-// A spawn is a flat "badge" (the archetype icon from js/data/icons.js on a white disc
-// with a coloured rim) floating over a pulsing ring. The badge always turns to face the
-// camera (ThreeLayer sets badge.rotation.y). One texture per archetype + colour, shared.
-
-const badgeTextures = new Map(); // "art|tint" → Promise<THREE.Texture>
-
-function badgeTexture(art, tint) {
-  const key = `${art}|${tint}`;
-  if (!badgeTextures.has(key)) {
-    badgeTextures.set(
-      key,
-      new Promise((resolve) => {
-        const size = 128;
-        const c = document.createElement('canvas');
-        c.width = c.height = size;
-        const g = c.getContext('2d');
-        g.beginPath();
-        g.arc(size / 2, size / 2, size / 2 - 6, 0, Math.PI * 2);
-        g.fillStyle = '#ffffff';
-        g.fill();
-        g.lineWidth = 9;
-        g.strokeStyle = tint;
-        g.stroke();
-        const img = new Image();
-        img.onload = () => {
-          g.drawImage(img, size * 0.22, size * 0.22, size * 0.56, size * 0.56);
-          const tex = new THREE.CanvasTexture(c);
-          tex.colorSpace = THREE.SRGBColorSpace;
-          resolve(tex);
-        };
-        img.onerror = () => resolve(new THREE.CanvasTexture(c));
-        img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgIcon(`art:${art}`, { size: 72, color: tint, stroke: 2.2 }))}`;
-      })
-    );
-  }
-  return badgeTextures.get(key);
-}
-
-/**
- * @param {{art:string, tint:string, rarity:number}} entry  catalogue entry
- * @param {{known:boolean}} opts  known = already in the player's field guide
- */
-export async function createSpawnVisual(entry, { known = true, worldScale = 1, rareColor = '#ffcf33' } = {}) {
-  const root = new THREE.Group();
-  root.add(blobShadow(4));
-  const rare = entry.rarity >= 3;
-  const ringMat = new THREE.MeshBasicMaterial({ color: rare ? rareColor : entry.tint, transparent: true, opacity: 0.9, depthWrite: false });
-  const discMat = new THREE.MeshBasicMaterial({ color: entry.tint, transparent: true, opacity: 0.22, depthWrite: false });
-  root.add(new THREE.Mesh(geo.spawnRing, ringMat), new THREE.Mesh(geo.spawnDisc, discMat));
-  // Unknown species show a grey "?"-style badge (the silhouette, desaturated) until observed once.
-  const tex = await badgeTexture(entry.art, known ? entry.tint : '#8a979e');
-  const badgeMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  const badge = new THREE.Mesh(geo.badge, badgeMat);
-  badge.position.y = 4.2;
-  badge.renderOrder = 2;
-  root.add(badge);
-  root.scale.setScalar(worldScale);
-  ringMat.userData.baseColor = ringMat.color.clone();
-  return {
-    root,
-    ring: null,
-    ringMat,
-    highlight: [],
-    extraMaterials: [discMat, badgeMat],
-    floaters: [badge],
-    spinners: [],
-    badge,
-    state: { near: false, spent: false },
-  };
 }
 
 // --- player avatar ---------------------------------------------------------------

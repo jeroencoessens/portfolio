@@ -26,7 +26,11 @@ import { Collection } from './core/collection.js';
 import { SpawnService } from './services/spawn-service.js';
 import { WeatherService } from './services/weather.js';
 import { ObserveUI } from './ui/observe.js';
-import { FieldGuideUI } from './ui/field-guide.js';
+import { Menus, SEASON_ICON, DAYLIGHT_ICON, WEATHER_ICON } from './ui/menus.js';
+import { RewardFX } from './ui/rewards.js';
+import { Inventory, rollDrops } from './core/inventory.js';
+import { levelProgress } from './core/progress.js';
+import { fits, hash32, hashString, pickWeighted, unit } from './core/spawns.js';
 import { svgIcon } from './data/icons.js';
 import { paletteFor } from './render/map-style.js';
 
@@ -91,14 +95,21 @@ const collection = new Collection({
 });
 const weather = new WeatherService();
 const spawnService = new SpawnService({ rules: CONFIG.SPAWNS, tileJsonUrl: CONFIG.MAP.TILEJSON_URL });
-const observeUI = new ObserveUI(CONFIG);
-const guideUI = new FieldGuideUI({ cfg: CONFIG, collection });
+const inventory = new Inventory({
+  items: CONFIG.ITEMS,
+  store: { load: () => storage.get('inventory')?.data, save: (d) => storage.set('inventory', d) },
+});
+const observeUI = new ObserveUI(CONFIG, inventory);
+const menus = new Menus({ cfg: CONFIG, collection, inventory, progress });
+const fx = new RewardFX();
+let catalog = [];
 let catalogInfo = { version: null, size: 0 };
 // The catalogue is a big static list: load it after the first paint.
 import('./data/catalog.js')
   .then(({ CATALOG, CATALOG_VERSION }) => {
     spawnService.setCatalog(CATALOG);
-    guideUI.setCatalog(CATALOG);
+    menus.setCatalog(CATALOG);
+    catalog = CATALOG;
     catalogInfo = { version: CATALOG_VERSION, size: CATALOG.length };
   })
   .catch((err) => console.error('[catalog]', err));
@@ -120,7 +131,7 @@ let firstFixTimer = null;
 let rawAccuracyM = NaN;
 let lastGps = null; // last filtered GPS position, for "walk virtually from my real position"
 const gpsLog = []; // raw + filtered fixes, exportable from the debug panel
-const sources = { primary: [], tiles: [], spawns: [] }; // Overpass/Wikipedia, map-tile POIs, seeded wildlife
+const sources = { primary: [], tiles: [], spawns: [], roamers: [] }; // Overpass/Wikipedia, map-tile POIs, seeded wildlife, roaming animals
 
 const view = {
   lat: 0,
@@ -142,10 +153,18 @@ const view = {
 // ---------------------------------------------------------------------------
 
 async function boot() {
-  ui.on({ startGps, startSim: () => startSim(), retry, toggleDebug, act, openGuide });
-  ui.setPoints(progress.total);
-  ui.setGuideCount(collection.speciesCount);
-  guideUI.onClose = () => document.getElementById('btn-guide').focus({ preventScroll: true });
+  ui.on({
+    startGps,
+    startSim: () => startSim(),
+    retry,
+    toggleDebug,
+    act,
+    openProfile: () => !observeUI.isOpen && menus.openProfile({ ctx: world.ctx }),
+    openBag: () => !observeUI.isOpen && menus.openBag('items', world.ctx || {}),
+    openContext: () => (menus.isOpen ? menus.closeContext() : menus.openContext({ ctx: world.ctx, biome: world.biome })),
+  });
+  ui.setXp(progress.level, levelProgress(progress.total));
+  ui.setFilm(inventory.count('film'));
   debug.on({
     mode: (m) => (m === 'gps' ? startGps() : startSim()),
     goto: (p) => goTo(p),
@@ -170,7 +189,6 @@ async function boot() {
     },
     resetGuide: () => {
       collection.reset();
-      ui.setGuideCount(0);
       spawnService.dirty = true;
       ui.toast('Field guide reset.');
     },
@@ -221,8 +239,10 @@ async function boot() {
     clear: () => poiService.clearCache(),
     reset: () => {
       progress.reset();
+      inventory.reset();
       refreshSpentStates();
-      ui.toast('Points and progress reset.');
+      refreshRoamers();
+      ui.toast('XP, level, stops and bag reset.');
     },
     export: exportGpsLog,
   });
@@ -290,14 +310,17 @@ async function ensureMap(lat, lng) {
     const el = mapView.map.getContainer();
     const hit = layer.pick(x, y, el.clientWidth, el.clientHeight);
     if (hit && !hit.id.startsWith('test:')) {
-      view.selected = { id: hit.id, at: performance.now() };
-      updateNearestCard();
-      if (hit.spawn && game.isNear(hit.id)) act();
-      else if (hit.spawn) ui.toast(`Walk closer to observe it (${formatDistance(game.distances.get(hit.id))}).`);
+      if (game.isNear(hit.id)) {
+        view.selected = { id: hit.id, at: performance.now() };
+        updateInteraction();
+        act();
+      } else {
+        ui.toast(formatDistance(game.distances.get(hit.id)), { icon: 'ui:footprints', ms: 1600 });
+        if (mode === 'sim') sim.walkTo(hit.lat, hit.lng);
+      }
       return;
     }
     if (mode === 'sim') sim.walkTo(tLat, tLng);
-    else ui.toast('Tap a badge or place to see what it is. Tap-to-walk is for demo mode.');
   });
   requestAnimationFrame(loop);
   return true;
@@ -551,7 +574,7 @@ function exportGpsLog() {
 
 /** Overpass/Wikipedia first; tile POIs only where they add something new; then wildlife. */
 function publishPois() {
-  game.setPois([...mergePois(sources.primary, settings.tilePois ? sources.tiles : []), ...sources.spawns]);
+  game.setPois([...mergePois(sources.primary, settings.tilePois ? sources.tiles : []), ...sources.spawns, ...sources.roamers]);
   refreshRenderSet(true);
 }
 
@@ -624,60 +647,107 @@ function updateLoader() {
 // ---------------------------------------------------------------------------
 
 const kindOf = (poi) => CONFIG.POI_KINDS[poi.kind] || CONFIG.POI_KINDS.green;
+const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
+// Small icon per place kind, for the "what's in reach" pill.
+const KIND_ICON = {
+  captivity: 'ui:lock', exploitation: 'ui:eye', sanctuary: 'ui:heart', vegan: 'ui:sprout', forest: 'art:conifer',
+  green: 'art:tree', water: 'ui:waves', wild: 'ui:mountain', fountain: 'ui:droplets',
+};
 
-game.on('poi:enter', ({ poi }) => {
-  layer?.setPoiState(poi.id, { near: true });
-  progress.onEnter(poi); // 'good' places pay out on arrival
-});
+game.on('poi:enter', ({ poi }) => layer?.setPoiState(poi.id, { near: true }));
 game.on('poi:exit', ({ poi }) => layer?.setPoiState(poi.id, { near: false }));
 
-progress.on('reward', ({ poi, points, total, label, kind }) => {
-  if (kind !== 'discovery') ui.reward(points, label, poi.name); // wildlife has its own reveal card
-  ui.setPoints(total, { bump: true });
+progress.on('reward', ({ poi }) => {
   layer?.celebrate(poi.id);
-  layer?.setPoiState(poi.id, { spent: progress.isSpent(poi) });
+  layer?.setPoiState(poi.id, { spent: progress.isSpent(poi), visited: progress.visitedFraction(poi) });
   // Haptic tick (Android only). Browsers block vibrate() until the user has tapped the page.
   if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.([30, 40, 60]);
 });
-progress.on('total', ({ total }) => ui.setPoints(total));
+progress.on('total', ({ level, progress: f }) => ui.setXp(level, f));
+let pendingLevel = 0;
+progress.on('level', ({ level }) => (pendingLevel = level)); // shown after the reward bubbles land
+inventory.on('changed', () => {
+  ui.setFilm(inventory.count('film'));
+  menus.refresh();
+});
 
-/** Can the player do something here right now (observe wildlife, liberate…)? */
+/** Viewport position of an object (where reward bubbles come from). */
+function screenPointOf(id) {
+  const el = mapView?.map.getContainer();
+  const p = el && layer?.screenPoint(id, el.clientWidth, el.clientHeight);
+  if (!p) return { x: innerWidth / 2, y: innerHeight * 0.55 };
+  const r = el.getBoundingClientRect();
+  return { x: r.left + p.x, y: r.top + p.y };
+}
+
+/** XP flies into the profile, items into the bag; then a level-up card if one is due. */
+async function rewardFlow(from, xp, items = {}) {
+  const bubbles = [];
+  if (xp) bubbles.push({ kind: 'xp', count: xp, color: '#3ccf6b', target: 'profile' });
+  for (const [id, n] of Object.entries(items)) bubbles.push({ icon: CONFIG.ITEMS[id].icon, color: CONFIG.ITEMS[id].color, count: n, target: 'bag' });
+  await fx.burst(from, bubbles);
+  if (pendingLevel) {
+    const L = pendingLevel;
+    pendingLevel = 0;
+    const gift = inventory.add(CONFIG.LEVEL_UP_GIFT);
+    await menus.levelUp(L, gift);
+  }
+}
+
+/** Can the player do something here right now (observe wildlife, visit, liberate…)? */
 const actionable = (poi) => (poi.spawn ? !collection.isCollected(poi.spawn.instance) : progress.canAct(poi));
 
 /**
- * Card target: something you tapped (for a while), else an in-range thing with an action
- * waiting (wildlife first), else the nearest place.
+ * What's in reach: something you tapped (if still in reach), else the nearest thing with an
+ * action waiting (wildlife or place), else any place in reach. null = nothing in reach.
  */
-function focusPoi() {
+function focusInteraction() {
   const sel = view.selected;
-  if (sel && performance.now() - sel.at < 15000 && game.pois.has(sel.id)) {
-    return { poi: game.pois.get(sel.id), distance: game.distances.get(sel.id) ?? Infinity };
-  }
+  if (sel && performance.now() - sel.at < 15000 && game.isNear(sel.id) && game.pois.has(sel.id)) return game.pois.get(sel.id);
   view.selected = null;
   let best = null;
   let bestScore = Infinity;
   for (const id of game.nearIds) {
     const poi = game.pois.get(id);
-    if (!poi || !actionable(poi)) continue;
-    const score = (game.distances.get(id) ?? Infinity) + (poi.spawn ? 0 : 1000); // wildlife first
+    if (!poi) continue;
+    const score = (game.distances.get(id) ?? Infinity) + (actionable(poi) ? 0 : 5000);
     if (score < bestScore) {
       best = poi;
       bestScore = score;
     }
   }
-  return best ? { poi: best, distance: game.distances.get(best.id) } : { poi: game.nearest, distance: game.nearestDistanceM };
+  return best;
 }
 
 /** Too fast to observe? (GPS only: bikes, cars and trains don't count as a nature walk.) */
 const tooFast = () => mode === 'gps' && filter.speedMps > CONFIG.SPAWNS.MAX_OBSERVE_SPEED_MPS;
 
-/** Player taps the bottom action button ("Observe", "Liberate", "Bear witness"). */
+let acting = false;
+/** The bottom action button (or a tap on something in reach): Observe / Visit / Liberate. */
 async function act() {
-  const { poi } = focusPoi();
-  if (!poi || !game.isNear(poi.id)) return;
-  if (!poi.spawn) return progress.act(poi);
-  if (observeUI.isOpen) return;
-  if (tooFast()) return ui.toast('Too fast: wildlife hides from bikes and cars. Slow down to a walk.', { warn: true });
+  const poi = focusInteraction();
+  if (!poi || !game.isNear(poi.id) || acting || observeUI.isOpen || menus.isOpen) return;
+  acting = true;
+  try {
+    if (poi.spawn) return await observe(poi);
+    const k = kindOf(poi);
+    const state = progress.stateOf(poi);
+    if (state === 'open') {
+      const xp = progress.act(poi);
+      await rewardFlow(screenPointOf(poi.id), xp, inventory.add(rollDrops(k.drops)));
+    } else if (state === 'ready') {
+      const xp = progress.visit(poi);
+      await rewardFlow(screenPointOf(poi.id), xp, inventory.add(rollDrops(k.drops)));
+      checkClears();
+    }
+  } finally {
+    acting = false;
+  }
+}
+
+async function observe(poi) {
+  if (tooFast()) return ui.toast('Slow down to a walk to observe.', { icon: 'ui:footprints', warn: true });
+  if (!inventory.count('film')) return ui.toast('No film. Visit a stop for more.', { icon: 'ui:film', warn: true });
   const { entry } = poi.spawn;
   const result = await observeUI.open({ entry, known: poi.spawn.known, biomeLabel: CONFIG.BIOMES[poi.spawn.biome]?.label || 'wild' });
   if (result !== 'observed') return;
@@ -685,35 +755,141 @@ async function act() {
   const record = collection.observe(entry, poi.spawn, ctx);
   if (!record) return;
   const first = record.count === 1;
-  const points = (CONFIG.SPAWNS.POINTS[entry.rarity] || 10) * (first ? 2 : 1);
-  progress.grant(poi, points, first ? 'New species' : 'Observed');
+  const xp = (CONFIG.SPAWNS.POINTS[entry.rarity] || 10) * (first ? 2 : 1);
+  progress.grant(poi, xp, first ? 'New species' : 'Observed');
   const B = CONFIG.BIOMES[poi.spawn.biome];
+  const closed = new Promise((resolve) => (observeUI.onClosed = resolve));
   observeUI.reveal({
     entry,
     record,
     first,
-    points,
+    points: xp,
     chips: [
       B && { icon: B.icon, label: B.label },
       { icon: SEASON_ICON[ctx.season], label: cap(ctx.season) },
       { icon: DAYLIGHT_ICON[ctx.daylight], label: cap(ctx.daylight) },
     ].filter(Boolean),
   });
-  ui.setGuideCount(collection.speciesCount);
-  layer?.celebrate(poi.id);
   if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.([20, 30, 40]);
-  spawnService.dirty = true; // drop the observed one (and turn same-species badges from grey to colour)
+  spawnService.dirty = true; // drop the observed one (and turn same-species models "known")
+  refreshRoamers();
+  await closed;
+  await rewardFlow(screenPointOf(poi.id), xp);
+  checkClears();
 }
 
-function openGuide() {
-  if (observeUI.isOpen) return;
-  guideUI.open(world.ctx || {});
+// --- clearing an area: visit a nature stop + observe all wildlife around it -----------------
+
+/** A nature stop's area: was the stop visited, and which wildlife around it is observed? */
+function zoneStatus(stop) {
+  const R = CONFIG.CLEAR.RADIUS_M;
+  const zone = spawnService.spawns.filter((s) => !s.bonus && haversineM(s.lat, s.lng, stop.lat, stop.lng) <= R);
+  const visitedAt = progress.data.visits[stop.id];
+  const clearedAt = progress.data.cleared[stop.id];
+  return {
+    visited: progress.stateOf(stop) === 'cooldown',
+    spawns: zone.map((s) => collection.isCollected(s.instance)),
+    cleared: clearedAt !== undefined && visitedAt !== undefined && clearedAt >= visitedAt,
+  };
 }
 
-const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
-const SEASON_ICON = { spring: 'ui:sprout', summer: 'ui:sun', autumn: 'ui:leaf', winter: 'ui:snowflake' };
-const DAYLIGHT_ICON = { day: 'ui:sun', twilight: 'ui:sunset', night: 'ui:moon' };
-const WEATHER_ICON = { clear: 'ui:sun', cloudy: 'ui:cloud', fog: 'ui:cloud-fog', rain: 'ui:cloud-rain', snow: 'ui:cloud-snow', storm: 'ui:cloud-lightning' };
+function checkClears() {
+  const p = game.player;
+  for (const poi of game.pois.values()) {
+    if (!kindOf(poi).nature || poi.spawn) continue;
+    if (haversineM(p.lat, p.lng, poi.lat, poi.lng) > CONFIG.CLEAR.RADIUS_M + 40) continue;
+    const z = zoneStatus(poi);
+    if (!z.visited || z.cleared || !z.spawns.length || !z.spawns.every(Boolean)) continue;
+    progress.markCleared(poi.id);
+    progress.grant(poi, CONFIG.CLEAR.XP, 'Area cleared', 'clear');
+    const items = inventory.add(rollDrops(CONFIG.CLEAR.DROPS));
+    refreshRoamers();
+    ui.toast('Animals are coming out to play!', { icon: 'ui:paw-print', ms: 3500 });
+    rewardFlow(screenPointOf(poi.id), CONFIG.CLEAR.XP, items);
+  }
+}
+
+const ROAMING_GROUPS = new Set(['bird', 'mammal', 'insect', 'amphibian', 'reptile', 'spider']);
+
+/**
+ * Roaming animals around cleared areas. Derived from (stop, time cleared), so they survive a
+ * reload; personal to this player (clearing is). They wander on smooth loops around the stop.
+ */
+function refreshRoamers() {
+  const C = CONFIG.CLEAR;
+  const now = Date.now();
+  const list = [];
+  const ctx = world.ctx;
+  if (ctx && catalog.length) {
+    for (const [stopId, clearedAt] of Object.entries(progress.data.cleared)) {
+      if (now - clearedAt > C.ROAM_MIN * 60000) continue;
+      const stop = game.pois.get(stopId) || sources.primary.find((x) => x.id === stopId) || sources.tiles.find((x) => x.id === stopId);
+      if (!stop) continue;
+      const h = hashString(`${stopId}:${clearedAt}`);
+      let biome = spawnService.biomeAt(stop.lat, stop.lng);
+      if (!biome || biome === 'urban') biome = 'park';
+      let pool = catalog.filter((e) => ROAMING_GROUPS.has(e.group) && fits(e, biome, ctx)).sort((a, b) => (a.id < b.id ? -1 : 1));
+      if (!pool.length) pool = catalog.filter((e) => ROAMING_GROUPS.has(e.group) && ['park', 'forest', 'meadow'].some((b) => fits(e, b, ctx)));
+      if (!pool.length) continue;
+      const weights = pool.map((e) => (CONFIG.SPAWNS.RARITY_WEIGHT[e.rarity] || 1) * (C.RARITY_BOOST[e.rarity] || 1));
+      const n = C.ROAMERS[0] + (h % (C.ROAMERS[1] - C.ROAMERS[0] + 1));
+      for (let k = 0; k < n; k++) {
+        const entry = pickWeighted(pool, weights, unit(hash32(h, k, 1)));
+        const instance = `roam:${stopId}:${clearedAt}:${k}`;
+        if (collection.isCollected(instance)) continue;
+        const known = collection.has(entry.id);
+        list.push({
+          id: `${instance}:${known ? 1 : 0}`,
+          lat: stop.lat,
+          lng: stop.lng,
+          kind: 'spawn',
+          name: known ? entry.name : `Unknown ${groupNoun(entry.group)}`,
+          source: 'spawn',
+          moving: true,
+          walking: !['butterfly', 'bat'].includes(entry.art),
+          heading: 0,
+          spawn: { entry, instance, biome, known, roam: true, bonus: false },
+          roam: {
+            center: { lat: stop.lat, lng: stop.lng },
+            start: clearedAt,
+            r: C.ROAM_RADIUS_M[0] + (C.ROAM_RADIUS_M[1] - C.ROAM_RADIUS_M[0]) * unit(hash32(h, k, 2)),
+            phase: unit(hash32(h, k, 3)) * Math.PI * 2,
+            speed: 0.5 + unit(hash32(h, k, 4)) * 0.6, // m/s
+            dir: unit(hash32(h, k, 5)) < 0.5 ? -1 : 1,
+          },
+        });
+      }
+    }
+  }
+  sources.roamers = list;
+  moveRoamers();
+  publishPois();
+}
+
+/** Move roamers along their loops (a squashed figure-eight around the stop). */
+function moveRoamers(now = Date.now()) {
+  for (const poi of sources.roamers) {
+    const R = poi.roam;
+    const w = (R.speed / R.r) * R.dir; // rad/s
+    const th = ((now - R.start) / 1000) * w + R.phase;
+    const x = R.r * Math.sin(th);
+    const y = R.r * 0.6 * Math.sin(2 * th);
+    const dx = R.r * Math.cos(th) * w;
+    const dy = R.r * 1.2 * Math.cos(2 * th) * w;
+    const m = metersPerDegree(R.center.lat);
+    poi.lat = R.center.lat + y / m.lat;
+    poi.lng = R.center.lng + x / m.lng;
+    poi.heading = (Math.atan2(dx, dy) * 180) / Math.PI;
+  }
+}
+
+/** Context button: the season, with time of day (or rain/snow) as a badge. */
+function refreshContextButton() {
+  const c = world.ctx;
+  if (!c) return;
+  const wet = c.weather === 'rain' || c.weather === 'snow' || c.weather === 'storm';
+  ui.setContextButton(SEASON_ICON[c.season], wet ? WEATHER_ICON[c.weather] : DAYLIGHT_ICON[c.daylight]);
+}
 
 /**
  * Recompute where/when we are (cheap; every few seconds, or now with force). Recolours the
@@ -733,70 +909,51 @@ function refreshWorld(force = false, at = game.player.hasFix ? game.player : nul
     mapView.setPalette(paletteFor(world.ctx));
     layer?.setDaylight(world.ctx.daylight);
   }
-  updateContextLine();
+  refreshContextButton();
 }
 
-function updateContextLine() {
-  const c = world.ctx;
-  if (!c) return;
-  const icon = (k) => svgIcon(k, { size: 14 });
-  const B = CONFIG.BIOMES[world.biome];
-  const parts = [];
-  if (B) parts.push({ icon: icon(B.icon), label: B.label });
-  parts.push({ icon: icon(SEASON_ICON[c.season]), label: cap(c.season) });
-  parts.push({ icon: icon(DAYLIGHT_ICON[c.daylight]), label: cap(c.daylight) });
-  if (c.weather) parts.push({ icon: icon(WEATHER_ICON[c.weather] || 'ui:cloud'), label: `${c.tempC !== null && c.tempC !== undefined && !world.overrides.weather ? `${c.tempC}°` : cap(c.weather)}` });
-  ui.setContext(parts);
-}
-
-function updateNearestCard() {
-  const { poi, distance } = focusPoi();
-  if (!poi) {
-    return ui.updateNearest({ name: 'Nothing nearby yet', line: 'Head for a park, a forest or some water', inRange: false, bad: false, color: '#ccc', action: null });
-  }
+/** The bottom-centre pill + button: only when something is in reach. */
+function updateInteraction() {
+  const poi = focusInteraction();
+  if (!poi) return ui.setInteraction(null);
+  const film = inventory.count('film');
   if (poi.spawn) {
-    const s = poi.spawn;
-    const inRange = game.isNear(poi.id);
-    const where = CONFIG.BIOMES[s.biome]?.label || '';
-    const rarity = CONFIG.RARITY[s.entry.rarity];
-    const line = inRange
-      ? tooFast()
-        ? 'Slow down to a walk to observe'
-        : `${rarity} · in the ${where.toLowerCase()}${s.known ? '' : ' · new to you?'}`
-      : `${rarity} · ${formatDistance(distance)}${s.bonus ? ` · out in the ${world.ctx?.weather}` : ''}`;
-    const points = (CONFIG.SPAWNS.POINTS[s.entry.rarity] || 10) * (s.known ? 1 : 2);
-    return ui.updateNearest({ name: poi.name, line, inRange, bad: false, color: s.entry.tint, action: inRange ? { label: 'Observe', points } : null });
+    const e = poi.spawn.entry;
+    const action =
+      film === 0
+        ? { icon: 'ui:film', label: 'No film', style: 'observe', dim: true }
+        : tooFast()
+          ? { icon: 'ui:footprints', label: 'Slow down', style: 'observe', dim: true }
+          : { icon: 'ui:camera', label: 'Observe', style: 'observe', cost: `${svgIcon('ui:film', { size: 14 })}1` };
+    return ui.setInteraction({ key: poi.id, artSvg: svgIcon(`art:${e.art}`, { size: 20, color: '#fff' }), color: e.tint, name: poi.name, action });
   }
   const k = kindOf(poi);
-  const inRange = game.isNear(poi.id);
   const state = progress.stateOf(poi);
-  const away = formatDistance(distance);
-  let line;
   let action = null;
-  switch (state) {
-    case 'open':
-      line = inRange ? `${k.label} · animals need you` : `${k.label} · ${away} · walk up to ${k.action.toLowerCase()}`;
-      if (inRange) action = { label: k.action, points: k.points };
-      break;
-    case 'done':
-      line = `${k.label} · ${k.action === 'Liberate' ? 'liberated' : 'witnessed'} ✓`;
-      break;
-    case 'ready':
-      line = `${k.label} · +${k.points} on arrival · ${away}`;
-      break;
-    case 'cooldown':
-      line = `${k.label} · visited ✓ · again in ${Math.ceil(progress.cooldownLeft(poi) / 60000)} min`;
-      break;
-    default:
-      line = inRange ? k.label : `${k.label} · ${away}`;
+  if (state === 'open') action = { icon: k.action === 'Liberate' ? 'ui:lock-open' : 'ui:eye', label: k.action, style: 'bad' };
+  else if (state === 'ready') action = { icon: 'ui:hand', label: 'Visit', style: 'stop' };
+  else if (state === 'cooldown') action = { icon: 'ui:hourglass', label: `${Math.ceil(progress.cooldownLeft(poi) / 60000)} min`, style: 'stop', dim: true };
+  let dots;
+  if (k.nature) {
+    const z = zoneStatus(poi);
+    dots = z.cleared ? null : [z.visited, ...z.spawns].slice(0, 9);
   }
-  ui.updateNearest({ name: poi.name, line, inRange, bad: state === 'open', color: k.color, action });
+  ui.setInteraction({
+    key: poi.id,
+    artSvg: svgIcon(KIND_ICON[poi.kind] || 'ui:map-pin', { size: 18, color: '#fff' }),
+    color: k.color,
+    name: poi.name,
+    dots: dots || undefined,
+    action,
+  });
 }
 
-/** Visits cool down over time; keep the washed-out look in sync. */
+/** Stops fade from "visited" back to their own colour; liberated places stay washed out. */
 function refreshSpentStates() {
   if (!layer) return;
-  for (const entry of layer.poiObjects.values()) layer.setPoiState(entry.poi.id, { spent: progress.isSpent(entry.poi) });
+  for (const entry of layer.poiObjects.values()) {
+    layer.setPoiState(entry.poi.id, { spent: progress.isSpent(entry.poi), visited: progress.visitedFraction(entry.poi) });
+  }
 }
 
 /** Choose which POIs to draw: the nearest `maxDrawn` within `drawRadiusM` (debug panel → Objects). */
@@ -805,7 +962,10 @@ function refreshRenderSet(force = false) {
   const p = game.player;
   if (!force && view.renderSetAt && haversineM(p.lat, p.lng, view.renderSetAt.lat, view.renderSetAt.lng) < 20) return;
   view.renderSetAt = { lat: p.lat, lng: p.lng };
-  const r = settings.drawRadiusM;
+  // Zoomed out, show places further away too (data is loaded up to ~1 km).
+  const z = mapView?.zoom ?? CONFIG.MAP.START_ZOOM;
+  const r = Math.min(2500, settings.drawRadiusM * (z < 16 ? 2 ** (16 - z) : 1));
+  view.drawRadiusEff = r;
   const candidates = [];
   for (const poi of game.pois.values()) {
     const d = game.distances.get(poi.id) ?? Infinity;
@@ -818,7 +978,7 @@ function refreshRenderSet(force = false) {
   candidates.sort((a, b) => a.d - b.d);
   view.drawCandidates = candidates.length;
   const list = candidates.slice(0, settings.maxDrawn).map((x) => x.poi);
-  layer.syncPois(list, (poi) => ({ near: game.isNear(poi.id), spent: progress.isSpent(poi) }));
+  layer.syncPois(list, (poi) => ({ near: game.isNear(poi.id), spent: progress.isSpent(poi), visited: progress.visitedFraction(poi) }));
 }
 
 // Performance testing: random decoys around the player, drawn like places but not part of
@@ -909,7 +1069,11 @@ function loop(now) {
     const moving = p.speedMps > 0.5;
     layer.updatePlayer(view.lat, view.lng, view.heading, moving, mode === 'gps' ? p.accuracyM : 0);
     mapView.update(dt, { lat: view.lat, lng: view.lng, elevationM: view.elevation, headingDeg: settings.followHeading && target !== null ? view.heading : null });
-    refreshRenderSet();
+    layer.setObjectScale(mapView.objectScaleFor());
+    const zoomBucket = Math.floor(mapView.zoom * 2);
+    refreshRenderSet(zoomBucket !== view.zoomBucket);
+    view.zoomBucket = zoomBucket;
+    if (sources.roamers.length) moveRoamers();
 
     // 4) The living world: context, spawns, the biome you're in, distance walked per biome.
     refreshWorld();
@@ -945,15 +1109,20 @@ function loop(now) {
   // HUD text doesn't need 60 updates a second.
   if (now - uiAt > 250) {
     uiAt = now;
-    if (p.hasFix) updateNearestCard();
+    if (p.hasFix) updateInteraction();
     updateLoader();
-    updateContextLine();
+    if (sources.roamers.length) game.evaluate(); // roamers moved: re-check who's in reach
     debug.update(snapshot());
   }
   if (now - spentAt > 2000) {
     spentAt = now;
     refreshSpentStates();
     collection.flush();
+    // Roaming animals leave when their time is up.
+    if (Object.keys(progress.data.cleared).length && (now - (view.roamCheckAt || 0) > 10000)) {
+      view.roamCheckAt = now;
+      refreshRoamers();
+    }
   }
   requestAnimationFrame(loop);
 }
@@ -1057,6 +1226,11 @@ if (params.has('debug')) {
     collection,
     world,
     act,
+    inventory,
+    checkClears,
+    zoneStatus,
+    /** Select something in reach (as if tapped), e.g. before act(). */
+    select: (id) => (view.selected = { id, at: performance.now() }),
     teleport: (lat, lng) => goTo({ lat, lng, name: `${lat}, ${lng}` }),
   };
 }

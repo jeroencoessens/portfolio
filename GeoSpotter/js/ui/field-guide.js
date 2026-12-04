@@ -1,15 +1,15 @@
-// The field guide (album): every species your region can offer, grouped, with the ones
-// you've observed in colour and the rest as grey slots with a hint of where and when to
-// look. "Here & now" lists what can appear right now (this season and time of day), so
+// The sticker book (field guide): every species your region can offer, grouped, with the
+// ones you've observed in colour and the rest as grey slots with a hint of where and when
+// to look. "Here & now" lists what can appear right now (this season and time of day), so
 // empty slots become a reason to go for a walk somewhere specific.
+// Rendered inside the bag menu (ui/menus.js).
 
 import { svgIcon } from '../data/icons.js';
 
-const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-const REALM_NAMES = {
+export const REALM_NAMES = {
   palearctic: 'Europe, North Africa & North Asia',
   nearctic: 'North America',
   neotropic: 'Central & South America',
@@ -20,61 +20,31 @@ const REALM_NAMES = {
 const SEASON_ORDER = ['spring', 'summer', 'autumn', 'winter'];
 
 export class FieldGuideUI {
-  /**
-   * @param {{cfg:object, collection:import('../core/collection.js').Collection}} o
-   */
-  constructor({ cfg, collection }) {
+  /** @param {{cfg:object, collection:import('../core/collection.js').Collection, container:HTMLElement}} o */
+  constructor({ cfg, collection, container }) {
     this.cfg = cfg;
     this.collection = collection;
     this.catalog = [];
     this.filter = 'now';
-    this.el = $('guide');
+    this.el = container;
     this.el.innerHTML = `
-      <div class="guide-head">
-        <div>
-          <h2 id="guide-title">${svgIcon('ui:book-open', { size: 22 })}<span>Field guide</span></h2>
-          <p class="guide-sub" id="guide-sub"></p>
-        </div>
-        <button class="btn-round btn-small-round" id="guide-close" type="button" aria-label="Close field guide">${svgIcon('ui:x', { size: 20 })}</button>
+      <p class="guide-sub" data-g="sub"></p>
+      <div class="chips-row" role="tablist" aria-label="Show">
+        <button type="button" class="chip-btn" role="tab" data-filter="now">${svgIcon('ui:eye', { size: 15 })}Here &amp; now</button>
+        <button type="button" class="chip-btn" role="tab" data-filter="region">${svgIcon('ui:globe', { size: 15 })}This region</button>
+        <button type="button" class="chip-btn" role="tab" data-filter="found">${svgIcon('ui:sticker', { size: 15 })}Found</button>
       </div>
-      <div class="guide-tabs" role="tablist">
-        <button type="button" role="tab" data-filter="now">Here &amp; now</button>
-        <button type="button" role="tab" data-filter="region">This region</button>
-        <button type="button" role="tab" data-filter="found">Found</button>
-      </div>
-      <p class="guide-walked" id="guide-walked"></p>
-      <div class="guide-body" id="guide-body"></div>`;
-    $('guide-close').addEventListener('click', () => this.close());
+      <div class="guide-body" data-g="body"></div>`;
     this.el.querySelectorAll('[data-filter]').forEach((b) =>
       b.addEventListener('click', () => {
         this.filter = b.dataset.filter;
-        this.render();
+        this.render(this.ctx);
       })
     );
-    this.el.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') this.close();
-      e.stopPropagation();
-    });
   }
 
   setCatalog(catalog) {
     this.catalog = catalog;
-  }
-
-  get isOpen() {
-    return !this.el.hidden;
-  }
-
-  open(ctx) {
-    this.ctx = ctx;
-    this.el.hidden = false;
-    this.render();
-    $('guide-close').focus({ preventScroll: true });
-  }
-
-  close() {
-    this.el.hidden = true;
-    this.onClose?.();
   }
 
   #hint(e) {
@@ -85,9 +55,10 @@ export class FieldGuideUI {
     return `${where} · ${when}${time}`;
   }
 
-  render() {
-    const ctx = this.ctx || {};
+  render(ctx = {}) {
+    this.ctx = ctx;
     const col = this.collection;
+    const q = (k) => this.el.querySelector(`[data-g="${k}"]`);
     this.el.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.filter === this.filter)));
 
     const inRealm = this.catalog.filter((e) => e.realms.includes('*') || e.realms.includes(ctx.realm));
@@ -96,13 +67,7 @@ export class FieldGuideUI {
     if (this.filter === 'found') list = this.catalog.filter((e) => col.has(e.id));
 
     const found = inRealm.filter((e) => col.has(e.id)).length;
-    $('guide-sub').textContent = `${REALM_NAMES[ctx.realm] || 'Your region'}: ${found} of ${inRealm.length} found · ${col.speciesCount} species in total`;
-
-    const walked = Object.entries(col.data.walked)
-      .filter(([, m]) => m >= 50)
-      .sort((a, b) => b[1] - a[1])
-      .map(([b, m]) => `${this.cfg.BIOMES[b]?.label || b} ${m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 10) * 10} m`}`);
-    $('guide-walked').innerHTML = walked.length ? `${svgIcon('ui:footprints', { size: 16 })} Walked: ${esc(walked.join(' · '))}` : '';
+    q('sub').textContent = `${REALM_NAMES[ctx.realm] || 'Your region'}: ${found} of ${inRealm.length} found`;
 
     const groups = new Map();
     for (const e of [...list].sort((a, b) => a.rarity - b.rarity || a.name.localeCompare(b.name))) {
@@ -133,10 +98,10 @@ export class FieldGuideUI {
         return `<section><h3>${esc(this.cfg.GROUPS[g] || g)} <span>${entries.filter((e) => col.has(e.id)).length}/${entries.length}</span></h3><ul class="tiles">${tiles}</ul></section>`;
       })
       .join('');
-    $('guide-body').innerHTML =
+    q('body').innerHTML =
       html ||
       `<p class="guide-empty">${
-        this.filter === 'found' ? 'Nothing yet. Walk to a park, a forest or some water and look for badges on the map.' : 'Nothing listed here for this region yet.'
+        this.filter === 'found' ? 'Nothing yet. Walk to a park, a forest or some water and look for animals on the map.' : 'Nothing listed here for this region yet.'
       }</p>`;
   }
 }

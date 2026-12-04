@@ -10,12 +10,16 @@ something about an external service, add it here in the same change. Details liv
 
 - A browser location game prototype (Pokémon GO meets a field guide) with a **pro-animal, nature-first theme**.
   A tilted stylised 3D map around your GPS position, coloured by real biome, season, climate and daylight.
-  - **Wildlife spawns** (seeded, the same for everyone) inside natural areas. Walk up, **Observe**
-    (focus mini-game), and fill the **field guide**.
-  - **Good places** pay points on arrival (30 min cooldown): parks, forests, water, wild places, sanctuaries, plant-based/organic.
+  - **Wildlife spawns** (seeded, the same for everyone) inside natural areas, as low-poly 3D animals and plants.
+    Walk up, **Observe** (focus mini-game, costs 1 film per Snap), and fill the **sticker book** (field guide).
+  - **Stops** (Pokéstop-style): parks, forests, water, wild places, sanctuaries, plant-based/organic, drinking water.
+    Tap **Visit** for XP + items (film, berries, seed packets) that fly into the bag as bubbles. The stop turns
+    lavender and fades back to its own colour over the 10 min cooldown.
+  - **Clearing an area:** visit a nature stop + observe every wild spawn within 80 m of it, then 3–5 animals roam
+    around it for 30 min.
   - **Bad places:** tap **Liberate** / **Bear witness** once (symbolic, in-game). These are zoos, aquariums, enclosures,
     butchers, slaughterhouses, hunting stands, farm sheds and fish farms.
-  - **Neutral:** drinking water and fountains light up, no points.
+  - **XP and levels:** every action gives XP; level ups give film and berries.
   - Businesses, buildings and monuments are **deliberately excluded** (the owner's direction, Dec 2026).
 - Lives in the owner's portfolio repo as `GeoSpotter/`.
   - Hosted on GitHub Pages: https://jeroencoessens.github.io/portfolio/GeoSpotter/ (case-sensitive).
@@ -50,10 +54,12 @@ main.js wires it all and owns the frame loop. config.js holds every tunable. dat
 ```
 
 - `js/core/` is engine-agnostic (no DOM/map/three), meant to port 1:1 to Unity C# / Godot:
-  geo, Kalman filter, world context, seeded spawns, game state, progress, collection, events.
+  geo, Kalman filter, world context, seeded spawns, game state, progress (XP/levels/stops/clears), inventory, collection, events.
 - `js/services/`: GPS, sim, Overpass/Wikipedia + OSM tag → kind (`classifyOsm`), cell cache, tile POIs, biome map, spawns, weather, storage.
-- `js/render/`: palettes (`map-style.js`), camera rig (`map-view.js`), three.js layer, procedural assets and spawn badges.
-- `js/ui/`: HUD/screens (`ui.js`), observe + reveal, field guide, debug panel. `js/data/`: catalogue, icons.
+- `js/render/`: palettes (`map-style.js`), camera rig (`map-view.js`), three.js layer, places (`assets.js`),
+  wildlife models (`creatures.js`, 30 archetypes), shared toon material (`toon.js`).
+- `js/ui/`: HUD/screens (`ui.js`), menus (profile, bag, context, level-up: `menus.js`), sticker book (`field-guide.js`),
+  observe + reveal, reward bubbles (`rewards.js`), debug panel. `js/data/`: catalogue, icons.
 
 ## Rules that must not drift
 
@@ -71,19 +77,29 @@ main.js wires it all and owns the frame loop. config.js holds every tunable. dat
   (that depends on the view, so players would disagree).
   - The closed biome list is shared by `config.BIOMES`, `biome-map.js` and the catalogue.
   - `null` means no wildlife (buildings, zoos); `undefined` means the tile isn't loaded yet.
-- **Rewards:**
-  - good = pay on enter if not in cooldown.
+- **Rewards** (XP; the save field is still called `points`):
+  - Stops = an explicit **Visit**, then `VISIT_COOLDOWN_MS`; never pay on arrival. Drops per kind in `POI_KINDS[k].drops`.
   - bad = an explicit action, once.
-  - wildlife = `POINTS[rarity]`, ×2 for a new species. There's no observing above `MAX_OBSERVE_SPEED_MPS`
-    (3.4 m/s) in GPS mode.
+  - wildlife = `POINTS[rarity]`, ×2 for a new species. Every Snap uses 1 film (a miss too). There's no observing above
+    `MAX_OBSERVE_SPEED_MPS` (3.4 m/s) in GPS mode.
+  - Clearing = `CLEAR.XP` + `CLEAR.DROPS`; roamers are derived from (stop id, time cleared), so they survive a reload.
+  - Levels: `xpForLevel(L) = 100·L·(L−1)`; each level up gives `LEVEL_UP_GIFT`.
 - **OSM data changes:** after changing the Overpass query or classification, bump `CELL_PREFIX` in `poi-service.js`
   (now `cell:v4:`).
-- **HUD visual language:**
-  - Tappable = raised pill/round button with a hard bottom edge (`.btn-game`, `.btn-round`, `.btn-quiet` is underlined).
-  - Info = flat label with `pointer-events: none` (`.panel`, `.tag`, `.status-line`, `.context-line`, `.toast`).
-  - The main action ("Observe +20", "Liberate +50") is the big bottom-centre button. Field guide: bottom left. Debug: bottom right.
-- **Art:** every species uses one of a closed list of archetypes (`art:` keys in `data/icons.js`) plus a tint.
-  Don't add per-species images; add an archetype icon if needed (copy a Lucide/Tabler icon, keep the licence file).
+- **HUD** (owner's direction: as little text as possible on the main view):
+  - **Layout:**
+    - Context (season icon + daylight/weather badge) top-left; small debug button + mode tag top-right.
+    - Profile (level badge + XP ring) bottom-left; bag (film count) bottom-right.
+    - Bottom-centre: a "what is this" pill + the action button, **only when something is in reach**. Nothing about
+      far-away things: exploring is the point.
+  - **Tappable** = a raised pill or round button with a hard bottom edge (`.btn-game`, `.btn-round`; `.btn-quiet` is underlined).
+    Info = a flat label with `pointer-events: none`.
+  - **Rewards** fly as bubbles into the bag/profile (`ui/rewards.js`); words live in the menus.
+  - **Grid columns:** the bottom bar's columns are pinned (`grid-column`). A hidden middle element would otherwise
+    pull the bag next to the profile.
+- **Art:** every species uses one of a closed list of 30 archetypes plus a tint.
+  - The 2D icon is the `art:` key in `data/icons.js`; the 3D model is the same key in `render/creatures.js` `SPECS`.
+  - Add both when adding an archetype. Don't add per-species models or images.
 
 ## Gotchas learned the hard way
 
@@ -96,6 +112,14 @@ main.js wires it all and owns the frame loop. config.js holds every tunable. dat
   per frame.
 - **Drag direction:** the owner wants the world to turn with the finger (turntable around the avatar,
   `DRAG_ROTATE_SIGN` 1). It was flipped once on desktop and flipped back after the phone test. There's a debug toggle.
+- **Zoom ↔ tilt** follow one curve, `MAP.PITCH_CURVE` (like Pokémon GO, but further out):
+  - 79° at max zoom (horizon and sky visible) down to 0° at zoom 13.2 (bird's-eye).
+  - The player's screen offset shrinks to 0 when the view is top-down.
+  - Objects grow when zoomed out (`OBJECT_ZOOM_*`), and the place draw radius doubles per zoom level below 16.
+- **Ground decals vs models:** transparent decals with `depthTest: false` were drawn *after* opaque models (three.js
+  renders transparent objects last), so rings covered animals and the avatar.
+  - Decals (shadows, rings, discs) now sit on **layer 1**, and `ThreeLayer.render` draws two passes: layer 1, then layer 0.
+  - Never give a decal `depthTest: false` without putting it on layer 1.
 - **`setPointerCapture` throws** for unknown pointer ids (synthetic events, or a finger that already lifted). Wrap it in try/catch.
 - **Horizon "double render":** MapLibre `padding` plus a steep pitch leaves an undrawn band at the horizon. Never use padding;
   the camera centre is placed `lookAheadM()` ahead, computed analytically (not with `unproject`, which reads a noisy
@@ -121,8 +145,13 @@ main.js wires it all and owns the frame loop. config.js holds every tunable. dat
   - `DeviceOrientationEvent.requestPermission()` must be called synchronously inside the tap handler.
   - Compass heading comes from `webkitCompassHeading`.
 - **Three.js inside MapLibre:** our camera has the view baked into `projectionMatrix`, so `THREE.Sprite` won't billboard.
-  Spawn badges are planes rotated to `-bearing` each frame.
-  - Picking projects object positions with the same matrix (`ThreeLayer.pick`).
+  - Picking and reward-bubble origins project object positions with the same matrix (`ThreeLayer.pick`, `screenPoint`).
+- **Creatures:**
+  - Still parts are merged per material and cached per archetype; materials are cached per role and tint. Don't
+    dispose shared ones: only `extraMaterials`.
+  - Animated parts are separate meshes around a pivot.
+  - Roamers are POIs with `moving: true`; main.js moves them along their loop every frame and re-runs
+    `game.evaluate()` four times a second.
 - **Other gotchas:**
   - **`navigator.vibrate`:** only after user activation.
   - **URL params:** links pasted from chat arrive as `&amp;`; main.js un-escapes them.
@@ -154,7 +183,10 @@ main.js wires it all and owns the frame loop. config.js holds every tunable. dat
   - Start the `portfolio-static` server from `.claude/launch.json`.
   - Open `http://127.0.0.1:8123/GeoSpotter/?sim=1&debug=1&lat=…&lng=…`.
   - `?debug=1` exposes `window.geospotter`:
-    `{CONFIG, game, progress, poiService, filter, map, layer, tilePois, spawnService, collection, world, act, teleport(lat,lng)}`.
+    `{CONFIG, game, progress, poiService, filter, map, layer, tilePois, spawnService, collection, world, act, inventory,
+    checkClears, zoneStatus, select(id), teleport(lat,lng)}`.
+- **Keep scripts in the page under ~40 s:** the browser tool times out at 45 s, but the script keeps running.
+  Split long flows (visit, observe ×N) or call `collection.observe()` directly, then `checkClears()`.
 - **Hidden preview pane:** rAF drops to ~3 fps and tiles load slowly; wait ~10 s.
   Measure smoothness offline (import modules and simulate), not live.
 - **Fake GPS:** before clicking "Use my location", replace `navigator.geolocation.watchPosition`/`clearWatch` with a
@@ -163,7 +195,9 @@ main.js wires it all and owns the frame loop. config.js holds every tunable. dat
   `WheelEvent`s; then read `map.getBearing()`, `getZoom()`, `getPitch()`.
 - **Determinism test:** generate spawns twice, once with the live `spawnService.biomeAt` and once with a fresh `BiomeMap`.
   Use a fixed clock; the outputs must match exactly.
-- **Observe flow:** teleport next to a spawn, click `#nearest-action`, poll `#vf-ring.sharp`, click `#observe-snap`.
+- **Observe flow:** teleport next to a spawn, `select(id)`, `act()`, poll `#vf-ring.sharp`, click `#observe-snap`, then `#reveal-done`.
+- **Visit / clear:** `select(stopId)` then `await act()`. A visit gives XP and items plus bubbles. `zoneStatus(stop)` shows
+  `{visited, spawns:[bool], cleared}`. After observing the zone, `checkClears()` gives roamers (`poi.spawn.roam`).
 - **Unit-ish tests:** run in the page with `await import('/GeoSpotter/js/…js?t=' + Date.now())` (cache-bust).
 - **Good test spots:**
   - Regent's Park `51.5313,-0.1600` (park biome, lots of spawns)
@@ -202,11 +236,22 @@ main.js wires it all and owns the frame loop. config.js holds every tunable. dat
    - **Seeded wildlife spawns** inside natural areas: a 139-species catalogue, observe mini-game, reveal card,
      field guide and walking log per biome.
    - **Open-Meteo weather.** Review of the "Photo Garden" and "Walk to Build" briefs (DECISIONS.md).
+5. **Pokéstop loop + 3D wildlife (4 Dec 2026):**
+   - **Camera:** a zoom ↔ tilt curve (horizon zoomed in, top-down bird's-eye zoomed out to z13.2), and objects scale up
+     when zoomed out.
+   - **Wildlife:** 30 procedural 3D archetypes replace the 2D badges, plus a two-pass decal render.
+   - **HUD:** profile, bag and context buttons, the debug button moved top-right, an in-reach-only interaction pill.
+   - **The loop:** stops with Visit → film, berries, seeds, XP, levels and reward bubbles. Film is used per Snap and
+     berries widen the focus window.
+   - **Clearing** a nature stop's area makes roaming animals appear.
 
 ## Open threads / next steps
 
-- **Not yet verified on a real phone:** the new camera feel (drag direction, pinch, inertia), spawn density, and
-  the observe flow. Get feedback and a GPS log.
+- **Not yet verified on a real phone:** camera feel (drag, pinch, the zoom ↔ tilt curve), creature size and performance,
+  the reward bubbles, and film/berry balance. Get feedback and a GPS log.
+- **Economy balance:** start with 15 film, ~2–5 film per stop visit, 1 per Snap. Tune `ITEMS`, `POI_KINDS[*].drops`, `CLEAR.*`.
+- **Seed packets** pile up with no use yet: the garden/home screen is the obvious next loop.
+- **Zone check** uses the spawns within 320 m of the player, which is fine because you must stand at the stop.
 - **Catalogue:**
   - Outside Europe it's thin (gaps at night and in some biomes).
   - Rarity is global, not regional.

@@ -95,11 +95,31 @@ export class MapView extends Emitter {
     return !!this.map.getTerrain();
   }
 
-  /** Pokémon GO coupling: tilt follows zoom (zoomed in = lower over the ground). */
+  /** Pokémon GO coupling: tilt follows zoom along MAP.PITCH_CURVE (zoomed in = low, toward the horizon). */
   pitchFor(zoom) {
+    const curve = this.cfg.MAP.PITCH_CURVE;
+    if (zoom <= curve[0][0]) return curve[0][1];
+    for (let i = 1; i < curve.length; i++) {
+      const [z1, p1] = curve[i];
+      if (zoom <= z1) {
+        const [z0, p0] = curve[i - 1];
+        const t = (zoom - z0) / (z1 - z0);
+        return p0 + (p1 - p0) * t * t * (3 - 2 * t);
+      }
+    }
+    return curve[curve.length - 1][1];
+  }
+
+  /** Player offset below the centre: full when tilted, none when looking straight down. */
+  screenOffsetFor(pitchDeg) {
+    return this.cfg.MAP.PLAYER_SCREEN_OFFSET * Math.min(1, Math.max(0, pitchDeg / 45));
+  }
+
+  /** How much to enlarge 3D objects at this zoom so they stay visible from far away. */
+  objectScaleFor(zoom = this.cam.zoom) {
     const M = this.cfg.MAP;
-    const t = Math.min(1, Math.max(0, (zoom - M.MIN_ZOOM) / (M.MAX_ZOOM - M.MIN_ZOOM)));
-    return M.PITCH_ZOOMED_OUT + (M.PITCH_ZOOMED_IN - M.PITCH_ZOOMED_OUT) * t * t * (3 - 2 * t);
+    if (zoom >= M.OBJECT_ZOOM_REF) return 1;
+    return Math.min(M.OBJECT_ZOOM_MAX_SCALE, 2 ** ((M.OBJECT_ZOOM_REF - zoom) * M.OBJECT_ZOOM_GROWTH));
   }
 
   /** Turn the 3D relief (and hillshade) on or off at runtime. */
@@ -129,7 +149,7 @@ export class MapView extends Emitter {
   /** Where the player is drawn on screen (px, relative to the map container). */
   playerScreenPoint() {
     const el = this.map.getContainer();
-    return { x: el.clientWidth / 2, y: el.clientHeight / 2 + el.clientHeight * this.cfg.MAP.PLAYER_SCREEN_OFFSET };
+    return { x: el.clientWidth / 2, y: el.clientHeight / 2 + el.clientHeight * this.screenOffsetFor(this.pitchFor(this.cam.zoom)) };
   }
 
   /**
@@ -163,7 +183,7 @@ export class MapView extends Emitter {
     }
 
     // --- zoom: pinch sets it directly; wheel/keys ease toward a target ---
-    if (cam.keyZoom) cam.zoomTarget += cam.keyZoom * 1.5 * dt;
+    if (cam.keyZoom) cam.zoomTarget += cam.keyZoom * 2 * dt;
     cam.zoomTarget = Math.min(M.MAX_ZOOM, Math.max(M.MIN_ZOOM, cam.zoomTarget));
     if (!this.pinching) cam.zoom += (cam.zoomTarget - cam.zoom) * smoothingFactor(C.ZOOM_SHARPNESS, dt);
     const pitch = this.pitchFor(cam.zoom);
@@ -182,7 +202,7 @@ export class MapView extends Emitter {
    */
   lookAheadM(lat, zoom = this.map.getZoom(), pitchDeg = this.map.getPitch()) {
     const h = this.map.getContainer().clientHeight;
-    const k = h * this.cfg.MAP.PLAYER_SCREEN_OFFSET; // px below the centre
+    const k = h * this.screenOffsetFor(pitchDeg); // px below the centre
     const fov = (this.map.getVerticalFieldOfView() * Math.PI) / 180;
     const d = (0.5 / Math.tan(fov / 2)) * h; // camera → centre distance in px (= focal length)
     const pitch = (pitchDeg * Math.PI) / 180;

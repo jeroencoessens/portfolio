@@ -237,3 +237,21 @@ The world changes when the seed, the catalogue or the OSM data changes. That's t
   - Twilight and night darken everything toward ink blue and dim the 3D lights.
   - Built-up land and buildings are muted, and zoos are tinted a dull red.
 - **Weather:** Open-Meteo (CORS `*`, no key, CC BY 4.0, 10k calls/day for non-commercial use). It gets a position rounded to 0.1°, cached for 30 min, and is credited in the attribution.
+
+## Update 4 (4 Dec 2026): the Pokéstop loop, 3D wildlife, a text-light HUD
+
+The owner made two design calls:
+- **Items:** film is used up when you observe, berries make focusing easier, and seed packets are kept for a future garden.
+- **Clearing:** a nature stop counts as cleared once you've visited it and observed every spawn within ~80 m of it; then animals roam there.
+
+| Topic | Decision | Why |
+|---|---|---|
+| Camera tilt | One curve couples zoom and tilt (`MAP.PITCH_CURVE`): 79° at max zoom, so the horizon and sky show; 0° at zoom 13.2, straight down | That's how Pokémon GO feels (closer = lower, toward the horizon). It goes further out so you can plan a walk from a bird's-eye view. Objects scale up as you zoom out, so they stay visible |
+| Wildlife art | 30 procedural low-poly archetypes in `render/creatures.js`, tinted per species, with idle animations (hop, flutter, graze, jump, sway) | Matches the toon places. A closed list keeps the art consistent and cheap. Still parts are merged per material and cached, so each creature costs ~3–6 draw calls |
+| Terrain clipping | Ground decals on three.js layer 1, drawn in a first pass with `depthTest: false`; models lifted 0.25 m | Rings no longer clip into slopes. A first attempt with `depthTest: false` alone made rings draw over models, because three.js renders transparent objects last |
+| Stops | Explicit **Visit** (no more pay-on-arrival), XP plus a drop table per kind. The visited colour (lavender) fades back over the 10 min cooldown | The Pokéstop pattern the owner asked for; the fading colour shows when a stop is ready again |
+| Rewards | Bubbles pop out of the object, hover, then fly into the bag/profile on their own (Web Animations); the button bumps | Clear feedback without text, like items flying out of a Pokéstop |
+| Economy | 15 film to start; 1 per Snap (misses too); stops give 1–5. Berries widen the focus window ×1.8 and slow the ring. Levels at 100·L·(L−1) XP, each with +10 film +3 berries | A reason to visit stops between observations. First guesses, to tune in the field |
+| Clearing | Visit + observe all current base spawns within 80 m. Gives 100 XP, items, and 3–5 roamers for 30 min, derived from (stop, time cleared) so they survive a reload | Always clearable in minutes, even in huge parks (no park outlines needed). Roamers favour rarer animals |
+| HUD | Context top-left (season icon + daylight/weather badge), a small debug button top-right, profile bottom-left (level + XP ring), bag bottom-right (film count). The bottom-centre pill + action button appear only when something is in reach | The owner's direction: no information about far-away things (it encourages exploring), and as little text as possible on the main view. Words live in the menus |
+| Target choice | The nearest actionable thing in reach wins; tapping an object selects it | With "wildlife first", a stop next to an animal couldn't be visited from the button |

@@ -12,7 +12,14 @@
 
 import * as THREE from 'three';
 import { MercatorCoordinate } from 'maplibre-gl';
-import { createPoiVisual, createSpawnVisual, createAvatar, setVisualState, disposeVisual, preloadModels } from './assets.js';
+import { createPoiVisual, createAvatar, setVisualState, disposeVisual, preloadModels } from './assets.js';
+import { createCreatureVisual, animateCreature } from './creatures.js';
+
+const hashId = (s) => {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+};
 import { haversineM } from '../core/geo.js';
 
 const REBASE_DISTANCE_M = 1500;
@@ -39,6 +46,7 @@ export class ThreeLayer {
       near: new THREE.Color(cfg.COLORS.POI_NEAR),
       nearEmissive: new THREE.Color(cfg.COLORS.POI_NEAR_EMISSIVE),
       done: new THREE.Color(cfg.COLORS.POI_DONE),
+      visited: new THREE.Color(cfg.COLORS.POI_VISITED),
     };
 
     this.player = null; // {root, body}
@@ -47,6 +55,7 @@ export class ThreeLayer {
     this.time = 0;
     this.elevationTimer = 0;
     this.gpuStats = null; // {calls, triangles} of the last frame, for the debug panel
+    this.objectScale = 1; // grows when zoomed out (MapView.objectScaleFor) so objects stay visible
     this.ready = this.#buildStatic();
   }
 
@@ -58,6 +67,8 @@ export class ThreeLayer {
 
     await preloadModels(Object.values(this.cfg.POI_KINDS).map((k) => k.model));
     this.player = await createAvatar(this.cfg.PLAYER, this.cfg.RENDER.WORLD_SCALE);
+    this.player.baseScale = this.player.root.scale.x;
+    this.player.root.scale.setScalar(this.player.baseScale * this.objectScale);
     this.scene.add(this.player.root);
 
     // Player-centred ground overlays ignore the depth buffer, so they stay visible
@@ -72,7 +83,7 @@ export class ThreeLayer {
         depthTest: false,
       })
     );
-    this.accuracyDisc.renderOrder = -2;
+    this.accuracyDisc.layers.set(1);
     this.scene.add(this.accuracyDisc);
 
     this.rangeGroup = new THREE.Group();
@@ -132,9 +143,17 @@ export class ThreeLayer {
     this.renderer.resetState();
     // The map canvas can be resized (rotation, URL bar); always match its buffer.
     this.renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    // Two passes: ground decals first (layer 1: shadows, rings, discs; they ignore depth so
+    // they never clip into the relief), then the models, which then always cover them.
+    this.camera.layers.set(1);
     this.renderer.render(this.scene, this.camera);
-    const info = this.renderer.info.render; // reset by three.js at every render()
-    this.gpuStats = { calls: info.calls, triangles: info.triangles };
+    let calls = this.renderer.info.render.calls; // reset by three.js at every render()
+    let triangles = this.renderer.info.render.triangles;
+    this.camera.layers.set(0);
+    this.renderer.render(this.scene, this.camera);
+    calls += this.renderer.info.render.calls;
+    triangles += this.renderer.info.render.triangles;
+    this.gpuStats = { calls, triangles };
   }
 
   onRemove() {
@@ -155,7 +174,7 @@ export class ThreeLayer {
       .scale(new THREE.Vector3(s, -s, s))
       .multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
     // Re-place everything relative to the new origin.
-    for (const entry of this.poiObjects.values()) this.#place(entry.visual.root, entry.poi.lat, entry.poi.lng);
+    for (const entry of this.poiObjects.values()) this.#place(entry.visual.root, entry.poi.lat, entry.poi.lng, entry.visual.lift);
   }
 
   /** lat/lng → local scene metres {x, z}. */
@@ -170,9 +189,16 @@ export class ThreeLayer {
     return this.map.queryTerrainElevation([lng, lat]) ?? 0;
   }
 
-  #place(obj, lat, lng) {
+  #place(obj, lat, lng, lift = 0) {
     const p = this.toLocal(lat, lng);
-    obj.position.set(p.x, this.elevationAt(lat, lng), p.z);
+    obj.position.set(p.x, this.elevationAt(lat, lng) + lift, p.z);
+  }
+
+  /** Enlarge objects and the avatar when zoomed out (1 = normal). */
+  setObjectScale(s) {
+    if (Math.abs(s - this.objectScale) < 0.01) return;
+    this.objectScale = s;
+    if (this.player) this.player.root.scale.setScalar(this.player.baseScale * s);
   }
 
   // --- player ------------------------------------------------------------------
@@ -213,8 +239,9 @@ export class ThreeLayer {
       new THREE.MeshBasicMaterial({ ...overlay, opacity: 0.75 })
     );
     const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ ...overlay, opacity: 0.12 }));
-    ring.renderOrder = -1;
-    disc.renderOrder = -2;
+    ring.renderOrder = 1;
+    ring.layers.set(1);
+    disc.layers.set(1);
     this.rangeGroup.add(disc, ring);
   }
 
@@ -239,12 +266,19 @@ export class ThreeLayer {
       this.pending.add(poi.id);
       const kind = this.cfg.POI_KINDS[poi.kind] || this.cfg.POI_KINDS.green;
       const make = poi.spawn
-        ? createSpawnVisual(poi.spawn.entry, { known: poi.spawn.known, worldScale: this.cfg.RENDER.WORLD_SCALE * this.cfg.SPAWNS.SCALE, rareColor: this.cfg.COLORS.POI_NEAR })
+        ? Promise.resolve(
+            createCreatureVisual(poi.spawn.entry, {
+              known: poi.spawn.known,
+              worldScale: this.cfg.RENDER.WORLD_SCALE * this.cfg.SPAWNS.SCALE,
+              rareColor: this.cfg.COLORS.POI_NEAR,
+              seed: hashId(poi.id),
+            })
+          )
         : createPoiVisual(kind, this.cfg.RENDER.WORLD_SCALE);
       make.then((visual) => {
         this.pending.delete(poi.id);
         if (!this.wantedIds?.has(poi.id)) return disposeVisual(visual); // gone while loading
-        this.#place(visual.root, poi.lat, poi.lng);
+        this.#place(visual.root, poi.lat, poi.lng, visual.lift);
         visual.root.userData.baseScale = visual.root.scale.x;
         // Random phase so objects don't bob in lockstep.
         const entry = { poi, visual, phase: Math.random() * Math.PI * 2, pop: 0 };
@@ -260,9 +294,20 @@ export class ThreeLayer {
   setPoiState(id, patch) {
     const entry = this.poiObjects.get(id);
     if (!entry) return;
-    const next = { ...entry.visual.state, ...patch };
-    if (next.near === entry.visual.state.near && next.spent === entry.visual.state.spent) return;
+    const cur = entry.visual.state;
+    const next = { ...cur, ...patch };
+    if (next.near === cur.near && next.spent === cur.spent && Math.abs((next.visited || 0) - (cur.visited || 0)) < 0.02) return;
     setVisualState(entry.visual, next, this.colors);
+  }
+
+  /** Where an object is on screen (CSS px in the map container), or null if not drawn / behind. */
+  screenPoint(id, width, height, up = 4) {
+    const entry = this.poiObjects.get(id);
+    if (!entry) return null;
+    const r = entry.visual.root;
+    const v = new THREE.Vector4(r.position.x, r.position.y + up * r.scale.y, r.position.z, 1).applyMatrix4(this.camera.projectionMatrix);
+    if (v.w <= 0) return null;
+    return { x: ((v.x / v.w + 1) / 2) * width, y: ((1 - v.y / v.w) / 2) * height };
   }
 
   /** Short "boing" when the player earns points at this POI. */
@@ -285,13 +330,19 @@ export class ThreeLayer {
     const refreshHeights = this.elevationTimer > ELEVATION_REFRESH_S;
     if (refreshHeights) this.elevationTimer = 0;
 
-    // Badges turn to face the camera (a plane facing +Z faces a camera at bearing 0).
-    const yaw = this.map ? (-this.map.getBearing() * Math.PI) / 180 : 0;
     for (const entry of this.poiObjects.values()) {
       const v = entry.visual;
       const root = v.root;
-      if (v.badge) v.badge.rotation.y = yaw;
-      if (refreshHeights) root.position.y = this.elevationAt(entry.poi.lat, entry.poi.lng);
+      const poi = entry.poi;
+      if (poi.moving) {
+        // Roaming animals: main.js moves poi.lat/lng/heading along their path every frame.
+        const p = this.toLocal(poi.lat, poi.lng);
+        root.position.set(p.x, this.elevationAt(poi.lat, poi.lng) + (v.lift || 0), p.z);
+        root.rotation.y = (-(poi.heading || 0) * Math.PI) / 180;
+      } else if (refreshHeights) {
+        root.position.y = this.elevationAt(poi.lat, poi.lng) + (v.lift || 0);
+      }
+      if (v.creature) animateCreature(v.creature, t, !!poi.walking);
       for (const f of v.floaters) f.position.y = (f.userData.baseY ??= f.position.y) + Math.sin(t * 2 + entry.phase) * 0.4;
       for (const sp of v.spinners) sp.rotation.y += dt * (v.state.near ? 2.5 : 0.6);
       // In range: gentle pulse. Reward: a quick bounce on top.
@@ -301,7 +352,7 @@ export class ThreeLayer {
         s *= 1 + Math.sin(entry.pop * Math.PI) * 0.35;
         entry.pop = Math.max(0, entry.pop - dt * 1.8);
       }
-      root.scale.setScalar(root.userData.baseScale * s);
+      root.scale.setScalar(root.userData.baseScale * s * this.objectScale);
     }
     if (this.player) {
       const b = this.player.body;

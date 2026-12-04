@@ -17,7 +17,8 @@ export const CONFIG = {
   COLORS: {
     POI_NEAR: '#ffcf33', // material colour of a POI while the player is in range (gold = "you can act")
     POI_NEAR_EMISSIVE: '#6b4a00', // extra glow while in range
-    POI_DONE: '#b9c3c9', // ring colour once visited / liberated
+    POI_DONE: '#b9c3c9', // ring colour once liberated
+    POI_VISITED: '#b9a6ff', // a stop just after a visit (fades back to its own colour)
     PLAYER_RANGE_RING: '#ffffff', // ring on the ground showing the proximity radius
     ACCURACY_CIRCLE: '#2f7df6', // GPS accuracy disc
   },
@@ -32,19 +33,42 @@ export const CONFIG = {
   // greens = vegetation, blues = water, ochre = wild/geology.
   // To use your own model, set `model` to a .glb path relative to index.html (assets/models/README.md).
   POI_KINDS: {
-    // --- bad for animals ---
-    captivity: { label: 'Captivity', alignment: 'bad', action: 'Liberate', points: 50, color: '#e0483e', asset: 'cage', model: null, scale: 1 },
-    exploitation: { label: 'Exploitation', alignment: 'bad', action: 'Bear witness', points: 30, color: '#8d6e63', asset: 'barn', model: null, scale: 1 },
-    // --- good for animals ---
-    sanctuary: { label: 'Sanctuary', alignment: 'good', points: 40, color: '#ff6f91', asset: 'heart', model: null, scale: 1 }, // shelters, reserves, national parks, bird hides
-    vegan: { label: 'Plant-based', alignment: 'good', points: 20, color: '#8bc34a', asset: 'sprout', model: null, scale: 1 }, // vegan food, organic shops
-    // --- nature ---
-    forest: { label: 'Forest', alignment: 'good', points: 20, color: '#2e8b57', asset: 'pine', model: null, scale: 1 },
-    green: { label: 'Park & garden', alignment: 'good', points: 15, color: '#5ccf6e', asset: 'tree', model: null, scale: 1 }, // parks, gardens, allotments, dog parks, picnic spots
-    water: { label: 'Water', alignment: 'good', points: 15, color: '#2fa8ef', asset: 'pond', model: null, scale: 1 }, // springs, waterfalls, named ponds and lakes
-    wild: { label: 'Wild place', alignment: 'good', points: 25, color: '#b08d57', asset: 'peak', model: null, scale: 1 }, // peaks, caves, beaches, cliffs, notable trees, viewpoints
-    fountain: { label: 'Drinking water', alignment: 'neutral', color: '#5cc8ff', asset: 'fountain', model: null, scale: 0.8 },
+    // --- bad for animals: an action, once ---
+    captivity: { label: 'Captivity', alignment: 'bad', action: 'Liberate', xp: 50, drops: { seed: [1, 2], berry: [1, 2] }, color: '#e0483e', asset: 'cage', model: null, scale: 1 },
+    exploitation: { label: 'Exploitation', alignment: 'bad', action: 'Bear witness', xp: 30, drops: { seed: [1, 1] }, color: '#8d6e63', asset: 'barn', model: null, scale: 1 },
+    // --- stops: tap Visit for XP + items, then they cool down (Pokéstop-style) ---
+    sanctuary: { label: 'Sanctuary', alignment: 'good', stop: true, nature: true, xp: 40, drops: { film: [3, 5], berry: [2, 3] }, color: '#ff6f91', asset: 'heart', model: null, scale: 1 }, // shelters, reserves, national parks, bird hides
+    vegan: { label: 'Plant-based', alignment: 'good', stop: true, xp: 20, drops: { berry: [2, 4], film: [1, 2] }, color: '#8bc34a', asset: 'sprout', model: null, scale: 1 }, // vegan food, organic shops
+    forest: { label: 'Forest', alignment: 'good', stop: true, nature: true, xp: 25, drops: { film: [2, 4], seed: [1, 2], berry: [0, 1] }, color: '#2e8b57', asset: 'pine', model: null, scale: 1 },
+    green: { label: 'Park & garden', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 4], seed: [0, 2], berry: [0, 1] }, color: '#5ccf6e', asset: 'tree', model: null, scale: 1 }, // parks, gardens, allotments, dog parks, picnic spots
+    water: { label: 'Water', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 3], berry: [0, 1] }, color: '#2fa8ef', asset: 'pond', model: null, scale: 1 }, // springs, waterfalls, named ponds and lakes
+    wild: { label: 'Wild place', alignment: 'good', stop: true, nature: true, xp: 30, drops: { film: [3, 5], seed: [0, 1], berry: [0, 2] }, color: '#b08d57', asset: 'peak', model: null, scale: 1 }, // peaks, caves, beaches, cliffs, notable trees, viewpoints
+    fountain: { label: 'Drinking water', alignment: 'neutral', stop: true, xp: 5, drops: { film: [1, 2] }, color: '#5cc8ff', asset: 'fountain', model: null, scale: 0.8 },
   },
+
+  // Items from stops (Pokéstop-style). Film is used up when you observe wildlife (one per Snap),
+  // a berry makes one observation easier, seed packets are kept for a future garden.
+  ITEMS: {
+    film: { label: 'Film', icon: 'ui:film', color: '#4f6b8a', start: 15, max: 60, about: 'One per photo when you observe wildlife. Visit stops for more.' },
+    berry: { label: 'Berries', icon: 'art:berry', color: '#d94b6a', start: 3, max: 30, about: 'Offer one while observing: the animal stays still and the focus window gets wider.' },
+    seed: { label: 'Seed packets', icon: 'ui:sprout', color: '#6fa83a', start: 0, max: 99, about: 'Wildflower and tree seeds, for the garden (coming later).' },
+  },
+  LEVEL_UP_GIFT: { film: 10, berry: 3 },
+  BERRY_EFFECT: { WINDOW: 1.8, SPEED: 0.7 }, // focus window ×1.8, ring breathes at 70 % speed
+
+  // Clearing an area: visit a nature stop and observe every wild spawn within CLEAR_RADIUS_M
+  // of it (while the stop still shows as visited). Then animals roam around it for a while.
+  CLEAR: {
+    RADIUS_M: 80,
+    ROAM_MIN: 30,
+    ROAMERS: [3, 5], // how many
+    ROAM_RADIUS_M: [18, 45],
+    XP: 100,
+    DROPS: { film: [3, 5], berry: [2, 3], seed: [1, 3] },
+    // Roamers are animals (not plants); rarer ones are this much more likely than in normal spawns.
+    RARITY_BOOST: { 1: 1, 2: 2, 3: 3, 4: 3 },
+  },
+
 
   // ---------------------------------------------------------------------------
   // The living world: biomes, wildlife spawns, field guide
@@ -84,16 +108,16 @@ export const CONFIG = {
     RARITY_WEIGHT: { 1: 60, 2: 30, 3: 14, 4: 6 },
     // Weight of "nothing here" in every pick, so rarity stays rare where few species fit.
     EMPTY_WEIGHT: 40,
-    POINTS: { 1: 10, 2: 20, 3: 40, 4: 80 }, // per observation; a new species doubles it
-    SCALE: 0.85, // size of the spawn badges relative to WORLD_SCALE
+    POINTS: { 1: 10, 2: 20, 3: 40, 4: 80 }, // XP per observation; a new species doubles it
+    SCALE: 2.1, // size of the wildlife models relative to WORLD_SCALE (they are exaggerated, like the places)
     // Observing needs walking pace in GPS mode: faster than this (bike, car, train) and
     // the animals "hide". From the Walk to Build brief (~12 km/h).
     MAX_OBSERVE_SPEED_MPS: 3.4,
   },
 
   GAME: {
-    // A 'good' place pays out again after this long (like a Pokéstop cooling down).
-    VISIT_COOLDOWN_MS: 30 * 60 * 1000,
+    // A stop can be visited again after this long. It fades from VISITED back to its own colour meanwhile.
+    VISIT_COOLDOWN_MS: 10 * 60 * 1000,
   },
 
   RENDER: {
@@ -120,15 +144,23 @@ export const CONFIG = {
     TILEJSON_URL: 'https://tiles.openfreemap.org/planet',
     GLYPHS_URL: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     SHOW_STREET_NAMES: false, // Pokémon GO-like maps have no labels; flip for orientation
-    // Pokémon GO-style camera: pinch/scroll changes zoom, and the tilt follows the zoom
-    // (zoomed in = low over the ground with the horizon in view, zoomed out = more top-down).
-    START_ZOOM: 17.8,
-    MIN_ZOOM: 16,
-    MAX_ZOOM: 19.5,
-    PITCH_ZOOMED_OUT: 45, // degrees from straight down, at MIN_ZOOM
-    PITCH_ZOOMED_IN: 70, // at MAX_ZOOM
-    // The player sits this far below the screen centre (fraction of the viewport height).
+    // Pokémon GO-style camera: pinch/scroll moves the camera along ONE curve that couples
+    // zoom and tilt. Zoomed in, the camera drops low behind you and tilts up until the
+    // horizon and sky show; zoomed out it rises and tilts toward straight down. Unlike
+    // Pokémon GO it keeps going to a bird's-eye view, to plan a walk.
+    START_ZOOM: 17.6,
+    MIN_ZOOM: 13.2, // bird's-eye: a few kilometres across
+    MAX_ZOOM: 19.6,
+    // [zoom, tilt in degrees from straight down], eased between the stops.
+    PITCH_CURVE: [[13.2, 0], [15, 18], [16.4, 42], [17.6, 60], [18.6, 70], [19.6, 79]],
+    // The player sits this far below the screen centre (fraction of the viewport height)
+    // when the camera is tilted; it slides to the centre as the view turns top-down.
     PLAYER_SCREEN_OFFSET: 0.15,
+    // Objects grow when you zoom out below this zoom, so they stay visible from the sky
+    // (×2 per zoom level × this factor, capped).
+    OBJECT_ZOOM_REF: 16.4,
+    OBJECT_ZOOM_GROWTH: 0.75,
+    OBJECT_ZOOM_MAX_SCALE: 7,
     MAX_PIXEL_RATIO: 2, // caps GPU load on high-DPI phones
   },
 

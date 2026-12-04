@@ -8,6 +8,9 @@
 //
 // What you can find is decided by the seeded spawn and the catalogue, not by recognising
 // a photo, so the art stays consistent and there's no per-scan cost.
+//
+// Resources (Pokéstop loop): every Snap uses one film; a berry makes the animal hold still
+// (wider window, slower ring) for this encounter. Film and berries come from stops.
 
 import { svgIcon } from '../data/icons.js';
 
@@ -16,8 +19,13 @@ const NOUN = { bird: 'bird', mammal: 'mammal', insect: 'insect', spider: 'spider
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 export class ObserveUI {
-  constructor(cfg) {
+  /**
+   * @param {object} cfg
+   * @param {{count:(id:string)=>number, use:(id:string)=>boolean}} bag  the inventory
+   */
+  constructor(cfg, bag) {
     this.cfg = cfg;
+    this.bag = bag;
     this.el = $('observe');
     this.el.innerHTML = `
       <div class="observe-panel" id="observe-panel">
@@ -29,7 +37,11 @@ export class ObserveUI {
         </div>
         <p class="observe-hint" id="observe-hint" aria-live="polite">Tap <b>Snap</b> when the ring turns green</p>
         <div class="observe-actions">
-          <button class="btn-game" id="observe-snap" type="button">${svgIcon('ui:binoculars', { size: 22 })}<span>Snap</span></button>
+          <div class="observe-row">
+            <span class="film-count" id="observe-film" title="Film left">${svgIcon('ui:film', { size: 18 })}<b></b></span>
+            <button class="btn-game observe" id="observe-snap" type="button">${svgIcon('ui:camera', { size: 22 })}<span>Snap</span></button>
+            <button class="btn-round btn-small-round berry-btn" id="observe-berry" type="button" aria-label="Offer a berry" title="Offer a berry">${svgIcon('art:berry', { size: 20, color: '#d94b6a' })}<span class="btn-badge" id="observe-berries"></span></button>
+          </div>
           <button class="btn-quiet" id="observe-leave" type="button">Leave it be</button>
         </div>
       </div>
@@ -45,6 +57,7 @@ export class ObserveUI {
         <button class="btn-game" id="reveal-done" type="button"><span>Add to field guide</span></button>
       </div>`;
     $('observe-snap').addEventListener('click', () => this.#snap());
+    $('observe-berry').addEventListener('click', () => this.#berry());
     $('observe-leave').addEventListener('click', () => this.#finish('left'));
     $('reveal-done').addEventListener('click', () => this.#close());
     this.el.addEventListener('keydown', (e) => {
@@ -79,6 +92,8 @@ export class ObserveUI {
     // Faster breathing and a tighter window for rarer finds.
     this.speed = 1.6 + entry.rarity * 0.45; // radians per second
     this.tolerance = [0, 0.16, 0.13, 0.1, 0.08][entry.rarity] || 0.12;
+    this.berried = false;
+    this.#counts();
     this.t0 = performance.now();
     this.el.hidden = false;
     $('observe-snap').focus({ preventScroll: true });
@@ -106,7 +121,38 @@ export class ObserveUI {
     this.raf = requestAnimationFrame(step);
   }
 
+  #counts() {
+    const film = this.bag.count('film');
+    const berries = this.bag.count('berry');
+    $('observe-film').querySelector('b').textContent = String(film);
+    $('observe-film').classList.toggle('out', film === 0);
+    $('observe-snap').classList.toggle('dim', film === 0);
+    $('observe-berries').textContent = String(berries);
+    $('observe-berry').disabled = berries === 0 || this.berried;
+    $('observe-berry').classList.toggle('used', this.berried);
+  }
+
+  #berry() {
+    if (this.berried || !this.bag.use('berry')) return;
+    const B = this.cfg.BERRY_EFFECT;
+    // Keep the ring's phase continuous when slowing it down.
+    const now = performance.now();
+    const t = (now - this.t0) / 1000;
+    this.speed *= B.SPEED;
+    this.t0 = now - (t / B.SPEED) * 1000;
+    this.tolerance *= B.WINDOW;
+    this.berried = true;
+    $('observe-hint').textContent = 'It takes the berry and holds still.';
+    this.#counts();
+  }
+
   #snap() {
+    if (!this.bag.use('film')) {
+      $('observe-hint').textContent = 'Out of film. Visit a stop to get more.';
+      this.#counts();
+      return;
+    }
+    this.#counts();
     if (Math.abs(this.#ringScale() - 1) < this.tolerance) return this.#finish('observed');
     this.misses++;
     const vf = $('viewfinder');
@@ -148,5 +194,8 @@ export class ObserveUI {
   #close() {
     cancelAnimationFrame(this.raf);
     this.el.hidden = true;
+    const cb = this.onClosed;
+    this.onClosed = null;
+    cb?.();
   }
 }
