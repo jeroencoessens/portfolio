@@ -37,24 +37,45 @@ export const CONFIG = {
     captivity: { label: 'Captivity', alignment: 'bad', action: 'Liberate', xp: 50, drops: { seed: [1, 2], berry: [1, 2] }, color: '#e0483e', asset: 'cage', model: null, scale: 1 },
     exploitation: { label: 'Exploitation', alignment: 'bad', action: 'Bear witness', xp: 30, drops: { seed: [1, 1] }, color: '#8d6e63', asset: 'barn', model: null, scale: 1 },
     // --- stops: tap Visit for XP + items, then they cool down (Pokéstop-style) ---
-    sanctuary: { label: 'Sanctuary', alignment: 'good', stop: true, nature: true, xp: 40, drops: { film: [3, 5], berry: [2, 3] }, color: '#ff6f91', asset: 'heart', model: null, scale: 1 }, // shelters, reserves, national parks, bird hides
+    sanctuary: { label: 'Sanctuary', alignment: 'good', stop: true, nature: true, xp: 40, drops: { film: [3, 5], finefilm: [0, 2], profilm: [0, 1], berry: [2, 3] }, color: '#ff6f91', asset: 'heart', model: null, scale: 1 }, // shelters, reserves, national parks, bird hides
     vegan: { label: 'Plant-based', alignment: 'good', stop: true, xp: 20, drops: { berry: [2, 4], film: [1, 2] }, color: '#8bc34a', asset: 'sprout', model: null, scale: 1 }, // vegan food, organic shops
-    forest: { label: 'Forest', alignment: 'good', stop: true, nature: true, xp: 25, drops: { film: [2, 4], seed: [1, 2], berry: [0, 1] }, color: '#2e8b57', asset: 'pine', model: null, scale: 1 },
-    green: { label: 'Park & garden', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 4], seed: [0, 2], berry: [0, 1] }, color: '#5ccf6e', asset: 'tree', model: null, scale: 1 }, // parks, gardens, allotments, dog parks, picnic spots
+    forest: { label: 'Forest', alignment: 'good', stop: true, nature: true, xp: 25, drops: { film: [2, 4], finefilm: [0, 1], seed: [1, 2], berry: [0, 1] }, color: '#2e8b57', asset: 'pine', model: null, scale: 1 },
+    green: { label: 'Park & garden', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 4], finefilm: [0, 1], seed: [0, 2], berry: [0, 1] }, color: '#5ccf6e', asset: 'tree', model: null, scale: 1 }, // parks, gardens, allotments, dog parks, picnic spots
     water: { label: 'Water', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 3], berry: [0, 1] }, color: '#2fa8ef', asset: 'pond', model: null, scale: 1 }, // springs, waterfalls, named ponds and lakes
-    wild: { label: 'Wild place', alignment: 'good', stop: true, nature: true, xp: 30, drops: { film: [3, 5], seed: [0, 1], berry: [0, 2] }, color: '#b08d57', asset: 'peak', model: null, scale: 1 }, // peaks, caves, beaches, cliffs, notable trees, viewpoints
+    wild: { label: 'Wild place', alignment: 'good', stop: true, nature: true, xp: 30, drops: { film: [3, 5], finefilm: [0, 2], profilm: [0, 1], seed: [0, 1], berry: [0, 2] }, color: '#b08d57', asset: 'peak', model: null, scale: 1 }, // peaks, caves, beaches, cliffs, notable trees, viewpoints
     fountain: { label: 'Drinking water', alignment: 'neutral', stop: true, xp: 5, drops: { film: [1, 2] }, color: '#5cc8ff', asset: 'fountain', model: null, scale: 0.8 },
   },
 
-  // Items from stops (Pokéstop-style). Film is used up when you observe wildlife (one per Snap),
-  // a berry makes one observation easier, seed packets are kept for a future garden.
+  // Items from stops (Pokéstop-style). Film is used up when you observe wildlife (one per Snap);
+  // better film (like Great/Ultra Balls) widens the focus window and makes animals less likely to
+  // dart out of frame. Berries help one encounter. Seed packets are kept for a future garden.
+  // Pollen is the soft currency (like Stardust): earned per photo, more for better shots.
+  // minLevel: drops of this item only start at that level (lower levels get plain film instead).
   ITEMS: {
-    film: { label: 'Film', icon: 'ui:film', color: '#4f6b8a', start: 15, max: 60, about: 'One per photo when you observe wildlife. Visit stops for more.' },
-    berry: { label: 'Berries', icon: 'art:berry', color: '#d94b6a', start: 3, max: 30, about: 'Offer one while observing: the animal stays still and the focus window gets wider.' },
+    film: { label: 'Film roll', short: 'Film', icon: 'ui:film', color: '#4f6b8a', start: 15, max: 60, film: { window: 1, escape: 1 }, about: 'One per photo when you observe wildlife.' },
+    finefilm: { label: 'Fine-grain film', short: 'Fine', icon: 'ui:film', color: '#1f9e6e', start: 0, max: 40, minLevel: 3, film: { window: 1.35, escape: 0.65 }, about: 'Wider focus window; animals dart away less often.' },
+    profilm: { label: 'Pro film', short: 'Pro', icon: 'ui:film', color: '#c98a00', start: 0, max: 30, minLevel: 6, film: { window: 1.75, escape: 0.4 }, about: 'The widest window; rare animals rarely escape.' },
+    berry: { label: 'Berries', icon: 'art:berry', color: '#d94b6a', start: 3, max: 30, about: 'Offer one while observing: the animal calms down, holds still and is less likely to dart away.' },
     seed: { label: 'Seed packets', icon: 'ui:sprout', color: '#6fa83a', start: 0, max: 99, about: 'Wildflower and tree seeds, for the garden (coming later).' },
+    pollen: { label: 'Pollen', icon: 'ui:flower-2', color: '#e7a800', start: 0, max: 999999, currency: true, about: 'Earned with every photo, more for sharper shots. For upgrades and the garden later.' },
   },
-  LEVEL_UP_GIFT: { film: 10, berry: 3 },
-  BERRY_EFFECT: { WINDOW: 1.8, SPEED: 0.7 }, // focus window ×1.8, ring breathes at 70 % speed
+  LEVEL_UP_GIFT: { film: 10, berry: 3, pollen: 200 },
+  BERRY_EFFECT: { WINDOW: 1.6, SPEED: 0.75, ESCAPE: 0.6 }, // focus window ×1.6, ring at 75 % speed, escape chance ×0.6
+
+  // Taking the photo (ui/observe.js). How close the ring is to the frame when you tap decides
+  // the shot: inside the outer third of the window = Clear, middle third = Sharp, centre = Perfect.
+  SNAP: {
+    TIERS: {
+      clear: { label: 'Clear shot', xp: 5, pollen: 1, escape: 1, color: '#5b8def' },
+      sharp: { label: 'Sharp shot', xp: 20, pollen: 1.3, escape: 0.6, color: '#1f9e6e' },
+      perfect: { label: 'Perfect shot', xp: 50, pollen: 1.7, escape: 0.3, color: '#e7a800' },
+    },
+    // Chance the subject moves out of frame at the last second, before the multipliers above
+    // (shot tier × film × berry). Plants "escape" less (a gust of wind).
+    ESCAPE_BASE: { 1: 0.12, 2: 0.2, 3: 0.3, 4: 0.4 },
+    PLANT_ESCAPE: 0.4,
+    POLLEN: { 1: 25, 2: 50, 3: 100, 4: 200 }, // base pollen per photo, by rarity
+  },
 
   // Clearing an area: visit a nature stop and observe every wild spawn within CLEAR_RADIUS_M
   // of it (while the stop still shows as visited). Then animals roam around it for a while.
@@ -64,7 +85,7 @@ export const CONFIG = {
     ROAMERS: [3, 5], // how many
     ROAM_RADIUS_M: [18, 45],
     XP: 100,
-    DROPS: { film: [3, 5], berry: [2, 3], seed: [1, 3] },
+    DROPS: { film: [3, 5], finefilm: [1, 2], profilm: [0, 1], berry: [2, 3], seed: [1, 3], pollen: [150, 250] },
     // Roamers are animals (not plants); rarer ones are this much more likely than in normal spawns.
     RARITY_BOOST: { 1: 1, 2: 2, 3: 3, 4: 3 },
   },
@@ -85,6 +106,13 @@ export const CONFIG = {
     farmland: { label: 'Farmland', icon: 'ui:wheat', color: '#c9a44a' },
     mountain: { label: 'Mountain', icon: 'ui:mountain', color: '#8d8a80' },
     urban: { label: 'Town', icon: 'ui:building-2', color: '#8aa094' },
+  },
+
+  // How the world looks.
+  WORLD: {
+    // 'season': winter always looks wintry (snow, ice, grey sky), like a game's winter map.
+    // 'cold': snow cover only when it's really cold (≤ 3 °C) or snowing; mild winters stay green.
+    SNOW_COVER: 'season',
   },
 
   // Species groups (field guide sections) and rarity names.
@@ -148,11 +176,13 @@ export const CONFIG = {
     // zoom and tilt. Zoomed in, the camera drops low behind you and tilts up until the
     // horizon and sky show; zoomed out it rises and tilts toward straight down. Unlike
     // Pokémon GO it keeps going to a bird's-eye view, to plan a walk.
-    START_ZOOM: 17.6,
+    START_ZOOM: 17.4,
     MIN_ZOOM: 13.2, // bird's-eye: a few kilometres across
-    MAX_ZOOM: 19.6,
+    MAX_ZOOM: 19.2,
     // [zoom, tilt in degrees from straight down], eased between the stops.
-    PITCH_CURVE: [[13.2, 0], [15, 18], [16.4, 42], [17.6, 60], [18.6, 70], [19.6, 79]],
+    // Tilt starts early (Pokémon GO is already well tilted at its farthest zoom) and keeps
+    // rising until the horizon shows.
+    PITCH_CURVE: [[13.2, 0], [14.2, 26], [15.2, 45], [16.2, 57], [17.2, 64], [18.3, 72], [19.2, 79]],
     // The player sits this far below the screen centre (fraction of the viewport height)
     // when the camera is tilted; it slides to the centre as the view turns top-down.
     PLAYER_SCREEN_OFFSET: 0.15,
@@ -181,12 +211,16 @@ export const CONFIG = {
     // Drag spins the world like a turntable around the player: the ground under your finger
     // follows it (Pokémon GO). Set DRAG_ROTATE_SIGN to -1 to invert.
     DRAG_ROTATE_SIGN: 1,
-    DRAG_ROTATE_DEG_PER_PX: 0.35, // only used right next to the player, where angles are noisy
-    SPIN_FRICTION: 3.5, // a flick keeps spinning; higher = stops sooner (per second)
-    MAX_SPIN_DEG_PER_S: 420,
+    DRAG_ROTATE_DEG_PER_PX: 0.3, // only used right next to the player, where angles are noisy
+    // Sensitivity multipliers (also sliders in the debug panel; your choice is remembered).
+    DRAG_SENSITIVITY: 0.7, // 1 = the world turns exactly as far as your finger travels around you
+    ZOOM_SENSITIVITY: 0.7, // pinch / scroll / trackpad zoom speed
+    SPIN_FRICTION: 4.5, // a flick keeps spinning; higher = stops sooner (per second)
+    MAX_SPIN_DEG_PER_S: 300,
     KEY_ROTATE_DEG_PER_S: 90, // Q / E on desktop
     ZOOM_SHARPNESS: 10, // how fast scroll-wheel zoom eases in (per second)
-    ROTATE_WITH_HEADING: false, // debug option: camera turns with your compass / walking direction
+    // Off: the compass only turns your character, never the camera. Debug option to turn it on.
+    ROTATE_WITH_HEADING: false,
     HEADING_SMOOTH_TIME_S: 0.6,
     HEADING_RESUME_MS: 4000, // after you rotate by hand, heading-follow waits this long
     // GPS display smoothing (spring time, seconds): the avatar and the locked camera follow

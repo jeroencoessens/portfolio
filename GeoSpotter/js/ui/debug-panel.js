@@ -113,7 +113,17 @@ export class DebugPanel {
           <input id="dbg-radius" type="range" min="5" max="150" step="1" value="${opts.radiusM}" />
           <span class="val" data-f="radius">${opts.radiusM} m</span>
         </div>
-        ${check('dbg-follow', opts.followHeading, 'Camera turns with heading')}
+        <div class="row">
+          <label for="dbg-dragsens">Drag sens.</label>
+          <input id="dbg-dragsens" type="range" min="0.2" max="1.5" step="0.05" value="${opts.dragSensitivity}" />
+          <span class="val" data-f="dragsens">${Number(opts.dragSensitivity).toFixed(2)}</span>
+        </div>
+        <div class="row">
+          <label for="dbg-zoomsens">Zoom sens.</label>
+          <input id="dbg-zoomsens" type="range" min="0.2" max="1.5" step="0.05" value="${opts.zoomSensitivity}" />
+          <span class="val" data-f="zoomsens">${Number(opts.zoomSensitivity).toFixed(2)}</span>
+        </div>
+        ${check('dbg-follow', opts.followHeading, 'Camera turns with phone heading')}
         ${check('dbg-reverse', opts.reverseDrag, 'Reverse drag direction')}
         ${check('dbg-terrain', opts.terrain, '3D terrain relief')}
         ${check('dbg-transit', opts.transit, 'Train, metro &amp; tram lines')}
@@ -164,6 +174,14 @@ export class DebugPanel {
       this.fields.radius.textContent = `${v} m`;
       this.handlers.radius?.(v);
     });
+
+    for (const [id, name, field] of [['#dbg-dragsens', 'dragSensitivity', 'dragsens'], ['#dbg-zoomsens', 'zoomSensitivity', 'zoomsens']]) {
+      el.querySelector(id).addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        this.fields[field].textContent = v.toFixed(2);
+        this.handlers[name]?.(v);
+      });
+    }
 
     // Object sliders: the label follows the thumb; the (possibly heavy) change applies on release.
     el.querySelectorAll('[data-scale]').forEach((input) => {

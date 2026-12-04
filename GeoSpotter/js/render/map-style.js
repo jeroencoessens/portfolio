@@ -51,6 +51,15 @@ const SKY = {
   twilight: { sky: '#6f7fc4', horizon: '#ffc58f', fog: '#f2c9a8' },
   night: { sky: '#0e1d3a', horizon: '#2a3f6e', fog: '#1d2c4a' },
 };
+// Daytime skies by weather (and a low, grey winter sky). Twilight/night darken them further.
+const WEATHER_SKY = {
+  winter: { sky: '#8ea5ba', horizon: '#d9e2ea', fog: '#e4eaee' },
+  cloudy: { sky: '#9fb6c8', horizon: '#dfe6ea', fog: '#dde5e3' },
+  rain: { sky: '#74889a', horizon: '#b7c2ca', fog: '#b9c4c7' },
+  storm: { sky: '#46525e', horizon: '#7d8890', fog: '#7f8a8e' },
+  snow: { sky: '#a9b8c6', horizon: '#e9eef2', fog: '#eef2f4' },
+  fog: { sky: '#c3ccd2', horizon: '#dde2e5', fog: '#d8dde0' },
+};
 const NIGHT_INK = '#101c33';
 
 /** Mix two #rrggbb colours: t = 0 → a, 1 → b. */
@@ -66,17 +75,30 @@ export function mix(a, b, t) {
  * Pick the palette for a context.
  * @param {{season?:string, zone?:string, daylight?:string}} ctx
  */
-export function paletteFor({ season = 'summer', zone = 'temperate', daylight = 'day' } = {}) {
+export function paletteFor({ season = 'summer', zone = 'temperate', daylight = 'day', weather = null, tempC = null, snowCover = 'season' } = {}) {
   let key = season;
+  const cold = snowCover !== 'cold' || tempC === null || tempC <= 3;
   if (zone === 'tropical') key = 'lush';
-  else if (season === 'winter' && (zone === 'boreal' || zone === 'polar' || zone === 'alpine')) key = 'snow';
-  else if (season === 'winter' && zone === 'subtropical') key = 'autumn'; // mild winters: dry, golden
+  else if (season === 'winter' && zone !== 'subtropical') key = cold ? 'snow' : 'winter'; // winter looks like winter: snow and ice
+  else if (season === 'winter') key = 'autumn'; // subtropical winters: dry, golden
+  if (weather === 'snow' && zone !== 'tropical') key = 'snow';
   const P = { ...SHARED, ...SEASONAL[key], key };
-  if (key === 'snow') Object.assign(P, { urban: '#dfe5e8', roadMinor: '#ffffff', roadCasing: '#b7c3cb', water: '#9fd2ea', hillShadow: '#8aa3b5' });
+  if (key === 'snow') {
+    // Snow on the ground, ice on the water.
+    Object.assign(P, { urban: '#dfe5e8', building: '#e7ebee', roadMinor: '#ffffff', roadMajor: '#f2f0ea', roadCasing: '#b7c3cb', path: '#ffffff', water: '#cfe7f2', waterLine: '#e6f3f8', hillShadow: '#8aa3b5' });
+  }
+  if (weather === 'rain' || weather === 'storm') {
+    // Wet ground reads a little darker.
+    for (const k of ['land', 'forest', 'park', 'meadow', 'farmland', 'scrub', 'urban', 'roadMinor', 'roadMajor', 'path']) P[k] = mix(P[k], '#25323a', 0.12);
+  }
   // Twilight and night: pull every colour toward a deep blue ink.
   const dark = daylight === 'night' ? 0.45 : daylight === 'twilight' ? 0.2 : 0;
   if (dark) for (const k of Object.keys(P)) if (typeof P[k] === 'string' && P[k][0] === '#') P[k] = mix(P[k], NIGHT_INK, dark);
-  Object.assign(P, SKY[daylight] || SKY.day, { daylight });
+  // Sky: weather (or a grey winter sky) by day, darkened at twilight and night.
+  const base = WEATHER_SKY[weather] || (key === 'snow' || key === 'winter' ? WEATHER_SKY.winter : null); // low, grey winter sky
+  const sky = { ...(SKY[daylight] || SKY.day) };
+  if (base) for (const k of ['sky', 'horizon', 'fog']) sky[k] = daylight === 'day' ? base[k] : mix(base[k], sky[k], daylight === 'night' ? 0.75 : 0.5);
+  Object.assign(P, sky, { daylight, weather, fogGround: weather === 'fog' ? 0.12 : weather === 'rain' || weather === 'storm' || weather === 'snow' ? 0.45 : 0.7, fogHorizon: weather === 'fog' ? 1 : 0.6 });
   return P;
 }
 
@@ -142,8 +164,8 @@ function skySpec(P) {
     'sky-color': P.sky,
     'horizon-color': P.horizon,
     'fog-color': P.fog,
-    'fog-ground-blend': 0.7,
-    'horizon-fog-blend': 0.6,
+    'fog-ground-blend': P.fogGround ?? 0.7,
+    'horizon-fog-blend': P.fogHorizon ?? 0.6,
     'sky-horizon-blend': 0.6,
     'atmosphere-blend': 0,
   };

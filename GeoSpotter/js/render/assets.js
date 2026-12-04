@@ -27,6 +27,10 @@ const DOOR = toon('#5d4037');
 const TERRACOTTA = toon('#d9825b');
 const STEM = toon('#4e9a3a');
 const FREED_HEART = toon('#ff6f91', { emissive: '#5a0a22' });
+const SNOW = toon('#f4f8fb');
+const ICE = toon('#e3f2f8', { transparent: true, opacity: 0.95 });
+/** Snow and ice parts start hidden; ThreeLayer shows them in winter (visual.snowParts). */
+const snowy = (mesh) => ((mesh.visible = false), mesh);
 
 // Soft round "blob" shadow, drawn once to a canvas and shared by everything.
 const shadowTexture = (() => {
@@ -136,6 +140,13 @@ geo.pineTiers = mergeGeometries([
 ]);
 geo.pineTrunk = new THREE.CylinderGeometry(0.3, 0.45, 2.2, 7).translate(0, 1.1, 0);
 geo.pondWater = new THREE.CircleGeometry(2.9, 24).rotateX(-Math.PI / 2).translate(0, 0.12, 0);
+geo.pondIce = new THREE.CircleGeometry(2.95, 24).rotateX(-Math.PI / 2).translate(0, 0.2, 0);
+geo.snowCap = new THREE.SphereGeometry(1.75, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.45, 1);
+geo.pineSnow = mergeGeometries([
+  new THREE.ConeGeometry(1.32, 1.5, 8).translate(0, 4.25, 0),
+  new THREE.ConeGeometry(1.05, 1.3, 8).translate(0, 5.75, 0),
+  new THREE.ConeGeometry(0.72, 1.15, 8).translate(0, 7.15, 0),
+]);
 geo.reeds = mergeGeometries(
   [[-2.2, 0.8, 2.8], [-1.6, 1.4, 3.4], [2.0, -1.2, 2.6], [2.5, -0.4, 3.1], [-0.4, -2.4, 2.4]].map(([x, z, h]) =>
     new THREE.CylinderGeometry(0.07, 0.1, h, 5).translate(x, h / 2, z)
@@ -193,8 +204,19 @@ const BUILDERS = {
       blob.scale.setScalar(s);
       crown.add(blob);
     });
+    const snowParts = [
+      [0, 5.7, 0, 1.0],
+      [0.9, 6.75, 0.3, 0.75],
+      [-0.7, 7.35, -0.2, 0.6],
+    ].map(([x, y, z, k]) => {
+      const cap = snowy(new THREE.Mesh(geo.snowCap, SNOW));
+      cap.position.set(x, y, z);
+      cap.scale.set(k, k, k);
+      crown.add(cap);
+      return cap;
+    });
     v.root.add(trunk, crown);
-    return { ...v, highlight: [mat], floaters: [], spinners: [crown] };
+    return { ...v, highlight: [mat], floaters: [], spinners: [crown], snowParts };
   },
 
   fountain(color) {
@@ -234,8 +256,10 @@ const BUILDERS = {
     const mat = toon(color);
     const tree = new THREE.Group();
     tree.add(new THREE.Mesh(geo.pineTrunk, WOOD), new THREE.Mesh(geo.pineTiers, mat));
+    const snow = snowy(new THREE.Mesh(geo.pineSnow, SNOW));
+    tree.add(snow);
     v.root.add(tree);
-    return { ...v, highlight: [mat], floaters: [], spinners: [] };
+    return { ...v, highlight: [mat], floaters: [], spinners: [], snowParts: [snow] };
   },
 
   /** Natural water: a pond with reeds, plus a floating drop so it reads from afar. */
@@ -244,8 +268,9 @@ const BUILDERS = {
     const water = toon(color, { transparent: true, opacity: 0.9 });
     const drop = new THREE.Mesh(geo.drop, water);
     drop.position.y = 5;
-    v.root.add(new THREE.Mesh(geo.pondWater, water), new THREE.Mesh(geo.reeds, STEM), new THREE.Mesh(geo.lilyPad, STEM), drop);
-    return { ...v, highlight: [water], floaters: [drop], spinners: [] };
+    const ice = snowy(new THREE.Mesh(geo.pondIce, ICE));
+    v.root.add(new THREE.Mesh(geo.pondWater, water), ice, new THREE.Mesh(geo.reeds, STEM), new THREE.Mesh(geo.lilyPad, STEM), drop);
+    return { ...v, highlight: [water], floaters: [drop], spinners: [], snowParts: [ice] };
   },
 
   /** Wild places (peaks, caves, beaches, old trees, viewpoints): a little mountain. */

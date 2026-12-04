@@ -13,7 +13,8 @@
 import * as THREE from 'three';
 import { MercatorCoordinate } from 'maplibre-gl';
 import { createPoiVisual, createAvatar, setVisualState, disposeVisual, preloadModels } from './assets.js';
-import { createCreatureVisual, animateCreature } from './creatures.js';
+import { createCreatureVisual, animateCreature, setCreatureWinter } from './creatures.js';
+import { WeatherFX } from './weather-fx.js';
 
 const hashId = (s) => {
   let h = 2166136261;
@@ -23,6 +24,12 @@ const hashId = (s) => {
 import { haversineM } from '../core/geo.js';
 
 const REBASE_DISTANCE_M = 1500;
+
+// "Ready, tap me" marker shown on things in reach that you can act on: a gold chevron bobbing
+// above the object and a ripple spreading on the ground. Shared geometry/materials.
+const MARKER_GOLD = new THREE.MeshToonMaterial({ color: '#ffcf33', emissive: '#7a5600' });
+const GEO_CHEVRON = new THREE.ConeGeometry(0.55, 1.0, 4).rotateX(Math.PI).rotateY(Math.PI / 4);
+const GEO_RIPPLE = new THREE.RingGeometry(0.92, 1.0, 40).rotateX(-Math.PI / 2);
 const ELEVATION_REFRESH_S = 0.5; // terrain tiles stream in, so re-sample heights now and then
 
 export class ThreeLayer {
@@ -64,6 +71,8 @@ export class ThreeLayer {
     this.sun = new THREE.DirectionalLight('#ffffff', 2.4);
     this.sun.position.set(-0.6, 1, 0.4); // from the north-west, like a classic map
     this.scene.add(this.hemi, this.sun);
+    this.weatherFx = new WeatherFX(this.scene);
+    if (this.env) this.setEnvironment(this.env);
 
     await preloadModels(Object.values(this.cfg.POI_KINDS).map((k) => k.model));
     this.player = await createAvatar(this.cfg.PLAYER, this.cfg.RENDER.WORLD_SCALE);
@@ -91,13 +100,30 @@ export class ThreeLayer {
     this.setProximityRadius(this.cfg.PROXIMITY.RADIUS_M);
   }
 
-  /** Softer, bluer light at twilight and night, to match the map palette. */
+  /**
+   * Match the 3D scene to the world: light by time of day and weather, falling rain/snow,
+   * snow caps on trees and ice on ponds in winter.
+   * @param {{daylight:string, weather:string|null, snowy:boolean}} env
+   */
+  setEnvironment(env) {
+    this.env = env;
+    if (!this.hemi) return; // applied once the scene is built
+    const L = { day: [2.2, 2.4, '#ffffff'], twilight: [1.7, 1.6, '#ffd2a8'], night: [1.1, 0.7, '#9db4ff'] }[env.daylight] || [2.2, 2.4, '#ffffff'];
+    const dim = { cloudy: 0.85, fog: 0.8, rain: 0.7, snow: 0.85, storm: 0.55 }[env.weather] ?? 1;
+    this.hemi.intensity = L[0] * (0.6 + 0.4 * dim);
+    this.sun.intensity = L[1] * dim;
+    this.sun.color.set(env.snowy && env.daylight === 'day' ? '#eef4ff' : L[2]);
+    this.weatherFx.set(env.weather);
+    if (!!env.snowy !== !!this.snowy) {
+      this.snowy = !!env.snowy;
+      setCreatureWinter(this.snowy);
+      for (const e of this.poiObjects.values()) for (const m of e.visual.snowParts || []) m.visible = this.snowy;
+    }
+  }
+
+  /** Kept for older callers. */
   setDaylight(daylight) {
-    const L = { day: [2.2, 2.4, '#ffffff'], twilight: [1.7, 1.6, '#ffd2a8'], night: [1.1, 0.7, '#9db4ff'] }[daylight] || [2.2, 2.4, '#ffffff'];
-    if (!this.hemi) return;
-    this.hemi.intensity = L[0];
-    this.sun.intensity = L[1];
-    this.sun.color.set(L[2]);
+    this.setEnvironment({ ...(this.env || {}), daylight });
   }
 
   /**
@@ -278,13 +304,18 @@ export class ThreeLayer {
       make.then((visual) => {
         this.pending.delete(poi.id);
         if (!this.wantedIds?.has(poi.id)) return disposeVisual(visual); // gone while loading
+        // Height of the model (for the reach marker), measured before it's placed.
+        visual.height = new THREE.Box3().setFromObject(visual.root).max.y / visual.root.scale.y;
+        visual.ringR ??= poi.spawn ? 1.3 : 3.25;
+        if (visual.snowParts) for (const m of visual.snowParts) m.visible = !!this.snowy;
         this.#place(visual.root, poi.lat, poi.lng, visual.lift);
         visual.root.userData.baseScale = visual.root.scale.x;
         // Random phase so objects don't bob in lockstep.
         const entry = { poi, visual, phase: Math.random() * Math.PI * 2, pop: 0 };
         this.poiObjects.set(poi.id, entry);
         this.scene.add(visual.root);
-        setVisualState(visual, stateOf(poi), this.colors);
+        visual.state = { near: false, spent: false, visited: 0 };
+        this.setPoiState(poi.id, stateOf(poi)); // colours + the reach marker if it's ready here
       });
     }
     this.wantedIds = new Set(wanted.keys());
@@ -298,6 +329,9 @@ export class ThreeLayer {
     const next = { ...cur, ...patch };
     if (next.near === cur.near && next.spent === cur.spent && Math.abs((next.visited || 0) - (cur.visited || 0)) < 0.02) return;
     setVisualState(entry.visual, next, this.colors);
+    // "near" here means: in reach AND you can act on it (main.js decides). Show the marker.
+    if (next.near && !entry.marker) entry.marker = this.#marker(entry.visual);
+    if (entry.marker) entry.marker.visible = !!next.near;
   }
 
   /** Where an object is on screen (CSS px in the map container), or null if not drawn / behind. */
@@ -308,6 +342,21 @@ export class ThreeLayer {
     const v = new THREE.Vector4(r.position.x, r.position.y + up * r.scale.y, r.position.z, 1).applyMatrix4(this.camera.projectionMatrix);
     if (v.w <= 0) return null;
     return { x: ((v.x / v.w + 1) / 2) * width, y: ((1 - v.y / v.w) / 2) * height };
+  }
+
+  #marker(visual) {
+    const g = new THREE.Group();
+    const chevron = new THREE.Mesh(GEO_CHEVRON, MARKER_GOLD);
+    chevron.position.y = (visual.height || 6) + 1.4;
+    const rippleMat = new THREE.MeshBasicMaterial({ color: '#ffcf33', transparent: true, depthWrite: false, depthTest: false });
+    const ripple = new THREE.Mesh(GEO_RIPPLE, rippleMat);
+    ripple.layers.set(1); // ground decal pass
+    ripple.position.y = 0.1;
+    g.add(chevron, ripple);
+    g.userData = { chevron, ripple, rippleMat, baseY: chevron.position.y, r: visual.ringR || 3 };
+    visual.extraMaterials = [...(visual.extraMaterials || []), rippleMat];
+    visual.root.add(g);
+    return g;
   }
 
   /** Short "boing" when the player earns points at this POI. */
@@ -343,6 +392,15 @@ export class ThreeLayer {
         root.position.y = this.elevationAt(poi.lat, poi.lng) + (v.lift || 0);
       }
       if (v.creature) animateCreature(v.creature, t, !!poi.walking);
+      const mk = entry.marker;
+      if (mk?.visible) {
+        const u = mk.userData;
+        u.chevron.position.y = u.baseY + Math.abs(Math.sin(t * 3.2)) * 0.8;
+        u.chevron.rotation.y += dt * 1.5;
+        const k = (t * 0.7 + entry.phase) % 1;
+        u.ripple.scale.setScalar(u.r * (1 + k * 1.3));
+        u.rippleMat.opacity = 0.75 * (1 - k);
+      }
       for (const f of v.floaters) f.position.y = (f.userData.baseY ??= f.position.y) + Math.sin(t * 2 + entry.phase) * 0.4;
       for (const sp of v.spinners) sp.rotation.y += dt * (v.state.near ? 2.5 : 0.6);
       // In range: gentle pulse. Reward: a quick bounce on top.
@@ -353,6 +411,10 @@ export class ThreeLayer {
         entry.pop = Math.max(0, entry.pop - dt * 1.8);
       }
       root.scale.setScalar(root.userData.baseScale * s * this.objectScale);
+    }
+    if (this.weatherFx && this.player) {
+      const p = this.player.root.position;
+      this.weatherFx.update(dt, { x: p.x, y: p.y, z: p.z }, this.objectScale < 1.8);
     }
     if (this.player) {
       const b = this.player.body;

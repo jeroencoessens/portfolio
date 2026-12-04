@@ -255,3 +255,18 @@ The owner made two design calls:
 | Clearing | Visit + observe all current base spawns within 80 m. Gives 100 XP, items, and 3–5 roamers for 30 min, derived from (stop, time cleared) so they survive a reload | Always clearable in minutes, even in huge parks (no park outlines needed). Roamers favour rarer animals |
 | HUD | Context top-left (season icon + daylight/weather badge), a small debug button top-right, profile bottom-left (level + XP ring), bag bottom-right (film count). The bottom-centre pill + action button appear only when something is in reach | The owner's direction: no information about far-away things (it encourages exploring), and as little text as possible on the main view. Words live in the menus |
 | Target choice | The nearest actionable thing in reach wins; tapping an object selects it | With "wildlife first", a stop next to an animal couldn't be visited from the button |
+
+## Update 5 (4 Dec 2026): camera feel, clear states, photo quality, a visible world
+
+| Topic | Decision | Why |
+|---|---|---|
+| Tilt curve | Tilt starts early: 26° at z14.2, 45° at z15.2, 64° at z17.2, 79° at the max zoom 19.2 (lowered from 19.6, where the avatar filled a phone screen) | The owner wanted it "closer to Pokémon GO", which is already well tilted at its farthest zoom |
+| Sensitivity | Drag and zoom ×0.7 by default, debug sliders, more spin friction | Felt too twitchy on the phone |
+| Heading | The camera no longer turns with the phone (one-time reset of old saved settings); the compass only turns the avatar | The owner's request |
+| Three states | Out of reach / in reach + ready (gold, pulse, bobbing chevron, ground ripple) / visited (lavender, fading back; never gold while cooling down) | Before, "in reach" turned anything gold, even a stop you couldn't use |
+| Shot quality | Clear / Sharp / Perfect from ring accuracy; +5 / +20 / +50 XP and ×1 / 1.3 / 1.7 pollen | Pokémon GO's Nice/Great/Excellent feedback, in our own words |
+| Escape | Base 12–40 % by rarity, ×0.6 Sharp, ×0.3 Perfect, ×0.65 / ×0.4 for better film, ×0.6 with a berry; plants ×0.4 ("wind"); the film is spent and you can retry | A fail state like breaking out of a ball, which skill and items reduce |
+| Film tiers + pollen | Film roll / Fine-grain (L3+) / Pro (L6+) from stops; pollen as the soft currency per photo | More to collect and consume; pollen will fund the garden and upgrades later |
+| Winter | `WORLD.SNOW_COVER = 'season'`: snow cover, ice, snow caps and a grey sky all winter (a game's winter map). `'cold'` = only at ≤ 3 °C or in snowfall | The owner asked for winter to look like winter; real December in Belgium is often mild |
+| Weather in 3D | Rain/storm streaks, snowflakes, weather-tinted skies, MapLibre fog for fog, dimmer light when overcast | Make the real weather felt, not just listed |
+| Movement rewards | Designed in docs/MOVEMENT-REWARDS.md, not built: a walking buddy (web), rescue & recovery + milestones with the app closed (native, HealthKit / Health Connect) | A browser can't count anything while closed |

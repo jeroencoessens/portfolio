@@ -69,6 +69,8 @@ export class MapView extends Emitter {
     // We set the camera's centre height ourselves (see update()).
     this.map.setCenterClampedToGround(false);
     this.dragRotateSign = C.DRAG_ROTATE_SIGN ?? 1;
+    this.dragSensitivity = C.DRAG_SENSITIVITY ?? 1;
+    this.zoomSensitivity = C.ZOOM_SENSITIVITY ?? 1;
 
     this.#installPointerHandling();
     this.#installWheelAndKeys();
@@ -132,9 +134,9 @@ export class MapView extends Emitter {
 
   /** Recolour the map for a new season / daylight (see paletteFor in map-style.js). */
   setPalette(palette) {
-    if (palette.key === this.paletteKey && palette.daylight === this.paletteDaylight) return;
-    this.paletteKey = palette.key;
-    this.paletteDaylight = palette.daylight;
+    const id = `${palette.key}|${palette.daylight}|${palette.weather}`;
+    if (id === this.paletteId) return;
+    this.paletteId = id;
     if (this.map.isStyleLoaded()) applyPalette(this.map, palette);
     else this.map.once('style.load', () => applyPalette(this.map, palette));
   }
@@ -260,10 +262,10 @@ export class MapView extends Emitter {
       if (pointers.size >= 2 && this.pinching) {
         // Pinch = zoom (log2 of the spread), twist = rotate (world turns with the fingers).
         const g = twoFinger();
-        const z = this.pinching.zoom + Math.log2(g.dist / Math.max(1, this.pinching.dist));
+        const z = this.pinching.zoom + Math.log2(g.dist / Math.max(1, this.pinching.dist)) * this.zoomSensitivity;
         this.cam.zoom = this.cam.zoomTarget = Math.min(M.MAX_ZOOM, Math.max(M.MIN_ZOOM, z));
         const twist = (Math.atan2(Math.sin(g.angle - this.pinching.angle), Math.cos(g.angle - this.pinching.angle)) * 180) / Math.PI;
-        this.cam.bearing = wrap360(this.pinching.bearing - twist * this.dragRotateSign);
+        this.cam.bearing = wrap360(this.pinching.bearing - twist * this.dragRotateSign * this.dragSensitivity);
         this.cam.userRotatedAt = performance.now();
         return;
       }
@@ -286,7 +288,7 @@ export class MapView extends Emitter {
         deltaDeg = (Math.atan2(Math.sin(a), Math.cos(a)) * 180) / Math.PI;
       }
       // The world turns with the finger → the camera turns the other way.
-      const db = -deltaDeg * this.dragRotateSign;
+      const db = -deltaDeg * this.dragRotateSign * this.dragSensitivity;
       this.cam.bearing = wrap360(this.cam.bearing + db);
       this.cam.userRotatedAt = performance.now();
       const now = performance.now();
@@ -334,7 +336,7 @@ export class MapView extends Emitter {
         e.preventDefault();
         // Trackpad pinch arrives as a wheel event with ctrlKey; it needs more gain.
         const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-        this.cam.zoomTarget -= px * (e.ctrlKey ? 0.012 : 0.0025);
+        this.cam.zoomTarget -= px * (e.ctrlKey ? 0.012 : 0.0025) * this.zoomSensitivity;
       },
       { passive: false }
     );

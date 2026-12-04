@@ -38,7 +38,7 @@ const pair = (fn) => [fn(1), fn(-1)]; // mirrored left/right parts
 const FIXED = {
   eye: '#1d1d1f', beak: '#f2a93b', white: '#f7f7f2', pink: '#ff9bb3', yellow: '#ffd23f', stem: '#4e9a3a',
   leaf: '#5fae4f', wood: '#8a5a3c', rock: '#a39e93', sand: '#ecd9a0', cream: '#f3e6c9', skin: '#c9b38f',
-  water: '#5cc8ff', nut: '#9b6a3c', gold: '#ffcf33',
+  water: '#5cc8ff', nut: '#9b6a3c', gold: '#ffcf33', snow: '#f4f8fb',
 };
 const materials = new Map(); // "role|tint" → shared material
 function matFor(role, tint) {
@@ -58,6 +58,8 @@ function matFor(role, tint) {
 }
 
 // --- reusable bits -----------------------------------------------------------------------
+// Snow caps: separate meshes (anim 'snow' keeps them out of the merged body), hidden until winter.
+const snowCap = (r, p, flat = 0.4) => part(T(new THREE.SphereGeometry(r, 10, 5, 0, PI * 2, 0, PI / 2), { s: [1, flat, 1], p }), 'snow', { a: 'snow', at: [0, 0, 0] });
 const eyes = (x, y, z, r = 0.07) => pair((sd) => part(T(S(r, 8, 6), { p: [sd * x, y, z] }), 'eye'));
 const flowerHead = (x, y, z, k = 1) => [
   ...Array.from({ length: 6 }, (_, i) => {
@@ -239,12 +241,18 @@ const SPECS = {
     part(T(I(0.75), { p: [0, 1.9, 0] }), 'main'),
     part(T(I(0.55), { p: [0.4, 2.4, 0.15] }), 'main'),
     part(T(I(0.45), { p: [-0.3, 2.65, -0.1] }), 'light'),
+    snowCap(0.62, [0, 2.3, 0]),
+    snowCap(0.46, [0.4, 2.72, 0.15]),
+    snowCap(0.38, [-0.3, 2.95, -0.1]),
   ] },
   conifer: { motion: 'sway', h: 3.0, parts: () => [
     part(T(C(0.12, 0.18, 0.8, 7), { p: [0, 0.4, 0] }), 'wood'),
     part(T(K(0.8, 1.15, 8), { p: [0, 1.25, 0] }), 'main'),
     part(T(K(0.62, 0.95, 8), { p: [0, 1.85, 0] }), 'main'),
     part(T(K(0.42, 0.8, 8), { p: [0, 2.4, 0] }), 'light'),
+    part(T(K(0.3, 0.42, 8), { p: [0, 2.62, 0] }), 'snow', { a: 'snow', at: [0, 0, 0] }),
+    part(T(K(0.48, 0.38, 8), { p: [0, 2.08, 0] }), 'snow', { a: 'snow', at: [0, 0, 0] }),
+    part(T(K(0.62, 0.4, 8), { p: [0, 1.5, 0] }), 'snow', { a: 'snow', at: [0, 0, 0] }),
   ] },
   palm: { motion: 'sway', h: 3.0, parts: () => [
     ...[0, 1, 2, 3].map((i) => part(T(C(0.12, 0.16, 0.62, 7), { p: [i * 0.07, 0.31 + i * 0.6, 0] }), 'wood')),
@@ -255,6 +263,8 @@ const SPECS = {
     part(T(I(0.45), { p: [0.5, 0.48, 0.2] }), 'main'),
     part(T(I(0.5), { p: [-0.45, 0.5, -0.15] }), 'dark'),
     part(T(I(0.42), { p: [0.1, 0.98, 0.1] }), 'light'),
+    snowCap(0.48, [0.1, 1.2, 0.1]),
+    snowCap(0.42, [-0.45, 0.82, -0.15]),
   ] },
   berry: { motion: 'sway', h: 1.4, parts: () => [
     part(T(I(0.62), { p: [0, 0.62, 0] }), 'leaf'),
@@ -386,11 +396,15 @@ export function createCreatureVisual(entry, { known = true, worldScale = 1, rare
   const body = new THREE.Group();
   for (const g of arch.still) body.add(new THREE.Mesh(g.geo, matFor(g.role, entry.tint)));
   const parts = [];
+  const snowParts = [];
   for (const m of arch.moving) {
     const mesh = new THREE.Mesh(m.geo, matFor(m.role, entry.tint));
     mesh.position.set(...m.at);
     body.add(mesh);
-    parts.push({ mesh, anim: m.anim });
+    if (m.anim === 'snow') {
+      mesh.visible = false;
+      snowParts.push(mesh);
+    } else parts.push({ mesh, anim: m.anim });
   }
   root.add(body);
 
@@ -415,6 +429,7 @@ export function createCreatureVisual(entry, { known = true, worldScale = 1, rare
     floaters,
     spinners,
     lift: 0.25, // a little above the sampled ground so feet don't sink on slopes
+    snowParts,
     creature: { body, parts, motion: arch.motion, phase: (seed % 1000) / 159 },
     state: { near: false, spent: false },
   };
@@ -488,6 +503,13 @@ export function animateCreature(c, t, walking = false) {
       }
     }
   }
+}
+
+/** Winter: the shared water material (ponds under water birds, fish) turns to ice. */
+export function setCreatureWinter(on) {
+  const m = matFor('water', '');
+  m.color.set(on ? '#e1f1f8' : FIXED.water);
+  m.opacity = on ? 0.95 : 0.8;
 }
 
 /** Every archetype id (for tests and the debug panel). */

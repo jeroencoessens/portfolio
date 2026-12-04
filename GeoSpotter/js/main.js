@@ -58,10 +58,17 @@ const settings = {
   tilePois: true,
   transit: false,
   reverseDrag: false,
+  dragSensitivity: CONFIG.CAMERA.DRAG_SENSITIVITY,
+  zoomSensitivity: CONFIG.CAMERA.ZOOM_SENSITIVITY,
   maxDrawn: CONFIG.POI.MAX_RENDERED,
   drawRadiusM: CONFIG.POI.RENDER_RADIUS_M,
   ...(storage.get('settings')?.data || {}),
 };
+// v2 (Dec 2026): the camera no longer turns with the phone by default; reset an old saved "on" once.
+if ((settings.v || 1) < 2) {
+  settings.followHeading = CONFIG.CAMERA.ROTATE_WITH_HEADING;
+  settings.v = 2;
+}
 const saveSettings = () => storage.set('settings', settings);
 
 const game = new GameState({
@@ -86,6 +93,8 @@ const debug = new DebugPanel(document.getElementById('debug'), {
   tilePois: settings.tilePois,
   transit: settings.transit,
   reverseDrag: settings.reverseDrag,
+  dragSensitivity: settings.dragSensitivity,
+  zoomSensitivity: settings.zoomSensitivity,
   maxDrawn: settings.maxDrawn,
   drawRadiusM: settings.drawRadiusM,
   presets: CONFIG.SIM.PRESETS,
@@ -164,7 +173,7 @@ async function boot() {
     openContext: () => (menus.isOpen ? menus.closeContext() : menus.openContext({ ctx: world.ctx, biome: world.biome })),
   });
   ui.setXp(progress.level, levelProgress(progress.total));
-  ui.setFilm(inventory.count('film'));
+  ui.setFilm(FILMS.reduce((n, id) => n + inventory.count(id), 0));
   debug.on({
     mode: (m) => (m === 'gps' ? startGps() : startSim()),
     goto: (p) => goTo(p),
@@ -182,6 +191,16 @@ async function boot() {
       settings.reverseDrag = v;
       saveSettings();
       if (mapView) mapView.dragRotateSign = (v ? -1 : 1) * CONFIG.CAMERA.DRAG_ROTATE_SIGN;
+    },
+    dragSensitivity: (v) => {
+      settings.dragSensitivity = v;
+      saveSettings();
+      if (mapView) mapView.dragSensitivity = v;
+    },
+    zoomSensitivity: (v) => {
+      settings.zoomSensitivity = v;
+      saveSettings();
+      if (mapView) mapView.zoomSensitivity = v;
     },
     override: (name, value) => {
       world.overrides[name] = value;
@@ -287,6 +306,8 @@ async function ensureMap(lat, lng) {
     refreshWorld(true, { lat, lng });
     mapView = new MapView(document.getElementById('map'), CONFIG, { lat, lng }, paletteFor(world.ctx));
     mapView.dragRotateSign = (settings.reverseDrag ? -1 : 1) * CONFIG.CAMERA.DRAG_ROTATE_SIGN;
+    mapView.dragSensitivity = settings.dragSensitivity;
+    mapView.zoomSensitivity = settings.zoomSensitivity;
   } catch (err) {
     console.error(err);
     ui.showError('webgl', err.message);
@@ -302,7 +323,7 @@ async function ensureMap(lat, lng) {
     mapView.map.addLayer(layer);
     if (!settings.terrain) mapView.setTerrainEnabled(false);
     mapView.setTransitVisible(settings.transit);
-    layer.setDaylight(world.ctx.daylight);
+    applyEnvironment();
   });
   mapView.map.on('error', (e) => console.warn('[map]', e.error?.message || e));
   mapView.on('tap', ({ x, y, lat: tLat, lng: tLng }) => {
@@ -654,22 +675,38 @@ const KIND_ICON = {
   green: 'art:tree', water: 'ui:waves', wild: 'ui:mountain', fountain: 'ui:droplets',
 };
 
-game.on('poi:enter', ({ poi }) => layer?.setPoiState(poi.id, { near: true }));
+// Three visual states for everything you can interact with:
+//   out of reach · in reach and ready ("near": gold, pulsing, chevron + ripple) · visited/done.
+// A visited stop in reach is NOT "near": it stays lavender until it's ready again.
+const readyHere = (poi) => game.isNear(poi.id) && actionable(poi);
+game.on('poi:enter', ({ poi }) => layer?.setPoiState(poi.id, { near: actionable(poi) }));
 game.on('poi:exit', ({ poi }) => layer?.setPoiState(poi.id, { near: false }));
 
 progress.on('reward', ({ poi }) => {
   layer?.celebrate(poi.id);
-  layer?.setPoiState(poi.id, { spent: progress.isSpent(poi), visited: progress.visitedFraction(poi) });
+  layer?.setPoiState(poi.id, { near: readyHere(poi), spent: progress.isSpent(poi), visited: progress.visitedFraction(poi) });
   // Haptic tick (Android only). Browsers block vibrate() until the user has tapped the page.
   if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.([30, 40, 60]);
 });
 progress.on('total', ({ level, progress: f }) => ui.setXp(level, f));
 let pendingLevel = 0;
 progress.on('level', ({ level }) => (pendingLevel = level)); // shown after the reward bubbles land
+const FILMS = Object.entries(CONFIG.ITEMS).filter(([, it]) => it.film).map(([id]) => id);
+const filmTotal = () => FILMS.reduce((n, id) => n + inventory.count(id), 0);
 inventory.on('changed', () => {
-  ui.setFilm(inventory.count('film'));
+  ui.setFilm(filmTotal());
   menus.refresh();
 });
+
+/** Roll a drop table; items above your level (better film) turn into plain film instead. */
+function dropsFor(table) {
+  const out = {};
+  for (const [id, n] of Object.entries(rollDrops(table))) {
+    const key = (CONFIG.ITEMS[id]?.minLevel || 0) > progress.level ? 'film' : id;
+    out[key] = (out[key] || 0) + n;
+  }
+  return out;
+}
 
 /** Viewport position of an object (where reward bubbles come from). */
 function screenPointOf(id) {
@@ -734,10 +771,10 @@ async function act() {
     const state = progress.stateOf(poi);
     if (state === 'open') {
       const xp = progress.act(poi);
-      await rewardFlow(screenPointOf(poi.id), xp, inventory.add(rollDrops(k.drops)));
+      await rewardFlow(screenPointOf(poi.id), xp, inventory.add(dropsFor(k.drops)));
     } else if (state === 'ready') {
       const xp = progress.visit(poi);
-      await rewardFlow(screenPointOf(poi.id), xp, inventory.add(rollDrops(k.drops)));
+      await rewardFlow(screenPointOf(poi.id), xp, inventory.add(dropsFor(k.drops)));
       checkClears();
     }
   } finally {
@@ -747,23 +784,34 @@ async function act() {
 
 async function observe(poi) {
   if (tooFast()) return ui.toast('Slow down to a walk to observe.', { icon: 'ui:footprints', warn: true });
-  if (!inventory.count('film')) return ui.toast('No film. Visit a stop for more.', { icon: 'ui:film', warn: true });
+  if (!filmTotal()) return ui.toast('No film. Visit a stop for more.', { icon: 'ui:film', warn: true });
   const { entry } = poi.spawn;
-  const result = await observeUI.open({ entry, known: poi.spawn.known, biomeLabel: CONFIG.BIOMES[poi.spawn.biome]?.label || 'wild' });
-  if (result !== 'observed') return;
+  const res = await observeUI.open({ entry, known: poi.spawn.known, biomeLabel: CONFIG.BIOMES[poi.spawn.biome]?.label || 'wild' });
+  if (res?.result !== 'observed') return;
   const ctx = world.ctx;
   const record = collection.observe(entry, poi.spawn, ctx);
   if (!record) return;
+  // Rewards: base XP by rarity (×2 for a new species) + a bonus for the shot; pollen scales with the shot.
   const first = record.count === 1;
-  const xp = (CONFIG.SPAWNS.POINTS[entry.rarity] || 10) * (first ? 2 : 1);
+  const T = CONFIG.SNAP.TIERS[res.tier];
+  const base = (CONFIG.SPAWNS.POINTS[entry.rarity] || 10) * (first ? 2 : 1);
+  const xp = base + T.xp;
+  const pollen = Math.round((CONFIG.SNAP.POLLEN[entry.rarity] || 25) * T.pollen);
+  inventory.add({ pollen });
   progress.grant(poi, xp, first ? 'New species' : 'Observed');
   const B = CONFIG.BIOMES[poi.spawn.biome];
+  const P = CONFIG.ITEMS.pollen;
   const closed = new Promise((resolve) => (observeUI.onClosed = resolve));
   observeUI.reveal({
     entry,
     record,
     first,
-    points: xp,
+    tier: res.tier,
+    rewards: [
+      { icon: 'ui:star', label: first ? 'New species (×2)' : 'Observation', value: `+${base} XP`, color: '#3ccf6b' },
+      { icon: 'ui:camera', label: T.label, value: `+${T.xp} XP`, color: T.color },
+      { icon: P.icon, label: P.label, value: `+${pollen}`, color: P.color },
+    ],
     chips: [
       B && { icon: B.icon, label: B.label },
       { icon: SEASON_ICON[ctx.season], label: cap(ctx.season) },
@@ -774,7 +822,7 @@ async function observe(poi) {
   spawnService.dirty = true; // drop the observed one (and turn same-species models "known")
   refreshRoamers();
   await closed;
-  await rewardFlow(screenPointOf(poi.id), xp);
+  await rewardFlow(screenPointOf(poi.id), xp, { pollen });
   checkClears();
 }
 
@@ -802,7 +850,7 @@ function checkClears() {
     if (!z.visited || z.cleared || !z.spawns.length || !z.spawns.every(Boolean)) continue;
     progress.markCleared(poi.id);
     progress.grant(poi, CONFIG.CLEAR.XP, 'Area cleared', 'clear');
-    const items = inventory.add(rollDrops(CONFIG.CLEAR.DROPS));
+    const items = inventory.add(dropsFor(CONFIG.CLEAR.DROPS));
     refreshRoamers();
     ui.toast('Animals are coming out to play!', { icon: 'ui:paw-print', ms: 3500 });
     rewardFlow(screenPointOf(poi.id), CONFIG.CLEAR.XP, items);
@@ -883,6 +931,14 @@ function moveRoamers(now = Date.now()) {
   }
 }
 
+/** Map palette + 3D scene for the current season, climate, time of day and weather. */
+function applyEnvironment() {
+  if (!world.ctx || !mapView) return;
+  const P = paletteFor({ ...world.ctx, snowCover: CONFIG.WORLD.SNOW_COVER });
+  mapView.setPalette(P);
+  layer?.setEnvironment({ daylight: world.ctx.daylight, weather: world.ctx.weather, snowy: P.key === 'snow' });
+}
+
 /** Context button: the season, with time of day (or rain/snow) as a badge. */
 function refreshContextButton() {
   const c = world.ctx;
@@ -905,10 +961,7 @@ function refreshWorld(force = false, at = game.player.hasFix ? game.player : nul
   weather.update(at.lat, at.lng).then((w) => {
     if (w && !world.overrides.weather && world.ctx && world.ctx.weather !== w.condition) refreshWorld(true);
   });
-  if (mapView) {
-    mapView.setPalette(paletteFor(world.ctx));
-    layer?.setDaylight(world.ctx.daylight);
-  }
+  applyEnvironment();
   refreshContextButton();
 }
 
@@ -916,7 +969,7 @@ function refreshWorld(force = false, at = game.player.hasFix ? game.player : nul
 function updateInteraction() {
   const poi = focusInteraction();
   if (!poi) return ui.setInteraction(null);
-  const film = inventory.count('film');
+  const film = filmTotal();
   if (poi.spawn) {
     const e = poi.spawn.entry;
     const action =
@@ -952,7 +1005,8 @@ function updateInteraction() {
 function refreshSpentStates() {
   if (!layer) return;
   for (const entry of layer.poiObjects.values()) {
-    layer.setPoiState(entry.poi.id, { spent: progress.isSpent(entry.poi), visited: progress.visitedFraction(entry.poi) });
+    const poi = entry.poi;
+    layer.setPoiState(poi.id, { near: readyHere(poi), spent: progress.isSpent(poi), visited: progress.visitedFraction(poi) });
   }
 }
 
@@ -978,7 +1032,7 @@ function refreshRenderSet(force = false) {
   candidates.sort((a, b) => a.d - b.d);
   view.drawCandidates = candidates.length;
   const list = candidates.slice(0, settings.maxDrawn).map((x) => x.poi);
-  layer.syncPois(list, (poi) => ({ near: game.isNear(poi.id), spent: progress.isSpent(poi), visited: progress.visitedFraction(poi) }));
+  layer.syncPois(list, (poi) => ({ near: readyHere(poi), spent: progress.isSpent(poi), visited: progress.visitedFraction(poi) }));
 }
 
 // Performance testing: random decoys around the player, drawn like places but not part of

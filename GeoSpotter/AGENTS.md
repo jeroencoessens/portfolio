@@ -1,7 +1,8 @@
 # GeoSpotter: project memory for agents
 
 Read this first. It condenses the decisions, gotchas and testing tricks from the build sessions
-(Nov–Dec 2026). **Keep it up to date**: when you change behaviour, fix a non-obvious bug or learn
+(Nov–Dec 2026). Planned-but-not-built design: [docs/MOVEMENT-REWARDS.md](docs/MOVEMENT-REWARDS.md)
+(walking buddy, rescue & recovery, milestones, running and biking). **Keep it up to date**: when you change behaviour, fix a non-obvious bug or learn
 something about an external service, add it here in the same change. Details live in
 [README.md](README.md) (how to run and test, for humans) and [docs/DECISIONS.md](docs/DECISIONS.md)
 (research, brief reviews, design reasoning).
@@ -11,7 +12,10 @@ something about an external service, add it here in the same change. Details liv
 - A browser location game prototype (Pokémon GO meets a field guide) with a **pro-animal, nature-first theme**.
   A tilted stylised 3D map around your GPS position, coloured by real biome, season, climate and daylight.
   - **Wildlife spawns** (seeded, the same for everyone) inside natural areas, as low-poly 3D animals and plants.
-    Walk up, **Observe** (focus mini-game, costs 1 film per Snap), and fill the **sticker book** (field guide).
+    Walk up, **Observe** (focus mini-game, 1 film per Snap), and fill the **sticker book** (field guide).
+    - **Shot tiers:** Clear / Sharp / Perfect (our words for Nice/Great/Excellent). They pay more XP and pollen
+      and lower the chance the animal darts out of frame (the escape).
+    - **Film tiers** (Poké/Great/Ultra Ball): Film roll / Fine-grain (L3+) / Pro (L6+).
   - **Stops** (Pokéstop-style): parks, forests, water, wild places, sanctuaries, plant-based/organic, drinking water.
     Tap **Visit** for XP + items (film, berries, seed packets) that fly into the bag as bubbles. The stop turns
     lavender and fades back to its own colour over the 10 min cooldown.
@@ -19,7 +23,15 @@ something about an external service, add it here in the same change. Details liv
     around it for 30 min.
   - **Bad places:** tap **Liberate** / **Bear witness** once (symbolic, in-game). These are zoos, aquariums, enclosures,
     butchers, slaughterhouses, hunting stands, farm sheds and fish farms.
-  - **XP and levels:** every action gives XP; level ups give film and berries.
+  - **XP and levels:** every action gives XP; level ups give film, berries and pollen (the soft currency, earned per photo).
+  - **Three visual states** for everything interactable:
+    - out of reach (plain)
+    - in reach and ready (gold + pulse + a bobbing gold chevron + a ground ripple)
+    - visited/done (lavender, fading back; never gold while cooling down, even in reach)
+  - **Real-world environment:**
+    - Winter shows snow cover, ice on water, snow caps on trees and a low grey sky (`WORLD.SNOW_COVER`).
+    - Rain and storms get 3D rain streaks and grey or dark skies; snow gets snowflakes; fog pulls MapLibre's fog in close.
+    - Night is dark, with dimmer, bluer light.
   - Businesses, buildings and monuments are **deliberately excluded** (the owner's direction, Dec 2026).
 - Lives in the owner's portfolio repo as `GeoSpotter/`.
   - Hosted on GitHub Pages: https://jeroencoessens.github.io/portfolio/GeoSpotter/ (case-sensitive).
@@ -80,8 +92,13 @@ main.js wires it all and owns the frame loop. config.js holds every tunable. dat
 - **Rewards** (XP; the save field is still called `points`):
   - Stops = an explicit **Visit**, then `VISIT_COOLDOWN_MS`; never pay on arrival. Drops per kind in `POI_KINDS[k].drops`.
   - bad = an explicit action, once.
-  - wildlife = `POINTS[rarity]`, ×2 for a new species. Every Snap uses 1 film (a miss too). There's no observing above
-    `MAX_OBSERVE_SPEED_MPS` (3.4 m/s) in GPS mode.
+  - Wildlife XP = `POINTS[rarity]` (×2 for a new species) + `SNAP.TIERS[tier].xp`.
+  - Pollen = `SNAP.POLLEN[rarity] × tier.pollen`.
+  - Every Snap uses 1 film of the chosen kind (misses and escapes too).
+  - Escape chance = `ESCAPE_BASE[rarity] × (plants: 0.4) × tier × film × (berry: 0.6)`. The animal darts out of frame
+    and the player can retry.
+  - There's no observing above `MAX_OBSERVE_SPEED_MPS` (3.4 m/s) in GPS mode.
+  - Better film drops only from its `minLevel`; below that `dropsFor()` turns it into plain film.
   - Clearing = `CLEAR.XP` + `CLEAR.DROPS`; roamers are derived from (stop id, time cleared), so they survive a reload.
   - Levels: `xpForLevel(L) = 100·L·(L−1)`; each level up gives `LEVEL_UP_GIFT`.
 - **OSM data changes:** after changing the Overpass query or classification, bump `CELL_PREFIX` in `poi-service.js`
@@ -113,7 +130,11 @@ main.js wires it all and owns the frame loop. config.js holds every tunable. dat
 - **Drag direction:** the owner wants the world to turn with the finger (turntable around the avatar,
   `DRAG_ROTATE_SIGN` 1). It was flipped once on desktop and flipped back after the phone test. There's a debug toggle.
 - **Zoom ↔ tilt** follow one curve, `MAP.PITCH_CURVE` (like Pokémon GO, but further out):
-  - 79° at max zoom (horizon and sky visible) down to 0° at zoom 13.2 (bird's-eye).
+  - 79° at max zoom (19.2; horizon and sky visible) down to 0° at zoom 13.2 (bird's-eye).
+  - The tilt starts early: already 45° at z15.2 and 64° at z17.2 (the owner asked for "earlier, closer to Pokémon GO").
+  - Sensitivity: `CAMERA.DRAG_SENSITIVITY` and `ZOOM_SENSITIVITY` (0.7), with debug sliders, persisted.
+  - "Camera turns with phone heading" is **off** by default (settings v2 resets an old saved "on" once). The compass only
+    turns the avatar.
   - The player's screen offset shrinks to 0 when the view is top-down.
   - Objects grow when zoomed out (`OBJECT_ZOOM_*`), and the place draw radius doubles per zoom level below 16.
 - **Ground decals vs models:** transparent decals with `depthTest: false` were drawn *after* opaque models (three.js
@@ -146,6 +167,13 @@ main.js wires it all and owns the frame loop. config.js holds every tunable. dat
   - Compass heading comes from `webkitCompassHeading`.
 - **Three.js inside MapLibre:** our camera has the view baked into `projectionMatrix`, so `THREE.Sprite` won't billboard.
   - Picking and reward-bubble origins project object positions with the same matrix (`ThreeLayer.pick`, `screenPoint`).
+- **Reach state comes from main.js:** `near` = in reach **and** actionable (`readyHere()`). ThreeLayer creates the
+  chevron/ripple marker lazily in `setPoiState` and animates it in `update`.
+- **Weather FX** (`render/weather-fx.js`): one LineSegments (rain) or Points (snow, `sizeAttenuation: false`, because our
+  projection matrix has the view baked in) in a 150 m box that follows the player. Hidden when zoomed out.
+- **Snow parts:** places (`tree`, `pine`, `pond` ice) and creatures (`tree`, `conifer`, `shrub` caps) carry `snowParts`,
+  hidden until `ThreeLayer.setEnvironment({snowy})`. Creature water discs share one material that turns to ice
+  (`setCreatureWinter`).
 - **Creatures:**
   - Still parts are merged per material and cached per archetype; materials are cached per role and tint. Don't
     dispose shared ones: only `extraMaterials`.
@@ -244,12 +272,22 @@ main.js wires it all and owns the frame loop. config.js holds every tunable. dat
    - **The loop:** stops with Visit → film, berries, seeds, XP, levels and reward bubbles. Film is used per Snap and
      berries widen the focus window.
    - **Clearing** a nature stop's area makes roaming animals appear.
+6. **Feel + feedback (4 Dec 2026):**
+   - **Camera:** an earlier tilt curve, softer controls with sensitivity sliders, no phone-heading camera by default.
+   - **Interactables:** three visual states (reach marker).
+   - **Photos:** Clear/Sharp/Perfect shots with escapes, three film tiers, and pollen.
+   - **Context menu:** redesigned (tiles + "what this means").
+   - **Environment:** winter snow and ice, 3D rain and snow, weather skies.
+   - **Movement-rewards design doc** (not built).
 
 ## Open threads / next steps
 
 - **Not yet verified on a real phone:** camera feel (drag, pinch, the zoom ↔ tilt curve), creature size and performance,
   the reward bubbles, and film/berry balance. Get feedback and a GPS log.
-- **Economy balance:** start with 15 film, ~2–5 film per stop visit, 1 per Snap. Tune `ITEMS`, `POI_KINDS[*].drops`, `CLEAR.*`.
+- **Economy balance:** start with 15 film, ~2–5 film per stop visit, 1 per Snap. Tune `ITEMS`, `POI_KINDS[*].drops`, `CLEAR.*`,
+  `SNAP.*`.
+- **Pollen has no sink yet:** planned uses are the garden and upgrades.
+- **Movement rewards** are designed but not built: see docs/MOVEMENT-REWARDS.md (open questions at the end).
 - **Seed packets** pile up with no use yet: the garden/home screen is the obvious next loop.
 - **Zone check** uses the spawns within 320 m of the player, which is fine because you must stand at the stop.
 - **Catalogue:**

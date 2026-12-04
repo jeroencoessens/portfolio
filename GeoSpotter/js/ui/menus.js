@@ -16,6 +16,25 @@ const km = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m /
 export const SEASON_ICON = { spring: 'ui:sprout', summer: 'ui:sun', autumn: 'ui:leaf', winter: 'ui:snowflake' };
 export const DAYLIGHT_ICON = { day: 'ui:sun', twilight: 'ui:sunset', night: 'ui:moon' };
 export const WEATHER_ICON = { clear: 'ui:sun', cloudy: 'ui:cloud', fog: 'ui:cloud-fog', rain: 'ui:cloud-rain', snow: 'ui:cloud-snow', storm: 'ui:cloud-lightning' };
+// One line each on what the world state means for the game (shown in the context menu).
+const SEASON_NOTE = {
+  spring: ['ui:sprout', 'Spring: birds sing and nest, flowers open, frogs gather at ponds.'],
+  summer: ['ui:sun', 'Summer: long days, butterflies, bees and dragonflies everywhere.'],
+  autumn: ['ui:leaf', 'Autumn: mushrooms and berries; many birds head south.'],
+  winter: ['ui:snowflake', 'Winter: snow and ice. Insects hide and hedgehogs and bats sleep; birds and winter fungi are easier to spot.'],
+};
+const DAYLIGHT_NOTE = {
+  day: ['ui:sun', 'Day: most birds and butterflies are about.'],
+  twilight: ['ui:sunset', 'Dawn and dusk: the bird chorus; deer and bats come out.'],
+  night: ['ui:moon', 'Night: owls, bats, foxes, badgers and moths.'],
+};
+const WEATHER_NOTE = {
+  rain: ['ui:cloud-rain', 'Rain: snails, frogs, toads and some mushrooms come out (extra spawns).'],
+  storm: ['ui:cloud-lightning', 'Storm: dark skies and heavy rain. Stay safe out there.'],
+  snow: ['ui:cloud-snow', 'Snow: look for tracks and winter birds.'],
+  clear: ['ui:sun', 'Sunny: butterflies and lizards come out to bask (extra spawns).'],
+  fog: ['ui:cloud-fog', 'Fog: misty views; the usual wildlife for the time of day.'],
+};
 const ZONE_NAMES = { tropical: 'Tropical', subtropical: 'Subtropical', temperate: 'Temperate', boreal: 'Boreal', polar: 'Polar', alpine: 'Alpine' };
 
 export class Menus {
@@ -143,17 +162,24 @@ export class Menus {
     body.hidden = tab === 'stickers';
     if (tab === 'stickers') return this.guide.render(this.ctx);
     if (tab === 'items') {
-      body.innerHTML = `<ul class="items">${Object.entries(this.cfg.ITEMS)
-        .map(([id, it]) => {
-          const n = this.inventory.count(id);
-          return `<li class="item${n ? '' : ' empty'}" style="--c:${it.color}">
+      const cur = Object.entries(this.cfg.ITEMS).filter(([, it]) => it.currency);
+      const items = Object.entries(this.cfg.ITEMS).filter(([, it]) => !it.currency);
+      const level = this.progress.level;
+      body.innerHTML = `${cur
+        .map(([id, it]) => `<div class="currency" style="--c:${it.color}">${svgIcon(it.icon, { size: 26, color: it.color })}<b>${this.inventory.count(id).toLocaleString()}</b><span>${esc(it.label)}</span><small>${esc(it.about)}</small></div>`)
+        .join('')}
+        <ul class="items">${items
+          .map(([id, it]) => {
+            const n = this.inventory.count(id);
+            const locked = (it.minLevel || 0) > level;
+            return `<li class="item${n ? '' : ' empty'}" style="--c:${it.color}">
             <span class="item-art">${svgIcon(it.icon, { size: 30, color: it.color })}</span>
             <b>${n}<small>/${it.max}</small></b>
             <span class="item-name">${esc(it.label)}</span>
-            <span class="item-about">${esc(it.about)}</span>
+            <span class="item-about">${esc(locked ? `From level ${it.minLevel}. ${it.about}` : it.about)}</span>
           </li>`;
-        })
-        .join('')}</ul>`;
+          })
+          .join('')}</ul>`;
       return;
     }
     // places
@@ -186,23 +212,30 @@ export class Menus {
     if (!ctx) return;
     this.close();
     const B = this.cfg.BIOMES[biome];
+    const wet = ctx.weather || 'unknown';
+    const tile = (icon, big, small, cls = '') => `<div class="ctx-tile ${cls}">${svgIcon(icon, { size: 30 })}<b>${esc(big)}</b><span>${esc(small)}</span></div>`;
+    const temp = ctx.tempC !== null && ctx.tempC !== undefined ? `${ctx.tempC} °C` : '';
+    const notes = [SEASON_NOTE[ctx.season], DAYLIGHT_NOTE[ctx.daylight], WEATHER_NOTE[ctx.weather]].filter(Boolean);
     const row = (icon, label, value) => `<li>${svgIcon(icon, { size: 18 })}<span>${label}</span><b>${esc(value)}</b></li>`;
     const outNow = [...new Map(
       this.catalog
         .filter((e) => (e.realms.includes('*') || e.realms.includes(ctx.realm)) && e.seasons.includes(ctx.season) && e.time.includes(ctx.daylight) && (!biome || e.biomes.includes(biome)))
         .map((e) => [e.art, e])
-    ).values()].slice(0, 8);
+    ).values()].slice(0, 10);
     this.pop.innerHTML = `
       <div class="pop-panel" role="dialog" aria-label="Where and when">
+        <div class="ctx-tiles">
+          ${tile(SEASON_ICON[ctx.season], cap(ctx.season), ZONE_NAMES[ctx.zone] || '', `season-${ctx.season}`)}
+          ${tile(DAYLIGHT_ICON[ctx.daylight], cap(ctx.daylight), ctx.hemisphere === 'south' ? 'Southern hemisphere' : 'Northern hemisphere', `time-${ctx.daylight}`)}
+          ${tile(WEATHER_ICON[ctx.weather] || 'ui:cloud-sun', temp || cap(wet), temp ? cap(wet) : 'Weather', `weather-${wet}`)}
+        </div>
+        <p class="pop-sub">What this means</p>
+        <ul class="ctx-notes">${notes.map(([icon, text]) => `<li>${svgIcon(icon, { size: 18 })}<span>${esc(text)}</span></li>`).join('')}</ul>
         <ul class="ctx-rows">
-          ${row(B?.icon || 'ui:map-pin', 'Here', B ? B.label : biome === null ? 'Built-up' : '…')}
-          ${row(SEASON_ICON[ctx.season], 'Season', cap(ctx.season))}
-          ${row(DAYLIGHT_ICON[ctx.daylight], 'Time', cap(ctx.daylight))}
-          ${row(WEATHER_ICON[ctx.weather] || 'ui:cloud-sun', 'Weather', ctx.weather ? `${cap(ctx.weather)}${ctx.tempC !== null && ctx.tempC !== undefined ? ` · ${ctx.tempC} °C` : ''}` : 'Unknown')}
+          ${row(B?.icon || 'ui:map-pin', 'Here', B ? B.label : biome === null ? 'Built-up (no wildlife)' : 'Loading map…')}
           ${row('ui:globe', 'Region', REALM_NAMES[ctx.realm] || ctx.realm)}
-          ${row('ui:thermometer', 'Climate', ZONE_NAMES[ctx.zone] || ctx.zone)}
         </ul>
-        ${outNow.length ? `<p class="pop-sub">Out now ${B ? `in this ${esc(B.label.toLowerCase())}` : ''}</p><div class="out-now">${outNow.map((e) => `<span style="--tint:${e.tint}" title="${esc(this.cfg.GROUPS[e.group] || '')}">${svgIcon(`art:${e.art}`, { size: 22, color: '#fff' })}</span>`).join('')}</div>` : ''}
+        ${outNow.length ? `<p class="pop-sub">Out now ${B ? `in this ${esc(B.label.toLowerCase())}` : 'here'}</p><div class="out-now">${outNow.map((e) => `<span style="--tint:${e.tint}" title="${esc(this.cfg.GROUPS[e.group] || '')}">${svgIcon(`art:${e.art}`, { size: 22, color: '#fff' })}</span>`).join('')}</div>` : ''}
       </div>`;
     this.pop.hidden = false;
   }

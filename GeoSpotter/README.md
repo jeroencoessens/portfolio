@@ -3,10 +3,13 @@
 A location-based nature game prototype (Pokémon GO meets a field guide) about walking your city for the animals. A tilted, stylised 3D map shows your avatar at your real position. The map's colours follow the real **season**, **climate** and **time of day**, and real-world places and wildlife appear around you:
 
 - **Wildlife and plants** spawn as small 3D models inside real natural areas (parks, forests, water, meadows…), chosen by **region, biome, season, time of day and weather**. Walk up, **Observe** them (a short focus mini-game that uses film) and fill your **sticker book**. Everyone sees the same creatures in the same spots.
+  - **Shots:** a **Clear**, **Sharp** or **Perfect** shot earns more XP and pollen, and makes it less likely the animal darts out of frame at the last second.
+  - **Film:** **Fine-grain** (level 3+) and **Pro** (level 6+) film widen the focus window.
 - **Stops** (parks, forests, water, wild places, animal shelters, nature reserves, plant-based and organic food, drinking water) work like Pokéstops: **Visit** them for XP and items (film, berries, seed packets) that fly into your bag. They turn lavender and slowly fade back, ready again after 10 minutes.
 - **Clear an area:** visit a nature stop and observe every animal and plant within ~80 m of it, and 3–5 animals come out and roam there for 30 minutes.
 - **Bad for animals** (zoos, aquariums, zoo enclosures, butchers, slaughterhouses, hunting stands, cow and pig sheds, fish farms): walk up and tap **Liberate** or **Bear witness**. This is symbolic, in-game only.
-- **XP and levels:** every action gives XP; each level gives film and berries.
+- **XP and levels:** every action gives XP; each level gives film, berries and pollen.
+- **The world looks like outside:** winter brings snow, ice and a grey sky; rain and snow fall in 3D; nights are dark.
 
 Businesses, buildings and monuments are left out on purpose: the game is about nature.
 
@@ -14,6 +17,7 @@ Links:
 - **Live:** https://jeroencoessens.github.io/portfolio/GeoSpotter/ (the folder name is case-sensitive). It's also linked from the portfolio's **Field tests** section.
 - **Demo at a desk:** add `?sim=1&debug=1` to the URL.
 - **Why it's built this way:** see [docs/DECISIONS.md](docs/DECISIONS.md), including a review of the *Photo Garden* and *Walk to Build* briefs.
+- **Movement rewards (designed, not built yet):** [docs/MOVEMENT-REWARDS.md](docs/MOVEMENT-REWARDS.md): a walking buddy, rescue & recovery with the app closed, milestones, running and biking.
 - **Working on it with an AI agent:** [AGENTS.md](AGENTS.md) is the condensed project memory (decisions, gotchas, how to test). Keep it up to date.
 
 There's no build step, no backend and no API keys. It's static ES modules, with MapLibre GL JS 6.18.0, three.js r187, @mapbox/vector-tile 2.0.4 and pbf 4.0.1 pinned on jsDelivr.
@@ -83,13 +87,21 @@ GeoSpotter/
    ```
    It's `python3 -m http.server` with caching switched off. With the plain server, the browser keeps old copies of the JavaScript after you edit it; if you use it anyway, hard-refresh with Cmd+Shift+R.
 2. Open http://localhost:8000/GeoSpotter/?sim=1&debug=1&lat=51.5313&lng=-0.1600 (Regent's Park, London).
-3. **Camera:** drag to spin the world around you (the ground follows your mouse; a flick keeps spinning). Scroll in until the horizon and sky show, then scroll all the way out to a top-down bird's-eye view of the whole park. Q/E rotate, +/− zoom.
+3. **Camera:** drag to spin the world around you (the ground follows your mouse; a flick keeps spinning). Scroll in until the horizon and sky show, then scroll all the way out to a top-down bird's-eye view of the whole park. Q/E rotate, +/− zoom. Tune **Drag sens.** and **Zoom sens.** under **Debug → Map & game**.
 4. **Look, don't read:** with nothing in reach the bottom of the screen is empty. Walk (click the map) to an animal, plant or stop: a small pill shows what it is and one button shows what to do.
    - **Visit** (purple) at a stop: items and XP fly into the bag and the profile ring; the stop turns lavender and the button shows the cooldown.
-   - **Observe** (green) at an animal or plant: **Snap** when the ring turns green (each Snap uses 1 film); try the **berry** button for an easier one. The card flips, and the sticker book fills.
+   - **Observe** (green) at an animal or plant:
+     - Tap **Snap** when the ring turns green; gold is a Perfect shot. Each Snap uses 1 film.
+     - Tap the film button to switch film; try the **berry** for an easier one.
+     - Sometimes it darts out of frame: try again.
+     - The card shows the shot and the rewards.
+   - **Three states:** something in reach and ready is gold, with a bobbing chevron and a ripple. Once visited it's lavender (even in reach) until it fades back.
    - At a nature stop, the pill shows dots: the stop plus each spawn around it. Fill them all to clear the area, and animals start roaming there.
 5. **Menus:** the profile (bottom-left) has your level, XP and stats; the bag (bottom-right) has items, the sticker book and places; the context button (top-left) shows season, time, weather, region and what's out now.
-6. **Seasons and time:** in the debug panel (top-right), open **World** and switch **Season** and **Time of day**. The map recolours and different species appear (owls, foxes and badgers at night).
+6. **Seasons, time and weather:** in the debug panel (top-right), open **World** and switch **Season**, **Time of day** and **Weather**.
+   - The map recolours and different species appear.
+   - Winter shows snow and ice; rain and snow fall in 3D.
+   - Open the context button (top-left) to see what it all means.
 7. **Places:** **Go to → London · Regent's Park & Zoo**, walk into a cage and tap **Liberate**.
 8. **Performance:** under **Objects & performance**, raise **Test objects** until FPS drops.
 
@@ -139,6 +151,10 @@ Same seed + same catalogue version + same map data + same clock = the same world
 Nature and animal-friendly places are **stops**. **Visit** gives XP and items (drop tables per kind in `POI_KINDS[k].drops`). The items are film (used per Snap when you observe), berries (one makes an observation easier) and seed packets (kept for a future garden). The items pop out of the stop as bubbles and fly into the bag by themselves; XP flies into the profile ring. A visited stop turns lavender and fades back to its own colour over the cooldown (`GAME.VISIT_COOLDOWN_MS`).
 
 **Clearing:** visit a nature stop, then observe every wild spawn within `CLEAR.RADIUS_M` (80 m) of it. The pill's dots show progress. You get bonus XP and items, and 3–5 animals roam around the stop for `CLEAR.ROAM_MIN` (30 min). They're observable too, with rarer ones more likely.
+
+### Taking the photo
+
+How close the ring is to the frame when you tap decides the shot (`SNAP.TIERS`): the outer third of the window is **Clear**, the middle third **Sharp**, the centre **Perfect**. Better shots pay more XP and pollen. A hit can still fail: the animal darts out of frame (a plant gets shaken by the wind). The chance is `ESCAPE_BASE[rarity]`, lowered by a better shot, better film and a berry. Film tiers (`ITEMS.*.film`) widen the window and cut escapes.
 
 ### Observe and the sticker book
 
