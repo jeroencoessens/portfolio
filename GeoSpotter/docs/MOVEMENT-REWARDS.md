@@ -1,6 +1,6 @@
 # Movement rewards: design exploration
 
-**Status:** proposal (4 Dec 2026). Nothing here is implemented yet.
+**Status:** the web phase (§9 step 1) is **built** (5 Dec 2026): walking buddy, trail markers, weekly goals, walking calendar, distance badges, rescue & recovery from in-game distance, speed bands and the running/biking pill. The rules live in `js/core/movement.js`, the glue in `js/app/walking.js`, the screens in `js/ui/walks-ui.js`, every number in `CONFIG.MOVEMENT`. The native phase (closed-app distance, steps, "while you were away") waits for the Unity app: see [UNITY.md](UNITY.md).
 **Question:** how should walking, running and biking be rewarded, both with the game open and with it closed?
 
 ---
@@ -258,13 +258,23 @@ There's no backend, so this keeps honest players honest rather than stopping det
 
 ---
 
-## 10. Open questions for the owner
+## 10. Owner decisions (5 Dec 2026: "I agree with all your recommendations")
 
-1. **Buddy choice:** any species from your sticker book, or only animals (no plants or fungi as buddies)? *Suggestion: animals only, plus a few charming exceptions (a walking mushroom?).*
-2. **Recovery source:** should Liberate *always* give a patient (strong link, but liberations are one-off), or only sometimes, with sanctuaries as the steady source?
-3. **Biking:** 50 % credit, or treat it as 0 for wildlife-related rewards and only count it toward milestones?
-4. **Weekly reset day and time zone:** Monday 00:00 local?
-5. **Is a native app the plan for 2027?** If the web prototype stays the main build for a while, phase 1 should grow (walk-session postcards, more in-game milestone content).
+1. **Buddy choice:** animals only (birds, mammals, insects, spiders, snails, amphibians, reptiles); no plants, fungi or fish.
+2. **Recovery source:** Liberate *always* gives a patient (the same animal for everyone at that place, seeded by the place id); a sanctuary visit 25 %; a cleared area 30 %.
+3. **Biking:** 50 % credit for buddy, recovery and milestones; no encounters above walking pace.
+4. **Weekly reset:** Monday 00:00 local time.
+5. **Native app:** still open; docs/UNITY.md lists what to build first.
+
+### What the web build does differently from the proposal
+
+- **Weekly goals, the calendar and badges are already in the web build** (the proposal had them native-only); they count in-game distance.
+- **Demo-mode walking counts** too, so the loop can be tried at a desk. Remove that in a release build.
+- **No step milestones** (no step API in browsers) and **no "while you were away" card** (nothing to count while closed).
+- **Rarity 4 patients need 10 km** like rarity 3 (the proposal had 2 / 5 / 10 km for three tiers).
+- **Foster slots** come from every fifth level and the 25 km weekly goal; each is good for 3 recoveries.
+- **The "rare-sticker frame" of the 50 km goal** isn't built yet (the goal gives pro film and pollen).
+- **Recovery has no 25 km/day cap** yet (in-game distance only, so it's not needed until native).
 
 ---
 

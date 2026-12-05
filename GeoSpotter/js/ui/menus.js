@@ -1,17 +1,17 @@
 // Menus behind the HUD buttons. The main view stays nearly text-free; reading happens here.
-//   • Profile (bottom-left): level, XP, stats, distance walked per biome.
-//   • Bag (bottom-right): items, sticker book (field guide), places.
+//   • Profile (bottom-left): Me (level, stats) · Buddy (your walking buddy) · Walks (goals, calendar, badges)
+//   • Bag (bottom-right): Items · Care (rescued animals recovering) · Sticker book · Places
 //   • Context (top-left): where and when you are, and what that means for wildlife.
-//   • Level up: a short celebration card.
+//   • Level up: a moment card (ui/moment.js).
 
 import { svgIcon } from '../data/icons.js';
 import { FieldGuideUI, REALM_NAMES } from './field-guide.js';
+import { renderBuddy, renderCare, renderWalks } from './walks-ui.js';
+import { showMoment } from './moment.js';
 import { xpForLevel } from '../core/progress.js';
+import { esc, cap, km } from './format.js';
 
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
-const km = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 10) * 10} m`);
 
 export const SEASON_ICON = { spring: 'ui:sprout', summer: 'ui:sun', autumn: 'ui:leaf', winter: 'ui:snowflake' };
 export const DAYLIGHT_ICON = { day: 'ui:sun', twilight: 'ui:sunset', night: 'ui:moon' };
@@ -21,7 +21,7 @@ const SEASON_NOTE = {
   spring: ['ui:sprout', 'Spring: birds sing and nest, flowers open, frogs gather at ponds.'],
   summer: ['ui:sun', 'Summer: long days, butterflies, bees and dragonflies everywhere.'],
   autumn: ['ui:leaf', 'Autumn: mushrooms and berries; many birds head south.'],
-  winter: ['ui:snowflake', 'Winter: snow and ice. Insects hide and hedgehogs and bats sleep; birds and winter fungi are easier to spot.'],
+  winter: ['ui:snowflake', 'Winter: insects hide and hedgehogs and bats sleep; birds and winter fungi are easier to spot.'],
 };
 const DAYLIGHT_NOTE = {
   day: ['ui:sun', 'Day: most birds and butterflies are about.'],
@@ -31,22 +31,35 @@ const DAYLIGHT_NOTE = {
 const WEATHER_NOTE = {
   rain: ['ui:cloud-rain', 'Rain: snails, frogs, toads and some mushrooms come out (extra spawns).'],
   storm: ['ui:cloud-lightning', 'Storm: dark skies and heavy rain. Stay safe out there.'],
-  snow: ['ui:cloud-snow', 'Snow: look for tracks and winter birds.'],
+  snow: ['ui:cloud-snow', 'Snow: the ground turns white and ponds freeze. Look for tracks and winter birds.'],
   clear: ['ui:sun', 'Sunny: butterflies and lizards come out to bask (extra spawns).'],
   fog: ['ui:cloud-fog', 'Fog: misty views; the usual wildlife for the time of day.'],
 };
 const ZONE_NAMES = { tropical: 'Tropical', subtropical: 'Subtropical', temperate: 'Temperate', boreal: 'Boreal', polar: 'Polar', alpine: 'Alpine' };
 
+const PROFILE_TABS = [
+  ['me', 'ui:user-round', 'Me'],
+  ['buddy', 'ui:paw-print', 'Buddy'],
+  ['walks', 'ui:footprints', 'Walks'],
+];
+const BAG_TABS = [
+  ['items', 'ui:package', 'Items'],
+  ['care', 'ui:hand-heart', 'Care'],
+  ['stickers', 'ui:sticker', 'Stickers'],
+  ['places', 'ui:map', 'Places'],
+];
+
 export class Menus {
-  /**
-   * @param {{cfg, collection, inventory, progress, onClose?:Function}} o
-   */
-  constructor({ cfg, collection, inventory, progress }) {
+  /** @param {{cfg, collection, inventory, progress, movement}} o */
+  constructor({ cfg, collection, inventory, progress, movement }) {
     this.cfg = cfg;
     this.collection = collection;
     this.inventory = inventory;
     this.progress = progress;
+    this.movement = movement;
     this.catalog = [];
+    this.byId = new Map();
+    this.handlers = {};
     this.sheet = $('sheet');
     this.pop = $('ctxpop');
     this.sheet.innerHTML = `
@@ -69,8 +82,14 @@ export class Menus {
     this.pop.addEventListener('click', () => this.closeContext());
   }
 
+  /** Register callbacks: chooseBuddy(speciesId), release(patientUid). */
+  on(handlers) {
+    Object.assign(this.handlers, handlers);
+  }
+
   setCatalog(catalog) {
     this.catalog = catalog;
+    this.byId = new Map(catalog.map((e) => [e.id, e]));
     this.guide.setCatalog(catalog);
   }
 
@@ -81,7 +100,6 @@ export class Menus {
   close() {
     this.sheet.hidden = true;
     this.current = null;
-    this.onClose?.();
   }
 
   #open(title, icon) {
@@ -91,27 +109,68 @@ export class Menus {
     $('sheet-close').focus({ preventScroll: true });
   }
 
+  #tabs(list, active, onPick) {
+    const el = $('sheet-tabs');
+    el.innerHTML = list
+      .map(([id, icon, label]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${id === active}">${svgIcon(icon, { size: 16 })}${label}</button>`)
+      .join('');
+    el.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => onPick(b.dataset.tab)));
+  }
+
+  get #tab() {
+    return $('sheet-tabs').querySelector('[aria-selected="true"]')?.dataset.tab;
+  }
+
+  /** Re-render the open menu (after items change, a level up, a km walked…). */
+  refresh() {
+    if (this.sheet.hidden) return;
+    if (this.current === 'bag') this.#renderBag(this.#tab || 'items');
+    if (this.current === 'profile') this.#renderProfile(this.#tab || 'me');
+  }
+
   // --- profile -----------------------------------------------------------------------------
 
-  /** @param {{ctx:object, walked:Record<string,number>}} o */
-  openProfile({ ctx }) {
+  /** @param {{ctx:object, tab?:'me'|'buddy'|'walks'}} o */
+  openProfile({ ctx, tab = 'me' }) {
     this.current = 'profile';
+    this.ctx = ctx;
+    this.picking = false;
     this.#open('Profile', 'ui:user-round');
-    $('sheet-tabs').innerHTML = '';
+    this.#tabs(PROFILE_TABS, tab, (t) => this.openProfile({ ctx: this.ctx, tab: t }));
+    this.#renderProfile(tab);
+  }
+
+  #renderProfile(tab) {
     $('sheet-guide').hidden = true;
+    const body = $('sheet-body');
+    body.hidden = false;
+    const d = { cfg: this.cfg, movement: this.movement, collection: this.collection, catalog: this.catalog, picking: this.picking };
+    if (tab === 'buddy') {
+      return renderBuddy(body, d, {
+        choose: (id) => {
+          this.picking = false;
+          this.handlers.chooseBuddy?.(id);
+          this.#renderProfile('buddy');
+        },
+        togglePicker: () => {
+          this.picking = !this.picking;
+          this.#renderProfile('buddy');
+        },
+      });
+    }
+    if (tab === 'walks') return renderWalks(body, d);
+
     const p = this.progress;
     const xp = p.total;
     const L = p.level;
     const a = xpForLevel(L);
     const b = xpForLevel(L + 1);
     const s = p.data.stats;
-    const inRealm = this.catalog.filter((e) => e.realms.includes('*') || e.realms.includes(ctx?.realm));
+    const ctx = this.ctx || {};
+    const inRealm = this.catalog.filter((e) => e.realms.includes('*') || e.realms.includes(ctx.realm));
     const found = inRealm.filter((e) => this.collection.has(e.id)).length;
-    const walked = Object.entries(this.collection.data.walked).sort((x, y) => y[1] - x[1]);
-    const total = walked.reduce((t, [, m]) => t + m, 0);
-    const max = walked[0]?.[1] || 1;
     const stat = (icon, value, label) => `<div class="stat">${svgIcon(icon, { size: 22 })}<b>${value}</b><span>${label}</span></div>`;
-    $('sheet-body').innerHTML = `
+    body.innerHTML = `
       <div class="level-card">
         <div class="level-num"><span>Level</span><b>${L}</b></div>
         <div class="level-bar"><i style="width:${Math.round(((xp - a) / (b - a)) * 100)}%"></i></div>
@@ -123,18 +182,11 @@ export class Menus {
         ${stat('ui:hand', s.visited || 0, 'stops visited')}
         ${stat('ui:paw-print', s.cleared || 0, 'areas cleared')}
         ${stat('ui:lock-open', s.acted || 0, 'liberated')}
-        ${stat('ui:footprints', km(total), 'walked')}
-      </div>
-      ${
-        walked.length
-          ? `<h3>Walked per biome</h3><ul class="bars">${walked
-              .map(([biome, m]) => {
-                const B = this.cfg.BIOMES[biome] || {};
-                return `<li>${svgIcon(B.icon || 'ui:map-pin', { size: 16 })}<span>${esc(B.label || biome)}</span><i style="width:${Math.max(4, (m / max) * 100)}%;background:${B.color || '#8aa094'}"></i><em>${km(m)}</em></li>`;
-              })
-              .join('')}</ul>`
-          : '<p class="muted">Walk with GPS on to log distance per biome.</p>'
-      }`;
+        ${stat('ui:heart', s.released || 0, 'released')}
+        ${stat('ui:footprints', km(this.movement.data.totalM), 'walked')}
+        ${stat('ui:route', km(this.movement.weekM), 'this week')}
+        ${stat('ui:medal', this.movement.data.badges.length, 'badges')}
+      </div>`;
   }
 
   // --- bag ---------------------------------------------------------------------------------
@@ -143,24 +195,19 @@ export class Menus {
     this.current = 'bag';
     this.ctx = ctx;
     this.#open('Bag', 'ui:backpack');
-    const tabs = [
-      ['items', 'ui:package', 'Items'],
-      ['stickers', 'ui:sticker', 'Sticker book'],
-      ['places', 'ui:map', 'Places'],
-    ];
-    $('sheet-tabs').innerHTML = tabs
-      .map(([id, icon, label]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${id === tab}">${svgIcon(icon, { size: 16 })}${label}</button>`)
-      .join('');
-    $('sheet-tabs').querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => this.openBag(b.dataset.tab, this.ctx)));
-    this.#renderBagTab(tab);
+    this.#tabs(BAG_TABS, tab, (t) => this.openBag(t, this.ctx));
+    this.#renderBag(tab);
   }
 
-  #renderBagTab(tab) {
+  #renderBag(tab) {
     const guide = $('sheet-guide');
     const body = $('sheet-body');
     guide.hidden = tab !== 'stickers';
     body.hidden = tab === 'stickers';
     if (tab === 'stickers') return this.guide.render(this.ctx);
+    if (tab === 'care') {
+      return renderCare(body, { cfg: this.cfg, movement: this.movement, byId: this.byId }, { release: (uid) => this.handlers.release?.(uid) });
+    }
     if (tab === 'items') {
       const cur = Object.entries(this.cfg.ITEMS).filter(([, it]) => it.currency);
       const items = Object.entries(this.cfg.ITEMS).filter(([, it]) => !it.currency);
@@ -196,15 +243,6 @@ export class Menus {
       <p class="muted">Visit a stop, then observe every animal and plant near it to clear the area: animals come out and roam there for a while.</p>`;
   }
 
-  /** Re-render the open menu (after items change, a level up…). */
-  refresh() {
-    if (this.sheet.hidden) return;
-    if (this.current === 'bag') {
-      const tab = $('sheet-tabs').querySelector('[aria-selected="true"]')?.dataset.tab || 'items';
-      this.#renderBagTab(tab);
-    }
-  }
-
   // --- context popover -------------------------------------------------------------------------
 
   /** @param {{ctx:object, biome:string|null|undefined}} o */
@@ -217,11 +255,13 @@ export class Menus {
     const temp = ctx.tempC !== null && ctx.tempC !== undefined ? `${ctx.tempC} °C` : '';
     const notes = [SEASON_NOTE[ctx.season], DAYLIGHT_NOTE[ctx.daylight], WEATHER_NOTE[ctx.weather]].filter(Boolean);
     const row = (icon, label, value) => `<li>${svgIcon(icon, { size: 18 })}<span>${label}</span><b>${esc(value)}</b></li>`;
-    const outNow = [...new Map(
-      this.catalog
-        .filter((e) => (e.realms.includes('*') || e.realms.includes(ctx.realm)) && e.seasons.includes(ctx.season) && e.time.includes(ctx.daylight) && (!biome || e.biomes.includes(biome)))
-        .map((e) => [e.art, e])
-    ).values()].slice(0, 10);
+    const outNow = [
+      ...new Map(
+        this.catalog
+          .filter((e) => (e.realms.includes('*') || e.realms.includes(ctx.realm)) && e.seasons.includes(ctx.season) && e.time.includes(ctx.daylight) && (!biome || e.biomes.includes(biome)))
+          .map((e) => [e.art, e])
+      ).values(),
+    ].slice(0, 10);
     this.pop.innerHTML = `
       <div class="pop-panel" role="dialog" aria-label="Where and when">
         <div class="ctx-tiles">
@@ -246,23 +286,14 @@ export class Menus {
 
   // --- level up ----------------------------------------------------------------------------------
 
-  /** A short celebration; resolves when dismissed (tap) or after a few seconds. */
-  levelUp(level, gift) {
-    const el = $('levelup');
-    el.innerHTML = `<div class="levelup-card">${svgIcon('ui:award', { size: 44, color: '#e7a800' })}<p>Level</p><b>${level}</b>
-      <div class="gift">${Object.entries(gift)
-        .map(([id, n]) => `<span>${svgIcon(this.cfg.ITEMS[id]?.icon || 'ui:gift', { size: 22, color: this.cfg.ITEMS[id]?.color })}+${n}</span>`)
-        .join('')}</div></div>`;
-    el.hidden = false;
-    return new Promise((resolve) => {
-      const done = () => {
-        el.hidden = true;
-        el.removeEventListener('click', done);
-        clearTimeout(timer);
-        resolve();
-      };
-      const timer = setTimeout(done, 3200);
-      el.addEventListener('click', done);
-    });
+  /**
+   * A short celebration; resolves when dismissed (tap) or after a few seconds.
+   * @param {number} level
+   * @param {Record<string, number>} gift  items added
+   * @param {{icon:string, color:string, count:number|string}[]} extra  e.g. a foster care slot
+   */
+  levelUp(level, gift, extra = []) {
+    const rewards = Object.entries(gift).map(([id, n]) => ({ icon: this.cfg.ITEMS[id]?.icon || 'ui:gift', color: this.cfg.ITEMS[id]?.color, count: n }));
+    return showMoment({ icon: 'ui:award', tint: '#e7a800', kicker: 'Level', title: String(level), big: true, rewards: [...rewards, ...extra], autoCloseMs: 3600 });
   }
 }

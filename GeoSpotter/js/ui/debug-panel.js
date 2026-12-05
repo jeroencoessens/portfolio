@@ -1,7 +1,7 @@
 // Toggleable debug panel: live readouts plus knobs for testing at a desk or in the field.
 // Sections fold (<details>) so the panel stays short on a phone.
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+import { esc } from './format.js';
 
 // Sliders run 0–100; these map that onto useful, roughly logarithmic ranges.
 const nice = (v) => (v < 100 ? Math.round(v / 5) * 5 : v < 1000 ? Math.round(v / 10) * 10 : Math.round(v / 50) * 50);
@@ -90,6 +90,25 @@ export class DebugPanel {
           <select id="dbg-daylight" data-override="daylight"><option value="">Real</option><option>day</option><option>twilight</option><option>night</option></select></div>
         <div class="row"><label for="dbg-weather">Weather</label>
           <select id="dbg-weather" data-override="weather"><option value="">Real</option><option>clear</option><option>cloudy</option><option>rain</option><option>snow</option><option>fog</option></select></div>
+        <div class="row"><label for="dbg-temp">Temperature</label>
+          <select id="dbg-temp" data-override="tempC"><option value="">Real</option><option value="-5">−5 °C (snow)</option><option value="3">3 °C (frost)</option><option value="12">12 °C</option><option value="25">25 °C</option></select></div>
+      </details>
+
+      <details>
+        <summary>Walks, buddy &amp; care</summary>
+        <dl>
+          <dt>moving</dt><dd data-f="band">—</dd>
+          <dt>distance</dt><dd data-f="walked">—</dd>
+          <dt>buddy</dt><dd data-f="buddy">—</dd>
+          <dt>care</dt><dd data-f="care">—</dd>
+        </dl>
+        <p class="note">Distance counts while the game is open, demo walking included (Shift = run speed, which counts as biking). Teleports never count.</p>
+        <div class="row wrap">
+          <button type="button" class="btn-small" data-act="walk-1k">+1 km walked</button>
+          <button type="button" class="btn-small" data-act="walk-fav">+1 km in buddy's biome</button>
+          <button type="button" class="btn-small" data-act="rescue">Rescue a test patient</button>
+          <button type="button" class="btn-small" data-act="reset-walks">Reset walks &amp; care</button>
+        </div>
       </details>
 
       <details>
@@ -198,10 +217,13 @@ export class DebugPanel {
     bindCheck('#dbg-tiles', 'tilePois');
     bindCheck('#dbg-reverse', 'reverseDrag');
     el.querySelectorAll('[data-override]').forEach((sel) =>
-      sel.addEventListener('change', () => this.handlers.override?.(sel.dataset.override, sel.value || null))
+      sel.addEventListener('change', () => this.handlers.override?.(sel.dataset.override, sel.value === '' ? null : sel.dataset.override === 'tempC' ? Number(sel.value) : sel.value))
     );
 
-    const acts = { 'from-gps': 'fromGps', reload: 'reload', clear: 'clear', reset: 'reset', 'reset-guide': 'resetGuide', export: 'export', 'objects-default': 'objectsDefault' };
+    const acts = {
+      'from-gps': 'fromGps', reload: 'reload', clear: 'clear', reset: 'reset', 'reset-guide': 'resetGuide', export: 'export', 'objects-default': 'objectsDefault',
+      'walk-1k': 'walk1k', 'walk-fav': 'walkFavourite', rescue: 'rescue', 'reset-walks': 'resetWalks',
+    };
     for (const [act, name] of Object.entries(acts)) {
       el.querySelector(`[data-act="${act}"]`).addEventListener('click', () => this.handlers[name]?.());
     }
@@ -210,8 +232,9 @@ export class DebugPanel {
     el.addEventListener('keydown', (e) => e.stopPropagation());
   }
 
-  /** Register callbacks: mode, goto, search, fromGps, radius, follow, reverseDrag, terrain, transit, tilePois,
-   *  override(name, value), maxDrawn, drawRadius, testObjects, objectsDefault, reload, clear, reset, resetGuide, export. */
+  /** Register callbacks: mode, goto, search, fromGps, radius, follow, reverseDrag, dragSensitivity, zoomSensitivity,
+   *  terrain, transit, tilePois, override(name, value), maxDrawn, drawRadius, testObjects, objectsDefault, reload,
+   *  clear, reset, resetGuide, export, walk1k, walkFavourite, rescue, resetWalks. */
   on(handlers) {
     Object.assign(this.handlers, handlers);
   }
@@ -264,5 +287,12 @@ export class DebugPanel {
     f.weather.textContent = w.ctx?.weather ? `${w.ctx.weather}${w.ctx.tempC !== null ? ` · ${w.ctx.tempC} °C` : ''}` : 'unknown';
     f.spawns.textContent = `${w.spawns ?? 0} around you${w.pending ? ` · ${w.pending} waiting for map data` : ''} · seed "${w.seed}"`;
     f.guide.textContent = `${w.found ?? 0} species found · catalogue v${w.catalogVersion ?? '?'} (${w.catalogSize ?? 0} species)`;
+    const m = s.walks;
+    if (m) {
+      f.band.textContent = `${m.band} at ${s.speedMps.toFixed(1)} m/s${m.fast ? ` · pill: ${m.fast}` : ''}`;
+      f.walked.textContent = `${(m.todayM / 1000).toFixed(2)} km today · ${(m.weekM / 1000).toFixed(2)} km this week · ${(m.totalM / 1000).toFixed(2)} km total`;
+      f.buddy.textContent = m.buddy ? `${m.buddy} · ${m.hearts} ♥ · level ${m.level} · ${m.mood}` : 'none (Profile › Buddy)';
+      f.care.textContent = `${m.patients} patients (${m.ready} ready) · ${m.slots} slots · ${m.released} released`;
+    }
   }
 }

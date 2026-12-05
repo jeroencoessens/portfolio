@@ -66,6 +66,15 @@ export class MapView extends Emitter {
       },
     });
 
+    // isStyleLoaded() is also false while tiles stream in, and 'style.load' fires only once,
+    // so remember ourselves whether the style can take paint changes yet (see setPalette).
+    this.styleReady = false;
+    this.map.once('style.load', () => {
+      this.styleReady = true;
+      if (this.pendingPalette) applyPalette(this.map, this.pendingPalette);
+      this.pendingPalette = null;
+    });
+
     // We set the camera's centre height ourselves (see update()).
     this.map.setCenterClampedToGround(false);
     this.dragRotateSign = C.DRAG_ROTATE_SIGN ?? 1;
@@ -137,8 +146,8 @@ export class MapView extends Emitter {
     const id = `${palette.key}|${palette.daylight}|${palette.weather}`;
     if (id === this.paletteId) return;
     this.paletteId = id;
-    if (this.map.isStyleLoaded()) applyPalette(this.map, palette);
-    else this.map.once('style.load', () => applyPalette(this.map, palette));
+    if (this.styleReady) applyPalette(this.map, palette);
+    else this.pendingPalette = palette; // applied once the style has loaded
   }
 
   /** Show or hide the train / metro / tram overlay (layers named transit-* in map-style.js). */

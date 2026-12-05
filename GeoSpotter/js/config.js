@@ -8,7 +8,7 @@ export const CONFIG = {
   // Proximity mechanic
   // ---------------------------------------------------------------------------
   PROXIMITY: {
-    RADIUS_M: 30, // a POI becomes "near" when the player is within this geodesic distance
+    RADIUS_M: 36, // a POI becomes "near" (in reach) when the player is within this geodesic distance
     // A POI stops being "near" only beyond RADIUS_M + HYSTERESIS_M, so GPS jitter
     // around the edge doesn't make it flicker on and off.
     HYSTERESIS_M: 4,
@@ -108,11 +108,12 @@ export const CONFIG = {
     urban: { label: 'Town', icon: 'ui:building-2', color: '#8aa094' },
   },
 
-  // How the world looks.
+  // How the world looks. Snow and ice follow the real weather and temperature (Open-Meteo),
+  // not the calendar: snow cover when it's snowing or at/below SNOW_BELOW_C, a frosted look
+  // up to FROST_BELOW_C, and the season's normal greens above that (even in winter).
   WORLD: {
-    // 'season': winter always looks wintry (snow, ice, grey sky), like a game's winter map.
-    // 'cold': snow cover only when it's really cold (≤ 3 °C) or snowing; mild winters stay green.
-    SNOW_COVER: 'season',
+    SNOW_BELOW_C: 0,
+    FROST_BELOW_C: 5,
   },
 
   // Species groups (field guide sections) and rarity names.
@@ -146,6 +147,64 @@ export const CONFIG = {
   GAME: {
     // A stop can be visited again after this long. It fades from VISITED back to its own colour meanwhile.
     VISIT_COOLDOWN_MS: 10 * 60 * 1000,
+  },
+
+  // Movement rewards, web phase (docs/MOVEMENT-REWARDS.md). Only distance moved WITH THE GAME
+  // OPEN counts (a browser can't count anything while closed). Demo-mode walking counts too, so
+  // the loop can be tried at a desk; teleports and GPS jumps never do.
+  MOVEMENT: {
+    // Speed bands (m/s): walk ≤ 2.0, run ≤ 5.5, bike ≤ 8.3, faster = vehicle.
+    BANDS: { WALK_MAX: 2.0, RUN_MAX: 5.5, BIKE_MAX: 8.3 },
+    BAND_CREDIT: { walk: 1, run: 1, bike: 0.5, vehicle: 0 }, // share of the distance that counts
+    STEP_M: 5, // distance is credited in steps of at least this…
+    JUMP_M: 60, // …and a single step longer than this is a GPS jump or a teleport: ignored
+    MIN_SPEED_MPS: 0.25, // slower than this is GPS drift while standing still
+    FAST_HINT_S: 20, // moving faster than a walk this long shows the running/biking pill
+    // Trail markers: a signpost pops up every km with a small reward (alternating), max per day.
+    MARKER_DROPS: [{ film: 2 }, { berry: 1 }],
+    MARKERS_PER_DAY: 15,
+    // Weekly goals (Monday 00:00 local). `foster` = an extra care slot.
+    WEEKLY_KM: [5, 25, 50],
+    WEEKLY_REWARDS: {
+      5: { film: 10, berry: 3 },
+      25: { finefilm: 5, pollen: 300, foster: 1 },
+      50: { profilm: 3, pollen: 800 },
+    },
+    LONG_WALK_KM: 5, // a day with this much gets a little badge in the calendar
+    BADGES_KM: [10, 50, 100, 500, 1000], // lifetime distance badges
+    BIOME_BADGE_KM: 100, // and one per biome
+    BUDDY: {
+      // Any animal from your sticker book (no plants, fungi or fish).
+      GROUPS: ['bird', 'mammal', 'insect', 'spider', 'mollusc', 'amphibian', 'reptile'],
+      M_PER_HEART: { 1: 1000, 2: 2000, 3: 3000, 4: 5000 }, // by rarity
+      FAVOURITE_MULTIPLIER: 2, // walking in its favourite biome (its first catalogue biome)
+      LEVELS: [5, 15, 40, 100], // hearts for bond levels 1–4
+      // What each bond level unlocks (shown in the buddy card):
+      PERKS: [
+        { icon: 'ui:gift', label: 'Brings a gift every 2 km' },
+        { icon: 'ui:sparkles', label: 'Senses its kind within 60 m' },
+        { icon: 'ui:heart', label: 'Its kind stays calmer (fewer escapes)' },
+        { icon: 'ui:award', label: 'Best friends: photos together get a heart frame' },
+      ],
+      GIFT_EVERY_M: 2000,
+      GIFT_DROPS: { film: [1, 3], berry: [0, 2], seed: [0, 1] },
+      SENSE_RADIUS_M: 60,
+      ESCAPE_FACTOR: 0.8,
+      SLEEPY_AFTER_S: 120, // curls up when you stand still this long
+      SCALE: 0.85, // relative to a wild spawn's size
+    },
+    CARE: {
+      // Rescued animals recover with your distance, then you release them.
+      SANCTUARY_CHANCE: 0.25, // a sanctuary visit hands you a patient…
+      CLEAR_CHANCE: 0.3, // …and so might a cleared area. Liberating a captive place always does.
+      NEED_M: { 1: 2000, 2: 5000, 3: 10000, 4: 10000 }, // by rarity
+      FOSTER_USES: 3, // a foster slot is good for this many recoveries
+      FOSTER_PER_LEVELS: 5, // a level up to a multiple of this gives a foster slot
+      MAX_PATIENTS: 8, // in slots plus waiting
+      RELEASE_XP: { 1: 100, 2: 250, 3: 500, 4: 500 },
+      RELEASE_POLLEN: { 1: 100, 2: 200, 3: 400, 4: 600 },
+      RELEASE_SEED_CHANCE: 0.5,
+    },
   },
 
   RENDER: {

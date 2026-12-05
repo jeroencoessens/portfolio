@@ -1,0 +1,278 @@
+// Movement rewards, web phase (docs/MOVEMENT-REWARDS.md §9 step 1). Engine-agnostic.
+//
+// Distance walked WITH THE GAME OPEN is credited by speed band (walk/run 100 %, bike 50 %,
+// vehicle 0) and feeds:
+//   • trail markers   – a small reward every km (daily cap)
+//   • weekly goals    – 5 / 25 / 50 km, Monday 00:00 local
+//   • calendar        – credited metres per local day; lifetime and per-biome badges
+//   • the buddy       – bond hearts per km (×2 in its favourite biome); levels unlock perks
+//   • care            – rescued patients recover with your km, then you release them
+// With the game closed nothing can be counted in a browser; a native app would feed the same
+// `credit()` from HealthKit / Health Connect.
+//
+// Events: 'marker' {km}, 'weekly' {km}, 'heart' {speciesId, hearts, level, levelUp},
+//         'gift' {speciesId}, 'recovered' {patient}, 'badge' {id, km, biome?}, 'changed'
+// Persistence goes through a {load, save} adapter.
+
+import { Emitter } from './events.js';
+
+/** Speed band from metres per second. rules = CONFIG.MOVEMENT.BANDS */
+export function speedBand(mps, rules) {
+  if (!(mps >= 0)) return 'walk';
+  if (mps <= rules.WALK_MAX) return 'walk';
+  if (mps <= rules.RUN_MAX) return 'run';
+  if (mps <= rules.BIKE_MAX) return 'bike';
+  return 'vehicle';
+}
+
+const pad = (n) => String(n).padStart(2, '0');
+/** Local calendar day, e.g. "2026-12-04". */
+export const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+/** The local Monday that starts this week, as a day key. */
+export function weekKey(d = new Date()) {
+  const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+  return dayKey(m);
+}
+
+/** Bond level (0–4) for a number of hearts. */
+export const bondLevel = (hearts, levels) => levels.filter((h) => hearts >= h).length;
+
+/** An empty save. Trail markers continue from the km already walked. */
+function blank(totalM = 0) {
+  return {
+    totalM, // credited lifetime metres
+    biomes: {}, // credited metres per biome
+    days: {}, // local day key → credited metres (calendar)
+    week: { key: weekKey(), m: 0, claimed: [] }, // this week's metres and goals reached (km)
+    markers: { nextAtM: Math.floor(totalM / 1000) * 1000 + 1000, day: dayKey(), count: 0 },
+    badges: [], // 'km10', 'biome:forest'…
+    buddyId: null,
+    bonds: {}, // speciesId → {hearts, progressM, km, giftAtM}
+    care: { slots: [{ id: 'home', permanent: true }], patients: [], released: 0, nextSlot: 1 },
+  };
+}
+
+export class Movement extends Emitter {
+  /**
+   * @param {{rules: object, store?: {load:Function, save:Function}, seedBiomes?: Record<string, number>|null}} o
+   *   rules = CONFIG.MOVEMENT; seedBiomes = metres per biome from an older save, used when there is no save yet
+   */
+  constructor({ rules, store, seedBiomes = null }) {
+    super();
+    this.R = rules;
+    this.store = store;
+    let s = store?.load();
+    const seeded = !s && !!seedBiomes && Object.keys(seedBiomes).length > 0;
+    if (seeded) s = { biomes: { ...seedBiomes }, totalM: Object.values(seedBiomes).reduce((a, b) => a + b, 0) };
+    s ||= {};
+    this.data = { ...blank(s.totalM || 0), ...s };
+    this.dirty = false;
+    if (seeded) this.#save();
+  }
+
+  // --- read-outs ---------------------------------------------------------------------------
+
+  /** Credited metres today (local day). */
+  get todayM() {
+    return this.data.days[dayKey()] || 0;
+  }
+
+  /** Credited metres this week (since Monday 00:00 local). */
+  get weekM() {
+    return this.data.week.key === weekKey() ? this.data.week.m : 0;
+  }
+
+  /** Weekly goals (km) already reached this week. */
+  get weekReached() {
+    return this.data.week.key === weekKey() ? this.data.week.claimed : [];
+  }
+
+  // --- buddy -----------------------------------------------------------------------------
+
+  get buddyBond() {
+    return this.data.buddyId ? this.#bond(this.data.buddyId) : null;
+  }
+
+  /** The buddy's bond level, 0–4 (0 = no perks yet, or no buddy). */
+  get buddyLevel() {
+    const b = this.buddyBond;
+    return b ? bondLevel(b.hearts, this.R.BUDDY.LEVELS) : 0;
+  }
+
+  #bond(id) {
+    return (this.data.bonds[id] ??= { hearts: 0, progressM: 0, km: 0, giftAtM: 0 });
+  }
+
+  setBuddy(speciesId) {
+    this.data.buddyId = speciesId;
+    if (speciesId) this.#bond(speciesId);
+    this.#save();
+    this.emit('changed', {});
+  }
+
+  // --- care --------------------------------------------------------------------------------
+
+  /** Patients that are recovering (have a slot), in slot order. */
+  get inCare() {
+    return this.data.care.patients.filter((p) => p.slot);
+  }
+
+  get waiting() {
+    return this.data.care.patients.filter((p) => !p.slot);
+  }
+
+  get readyCount() {
+    return this.data.care.patients.filter((p) => p.slot && p.doneM >= p.needM).length;
+  }
+
+  /**
+   * Take in a rescued animal. Returns the patient, or null if care is full.
+   * @param {{id:string, rarity:number}} entry  catalogue entry
+   */
+  admit(entry, source, now = Date.now()) {
+    const C = this.data.care;
+    if (C.patients.length >= this.R.CARE.MAX_PATIENTS) return null;
+    const p = { uid: `${entry.id}:${now}`, speciesId: entry.id, needM: this.R.CARE.NEED_M[entry.rarity] || 2000, doneM: 0, source, at: now, slot: null };
+    C.patients.push(p);
+    this.#fillSlots();
+    this.#save();
+    this.emit('changed', {});
+    return p;
+  }
+
+  /** A foster slot (from a level-up or the 25 km weekly goal): good for USES recoveries. */
+  addFosterSlot() {
+    const C = this.data.care;
+    C.slots.push({ id: `foster${C.nextSlot++}`, permanent: false, uses: this.R.CARE.FOSTER_USES });
+    this.#fillSlots();
+    this.#save();
+    this.emit('changed', {});
+  }
+
+  /** Release a recovered patient. Returns it, or null if it isn't ready. */
+  release(uid) {
+    const C = this.data.care;
+    const p = C.patients.find((x) => x.uid === uid);
+    if (!p || !p.slot || p.doneM < p.needM) return null;
+    C.patients = C.patients.filter((x) => x !== p);
+    const slot = C.slots.find((s) => s.id === p.slot);
+    if (slot && !slot.permanent && --slot.uses <= 0) C.slots = C.slots.filter((s) => s !== slot);
+    C.released++;
+    this.#fillSlots();
+    this.#save();
+    this.emit('changed', {});
+    return p;
+  }
+
+  #fillSlots() {
+    const C = this.data.care;
+    const used = new Set(C.patients.map((p) => p.slot).filter(Boolean));
+    for (const p of C.patients) {
+      if (p.slot) continue;
+      const free = C.slots.find((s) => !used.has(s.id));
+      if (!free) break;
+      p.slot = free.id;
+      used.add(free.id);
+    }
+  }
+
+  // --- crediting ------------------------------------------------------------------------------
+
+  /**
+   * Credit a stretch of real movement.
+   * @param {number} metres
+   * @param {{band:string, biome?:string|null, buddy?:{rarity:number, favourite:string}|null}} o
+   */
+  credit(metres, { band = 'walk', biome = null, buddy = null }, now = new Date()) {
+    const R = this.R;
+    const m = metres * (R.BAND_CREDIT[band] ?? 0);
+    if (!(m > 0)) return;
+    const D = this.data;
+    const day = dayKey(now);
+    D.totalM += m;
+    if (biome) D.biomes[biome] = (D.biomes[biome] || 0) + m;
+    D.days[day] = (D.days[day] || 0) + m;
+
+    // Weekly goals.
+    const wk = weekKey(now);
+    if (D.week.key !== wk) D.week = { key: wk, m: 0, claimed: [] };
+    D.week.m += m;
+    for (const km of R.WEEKLY_KM) {
+      if (D.week.m >= km * 1000 && !D.week.claimed.includes(km)) {
+        D.week.claimed.push(km);
+        this.emit('weekly', { km });
+      }
+    }
+
+    // Trail markers: one per km of lifetime distance, at most MARKERS_PER_DAY a day.
+    if (D.markers.day !== day) D.markers = { ...D.markers, day, count: 0 };
+    while (D.totalM >= D.markers.nextAtM) {
+      const km = Math.round(D.markers.nextAtM / 1000);
+      D.markers.nextAtM += 1000;
+      if (D.markers.count < R.MARKERS_PER_DAY) {
+        D.markers.count++;
+        this.emit('marker', { km });
+      }
+    }
+
+    // Buddy bond.
+    if (D.buddyId && buddy) {
+      const b = this.#bond(D.buddyId);
+      const before = bondLevel(b.hearts, R.BUDDY.LEVELS);
+      b.km += m;
+      b.progressM += m * (biome && biome === buddy.favourite ? R.BUDDY.FAVOURITE_MULTIPLIER : 1);
+      const per = R.BUDDY.M_PER_HEART[buddy.rarity] || 1000;
+      while (b.progressM >= per) {
+        b.progressM -= per;
+        b.hearts++;
+        const level = bondLevel(b.hearts, R.BUDDY.LEVELS);
+        this.emit('heart', { speciesId: D.buddyId, hearts: b.hearts, level, levelUp: level > before });
+      }
+      if (bondLevel(b.hearts, R.BUDDY.LEVELS) >= 1 && b.km - b.giftAtM >= R.BUDDY.GIFT_EVERY_M) {
+        b.giftAtM = b.km;
+        this.emit('gift', { speciesId: D.buddyId });
+      }
+    }
+
+    // Care: patients with a slot recover.
+    for (const p of this.inCare) {
+      if (p.doneM >= p.needM) continue;
+      p.doneM = Math.min(p.needM, p.doneM + m);
+      if (p.doneM >= p.needM) this.emit('recovered', { patient: p });
+    }
+
+    // Badges.
+    for (const km of R.BADGES_KM) {
+      const id = `km${km}`;
+      if (D.totalM >= km * 1000 && !D.badges.includes(id)) {
+        D.badges.push(id);
+        this.emit('badge', { id, km });
+      }
+    }
+    if (biome && D.biomes[biome] >= R.BIOME_BADGE_KM * 1000 && !D.badges.includes(`biome:${biome}`)) {
+      D.badges.push(`biome:${biome}`);
+      this.emit('badge', { id: `biome:${biome}`, km: R.BIOME_BADGE_KM, biome });
+    }
+    this.dirty = true;
+  }
+
+  /** Save if anything changed (call every few seconds; crediting happens per few metres). */
+  flush() {
+    if (this.dirty) this.#save();
+  }
+
+  reset() {
+    this.data = blank();
+    this.#save();
+    this.emit('changed', {});
+  }
+
+  #save() {
+    // Keep about a year of calendar days.
+    const keys = Object.keys(this.data.days).sort();
+    for (const k of keys.slice(0, Math.max(0, keys.length - 400))) delete this.data.days[k];
+    this.dirty = false;
+    this.store?.save(this.data);
+  }
+}

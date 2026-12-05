@@ -5,9 +5,7 @@
 // Rendered inside the bag menu (ui/menus.js).
 
 import { svgIcon } from '../data/icons.js';
-
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+import { esc, cap } from './format.js';
 
 export const REALM_NAMES = {
   palearctic: 'Europe, North Africa & North Asia',
@@ -82,10 +80,13 @@ export class FieldGuideUI {
           .map((e) => {
             const rec = col.data.species[e.id];
             if (rec) {
-              return `<li class="tile found" style="--tint:${e.tint}">
+              // Extras: a heart frame = photographed with your buddy (best friends); a leaf = released.
+              const seen = rec.count ? `×${rec.count} · first in ${(this.cfg.BIOMES[rec.firstBiome]?.label || rec.firstBiome || '').toLowerCase()}` : 'met in care';
+              const marks = `${rec.withBuddy ? svgIcon('ui:heart', { size: 13, color: '#ff6f91' }) : ''}${rec.released ? `${svgIcon('ui:sprout', { size: 13, color: '#1f9e6e' })}${rec.released > 1 ? rec.released : ''}` : ''}`;
+              return `<li class="tile found${rec.withBuddy ? ' buddy' : ''}" style="--tint:${e.tint}">
                 <span class="tile-art">${svgIcon(`art:${e.art}`, { size: 28, color: '#fff', stroke: 2 })}</span>
-                <span class="tile-name">${esc(e.name)}</span>
-                <span class="tile-meta">×${rec.count} · first in ${esc((this.cfg.BIOMES[rec.firstBiome]?.label || rec.firstBiome || '').toLowerCase())}</span>
+                <span class="tile-name">${esc(e.name)}${marks ? ` <span class="tile-marks">${marks}</span>` : ''}</span>
+                <span class="tile-meta">${esc(seen)}</span>
               </li>`;
             }
             return `<li class="tile">

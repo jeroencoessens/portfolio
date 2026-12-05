@@ -1,6 +1,6 @@
-// The field guide: which species you've observed, where and when, and how far you've
-// walked through each biome. Engine-agnostic like progress.js; persistence goes through
-// a {load, save} adapter.
+// The field guide: which species you've observed, where and when, and which ones you
+// photographed with your buddy or released after rescuing them. Engine-agnostic like
+// progress.js; persistence goes through a {load, save} adapter.
 //
 // Events: 'observed' {entry, record, first}, 'changed'
 
@@ -14,10 +14,12 @@ export class Collection extends Emitter {
     this.store = store;
     const saved = store?.load() || {};
     this.data = {
-      species: saved.species || {}, // id → {count, firstAt, firstBiome, firstSeason, firstRealm, lastAt}
+      // id → {count, firstAt, firstBiome, firstSeason, firstRealm, lastAt, withBuddy?, released?}
+      species: saved.species || {},
       instances: saved.instances || {}, // spawn instance id → time collected (that encounter is gone for you)
-      walked: saved.walked || {}, // biome → metres walked inside it
     };
+    // Distance per biome used to be saved here; core/movement.js owns it now (read once to migrate).
+    this.legacyWalked = saved.walked || null;
   }
 
   has(speciesId) {
@@ -56,19 +58,26 @@ export class Collection extends Emitter {
     return record;
   }
 
-  /** Add walked distance to a biome (call with small steps; saved now and then). */
-  addWalk(biome, metres) {
-    if (!biome || !(metres > 0)) return;
-    this.data.walked[biome] = (this.data.walked[biome] || 0) + metres;
-    this.dirty = true;
+  /** Best friends: this species was photographed with your buddy (a heart frame in the sticker book). */
+  tagWithBuddy(speciesId) {
+    const rec = this.data.species[speciesId];
+    if (!rec || rec.withBuddy) return;
+    rec.withBuddy = true;
+    this.#save();
+    this.emit('changed', {});
   }
 
-  flush() {
-    if (this.dirty) this.#save();
+  /** A rescued animal of this species went back to the wild (it joins the sticker book if it wasn't in yet). */
+  markReleased(entry, biome = null, ctx = {}, now = Date.now()) {
+    const rec = this.data.species[entry.id] || { count: 0, firstAt: now, firstBiome: biome, firstSeason: ctx.season, firstRealm: ctx.realm, lastAt: now };
+    rec.released = (rec.released || 0) + 1;
+    this.data.species[entry.id] = rec;
+    this.#save(now);
+    this.emit('changed', {});
   }
 
   reset() {
-    this.data = { species: {}, instances: {}, walked: {} };
+    this.data = { species: {}, instances: {} };
     this.#save();
     this.emit('changed', {});
   }

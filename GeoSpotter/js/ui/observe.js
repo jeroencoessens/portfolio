@@ -14,14 +14,13 @@
 // A berry calms the animal: slower ring, wider window, fewer escapes. All from stops.
 
 import { svgIcon } from '../data/icons.js';
+import { esc } from './format.js';
+import { buzz } from './rewards.js';
 
 const $ = (id) => document.getElementById(id);
 const NOUN = { bird: 'bird', mammal: 'mammal', insect: 'insect', spider: 'spider', mollusc: 'snail', amphibian: 'amphibian', reptile: 'reptile', fish: 'fish', plant: 'plant', tree: 'tree', fungus: 'mushroom' };
 const PLANTS = new Set(['plant', 'tree', 'fungus']);
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-// Browsers block vibrate() until the user has tapped the page.
-const buzz = (p) => navigator.userActivation?.hasBeenActive && navigator.vibrate?.(p);
 
 export class ObserveUI {
   /**
@@ -86,10 +85,12 @@ export class ObserveUI {
 
   /**
    * Show the viewfinder. Resolves {result: 'observed', tier, film} or {result: 'left'}.
-   * @param {{entry:object, known:boolean, biomeLabel:string}} o
+   * @param {{entry:object, known:boolean, biomeLabel:string, calm?:number}} o
+   *   calm: escape-chance multiplier from your buddy (its own kind stays calmer), 1 = none
    */
-  open({ entry, known, biomeLabel }) {
+  open({ entry, known, biomeLabel, calm = 1 }) {
     this.entry = entry;
+    this.calm = calm;
     this.misses = 0;
     this.busy = false;
     $('observe-panel').hidden = false;
@@ -234,7 +235,8 @@ export class ObserveUI {
       (PLANTS.has(e.group) ? this.cfg.SNAP.PLANT_ESCAPE : 1) *
       T.escape *
       (this.cfg.ITEMS[film].film?.escape ?? 1) *
-      (this.berried ? this.cfg.BERRY_EFFECT.ESCAPE : 1);
+      (this.berried ? this.cfg.BERRY_EFFECT.ESCAPE : 1) *
+      this.calm;
     this.busy = true;
     this.#pop(T.label, T.color);
     buzz(tier === 'perfect' ? [20, 30, 20] : 20);

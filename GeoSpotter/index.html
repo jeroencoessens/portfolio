@@ -60,6 +60,8 @@
         <svg class="xp-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" class="xp-track"/><circle cx="32" cy="32" r="29" class="xp-fill" id="xp-fill"/></svg>
         <span id="profile-icon"></span>
         <span class="level-badge" id="level-badge">1</span>
+        <span class="buddy-badge" id="buddy-badge" hidden></span>
+        <span class="week-pips" id="week-pips" aria-hidden="true"></span>
       </button>
       <div class="interact" id="interact" hidden>
         <div class="target-pill" id="target-pill">
@@ -74,6 +76,7 @@
       <button id="btn-bag" class="btn-round btn-big" type="button" aria-label="Bag: items and sticker book" title="Bag">
         <span id="bag-icon"></span>
         <span class="btn-badge btn-badge-film" id="bag-badge"></span>
+        <span class="btn-badge btn-badge-care" id="care-badge" aria-label="Animals ready to release"></span>
       </button>
     </div>
   </div>
@@ -82,7 +85,7 @@
   <section id="observe" class="overlay" hidden role="dialog" aria-modal="true" aria-label="Observe wildlife"></section>
   <section id="sheet" class="overlay sheet" hidden></section>
   <section id="ctxpop" class="ctxpop" hidden></section>
-  <section id="levelup" class="overlay levelup" hidden role="dialog" aria-label="Level up"></section>
+  <section id="moment" class="overlay moment" hidden role="dialog" aria-modal="true" tabindex="-1"></section>
 
   <!-- ===================== Debug panel ===================== -->
   <aside id="debug" class="debug" hidden aria-label="Debug panel"></aside>
@@ -103,6 +106,7 @@
         <li><span class="dot" style="background:#3fbf5f"></span>Parks, forests, water, shelters and plant-based spots: visit them for points.</li>
         <li><span class="dot" style="background:#2fa8ef"></span>Wildlife and plants appear in real nature, by season and time of day. Walk up, observe them and fill your field guide.</li>
         <li><span class="dot" style="background:#e0483e"></span>Zoos, butchers, slaughterhouses: walk up and liberate them (in the game).</li>
+        <li><span class="dot" style="background:#ff6f91"></span>Walk with a buddy: every km with the game open grows your bond and helps rescued animals recover.</li>
       </ul>
       <button id="btn-start-gps" class="btn btn-primary" type="button">Use my location</button>
       <button id="btn-start-sim" class="btn btn-secondary" type="button">Explore in demo mode</button>

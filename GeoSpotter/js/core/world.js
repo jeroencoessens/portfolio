@@ -89,7 +89,7 @@ export function contextAt({ lat, lng, date = new Date(), elevationM = 0, weather
     zone: climateZone(lat, elevationM),
     realm: realmAt(lat, lng),
     weather: overrides.weather || weather?.condition || null, // 'clear' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'storm'
-    tempC: weather?.tempC ?? null,
+    tempC: overrides.tempC ?? weather?.tempC ?? null,
     hemisphere: lat < 0 ? 'south' : 'north',
   };
 }

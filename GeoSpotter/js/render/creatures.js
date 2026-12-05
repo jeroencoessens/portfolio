@@ -38,7 +38,7 @@ const pair = (fn) => [fn(1), fn(-1)]; // mirrored left/right parts
 const FIXED = {
   eye: '#1d1d1f', beak: '#f2a93b', white: '#f7f7f2', pink: '#ff9bb3', yellow: '#ffd23f', stem: '#4e9a3a',
   leaf: '#5fae4f', wood: '#8a5a3c', rock: '#a39e93', sand: '#ecd9a0', cream: '#f3e6c9', skin: '#c9b38f',
-  water: '#5cc8ff', nut: '#9b6a3c', gold: '#ffcf33', snow: '#f4f8fb',
+  water: '#5cc8ff', nut: '#9b6a3c', gold: '#ffcf33', snow: '#ffffff',
 };
 const materials = new Map(); // "role|tint" → shared material
 function matFor(role, tint) {
@@ -52,6 +52,7 @@ function matFor(role, tint) {
   const extra = { side: doubleSided ? THREE.DoubleSide : THREE.FrontSide };
   if (base === 'water') Object.assign(extra, { transparent: true, opacity: 0.8 });
   if (base === 'gold') extra.emissive = new THREE.Color('#6b4a00');
+  if (base === 'snow') extra.emissive = new THREE.Color('#7d8c99'); // stays white in the toon shadows
   const m = toon(color, extra);
   materials.set(key, m);
   return m;
@@ -379,7 +380,7 @@ const GEO_SPARKLE = new THREE.OctahedronGeometry(0.22, 0);
  * @param {{known?:boolean, worldScale?:number, rareColor?:string, seed?:number}} o
  *   known = already in the player's field guide (unknown ones get a gold sparkle)
  */
-export function createCreatureVisual(entry, { known = true, worldScale = 1, rareColor = '#ffcf33', seed = 0 } = {}) {
+export function createCreatureVisual(entry, { known = true, worldScale = 1, rareColor = '#ffcf33', seed = 0, showRing = true } = {}) {
   const arch = built.get(entry.art) || build(entry.art);
   const root = new THREE.Group();
   const shadow = new THREE.Mesh(GEO_SHADOW, SHADOW);
@@ -390,6 +391,7 @@ export function createCreatureVisual(entry, { known = true, worldScale = 1, rare
   ring.renderOrder = -2;
   shadow.layers.set(DECAL_LAYER);
   ring.layers.set(DECAL_LAYER);
+  ring.visible = showRing; // the buddy and released animals have no spawn ring
   root.add(shadow, ring);
 
   for (const g of arch.ground) root.add(new THREE.Mesh(g.geo, matFor(g.role, entry.tint)));
@@ -508,7 +510,8 @@ export function animateCreature(c, t, walking = false) {
 /** Winter: the shared water material (ponds under water birds, fish) turns to ice. */
 export function setCreatureWinter(on) {
   const m = matFor('water', '');
-  m.color.set(on ? '#e1f1f8' : FIXED.water);
+  m.color.set(on ? '#b4e2f7' : FIXED.water);
+  m.emissive.set(on ? '#2e5f78' : '#000000');
   m.opacity = on ? 0.95 : 0.8;
 }
 

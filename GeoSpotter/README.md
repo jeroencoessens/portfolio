@@ -1,127 +1,82 @@
 # GeoSpotter
 
-A location-based nature game prototype (Pokémon GO meets a field guide) about walking your city for the animals. A tilted, stylised 3D map shows your avatar at your real position. The map's colours follow the real **season**, **climate** and **time of day**, and real-world places and wildlife appear around you:
+A location-based nature game prototype (Pokémon GO meets a field guide) about walking your city for the animals. A tilted, stylised 3D map shows your avatar at your real position. The map follows the real **season, climate, time of day and weather**, and real places and wildlife appear around you.
 
-- **Wildlife and plants** spawn as small 3D models inside real natural areas (parks, forests, water, meadows…), chosen by **region, biome, season, time of day and weather**. Walk up, **Observe** them (a short focus mini-game that uses film) and fill your **sticker book**. Everyone sees the same creatures in the same spots.
-  - **Shots:** a **Clear**, **Sharp** or **Perfect** shot earns more XP and pollen, and makes it less likely the animal darts out of frame at the last second.
-  - **Film:** **Fine-grain** (level 3+) and **Pro** (level 6+) film widen the focus window.
-- **Stops** (parks, forests, water, wild places, animal shelters, nature reserves, plant-based and organic food, drinking water) work like Pokéstops: **Visit** them for XP and items (film, berries, seed packets) that fly into your bag. They turn lavender and slowly fade back, ready again after 10 minutes.
-- **Clear an area:** visit a nature stop and observe every animal and plant within ~80 m of it, and 3–5 animals come out and roam there for 30 minutes.
-- **Bad for animals** (zoos, aquariums, zoo enclosures, butchers, slaughterhouses, hunting stands, cow and pig sheds, fish farms): walk up and tap **Liberate** or **Bear witness**. This is symbolic, in-game only.
-- **XP and levels:** every action gives XP; each level gives film, berries and pollen.
-- **The world looks like outside:** winter brings snow, ice and a grey sky; rain and snow fall in 3D; nights are dark.
+- **Live:** https://jeroencoessens.github.io/portfolio/GeoSpotter/ (the folder name is case-sensitive). It's also linked from the portfolio's **Field tests** section.
+- **Demo at a desk:** add `?sim=1&debug=1` to the URL.
+- **Stack:** static ES modules, no build step, no backend, no API keys. MapLibre GL JS 6.18.0, three.js r187, @mapbox/vector-tile 2.0.4 and pbf 4.0.1, pinned on jsDelivr in `index.html`.
+
+| Doc | What's in it |
+|---|---|
+| This README | what the game does, how to run and test it, how the code is organised |
+| [AGENTS.md](AGENTS.md) | condensed project memory for AI agents: rules that must not drift, gotchas, test tricks (CLAUDE.md imports it) |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | research and design reasoning, data-source comparison, the brief reviews |
+| [docs/MOVEMENT-REWARDS.md](docs/MOVEMENT-REWARDS.md) | the design for rewarding walking, running and biking (web phase built, native phase planned) |
+| [docs/UNITY.md](docs/UNITY.md) | the plan for a native Unity app: what carries over, what we skipped on the web, what to build first |
+
+---
+
+## The game
+
+### What you do
+
+- **Observe wildlife.** Animals and plants spawn as small 3D models inside real natural areas (parks, forests, water, meadows…), picked by **region, biome, season, time of day and weather**. Everyone sees the same creatures in the same spots. Walk up and tap **Observe**: a short focus mini-game (tap when the ring turns green) that uses one film per Snap. The species goes into your **sticker book**.
+  - **Shots:** a **Clear**, **Sharp** or **Perfect** shot earns more XP and pollen, and makes it less likely the animal darts out of frame at the last second (then you try again).
+  - **Film:** **Fine-grain** (level 3+) and **Pro** (level 6+) film widen the focus window. A **berry** calms an animal for one encounter.
+- **Visit stops.** Parks, forests, water, wild places, animal shelters, nature reserves, plant-based and organic food, and drinking water work like Pokéstops: **Visit** for XP and items (film, berries, seed packets) that fly into your bag. The stop turns lavender and fades back to its own colour over 10 minutes.
+- **Clear an area.** Visit a nature stop and observe every animal and plant within ~80 m of it: 3–5 animals come out and roam there for 30 minutes.
+- **Bear witness.** Zoos, aquariums, enclosures, butchers, slaughterhouses, hunting stands, farm sheds and fish farms: walk up and tap **Liberate** or **Bear witness** (symbolic, in the game only).
+- **Walk with a buddy.** Pick an animal from your sticker book. It walks beside you on the map, and every kilometre together adds to your bond (twice as fast in its favourite biome). Bond levels unlock gifts, a "sense" for wildlife of its kind, calmer encounters, and a heart frame on stickers you take together.
+- **Rescue and release.** Liberating a captive place always gives you an animal that needs care; sanctuaries and cleared areas sometimes do. It recovers while you walk (2, 5 or 10 km by rarity). Then you release it: it runs off into the map, and you get XP, pollen and a "released" mark in the sticker book.
+- **Walks.** A signpost pops up every km with a small reward; weekly goals at 5 / 25 / 50 km; a walking calendar with no streak to lose; distance badges for your lifetime total and per biome.
+- **XP and levels.** Every action gives XP; each level gives film, berries and pollen, and every fifth level an extra care slot.
 
 Businesses, buildings and monuments are left out on purpose: the game is about nature.
 
-Links:
-- **Live:** https://jeroencoessens.github.io/portfolio/GeoSpotter/ (the folder name is case-sensitive). It's also linked from the portfolio's **Field tests** section.
-- **Demo at a desk:** add `?sim=1&debug=1` to the URL.
-- **Why it's built this way:** see [docs/DECISIONS.md](docs/DECISIONS.md), including a review of the *Photo Garden* and *Walk to Build* briefs.
-- **Movement rewards (designed, not built yet):** [docs/MOVEMENT-REWARDS.md](docs/MOVEMENT-REWARDS.md): a walking buddy, rescue & recovery with the app closed, milestones, running and biking.
-- **Working on it with an AI agent:** [AGENTS.md](AGENTS.md) is the condensed project memory (decisions, gotchas, how to test). Keep it up to date.
+### What you see (the HUD)
 
-There's no build step, no backend and no API keys. It's static ES modules, with MapLibre GL JS 6.18.0, three.js r187, @mapbox/vector-tile 2.0.4 and pbf 4.0.1 pinned on jsDelivr.
+The main view is almost text-free. Things you can tap are raised round buttons or pills with a hard bottom edge; everything else is a flat label that map gestures pass through.
 
-## Files
+| Where | What |
+|---|---|
+| Top-left | **Context**: the season icon with a time-of-day or weather badge. Tap it for season, time, weather, temperature, region and what's out now. A small dot next to it while places load. |
+| Top-right | A small **debug** button and the mode tag (Demo, or GPS with accuracy). |
+| Bottom-left | **Profile**: level badge and XP ring. Your buddy sits on the button (its colour shows its mood), and three pips under it show this week's goals. Tabs: **Me**, **Buddy**, **Walks**. |
+| Bottom-right | **Bag**: film count, and a pink count when a rescued animal is ready to go home. Tabs: **Items**, **Care**, **Stickers**, **Places**. |
+| Bottom-centre | Only when something is in reach: what it is, and one action button. While you run or bike for a while it shows what still counts instead. |
 
-```
-GeoSpotter/
-├── index.html               page shell, import map with pinned CDN versions, HUD, screens, overlays
-├── manifest.webmanifest     "Add to Home Screen" app (full screen, own icon)
-├── css/style.css            HUD, overlays (observe, reveal, field guide), debug panel; safe-area aware
-├── js/
-│   ├── config.js            ★ every tunable: place kinds, biomes, spawn rules, camera, terrain, sources…
-│   ├── main.js              wires location → world → game state → rendering/UI; frame loop
-│   ├── core/                engine-agnostic logic (port this to Unity/Godot)
-│   │   ├── events.js          tiny event emitter
-│   │   ├── geo.js             haversine, bearings, destination point, smoothing helpers
-│   │   ├── position-filter.js constant-velocity Kalman filter + prediction between fixes
-│   │   ├── world.js           season, climate zone, biogeographic realm, sun position → day/twilight/night
-│   │   ├── spawns.js          ★ seeded spawns: hash(seed, grid cell, time slot) → the same world for everyone
-│   │   ├── game-state.js      player + POIs + proximity rule (enter/exit with hysteresis)
-│   │   ├── progress.js        XP + levels, stop visits with cooldown, liberations, cleared areas (saved on device)
-│   │   ├── inventory.js       the bag: film, berries, seed packets (caps, drops)
-│   │   └── collection.js      sticker book: species observed, distance walked per biome
-│   ├── data/
-│   │   ├── catalog.js         ★ 139 species with realm, biomes, seasons, time of day, rarity, a fact
-│   │   └── icons.js           archetype + UI icons (copied from Lucide / Tabler, see assets/icons/LICENSES.md)
-│   ├── services/
-│   │   ├── gps-provider.js    watchPosition + compass (incl. iOS permission)
-│   │   ├── sim-provider.js    WASD / tap-to-walk simulated location
-│   │   ├── poi-sources.js     Overpass + Wikipedia fetchers, OSM tag → kind (nature and animals only)
-│   │   ├── poi-service.js     grid-cell loading, caching, fallback, back-off, progress
-│   │   ├── tile-pois.js       places read from the map's own vector tiles + merge/dedupe
-│   │   ├── biome-map.js       what's under a point (forest, park, water…) from decoded z14 tiles
-│   │   ├── spawn-service.js   keeps the spawns around you up to date
-│   │   ├── weather.js         Open-Meteo current weather (no key, cached)
-│   │   └── storage.js         localStorage with TTL and eviction
-│   ├── render/
-│   │   ├── map-style.js       biome × season × daylight palettes, transit overlay
-│   │   ├── map-view.js        MapLibre map + Pokémon GO-style camera rig and gestures
-│   │   ├── three-layer.js     three.js scene inside MapLibre, picking, decal pass, day/night light, zoom scaling
-│   │   ├── assets.js          procedural low-poly places + .glb loading
-│   │   ├── creatures.js       ★ 30 low-poly wildlife archetypes (tinted per species) with idle animations
-│   │   └── toon.js            the shared cel-shading material
-│   └── ui/
-│       ├── ui.js              screens, HUD (context, profile, bag, in-reach pill + action), toasts
-│       ├── menus.js           profile, bag (items · sticker book · places), context popover, level-up card
-│       ├── rewards.js         reward bubbles flying into the bag / profile
-│       ├── observe.js         viewfinder mini-game (film, berries) + reveal card
-│       ├── field-guide.js     the sticker book: found species, empty slots with hints
-│       └── debug-panel.js     readouts, teleport/search, world overrides, performance sliders, tools
-├── assets/icons/            app icons + icon licences
-├── assets/models/README.md  how to drop in your own .glb models
-├── docs/DECISIONS.md        research and decisions
-├── tools/serve.py           local dev server with caching off
-├── AGENTS.md                condensed project memory for AI agents (CLAUDE.md imports it)
-└── .claude/launch.json      preview-server config for Claude Code (runs tools/serve.py)
-```
+Everything you can interact with has three looks: **out of reach** (its own colour), **in reach and ready** (gold, pulsing, with a bobbing chevron and a ground ripple), and **visited / done** (lavender, fading back; never gold while cooling down). Wildlife your buddy senses gets a soft lavender shimmer.
 
-## Testing steps
+### The world looks like outside
 
-### A. On your computer (5 minutes)
+- **Snow and ice follow the real weather, not the calendar:** snowing, or at/below 0 °C → white ground, light-blue ice, snow caps on trees; up to 5 °C → frosted colours; warmer → the season's normal greens, even in winter.
+- Rain and snow fall in 3D; fog pulls the map's fog in; storms darken the sky; nights are dark and blue.
+- The palette is organised by biome: nature is saturated, built-up areas are muted, zoos get a dull red tint.
 
-1. From the portfolio root (the folder above `GeoSpotter/`), start the dev server:
+---
+
+## Running it
+
+### On your computer
+
+1. From the portfolio root (the folder above `GeoSpotter/`):
    ```bash
    python3 GeoSpotter/tools/serve.py
    ```
-   It's `python3 -m http.server` with caching switched off. With the plain server, the browser keeps old copies of the JavaScript after you edit it; if you use it anyway, hard-refresh with Cmd+Shift+R.
+   It's `python3 -m http.server` with caching switched off, so edits show up on reload. (With the plain server, hard-refresh with Cmd+Shift+R after every edit.)
 2. Open http://localhost:8000/GeoSpotter/?sim=1&debug=1&lat=51.5313&lng=-0.1600 (Regent's Park, London).
-3. **Camera:** drag to spin the world around you (the ground follows your mouse; a flick keeps spinning). Scroll in until the horizon and sky show, then scroll all the way out to a top-down bird's-eye view of the whole park. Q/E rotate, +/− zoom. Tune **Drag sens.** and **Zoom sens.** under **Debug → Map & game**.
-4. **Look, don't read:** with nothing in reach the bottom of the screen is empty. Walk (click the map) to an animal, plant or stop: a small pill shows what it is and one button shows what to do.
-   - **Visit** (purple) at a stop: items and XP fly into the bag and the profile ring; the stop turns lavender and the button shows the cooldown.
-   - **Observe** (green) at an animal or plant:
-     - Tap **Snap** when the ring turns green; gold is a Perfect shot. Each Snap uses 1 film.
-     - Tap the film button to switch film; try the **berry** for an easier one.
-     - Sometimes it darts out of frame: try again.
-     - The card shows the shot and the rewards.
-   - **Three states:** something in reach and ready is gold, with a bobbing chevron and a ripple. Once visited it's lavender (even in reach) until it fades back.
-   - At a nature stop, the pill shows dots: the stop plus each spawn around it. Fill them all to clear the area, and animals start roaming there.
-5. **Menus:** the profile (bottom-left) has your level, XP and stats; the bag (bottom-right) has items, the sticker book and places; the context button (top-left) shows season, time, weather, region and what's out now.
-6. **Seasons, time and weather:** in the debug panel (top-right), open **World** and switch **Season**, **Time of day** and **Weather**.
-   - The map recolours and different species appear.
-   - Winter shows snow and ice; rain and snow fall in 3D.
-   - Open the context button (top-left) to see what it all means.
-7. **Places:** **Go to → London · Regent's Park & Zoo**, walk into a cage and tap **Liberate**.
-8. **Performance:** under **Objects & performance**, raise **Test objects** until FPS drops.
 
-### B. On your phone (after deploying)
+### On a phone before deploying
 
-1. Commit and push the `GeoSpotter/` folder. Wait a minute or two for Pages. Pages lets browsers cache files for 10 minutes, so if the phone still shows the old version, wait or reload twice.
-2. Open the portfolio, scroll to **Field tests** and tap **Play**, then **Use my location**. Allow location, and on iPhone also allow **Motion & Orientation**.
-3. **Camera:** one-finger drag spins the world (the ground under your finger follows it); pinch zooms along the tilt curve, from the horizon down to a bird's-eye view; a two-finger twist rotates. If the drag feels backwards, switch on **Debug → Map & game → Reverse drag direction**, and tell me.
-4. **Walk to a park, a wood or some water.** Animals and plants appear around you; walk up, **Visit** the stops and **Observe** the wildlife. Above ~12 km/h (bike, car) the animals "hide".
-5. Check that it's clear without reading: what's in reach, what to tap, and where rewards go.
-6. To test spawns near you without walking: **Debug → Walk virtually from my real position**, then tap the map.
-7. After a walk, **Tools → Export GPS log** if movement feels off.
-
-### Testing on a phone before deploying
-
-- **Android:** run `tools/serve.py`, connect over USB, open `chrome://inspect` on the computer, and enable **Port forwarding** `8000 → localhost:8000`. On the phone, open `http://localhost:8000/GeoSpotter/`. It counts as localhost, so location works.
-- **iPhone:** iOS needs HTTPS for location. Run the tunnel below, then open the printed `https://….trycloudflare.com` URL. It's public while it runs, so stop it afterwards.
+- **Android:** run `tools/serve.py`, connect over USB, open `chrome://inspect` on the computer and enable **Port forwarding** `8000 → localhost:8000`. On the phone, open `http://localhost:8000/GeoSpotter/`. It counts as localhost, so location works.
+- **iPhone:** iOS needs HTTPS for location. Run the tunnel below and open the printed `https://….trycloudflare.com` URL. It's public while it runs, so stop it afterwards.
   ```bash
   cloudflared tunnel --url http://localhost:8000
   ```
+
+### Deploying
+
+Commit and push the `GeoSpotter/` folder; GitHub Pages serves it a minute or two later. Pages lets browsers cache files for 10 minutes, so a phone may show the old version for a while (reload twice).
 
 ### Controls and URL parameters
 
@@ -131,127 +86,232 @@ GeoSpotter/
 | Spin the camera | drag (turntable around you), Q / E | one-finger drag, two-finger twist |
 | Zoom (tilt follows: horizon ↔ bird's-eye) | scroll wheel, trackpad pinch, + / − | pinch |
 | Act on what's in reach | the bottom button, or click the object | the bottom button, or tap the object |
-| Menus | profile (bottom-left), bag (bottom-right), context (top-left) | same |
-| Debug panel | `` ` `` key or the small bug button (top-right) | bug button |
+| Debug panel | `` ` `` key or the bug button (top-right) | bug button |
 
 - `?sim=1` starts in demo mode, skipping the intro.
 - `?lat=…&lng=…` sets the demo start position.
-- `?debug=1` opens the debug panel and exposes `window.geospotter` in the console (`teleport(lat, lng)`, `world`, `spawnService`, `collection`, …).
+- `?debug=1` opens the debug panel and exposes `window.geospotter` in the browser console (see AGENTS.md for what's in it).
+
+---
+
+## Testing steps
+
+### A. On your computer (10 minutes)
+
+Open the demo URL above, then:
+
+1. **Camera:** drag to spin the world around you; scroll in until the horizon shows, then all the way out to a bird's-eye view. Tune **Drag sens.** and **Zoom sens.** under **Debug → Map & game**.
+2. **Look, don't read:** with nothing in reach the bottom stays empty. Walk (click the map) to an animal or a stop: a pill says what it is, one button says what to do.
+   - **Visit** (purple) at a stop: items fly into the bag, XP into the profile ring; the stop turns lavender and the button shows the cooldown.
+   - **Observe** (green) at an animal or plant: tap **Snap** on the green ring (gold = Perfect). Try another film or a berry. If it darts away, try again.
+   - At a nature stop, the pill's dots show the stop plus each spawn around it. Fill them all and animals start roaming.
+3. **Weather look:** **Debug → World → Temperature**: −5 °C gives white snow and light-blue ice with darker streets; 3 °C gives frost; 12 °C gives normal grass, even with **Season: winter**. **Weather: snow** also gives snow cover.
+4. **Buddy:** observe any animal first (not a plant or fish). **Profile → Buddy → choose it**: it walks beside your avatar, and its icon appears on the profile button.
+5. **Walking rewards** (debug shortcuts; walking in demo mode counts too):
+   - **Debug → Walks, buddy & care → +1 km walked:** a signpost pops up next to you and film or berries fly into the bag.
+   - Press it 5 times: the **weekly goal** card appears and the first pip under the profile button fills. Hearts fly from your buddy to the profile.
+   - **+1 km in buddy's biome** counts double for the bond. At 5 hearts the bond-level card appears and gifts start.
+   - **Profile → Walks:** today / week / total, weekly goals, this month's calendar, badges, distance per biome.
+6. **Rescue and release:** **Rescue a test patient** (or liberate a zoo enclosure: **Go to → London · Regent's Park & Zoo**). Walk 2 km (+1 km twice). The bag shows a pink count and opens on **Care**: tap **Release**, then **Let it go**. The animal runs off up the screen; the sticker book (**Bag → Stickers → Found**) shows it with a sprout mark.
+7. **Running pill:** hold Shift while walking with WASD for ~20 s: the bottom shows "Biking · half your km count".
+8. **Performance:** under **Objects & performance**, raise **Test objects** until FPS drops.
+
+### B. On your phone (after deploying)
+
+1. Open the portfolio, scroll to **Field tests**, tap **Play**, then **Use my location**. Allow location, and on iPhone also **Motion & Orientation**.
+2. **Camera:** one-finger drag spins the world; pinch zooms along the tilt curve; a two-finger twist rotates.
+3. **Walk to a park, a wood or some water.** Visit stops and observe wildlife. Above ~12 km/h the animals hide.
+4. **Choose a buddy** and walk a kilometre with the game open: watch for the signpost, the hearts and the buddy hopping in its favourite biome. It curls up when you stand still for 2 minutes.
+5. Jog for a bit: after ~20 s the bottom pill switches to "Running · your km count".
+6. Check that it's clear without reading: what's in reach, what to tap, where rewards go.
+7. To test near you without walking: **Debug → Walk virtually from my real position**, then tap the map.
+8. After a walk, **Tools → Export GPS log** if movement feels off, and send it over.
+
+---
+
+## How the code is organised
+
+```
+GeoSpotter/
+├── index.html               page shell, import map with pinned CDN versions, HUD, screens, overlays
+├── manifest.webmanifest     "Add to Home Screen" app (full screen, own icon)
+├── css/style.css            HUD, overlays, menus, movement screens, debug panel; safe-area aware
+├── js/
+│   ├── config.js            ★ every tunable: place kinds, items, spawn rules, movement rewards, camera…
+│   ├── main.js              boot (HUD wiring) and the frame loop (avatar follow, camera, world updates)
+│   ├── app/                 the glue: knows every module, owns no rules
+│   │   ├── app.js             creates every service once; shared state (mode, map, layer, world, view)
+│   │   ├── location.js        GPS / demo mode, teleport, search, GPS log export, wake lock
+│   │   ├── map.js             creates the map + 3D layer at the first position; map taps
+│   │   ├── environment.js     world context + weather → map palette and 3D scene
+│   │   ├── places.js          POI sources → game state, what's drawn, the three looks, clearing, roamers
+│   │   ├── interact.js        the action button, Observe, Visit/Liberate, reward bubbles, level ups
+│   │   ├── walking.js         movement rewards: distance tracking, buddy, markers, goals, rescue & release
+│   │   └── debug-hooks.js     debug panel knobs and read-outs, window.geospotter
+│   ├── core/                engine-agnostic rules (no DOM, map or three.js): port these to Unity
+│   │   ├── events.js          tiny event emitter (→ C# events)
+│   │   ├── geo.js             haversine, bearings, destination point, smoothing helpers
+│   │   ├── position-filter.js constant-velocity Kalman filter + prediction between fixes
+│   │   ├── world.js           season, climate zone, realm, sun position → day/twilight/night
+│   │   ├── spawns.js          ★ seeded spawns: hash(seed, grid cell, time slot) → the same world for everyone
+│   │   ├── game-state.js      player + POIs + the proximity rule (enter/exit with hysteresis)
+│   │   ├── progress.js        XP + levels, stop visits with cooldown, liberations, cleared areas
+│   │   ├── inventory.js       the bag: film, berries, seed packets, pollen (caps, drops)
+│   │   ├── collection.js      sticker book: species observed, buddy photos, released animals
+│   │   └── movement.js        ★ speed bands, trail markers, weekly goals, calendar, badges, buddy bond, care
+│   ├── data/
+│   │   ├── catalog.js         ★ 139 species with realm, biomes, seasons, time of day, rarity, a fact
+│   │   └── icons.js           archetype + UI icons (copied from Lucide / Tabler, see assets/icons/LICENSES.md)
+│   ├── services/            the outside world
+│   │   ├── gps-provider.js    watchPosition + compass (incl. the iOS permission)
+│   │   ├── sim-provider.js    WASD / tap-to-walk simulated location
+│   │   ├── poi-sources.js     Overpass + Wikipedia fetchers, OSM tag → kind (nature and animals only)
+│   │   ├── poi-service.js     grid-cell loading, caching, fallback, back-off, progress
+│   │   ├── tile-pois.js       places read from the map's own vector tiles + merge/dedupe
+│   │   ├── biome-map.js       what's under a point (forest, park, water…) from decoded z14 tiles
+│   │   ├── spawn-service.js   keeps the spawns around you up to date
+│   │   ├── weather.js         Open-Meteo current weather (no key, cached)
+│   │   └── storage.js         localStorage with TTL and eviction
+│   ├── render/
+│   │   ├── map-style.js       biome × season × weather × daylight palettes, transit overlay
+│   │   ├── map-view.js        MapLibre map + Pokémon GO-style camera rig and gestures
+│   │   ├── three-layer.js     three.js scene inside MapLibre: places, wildlife, buddy, signposts, picking
+│   │   ├── assets.js          procedural low-poly places, avatar, signpost + optional .glb loading
+│   │   ├── creatures.js       ★ 30 low-poly wildlife archetypes (tinted per species) with idle animations
+│   │   ├── weather-fx.js      3D rain and snow around the player
+│   │   └── toon.js            the shared cel-shading material
+│   └── ui/                  DOM only, no game rules
+│       ├── ui.js              screens, HUD (context, profile, bag, in-reach pill), toasts
+│       ├── menus.js           profile (Me · Buddy · Walks), bag (Items · Care · Stickers · Places), context popover
+│       ├── walks-ui.js        the Buddy, Walks and Care screens
+│       ├── moment.js          one-at-a-time cards: level up, weekly goal, rescue, release, bond level
+│       ├── rewards.js         reward bubbles flying into the bag / profile; haptics
+│       ├── observe.js         viewfinder mini-game (film, berries) + reveal card
+│       ├── field-guide.js     the sticker book: found species, empty slots with hints
+│       ├── format.js          small text helpers (escape, km…)
+│       └── debug-panel.js     read-outs, teleport/search, world overrides, sliders, tools
+├── assets/icons/            app icons + icon licences
+├── assets/models/README.md  how to drop in your own .glb models
+├── docs/                    DECISIONS.md, MOVEMENT-REWARDS.md, UNITY.md
+├── tools/serve.py           local dev server with caching off
+├── AGENTS.md                project memory for AI agents
+└── .claude/launch.json      preview-server config for Claude Code (runs tools/serve.py on port 8123)
+```
+
+**The layering rule:** `core/` holds the rules and never touches the DOM, MapLibre or three.js (it's what gets ported). `services/` talks to the network and the device. `render/` and `ui/` draw. Only `app/` and `main.js` know about everything and wire it together.
+
+```
+GpsProvider / SimProvider ─fix─► PositionFilter ─► GameState ─events─► ThreeLayer, UI
+                                                 ├► PoiService (Overpass → Wikipedia fallback) ─┐
+                    TilePoiSource (map tiles) ──────────────────────────────────────────────────┤► places ─► GameState
+ world.js + WeatherService ─┐                                                                   │
+           BiomeMap (z14) ─► SpawnService ─► spawns.js (seeded) ────────────────────────────────┘
+ Observe ─► Collection        distance walked ─► Movement ─► markers, goals, buddy, care ─► moments, bubbles
+```
+
+---
 
 ## How it works
 
 ### The living world (seeded spawns)
 
-The world is cut into ~35 m grid cells. Each cell has a fixed spawn point, hashed from a **world seed** and the cell's row and column, so it's the same on every phone. A point only spawns if the real-world **biome** under it is natural enough, and the dice roll for that comes from the same hash. The biome is read from the OpenFreeMap tiles at zoom 14 (`biome-map.js`), so everyone gets the same answer. Every 30 minutes, staggered per point, the point re-rolls *which* species is there, from the catalogue entries that fit the **realm, biome, season and time of day**, weighted by rarity. Rain and snow add extra spawns (snails, toads, inkcaps) on top.
+The world is cut into ~35 m grid cells. Each cell has a fixed spawn point, hashed from a **world seed** and the cell's row and column, so it's the same on every phone. A point only spawns if the real-world **biome** under it is natural enough; the biome is read from the OpenFreeMap tiles at a fixed zoom 14 (`biome-map.js`), so everyone gets the same answer. Every 30 minutes, staggered per point, the point re-rolls *which* species is there, from the catalogue entries that fit the **realm, biome, season and time of day**, weighted by rarity, with a "nothing here" weight so rare-only pools stay mostly empty. Rain and snow add bonus spawns (snails, toads, inkcaps) on top; they never change the base picks.
 
-Same seed + same catalogue version + same map data + same clock = the same world. There's no server. Details and the reasoning: `core/spawns.js` and docs/DECISIONS.md.
+Same seed + same catalogue version + same map data + same clock = the same world, with no server.
 
-### Stops, items and clearing areas (the Pokéstop loop)
+### Stops, items and clearing areas
 
-Nature and animal-friendly places are **stops**. **Visit** gives XP and items (drop tables per kind in `POI_KINDS[k].drops`). The items are film (used per Snap when you observe), berries (one makes an observation easier) and seed packets (kept for a future garden). The items pop out of the stop as bubbles and fly into the bag by themselves; XP flies into the profile ring. A visited stop turns lavender and fades back to its own colour over the cooldown (`GAME.VISIT_COOLDOWN_MS`).
+**Visit** gives XP and items (drop tables per kind in `POI_KINDS[k].drops`): film (one per Snap), berries (an easier observation), seed packets (kept for a future garden). Better film drops only from its minimum level. A visited stop turns lavender and fades back over `GAME.VISIT_COOLDOWN_MS`.
 
-**Clearing:** visit a nature stop, then observe every wild spawn within `CLEAR.RADIUS_M` (80 m) of it. The pill's dots show progress. You get bonus XP and items, and 3–5 animals roam around the stop for `CLEAR.ROAM_MIN` (30 min). They're observable too, with rarer ones more likely.
+**Clearing:** visit a nature stop, then observe every wild spawn within `CLEAR.RADIUS_M` (80 m) of it. You get bonus XP and items, and 3–5 animals roam around the stop for `CLEAR.ROAM_MIN` minutes. Roamers are derived from (stop, time cleared), so they survive a reload.
 
 ### Taking the photo
 
-How close the ring is to the frame when you tap decides the shot (`SNAP.TIERS`): the outer third of the window is **Clear**, the middle third **Sharp**, the centre **Perfect**. Better shots pay more XP and pollen. A hit can still fail: the animal darts out of frame (a plant gets shaken by the wind). The chance is `ESCAPE_BASE[rarity]`, lowered by a better shot, better film and a berry. Film tiers (`ITEMS.*.film`) widen the window and cut escapes.
+How close the ring is to the frame when you tap decides the shot (`SNAP.TIERS`): the outer third of the window is **Clear**, the middle **Sharp**, the centre **Perfect**. A hit can still fail: the animal darts out of frame (plants get shaken by the wind). The chance is `ESCAPE_BASE[rarity]` × shot × film × berry × buddy (its own kind, bond level 3). What you find is decided by the spawn and the catalogue, never by recognising a photo: no AI at runtime.
 
-### Observe and the sticker book
+### Movement rewards (web phase)
 
-What you find is decided by the spawn and the catalogue, not by recognising a photo, so the art stays consistent and there's no per-scan cost. **Observe** is a short focus game (tap when the ring turns green; rarer species are trickier, and misses don't count). The reveal card shows the species, a fact, and the biome, season and time of day you found it in. New species pay double. The field guide lists your region's species, with empty slots that hint where and when to look. It also logs how far you've walked in each biome.
+`core/movement.js` holds the rules; `app/walking.js` feeds it and shows the results.
+
+- **What counts:** only distance moved **with the game open** (a browser can't count anything while closed). It's credited in steps of at least 5 m; slower than 0.25 m/s is GPS drift, and a single jump over 60 m (a GPS jump, a teleport, or the page being hidden) is ignored. Demo-mode walking counts too, so the loop can be tried at a desk.
+- **Speed bands** (`MOVEMENT.BANDS`): walking ≤ 2 m/s and running ≤ 5.5 m/s count fully, biking ≤ 8.3 m/s counts half, anything faster nothing. Observing still needs walking pace (≤ 3.4 m/s in GPS mode).
+- **Trail markers:** every km a signpost pops up (film or berries, alternating), up to 15 a day.
+- **Weekly goals:** 5 / 25 / 50 km, Monday 00:00 local. The 25 km goal adds a foster care slot.
+- **Calendar and badges:** metres per local day (a star from 5 km), lifetime badges at 10 / 50 / 100 / 500 / 1,000 km, and one per biome at 100 km.
+- **Buddy:** any animal from the sticker book (no plants, fungi or fish). One heart per 1 / 2 / 3 / 5 km by rarity, double in its favourite biome (its first catalogue biome). Bond levels at 5 / 15 / 40 / 100 hearts: gifts every 2 km → senses its kind within 60 m → its kind escapes less (×0.8) → best friends (a heart frame on stickers taken together). Moods: happy (hops) in its favourite biome, sleepy after 2 minutes standing still, never sad.
+- **Rescue & recovery:** liberating a captive place always gives a patient (the same animal for everyone at that place); a sanctuary visit 25 %, a cleared area 30 %. One permanent "home burrow" slot plus foster slots (3 recoveries each) from every fifth level and the 25 km goal. Recovery takes 2 / 5 / 10 km by rarity. Release: 100 / 250 / 500 XP, pollen, a chance at seeds.
+
+Everything is in `CONFIG.MOVEMENT`. The native phase (counting with the app closed through HealthKit / Health Connect, steps, a "while you were away" card) is in docs/MOVEMENT-REWARDS.md and docs/UNITY.md.
 
 ### Real-world context
 
-`core/world.js` works out the **season** (meteorological, flipped for the southern hemisphere), the **climate zone** (latitude, plus an alpine override from elevation), the **biogeographic realm** (six coarse boxes), and **day / twilight / night** from the sun's position. Weather comes from **Open-Meteo**: no key, position rounded to ~10 km, cached for 30 min. The map palette (`map-style.js`) is organised by biome and shifts with season (spring, summer, autumn, winter, snow, tropical lush) and daylight. Nature is saturated, built-up areas are muted, and zoos get a dull red tint.
+`core/world.js` works out the **season** (meteorological, flipped for the southern hemisphere), the **climate zone** (latitude, plus an alpine override from elevation), the **biogeographic realm** (six coarse boxes) and **day / twilight / night** from the sun's position. Weather and temperature come from **Open-Meteo**: no key, position rounded to ~10 km, cached for 30 minutes. `render/map-style.js` turns the context into a palette; snow and frost follow `WORLD.SNOW_BELOW_C` and `WORLD.FROST_BELOW_C`.
 
 ### Places (POIs) and sources
 
 | Source | What | Speed | Notes |
 |---|---|---|---|
 | **OpenStreetMap via Overpass** | the curated nature/animal query in `OVERPASS_FILTERS` | 5–60 s on busy public servers | primary; tries 3 servers, then backs off |
-| **OpenStreetMap via map tiles** | the `poi` layer inside the OpenFreeMap tiles the map already loads | instant, no extra requests | fewer details (no vegan/farm tags) |
-| **Wikipedia GeoSearch** | geotagged articles whose title says nature or animals ("…Zoo", "…Park", "…Lake") | < 1 s | fills areas while Overpass is slow or down |
+| **OpenStreetMap via map tiles** | the `poi` layer inside the OpenFreeMap tiles the map already loads | instant | fewer details (no vegan/farm tags) |
+| **Wikipedia GeoSearch** | geotagged articles whose title says nature or animals | < 1 s | fills in while Overpass is slow or down |
 
-To change which OSM features count, edit `OVERPASS_FILTERS` and `classifyOsm()` in [js/services/poi-sources.js](js/services/poi-sources.js), then bump `CELL_PREFIX` in `poi-service.js` so phones drop their old cached areas.
+To change which OSM features count, edit `OVERPASS_FILTERS` and `classifyOsm()` in `js/services/poi-sources.js`, then bump `CELL_PREFIX` in `poi-service.js` so phones drop their cached areas.
 
 ### Camera and smoothing
 
-- **Pokémon GO rig** (`map-view.js`): MapLibre's own gesture handlers are off. Ours change the rig's state only, and it's applied with one `jumpTo` per frame. Drag spins the world around the player like a turntable, with flick inertia. "Camera turns with heading" stays as a debug option.
-- **Zoom ↔ tilt curve** (`MAP.PITCH_CURVE`): like Pokémon GO, zooming in lowers the camera until the horizon and sky show (79°); zooming out raises it toward straight down (0° at zoom 13.2), much further out than Pokémon GO. Objects grow as you zoom out, so they stay visible from the sky.
-- **Framing:** the camera aims a fixed distance ahead of the player, computed from zoom, pitch and field of view. It orbits the player's smoothed ground height (not MapLibre's terrain clamp).
-- **GPS:** a constant-velocity Kalman filter predicts between fixes. The avatar follows on a critically damped spring: softer when you stand still (`REST_SMOOTH_TIME_S`), tighter when you walk (`FOLLOW_SMOOTH_TIME_S`).
+- **Pokémon GO rig** (`map-view.js`): MapLibre's own gesture handlers are off; ours change the rig's state, applied with one `jumpTo` per frame. Drag spins the world like a turntable, with flick inertia.
+- **Zoom ↔ tilt curve** (`MAP.PITCH_CURVE`): zoomed in, the camera drops until the horizon shows (79°); zoomed out it rises to straight down (0° at zoom 13.2). Objects grow as you zoom out.
+- **GPS:** a constant-velocity Kalman filter predicts between fixes; the avatar follows on a critically damped spring, softer when you stand still.
 
-### Transit overlay and terrain
+### Saves
 
-- **Transit:** **Map & game → Train, metro & tram lines** draws lines and stations from the same tiles.
-- **Terrain:** elevation from [Mapterhorn](https://mapterhorn.com) gives gentle relief and hillshading.
+Everything is saved in `localStorage` on the device (`geospotter:v1:*`): `progress` (XP, visits, liberations), `inventory`, `collection` (sticker book), `movement` (distance, calendar, goals, badges, buddy, care), `settings` (debug panel), `lastpos` (rounded to ~10 m) and cached map areas. There are no accounts.
+
+---
 
 ## Configuration
 
 Everything lives in [js/config.js](js/config.js):
-- `POI_KINDS`: alignment, points, action label, colour, asset, optional `.glb`
-- `BIOMES`, `GROUPS`, `RARITY`: labels, icons, colours
-- `SPAWNS`: world seed, cell size, radius, slot length, density per biome, rarity weights, XP, speed limit
-- `ITEMS`, `LEVEL_UP_GIFT`, `BERRY_EFFECT`, `CLEAR`: the bag, levels, berries, clearing areas
-- `MAP` / `CAMERA`: zoom range, tilt per zoom, drag direction, spin, smoothing
-- `TERRAIN`, `GEO`, `SIM.PRESETS`, `POI` (radii, cache, Overpass)
 
-To add species, append to [js/data/catalog.js](js/data/catalog.js). Its header explains the fields. Ids are permanent, and adding entries reshuffles which species spawn where.
+| Section | What |
+|---|---|
+| `PROXIMITY` | reach (36 m) and hysteresis |
+| `POI_KINDS` | place kinds: alignment, XP, drops, colour, 3D asset, optional `.glb` |
+| `ITEMS`, `LEVEL_UP_GIFT`, `BERRY_EFFECT` | the bag and level-up gifts |
+| `SNAP`, `CLEAR` | photo tiers and escapes; clearing areas and roamers |
+| `BIOMES`, `WORLD`, `GROUPS`, `RARITY` | biome labels; snow/frost temperatures; group and rarity names |
+| `SPAWNS` | world seed, cell size, density per biome, rarity weights, XP, observe speed limit |
+| `MOVEMENT` | speed bands, markers, weekly goals, badges, buddy (hearts, levels, perks), care (slots, recovery, release) |
+| `MAP`, `CAMERA`, `TERRAIN` | zoom range, tilt curve, sensitivity, smoothing, relief |
+| `GEO`, `SIM`, `POI` | GPS filter, demo mode and test spots, data loading and caches |
+
+To add species, append to [js/data/catalog.js](js/data/catalog.js); its header explains the fields. Ids are permanent, and every species uses one of the 30 art archetypes (add both the icon and the 3D model if you add an archetype).
 
 ## API keys on a static site
 
 None are needed. If you add a keyed provider later (MapTiler, Stadia, Geoapify):
 - Treat any key in the page as **public**.
-- Only use providers that let you **restrict a key by HTTP referrer or origin** (`https://jeroencoessens.github.io/*`), and set a usage cap.
-- Never put secret or server keys (Google Places, Foursquare, an AI vision API) in the page. Those need a proxy, which is a backend.
+- Only use providers that let you **restrict a key by HTTP referrer** (`https://jeroencoessens.github.io/*`), and set a usage cap.
+- Never put secret or server keys (Google Places, Foursquare, an AI vision API) in the page; those need a backend.
 
 ## Attribution
 
-Shown in the map's (i) control:
-- map data © OpenStreetMap contributors (ODbL), tiles by OpenFreeMap / OpenMapTiles
-- terrain © Mapterhorn
-- places from OpenStreetMap (ODbL) and Wikipedia (CC BY-SA)
-- weather from Open-Meteo (CC BY 4.0)
-
-Icons are from Lucide (ISC) and Tabler (MIT); licences are in `assets/icons/LICENSES.md`. Place search uses OpenStreetMap Nominatim: at most one search per second, never search-as-you-type.
+Shown in the map's (i) control: map data © OpenStreetMap contributors (ODbL), tiles by OpenFreeMap / OpenMapTiles, terrain © Mapterhorn, places from OpenStreetMap (ODbL) and Wikipedia (CC BY-SA), weather from Open-Meteo (CC BY 4.0). Icons are from Lucide (ISC) and Tabler (MIT); licences in `assets/icons/LICENSES.md`. Place search uses OpenStreetMap Nominatim: at most one search per second, never search-as-you-type.
 
 ## Known limitations
 
-- **Phone feel is untested by me:** the new camera, gestures and smoothing were checked in a desktop browser with simulated touches and fake GPS.
-- **Catalogue coverage:**
-  - Western Europe is complete: every biome × season × time of day has species.
-  - Other regions have 8–30 species and gaps, mostly at night.
-  - Rarity is one global number.
-  - The facts were written without web checks; spot-check them before showing them to kids.
-- **Biomes:** the biome comes from OpenStreetMap land-cover data. Unmapped land counts as town, and private gardens count as town too.
-- **Determinism:** the spawns change when the OpenFreeMap data refreshes (weekly) or the catalogue changes. Weather bonus spawns need the same weather answer on both phones.
-- **Overpass:** public servers are slow at times. Big parks are still one *place* point at their centre, but wildlife now spawns all over them.
-- **Progress:** XP, items, the sticker book and liberations live in `localStorage` on one device, with no accounts or cheating protection. Demo mode earns everything too, by design for testing.
-- **Economy:** film, berry and seed numbers are first guesses. Seed packets have no use yet.
-- **Browser GPS:** no background tracking; the walking log only counts while the page is open.
+- **Phone feel is untested by the agents:** camera, gestures, smoothing, buddy, signposts and the new cards were checked in a desktop browser at phone size with simulated input.
+- **Movement:** only counts with the game open and the screen on; nothing counts in the background. Distance in demo mode counts too (handy for testing, easy to farm). There's no cheat protection beyond the speed bands and jump filter.
+- **Catalogue:** Western Europe is complete; other regions have gaps (mostly at night). Rarity is global. Facts were written from memory: spot-check them.
+- **Biomes:** unmapped land and private gardens count as town.
+- **Determinism:** spawns change when the OpenFreeMap data refreshes (weekly) or the catalogue changes.
+- **Overpass:** public servers are slow at times; big parks are one *place* point at their centre (wildlife spawns all over them).
+- **Economy:** film, berry, pollen and seed numbers are first guesses; pollen and seeds have no use yet.
 
 ## Next steps
 
-1. Field-test the camera and spawn density on phones; tune `SPAWNS.DENSITY` and the smoothing.
-2. Grow the catalogue (other regions, night species) and add regional rarity.
-3. Use the seeds: a garden or home screen that grows from what you've observed and where you walked.
-4. Seasonal sets and events (spring migration, autumn fungi week) by switching catalogue subsets.
-5. Replace procedural archetypes with authored `.glb` models (same closed list), and add a spin-the-disc gesture for stops.
-6. Pre-built biome/POI tiles on Pages, so the world doesn't depend on live Overpass.
-
-## Carrying it over to Unity or Godot
-
-| Prototype file | Unity (C#) | Godot (GDScript) |
-|---|---|---|
-| `core/geo.js`, `core/world.js` | static `Geo` / `World` classes (same formulas) | autoloads |
-| `core/spawns.js` | same hashing in C# (`uint` maths) → identical world across web and native | same with `int` masks |
-| `core/position-filter.js` | `PositionFilter` class, fed by `Input.location` | same, fed by a location plugin |
-| `core/game-state.js`, `progress.js`, `collection.js` | classes with C# `event`s and a JSON save adapter | nodes with `signal`s |
-| `data/catalog.js` | JSON → `ScriptableObject` list | `Resource` list |
-| `services/*` (Overpass, tiles, weather) | `UnityWebRequest`, same queries; a vector-tile decoder package | `HTTPRequest` |
-| `render/*`, `ui/*` | replaced by the Mapbox Unity SDK + prefabs | replaced by a custom map + scenes |
-
-Keep these exactly when porting:
-- the proximity rule: enter at R, exit at R + hysteresis, using haversine distance
-- the spawn hashing: seed, cells, slots, the "nothing" weight, catalogue order by id
-- the reward rules and the cell-cache strategy
+1. Field-test on phones: camera feel, spawn density, buddy size and the walking rewards. Tune `SPAWNS.DENSITY`, `MOVEMENT.*` and the economy.
+2. A sink for pollen and seeds: the garden / home screen that grows from what you observed and where you walked.
+3. Grow the catalogue (other regions, night species) and add regional rarity.
+4. Seasonal events (spring migration, autumn fungi week) by switching catalogue subsets.
+5. The native app: see [docs/UNITY.md](docs/UNITY.md).

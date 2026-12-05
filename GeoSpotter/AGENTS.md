@@ -1,11 +1,11 @@
 # GeoSpotter: project memory for agents
 
 Read this first. It condenses the decisions, gotchas and testing tricks from the build sessions
-(Nov–Dec 2026). Planned-but-not-built design: [docs/MOVEMENT-REWARDS.md](docs/MOVEMENT-REWARDS.md)
-(walking buddy, rescue & recovery, milestones, running and biking). **Keep it up to date**: when you change behaviour, fix a non-obvious bug or learn
+(Nov–Dec 2026). **Keep it up to date**: when you change behaviour, fix a non-obvious bug or learn
 something about an external service, add it here in the same change. Details live in
-[README.md](README.md) (how to run and test, for humans) and [docs/DECISIONS.md](docs/DECISIONS.md)
-(research, brief reviews, design reasoning).
+[README.md](README.md) (what it does, how to run and test, code map), [docs/DECISIONS.md](docs/DECISIONS.md)
+(research, brief reviews, design reasoning), [docs/MOVEMENT-REWARDS.md](docs/MOVEMENT-REWARDS.md)
+(movement design; web phase built) and [docs/UNITY.md](docs/UNITY.md) (the native app plan).
 
 ## What it is
 
@@ -24,12 +24,17 @@ something about an external service, add it here in the same change. Details liv
   - **Bad places:** tap **Liberate** / **Bear witness** once (symbolic, in-game). These are zoos, aquariums, enclosures,
     butchers, slaughterhouses, hunting stands, farm sheds and fish farms.
   - **XP and levels:** every action gives XP; level ups give film, berries and pollen (the soft currency, earned per photo).
+  - **Movement rewards (web phase, Dec 2026):** distance walked *with the game open* feeds trail markers (a signpost
+    every km), weekly goals (5/25/50 km), a calendar, distance badges, a **walking buddy** (an animal from the sticker
+    book that follows the avatar; bond hearts per km unlock perks) and **rescue & recovery** (patients from Liberate,
+    sanctuaries and cleared areas recover with your km; then you release them).
   - **Three visual states** for everything interactable:
     - out of reach (plain)
     - in reach and ready (gold + pulse + a bobbing gold chevron + a ground ripple)
     - visited/done (lavender, fading back; never gold while cooling down, even in reach)
   - **Real-world environment:**
-    - Winter shows snow cover, ice on water, snow caps on trees and a low grey sky (`WORLD.SNOW_COVER`).
+    - **Snow and ice follow the weather, not the season** (owner, Dec 2026): snowing or ≤ `WORLD.SNOW_BELOW_C` (0 °C) →
+      white snow, light-blue ice, slate streets, snow caps; ≤ `FROST_BELOW_C` (5 °C) → frost; warmer → normal greens even in winter.
     - Rain and storms get 3D rain streaks and grey or dark skies; snow gets snowflakes; fog pulls MapLibre's fog in close.
     - Night is dark, with dimmer, bluer light.
   - Businesses, buildings and monuments are **deliberately excluded** (the owner's direction, Dec 2026).
@@ -56,27 +61,38 @@ something about an external service, add it here in the same change. Details liv
 
 ```
 GpsProvider/SimProvider ─fix─► PositionFilter ─► GameState ─events─► ThreeLayer (3D), UI
-                                             │              └► Progress (points)
+                                             │              └► Progress (XP)
                                              ├► PoiService (Overpass → Wikipedia fallback, grid cache) ─┐
                      TilePoiSource (poi layer of the map's own vector tiles) ─────────────────────────┤► mergePois ┐
   world.js context (season, daylight, zone, realm) + WeatherService ─┐                                │            ├► GameState
                      BiomeMap (decoded z14 tiles) ─► SpawnService ─► core/spawns.js (seeded) ─────────────────────┘
                                                                      Observe (ui/observe.js) ─► Collection (field guide)
-main.js wires it all and owns the frame loop. config.js holds every tunable. data/catalog.js holds the species.
+  distance walked (app/walking.js) ─► Movement (core/movement.js) ─► markers, goals, buddy, care ─► moment cards, bubbles
+main.js = boot + frame loop. js/app/* = the glue (app.js creates every service once). config.js holds every tunable.
 ```
 
 - `js/core/` is engine-agnostic (no DOM/map/three), meant to port 1:1 to Unity C# / Godot:
-  geo, Kalman filter, world context, seeded spawns, game state, progress (XP/levels/stops/clears), inventory, collection, events.
+  geo, Kalman filter, world context, seeded spawns, game state, progress (XP/levels/stops/clears), inventory, collection,
+  movement (bands, markers, goals, calendar, badges, buddy bond, care), events.
+- `js/app/`: the glue, split from the old 1,300-line main.js (Dec 2026). `app.js` creates every service and holds shared
+  state (`app.mode/mapView/layer/sim/gps`, `world`, `view`, `sources`); `location.js` (GPS/demo/teleport/search/log),
+  `map.js` (lazy MapLibre + three.js, taps), `environment.js` (context → palette), `places.js` (sources → game state,
+  render set, visual states, clearing, roamers), `interact.js` (act/observe/rewardFlow/level up), `walking.js`
+  (movement glue: tracking, buddy, markers, goals, rescue/release, HUD badges), `debug-hooks.js` (panel + `window.geospotter`).
+  These modules import each other in a cycle; that's fine because nothing runs at import time except registering handlers.
+  Don't add top-level code that *calls* another app module.
 - `js/services/`: GPS, sim, Overpass/Wikipedia + OSM tag → kind (`classifyOsm`), cell cache, tile POIs, biome map, spawns, weather, storage.
 - `js/render/`: palettes (`map-style.js`), camera rig (`map-view.js`), three.js layer, places (`assets.js`),
   wildlife models (`creatures.js`, 30 archetypes), shared toon material (`toon.js`).
-- `js/ui/`: HUD/screens (`ui.js`), menus (profile, bag, context, level-up: `menus.js`), sticker book (`field-guide.js`),
-  observe + reveal, reward bubbles (`rewards.js`), debug panel. `js/data/`: catalogue, icons.
+- `js/ui/`: HUD/screens (`ui.js`), menus (profile Me/Buddy/Walks, bag Items/Care/Stickers/Places, context: `menus.js`),
+  movement screens (`walks-ui.js`), moment cards (`moment.js`: level up, weekly goal, rescue, release, bond level; they
+  queue), sticker book (`field-guide.js`), observe + reveal, reward bubbles + `buzz()` haptics (`rewards.js`), shared text
+  helpers (`format.js`), debug panel. `js/data/`: catalogue, icons.
 
 ## Rules that must not drift
 
 - **Proximity:**
-  - Haversine distance; enter at `RADIUS_M` (30), exit at R + `HYSTERESIS_M` (4).
+  - Haversine distance; enter at `RADIUS_M` (36; was 30 until Dec 2026), exit at R + `HYSTERESIS_M` (4).
   - Game logic uses the *filtered* fix, never the display prediction.
 - **Seeded world** (`core/spawns.js`): it must stay deterministic. Same seed + catalogue version + map data + clock
   means the same spawns on every device. Never use `Math.random()` there.
@@ -100,7 +116,21 @@ main.js wires it all and owns the frame loop. config.js holds every tunable. dat
   - There's no observing above `MAX_OBSERVE_SPEED_MPS` (3.4 m/s) in GPS mode.
   - Better film drops only from its `minLevel`; below that `dropsFor()` turns it into plain film.
   - Clearing = `CLEAR.XP` + `CLEAR.DROPS`; roamers are derived from (stop id, time cleared), so they survive a reload.
-  - Levels: `xpForLevel(L) = 100·L·(L−1)`; each level up gives `LEVEL_UP_GIFT`.
+  - Levels: `xpForLevel(L) = 100·L·(L−1)`; each level up gives `LEVEL_UP_GIFT`, every 5th also a foster care slot.
+- **Movement** (`core/movement.js`, numbers in `CONFIG.MOVEMENT`):
+  - Only distance with the game open counts (no background in browsers). `app/walking.js` credits steps ≥ `STEP_M` (5 m);
+    a step ≥ `JUMP_M` (60 m) is a jump/teleport/hidden page and is dropped; average speed < `MIN_SPEED_MPS` is drift.
+    Demo-mode walking counts too (testing); remove that in a release build.
+  - Bands by speed: walk ≤ 2.0, run ≤ 5.5, bike ≤ 8.3 m/s → credit 1 / 1 / 0.5 / 0. Observing still needs ≤ 3.4 m/s (GPS).
+  - `credit(metres, {band, biome, buddy})` is the single entry point (native health data should call the same).
+  - Markers every 1,000 m of lifetime distance, max 15/day; weekly goals Monday 00:00 local; badges `km10…km1000`, `biome:<id>` at 100 km.
+  - Buddy: animals only (`BUDDY.GROUPS`); 1/2/3/5 km per heart by rarity, ×2 in its favourite biome (`entry.biomes[0]`);
+    levels at 5/15/40/100 hearts → gifts every 2 km / senses its group within 60 m (lavender shimmer) / escape ×0.8 for
+    its group / best friends (`collection.tagWithBuddy` → heart on the sticker).
+  - Care: Liberate always gives a patient (seeded by place id, same animal for everyone); sanctuary visit 25 %, cleared
+    area 30 %. Slots: 1 permanent + foster slots (3 uses). Recovery 2/5/10/10 km by rarity. Release → XP, pollen, seed
+    chance, `collection.markReleased` (joins the sticker book as "met in care" if never observed).
+  - Old saves: `collection.walked` (metres per biome) is migrated once into the movement save (`seedBiomes`).
 - **OSM data changes:** after changing the Overpass query or classification, bump `CELL_PREFIX` in `poi-service.js`
   (now `cell:v4:`).
 - **HUD** (owner's direction: as little text as possible on the main view):
@@ -167,8 +197,19 @@ main.js wires it all and owns the frame loop. config.js holds every tunable. dat
   - Compass heading comes from `webkitCompassHeading`.
 - **Three.js inside MapLibre:** our camera has the view baked into `projectionMatrix`, so `THREE.Sprite` won't billboard.
   - Picking and reward-bubble origins project object positions with the same matrix (`ThreeLayer.pick`, `screenPoint`).
-- **Reach state comes from main.js:** `near` = in reach **and** actionable (`readyHere()`). ThreeLayer creates the
-  chevron/ripple marker lazily in `setPoiState` and animates it in `update`.
+- **Reach state comes from app/places.js:** `near` = in reach **and** actionable (`readyHere()`), `sensed` = the buddy
+  senses it (`isSensed()`). ThreeLayer creates the chevron/ripple marker and the shimmer lazily in `setPoiState` and
+  animates them in `update`. `setVisualState` (assets.js) only knows near/spent/visited, so ThreeLayer stores the full state.
+- **`map.isStyleLoaded()` is false while tiles stream in, and `style.load` fires once.** The old `setPalette` waited for
+  `style.load` in that case and the palette change was lost (snow looked grey: the night palette stuck). MapView now keeps
+  its own `styleReady` flag and a pending palette. Don't go back to `isStyleLoaded()` for paint changes.
+- **Sheets on phones:** `.overlay` is a grid; a long row of tabs widened the sheet past the screen. `.sheet` uses
+  `grid-template-columns: minmax(0, 1fr)` and `.sheet-panel { min-width: 0 }`, so tab rows scroll instead.
+- **Buddy, signposts, released animals** live in ThreeLayer (`setBuddy`, `popSignpost`, `releaseAnimal`). Signposts and
+  released animals are placed relative to the *camera* (up the screen), not the avatar's heading, so they're never hidden
+  behind the avatar. Creature visuals take `showRing: false` for the buddy and released animals.
+- **Moment cards queue** (`showMoment` chains promises), and `walking.js` waits until no observe/menu/action is open
+  before showing movement feedback. Movement events come in bursts (a km can bring a marker, a heart and a goal).
 - **Weather FX** (`render/weather-fx.js`): one LineSegments (rain) or Points (snow, `sizeAttenuation: false`, because our
   projection matrix has the view baked in) in a 150 m box that follows the player. Hidden when zoomed out.
 - **Snow parts:** places (`tree`, `pine`, `pond` ice) and creatures (`tree`, `conifer`, `shrub` caps) carry `snowParts`,
@@ -211,12 +252,17 @@ main.js wires it all and owns the frame loop. config.js holds every tunable. dat
   - Start the `portfolio-static` server from `.claude/launch.json`.
   - Open `http://127.0.0.1:8123/GeoSpotter/?sim=1&debug=1&lat=…&lng=…`.
   - `?debug=1` exposes `window.geospotter`:
-    `{CONFIG, game, progress, poiService, filter, map, layer, tilePois, spawnService, collection, world, act, inventory,
-    checkClears, zoneStatus, select(id), teleport(lat,lng)}`.
+    `{CONFIG, app, game, progress, poiService, filter, spawnService, collection, inventory, movement, world, map, layer,
+    tilePois, act, checkClears, zoneStatus, select(id), teleport(lat,lng), walk(m, {favourite}), buddy(id), rescue(source),
+    release(uid), refreshHud}`.
 - **Keep scripts in the page under ~40 s:** the browser tool times out at 45 s, but the script keeps running.
   Split long flows (visit, observe ×N) or call `collection.observe()` directly, then `checkClears()`.
 - **Hidden preview pane:** rAF drops to ~3 fps and tiles load slowly; wait ~10 s.
   Measure smoothness offline (import modules and simulate), not live.
+- **Movement:** `geospotter.walk(1000)` or `walk(1000, {favourite: true})` credits distance; `buddy(speciesId)`,
+  `rescue('test')`, `release(uid)`, `movement` (the core object). The debug panel has the same under **Walks, buddy & care**.
+  Pure-logic test: `await import('/GeoSpotter/js/core/movement.js?t=' + Date.now())`, build a `Movement` with
+  `store: null`, and call `credit()` with fixed `Date`s (Monday rollover, daily marker cap, bond levels…).
 - **Fake GPS:** before clicking "Use my location", replace `navigator.geolocation.watchPosition`/`clearWatch` with a
   `setInterval` that calls the success callback with `{coords:{latitude, longitude, accuracy, heading:null, speed:null}, timestamp}`.
 - **Gestures:** dispatch `PointerEvent`s on `map.getCanvasContainer()` (touch type, ids 11/12 for pinch) and
@@ -243,7 +289,10 @@ main.js wires it all and owns the frame loop. config.js holds every tunable. dat
   - Readouts: biome under you, context (season · daylight · zone · realm), weather, spawn count, seed, catalogue version.
   - **Overrides** for season, time of day and weather (this device only).
 - **Objects & performance:** max drawn, draw radius, test objects, GPU readout.
+- **Walks, buddy & care:** speed band, distance today/week/total, buddy hearts/level/mood, care; +1 km, +1 km in the
+  buddy's biome, rescue a test patient, reset walks & care.
 - **Map & game:** reach (proximity radius), camera follows heading, reverse drag, terrain, transit lines, tile places.
+- **World:** also a **Temperature** override (−5 / 3 / 12 / 25 °C) to test snow and frost.
 - **Tools:** reload, clear cache, reset points, reset field guide, export GPS log.
 
 ## History
@@ -278,7 +327,14 @@ main.js wires it all and owns the frame loop. config.js holds every tunable. dat
    - **Photos:** Clear/Sharp/Perfect shots with escapes, three film tiers, and pollen.
    - **Context menu:** redesigned (tiles + "what this means").
    - **Environment:** winter snow and ice, 3D rain and snow, weather skies.
-   - **Movement-rewards design doc** (not built).
+   - **Movement-rewards design doc.**
+7. **Movement rewards + cleanup (4–5 Dec 2026):**
+   - **Weather-driven snow/ice** (temperature thresholds), brighter snow and ice palette with slate streets, reach +20 % (36 m).
+     Fixed palette changes being lost while tiles load.
+   - **Movement web phase:** buddy, trail markers, weekly goals, calendar, badges, rescue & recovery, speed bands, the
+     running/biking pill; Profile tabs (Me/Buddy/Walks), Bag → Care, moment cards, HUD buddy badge, weekly pips, care count.
+   - **Refactor:** main.js split into `js/app/*`; shared `ui/format.js`; removed unused place builders (obelisk, crystal,
+     tower, beacon), dead CSS and legacy fields; comprehensive README; docs/UNITY.md.
 
 ## Open threads / next steps
 
@@ -287,8 +343,11 @@ main.js wires it all and owns the frame loop. config.js holds every tunable. dat
 - **Economy balance:** start with 15 film, ~2–5 film per stop visit, 1 per Snap. Tune `ITEMS`, `POI_KINDS[*].drops`, `CLEAR.*`,
   `SNAP.*`.
 - **Pollen has no sink yet:** planned uses are the garden and upgrades.
-- **Movement rewards** are designed but not built: see docs/MOVEMENT-REWARDS.md (open questions at the end).
+- **Movement rewards:** the web phase is built but untested on a real walk. Check distance crediting with real GPS
+  (drift while standing, bike/car detection), buddy size and placement, and how often cards interrupt. Native phase
+  (closed-app distance, steps, "while you were away") → docs/UNITY.md.
 - **Seed packets** pile up with no use yet: the garden/home screen is the obvious next loop.
+- **Not built from the movement design:** the 50 km goal's rare-sticker frame, recovery's 25 km/day cap, step milestones.
 - **Zone check** uses the spawns within 320 m of the player, which is fine because you must stand at the stop.
 - **Catalogue:**
   - Outside Europe it's thin (gaps at night and in some biomes).

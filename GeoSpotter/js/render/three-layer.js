@@ -12,24 +12,23 @@
 
 import * as THREE from 'three';
 import { MercatorCoordinate } from 'maplibre-gl';
-import { createPoiVisual, createAvatar, setVisualState, disposeVisual, preloadModels } from './assets.js';
+import { createPoiVisual, createAvatar, createSignpost, setVisualState, disposeVisual, preloadModels } from './assets.js';
 import { createCreatureVisual, animateCreature, setCreatureWinter } from './creatures.js';
 import { WeatherFX } from './weather-fx.js';
-
-const hashId = (s) => {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return h >>> 0;
-};
 import { haversineM } from '../core/geo.js';
+import { hashString } from '../core/spawns.js';
 
 const REBASE_DISTANCE_M = 1500;
+const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // "Ready, tap me" marker shown on things in reach that you can act on: a gold chevron bobbing
 // above the object and a ripple spreading on the ground. Shared geometry/materials.
 const MARKER_GOLD = new THREE.MeshToonMaterial({ color: '#ffcf33', emissive: '#7a5600' });
 const GEO_CHEVRON = new THREE.ConeGeometry(0.55, 1.0, 4).rotateX(Math.PI).rotateY(Math.PI / 4);
 const GEO_RIPPLE = new THREE.RingGeometry(0.92, 1.0, 40).rotateX(-Math.PI / 2);
+// "Your buddy senses it": a soft lavender ring and sparkles on wildlife of the buddy's kind.
+const SHIMMER_SPARK = new THREE.MeshToonMaterial({ color: '#ffffff', emissive: '#8f7dff' });
+const GEO_SPARK = new THREE.OctahedronGeometry(0.28, 0);
 const ELEVATION_REFRESH_S = 0.5; // terrain tiles stream in, so re-sample heights now and then
 
 export class ThreeLayer {
@@ -57,6 +56,11 @@ export class ThreeLayer {
     };
 
     this.player = null; // {root, body}
+    this.buddy = null; // {visual, motion}: your walking buddy (core/movement.js)
+    this.buddyEntry = null;
+    this.buddyMood = 'calm';
+    this.popups = []; // trail-marker signposts popping up for a few seconds
+    this.runners = []; // released animals running back into the wild
     this.playerPos = { lat: 0, lng: 0 };
     this.accuracyDisc = null;
     this.time = 0;
@@ -118,12 +122,8 @@ export class ThreeLayer {
       this.snowy = !!env.snowy;
       setCreatureWinter(this.snowy);
       for (const e of this.poiObjects.values()) for (const m of e.visual.snowParts || []) m.visible = this.snowy;
+      for (const m of this.buddy?.visual.snowParts || []) m.visible = this.snowy;
     }
-  }
-
-  /** Kept for older callers. */
-  setDaylight(daylight) {
-    this.setEnvironment({ ...(this.env || {}), daylight });
   }
 
   /**
@@ -297,7 +297,7 @@ export class ThreeLayer {
               known: poi.spawn.known,
               worldScale: this.cfg.RENDER.WORLD_SCALE * this.cfg.SPAWNS.SCALE,
               rareColor: this.cfg.COLORS.POI_NEAR,
-              seed: hashId(poi.id),
+              seed: hashString(poi.id),
             })
           )
         : createPoiVisual(kind, this.cfg.RENDER.WORLD_SCALE);
@@ -321,25 +321,33 @@ export class ThreeLayer {
     this.wantedIds = new Set(wanted.keys());
   }
 
-  /** Update part of a POI's visual state, e.g. {near: true} or {spent: true}. */
+  /**
+   * Update part of a POI's visual state: {near, spent, visited, sensed}.
+   *   near   – in reach AND you can act on it (js/app decides): gold, pulse, chevron + ripple
+   *   sensed – wildlife your buddy senses (bond level 2): a soft lavender shimmer
+   */
   setPoiState(id, patch) {
     const entry = this.poiObjects.get(id);
     if (!entry) return;
     const cur = entry.visual.state;
     const next = { ...cur, ...patch };
-    if (next.near === cur.near && next.spent === cur.spent && Math.abs((next.visited || 0) - (cur.visited || 0)) < 0.02) return;
+    if (next.near === cur.near && next.spent === cur.spent && !!next.sensed === !!cur.sensed && Math.abs((next.visited || 0) - (cur.visited || 0)) < 0.02) return;
     setVisualState(entry.visual, next, this.colors);
-    // "near" here means: in reach AND you can act on it (main.js decides). Show the marker.
+    entry.visual.state = next;
     if (next.near && !entry.marker) entry.marker = this.#marker(entry.visual);
     if (entry.marker) entry.marker.visible = !!next.near;
+    if (next.sensed && !entry.shimmer) entry.shimmer = this.#shimmer(entry.visual);
+    if (entry.shimmer) entry.shimmer.visible = !!next.sensed && !next.near;
   }
 
-  /** Where an object is on screen (CSS px in the map container), or null if not drawn / behind. */
+  /** Where a POI is on screen (CSS px in the map container), or null if not drawn / behind. */
   screenPoint(id, width, height, up = 4) {
     const entry = this.poiObjects.get(id);
-    if (!entry) return null;
-    const r = entry.visual.root;
-    const v = new THREE.Vector4(r.position.x, r.position.y + up * r.scale.y, r.position.z, 1).applyMatrix4(this.camera.projectionMatrix);
+    return entry ? this.#project(entry.visual.root, width, height, up) : null;
+  }
+
+  #project(obj, width, height, up) {
+    const v = new THREE.Vector4(obj.position.x, obj.position.y + up * obj.scale.y, obj.position.z, 1).applyMatrix4(this.camera.projectionMatrix);
     if (v.w <= 0) return null;
     return { x: ((v.x / v.w + 1) / 2) * width, y: ((1 - v.y / v.w) / 2) * height };
   }
@@ -359,6 +367,20 @@ export class ThreeLayer {
     return g;
   }
 
+  #shimmer(visual) {
+    const g = new THREE.Group();
+    const ringMat = new THREE.MeshBasicMaterial({ color: '#d9d0ff', transparent: true, depthWrite: false, depthTest: false });
+    const ring = new THREE.Mesh(GEO_RIPPLE, ringMat);
+    ring.layers.set(1);
+    ring.position.y = 0.1;
+    const sparks = [0, 1, 2].map(() => new THREE.Mesh(GEO_SPARK, SHIMMER_SPARK));
+    g.add(ring, ...sparks);
+    g.userData = { ring, ringMat, sparks, top: (visual.height || 2) + 0.4, r: (visual.ringR || 1.3) * 1.4 };
+    visual.extraMaterials = [...(visual.extraMaterials || []), ringMat];
+    visual.root.add(g);
+    return g;
+  }
+
   /** Short "boing" when the player earns points at this POI. */
   celebrate(id) {
     const entry = this.poiObjects.get(id);
@@ -367,6 +389,150 @@ export class ThreeLayer {
 
   get renderedCount() {
     return this.poiObjects.size;
+  }
+
+  // --- buddy, trail markers, released animals -------------------------------------
+
+  /** Your walking buddy (a catalogue entry) walks beside the avatar; null sends it home. */
+  setBuddy(entry) {
+    if (this.buddy) {
+      this.scene.remove(this.buddy.visual.root);
+      disposeVisual(this.buddy.visual);
+    }
+    this.buddy = null;
+    this.buddyEntry = entry || null;
+    this.#ensureBuddy();
+  }
+
+  /** 'happy' (hops: its favourite biome) | 'calm' | 'sleepy' (curls up after standing still). */
+  setBuddyMood(mood) {
+    this.buddyMood = mood;
+  }
+
+  /** Where the buddy is on screen (gift and heart bubbles start there), or null. */
+  buddyScreenPoint(width, height) {
+    return this.buddy ? this.#project(this.buddy.visual.root, width, height, 2) : null;
+  }
+
+  /** Screen point of any object we returned (a signpost…). */
+  objectScreenPoint(obj, width, height, up = 4) {
+    return obj ? this.#project(obj, width, height, up) : null;
+  }
+
+  #ensureBuddy() {
+    if (this.buddy || !this.buddyEntry || !this.player) return;
+    const scale = this.cfg.RENDER.WORLD_SCALE * this.cfg.SPAWNS.SCALE * this.cfg.MOVEMENT.BUDDY.SCALE;
+    const visual = createCreatureVisual(this.buddyEntry, { worldScale: scale, seed: 7, showRing: false });
+    visual.root.userData.baseScale = scale;
+    visual.root.position.copy(this.player.root.position);
+    if (visual.snowParts) for (const m of visual.snowParts) m.visible = !!this.snowy;
+    this.scene.add(visual.root);
+    this.buddy = { visual, motion: visual.creature.motion };
+  }
+
+  /** Avatar-relative point (x right, z back, metres before object scaling) → scene position. */
+  #besideAvatar(x, z) {
+    const P = this.player.root;
+    const k = this.objectScale;
+    const c = Math.cos(P.rotation.y);
+    const s = Math.sin(P.rotation.y);
+    return new THREE.Vector3(P.position.x + (x * c + z * s) * k, P.position.y, P.position.z + (-x * s + z * c) * k);
+  }
+
+  /** Camera-relative point near the avatar (x right, y up the screen, metres before scaling). */
+  #onScreenNearAvatar(x, up) {
+    const P = this.player.root.position;
+    const k = this.objectScale;
+    const b = ((this.map?.getBearing() || 0) * Math.PI) / 180;
+    // Up the screen = the camera's bearing (north is −Z); right is 90° clockwise from it.
+    return new THREE.Vector3(P.x + (Math.sin(b) * up + Math.cos(b) * x) * k, P.y, P.z + (-Math.cos(b) * up + Math.sin(b) * x) * k);
+  }
+
+  #updateBuddy(dt, t) {
+    this.#ensureBuddy();
+    const b = this.buddy;
+    if (!b) return;
+    const root = b.visual.root;
+    const target = this.#besideAvatar(6.5, 3); // a little behind you, on your right
+    const dx = target.x - root.position.x;
+    const dz = target.z - root.position.z;
+    const f = 1 - Math.exp(-dt * 2.5);
+    root.position.x += dx * f;
+    root.position.z += dz * f;
+    root.position.y = target.y + (b.visual.lift || 0);
+    const moving = Math.hypot(dx, dz) > 0.8 * this.objectScale;
+    // Face where it's going; at rest, turn to look the same way as you.
+    const want = moving ? Math.atan2(-dx, -dz) : this.player.root.rotation.y;
+    root.rotation.y += wrapPi(want - root.rotation.y) * (1 - Math.exp(-dt * 5));
+    const c = b.visual.creature;
+    c.body.position.set(0, 0, 0);
+    c.body.rotation.set(0, 0, 0);
+    if (this.buddyMood === 'sleepy' && !moving) {
+      c.body.scale.set(1.1, 0.7, 1.1); // curled up
+    } else {
+      c.body.scale.set(1, 1, 1);
+      c.motion = this.buddyMood === 'happy' && !moving ? 'hop' : b.motion;
+      animateCreature(c, t, moving);
+    }
+    root.scale.setScalar(root.userData.baseScale * this.objectScale);
+  }
+
+  /** A signpost pops up just ahead of you for a few seconds (a trail marker). Returns it. */
+  popSignpost() {
+    if (!this.player) return null;
+    const root = createSignpost(this.cfg.RENDER.WORLD_SCALE);
+    root.position.copy(this.#onScreenNearAvatar(-7, 9)); // up and to the left of you, never behind
+    root.rotation.y = -((this.map?.getBearing() || 0) * Math.PI) / 180 + 0.5;
+    root.userData = { baseScale: root.scale.x, age: 0, life: 5.5 };
+    root.scale.setScalar(0.001);
+    this.scene.add(root);
+    this.popups.push(root);
+    return root;
+  }
+
+  /** A recovered animal runs off into the map, away from the camera, and fades. */
+  releaseAnimal(entry) {
+    if (!this.player) return;
+    const scale = this.cfg.RENDER.WORLD_SCALE * this.cfg.SPAWNS.SCALE;
+    const visual = createCreatureVisual(entry, { worldScale: scale, seed: 3, showRing: false });
+    const bearing = ((this.map?.getBearing() || 0) * Math.PI) / 180;
+    const dir = new THREE.Vector3(Math.sin(bearing), 0, -Math.cos(bearing)); // "up the screen"
+    visual.root.position.copy(this.#onScreenNearAvatar(8, 5));
+    visual.root.rotation.y = Math.atan2(-dir.x, -dir.z);
+    visual.root.userData.baseScale = scale;
+    this.scene.add(visual.root);
+    this.runners.push({ visual, dir, age: 0, life: 5 });
+  }
+
+  #updateExtras(dt, t) {
+    for (const root of [...this.popups]) {
+      const u = root.userData;
+      u.age += dt;
+      // Pop in with an overshoot, stand, shrink away.
+      const grow = Math.min(1, u.age / 0.45);
+      const pop = grow < 1 ? Math.sin(grow * Math.PI * 0.75) / Math.sin(Math.PI * 0.75) : 1;
+      const out = Math.min(1, Math.max(0, (u.life - u.age) / 0.5));
+      root.scale.setScalar(Math.max(0.001, u.baseScale * pop * out * this.objectScale));
+      root.rotation.y += dt * 0.4;
+      if (u.age >= u.life) {
+        this.scene.remove(root);
+        this.popups.splice(this.popups.indexOf(root), 1);
+      }
+    }
+    for (const r of [...this.runners]) {
+      r.age += dt;
+      const root = r.visual.root;
+      const speed = r.age < 0.6 ? 0 : 7 * this.objectScale; // a beat to look around, then off it goes
+      root.position.addScaledVector(r.dir, speed * dt);
+      animateCreature(r.visual.creature, t, speed > 0);
+      const fade = Math.min(1, Math.max(0, (r.life - r.age) / 1.2));
+      root.scale.setScalar(Math.max(0.001, root.userData.baseScale * fade * this.objectScale));
+      if (r.age >= r.life) {
+        this.scene.remove(root);
+        disposeVisual(r.visual);
+        this.runners.splice(this.runners.indexOf(r), 1);
+      }
+    }
   }
 
   // --- animation -------------------------------------------------------------
@@ -401,6 +567,18 @@ export class ThreeLayer {
         u.ripple.scale.setScalar(u.r * (1 + k * 1.3));
         u.rippleMat.opacity = 0.75 * (1 - k);
       }
+      const sh = entry.shimmer;
+      if (sh?.visible) {
+        const u = sh.userData;
+        const w = Math.sin(t * 2.2 + entry.phase);
+        u.ring.scale.setScalar(u.r * (1.15 + 0.2 * w));
+        u.ringMat.opacity = 0.45 + 0.25 * w;
+        u.sparks.forEach((m, i) => {
+          const a = t * 1.3 + entry.phase + (i * Math.PI * 2) / 3;
+          m.position.set(Math.cos(a) * 1.1, u.top + Math.sin(t * 2 + i) * 0.3, Math.sin(a) * 1.1);
+          m.rotation.y = a * 2;
+        });
+      }
       for (const f of v.floaters) f.position.y = (f.userData.baseY ??= f.position.y) + Math.sin(t * 2 + entry.phase) * 0.4;
       for (const sp of v.spinners) sp.rotation.y += dt * (v.state.near ? 2.5 : 0.6);
       // In range: gentle pulse. Reward: a quick bounce on top.
@@ -419,6 +597,8 @@ export class ThreeLayer {
     if (this.player) {
       const b = this.player.body;
       b.position.y = this.player.moving ? Math.abs(Math.sin(t * 9)) * 0.35 : b.position.y * 0.85;
+      this.#updateBuddy(dt, t);
     }
+    this.#updateExtras(dt, t);
   }
 }

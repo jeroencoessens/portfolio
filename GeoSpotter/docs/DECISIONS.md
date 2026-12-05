@@ -270,3 +270,21 @@ The owner made two design calls:
 | Winter | `WORLD.SNOW_COVER = 'season'`: snow cover, ice, snow caps and a grey sky all winter (a game's winter map). `'cold'` = only at ≤ 3 °C or in snowfall | The owner asked for winter to look like winter; real December in Belgium is often mild |
 | Weather in 3D | Rain/storm streaks, snowflakes, weather-tinted skies, MapLibre fog for fog, dimmer light when overcast | Make the real weather felt, not just listed |
 | Movement rewards | Designed in docs/MOVEMENT-REWARDS.md, not built: a walking buddy (web), rescue & recovery + milestones with the app closed (native, HealthKit / Health Connect) | A browser can't count anything while closed |
+
+## Update 6 (5 Dec 2026): weather-driven snow, movement rewards, a cleaner codebase
+
+The owner's calls: snow should follow the current weather, not the season; the reach should grow by 20 %; build the web-possible parts of the movement design ("I agree with all your recommendations"), mobile first; clean up the code; write a full README and a Unity guide.
+
+| Topic | Decision | Why |
+|---|---|---|
+| Winter look | Replaces `WORLD.SNOW_COVER`. Snow when it's snowing or ≤ 0 °C (`SNOW_BELOW_C`), frost ≤ 5 °C (`FROST_BELOW_C`), otherwise the season's greens. Snow is white with light-blue ice and darker slate streets; no grey winter sky by default | A mild December with snow on the map felt wrong in the field. The old snow palette read as grey |
+| Lost palette updates | MapView tracks its own "style ready" flag instead of `isStyleLoaded()` | `isStyleLoaded()` is false while tiles load, and waiting for `style.load` (which fires once) dropped the change, which was part of why snow looked grey |
+| Reach | 30 → 36 m | Owner request |
+| What counts as movement | In-game distance only, in steps ≥ 5 m; jumps ≥ 60 m and drift (< 0.25 m/s) ignored; demo mode counts (for testing) | Browsers can't count while closed (MOVEMENT-REWARDS §2). The filters keep GPS noise and teleports out |
+| Speed bands | Walk/run 100 %, bike 50 %, vehicle 0; a pill after 20 s above walking pace says what still counts | From the research numbers; wildlife stays a walking activity |
+| Buddy | Animals only; hearts per km by rarity, ×2 in its favourite biome; 4 bond levels with perks (gifts, sensing, calmer encounters, best-friend stickers); moods without text (hops when happy, curls up when idle) | The open-app reward the web can actually offer, tied to the sticker book and the biomes |
+| Rescue & recovery on the web | Patients recover with in-game km; Liberate always gives one (seeded per place), sanctuaries 25 %, cleared areas 30 %; 1 home slot + foster slots | Proves the loop before native, and gives Liberate a lasting consequence |
+| Milestones on the web | Trail markers (signpost + bubbles, 15/day), weekly goals 5/25/50 km (Monday, local), calendar without streaks, distance and biome badges | Cheap to build on in-game distance; the proposal had goals native-only |
+| Feedback | One queued "moment card" style for level up, weekly goal, rescue, release and bond level; everything else is bubbles, the signpost and small toasts | Few words on the main view, and bursts of events (a km can bring several) don't pile up |
+| Code layout | main.js (1,300 lines) split into `js/app/*` around a shared `app.js`; `core/movement.js` new; `ui/walks-ui.js`, `ui/moment.js`, `ui/format.js` new; unused builders, CSS and legacy fields removed | Readable modules for the next agents, and a clear line between rules (`core/`), glue (`app/`) and drawing (`render/`, `ui/`) |
+| Native plan | docs/UNITY.md: what must stay identical, what the web skipped, P0/P1/P2 priorities, choices for map rendering and the data pipeline | So the Unity work starts from the same direction and doesn't lose the deterministic world |

@@ -34,7 +34,6 @@ export class UI {
   constructor() {
     this.handlers = {};
     this.toastTimer = null;
-    this.lastNearestKey = '';
 
     $('btn-start-gps').addEventListener('click', () => this.handlers.startGps?.());
     $('btn-start-sim').addEventListener('click', () => this.handlers.startSim?.());
@@ -182,6 +181,36 @@ export class UI {
     $('xp-fill').style.strokeDashoffset = String(len * (1 - Math.min(1, Math.max(0, fraction))));
   }
 
+  /**
+   * Your buddy on the profile button: its icon on a small disc, coloured by mood.
+   * @param {{art:string, tint:string, mood:'happy'|'calm'|'sleepy'}|null} b
+   */
+  setBuddyBadge(b) {
+    const key = b ? `${b.art}|${b.tint}|${b.mood}` : '';
+    if (key === this.buddyKey) return;
+    this.buddyKey = key;
+    const el = $('buddy-badge');
+    el.hidden = !b;
+    if (!b) return;
+    el.className = `buddy-badge mood-${b.mood}`;
+    el.style.setProperty('--tint', b.tint);
+    el.innerHTML = svgIcon(b.mood === 'sleepy' ? 'ui:moon' : `art:${b.art}`, { size: 14, color: '#fff', stroke: 2.4 });
+  }
+
+  /** Three small pips under the profile button: weekly goals reached. */
+  setWeekPips(reached, total) {
+    const key = `${reached}/${total}`;
+    if (key === this.pipsKey) return;
+    this.pipsKey = key;
+    $('week-pips').innerHTML = Array.from({ length: total }, (_, i) => `<i class="${i < reached ? 'on' : ''}"></i>`).join('');
+  }
+
+  /** Pink heart count on the bag: rescued animals ready to be released. */
+  setCareBadge(n) {
+    const el = $('care-badge');
+    el.textContent = n ? String(n) : '';
+  }
+
   /** Film count on the bag button (red when out). */
   setFilm(n) {
     const b = $('bag-badge');
@@ -216,10 +245,4 @@ export class UI {
     el.hidden = false;
     if (!sticky) this.toastTimer = setTimeout(() => (el.hidden = true), ms);
   }
-}
-
-export function formatDistance(m) {
-  if (!Number.isFinite(m)) return '';
-  if (m < 1000) return `${Math.round(m)} m away`;
-  return `${(m / 1000).toFixed(1)} km away`;
 }

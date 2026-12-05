@@ -7,6 +7,9 @@ import { svgIcon } from '../data/icons.js';
 const $ = (id) => document.getElementById(id);
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** Haptic tick (Android; iOS Safari has no vibrate). Browsers block it until the user has tapped the page. */
+export const buzz = (pattern) => navigator.userActivation?.hasBeenActive && navigator.vibrate?.(pattern);
+
 export class RewardFX {
   constructor() {
     this.layer = $('fx');

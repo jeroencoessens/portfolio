@@ -13,7 +13,8 @@
 // Persistence goes through a {load(), save(data)} adapter (localStorage here, PlayerPrefs in Unity).
 //
 // Events:
-//   'reward'  {poi, xp, total, kind: 'visit' | 'action' | 'discovery' | 'clear', label}
+//   'reward'  {poi, xp, total, kind: 'visit' | 'action' | 'discovery' | 'clear' | 'release', label}  (poi is null for
+//             rewards that don't come from a place, like releasing a recovered animal)
 //   'level'   {level}        reached a new level
 //   'changed' {poi}
 //   'total'   {total, level, progress}
@@ -48,7 +49,7 @@ export class Progress extends Emitter {
       visits: saved.visits || {}, // poi id -> last visit time (ms)
       done: saved.done || {}, // poi id -> time the action was performed
       cleared: saved.cleared || {}, // stop id -> time its area was cleared
-      stats: { visited: 0, acted: 0, observed: 0, cleared: 0, ...(saved.stats || {}) },
+      stats: { visited: 0, acted: 0, observed: 0, cleared: 0, released: 0, ...(saved.stats || {}) },
     };
   }
 
@@ -126,9 +127,10 @@ export class Progress extends Emitter {
     return k.xp || 0;
   }
 
-  /** XP from somewhere else: observing wildlife ('discovery'), clearing an area ('clear'). */
+  /** XP from somewhere else: observing wildlife ('discovery'), clearing an area ('clear'), releasing ('release'; poi null). */
   grant(poi, xp, label, kind = 'discovery', now = Date.now()) {
     if (kind === 'discovery') this.data.stats.observed++;
+    if (kind === 'release') this.data.stats.released++;
     this.#award(poi, xp, kind, label, now);
   }
 
@@ -140,7 +142,7 @@ export class Progress extends Emitter {
   }
 
   reset() {
-    this.data = { points: 0, visits: {}, done: {}, cleared: {}, stats: { visited: 0, acted: 0, observed: 0, cleared: 0 } };
+    this.data = { points: 0, visits: {}, done: {}, cleared: {}, stats: { visited: 0, acted: 0, observed: 0, cleared: 0, released: 0 } };
     this.#save();
     this.emit('total', this.#totals());
   }
@@ -154,7 +156,7 @@ export class Progress extends Emitter {
     const before = this.level;
     this.data.points += xp;
     this.#save(now);
-    this.emit('reward', { poi, xp, points: xp, total: this.data.points, kind, label });
+    this.emit('reward', { poi, xp, total: this.data.points, kind, label });
     this.emit('changed', { poi });
     this.emit('total', this.#totals());
     const after = this.level;

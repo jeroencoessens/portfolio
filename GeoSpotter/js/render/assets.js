@@ -17,8 +17,6 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { toon } from './toon.js';
 
-export { toon };
-
 const STONE = toon('#dfe7ee');
 const WOOD = toon('#8a5a3c');
 const SKIN = toon('#ffd8b8');
@@ -27,8 +25,9 @@ const DOOR = toon('#5d4037');
 const TERRACOTTA = toon('#d9825b');
 const STEM = toon('#4e9a3a');
 const FREED_HEART = toon('#ff6f91', { emissive: '#5a0a22' });
-const SNOW = toon('#f4f8fb');
-const ICE = toon('#e3f2f8', { transparent: true, opacity: 0.95 });
+// Snow stays white in the toon shadows (emissive lift); ice is a clear light blue.
+const SNOW = toon('#ffffff', { emissive: '#7d8c99' });
+const ICE = toon('#b4e2f7', { emissive: '#2e5f78', transparent: true, opacity: 0.95 });
 /** Snow and ice parts start hidden; ThreeLayer shows them in winter (visual.snowParts). */
 const snowy = (mesh) => ((mesh.visible = false), mesh);
 
@@ -60,19 +59,12 @@ function blobShadow(size) {
 
 const geo = {
   pedestal: new THREE.CylinderGeometry(2.2, 2.6, 0.8, 16).translate(0, 0.4, 0),
-  obelisk: new THREE.CylinderGeometry(0.55, 1.05, 7, 4, 1).rotateY(Math.PI / 4).translate(0, 4.3, 0),
-  obeliskTip: new THREE.ConeGeometry(0.78, 1.3, 4).rotateY(Math.PI / 4).translate(0, 8.45, 0),
-  crystal: new THREE.OctahedronGeometry(2, 0).scale(1, 1.6, 1),
   trunk: new THREE.CylinderGeometry(0.35, 0.55, 3, 7).translate(0, 1.5, 0),
   leaves: new THREE.IcosahedronGeometry(2.3, 0),
   basin: new THREE.CylinderGeometry(2.6, 2.8, 1, 20).translate(0, 0.5, 0),
   waterDisc: new THREE.CircleGeometry(2.2, 20).rotateX(-Math.PI / 2).translate(0, 0.95, 0),
   column: new THREE.CylinderGeometry(0.35, 0.45, 2.4, 10).translate(0, 2, 0),
   drop: new THREE.SphereGeometry(1, 16, 12).scale(1, 1.3, 1),
-  towerBody: new THREE.CylinderGeometry(1.25, 1.45, 6, 8).translate(0, 3.8, 0),
-  towerRoof: new THREE.ConeGeometry(1.9, 2.8, 8).translate(0, 8.2, 0),
-  pinHead: new THREE.SphereGeometry(1.5, 18, 14),
-  pinTip: new THREE.ConeGeometry(1.25, 2.6, 18).rotateX(Math.PI).translate(0, -1.7, 0),
   ring: new THREE.RingGeometry(3.0, 3.5, 40).rotateX(-Math.PI / 2).translate(0, 0.08, 0),
 };
 
@@ -173,22 +165,6 @@ function base(kindColor) {
 }
 
 const BUILDERS = {
-  obelisk(color) {
-    const v = base(color);
-    const mat = toon(color);
-    v.root.add(new THREE.Mesh(geo.pedestal, STONE), new THREE.Mesh(geo.obelisk, mat), new THREE.Mesh(geo.obeliskTip, mat));
-    return { ...v, highlight: [mat], floaters: [], spinners: [] };
-  },
-
-  crystal(color) {
-    const v = base(color);
-    const mat = toon(color);
-    const gem = new THREE.Mesh(geo.crystal, mat);
-    gem.position.y = 5;
-    v.root.add(new THREE.Mesh(geo.pedestal, STONE), gem);
-    return { ...v, highlight: [mat], floaters: [gem], spinners: [gem] };
-  },
-
   tree(color) {
     const v = base(color);
     const mat = toon(color);
@@ -227,25 +203,6 @@ const BUILDERS = {
     drop.position.y = 5;
     v.root.add(new THREE.Mesh(geo.basin, STONE), new THREE.Mesh(geo.waterDisc, water), new THREE.Mesh(geo.column, STONE), drop);
     return { ...v, highlight: [mat, water], floaters: [drop], spinners: [] };
-  },
-
-  tower(color) {
-    const v = base(color);
-    const roofMat = toon(color);
-    const body = new THREE.Mesh(geo.towerBody, STONE);
-    const roof = new THREE.Mesh(geo.towerRoof, roofMat);
-    v.root.add(new THREE.Mesh(geo.pedestal, STONE), body, roof);
-    return { ...v, highlight: [roofMat], floaters: [], spinners: [] };
-  },
-
-  beacon(color) {
-    const v = base(color);
-    const mat = toon(color);
-    const pin = new THREE.Group();
-    pin.add(new THREE.Mesh(geo.pinHead, mat), new THREE.Mesh(geo.pinTip, mat));
-    pin.position.y = 5.5;
-    v.root.add(pin);
-    return { ...v, highlight: [mat], floaters: [pin], spinners: [pin] };
   },
 
   // --- nature ---
@@ -410,7 +367,7 @@ export async function createPoiVisual(kindCfg, worldScale = 1) {
   const scale = (kindCfg.scale ?? 1) * worldScale;
   let v = kindCfg.model ? await glbVisual(kindCfg.model, kindCfg.color, scale) : null;
   if (!v) {
-    v = (BUILDERS[kindCfg.asset] || BUILDERS.beacon)(kindCfg.color);
+    v = (BUILDERS[kindCfg.asset] || BUILDERS.tree)(kindCfg.color);
     v.root.scale.multiplyScalar(scale);
   }
   // Remember the original colours so we can revert after a highlight.
@@ -504,4 +461,31 @@ export async function createAvatar(playerCfg, worldScale = 1) {
 
   root.scale.setScalar(s);
   return { root, body };
+}
+
+// --- trail marker ------------------------------------------------------------------
+
+const SIGN_BOARD = toon('#ffcf33', { emissive: '#6b4a00' });
+const SIGN_BOARD_2 = toon('#5ccf6e');
+const GEO_POST = new THREE.CylinderGeometry(0.2, 0.26, 4.6, 7).translate(0, 2.3, 0);
+const GEO_BOARD = new THREE.BoxGeometry(2.6, 0.7, 0.18);
+const GEO_BOARD_TIP = new THREE.ConeGeometry(0.5, 0.6, 4).rotateZ(-Math.PI / 2).scale(1, 1, 0.26);
+
+/** A little wooden signpost (one pops up for every km walked). Shared materials: nothing to dispose. */
+export function createSignpost(worldScale = 1) {
+  const root = new THREE.Group();
+  root.add(blobShadow(3), new THREE.Mesh(GEO_POST, WOOD));
+  for (const [y, rot, mat] of [[4.0, 0.25, SIGN_BOARD], [3.1, -2.6, SIGN_BOARD_2]]) {
+    const arm = new THREE.Group();
+    const board = new THREE.Mesh(GEO_BOARD, mat);
+    board.position.x = 1.1;
+    const tip = new THREE.Mesh(GEO_BOARD_TIP, mat);
+    tip.position.x = 2.65;
+    arm.add(board, tip);
+    arm.position.y = y;
+    arm.rotation.y = rot;
+    root.add(arm);
+  }
+  root.scale.setScalar(worldScale);
+  return root;
 }
