@@ -8,7 +8,7 @@ import { fits, hash32, hashString, pickWeighted, unit } from '../core/spawns.js'
 import { mergePois } from '../services/tile-pois.js';
 import { app, collection, game, inventory, poiService, progress, settings, sources, spawnService, ui, view, world } from './app.js';
 import { dropsFor, rewardFlow, screenPointOf } from './interact.js';
-import { isSensed, maybeRescue } from './walking.js';
+import { isSensed, maybeRescue, rescueWaiting } from './walking.js';
 
 export const kindOf = (poi) => CONFIG.POI_KINDS[poi.kind] || CONFIG.POI_KINDS.green;
 
@@ -20,8 +20,17 @@ export const actionable = (poi) => (poi.spawn ? !collection.isCollected(poi.spaw
 // A visited stop in reach is NOT "near": it stays lavender until it's ready again.
 export const readyHere = (poi) => game.isNear(poi.id) && actionable(poi);
 
-/** How a place or animal looks right now (plus the buddy's shimmer on wildlife it senses). */
-const visualState = (poi) => ({ near: readyHere(poi), spent: progress.isSpent(poi), visited: progress.visitedFraction(poi), sensed: isSensed(poi) });
+/**
+ * How a place or animal looks right now: the three states, plus the buddy's shimmer on wildlife it
+ * senses and a bright beacon on landmarks where an animal waits to be rescued.
+ */
+const visualState = (poi) => ({
+  near: readyHere(poi),
+  spent: progress.isSpent(poi),
+  visited: progress.visitedFraction(poi),
+  sensed: isSensed(poi),
+  rescue: rescueWaiting(poi),
+});
 
 game.on('poi:enter', ({ poi }) => app.layer?.setPoiState(poi.id, { near: actionable(poi) }));
 game.on('poi:exit', ({ poi }) => app.layer?.setPoiState(poi.id, { near: false }));
@@ -106,7 +115,10 @@ export function refreshVisualStates() {
   for (const { poi } of app.layer.poiObjects.values()) app.layer.setPoiState(poi.id, visualState(poi));
 }
 
-/** Choose which POIs to draw: the nearest `maxDrawn` within `drawRadiusM` (debug panel → Objects). */
+/**
+ * Choose which POIs to draw: the nearest `maxDrawn` within `drawRadiusM` (debug panel → Objects),
+ * plus every landmark (rescue place) within POI.LANDMARK_RADIUS_M, so they show from far away.
+ */
 export function refreshRenderSet(force = false) {
   const { layer, mapView } = app;
   if (!layer || !game.player.hasFix) return;
@@ -117,9 +129,11 @@ export function refreshRenderSet(force = false) {
   const z = mapView?.zoom ?? CONFIG.MAP.START_ZOOM;
   const r = Math.min(2500, settings.drawRadiusM * (z < 16 ? 2 ** (16 - z) : 1));
   const candidates = [];
+  const landmarks = [];
   for (const poi of game.pois.values()) {
     const d = game.distances.get(poi.id) ?? Infinity;
-    if (d <= r) candidates.push({ poi, d });
+    if (kindOf(poi).landmark && !poi.spawn && d <= Math.max(r, CONFIG.POI.LANDMARK_RADIUS_M)) landmarks.push(poi);
+    else if (d <= r) candidates.push({ poi, d });
   }
   for (const poi of testObjects.pois) {
     const d = haversineM(p.lat, p.lng, poi.lat, poi.lng);
@@ -127,7 +141,7 @@ export function refreshRenderSet(force = false) {
   }
   candidates.sort((a, b) => a.d - b.d);
   view.drawCandidates = candidates.length;
-  layer.syncPois(candidates.slice(0, settings.maxDrawn).map((x) => x.poi), visualState);
+  layer.syncPois([...landmarks, ...candidates.slice(0, settings.maxDrawn).map((x) => x.poi)], visualState);
 }
 
 // Performance testing: random decoys around the player, drawn like places but not part of

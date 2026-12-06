@@ -82,7 +82,7 @@ export class Menus {
     this.pop.addEventListener('click', () => this.closeContext());
   }
 
-  /** Register callbacks: chooseBuddy(speciesId), release(patientUid). */
+  /** Register callbacks: chooseBuddy(speciesId), release(patientUid), rescuePlaces() → nearby places with an animal waiting. */
   on(handlers) {
     Object.assign(this.handlers, handlers);
   }
@@ -206,7 +206,8 @@ export class Menus {
     body.hidden = tab === 'stickers';
     if (tab === 'stickers') return this.guide.render(this.ctx);
     if (tab === 'care') {
-      return renderCare(body, { cfg: this.cfg, movement: this.movement, byId: this.byId }, { release: (uid) => this.handlers.release?.(uid) });
+      const places = this.handlers.rescuePlaces?.() || [];
+      return renderCare(body, { cfg: this.cfg, movement: this.movement, byId: this.byId, places }, { release: (uid) => this.handlers.release?.(uid) });
     }
     if (tab === 'items') {
       const cur = Object.entries(this.cfg.ITEMS).filter(([, it]) => it.currency);

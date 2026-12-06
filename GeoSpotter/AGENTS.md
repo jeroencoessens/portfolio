@@ -5,24 +5,37 @@ Read this first. It condenses the decisions, gotchas and testing tricks from the
 something about an external service, add it here in the same change. Details live in
 [README.md](README.md) (what it does, how to run and test, code map), [docs/DECISIONS.md](docs/DECISIONS.md)
 (research, brief reviews, design reasoning), [docs/MOVEMENT-REWARDS.md](docs/MOVEMENT-REWARDS.md)
-(movement design; web phase built) and [docs/UNITY.md](docs/UNITY.md) (the native app plan).
+(movement design; web phase built), [docs/UNITY.md](docs/UNITY.md) (the native app plan),
+[docs/GAME-STATE.md](docs/GAME-STATE.md) (feature and content inventory, gaps, how to investigate UX) and
+[docs/ROOST.md](docs/ROOST.md) (analysis of the app Roost and what to borrow next).
 
 ## What it is
 
 - A browser location game prototype (Pokémon GO meets a field guide) with a **pro-animal, nature-first theme**.
   A tilted stylised 3D map around your GPS position, coloured by real biome, season, climate and daylight.
   - **Wildlife spawns** (seeded, the same for everyone) inside natural areas, as low-poly 3D animals and plants.
-    Walk up, **Observe** (focus mini-game, 1 film per Snap), and fill the **sticker book** (field guide).
+    Walk up, **Observe**, and fill the **sticker book** (field guide).
+    - **The photo game** (Dec 2026, owner's request): full screen, the animal's own 3D model lit by the real sun.
+      Tap ANYWHERE when the ring turns green (no Snap button). 1 film per Snap.
     - **Shot tiers:** Clear / Sharp / Perfect (our words for Nice/Great/Excellent). They pay more XP and pollen
       and lower the chance the animal darts out of frame (the escape).
+    - **Bonuses to discover** (the "curveball" depth): **Moment** (it looks at you, sparkles), **Close-up** (pinch /
+      drag up; makes it nervous), **Good light** (drag sideways until the real sun is behind you). Nervousness
+      (misses, closeness) raises the escape chance; waiting and berries calm it. Tips unlock as you play.
     - **Film tiers** (Poké/Great/Ultra Ball): Film roll / Fine-grain (L3+) / Pro (L6+).
   - **Stops** (Pokéstop-style): parks, forests, water, wild places, sanctuaries, plant-based/organic, drinking water.
-    Tap **Visit** for XP + items (film, berries, seed packets) that fly into the bag as bubbles. The stop turns
-    lavender and fades back to its own colour over the 10 min cooldown.
+    Tapping one on the map opens the **place card** (full screen): spin the disc to visit (one full turn, flicks
+    coast). The bottom **Visit** button stays as the quick way (one stop per tap, ×N when several wait).
+    XP + items (film, berries, seed packets) fly into the bag as bubbles. The stop turns lavender and fades back
+    over the 10 min cooldown.
   - **Clearing an area:** visit a nature stop + observe every wild spawn within 80 m of it, then 3–5 animals roam
     around it for 30 min.
-  - **Bad places:** tap **Liberate** / **Bear witness** once (symbolic, in-game). These are zoos, aquariums, enclosures,
-    butchers, slaughterhouses, hunting stands, farm sheds and fish farms.
+  - **Bad places:** **Liberate** / **Bear witness** once (symbolic, in-game): press and hold the disc on the place
+    card, or the quick button. These are zoos, aquariums, enclosures, butchers, slaughterhouses, hunting stands,
+    farm sheds and fish farms.
+  - **Rescue landmarks** (like gyms): captive places (red) and sanctuaries (pink) are bigger, with a tall light
+    beam drawn from `POI.LANDMARK_RADIUS_M` (1.5 km) on top of the draw limit. Bright = an animal waits (captive
+    until liberated; a sanctuary's one patient of the day), dim/off otherwise. Bag → Care lists the nearest ones.
   - **XP and levels:** every action gives XP; level ups give film, berries and pollen (the soft currency, earned per photo).
   - **Movement rewards (web phase, Dec 2026):** distance walked *with the game open* feeds trail markers (a signpost
     every km), weekly goals (5/25/50 km), a calendar, distance badges, a **walking buddy** (an animal from the sticker
@@ -82,17 +95,19 @@ main.js = boot + frame loop. js/app/* = the glue (app.js creates every service o
   These modules import each other in a cycle; that's fine because nothing runs at import time except registering handlers.
   Don't add top-level code that *calls* another app module.
 - `js/services/`: GPS, sim, Overpass/Wikipedia + OSM tag → kind (`classifyOsm`), cell cache, tile POIs, biome map, spawns, weather, storage.
-- `js/render/`: palettes (`map-style.js`), camera rig (`map-view.js`), three.js layer, places (`assets.js`),
-  wildlife models (`creatures.js`, 30 archetypes), shared toon material (`toon.js`).
+- `js/render/`: palettes (`map-style.js`), camera rig (`map-view.js`), three.js layer, places + beacons + signpost
+  (`assets.js`), wildlife models (`creatures.js`, 30 archetypes), the photo scene (`viewfinder.js`: its own
+  WebGL renderer and canvas), shared toon material (`toon.js`).
 - `js/ui/`: HUD/screens (`ui.js`), menus (profile Me/Buddy/Walks, bag Items/Care/Stickers/Places, context: `menus.js`),
   movement screens (`walks-ui.js`), moment cards (`moment.js`: level up, weekly goal, rescue, release, bond level; they
-  queue), sticker book (`field-guide.js`), observe + reveal, reward bubbles + `buzz()` haptics (`rewards.js`), shared text
-  helpers (`format.js`), debug panel. `js/data/`: catalogue, icons.
+  queue), the place card (`place-card.js`: spin / hold), sticker book (`field-guide.js`), the photo game + reveal
+  (`observe.js`), reward bubbles + `buzz()` haptics (`rewards.js`), shared text helpers (`format.js`), debug panel.
+  `js/data/`: catalogue, icons.
 
 ## Rules that must not drift
 
 - **Proximity:**
-  - Haversine distance; enter at `RADIUS_M` (36; was 30 until Dec 2026), exit at R + `HYSTERESIS_M` (4).
+  - Haversine distance; enter at `RADIUS_M` (**100**, owner's call Dec 2026; was 30, then 36), exit at R + `HYSTERESIS_M` (4).
   - Game logic uses the *filtered* fix, never the display prediction.
 - **Seeded world** (`core/spawns.js`): it must stay deterministic. Same seed + catalogue version + map data + clock
   means the same spawns on every device. Never use `Math.random()` there.
@@ -111,8 +126,10 @@ main.js = boot + frame loop. js/app/* = the glue (app.js creates every service o
   - Wildlife XP = `POINTS[rarity]` (×2 for a new species) + `SNAP.TIERS[tier].xp`.
   - Pollen = `SNAP.POLLEN[rarity] × tier.pollen`.
   - Every Snap uses 1 film of the chosen kind (misses and escapes too).
-  - Escape chance = `ESCAPE_BASE[rarity] × (plants: 0.4) × tier × film × (berry: 0.6)`. The animal darts out of frame
-    and the player can retry.
+  - Escape chance = `ESCAPE_BASE[rarity] × (plants: 0.4) × tier × film × (berry: 0.6) × buddy calm × nervousness`
+    (nervousness 0…1 maps to ×0.6…×1.5). The animal darts out of frame and comes back; the player can retry.
+  - Photo XP adds `SNAP.BONUSES[b].xp` per bonus; pollen = `POLLEN[rarity] × (tier.pollen + Σ bonus.pollen)`.
+    The best photo per species is kept (`record.best`, score = tier 1–3 + bonuses).
   - There's no observing above `MAX_OBSERVE_SPEED_MPS` (3.4 m/s) in GPS mode.
   - Better film drops only from its `minLevel`; below that `dropsFor()` turns it into plain film.
   - Clearing = `CLEAR.XP` + `CLEAR.DROPS`; roamers are derived from (stop id, time cleared), so they survive a reload.
@@ -127,8 +144,8 @@ main.js = boot + frame loop. js/app/* = the glue (app.js creates every service o
   - Buddy: animals only (`BUDDY.GROUPS`); 1/2/3/5 km per heart by rarity, ×2 in its favourite biome (`entry.biomes[0]`);
     levels at 5/15/40/100 hearts → gifts every 2 km / senses its group within 60 m (lavender shimmer) / escape ×0.8 for
     its group / best friends (`collection.tagWithBuddy` → heart on the sticker).
-  - Care: Liberate always gives a patient (seeded by place id, same animal for everyone); sanctuary visit 25 %, cleared
-    area 30 %. Slots: 1 permanent + foster slots (3 uses). Recovery 2/5/10/10 km by rarity. Release → XP, pollen, seed
+  - Care: Liberate always gives a patient (seeded by place id, same animal for everyone); each sanctuary has one
+    patient per local day (first visit; `movement.sanctuaryReady/markSanctuary`); cleared area 30 %. Slots: 1 permanent + foster slots (3 uses). Recovery 2/5/10/10 km by rarity. Release → XP, pollen, seed
     chance, `collection.markReleased` (joins the sticker book as "met in care" if never observed).
   - Old saves: `collection.walked` (metres per biome) is migrated once into the movement save (`seedBiomes`).
 - **OSM data changes:** after changing the Overpass query or classification, bump `CELL_PREFIX` in `poi-service.js`
@@ -160,11 +177,13 @@ main.js = boot + frame loop. js/app/* = the glue (app.js creates every service o
 - **Drag direction:** the owner wants the world to turn with the finger (turntable around the avatar,
   `DRAG_ROTATE_SIGN` 1). It was flipped once on desktop and flipped back after the phone test. There's a debug toggle.
 - **Zoom ↔ tilt** follow one curve, `MAP.PITCH_CURVE` (like Pokémon GO, but further out):
-  - 79° at max zoom (19.2; horizon and sky visible) down to 0° at zoom 13.2 (bird's-eye).
-  - The tilt starts early: already 45° at z15.2 and 64° at z17.2 (the owner asked for "earlier, closer to Pokémon GO").
+  - 79° from zoom 18 up (horizon and sky visible) down to 0° at zoom 13.2 (bird's-eye).
+  - The tilt starts early: 45° at z14.8, 64° at z16.4, 72° at z17.3 (the owner asked twice for "earlier").
   - Sensitivity: `CAMERA.DRAG_SENSITIVITY` and `ZOOM_SENSITIVITY` (0.7), with debug sliders, persisted.
   - "Camera turns with phone heading" is **off** by default (settings v2 resets an old saved "on" once). The compass only
     turns the avatar.
+  - Dec 2026 (owner): sensitivities default to **1.0** (settings v3 resets saved values once), start zoom **17.1**
+    (25 % further back), and the tilt curve's zoom stops are compressed by 1.25 (tilts 25 % faster; horizon at z18).
   - The player's screen offset shrinks to 0 when the view is top-down.
   - Objects grow when zoomed out (`OBJECT_ZOOM_*`), and the place draw radius doubles per zoom level below 16.
 - **Ground decals vs models:** transparent decals with `depthTest: false` were drawn *after* opaque models (three.js
@@ -208,8 +227,22 @@ main.js = boot + frame loop. js/app/* = the glue (app.js creates every service o
 - **Buddy, signposts, released animals** live in ThreeLayer (`setBuddy`, `popSignpost`, `releaseAnimal`). Signposts and
   released animals are placed relative to the *camera* (up the screen), not the avatar's heading, so they're never hidden
   behind the avatar. Creature visuals take `showRing: false` for the buddy and released animals.
-- **Moment cards queue** (`showMoment` chains promises), and `walking.js` waits until no observe/menu/action is open
-  before showing movement feedback. Movement events come in bursts (a km can bring a marker, a heart and a goal).
+- **Moment cards queue** (`showMoment` chains promises), and `walking.js` waits until no observe/menu/place card/action
+  is open before showing movement feedback. Movement events come in bursts (a km can bring a marker, a heart and a goal).
+- **Full-screen views pause the map:** while the photo game or the place card is open, main.js skips map/3D updates
+  (two WebGL contexts on a phone otherwise). `lastFrame` is still updated, so dt is fine on return.
+- **Photo game:**
+  - `render/viewfinder.js` has its own renderer on `#shoot-canvas`. The canvas photo is read right after
+    `renderer.render()` (no `preserveDrawingBuffer` needed).
+  - Portrait screens see little sideways, so the camera distance is multiplied by `0.8 / aspect`.
+  - Rotation maths: models face −Z, so facing the camera is `π − yaw` and running away is `−yaw`.
+  - Taps vs drags: a press that moves < 12 px and lasts < 600 ms is a Snap; buttons stop `pointerdown` from
+    reaching the scene.
+  - The sun comes from `core/world.js sunPositionDeg()`. The debug "time of day" override also moves the photo's
+    sun (day 40°, twilight 3°, night −20°), so Good light can be tested at night.
+- **Place card:** the spin is a turntable (angle around the disc centre), so circles and straight swipes across it
+  both work; after release it coasts with friction until about one turn (0.9) is reached. Its coast runs on rAF,
+  which doesn't run in a hidden preview pane: test with a long drag instead.
 - **Weather FX** (`render/weather-fx.js`): one LineSegments (rain) or Points (snow, `sizeAttenuation: false`, because our
   projection matrix has the view baked in) in a 150 m box that follows the player. Hidden when zoomed out.
 - **Snow parts:** places (`tree`, `pine`, `pond` ice) and creatures (`tree`, `conifer`, `shrub` caps) carry `snowParts`,
@@ -253,12 +286,17 @@ main.js = boot + frame loop. js/app/* = the glue (app.js creates every service o
   - Open `http://127.0.0.1:8123/GeoSpotter/?sim=1&debug=1&lat=…&lng=…`.
   - `?debug=1` exposes `window.geospotter`:
     `{CONFIG, app, game, progress, poiService, filter, spawnService, collection, inventory, movement, world, map, layer,
-    tilePois, act, checkClears, zoneStatus, select(id), teleport(lat,lng), walk(m, {favourite}), buddy(id), rescue(source),
-    release(uid), refreshHud}`.
+    tilePois, act, openPlace(id), checkClears, zoneStatus, select(id), teleport(lat,lng), walk(m, {favourite}), buddy(id),
+    rescue(source), release(uid), refreshHud}`.
 - **Keep scripts in the page under ~40 s:** the browser tool times out at 45 s, but the script keeps running.
   Split long flows (visit, observe ×N) or call `collection.observe()` directly, then `checkClears()`.
 - **Hidden preview pane:** rAF drops to ~3 fps and tiles load slowly; wait ~10 s.
   Measure smoothness offline (import modules and simulate), not live.
+- **Place card:** `geospotter.openPlace(id)`; dispatch `PointerEvent`s on `#place-disc` (hold ≥ 1.1 s for a bad place;
+  for a stop, move round the centre more than ~5.7 rad in one drag). Then a rescue card may follow (`#moment`).
+- **Photo game:** after `select(id)` + `act()`, dispatch `pointerdown`/`pointerup` at one point on `#shoot-ui` when
+  `#shoot-ring` has class `sharp`; `WheelEvent`s on `#shoot-ui` zoom; a horizontal pointer drag walks around.
+  Bonuses show in `#shoot-bonuses`, the result in `#reveal-rewards`, `record.best` in the collection.
 - **Movement:** `geospotter.walk(1000)` or `walk(1000, {favourite: true})` credits distance; `buddy(speciesId)`,
   `rescue('test')`, `release(uid)`, `movement` (the core object). The debug panel has the same under **Walks, buddy & care**.
   Pure-logic test: `await import('/GeoSpotter/js/core/movement.js?t=' + Date.now())`, build a `Movement` with
@@ -269,7 +307,7 @@ main.js = boot + frame loop. js/app/* = the glue (app.js creates every service o
   `WheelEvent`s; then read `map.getBearing()`, `getZoom()`, `getPitch()`.
 - **Determinism test:** generate spawns twice, once with the live `spawnService.biomeAt` and once with a fresh `BiomeMap`.
   Use a fixed clock; the outputs must match exactly.
-- **Observe flow:** teleport next to a spawn, `select(id)`, `act()`, poll `#vf-ring.sharp`, click `#observe-snap`, then `#reveal-done`.
+- **Observe flow:** teleport next to a spawn, `select(id)`, `act()`, then see "Photo game" above; finish with `#reveal-done`.
 - **Visit / clear:** `select(stopId)` then `await act()`. A visit gives XP and items plus bubbles. `zoneStatus(stop)` shows
   `{visited, spawns:[bool], cleared}`. After observing the zone, `checkClears()` gives roamers (`poi.spawn.roam`).
 - **Unit-ish tests:** run in the page with `await import('/GeoSpotter/js/…js?t=' + Date.now())` (cache-bust).
@@ -335,11 +373,22 @@ main.js = boot + frame loop. js/app/* = the glue (app.js creates every service o
      running/biking pill; Profile tabs (Me/Buddy/Walks), Bag → Care, moment cards, HUD buddy badge, weekly pips, care count.
    - **Refactor:** main.js split into `js/app/*`; shared `ui/format.js`; removed unused place builders (obelisk, crystal,
      tower, beacon), dead CSS and legacy fields; comprehensive README; docs/UNITY.md.
+8. **Feel, places, photos, landmarks (5–6 Dec 2026):**
+   - **Camera defaults:** reach 100 m, sensitivities 1.0, start zoom 25 % further back, tilt 25 % faster.
+   - **Place card:** stops open full screen; spin the disc to visit, press and hold to liberate; quick button kept (×N).
+   - **Photo game:** full screen with the 3D model, tap anywhere, Moment / Close-up / Good light bonuses, nervousness,
+     the real sun, the photo on the reveal card, best photo per species.
+   - **Rescue landmarks:** bigger captive places and sanctuaries with light beams from 1.5 km; one sanctuary patient per day.
+   - **Docs:** docs/ROOST.md (Roost analysis and recommendations), docs/GAME-STATE.md (inventory, gaps, UX plan).
 
 ## Open threads / next steps
 
-- **Not yet verified on a real phone:** camera feel (drag, pinch, the zoom ↔ tilt curve), creature size and performance,
-  the reward bubbles, and film/berry balance. Get feedback and a GPS log.
+- **Not yet verified on a real phone:** camera feel (drag, pinch, the new zoom ↔ tilt curve), the place card spin, the photo
+  game gestures and balance, beams, creature size and performance, the reward bubbles, and film/berry balance.
+- **100 m reach** (owner's call): watch whether everything is always "in reach" (see GAME-STATE.md H1).
+- **Next from the Roost review** (docs/ROOST.md): camera gear as the pollen sink, daily field notes that never reset,
+  a field passport, postcards from released animals, seasonal expeditions.
+- **Content:** no snow-weather species yet; 20 night species; 12 rare/very rare.
 - **Economy balance:** start with 15 film, ~2–5 film per stop visit, 1 per Snap. Tune `ITEMS`, `POI_KINDS[*].drops`, `CLEAR.*`,
   `SNAP.*`.
 - **Pollen has no sink yet:** planned uses are the garden and upgrades.

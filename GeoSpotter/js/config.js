@@ -8,7 +8,7 @@ export const CONFIG = {
   // Proximity mechanic
   // ---------------------------------------------------------------------------
   PROXIMITY: {
-    RADIUS_M: 36, // a POI becomes "near" (in reach) when the player is within this geodesic distance
+    RADIUS_M: 100, // a POI becomes "near" (in reach) when the player is within this geodesic distance (owner, Dec 2026)
     // A POI stops being "near" only beyond RADIUS_M + HYSTERESIS_M, so GPS jitter
     // around the edge doesn't make it flicker on and off.
     HYSTERESIS_M: 4,
@@ -29,15 +29,17 @@ export const CONFIG = {
   //   alignment 'bad'     – animals are exploited here; walk up and tap `action` for points (once)
   //   alignment 'good'    – good for animals or nature; walking into range earns points (cooldown)
   //   alignment 'neutral' – lights up in range, no points (so the many drinking taps aren't a point farm)
+  //   landmark            – a big structure with a light beacon, drawn from far away (POI.LANDMARK_RADIUS_M):
+  //                         where animals can be rescued (rescue: true). Like gyms in Pokémon GO.
   // Colour families: red/brown = exploitation, pink = animals, lime = plant-based,
   // greens = vegetation, blues = water, ochre = wild/geology.
   // To use your own model, set `model` to a .glb path relative to index.html (assets/models/README.md).
   POI_KINDS: {
     // --- bad for animals: an action, once ---
-    captivity: { label: 'Captivity', alignment: 'bad', action: 'Liberate', xp: 50, drops: { seed: [1, 2], berry: [1, 2] }, color: '#e0483e', asset: 'cage', model: null, scale: 1 },
+    captivity: { label: 'Captivity', alignment: 'bad', action: 'Liberate', xp: 50, drops: { seed: [1, 2], berry: [1, 2] }, color: '#e0483e', asset: 'cage', model: null, scale: 1.5, landmark: true, rescue: true },
     exploitation: { label: 'Exploitation', alignment: 'bad', action: 'Bear witness', xp: 30, drops: { seed: [1, 1] }, color: '#8d6e63', asset: 'barn', model: null, scale: 1 },
     // --- stops: tap Visit for XP + items, then they cool down (Pokéstop-style) ---
-    sanctuary: { label: 'Sanctuary', alignment: 'good', stop: true, nature: true, xp: 40, drops: { film: [3, 5], finefilm: [0, 2], profilm: [0, 1], berry: [2, 3] }, color: '#ff6f91', asset: 'heart', model: null, scale: 1 }, // shelters, reserves, national parks, bird hides
+    sanctuary: { label: 'Sanctuary', alignment: 'good', stop: true, nature: true, xp: 40, drops: { film: [3, 5], finefilm: [0, 2], profilm: [0, 1], berry: [2, 3] }, color: '#ff6f91', asset: 'heart', model: null, scale: 1.4, landmark: true, rescue: true }, // shelters, reserves, national parks, bird hides
     vegan: { label: 'Plant-based', alignment: 'good', stop: true, xp: 20, drops: { berry: [2, 4], film: [1, 2] }, color: '#8bc34a', asset: 'sprout', model: null, scale: 1 }, // vegan food, organic shops
     forest: { label: 'Forest', alignment: 'good', stop: true, nature: true, xp: 25, drops: { film: [2, 4], finefilm: [0, 1], seed: [1, 2], berry: [0, 1] }, color: '#2e8b57', asset: 'pine', model: null, scale: 1 },
     green: { label: 'Park & garden', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 4], finefilm: [0, 1], seed: [0, 2], berry: [0, 1] }, color: '#5ccf6e', asset: 'tree', model: null, scale: 1 }, // parks, gardens, allotments, dog parks, picnic spots
@@ -62,8 +64,10 @@ export const CONFIG = {
   LEVEL_UP_GIFT: { film: 10, berry: 3, pollen: 200 },
   BERRY_EFFECT: { WINDOW: 1.6, SPEED: 0.75, ESCAPE: 0.6 }, // focus window ×1.6, ring at 75 % speed, escape chance ×0.6
 
-  // Taking the photo (ui/observe.js). How close the ring is to the frame when you tap decides
-  // the shot: inside the outer third of the window = Clear, middle third = Sharp, centre = Perfect.
+  // Taking the photo (ui/observe.js + render/viewfinder.js), full screen with the real 3D animal.
+  // Easy to start: tap anywhere when the focus ring turns green. How close the ring is to the
+  // animal's outline decides the shot: the outer third of the window = Clear, middle = Sharp,
+  // centre = Perfect. Depth to discover: three bonuses (below) and the animal's nervousness.
   SNAP: {
     TIERS: {
       clear: { label: 'Clear shot', xp: 5, pollen: 1, escape: 1, color: '#5b8def' },
@@ -75,6 +79,19 @@ export const CONFIG = {
     ESCAPE_BASE: { 1: 0.12, 2: 0.2, 3: 0.3, 4: 0.4 },
     PLANT_ESCAPE: 0.4,
     POLLEN: { 1: 25, 2: 50, 3: 100, 4: 200 }, // base pollen per photo, by rarity
+    // Bonuses stack on top of the shot tier. `tip` is shown the first times (progressive hints).
+    BONUSES: {
+      moment: { label: 'Moment', icon: 'ui:sparkles', xp: 25, pollen: 0.3, tip: 'Sparkles: it is looking at you. Snap now for a Moment.' },
+      closeup: { label: 'Close-up', icon: 'ui:zoom-in', xp: 15, pollen: 0.2, tip: 'Pinch or drag up to get closer. Careful: closeness makes it nervous.' },
+      light: { label: 'Good light', icon: 'ui:sun', xp: 15, pollen: 0.2, tip: 'Drag sideways to walk around it. With the sun behind you, the light is good.' },
+    },
+    MOMENT_EVERY_S: [4, 9], // a "moment" (it turns to look at you) comes every 4–9 s…
+    MOMENT_S: 1.2, // …and lasts this long (longer with a berry)
+    CLOSEUP_ZOOM: 0.7, // lens zoom 0 (wide) … 1 (close); from here on it's a close-up
+    LIGHT_ANGLE: 60, // good light: the sun within this many degrees of straight behind you (sun up)
+    // Nervousness 0…1: rises while you're close and with every blurry shot, settles while you wait.
+    // It scales the escape chance from ×0.6 (calm) to ×1.5 (nervous); a berry halves it.
+    NERVOUS: { CLOSE_RATE: 0.16, MISS: 0.25, SETTLE_RATE: 0.1, ESCAPE_CALM: 0.6, ESCAPE_NERVOUS: 1.5 },
   },
 
   // Clearing an area: visit a nature stop and observe every wild spawn within CLEAR_RADIUS_M
@@ -195,8 +212,9 @@ export const CONFIG = {
     },
     CARE: {
       // Rescued animals recover with your distance, then you release them.
-      SANCTUARY_CHANCE: 0.25, // a sanctuary visit hands you a patient…
-      CLEAR_CHANCE: 0.3, // …and so might a cleared area. Liberating a captive place always does.
+      // Where patients come from: liberating a captive place (always, once), a sanctuary (one
+      // animal per sanctuary per day, on your first visit) and, now and then, a cleared area.
+      CLEAR_CHANCE: 0.3,
       NEED_M: { 1: 2000, 2: 5000, 3: 10000, 4: 10000 }, // by rarity
       FOSTER_USES: 3, // a foster slot is good for this many recoveries
       FOSTER_PER_LEVELS: 5, // a level up to a multiple of this gives a foster slot
@@ -235,13 +253,14 @@ export const CONFIG = {
     // zoom and tilt. Zoomed in, the camera drops low behind you and tilts up until the
     // horizon and sky show; zoomed out it rises and tilts toward straight down. Unlike
     // Pokémon GO it keeps going to a bird's-eye view, to plan a walk.
-    START_ZOOM: 17.4,
+    START_ZOOM: 17.1, // 25 % further back than the old 17.4 (log2(1.25) ≈ 0.32 zoom levels)
     MIN_ZOOM: 13.2, // bird's-eye: a few kilometres across
     MAX_ZOOM: 19.2,
     // [zoom, tilt in degrees from straight down], eased between the stops.
-    // Tilt starts early (Pokémon GO is already well tilted at its farthest zoom) and keeps
-    // rising until the horizon shows.
-    PITCH_CURVE: [[13.2, 0], [14.2, 26], [15.2, 45], [16.2, 57], [17.2, 64], [18.3, 72], [19.2, 79]],
+    // Tilt starts early (Pokémon GO is already well tilted at its farthest zoom) and reaches the
+    // horizon at zoom 18; above that only the distance changes. (Dec 2026: 25 % faster than the
+    // old curve, whose stops sat at 14.2 / 15.2 / 16.2 / 17.2 / 18.3 / 19.2.)
+    PITCH_CURVE: [[13.2, 0], [14.0, 26], [14.8, 45], [15.6, 57], [16.4, 64], [17.3, 72], [18.0, 79]],
     // The player sits this far below the screen centre (fraction of the viewport height)
     // when the camera is tilted; it slides to the centre as the view turns top-down.
     PLAYER_SCREEN_OFFSET: 0.15,
@@ -272,8 +291,8 @@ export const CONFIG = {
     DRAG_ROTATE_SIGN: 1,
     DRAG_ROTATE_DEG_PER_PX: 0.3, // only used right next to the player, where angles are noisy
     // Sensitivity multipliers (also sliders in the debug panel; your choice is remembered).
-    DRAG_SENSITIVITY: 0.7, // 1 = the world turns exactly as far as your finger travels around you
-    ZOOM_SENSITIVITY: 0.7, // pinch / scroll / trackpad zoom speed
+    DRAG_SENSITIVITY: 1, // 1 = the world turns exactly as far as your finger travels around you
+    ZOOM_SENSITIVITY: 1, // pinch / scroll / trackpad zoom speed
     SPIN_FRICTION: 4.5, // a flick keeps spinning; higher = stops sooner (per second)
     MAX_SPIN_DEG_PER_S: 300,
     KEY_ROTATE_DEG_PER_S: 90, // Q / E on desktop
@@ -349,6 +368,7 @@ export const CONFIG = {
     KEEP_RADIUS_M: 2000, // drop POIs farther than this from the player (memory)
     // Defaults for the debug panel's "Objects" sliders (it remembers your changes):
     RENDER_RADIUS_M: 400, // only draw POIs within this distance…
+    LANDMARK_RADIUS_M: 1500, // …but landmarks (rescue places) from this far, on top of the limit below
     MAX_RENDERED: 120, // …and at most this many, nearest first (places ~5 draw calls, spawns ~3)
     CACHE_TTL_MS: 7 * 24 * 3600 * 1000, // OSM data changes slowly
     FALLBACK_TTL_MS: 3600 * 1000, // Wikipedia-only cells are retried with Overpass after 1 h

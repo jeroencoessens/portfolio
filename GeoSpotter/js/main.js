@@ -12,7 +12,7 @@ import { CONFIG } from './config.js';
 import { angleDelta, haversineM, metersPerDegree, smoothDamp, smoothingFactor, wrap360 } from './core/geo.js';
 import { levelProgress } from './core/progress.js';
 import { GpsProvider } from './services/gps-provider.js';
-import { app, debug, filter, game, menus, movement, observeUI, params, poiService, progress, settings, sources, spawnService, ui, view, world } from './app/app.js';
+import { app, debug, filter, game, menus, movement, observeUI, params, placeCard, poiService, progress, settings, sources, spawnService, ui, view, world } from './app/app.js';
 import { refreshWorld } from './app/environment.js';
 import { act, filmTotal, updateInteraction } from './app/interact.js';
 import { retry, startGps, startSim } from './app/location.js';
@@ -71,6 +71,8 @@ function loop(now) {
   fps = fps * 0.95 + (dt > 0 ? 1 / dt : 60) * 0.05;
   const { mapView, layer, sim } = app;
   if (!mapView) return;
+  // The photo game and the place card cover the whole screen: let the map rest meanwhile.
+  if (observeUI.isOpen || placeCard.isOpen) return;
 
   if (app.mode === 'sim' && sim) {
     sim.cameraBearing = mapView.bearing; // WASD is relative to the camera

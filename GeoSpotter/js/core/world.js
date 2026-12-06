@@ -55,6 +55,26 @@ export function realmAt(lat, lng) {
   return 'palearctic';
 }
 
+/**
+ * Sun position (low-precision, ±1°): altitude above the horizon and azimuth clockwise from
+ * north (90 = east), in degrees. The photo game lights the animal from this direction.
+ */
+export function sunPositionDeg(date, lat, lng) {
+  const d = date.getTime() / 86400000 - 10957.5; // days since J2000.0
+  const g = RAD * (357.529 + 0.98560028 * d);
+  const q = 280.459 + 0.98564736 * d;
+  const L = RAD * (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g));
+  const e = RAD * (23.439 - 0.00000036 * d);
+  const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
+  const dec = Math.asin(Math.sin(e) * Math.sin(L));
+  const gmstHours = (((18.697374558 + 24.06570982441908 * d) % 24) + 24) % 24;
+  const ha = RAD * (gmstHours * 15 + lng) - ra;
+  const phi = lat * RAD;
+  const alt = Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(ha));
+  const az = Math.atan2(-Math.cos(dec) * Math.sin(ha), Math.sin(dec) * Math.cos(phi) - Math.cos(dec) * Math.cos(ha) * Math.sin(phi));
+  return { altitude: alt / RAD, azimuth: ((az / RAD) % 360 + 360) % 360 };
+}
+
 /** Sun altitude above the horizon in degrees (low-precision solar position, ±1°). */
 export function sunAltitudeDeg(date, lat, lng) {
   const d = date.getTime() / 86400000 - 10957.5; // days since J2000.0

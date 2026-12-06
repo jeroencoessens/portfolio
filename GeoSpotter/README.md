@@ -13,6 +13,8 @@ A location-based nature game prototype (Pokémon GO meets a field guide) about w
 | [docs/DECISIONS.md](docs/DECISIONS.md) | research and design reasoning, data-source comparison, the brief reviews |
 | [docs/MOVEMENT-REWARDS.md](docs/MOVEMENT-REWARDS.md) | the design for rewarding walking, running and biking (web phase built, native phase planned) |
 | [docs/UNITY.md](docs/UNITY.md) | the plan for a native Unity app: what carries over, what we skipped on the web, what to build first |
+| [docs/GAME-STATE.md](docs/GAME-STATE.md) | what exists today (features, content numbers, economy), the gaps, and how to investigate and improve the UX |
+| [docs/ROOST.md](docs/ROOST.md) | an analysis of the app Roost (birds carrying letters) and which of its ideas to borrow next |
 
 ---
 
@@ -20,14 +22,16 @@ A location-based nature game prototype (Pokémon GO meets a field guide) about w
 
 ### What you do
 
-- **Observe wildlife.** Animals and plants spawn as small 3D models inside real natural areas (parks, forests, water, meadows…), picked by **region, biome, season, time of day and weather**. Everyone sees the same creatures in the same spots. Walk up and tap **Observe**: a short focus mini-game (tap when the ring turns green) that uses one film per Snap. The species goes into your **sticker book**.
+- **Photograph wildlife.** Animals and plants spawn as small 3D models inside real natural areas (parks, forests, water, meadows…), picked by **region, biome, season, time of day and weather**. Everyone sees the same creatures in the same spots. Walk up and tap **Observe**: the photo game opens full screen with the animal's 3D model, lit by the real sun. **Tap anywhere** when the focus ring turns green (one film per Snap). The species goes into your **sticker book**, with your best photo.
   - **Shots:** a **Clear**, **Sharp** or **Perfect** shot earns more XP and pollen, and makes it less likely the animal darts out of frame at the last second (then you try again).
+  - **Bonuses to discover:** a **Moment** (snap while it looks at you: sparkles), a **Close-up** (pinch or drag up; but closeness makes it nervous) and **Good light** (drag sideways to walk around it until the sun is behind you). A nervous animal (a "!" above it) escapes more often; give it space, wait, or offer a berry.
   - **Film:** **Fine-grain** (level 3+) and **Pro** (level 6+) film widen the focus window. A **berry** calms an animal for one encounter.
-- **Visit stops.** Parks, forests, water, wild places, animal shelters, nature reserves, plant-based and organic food, and drinking water work like Pokéstops: **Visit** for XP and items (film, berries, seed packets) that fly into your bag. The stop turns lavender and fades back to its own colour over 10 minutes.
+- **Visit stops.** Parks, forests, water, wild places, animal shelters, nature reserves, plant-based and organic food, and drinking water work like Pokéstops. Tap one on the map and it opens full screen: **spin the disc** to visit. In reach, the bottom **Visit** button is the quick way (one stop per tap). Items (film, berries, seed packets) and XP fly into your bag. The stop turns lavender and fades back over 10 minutes.
 - **Clear an area.** Visit a nature stop and observe every animal and plant within ~80 m of it: 3–5 animals come out and roam there for 30 minutes.
-- **Bear witness.** Zoos, aquariums, enclosures, butchers, slaughterhouses, hunting stands, farm sheds and fish farms: walk up and tap **Liberate** or **Bear witness** (symbolic, in the game only).
+- **Bear witness.** Zoos, aquariums, enclosures, butchers, slaughterhouses, hunting stands, farm sheds and fish farms: open the place and **press and hold** to **Liberate** or **Bear witness** (symbolic, in the game only).
+- **Rescue landmarks.** Zoos and enclosures (red) and sanctuaries (pink) are big structures with a tall beam of light, visible from far away (like gyms). A bright beam means an animal is waiting: liberate a captive place, or visit a sanctuary (one animal per sanctuary per day).
 - **Walk with a buddy.** Pick an animal from your sticker book. It walks beside you on the map, and every kilometre together adds to your bond (twice as fast in its favourite biome). Bond levels unlock gifts, a "sense" for wildlife of its kind, calmer encounters, and a heart frame on stickers you take together.
-- **Rescue and release.** Liberating a captive place always gives you an animal that needs care; sanctuaries and cleared areas sometimes do. It recovers while you walk (2, 5 or 10 km by rarity). Then you release it: it runs off into the map, and you get XP, pollen and a "released" mark in the sticker book.
+- **Rescue and release.** Liberating a captive place always gives you an animal that needs care; each sanctuary has one a day; cleared areas sometimes do. It recovers while you walk (2, 5 or 10 km by rarity). Then you release it: it runs off into the map, and you get XP, pollen and a "released" mark in the sticker book.
 - **Walks.** A signpost pops up every km with a small reward; weekly goals at 5 / 25 / 50 km; a walking calendar with no streak to lose; distance badges for your lifetime total and per biome.
 - **XP and levels.** Every action gives XP; each level gives film, berries and pollen, and every fifth level an extra care slot.
 
@@ -43,9 +47,9 @@ The main view is almost text-free. Things you can tap are raised round buttons o
 | Top-right | A small **debug** button and the mode tag (Demo, or GPS with accuracy). |
 | Bottom-left | **Profile**: level badge and XP ring. Your buddy sits on the button (its colour shows its mood), and three pips under it show this week's goals. Tabs: **Me**, **Buddy**, **Walks**. |
 | Bottom-right | **Bag**: film count, and a pink count when a rescued animal is ready to go home. Tabs: **Items**, **Care**, **Stickers**, **Places**. |
-| Bottom-centre | Only when something is in reach: what it is, and one action button. While you run or bike for a while it shows what still counts instead. |
+| Bottom-centre | Only when something is in reach (100 m): what it is, and one action button (×N when several stops wait). While you run or bike for a while it shows what still counts instead. |
 
-Everything you can interact with has three looks: **out of reach** (its own colour), **in reach and ready** (gold, pulsing, with a bobbing chevron and a ground ripple), and **visited / done** (lavender, fading back; never gold while cooling down). Wildlife your buddy senses gets a soft lavender shimmer.
+Everything you can interact with has three looks: **out of reach** (its own colour), **in reach and ready** (gold, pulsing, with a bobbing chevron and a ground ripple), and **visited / done** (lavender, fading back; never gold while cooling down). Wildlife your buddy senses gets a soft lavender shimmer; rescue landmarks have a light beam.
 
 ### The world looks like outside
 
@@ -100,10 +104,11 @@ Commit and push the `GeoSpotter/` folder; GitHub Pages serves it a minute or two
 
 Open the demo URL above, then:
 
-1. **Camera:** drag to spin the world around you; scroll in until the horizon shows, then all the way out to a bird's-eye view. Tune **Drag sens.** and **Zoom sens.** under **Debug → Map & game**.
+1. **Camera:** the view starts further back and tilts toward the horizon sooner when you scroll in; scroll all the way out for a bird's-eye view. Drag and zoom sensitivity default to 1.0 (**Debug → Map & game**; reach is 100 m there too).
 2. **Look, don't read:** with nothing in reach the bottom stays empty. Walk (click the map) to an animal or a stop: a pill says what it is, one button says what to do.
-   - **Visit** (purple) at a stop: items fly into the bag, XP into the profile ring; the stop turns lavender and the button shows the cooldown.
-   - **Observe** (green) at an animal or plant: tap **Snap** on the green ring (gold = Perfect). Try another film or a berry. If it darts away, try again.
+   - **Click a stop** on the map: its card opens full screen. Drag round the disc (or flick across it) to spin it: items pop out and fly into the bag. Out of reach, the card says how far (and offers **Walk there** in demo mode). The bottom **Visit** button still claims stops one by one (×N).
+   - **Observe** (green) at an animal: the photo game opens full screen. Click anywhere when the ring turns green. Then try the bonuses: wait for sparkles (Moment), scroll in (Close-up), drag sideways until the sun icon top-right lights up (Good light; set **Debug → World → Time of day: day** if it's dark outside). Get too close for too long and a "!" appears: it's nervous and escapes more often.
+   - The reveal card shows **your photo**. **Bag → Stickers → Found** shows your best photo per species (camera colour = tier, icons = bonuses).
    - At a nature stop, the pill's dots show the stop plus each spawn around it. Fill them all and animals start roaming.
 3. **Weather look:** **Debug → World → Temperature**: −5 °C gives white snow and light-blue ice with darker streets; 3 °C gives frost; 12 °C gives normal grass, even with **Season: winter**. **Weather: snow** also gives snow cover.
 4. **Buddy:** observe any animal first (not a plant or fish). **Profile → Buddy → choose it**: it walks beside your avatar, and its icon appears on the profile button.
@@ -112,20 +117,22 @@ Open the demo URL above, then:
    - Press it 5 times: the **weekly goal** card appears and the first pip under the profile button fills. Hearts fly from your buddy to the profile.
    - **+1 km in buddy's biome** counts double for the bond. At 5 hearts the bond-level card appears and gifts start.
    - **Profile → Walks:** today / week / total, weekly goals, this month's calendar, badges, distance per biome.
-6. **Rescue and release:** **Rescue a test patient** (or liberate a zoo enclosure: **Go to → London · Regent's Park & Zoo**). Walk 2 km (+1 km twice). The bag shows a pink count and opens on **Care**: tap **Release**, then **Let it go**. The animal runs off up the screen; the sticker book (**Bag → Stickers → Found**) shows it with a sprout mark.
-7. **Running pill:** hold Shift while walking with WASD for ~20 s: the bottom shows "Biking · half your km count".
-8. **Performance:** under **Objects & performance**, raise **Test objects** until FPS drops.
+6. **Rescue landmarks:** **Go to → London · Regent's Park & Zoo**: red beams stand over the zoo's enclosures. Click one, press and hold the disc: the gate opens and a rescued animal's card follows. **Bag → Care** lists the nearest rescue places with distance and direction.
+7. **Rescue and release:** **Rescue a test patient** (or liberate as above). Walk 2 km (+1 km twice). The bag shows a pink count and opens on **Care**: tap **Release**, then **Let it go**. The animal runs off up the screen; the sticker book (**Bag → Stickers → Found**) shows it with a sprout mark.
+8. **Running pill:** hold Shift while walking with WASD for ~20 s: the bottom shows "Biking · half your km count".
+9. **Performance:** under **Objects & performance**, raise **Test objects** until FPS drops.
 
 ### B. On your phone (after deploying)
 
 1. Open the portfolio, scroll to **Field tests**, tap **Play**, then **Use my location**. Allow location, and on iPhone also **Motion & Orientation**.
-2. **Camera:** one-finger drag spins the world; pinch zooms along the tilt curve; a two-finger twist rotates.
-3. **Walk to a park, a wood or some water.** Visit stops and observe wildlife. Above ~12 km/h the animals hide.
-4. **Choose a buddy** and walk a kilometre with the game open: watch for the signpost, the hearts and the buddy hopping in its favourite biome. It curls up when you stand still for 2 minutes.
-5. Jog for a bit: after ~20 s the bottom pill switches to "Running · your km count".
-6. Check that it's clear without reading: what's in reach, what to tap, where rewards go.
-7. To test near you without walking: **Debug → Walk virtually from my real position**, then tap the map.
-8. After a walk, **Tools → Export GPS log** if movement feels off, and send it over.
+2. **Camera:** one-finger drag spins the world; pinch zooms along the tilt curve; a two-finger twist rotates. Check the new defaults (start zoom, earlier tilt, sensitivity 1.0, 100 m reach).
+3. **Walk to a park, a wood or some water.** Tap a stop and spin its disc; tap an animal and take photos: tap anywhere on the green ring, pinch closer, walk around it with a sideways drag to find the sun. Above ~12 km/h the animals hide.
+4. **Look for light beams** (zoos, enclosures, sanctuaries): are they easy to spot and understand?
+5. **Choose a buddy** and walk a kilometre with the game open: watch for the signpost, the hearts and the buddy hopping in its favourite biome. It curls up when you stand still for 2 minutes.
+6. Jog for a bit: after ~20 s the bottom pill switches to "Running · your km count".
+7. Check that it's clear without reading: what's in reach, what to tap, where rewards go.
+8. To test near you without walking: **Debug → Walk virtually from my real position**, then tap the map.
+9. After a walk, **Tools → Export GPS log** if movement feels off, and send it over.
 
 ---
 
@@ -145,7 +152,7 @@ GeoSpotter/
 │   │   ├── map.js             creates the map + 3D layer at the first position; map taps
 │   │   ├── environment.js     world context + weather → map palette and 3D scene
 │   │   ├── places.js          POI sources → game state, what's drawn, the three looks, clearing, roamers
-│   │   ├── interact.js        the action button, Observe, Visit/Liberate, reward bubbles, level ups
+│   │   ├── interact.js        the action button, place cards, the photo game flow, reward bubbles, level ups
 │   │   ├── walking.js         movement rewards: distance tracking, buddy, markers, goals, rescue & release
 │   │   └── debug-hooks.js     debug panel knobs and read-outs, window.geospotter
 │   ├── core/                engine-agnostic rules (no DOM, map or three.js): port these to Unity
@@ -175,8 +182,9 @@ GeoSpotter/
 │   ├── render/
 │   │   ├── map-style.js       biome × season × weather × daylight palettes, transit overlay
 │   │   ├── map-view.js        MapLibre map + Pokémon GO-style camera rig and gestures
-│   │   ├── three-layer.js     three.js scene inside MapLibre: places, wildlife, buddy, signposts, picking
-│   │   ├── assets.js          procedural low-poly places, avatar, signpost + optional .glb loading
+│   │   ├── three-layer.js     three.js scene inside MapLibre: places, wildlife, buddy, signposts, beams, picking
+│   │   ├── assets.js          procedural low-poly places, landmark beacons, avatar, signpost + optional .glb loading
+│   │   ├── viewfinder.js      the photo game's 3D scene: the animal in its biome, lit by the real sun
 │   │   ├── creatures.js       ★ 30 low-poly wildlife archetypes (tinted per species) with idle animations
 │   │   ├── weather-fx.js      3D rain and snow around the player
 │   │   └── toon.js            the shared cel-shading material
@@ -185,14 +193,15 @@ GeoSpotter/
 │       ├── menus.js           profile (Me · Buddy · Walks), bag (Items · Care · Stickers · Places), context popover
 │       ├── walks-ui.js        the Buddy, Walks and Care screens
 │       ├── moment.js          one-at-a-time cards: level up, weekly goal, rescue, release, bond level
+│       ├── place-card.js      a place full screen: spin the disc to visit, press and hold to liberate
 │       ├── rewards.js         reward bubbles flying into the bag / profile; haptics
-│       ├── observe.js         viewfinder mini-game (film, berries) + reveal card
+│       ├── observe.js         the photo game (tap anywhere, bonuses, nervousness, film, berries) + reveal card
 │       ├── field-guide.js     the sticker book: found species, empty slots with hints
 │       ├── format.js          small text helpers (escape, km…)
 │       └── debug-panel.js     read-outs, teleport/search, world overrides, sliders, tools
 ├── assets/icons/            app icons + icon licences
 ├── assets/models/README.md  how to drop in your own .glb models
-├── docs/                    DECISIONS.md, MOVEMENT-REWARDS.md, UNITY.md
+├── docs/                    DECISIONS.md, MOVEMENT-REWARDS.md, UNITY.md, GAME-STATE.md, ROOST.md
 ├── tools/serve.py           local dev server with caching off
 ├── AGENTS.md                project memory for AI agents
 └── .claude/launch.json      preview-server config for Claude Code (runs tools/serve.py on port 8123)
@@ -227,7 +236,17 @@ Same seed + same catalogue version + same map data + same clock = the same world
 
 ### Taking the photo
 
-How close the ring is to the frame when you tap decides the shot (`SNAP.TIERS`): the outer third of the window is **Clear**, the middle **Sharp**, the centre **Perfect**. A hit can still fail: the animal darts out of frame (plants get shaken by the wind). The chance is `ESCAPE_BASE[rarity]` × shot × film × berry × buddy (its own kind, bond level 3). What you find is decided by the spawn and the catalogue, never by recognising a photo: no AI at runtime.
+The photo game (`ui/observe.js` + `render/viewfinder.js`) is full screen, with the animal's own 3D model in a small diorama of its biome. The light comes from the real sun's position (`sunPositionDeg` in `core/world.js`).
+
+- **The basics:** a focus ring breathes around the animal; tap anywhere when it turns green. How close the ring is to the animal's outline decides the shot (`SNAP.TIERS`): the outer third of the window is **Clear**, the middle **Sharp**, the centre **Perfect**.
+- **Bonuses** (`SNAP.BONUSES`, each with XP and extra pollen):
+  - **Moment:** it turns to look at you every 4–9 s for ~1 s.
+  - **Close-up:** lens zoom ≥ 0.7.
+  - **Good light:** the sun within 60° of straight behind the camera.
+- **Nervousness** (0…1) rises while you're close and with each blurry shot, and settles while you keep your distance. It scales the escape chance from ×0.6 to ×1.5.
+- **Escapes:** a hit can still fail when the animal darts out of frame. The chance is `ESCAPE_BASE[rarity]` × shot × film × berry × buddy (its own kind, bond level 3) × nervousness.
+- **Tips** appear one at a time as a player makes more observations, so a beginner only ever sees "tap when it's green".
+- **No AI:** what you find is decided by the spawn and the catalogue, never by recognising a photo.
 
 ### Movement rewards (web phase)
 
@@ -275,15 +294,15 @@ Everything lives in [js/config.js](js/config.js):
 
 | Section | What |
 |---|---|
-| `PROXIMITY` | reach (36 m) and hysteresis |
+| `PROXIMITY` | reach (100 m) and hysteresis |
 | `POI_KINDS` | place kinds: alignment, XP, drops, colour, 3D asset, optional `.glb` |
 | `ITEMS`, `LEVEL_UP_GIFT`, `BERRY_EFFECT` | the bag and level-up gifts |
-| `SNAP`, `CLEAR` | photo tiers and escapes; clearing areas and roamers |
+| `SNAP`, `CLEAR` | photo tiers, bonuses, nervousness and escapes; clearing areas and roamers |
 | `BIOMES`, `WORLD`, `GROUPS`, `RARITY` | biome labels; snow/frost temperatures; group and rarity names |
 | `SPAWNS` | world seed, cell size, density per biome, rarity weights, XP, observe speed limit |
 | `MOVEMENT` | speed bands, markers, weekly goals, badges, buddy (hearts, levels, perks), care (slots, recovery, release) |
 | `MAP`, `CAMERA`, `TERRAIN` | zoom range, tilt curve, sensitivity, smoothing, relief |
-| `GEO`, `SIM`, `POI` | GPS filter, demo mode and test spots, data loading and caches |
+| `GEO`, `SIM`, `POI` | GPS filter, demo mode and test spots, data loading, caches and the landmark draw radius |
 
 To add species, append to [js/data/catalog.js](js/data/catalog.js); its header explains the fields. Ids are permanent, and every species uses one of the 30 art archetypes (add both the icon and the 3D model if you add an archetype).
 
@@ -300,7 +319,8 @@ Shown in the map's (i) control: map data © OpenStreetMap contributors (ODbL), t
 
 ## Known limitations
 
-- **Phone feel is untested by the agents:** camera, gestures, smoothing, buddy, signposts and the new cards were checked in a desktop browser at phone size with simulated input.
+- **Phone feel is untested by the agents:** camera, gestures, smoothing, buddy, signposts, the place card, the photo game and the beams were checked in a desktop browser at phone size with simulated input.
+- **Reach is 100 m** (a design choice to test): many things are in reach at once.
 - **Movement:** only counts with the game open and the screen on; nothing counts in the background. Distance in demo mode counts too (handy for testing, easy to farm). There's no cheat protection beyond the speed bands and jump filter.
 - **Catalogue:** Western Europe is complete; other regions have gaps (mostly at night). Rarity is global. Facts were written from memory: spot-check them.
 - **Biomes:** unmapped land and private gardens count as town.
@@ -310,8 +330,8 @@ Shown in the map's (i) control: map data © OpenStreetMap contributors (ODbL), t
 
 ## Next steps
 
-1. Field-test on phones: camera feel, spawn density, buddy size and the walking rewards. Tune `SPAWNS.DENSITY`, `MOVEMENT.*` and the economy.
-2. A sink for pollen and seeds: the garden / home screen that grows from what you observed and where you walked.
+1. Field-test on phones with the plan in docs/GAME-STATE.md: camera feel, the place card, the photo game, beams, 100 m reach, the walking rewards.
+2. A sink for pollen (camera gear upgrades) and seeds (the garden), then daily field notes, a field passport and postcards from released animals (docs/ROOST.md).
 3. Grow the catalogue (other regions, night species) and add regional rarity.
 4. Seasonal events (spring migration, autumn fungi week) by switching catalogue subsets.
 5. The native app: see [docs/UNITY.md](docs/UNITY.md).

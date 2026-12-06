@@ -7,6 +7,10 @@
 import { Emitter } from './events.js';
 
 const KEEP_INSTANCES_MS = 2 * 24 * 3600 * 1000; // forget collected spawn instances after 2 days
+const TIER_SCORE = { clear: 1, sharp: 2, perfect: 3 };
+
+/** How good a photo is: the tier (1–3) plus one per bonus (moment, close-up, good light): 1–6. */
+export const shotScore = (shot) => (TIER_SCORE[shot.tier] || 0) + (shot.bonuses?.length || 0);
 
 export class Collection extends Emitter {
   constructor({ store }) {
@@ -14,7 +18,7 @@ export class Collection extends Emitter {
     this.store = store;
     const saved = store?.load() || {};
     this.data = {
-      // id → {count, firstAt, firstBiome, firstSeason, firstRealm, lastAt, withBuddy?, released?}
+      // id → {count, firstAt, firstBiome, firstSeason, firstRealm, lastAt, best?: {tier, bonuses, score}, withBuddy?, released?}
       species: saved.species || {},
       instances: saved.instances || {}, // spawn instance id → time collected (that encounter is gone for you)
     };
@@ -43,14 +47,17 @@ export class Collection extends Emitter {
    * @param {object} entry  catalogue entry
    * @param {{instance:string, biome:string}} spawn
    * @param {{season:string, realm:string}} ctx
+   * @param {{tier:string, bonuses:string[]}|null} shot  the photo; the best one per species is kept
    */
-  observe(entry, spawn, ctx, now = Date.now()) {
+  observe(entry, spawn, ctx, shot = null, now = Date.now()) {
     if (this.isCollected(spawn.instance)) return null;
     this.data.instances[spawn.instance] = now;
     const prev = this.data.species[entry.id];
     const record = prev
       ? { ...prev, count: prev.count + 1, lastAt: now }
       : { count: 1, firstAt: now, firstBiome: spawn.biome, firstSeason: ctx.season, firstRealm: ctx.realm, lastAt: now };
+    const score = shot ? shotScore(shot) : 0;
+    if (shot && score > (record.best?.score || 0)) record.best = { tier: shot.tier, bonuses: shot.bonuses, score };
     this.data.species[entry.id] = record;
     this.#save(now);
     this.emit('observed', { entry, record, first: !prev });

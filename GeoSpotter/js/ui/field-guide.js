@@ -83,10 +83,15 @@ export class FieldGuideUI {
               // Extras: a heart frame = photographed with your buddy (best friends); a leaf = released.
               const seen = rec.count ? `×${rec.count} · first in ${(this.cfg.BIOMES[rec.firstBiome]?.label || rec.firstBiome || '').toLowerCase()}` : 'met in care';
               const marks = `${rec.withBuddy ? svgIcon('ui:heart', { size: 13, color: '#ff6f91' }) : ''}${rec.released ? `${svgIcon('ui:sprout', { size: 13, color: '#1f9e6e' })}${rec.released > 1 ? rec.released : ''}` : ''}`;
+              // Your best photo: the tier's colour on the camera, plus one icon per bonus.
+              const S = this.cfg.SNAP;
+              const best = rec.best
+                ? `<span class="tile-shot" title="Best photo: ${esc(S.TIERS[rec.best.tier]?.label || '')}${rec.best.bonuses.map((b) => ` · ${S.BONUSES[b]?.label}`).join('')}">${svgIcon('ui:camera', { size: 13, color: S.TIERS[rec.best.tier]?.color })}${rec.best.bonuses.map((b) => svgIcon(S.BONUSES[b]?.icon, { size: 12, color: '#e7a800' })).join('')}</span>`
+                : '';
               return `<li class="tile found${rec.withBuddy ? ' buddy' : ''}" style="--tint:${e.tint}">
                 <span class="tile-art">${svgIcon(`art:${e.art}`, { size: 28, color: '#fff', stroke: 2 })}</span>
                 <span class="tile-name">${esc(e.name)}${marks ? ` <span class="tile-marks">${marks}</span>` : ''}</span>
-                <span class="tile-meta">${esc(seen)}</span>
+                <span class="tile-meta">${esc(seen)}${best}</span>
               </li>`;
             }
             return `<li class="tile">

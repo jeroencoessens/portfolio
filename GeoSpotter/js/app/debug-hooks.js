@@ -7,7 +7,7 @@ import {
   app, collection, debug, filter, game, inventory, movement, params, poiService, progress, saveSettings, settings, sources, spawnService, ui, view, world,
 } from './app.js';
 import { refreshWorld } from './environment.js';
-import { act, select } from './interact.js';
+import { act, openPlace, select } from './interact.js';
 import { exportGpsLog, goTo, search, startGps, startSim, walkFromRealPosition } from './location.js';
 import { checkClears, publishPois, refreshRenderSet, refreshRoamers, refreshVisualStates, spawnTestObjects, testObjects, zoneStatus } from './places.js';
 import { buddyEntry, chooseBuddy, creditTest, fastHint, refreshHud, release, rescue, syncBuddy } from './walking.js';
@@ -203,6 +203,8 @@ function exposeConsoleHelpers() {
       return app.tilePois;
     },
     act,
+    /** Open a place's card (as if tapped on the map). */
+    openPlace: (id) => game.pois.get(id) && openPlace(game.pois.get(id)),
     checkClears,
     zoneStatus,
     /** Select something in reach (as if tapped), e.g. before act(). */

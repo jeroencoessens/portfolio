@@ -18,6 +18,7 @@ import { DebugPanel } from '../ui/debug-panel.js';
 import { ObserveUI } from '../ui/observe.js';
 import { Menus } from '../ui/menus.js';
 import { RewardFX } from '../ui/rewards.js';
+import { PlaceCard } from '../ui/place-card.js';
 
 // Links pasted through chat apps sometimes arrive HTML-escaped (?sim=1&amp;debug=1).
 export const params = new URLSearchParams(location.search.replace(/&amp;/g, '&'));
@@ -40,12 +41,19 @@ export const settings = {
   drawRadiusM: CONFIG.POI.RENDER_RADIUS_M,
   ...(storage.get('settings')?.data || {}),
 };
-// v2 (Dec 2026): the camera no longer turns with the phone by default; reset an old saved "on" once.
-if ((settings.v || 1) < 2) {
-  settings.followHeading = CONFIG.CAMERA.ROTATE_WITH_HEADING;
-  settings.v = 2;
+// Saved settings migrate once when a default changes on purpose:
+//   v2 (Dec 2026): the camera no longer turns with the phone by default.
+//   v3 (Dec 2026): drag and zoom sensitivity back to 1.
+const SETTINGS_VERSION = 3;
+const savedVersion = settings.v || 1;
+if (savedVersion < 2) settings.followHeading = CONFIG.CAMERA.ROTATE_WITH_HEADING;
+if (savedVersion < 3) {
+  settings.dragSensitivity = CONFIG.CAMERA.DRAG_SENSITIVITY;
+  settings.zoomSensitivity = CONFIG.CAMERA.ZOOM_SENSITIVITY;
 }
+settings.v = SETTINGS_VERSION;
 export const saveSettings = () => storage.set('settings', settings);
+if (savedVersion < SETTINGS_VERSION && storage.get('settings')) saveSettings();
 
 /** A {load, save} adapter for a localStorage key (PlayerPrefs / a save file in Unity). */
 const saved = (key) => ({ load: () => storage.get(key)?.data, save: (d) => storage.set(key, d) });
@@ -70,6 +78,7 @@ export const debug = new DebugPanel(document.getElementById('debug'), { ...setti
 export const observeUI = new ObserveUI(CONFIG, inventory);
 export const menus = new Menus({ cfg: CONFIG, collection, inventory, progress, movement });
 export const fx = new RewardFX();
+export const placeCard = new PlaceCard();
 
 // --- mutable state -------------------------------------------------------------------------------
 

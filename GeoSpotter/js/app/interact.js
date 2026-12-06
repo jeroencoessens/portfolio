@@ -5,11 +5,14 @@ import { CONFIG } from '../config.js';
 import { rollDrops } from '../core/inventory.js';
 import { svgIcon } from '../data/icons.js';
 import { SEASON_ICON, DAYLIGHT_ICON } from '../ui/menus.js';
+import { sunPositionDeg } from '../core/world.js';
+import { hashString } from '../core/spawns.js';
+import { paletteNow } from './environment.js';
 import { buzz } from '../ui/rewards.js';
-import { cap } from '../ui/format.js';
-import { app, collection, filter, fx, game, inventory, menus, movement, observeUI, progress, spawnService, ui, view, world } from './app.js';
+import { cap, km } from '../ui/format.js';
+import { app, collection, filter, fx, game, inventory, menus, movement, observeUI, placeCard, progress, spawnService, ui, view, world } from './app.js';
 import { actionable, checkClears, kindOf, readyHere, refreshRoamers, zoneStatus } from './places.js';
-import { bestFriends, calmFactor, fastHint, maybeRescue } from './walking.js';
+import { bestFriends, calmFactor, fastHint, maybeRescue, rescueWaiting } from './walking.js';
 
 const FILMS = Object.entries(CONFIG.ITEMS).filter(([, it]) => it.film).map(([id]) => id);
 export const filmTotal = () => FILMS.reduce((n, id) => n + inventory.count(id), 0);
@@ -150,8 +153,16 @@ export function updateInteraction() {
   const k = kindOf(poi);
   const state = progress.stateOf(poi);
   let action = null;
-  if (state === 'open') action = { icon: k.action === 'Liberate' ? 'ui:lock-open' : 'ui:eye', label: k.action, style: 'bad' };
-  else if (state === 'ready') action = { icon: 'ui:hand', label: 'Visit', style: 'stop' };
+  const heart = rescueWaiting(poi) ? svgIcon('ui:hand-heart', { size: 16 }) : '';
+  if (state === 'open') action = { icon: k.action === 'Liberate' ? 'ui:lock-open' : 'ui:eye', label: k.action, style: 'bad', cost: heart || undefined };
+  else if (state === 'ready') {
+    // Quick claim: one tap per stop. With several in reach, show how many are waiting.
+    const waiting = [...game.nearIds].filter((id) => {
+      const q = game.pois.get(id);
+      return q && !q.spawn && progress.stateOf(q) === 'ready';
+    }).length;
+    action = { icon: 'ui:hand', label: 'Visit', style: 'stop', cost: heart || (waiting > 1 ? `×${waiting}` : undefined) };
+  }
   else if (state === 'cooldown') action = { icon: 'ui:hourglass', label: `${Math.ceil(progress.cooldownLeft(poi) / 60000)} min`, style: 'stop', dim: true };
   let dots;
   if (k.nature) {
@@ -174,25 +185,96 @@ let acting = false;
 /** True while an action (and its reward bubbles) is playing. */
 export const isActing = () => acting;
 
-/** The bottom action button (or a tap on something in reach): Observe / Visit / Liberate. */
+const busy = () => acting || observeUI.isOpen || menus.isOpen || placeCard.isOpen;
+
+/** The bottom action button (or a tap on something in reach): Observe, or a quick Visit / Liberate. */
 export async function act() {
   const poi = focusInteraction();
-  if (!poi || !game.isNear(poi.id) || acting || observeUI.isOpen || menus.isOpen) return;
+  if (!poi || !game.isNear(poi.id) || busy()) return;
   acting = true;
   try {
     if (poi.spawn) return await observe(poi);
-    const k = kindOf(poi);
-    const state = progress.stateOf(poi);
-    if (state === 'open') {
-      const xp = progress.act(poi);
-      await rewardFlow(screenPointOf(poi.id), xp, inventory.add(dropsFor(k.drops)));
-      if (k.action === 'Liberate') maybeRescue('liberated', poi); // always: one of its animals needs care
-    } else if (state === 'ready') {
-      const xp = progress.visit(poi);
-      await rewardFlow(screenPointOf(poi.id), xp, inventory.add(dropsFor(k.drops)));
-      if (poi.kind === 'sanctuary') maybeRescue('sanctuary', poi);
-      checkClears();
-    }
+    const res = applyClaim(poi);
+    if (res) await afterClaim(poi, res);
+  } finally {
+    acting = false;
+  }
+}
+
+/** Visit a stop or act at a bad place: XP + items now (no animation). null if there's nothing to do. */
+function applyClaim(poi) {
+  const k = kindOf(poi);
+  const state = progress.stateOf(poi);
+  if (state === 'open') return { xp: progress.act(poi), items: inventory.add(dropsFor(k.drops)) };
+  if (state === 'ready') return { xp: progress.visit(poi), items: inventory.add(dropsFor(k.drops)) };
+  return null;
+}
+
+/** Bubbles from the place, then what follows a claim: a rescued animal, a cleared area. */
+async function afterClaim(poi, { xp, items }) {
+  await rewardFlow(screenPointOf(poi.id), xp, items);
+  const k = kindOf(poi);
+  if (k.rescue) await maybeRescue(k.alignment === 'bad' ? 'liberated' : 'sanctuary', poi); // the zoo's animal / the sanctuary's of the day
+  checkClears();
+}
+
+const STATUS = {
+  ready: 'Spin the disc to visit',
+  open: { Liberate: 'Animals are held here. Press and hold to open the gate.', 'Bear witness': 'Animals suffer here. Press and hold to bear witness.' },
+  done: { Liberate: 'You opened the gate here. The animals are free (in the game).', 'Bear witness': 'You bore witness here.' },
+};
+
+/**
+ * Tap a place on the map: it opens full screen (ui/place-card.js), in reach or not. Spin the disc
+ * to visit a stop, press and hold to liberate; then the usual rewards follow.
+ */
+export async function openPlace(poi) {
+  if (busy()) return;
+  const k = kindOf(poi);
+  const state = progress.stateOf(poi);
+  const inReach = game.isNear(poi.id);
+  const d = game.distances.get(poi.id) ?? Infinity;
+  const canAct = inReach && (state === 'ready' || state === 'open');
+  let status;
+  if (!inReach) status = `Out of reach · ${km(d)} away. Walk closer.`;
+  else if (state === 'cooldown') status = `Visited. Ready again in ${Math.ceil(progress.cooldownLeft(poi) / 60000)} min.`;
+  else if (state === 'open' || state === 'done') status = STATUS[state][k.action] || '';
+  else if (state === 'ready') status = STATUS.ready;
+  else status = 'Nothing to collect here. A good spot for wildlife, though.';
+
+  // Under the status: why this place matters, in icons where possible.
+  const extra = [];
+  if (rescueWaiting(poi)) extra.push(`<span class="place-badge">${svgIcon('ui:hand-heart', { size: 16 })}${k.alignment === 'bad' ? 'An animal here needs rescuing' : 'An animal here needs a walk today'}</span>`);
+  if (k.nature) {
+    const z = zoneStatus(poi);
+    if (z.cleared) extra.push(`<span class="place-badge">${svgIcon('ui:paw-print', { size: 16 })}Area cleared: animals are out</span>`);
+    else if (z.spawns.length) extra.push(`<span class="place-dots" title="Visit, then observe everything around to clear the area">${[z.visited, ...z.spawns].slice(0, 9).map((on) => `<i class="${on ? 'on' : ''}"></i>`).join('')}</span>`);
+  }
+  if (!inReach && app.mode === 'sim') extra.push(`<button class="btn-quiet" type="button" data-extra="walk">Walk there</button>`);
+
+  acting = true;
+  try {
+    let res = null;
+    const result = await placeCard.open({
+      name: poi.name,
+      kind: k,
+      icon: KIND_ICON[poi.kind] || 'ui:map-pin',
+      mode: canAct ? (state === 'open' ? 'hold' : 'spin') : 'idle',
+      status,
+      claimedText: k.action === 'Liberate' ? 'The gate is open!' : 'Seen and remembered.',
+      visited: progress.visitedFraction(poi),
+      spent: progress.isSpent(poi),
+      extra: extra.join(''),
+      itemIcon: (id) => CONFIG.ITEMS[id],
+      onClaim: () => (res = applyClaim(poi)),
+      onExtra: (action) => {
+        if (action === 'walk') {
+          app.sim?.walkTo(poi.lat, poi.lng);
+          placeCard.close();
+        }
+      },
+    });
+    if (result === 'claimed' && res) await afterClaim(poi, res);
   } finally {
     acting = false;
   }
@@ -202,21 +284,45 @@ async function observe(poi) {
   if (tooFast()) return ui.toast('Slow down to a walk to observe.', { icon: 'ui:footprints', warn: true });
   if (!filmTotal()) return ui.toast('No film. Visit a stop for more.', { icon: 'ui:film', warn: true });
   const { entry } = poi.spawn;
-  const res = await observeUI.open({ entry, known: poi.spawn.known, biomeLabel: CONFIG.BIOMES[poi.spawn.biome]?.label || 'wild', calm: calmFactor(entry) });
-  if (res?.result !== 'observed') return;
   const ctx = world.ctx;
-  const record = collection.observe(entry, poi.spawn, ctx);
+  const B = CONFIG.BIOMES[poi.spawn.biome];
+  const P0 = paletteNow();
+  const p = game.player;
+  const sun = sunPositionDeg(new Date(), p.lat, p.lng);
+  // The debug "time of day" override moves the sun too, so the light can be tested at night.
+  if (world.overrides.daylight) sun.altitude = { day: 40, twilight: 3, night: -20 }[world.overrides.daylight];
+  const res = await observeUI.open({
+    entry,
+    known: poi.spawn.known,
+    biomeLabel: B?.label || 'wild',
+    calm: calmFactor(entry),
+    yawDeg: app.mapView?.bearing ?? 0, // the photo starts looking the way your map looks
+    seed: hashString(poi.id),
+    tips: progress.data.stats.observed || 0,
+    env: {
+      ground: B?.color || '#7fbf6a',
+      sky: P0.sky,
+      horizon: P0.horizon,
+      snowy: P0.key === 'snow',
+      night: ctx.daylight === 'night',
+      sun,
+    },
+  });
+  if (res?.result !== 'observed') return;
+  const record = collection.observe(entry, poi.spawn, ctx, { tier: res.tier, bonuses: res.bonuses });
   if (!record) return;
   if (bestFriends()) collection.tagWithBuddy(entry.id);
-  // Rewards: base XP by rarity (×2 for a new species) + a bonus for the shot; pollen scales with the shot.
+  // Rewards: base XP by rarity (×2 for a new species) + the shot tier + each bonus (moment,
+  // close-up, good light); pollen scales with the tier and every bonus adds to it.
   const first = record.count === 1;
-  const T = CONFIG.SNAP.TIERS[res.tier];
+  const S = CONFIG.SNAP;
+  const T = S.TIERS[res.tier];
   const base = (CONFIG.SPAWNS.POINTS[entry.rarity] || 10) * (first ? 2 : 1);
-  const xp = base + T.xp;
-  const pollen = Math.round((CONFIG.SNAP.POLLEN[entry.rarity] || 25) * T.pollen);
+  const bonusXp = res.bonuses.reduce((n, b) => n + S.BONUSES[b].xp, 0);
+  const xp = base + T.xp + bonusXp;
+  const pollen = Math.round((S.POLLEN[entry.rarity] || 25) * (T.pollen + res.bonuses.reduce((n, b) => n + S.BONUSES[b].pollen, 0)));
   inventory.add({ pollen });
   progress.grant(poi, xp, first ? 'New species' : 'Observed');
-  const B = CONFIG.BIOMES[poi.spawn.biome];
   const P = CONFIG.ITEMS.pollen;
   const closed = new Promise((resolve) => (observeUI.onClosed = resolve));
   observeUI.reveal({
@@ -224,9 +330,11 @@ async function observe(poi) {
     record,
     first,
     tier: res.tier,
+    photo: res.photo,
     rewards: [
       { icon: 'ui:star', label: first ? 'New species (×2)' : 'Observation', value: `+${base} XP`, color: '#3ccf6b' },
       { icon: 'ui:camera', label: T.label, value: `+${T.xp} XP`, color: T.color },
+      ...res.bonuses.map((b) => ({ icon: S.BONUSES[b].icon, label: S.BONUSES[b].label, value: `+${S.BONUSES[b].xp} XP`, color: '#e7a800' })),
       { icon: P.icon, label: P.label, value: `+${pollen}`, color: P.color },
     ],
     chips: [

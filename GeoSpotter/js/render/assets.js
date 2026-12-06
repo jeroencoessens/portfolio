@@ -362,6 +362,39 @@ async function glbVisual(url, color, scale) {
   return { ...v, highlight: named.length ? named : all, floaters: [], spinners: [] };
 }
 
+// --- landmark beacon: a tall beam of light over rescue places, visible from far away ---
+
+const beamTexture = (() => {
+  const c = document.createElement('canvas');
+  c.width = 4;
+  c.height = 128;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 128, 0, 0); // canvas bottom = the beam's foot
+  grad.addColorStop(0, 'rgba(255,255,255,0.95)');
+  grad.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 4, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+const GEO_BEAM = new THREE.CylinderGeometry(0.9, 1.6, 26, 16, 1, true).translate(0, 13, 0);
+const GEO_AURA = new THREE.RingGeometry(4.2, 5.4, 48).rotateX(-Math.PI / 2).translate(0, 0.09, 0);
+
+/** A beacon (beam + ground aura) for a landmark. Its brightness follows the "rescue waiting" state. */
+function addBeacon(v, color) {
+  const beamMat = new THREE.MeshBasicMaterial({ color, map: beamTexture, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const beam = new THREE.Mesh(GEO_BEAM, beamMat);
+  beam.renderOrder = 4;
+  const auraMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, depthWrite: false, depthTest: false });
+  const aura = new THREE.Mesh(GEO_AURA, auraMat);
+  aura.layers.set(DECAL_LAYER);
+  v.root.add(beam, aura);
+  v.beacon = { beam, beamMat, aura, auraMat, level: 1 };
+  v.extraMaterials = [...(v.extraMaterials || []), beamMat, auraMat];
+}
+
 /** Create the visual for a POI kind (see CONFIG.POI_KINDS). */
 export async function createPoiVisual(kindCfg, worldScale = 1) {
   const scale = (kindCfg.scale ?? 1) * worldScale;
@@ -370,6 +403,7 @@ export async function createPoiVisual(kindCfg, worldScale = 1) {
     v = (BUILDERS[kindCfg.asset] || BUILDERS.tree)(kindCfg.color);
     v.root.scale.multiplyScalar(scale);
   }
+  if (kindCfg.landmark) addBeacon(v, kindCfg.color);
   // Remember the original colours so we can revert after a highlight.
   const grey = new THREE.Color('#b0b6ba');
   for (const m of v.highlight) {

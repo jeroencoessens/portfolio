@@ -322,22 +322,35 @@ export class ThreeLayer {
   }
 
   /**
-   * Update part of a POI's visual state: {near, spent, visited, sensed}.
+   * Update part of a POI's visual state: {near, spent, visited, sensed, rescue}.
    *   near   – in reach AND you can act on it (js/app decides): gold, pulse, chevron + ripple
    *   sensed – wildlife your buddy senses (bond level 2): a soft lavender shimmer
+   *   rescue – a landmark where an animal waits to be rescued: its beacon shines (dim otherwise)
    */
   setPoiState(id, patch) {
     const entry = this.poiObjects.get(id);
     if (!entry) return;
     const cur = entry.visual.state;
     const next = { ...cur, ...patch };
-    if (next.near === cur.near && next.spent === cur.spent && !!next.sensed === !!cur.sensed && Math.abs((next.visited || 0) - (cur.visited || 0)) < 0.02) return;
+    if (
+      next.near === cur.near &&
+      next.spent === cur.spent &&
+      !!next.sensed === !!cur.sensed &&
+      !!next.rescue === !!cur.rescue &&
+      Math.abs((next.visited || 0) - (cur.visited || 0)) < 0.02
+    )
+      return;
     setVisualState(entry.visual, next, this.colors);
     entry.visual.state = next;
     if (next.near && !entry.marker) entry.marker = this.#marker(entry.visual);
     if (entry.marker) entry.marker.visible = !!next.near;
     if (next.sensed && !entry.shimmer) entry.shimmer = this.#shimmer(entry.visual);
     if (entry.shimmer) entry.shimmer.visible = !!next.sensed && !next.near;
+    const b = entry.visual.beacon;
+    if (b) {
+      b.level = next.rescue ? 1 : next.spent ? 0 : 0.22; // liberated: off; sanctuary visited today: dim
+      b.beam.visible = b.aura.visible = b.level > 0;
+    }
   }
 
   /** Where a POI is on screen (CSS px in the map container), or null if not drawn / behind. */
@@ -578,6 +591,13 @@ export class ThreeLayer {
           m.position.set(Math.cos(a) * 1.1, u.top + Math.sin(t * 2 + i) * 0.3, Math.sin(a) * 1.1);
           m.rotation.y = a * 2;
         });
+      }
+      const b = v.beacon;
+      if (b?.beam.visible) {
+        const pulse = 0.78 + 0.22 * Math.sin(t * 2.4 + entry.phase);
+        b.beamMat.opacity = b.level * pulse;
+        b.auraMat.opacity = 0.65 * b.level * pulse;
+        b.aura.scale.setScalar(1 + 0.08 * Math.sin(t * 2.4 + entry.phase));
       }
       for (const f of v.floaters) f.position.y = (f.userData.baseY ??= f.position.y) + Math.sin(t * 2 + entry.phase) * 0.4;
       for (const sp of v.spinners) sp.rotation.y += dt * (v.state.near ? 2.5 : 0.6);

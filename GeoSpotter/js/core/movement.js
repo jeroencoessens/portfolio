@@ -49,7 +49,7 @@ function blank(totalM = 0) {
     badges: [], // 'km10', 'biome:forest'…
     buddyId: null,
     bonds: {}, // speciesId → {hearts, progressM, km, giftAtM}
-    care: { slots: [{ id: 'home', permanent: true }], patients: [], released: 0, nextSlot: 1 },
+    care: { slots: [{ id: 'home', permanent: true }], patients: [], released: 0, nextSlot: 1, daily: {} }, // daily: sanctuary id → day
   };
 }
 
@@ -124,6 +124,17 @@ export class Movement extends Emitter {
 
   get readyCount() {
     return this.data.care.patients.filter((p) => p.slot && p.doneM >= p.needM).length;
+  }
+
+  /** Every sanctuary has one animal per local day that needs a walk. Has this one still got it? */
+  sanctuaryReady(placeId, now = new Date()) {
+    return this.data.care.daily?.[placeId] !== dayKey(now);
+  }
+
+  /** You took today's patient from this sanctuary. */
+  markSanctuary(placeId, now = new Date()) {
+    (this.data.care.daily ||= {})[placeId] = dayKey(now);
+    this.#save();
   }
 
   /**
@@ -269,9 +280,11 @@ export class Movement extends Emitter {
   }
 
   #save() {
-    // Keep about a year of calendar days.
+    // Keep about a year of calendar days, and only today's sanctuary visits.
     const keys = Object.keys(this.data.days).sort();
     for (const k of keys.slice(0, Math.max(0, keys.length - 400))) delete this.data.days[k];
+    const today = dayKey();
+    for (const [id, day] of Object.entries(this.data.care.daily || {})) if (day !== today) delete this.data.care.daily[id];
     this.dirty = false;
     this.store?.save(this.data);
   }

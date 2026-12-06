@@ -3,13 +3,13 @@
 // holds the rules), and shows it all: the buddy beside you, signposts, moment cards, bubbles.
 
 import { CONFIG } from '../config.js';
-import { haversineM } from '../core/geo.js';
+import { bearingDeg, haversineM } from '../core/geo.js';
 import { speedBand } from '../core/movement.js';
 import { hash32, hashString, pickWeighted, unit } from '../core/spawns.js';
 import { showMoment } from '../ui/moment.js';
 import { buzz } from '../ui/rewards.js';
 import { km } from '../ui/format.js';
-import { app, catalogReady, collection, filter, fx, game, inventory, menus, movement, observeUI, progress, ui, world } from './app.js';
+import { app, catalogReady, collection, filter, fx, game, inventory, menus, movement, observeUI, placeCard, progress, ui, world } from './app.js';
 import { avatarPoint, buddyPoint, dropsFor, isActing, objectPoint, rewardFlow, rewardIcons } from './interact.js';
 import { actionable, refreshVisualStates } from './places.js';
 
@@ -122,7 +122,7 @@ let chain = Promise.resolve();
 function later(fn) {
   chain = chain
     .then(async () => {
-      while (observeUI.isOpen || menus.isOpen || isActing()) await wait(400);
+      while (observeUI.isOpen || menus.isOpen || placeCard.isOpen || isActing()) await wait(400);
       await fn();
     })
     .catch((err) => console.error('[walking]', err));
@@ -195,24 +195,56 @@ movement.on('changed', () => {
 const PATIENT_GROUPS = ['bird', 'mammal', 'reptile', 'amphibian'];
 const RESCUE_KICKER = { liberated: 'Rescued', sanctuary: 'A patient from the sanctuary', cleared: 'Found hurt nearby', test: 'Test patient' };
 
-/** Sanctuary visits and cleared areas sometimes hand you a patient; liberating always does. */
-export function maybeRescue(source, poi) {
-  const chance = { sanctuary: M.CARE.SANCTUARY_CHANCE, cleared: M.CARE.CLEAR_CHANCE }[source] ?? 1;
-  if (Math.random() < chance) rescue(source, poi);
+/**
+ * Where patients come from: liberating a captive place (always), a sanctuary (its one animal of
+ * the day, on your first visit) and sometimes a cleared area.
+ */
+export async function maybeRescue(source, poi) {
+  if (source === 'sanctuary') {
+    if (!movement.sanctuaryReady(poi.id)) return;
+    if (await rescue(source, poi)) movement.markSanctuary(poi.id);
+    refreshVisualStates(); // its beacon dims until tomorrow
+    return;
+  }
+  if (source === 'cleared' && Math.random() >= M.CARE.CLEAR_CHANCE) return;
+  await rescue(source, poi);
 }
 
-/** Take in an animal from the region that needs a walk to recover. */
+/** Is an animal waiting to be rescued here? (Captive places until liberated; sanctuaries once a day.) */
+export function rescueWaiting(poi) {
+  if (!CONFIG.POI_KINDS[poi.kind]?.rescue) return false;
+  return poi.kind === 'sanctuary' ? movement.sanctuaryReady(poi.id) : progress.stateOf(poi) === 'open';
+}
+
+const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+
+/** The nearest places with an animal waiting, for the Care tab ("640 m NE"). */
+function rescuePlaces(max = 5) {
+  const p = game.player;
+  if (!p.hasFix) return [];
+  return [...game.pois.values()]
+    .filter(rescueWaiting)
+    .map((poi) => ({ poi, d: game.distances.get(poi.id) ?? haversineM(p.lat, p.lng, poi.lat, poi.lng) }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, max)
+    .map(({ poi, d }) => ({ name: poi.name, kind: poi.kind, distanceM: d, direction: COMPASS[Math.round(bearingDeg(p.lat, p.lng, poi.lat, poi.lng) / 45) % 8] }));
+}
+
+/** Take in an animal from the region that needs a walk to recover. Returns the patient, or null. */
 export async function rescue(source, poi = null) {
   await catalogReady;
   const realm = world.ctx?.realm;
   const pool = app.catalog.filter((e) => PATIENT_GROUPS.includes(e.group) && (e.realms.includes('*') || e.realms.includes(realm)));
-  if (!pool.length) return;
+  if (!pool.length) return null;
   const weights = pool.map((e) => CONFIG.SPAWNS.RARITY_WEIGHT[e.rarity] || 1);
   // A liberated place always hands over the same animal (seeded by the place); the rest is a surprise.
   const u = source === 'liberated' && poi ? unit(hash32(hashString(poi.id), 7)) : Math.random();
   const entry = pickWeighted(pool, weights, u);
   const patient = movement.admit(entry, source);
-  if (!patient) return ui.toast('Your care slots are full. Walk to help your patients recover first.', { icon: 'ui:hand-heart', warn: true });
+  if (!patient) {
+    ui.toast('Your care slots are full. Walk to help your patients recover first.', { icon: 'ui:hand-heart', warn: true });
+    return null;
+  }
   later(async () => {
     await showMoment({
       art: `art:${entry.art}`,
@@ -224,6 +256,7 @@ export async function rescue(source, poi = null) {
     });
     await fx.burst(avatarPoint(), [{ icon: 'ui:hand-heart', color: '#ff6f91', count: 1, target: 'bag' }]);
   });
+  return patient;
 }
 
 /** The release ceremony: rewards, a "released" mark in the sticker book, and off it runs. */
@@ -264,5 +297,5 @@ export function refreshHud() {
   ui.setCareBadge(movement.readyCount);
 }
 
-menus.on({ chooseBuddy, release });
+menus.on({ chooseBuddy, release, rescuePlaces });
 catalogReady.then(syncBuddy);

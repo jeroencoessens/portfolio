@@ -6,7 +6,7 @@ import { TilePoiSource } from '../services/tile-pois.js';
 import { away } from '../ui/format.js';
 import { app, game, settings, ui } from './app.js';
 import { applyEnvironment, paletteNow, refreshWorld } from './environment.js';
-import { act, select } from './interact.js';
+import { act, openPlace, select } from './interact.js';
 import { syncBuddy } from './walking.js';
 
 let creating = null;
@@ -60,11 +60,15 @@ async function create(lat, lng) {
   return true;
 }
 
-/** Tap on the map: select (and act on) something in reach, or walk there in demo mode. */
+/**
+ * Tap on the map: a place opens its card (near or far); wildlife in reach opens Observe, out of
+ * reach says how far it is. Empty ground: walk there in demo mode.
+ */
 function onTap({ x, y, lat, lng }) {
   const el = app.mapView.map.getContainer();
   const hit = app.layer.pick(x, y, el.clientWidth, el.clientHeight);
   if (hit && !hit.id.startsWith('test:')) {
+    if (!hit.spawn) return openPlace(hit);
     if (game.isNear(hit.id)) {
       select(hit.id);
       act();

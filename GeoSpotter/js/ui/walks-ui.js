@@ -168,10 +168,11 @@ const SOURCE = {
 };
 
 /**
- * @param {{cfg, movement, byId:Map<string, object>}} d
+ * @param {{cfg, movement, byId:Map<string, object>, places:{name:string, kind:string, distanceM:number, direction:string}[]}} d
+ *   places: the nearest rescue places with an animal waiting
  * @param {{release:(uid:string)=>void}} on
  */
-export function renderCare(el, { cfg, movement, byId }, on) {
+export function renderCare(el, { cfg, movement, byId, places = [] }, on) {
   const C = movement.data.care;
   const R = cfg.MOVEMENT.CARE;
   const card = (p) => {
@@ -193,7 +194,18 @@ export function renderCare(el, { cfg, movement, byId }, on) {
     ${
       C.patients.length
         ? `<ul class="patients">${[...movement.inCare, ...movement.waiting].map(card).join('')}</ul>`
-        : `<div class="empty-card">${svgIcon('ui:hand-heart', { size: 34 })}<p>Animals you rescue recover here while you walk. Liberate a captive place, help out at sanctuaries, or clear an area to meet animals that need care.</p></div>`
+        : `<div class="empty-card">${svgIcon('ui:hand-heart', { size: 34 })}<p>Animals you rescue recover here while you walk. Look for the tall light beams on the map: <b>red</b> at zoos and enclosures (liberate them), <b>pink</b> at sanctuaries (one animal a day).</p></div>`
+    }
+    <h3>Rescue places nearby <span>beams on the map</span></h3>
+    ${
+      places.length
+        ? `<ul class="rescue-places">${places
+            .map((pl) => {
+              const K = cfg.POI_KINDS[pl.kind] || {};
+              return `<li style="--c:${K.color}">${svgIcon(pl.kind === 'sanctuary' ? 'ui:heart' : 'ui:lock', { size: 18, color: K.color })}<span>${esc(pl.name)}</span><b>${km(pl.distanceM)} ${pl.direction}</b></li>`;
+            })
+            .join('')}</ul>`
+        : '<p class="muted">None loaded around you yet. Zoom out on the map to look for beams further away.</p>'
     }
     <p class="muted">${C.released ? `${C.released} released so far. ` : ''}More care slots: every ${R.FOSTER_PER_LEVELS} levels and the 25 km weekly goal (each foster slot helps ${R.FOSTER_USES} animals).</p>`;
   el.querySelectorAll('[data-release]').forEach((b) => b.addEventListener('click', () => on.release(b.dataset.release)));
