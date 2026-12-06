@@ -57,13 +57,9 @@ export class MapView extends Emitter {
       renderWorldCopies: false,
       pixelRatio: Math.min(window.devicePixelRatio || 1, M.MAX_PIXEL_RATIO),
       canvasContextAttributes: { antialias: true },
-      attributionControl: {
-        compact: true,
-        customAttribution:
-          'Places: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL), ' +
-          '<a href="https://www.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA) · ' +
-          'Weather: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0)',
-      },
+      // No (i) button on the map: the credits are on the intro screen and in the context menu
+      // (data/credits.js), which the OSM attribution guideline allows.
+      attributionControl: false,
     });
 
     // isStyleLoaded() is also false while tiles stream in, and 'style.load' fires only once,
@@ -84,14 +80,6 @@ export class MapView extends Emitter {
     this.#installPointerHandling();
     this.#installWheelAndKeys();
 
-    // MapLibre collapses the compact attribution on the first map drag, but its drag
-    // handlers are off, so it would stay open over the HUD. Fold it after a few seconds.
-    setTimeout(() => {
-      const el = this.map.getContainer().querySelector('.maplibregl-ctrl-attrib.maplibregl-compact');
-      if (!el) return;
-      el.classList.remove('maplibregl-compact-show');
-      el.removeAttribute('open');
-    }, 8000);
   }
 
   get bearing() {

@@ -1,0 +1,175 @@
+/* The place card (ui/place-card.js): spin a stop, press and hold to liberate. */
+
+/* ---------- Place card (ui/place-card.js): spin a stop, hold to liberate ---------- */
+.place-card {
+  place-items: center;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--c) 55%, #10261b) 0%, #0d1f16 75%);
+  color: #fff;
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.place-top {
+  position: absolute;
+  top: calc(14px + var(--safe-top));
+  left: calc(16px + var(--safe-left));
+  right: calc(16px + var(--safe-right));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.place-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.place-name {
+  max-width: min(90vw, 420px);
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+.place-disc-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(72vw, 300px);
+  aspect-ratio: 1;
+  margin: 14px 0;
+}
+.place-disc {
+  display: grid;
+  place-items: center;
+  width: 84%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 10px solid #fff;
+  /* notches round the rim so the spin reads */
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0.22) 0 4deg, transparent 4deg 30deg), radial-gradient(circle, color-mix(in srgb, var(--c) 85%, #fff) 0%, var(--c) 62%, color-mix(in srgb, var(--c) 70%, #000) 100%);
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.18), 0 18px 40px rgba(0, 0, 0, 0.4);
+  touch-action: none;
+  cursor: grab;
+  will-change: transform;
+}
+.place-disc:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 8px;
+}
+.place-disc-art {
+  pointer-events: none;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.3));
+}
+.place-card.visited .place-disc {
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0.22) 0 4deg, transparent 4deg 30deg), radial-gradient(circle, #d9cfff 0%, #b9a6ff 62%, #7d6bd0 100%);
+}
+.place-card.spent .place-disc,
+.place-card.idle .place-disc {
+  filter: saturate(0.45) brightness(0.85);
+  cursor: default;
+}
+.place-card.spent .place-disc {
+  filter: saturate(0.35);
+}
+.place-hold {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.place-hold circle {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.place-loot {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  pointer-events: none;
+}
+.place-loot span {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--c);
+  color: var(--ink);
+  opacity: 0;
+  animation: loot-out 0.7s cubic-bezier(0.2, 1.4, 0.5, 1) var(--d) forwards;
+}
+.place-loot b {
+  position: absolute;
+  right: -10px;
+  bottom: -8px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.72rem;
+}
+@keyframes loot-out {
+  from {
+    transform: translate(0, 0) scale(0.2);
+    opacity: 0;
+  }
+  to {
+    transform: translate(var(--x), var(--y)) scale(1);
+    opacity: 1;
+  }
+}
+.place-status {
+  max-width: min(86vw, 380px);
+  margin: 0;
+  font-weight: 700;
+  font-size: 1rem;
+  opacity: 0.92;
+}
+.place-extra {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.place-extra:empty {
+  display: none;
+}
+.place-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #ff6f91;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+.place-dots {
+  display: flex;
+  gap: 5px;
+}
+.place-dots i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+}
+.place-dots i.on {
+  background: #3ccf6b;
+}
+.place-card .btn-quiet {
+  color: #fff;
+}

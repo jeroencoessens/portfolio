@@ -4,10 +4,11 @@
 import { CONFIG } from '../config.js';
 import { TilePoiSource } from '../services/tile-pois.js';
 import { away } from '../ui/format.js';
-import { app, game, settings, ui } from './app.js';
+import { app, game, hud, screens, settings } from './app.js';
 import { applyEnvironment, paletteNow, refreshWorld } from './environment.js';
-import { act, openPlace, select } from './interact.js';
-import { syncBuddy } from './walking.js';
+import { act, tapPlace } from './actions.js';
+import { select } from './hud.js';
+import { syncBuddy } from './buddy.js';
 
 let creating = null;
 
@@ -25,7 +26,7 @@ async function create(lat, lng) {
     ({ ThreeLayer } = await import('../render/three-layer.js'));
   } catch (err) {
     console.error(err);
-    ui.showError('webgl', `couldn't load the 3D libraries: ${err.message}`);
+    screens.showError('webgl', `couldn't load the 3D libraries: ${err.message}`);
     return false;
   }
   let mapView;
@@ -37,7 +38,7 @@ async function create(lat, lng) {
     mapView.zoomSensitivity = settings.zoomSensitivity;
   } catch (err) {
     console.error(err);
-    ui.showError('webgl', err.message);
+    screens.showError('webgl', err.message);
     return false;
   }
   const layer = new ThreeLayer(CONFIG);
@@ -68,12 +69,12 @@ function onTap({ x, y, lat, lng }) {
   const el = app.mapView.map.getContainer();
   const hit = app.layer.pick(x, y, el.clientWidth, el.clientHeight);
   if (hit && !hit.id.startsWith('test:')) {
-    if (!hit.spawn) return openPlace(hit);
+    if (!hit.spawn) return tapPlace(hit);
     if (game.isNear(hit.id)) {
       select(hit.id);
       act();
     } else {
-      ui.toast(away(game.distances.get(hit.id)), { icon: 'ui:footprints', ms: 1600 });
+      hud.toast(away(game.distances.get(hit.id)), { icon: 'ui:footprints', ms: 1600 });
       if (app.mode === 'sim') app.sim.walkTo(hit.lat, hit.lng);
     }
     return;

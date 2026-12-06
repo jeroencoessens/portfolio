@@ -563,7 +563,7 @@ export class ThreeLayer {
       const root = v.root;
       const poi = entry.poi;
       if (poi.moving) {
-        // Roaming animals: main.js moves poi.lat/lng/heading along their path every frame.
+        // Roaming animals: app/clearing.js moves poi.lat/lng/heading along their path every frame.
         const p = this.toLocal(poi.lat, poi.lng);
         root.position.set(p.x, this.elevationAt(poi.lat, poi.lng) + (v.lift || 0), p.z);
         root.rotation.y = (-(poi.heading || 0) * Math.PI) / 180;

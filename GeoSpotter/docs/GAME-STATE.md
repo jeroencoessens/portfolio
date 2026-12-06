@@ -1,6 +1,6 @@
 # GeoSpotter: current state, content, and how to improve the experience
 
-**Snapshot:** 6 Dec 2026. A browser prototype (no build, no backend), played in demo mode at a desk and in GPS mode outdoors. This document lists what exists today, how much content there is, where the gaps are, and a step-by-step way to investigate and improve the experience. For how the code is organised see the [README](../README.md); for rules and gotchas see [AGENTS.md](../AGENTS.md).
+**Snapshot:** 6 Dec 2026, build 9 (the build number is in the debug panel header). A browser prototype (no build, no backend), played in demo mode at a desk and in GPS mode outdoors. This document lists what exists today, how much content there is, where the gaps are, and a step-by-step way to investigate and improve the experience. For how the code is organised see the [README](../README.md); for rules and gotchas see [AGENTS.md](../AGENTS.md).
 
 **Verification status:**
 - Everything below was checked in a desktop browser at phone and desktop size with simulated input.
@@ -42,7 +42,7 @@
    - **Weekly goals:** fill the pips under the profile button.
 9. **Menus:**
    - **Profile:** Me, Buddy and Walks.
-   - **Bag:** Items, Care, Stickers and Places.
+   - **Bag:** Items, Care, Stickers and Stamps.
    - **Context:** season, time, weather, region and what's out now.
 
 ---
@@ -59,21 +59,22 @@ Status: ✅ works in the browser · 🟡 works, needs tuning or a phone test · 
 | **Places** | 9 kinds from OpenStreetMap (Overpass), map tiles and Wikipedia; nature only | `services/poi-*.js`, `CONFIG.POI_KINDS` | 🟡 Overpass is slow or down at times |
 | **Rescue landmarks** | Zoos/enclosures and sanctuaries are larger, with light beams drawn from 1.5 km; the beam dims when there's nothing to rescue | `render/assets.js` (beacon), `app/places.js` | ✅ new |
 | **Wildlife** | Seeded spawns (same for everyone), 30 procedural archetypes, roaming animals after clearing an area | `core/spawns.js`, `render/creatures.js` | ✅ |
-| **Photo game** | Full screen, 3D model, tap anywhere; Clear/Sharp/Perfect; bonuses: Moment, Close-up, Good light (real sun); nervousness; escapes; film types; berries; progressive tips; photo on the reveal card | `ui/observe.js`, `render/viewfinder.js`, `CONFIG.SNAP` | 🟡 new: balance and gesture feel untested on a phone |
-| **Sticker book** | By region, "here & now" filter, hints for empty slots; best photo per species (tier + bonuses), buddy heart, released mark | `ui/field-guide.js`, `core/collection.js` | ✅ |
-| **Stops** | Place card with spin-to-visit; quick Visit button (one per tap, ×N shown); 10 min cooldown with a lavender fade; drop tables | `ui/place-card.js`, `app/interact.js` | ✅ new card |
+| **Photo game** | Full screen, 3D model, tap anywhere; Clear/Sharp/Perfect; bonuses: Moment, Close-up, Good light (real sun); nervousness; escapes; film types; berries; progressive tips; photo on the reveal card | `ui/photo-game.js`, `app/photo.js`, `render/viewfinder.js`, `CONFIG.SNAP` | 🟡 new: balance and gesture feel untested on a phone |
+| **Sticker book** | By region, "here & now" filter, hints for empty slots; best photo per species (tier + bonuses), buddy heart, released mark | `ui/tabs/stickers.js`, `core/collection.js` | ✅ |
+| **Stops** | Place card with spin-to-visit; quick Visit button (one per tap, ×N shown); 10 min cooldown with a lavender fade; drop tables | `ui/place-card.js`, `app/stops.js` | ✅ |
 | **Clearing** | Visit a nature stop + observe all wildlife within 80 m → bonus + 3–5 roamers for 30 min; progress dots on the pill and card | `app/places.js` | ✅ |
-| **Liberation** | Press and hold on the card, or the quick button; symbolic; the place stays freed | `app/interact.js` | ✅ |
-| **Rescue & care** | Patients from liberation (always), sanctuaries (one per sanctuary per day) and cleared areas (30 %); 1 home slot + foster slots; recovery 2/5/10 km; release ceremony; nearby rescue places listed in Care | `core/movement.js`, `app/walking.js`, `ui/walks-ui.js` | 🟡 untested on a real walk |
+| **Liberation** | Press and hold on the card, or the quick button; symbolic; the place stays freed | `app/stops.js` | ✅ |
+| **Stamps** | A stamp per place claimed, a postmark per neighbourhood/village/town (places + species documented there), greyed stamps for places nearby; area names from map-tile labels | `core/passport.js`, `services/area-names.js`, `app/stamps.js`, `ui/tabs/stamps.js` | ✅ new (build 9) |
+| **Rescue & care** | Patients from liberation (always), sanctuaries (one per sanctuary per day) and cleared areas (30 %); 1 home slot + foster slots; recovery 2/5/10 km; release ceremony; nearby rescue places listed in Care | `core/movement.js`, `app/care.js`, `ui/tabs/care.js` | 🟡 untested on a real walk |
 | **Buddy** | Animal from the sticker book follows you; hearts per km (×2 in its favourite biome); 4 bond levels: gifts, senses its kind, calmer, best friends; moods | same | 🟡 |
 | **Walks** | Trail markers per km (15/day), weekly goals 5/25/50 km, calendar, distance and biome badges, speed bands, running/biking pill | same | 🟡 |
 | **XP and levels** | XP for everything; `100·L·(L−1)`; level gifts; every 5th level a care slot | `core/progress.js` | ✅ |
-| **HUD** | Context (top-left), debug (top-right), profile with XP ring, buddy badge and weekly pips (bottom-left), bag with film and care counts (bottom-right), in-reach pill + button | `ui/ui.js`, `index.html` | ✅ |
-| **Feedback** | Reward bubbles, moment cards (queued), toasts, haptics (Android) | `ui/rewards.js`, `ui/moment.js` | ✅ |
+| **HUD** | Context (top-left), debug (top-right), profile with XP ring, buddy badge and weekly pips (bottom-left), bag with film and care counts (bottom-right), in-reach pill + button | `ui/hud.js`, `app/hud.js`, `index.html` | ✅ |
+| **Feedback** | Reward bubbles, moment cards (queued), toasts, haptics (Android) | `ui/bubbles.js`, `ui/moment.js`, `app/feedback-queue.js` | ✅ |
 | **Saves** | localStorage per device: progress, inventory, collection, movement, settings | `services/storage.js` | ✅ no accounts or sync |
 | **Debug** | Overrides (season, time, weather, temperature), objects/perf sliders, walks/buddy/care tools, GPS log | `ui/debug-panel.js`, `app/debug-hooks.js` | ✅ |
 | **Garden / home, pollen and seed use** | — | — | ⬜ |
-| **Passport, daily notes, events, postcards** | — | — | ⬜ (see docs/ROOST.md) |
+| **Daily notes, events, postcards, camera gear** | — | — | ⬜ (see docs/ROOST.md) |
 | **Closed-app movement** | — | — | ⬜ native only (docs/UNITY.md) |
 
 ---

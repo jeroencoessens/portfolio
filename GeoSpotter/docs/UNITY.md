@@ -32,7 +32,7 @@ Static ES modules, no build step, no backend (see the README for the full file m
 | **Services** | `js/services/*.js` | GPS, Overpass/Wikipedia POIs, vector-tile POIs and biomes, Open-Meteo, storage | native location, a data pipeline (section 5), `UnityWebRequest`, a save system |
 | **Glue** | `js/app/*.js`, `js/main.js` | wires everything, frame loop, avatar follow | a few scene controllers |
 | **Rendering** | `js/render/*.js` | MapLibre map + three.js custom layer, procedural low-poly places and 30 creature archetypes, weather FX | a map SDK or own tile renderer + authored prefabs |
-| **UI** | `js/ui/*.js`, `css/style.css` | HUD, menus, observe mini-game, moment cards, bubbles | UI Toolkit or uGUI |
+| **UI** | `js/ui/*.js`, `js/ui/tabs/*.js`, `css/*.css` | HUD, menus and tabs, the photo game, place card, moment cards, bubbles | UI Toolkit or uGUI |
 
 The `core/` modules were written to be ported: they take plain inputs, return plain data, and talk through events and `{load, save}` adapters.
 

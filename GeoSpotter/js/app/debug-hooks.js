@@ -4,13 +4,17 @@
 import { CONFIG } from '../config.js';
 import { speedBand } from '../core/movement.js';
 import {
-  app, collection, debug, filter, game, inventory, movement, params, poiService, progress, saveSettings, settings, sources, spawnService, ui, view, world,
+  app, collection, debug, filter, game, hud, inventory, movement, params, passport, poiService, progress, saveSettings, settings, sources, spawnService, view, world,
 } from './app.js';
 import { refreshWorld } from './environment.js';
-import { act, openPlace, select } from './interact.js';
+import { act, tapPlace } from './actions.js';
 import { exportGpsLog, goTo, search, startGps, startSim, walkFromRealPosition } from './location.js';
-import { checkClears, publishPois, refreshRenderSet, refreshRoamers, refreshVisualStates, spawnTestObjects, testObjects, zoneStatus } from './places.js';
-import { buddyEntry, chooseBuddy, creditTest, fastHint, refreshHud, release, rescue, syncBuddy } from './walking.js';
+import { publishPois, refreshRenderSet, refreshVisualStates, spawnTestObjects, testObjects } from './places.js';
+import { checkClears, refreshRoamers, zoneStatus } from './clearing.js';
+import { creditTest, fastHint } from './walking.js';
+import { buddyEntry, buddyMood, chooseBuddy, syncBuddy } from './buddy.js';
+import { release, rescue } from './care.js';
+import { refreshBadges, select } from './hud.js';
 
 // Draw further → load data further (within reason: big Overpass queries fail more).
 export const loadRadiusFor = (drawRadiusM) => Math.min(CONFIG.POI.MAX_LOAD_RADIUS_M, Math.max(CONFIG.POI.LOAD_RADIUS_M, drawRadiusM));
@@ -73,32 +77,36 @@ export function wireDebug() {
       inventory.reset();
       refreshVisualStates();
       refreshRoamers();
-      ui.toast('XP, level, stops and bag reset.');
+      hud.toast('XP, level, stops and bag reset.');
     },
     resetGuide: () => {
       collection.reset();
       spawnService.dirty = true;
-      ui.toast('Field guide reset.');
+      hud.toast('Field guide reset.');
+    },
+    resetStamps: () => {
+      passport.reset();
+      hud.toast('Stamps reset.');
     },
     export: exportGpsLog,
     walk1k: () => creditTest(1000),
-    walkFavourite: () => (buddyEntry() ? creditTest(1000, { favourite: true }) : ui.toast('Choose a buddy first (Profile › Buddy).')),
+    walkFavourite: () => (buddyEntry() ? creditTest(1000, { favourite: true }) : hud.toast('Choose a buddy first (Profile › Buddy).')),
     rescue: () => rescue('test'),
     resetWalks: () => {
       movement.reset();
       syncBuddy();
-      ui.toast('Walks, buddy and care reset.');
+      hud.toast('Walks, buddy and care reset.');
     },
   });
   debug.open = CONFIG.DEBUG.OPEN_ON_START || params.has('debug');
-  ui.setDebugOpen(debug.open);
+  hud.setDebugOpen(debug.open);
   window.addEventListener('keydown', (e) => e.key === '`' && toggleDebug());
   if (params.has('debug')) exposeConsoleHelpers();
 }
 
 export function toggleDebug() {
   debug.open = !debug.open;
-  ui.setDebugOpen(debug.open);
+  hud.setDebugOpen(debug.open);
   if (debug.open) debug.update(snapshot());
 }
 
@@ -160,7 +168,7 @@ export function snapshot(fps = 0) {
       buddy: buddyEntry()?.name || null,
       hearts: bond?.hearts || 0,
       level: movement.buddyLevel,
-      mood: app.layer?.buddyMood || '—',
+      mood: buddyMood(),
       patients: care.patients.length,
       ready: movement.readyCount,
       slots: care.slots.length,
@@ -192,6 +200,7 @@ function exposeConsoleHelpers() {
     collection,
     inventory,
     movement,
+    passport,
     world,
     get map() {
       return app.mapView?.map;
@@ -204,7 +213,7 @@ function exposeConsoleHelpers() {
     },
     act,
     /** Open a place's card (as if tapped on the map). */
-    openPlace: (id) => game.pois.get(id) && openPlace(game.pois.get(id)),
+    openPlace: (id) => game.pois.get(id) && tapPlace(game.pois.get(id)),
     checkClears,
     zoneStatus,
     /** Select something in reach (as if tapped), e.g. before act(). */
@@ -215,6 +224,6 @@ function exposeConsoleHelpers() {
     buddy: chooseBuddy,
     rescue,
     release,
-    refreshHud,
+    refreshBadges,
   };
 }

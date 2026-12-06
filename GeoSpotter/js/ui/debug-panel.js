@@ -2,6 +2,8 @@
 // Sections fold (<details>) so the panel stays short on a phone.
 
 import { esc } from './format.js';
+import { BUILD } from '../version.js';
+import { CREDITS_HTML } from '../data/credits.js';
 
 // Sliders run 0–100; these map that onto useful, roughly logarithmic ranges.
 const nice = (v) => (v < 100 ? Math.round(v / 5) * 5 : v < 1000 ? Math.round(v / 10) * 10 : Math.round(v / 50) * 50);
@@ -34,7 +36,7 @@ export class DebugPanel {
 
     this.el.innerHTML = `
       <div class="row head">
-        <span class="title">Debug</span>
+        <span class="title">Debug <span class="build" title="Build ${BUILD.number}, ${BUILD.date}">build ${BUILD.number}</span></span>
         <span class="seg" role="group" aria-label="Location source">
           <button type="button" data-mode="gps" aria-pressed="false">GPS</button>
           <button type="button" data-mode="sim" aria-pressed="false">Simulated</button>
@@ -156,8 +158,10 @@ export class DebugPanel {
           <button type="button" class="btn-small" data-act="clear">Clear cache</button>
           <button type="button" class="btn-small" data-act="reset">Reset points</button>
           <button type="button" class="btn-small" data-act="reset-guide">Reset field guide</button>
+          <button type="button" class="btn-small" data-act="reset-stamps">Reset stamps</button>
           <button type="button" class="btn-small" data-act="export">Export GPS log</button>
         </div>
+        <p class="note credits">${CREDITS_HTML}</p>
         <div class="keys">Demo: tap/click the map to walk · WASD/arrows · Shift = run · Q/E rotate · +/− zoom · \` toggles this panel · URL: ?sim=1&amp;lat=…&amp;lng=…&amp;debug=1</div>
       </details>
     `;
@@ -222,7 +226,7 @@ export class DebugPanel {
 
     const acts = {
       'from-gps': 'fromGps', reload: 'reload', clear: 'clear', reset: 'reset', 'reset-guide': 'resetGuide', export: 'export', 'objects-default': 'objectsDefault',
-      'walk-1k': 'walk1k', 'walk-fav': 'walkFavourite', rescue: 'rescue', 'reset-walks': 'resetWalks',
+      'walk-1k': 'walk1k', 'walk-fav': 'walkFavourite', rescue: 'rescue', 'reset-walks': 'resetWalks', 'reset-stamps': 'resetStamps',
     };
     for (const [act, name] of Object.entries(acts)) {
       el.querySelector(`[data-act="${act}"]`).addEventListener('click', () => this.handlers[name]?.());
@@ -234,7 +238,7 @@ export class DebugPanel {
 
   /** Register callbacks: mode, goto, search, fromGps, radius, follow, reverseDrag, dragSensitivity, zoomSensitivity,
    *  terrain, transit, tilePois, override(name, value), maxDrawn, drawRadius, testObjects, objectsDefault, reload,
-   *  clear, reset, resetGuide, export, walk1k, walkFavourite, rescue, resetWalks. */
+   *  clear, reset, resetGuide, resetStamps, export, walk1k, walkFavourite, rescue, resetWalks. */
   on(handlers) {
     Object.assign(this.handlers, handlers);
   }

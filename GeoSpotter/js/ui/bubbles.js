@@ -1,6 +1,7 @@
 // Reward bubbles: items pop out of a stop (or a liberated place, or an observed animal),
-// hover for a moment, then fly into the bag button by themselves — no tapping needed,
-// like items from a Pokéstop. XP flies into the profile button. Pure DOM + Web Animations.
+// hover for a moment, then fly into the bag button by themselves (no tapping needed, like
+// items from a Pokéstop). XP flies into the profile button. Pure DOM + Web Animations.
+// Also the small physical feedback helpers: bump (a button pulses) and buzz (haptics).
 
 import { svgIcon } from '../data/icons.js';
 
@@ -10,7 +11,7 @@ const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matche
 /** Haptic tick (Android; iOS Safari has no vibrate). Browsers block it until the user has tapped the page. */
 export const buzz = (pattern) => navigator.userActivation?.hasBeenActive && navigator.vibrate?.(pattern);
 
-export class RewardFX {
+export class RewardBubbles {
   constructor() {
     this.layer = $('fx');
   }

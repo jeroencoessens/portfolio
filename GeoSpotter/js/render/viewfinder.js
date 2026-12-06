@@ -1,5 +1,5 @@
 // The photo scene: the animal's own 3D model (render/creatures.js) in a small diorama of its
-// biome, full screen, lit by the real sun. ui/observe.js owns the game; this file only draws:
+// biome, full screen, lit by the real sun. ui/photo-game.js owns the game; this file only draws:
 //   • the camera orbits the animal (yaw = the compass direction you look in) and zooms in/out
 //   • the light comes from the real sun's azimuth and altitude (core/world.js), so "sun behind
 //     you" visibly lights the animal's face

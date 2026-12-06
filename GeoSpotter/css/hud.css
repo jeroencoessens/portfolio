@@ -1,0 +1,305 @@
+/* The HUD over the map (ui/hud.js): corner buttons, badges, XP ring, toasts, the in-reach pill and action button, reward bubbles (ui/bubbles.js). */
+
+/* ---------- HUD ----------
+   Two kinds of element, and they must never look alike:
+   • BUTTONS (.btn-game, .btn-round): solid, raised with a hard bottom edge, bold,
+     pill or round, pointer cursor, press-down animation. Only these take taps.
+   • LABELS (.tag, .target-pill, .toast, .loader-dot): flat, no hard edge, and
+     pointer-events: none so map drags pass through.
+   The main view is almost text-free: icons, colour and motion say what's going on. */
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+#hud button {
+  pointer-events: auto;
+}
+.hud-tl,
+.hud-tr {
+  position: absolute;
+  top: calc(12px + var(--safe-top));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hud-tl {
+  left: calc(12px + var(--safe-left));
+}
+.hud-tr {
+  right: calc(12px + var(--safe-right));
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+/* Context button: season icon with a small daylight/weather badge. */
+.mini-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+}
+.mini-badge:empty {
+  display: none;
+}
+.loader-dot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(31, 59, 44, 0.7);
+}
+.loader-dot.warn {
+  background: rgba(150, 78, 0, 0.88);
+}
+.mini-spinner {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  animation: spin 0.8s linear infinite;
+}
+.tag-mode {
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--ink-soft);
+}
+.tag-mode.sim {
+  background: rgba(255, 226, 138, 0.95);
+  color: #5c4500;
+}
+.tag-mode.weak {
+  background: rgba(255, 196, 140, 0.95);
+  color: #6a3300;
+}
+/* Profile: a ring of XP around the button, level number badge. */
+.xp-ring {
+  position: absolute;
+  inset: -5px;
+  width: calc(100% + 10px);
+  height: calc(100% + 10px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.xp-track,
+.xp-fill {
+  fill: none;
+  stroke-width: 5;
+}
+.xp-track {
+  stroke: rgba(255, 255, 255, 0.7);
+}
+.xp-fill {
+  stroke: #3ccf6b;
+  stroke-linecap: round;
+  stroke-dasharray: 182.2;
+  stroke-dashoffset: 182.2;
+  transition: stroke-dashoffset 0.6s ease-out;
+}
+.level-badge {
+  top: -6px;
+  right: -6px;
+  background: var(--ink);
+}
+.btn-badge-film {
+  background: #4f6b8a;
+}
+.btn-badge-film.out {
+  background: #c0392b;
+}
+.btn-badge-care {
+  left: auto;
+  right: -6px;
+  background: #ff6f91;
+}
+/* Profile button: your buddy (coloured by mood) and three weekly-goal pips. */
+.buddy-badge {
+  position: absolute;
+  left: -6px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--tint, #ff6f91);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(20, 60, 40, 0.25);
+}
+.buddy-badge.mood-happy {
+  animation: hop 1.6s ease-in-out infinite;
+}
+.buddy-badge.mood-sleepy {
+  background: #7d86b8;
+}
+@keyframes hop {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  80% {
+    transform: translateY(-5px);
+  }
+}
+.week-pips {
+  position: absolute;
+  left: 50%;
+  bottom: -14px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  pointer-events: none;
+}
+.week-pips i {
+  width: 7px;
+  height: 7px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 2px rgba(20, 60, 40, 0.3);
+}
+/* Messages: short, above the bottom bar. */
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(160px + var(--safe-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: min(86vw, 440px);
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(31, 59, 44, 0.86);
+  color: #fff;
+  font-size: 0.85rem;
+  text-align: center;
+}
+.toast.warn {
+  background: rgba(150, 78, 0, 0.92);
+}
+.toast svg {
+  flex: none;
+}
+/* Bottom bar: profile | interaction | bag */
+.hud-bottom {
+  position: absolute;
+  bottom: calc(16px + var(--safe-bottom));
+  left: calc(14px + var(--safe-left));
+  right: calc(14px + var(--safe-right));
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: end;
+  gap: 10px;
+}
+#btn-profile {
+  grid-column: 1;
+}
+#btn-bag {
+  grid-column: 3;
+  justify-self: end;
+}
+.interact {
+  grid-column: 2;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  animation: rise-in 0.25s ease-out;
+}
+/* What's in reach: icon + name (+ progress dots for a nature stop's area). Not a button. */
+.target-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(260px, 60vw);
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 2px 10px rgba(20, 60, 40, 0.14);
+}
+.target-art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--tint, #5ccf6e);
+}
+.target-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.target-dots {
+  display: flex;
+  gap: 3px;
+}
+.target-dots:empty {
+  display: none;
+}
+.target-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d5ded8;
+}
+.target-dots i.on {
+  background: #3ccf6b;
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-game,
+  .interact {
+    animation: none;
+  }
+}
+/* Reward bubbles flying into the bag / profile. */
+.fx {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+}
+.bubble {
+  position: fixed;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--c, #5ccf6e);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+.bubble-xp {
+  background: #3ccf6b;
+  border-color: #fff;
+  color: #fff;
+  font-size: 0.85rem;
+}
+.bubble-count {
+  position: absolute;
+  bottom: -8px;
+  right: -10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+}

@@ -1,0 +1,264 @@
+/* Movement tabs: Profile → Buddy and Walks, Bag → Care (ui/tabs/buddy.js, walks.js, care.js). */
+
+.buddy-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--tint) 12%, #fff);
+}
+.buddy-art {
+  width: 70px;
+  height: 70px;
+}
+.buddy-info {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+.buddy-info b {
+  font-size: 1.15rem;
+}
+.buddy-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+.buddy-info .level-bar {
+  margin: 4px 0 2px;
+}
+.buddy-info .muted {
+  margin: 0;
+}
+.perks {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.perks li {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+}
+.perks li.on {
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2px #ffd0dc;
+}
+.perks em {
+  font-style: normal;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+.week-track {
+  position: relative;
+  height: 14px;
+  margin: 6px 4px 4px;
+  border-radius: 999px;
+  background: #e6eee8;
+}
+.week-track > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: #6c63ff;
+}
+.week-track > b {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #c8cfe9;
+  transform: translate(-50%, -50%);
+}
+.week-track > b.on {
+  border-color: #6c63ff;
+  background: #ffcf33;
+}
+.goals {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.goals li {
+  display: grid;
+  grid-template-columns: 22px auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink-soft);
+}
+.goals li.on {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px #d6d3ff;
+}
+.goal-gifts {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.goal-gifts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+.cal > b {
+  font-size: 0.7rem;
+  color: var(--ink-soft);
+}
+.cal .d {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  max-height: 42px;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+.cal .d.l1 {
+  background: #cdeed6;
+  color: var(--ink);
+}
+.cal .d.l2 {
+  background: #8fdca3;
+  color: var(--ink);
+}
+.cal .d.l3 {
+  background: #3ccf6b;
+  color: #fff;
+  font-weight: 800;
+}
+.cal .d.today {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.cal .d i {
+  position: absolute;
+  top: -4px;
+  right: -2px;
+  font-style: normal;
+  font-size: 0.75rem;
+  color: #e7a800;
+}
+.badges {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.badge {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 2px;
+  border-radius: 14px;
+  background: #fff;
+  color: #b9c3bd;
+  font-size: 0.72rem;
+}
+.badge.on {
+  color: #b07a00;
+  background: #fff6d6;
+}
+.bars em {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.patients {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.patient {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: #fff;
+}
+.patient.ready {
+  box-shadow: inset 0 0 0 2px #9be3b2;
+}
+.patient.waiting {
+  opacity: 0.65;
+}
+.patient-art {
+  width: 46px;
+  height: 46px;
+}
+.patient-info {
+  display: grid;
+  gap: 1px;
+  flex: 1;
+  min-width: 140px;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+.patient-info b {
+  font-size: 1rem;
+  color: var(--ink);
+}
+.patient-status {
+  font-weight: 700;
+  color: var(--ink);
+}
+.patient .btn-game {
+  min-height: 46px;
+  padding: 0 18px;
+  font-size: 1rem;
+  margin-left: auto;
+}
+.rescue-places {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rescue-places li {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: inset 3px 0 0 var(--c);
+  font-size: 0.88rem;
+}
+.rescue-places span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

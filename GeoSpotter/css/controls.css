@@ -1,0 +1,166 @@
+/* Controls shared by every screen. Two kinds that must never look alike: BUTTONS (.btn-game, .btn-round, .btn-quiet) are raised with a hard bottom edge and take taps; LABELS (.tag, .chip) are flat. */
+
+/* Round buttons: raised discs. */
+.btn-round {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 4px 0 #c9d8cf, 0 8px 18px rgba(20, 60, 40, 0.2);
+  cursor: pointer;
+}
+.btn-round:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #c9d8cf, 0 3px 8px rgba(20, 60, 40, 0.2);
+}
+.btn-round[aria-expanded='true'] {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 4px 0 #0d1f15, 0 8px 18px rgba(20, 60, 40, 0.25);
+}
+.btn-big {
+  width: 64px;
+  height: 64px;
+}
+.btn-sm {
+  width: 48px;
+  height: 48px;
+}
+.btn-xs {
+  width: 36px;
+  height: 36px;
+  box-shadow: 0 3px 0 #c9d8cf, 0 5px 12px rgba(20, 60, 40, 0.18);
+  opacity: 0.85;
+}
+.btn-round.bump {
+  animation: bump 0.45s ease-out;
+}
+@keyframes bump {
+  40% {
+    transform: scale(1.22);
+  }
+}
+/* Small flat labels (never tappable) */
+.tag {
+  flex: none;
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.5;
+}
+.level-badge,
+.btn-badge {
+  position: absolute;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 24px;
+  text-align: center;
+  color: #fff;
+}
+.btn-badge {
+  top: -6px;
+  left: -6px;
+  background: var(--primary);
+}
+.btn-badge:empty {
+  display: none;
+}
+/* The one big game action (Observe / Visit / Liberate). */
+.btn-game {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 800;
+  box-shadow: 0 5px 0 var(--primary-edge), 0 10px 24px rgba(194, 16, 90, 0.35);
+  cursor: pointer;
+  animation: nudge 1.4s ease-in-out infinite;
+}
+.btn-game.stop {
+  background: #6c63ff;
+  box-shadow: 0 5px 0 #4038c9, 0 10px 24px rgba(64, 56, 201, 0.35);
+}
+.btn-game.observe {
+  background: #1f9e6e;
+  box-shadow: 0 5px 0 #11704c, 0 10px 24px rgba(17, 112, 76, 0.35);
+}
+.btn-game.dim {
+  background: #9aa8a0;
+  box-shadow: 0 5px 0 #6f7c75;
+  animation: none;
+}
+.btn-game:active {
+  animation: none;
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+.btn-points {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  font-size: 0.9rem;
+}
+@keyframes nudge {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+.btn-game:focus-visible,
+.btn-round:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.btn-game svg {
+  flex: none;
+}
+/* Low-emphasis text button (still a button: underlined, pointer). */
+.btn-quiet {
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  padding: 6px 10px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.btn-small-round {
+  flex: none;
+  width: 42px;
+  height: 42px;
+}

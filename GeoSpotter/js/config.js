@@ -1,17 +1,104 @@
 // =============================================================================
-// GeoSpotter configuration — every tunable lives here.
+// GeoSpotter configuration: every tunable lives here, grouped by feature.
 // Nothing in this file is secret: the prototype uses only key-less services.
+//
+// Sections (in order):
+//   1. Map, camera and 3D look   MAP, CAMERA, TERRAIN, RENDER, PLAYER, COLORS
+//   2. Location                  GEO, SIM
+//   3. Places                    PROXIMITY, POI_KINDS, POI, GAME
+//   4. The living world          BIOMES, WORLD, GROUPS, GROUP_NOUNS, RARITY, SPAWNS
+//   5. The photo game            SNAP, BERRY_EFFECT
+//   6. Items and levels          ITEMS, LEVEL_UP_GIFT
+//   7. Clearing an area          CLEAR
+//   8. Movement rewards          MOVEMENT (walks, buddy, care)
+//   9. Debug                     DEBUG
 // =============================================================================
 
 export const CONFIG = {
   // ---------------------------------------------------------------------------
-  // Proximity mechanic
+  // Map, camera and 3D look
   // ---------------------------------------------------------------------------
-  PROXIMITY: {
-    RADIUS_M: 100, // a POI becomes "near" (in reach) when the player is within this geodesic distance (owner, Dec 2026)
-    // A POI stops being "near" only beyond RADIUS_M + HYSTERESIS_M, so GPS jitter
-    // around the edge doesn't make it flicker on and off.
-    HYSTERESIS_M: 4,
+  MAP: {
+    // OpenFreeMap: free, no API key, no request limits (https://openfreemap.org).
+    // Vector tiles use the OpenMapTiles schema; the style in render/map-style.js
+    // is our own, so we can make it look like a game instead of a road map.
+    TILEJSON_URL: 'https://tiles.openfreemap.org/planet',
+    GLYPHS_URL: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    SHOW_STREET_NAMES: false, // Pokémon GO-like maps have no labels; flip for orientation
+    // Pokémon GO-style camera: pinch/scroll moves the camera along ONE curve that couples
+    // zoom and tilt. Zoomed in, the camera drops low behind you and tilts up until the
+    // horizon and sky show; zoomed out it rises and tilts toward straight down. Unlike
+    // Pokémon GO it keeps going to a bird's-eye view, to plan a walk.
+    START_ZOOM: 17.1, // 25 % further back than the old 17.4 (log2(1.25) ≈ 0.32 zoom levels)
+    MIN_ZOOM: 13.2, // bird's-eye: a few kilometres across
+    MAX_ZOOM: 19.2,
+    // [zoom, tilt in degrees from straight down], eased between the stops.
+    // Tilt starts early (Pokémon GO is already well tilted at its farthest zoom) and reaches the
+    // horizon at zoom 18; above that only the distance changes. (Dec 2026: 25 % faster than the
+    // old curve, whose stops sat at 14.2 / 15.2 / 16.2 / 17.2 / 18.3 / 19.2.)
+    PITCH_CURVE: [[13.2, 0], [14.0, 26], [14.8, 45], [15.6, 57], [16.4, 64], [17.3, 72], [18.0, 79]],
+    // The player sits this far below the screen centre (fraction of the viewport height)
+    // when the camera is tilted; it slides to the centre as the view turns top-down.
+    PLAYER_SCREEN_OFFSET: 0.15,
+    // Objects grow when you zoom out below this zoom, so they stay visible from the sky
+    // (×2 per zoom level × this factor, capped).
+    OBJECT_ZOOM_REF: 16.4,
+    OBJECT_ZOOM_GROWTH: 0.75,
+    OBJECT_ZOOM_MAX_SCALE: 7,
+    MAX_PIXEL_RATIO: 2, // caps GPU load on high-DPI phones
+  },
+
+  CAMERA: {
+    // Drag spins the world like a turntable around the player: the ground under your finger
+    // follows it (Pokémon GO). Set DRAG_ROTATE_SIGN to -1 to invert.
+    DRAG_ROTATE_SIGN: 1,
+    DRAG_ROTATE_DEG_PER_PX: 0.3, // only used right next to the player, where angles are noisy
+    // Sensitivity multipliers (also sliders in the debug panel; your choice is remembered).
+    DRAG_SENSITIVITY: 1, // 1 = the world turns exactly as far as your finger travels around you
+    ZOOM_SENSITIVITY: 1, // pinch / scroll / trackpad zoom speed
+    SPIN_FRICTION: 4.5, // a flick keeps spinning; higher = stops sooner (per second)
+    MAX_SPIN_DEG_PER_S: 300,
+    KEY_ROTATE_DEG_PER_S: 90, // Q / E on desktop
+    ZOOM_SHARPNESS: 10, // how fast scroll-wheel zoom eases in (per second)
+    // Off: the compass only turns your character, never the camera. Debug option to turn it on.
+    ROTATE_WITH_HEADING: false,
+    HEADING_SMOOTH_TIME_S: 0.6,
+    HEADING_RESUME_MS: 4000, // after you rotate by hand, heading-follow waits this long
+    // GPS display smoothing (spring time, seconds): the avatar and the locked camera follow
+    // where the filter predicts you are. Standing still, GPS drift is pure noise, so the
+    // spring gets softer; walking, it tightens so the avatar doesn't lag behind.
+    FOLLOW_SMOOTH_TIME_S: 1.0,
+    REST_SMOOTH_TIME_S: 2.5,
+    // The camera orbits the player's own ground height (smoothed), not whatever terrain
+    // happens to be under the screen centre, so slopes don't make the view bob.
+    ELEVATION_SHARPNESS: 3,
+  },
+
+  // Gentle relief from a free elevation model (Mapterhorn: no key, no rate limit,
+  // commercial use OK — https://mapterhorn.com/faq). Toggle it in the debug panel.
+  TERRAIN: {
+    ENABLED: true,
+    DEM_TILEJSON_URL: 'https://tiles.mapterhorn.com/tilejson.json',
+    // Finest elevation tiles to fetch. Gentle relief doesn't need more than z14 (~5 m);
+    // Mapterhorn has z16 in most places. Higher = sharper slopes, more downloads.
+    DEM_MAX_ZOOM: 14,
+    EXAGGERATION: 1.3, // 1 = real heights. Keep it low: this is texture, not a mountain sim
+    HILLSHADE: true, // soft shading on slopes, visible even when heights are small
+    HILLSHADE_EXAGGERATION: 0.25,
+  },
+
+  RENDER: {
+    // Location games exaggerate object size so things read from a tilted camera.
+    // Multiplies every POI and the avatar (on top of their own `scale`).
+    WORLD_SCALE: 2.4,
+  },
+
+  // Player avatar. Set `model` to a .glb to replace the procedural one.
+  PLAYER: {
+    model: null,
+    scale: 1.5, // relative to WORLD_SCALE; a bit larger than POIs so you never lose yourself
+    bodyColor: '#ff5a5f',
+    accentColor: '#ffffff',
   },
 
   COLORS: {
@@ -23,12 +110,68 @@ export const CONFIG = {
     ACCURACY_CIRCLE: '#2f7df6', // GPS accuracy disc
   },
 
+  // ---------------------------------------------------------------------------
+  // Location (GPS and demo mode)
+  // ---------------------------------------------------------------------------
+  GEO: {
+    HIGH_ACCURACY: true,
+    TIMEOUT_MS: 20000, // per-fix timeout passed to watchPosition
+    MAXIMUM_AGE_MS: 3000,
+    // How long to wait for the very first fix before showing the "can't find you" screen.
+    FIRST_FIX_GRACE_MS: 25000,
+    // Fixes worse than this are ignored once we have a decent one (cell-tower jumps).
+    MAX_ACCEPTED_ACCURACY_M: 120,
+    // Kalman filter (position + velocity): how hard we believe the player can speed up
+    // or turn, in m/s². Lower = smoother but slower to follow a turn.
+    // 0.3 measured smoothest on simulated walks; 0.5–1 follows sharp turns sooner.
+    ACCEL_NOISE_MPS2: 0.3,
+    // Between fixes (≈1 per second) the avatar keeps moving along the estimated velocity,
+    // for at most this long, so walking looks continuous instead of stop-start.
+    PREDICT_MAX_S: 2,
+    // Below this speed GPS "course" is noise, so we don't rotate the avatar with it.
+    MIN_SPEED_FOR_COURSE_MPS: 0.8,
+  },
+
+  SIM: {
+    WALK_SPEED_MPS: 1.4,
+    RUN_SPEED_MPS: 6, // hold Shift
+    // Default start when there's no ?lat=&lng= in the URL and no last-known position.
+    DEFAULT_POSITION: { lat: 51.50805, lng: -0.12806 }, // Trafalgar Square, London
+    // "Go to" presets in the debug panel: dense areas with captivity sites and green space.
+    PRESETS: [
+      { name: 'London · Regent’s Park & Zoo', lat: 51.5353, lng: -0.1534 },
+      { name: 'London · Trafalgar Square', lat: 51.50805, lng: -0.12806 },
+      { name: 'Paris · Eiffel Tower', lat: 48.8584, lng: 2.2945 },
+      { name: 'Paris · Jardin des Plantes (ménagerie)', lat: 48.844, lng: 2.359 },
+      { name: 'Amsterdam · Artis Zoo', lat: 52.3661, lng: 4.9166 },
+      { name: 'Antwerp · Zoo & Centraal', lat: 51.2166, lng: 4.4247 },
+      { name: 'Berlin · Tiergarten & Zoo', lat: 52.5079, lng: 13.3377 },
+      { name: 'Barcelona · Ciutadella & Zoo', lat: 41.3868, lng: 2.1891 },
+      { name: 'New York · Central Park Zoo', lat: 40.7678, lng: -73.9718 },
+      { name: 'San Diego · Balboa Park & Zoo', lat: 32.7353, lng: -117.149 },
+    ],
+    // Place search in the debug panel (OSM Nominatim: no key; max 1 request/s,
+    // search on submit only — never search-as-you-type).
+    GEOCODER_URL: 'https://nominatim.openstreetmap.org/search',
+  },
+
+  // ---------------------------------------------------------------------------
+  // Places: reach, kinds, loading, stop cooldown
+  // ---------------------------------------------------------------------------
+  PROXIMITY: {
+    RADIUS_M: 100, // a POI becomes "near" (in reach) when the player is within this geodesic distance (owner, Dec 2026)
+    // A POI stops being "near" only beyond RADIUS_M + HYSTERESIS_M, so GPS jitter
+    // around the edge doesn't make it flicker on and off.
+    HYSTERESIS_M: 4,
+  },
+
   // Place "kinds": real nature and animal places from OpenStreetMap, each with its own
   // procedural 3D asset and colour family. Businesses, buildings and monuments are left
   // out on purpose (the game is about nature); see classifyOsm() in services/poi-sources.js.
   //   alignment 'bad'     – animals are exploited here; walk up and tap `action` for points (once)
   //   alignment 'good'    – good for animals or nature; walking into range earns points (cooldown)
   //   alignment 'neutral' – lights up in range, no points (so the many drinking taps aren't a point farm)
+  //   icon                – the icon in the in-reach pill, the place card and its stamp
   //   landmark            – a big structure with a light beacon, drawn from far away (POI.LANDMARK_RADIUS_M):
   //                         where animals can be rescued (rescue: true). Like gyms in Pokémon GO.
   // Colour families: red/brown = exploitation, pink = animals, lime = plant-based,
@@ -36,80 +179,64 @@ export const CONFIG = {
   // To use your own model, set `model` to a .glb path relative to index.html (assets/models/README.md).
   POI_KINDS: {
     // --- bad for animals: an action, once ---
-    captivity: { label: 'Captivity', alignment: 'bad', action: 'Liberate', xp: 50, drops: { seed: [1, 2], berry: [1, 2] }, color: '#e0483e', asset: 'cage', model: null, scale: 1.5, landmark: true, rescue: true },
-    exploitation: { label: 'Exploitation', alignment: 'bad', action: 'Bear witness', xp: 30, drops: { seed: [1, 1] }, color: '#8d6e63', asset: 'barn', model: null, scale: 1 },
+    captivity: { label: 'Captivity', icon: 'ui:lock', alignment: 'bad', action: 'Liberate', xp: 50, drops: { seed: [1, 2], berry: [1, 2] }, color: '#e0483e', asset: 'cage', model: null, scale: 1.5, landmark: true, rescue: true },
+    exploitation: { label: 'Exploitation', icon: 'ui:eye', alignment: 'bad', action: 'Bear witness', xp: 30, drops: { seed: [1, 1] }, color: '#8d6e63', asset: 'barn', model: null, scale: 1 },
     // --- stops: tap Visit for XP + items, then they cool down (Pokéstop-style) ---
-    sanctuary: { label: 'Sanctuary', alignment: 'good', stop: true, nature: true, xp: 40, drops: { film: [3, 5], finefilm: [0, 2], profilm: [0, 1], berry: [2, 3] }, color: '#ff6f91', asset: 'heart', model: null, scale: 1.4, landmark: true, rescue: true }, // shelters, reserves, national parks, bird hides
-    vegan: { label: 'Plant-based', alignment: 'good', stop: true, xp: 20, drops: { berry: [2, 4], film: [1, 2] }, color: '#8bc34a', asset: 'sprout', model: null, scale: 1 }, // vegan food, organic shops
-    forest: { label: 'Forest', alignment: 'good', stop: true, nature: true, xp: 25, drops: { film: [2, 4], finefilm: [0, 1], seed: [1, 2], berry: [0, 1] }, color: '#2e8b57', asset: 'pine', model: null, scale: 1 },
-    green: { label: 'Park & garden', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 4], finefilm: [0, 1], seed: [0, 2], berry: [0, 1] }, color: '#5ccf6e', asset: 'tree', model: null, scale: 1 }, // parks, gardens, allotments, dog parks, picnic spots
-    water: { label: 'Water', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 3], berry: [0, 1] }, color: '#2fa8ef', asset: 'pond', model: null, scale: 1 }, // springs, waterfalls, named ponds and lakes
-    wild: { label: 'Wild place', alignment: 'good', stop: true, nature: true, xp: 30, drops: { film: [3, 5], finefilm: [0, 2], profilm: [0, 1], seed: [0, 1], berry: [0, 2] }, color: '#b08d57', asset: 'peak', model: null, scale: 1 }, // peaks, caves, beaches, cliffs, notable trees, viewpoints
-    fountain: { label: 'Drinking water', alignment: 'neutral', stop: true, xp: 5, drops: { film: [1, 2] }, color: '#5cc8ff', asset: 'fountain', model: null, scale: 0.8 },
+    sanctuary: { label: 'Sanctuary', icon: 'ui:heart', alignment: 'good', stop: true, nature: true, xp: 40, drops: { film: [3, 5], finefilm: [0, 2], profilm: [0, 1], berry: [2, 3] }, color: '#ff6f91', asset: 'heart', model: null, scale: 1.4, landmark: true, rescue: true }, // shelters, reserves, national parks, bird hides
+    vegan: { label: 'Plant-based', icon: 'ui:sprout', alignment: 'good', stop: true, xp: 20, drops: { berry: [2, 4], film: [1, 2] }, color: '#8bc34a', asset: 'sprout', model: null, scale: 1 }, // vegan food, organic shops
+    forest: { label: 'Forest', icon: 'art:conifer', alignment: 'good', stop: true, nature: true, xp: 25, drops: { film: [2, 4], finefilm: [0, 1], seed: [1, 2], berry: [0, 1] }, color: '#2e8b57', asset: 'pine', model: null, scale: 1 },
+    green: { label: 'Park & garden', icon: 'art:tree', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 4], finefilm: [0, 1], seed: [0, 2], berry: [0, 1] }, color: '#5ccf6e', asset: 'tree', model: null, scale: 1 }, // parks, gardens, allotments, dog parks, picnic spots
+    water: { label: 'Water', icon: 'ui:waves', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 3], berry: [0, 1] }, color: '#2fa8ef', asset: 'pond', model: null, scale: 1 }, // springs, waterfalls, named ponds and lakes
+    wild: { label: 'Wild place', icon: 'ui:mountain', alignment: 'good', stop: true, nature: true, xp: 30, drops: { film: [3, 5], finefilm: [0, 2], profilm: [0, 1], seed: [0, 1], berry: [0, 2] }, color: '#b08d57', asset: 'peak', model: null, scale: 1 }, // peaks, caves, beaches, cliffs, notable trees, viewpoints
+    fountain: { label: 'Drinking water', icon: 'ui:droplets', alignment: 'neutral', stop: true, xp: 5, drops: { film: [1, 2] }, color: '#5cc8ff', asset: 'fountain', model: null, scale: 0.8 },
   },
 
-  // Items from stops (Pokéstop-style). Film is used up when you observe wildlife (one per Snap);
-  // better film (like Great/Ultra Balls) widens the focus window and makes animals less likely to
-  // dart out of frame. Berries help one encounter. Seed packets are kept for a future garden.
-  // Pollen is the soft currency (like Stardust): earned per photo, more for better shots.
-  // minLevel: drops of this item only start at that level (lower levels get plain film instead).
-  ITEMS: {
-    film: { label: 'Film roll', short: 'Film', icon: 'ui:film', color: '#4f6b8a', start: 15, max: 60, film: { window: 1, escape: 1 }, about: 'One per photo when you observe wildlife.' },
-    finefilm: { label: 'Fine-grain film', short: 'Fine', icon: 'ui:film', color: '#1f9e6e', start: 0, max: 40, minLevel: 3, film: { window: 1.35, escape: 0.65 }, about: 'Wider focus window; animals dart away less often.' },
-    profilm: { label: 'Pro film', short: 'Pro', icon: 'ui:film', color: '#c98a00', start: 0, max: 30, minLevel: 6, film: { window: 1.75, escape: 0.4 }, about: 'The widest window; rare animals rarely escape.' },
-    berry: { label: 'Berries', icon: 'art:berry', color: '#d94b6a', start: 3, max: 30, about: 'Offer one while observing: the animal calms down, holds still and is less likely to dart away.' },
-    seed: { label: 'Seed packets', icon: 'ui:sprout', color: '#6fa83a', start: 0, max: 99, about: 'Wildflower and tree seeds, for the garden (coming later).' },
-    pollen: { label: 'Pollen', icon: 'ui:flower-2', color: '#e7a800', start: 0, max: 999999, currency: true, about: 'Earned with every photo, more for sharper shots. For upgrades and the garden later.' },
-  },
-  LEVEL_UP_GIFT: { film: 10, berry: 3, pollen: 200 },
-  BERRY_EFFECT: { WINDOW: 1.6, SPEED: 0.75, ESCAPE: 0.6 }, // focus window ×1.6, ring at 75 % speed, escape chance ×0.6
+  POI: {
+    // The world is split into fixed grid cells; each cell is fetched once and cached.
+    CELL_SIZE_DEG: 0.01, // ≈ 1.1 km north–south, ~0.7 km east–west at 50° latitude
+    LOAD_RADIUS_M: 500, // make sure all cells within this distance are loaded (grows with the draw radius, up to MAX_LOAD_RADIUS_M)
+    MAX_LOAD_RADIUS_M: 1000, // bigger areas make Overpass queries slow and likely to fail
+    KEEP_RADIUS_M: 2000, // drop POIs farther than this from the player (memory)
+    // Defaults for the debug panel's "Objects" sliders (it remembers your changes):
+    RENDER_RADIUS_M: 400, // only draw POIs within this distance…
+    LANDMARK_RADIUS_M: 1500, // …but landmarks (rescue places) from this far, on top of the limit below
+    MAX_RENDERED: 120, // …and at most this many, nearest first (places ~5 draw calls, spawns ~3)
+    CACHE_TTL_MS: 7 * 24 * 3600 * 1000, // OSM data changes slowly
+    FALLBACK_TTL_MS: 3600 * 1000, // Wikipedia-only cells are retried with Overpass after 1 h
+    MAX_CACHED_CELLS: 80, // localStorage budget (≈30–60 KB per busy city cell)
 
-  // Taking the photo (ui/observe.js + render/viewfinder.js), full screen with the real 3D animal.
-  // Easy to start: tap anywhere when the focus ring turns green. How close the ring is to the
-  // animal's outline decides the shot: the outer third of the window = Clear, middle = Sharp,
-  // centre = Perfect. Depth to discover: three bonuses (below) and the animal's nervousness.
-  SNAP: {
-    TIERS: {
-      clear: { label: 'Clear shot', xp: 5, pollen: 1, escape: 1, color: '#5b8def' },
-      sharp: { label: 'Sharp shot', xp: 20, pollen: 1.3, escape: 0.6, color: '#1f9e6e' },
-      perfect: { label: 'Perfect shot', xp: 50, pollen: 1.7, escape: 0.3, color: '#e7a800' },
-    },
-    // Chance the subject moves out of frame at the last second, before the multipliers above
-    // (shot tier × film × berry). Plants "escape" less (a gust of wind).
-    ESCAPE_BASE: { 1: 0.12, 2: 0.2, 3: 0.3, 4: 0.4 },
-    PLANT_ESCAPE: 0.4,
-    POLLEN: { 1: 25, 2: 50, 3: 100, 4: 200 }, // base pollen per photo, by rarity
-    // Bonuses stack on top of the shot tier. `tip` is shown the first times (progressive hints).
-    BONUSES: {
-      moment: { label: 'Moment', icon: 'ui:sparkles', xp: 25, pollen: 0.3, tip: 'Sparkles: it is looking at you. Snap now for a Moment.' },
-      closeup: { label: 'Close-up', icon: 'ui:zoom-in', xp: 15, pollen: 0.2, tip: 'Pinch or drag up to get closer. Careful: closeness makes it nervous.' },
-      light: { label: 'Good light', icon: 'ui:sun', xp: 15, pollen: 0.2, tip: 'Drag sideways to walk around it. With the sun behind you, the light is good.' },
-    },
-    MOMENT_EVERY_S: [4, 9], // a "moment" (it turns to look at you) comes every 4–9 s…
-    MOMENT_S: 1.2, // …and lasts this long (longer with a berry)
-    CLOSEUP_ZOOM: 0.7, // lens zoom 0 (wide) … 1 (close); from here on it's a close-up
-    LIGHT_ANGLE: 60, // good light: the sun within this many degrees of straight behind you (sun up)
-    // Nervousness 0…1: rises while you're close and with every blurry shot, settles while you wait.
-    // It scales the escape chance from ×0.6 (calm) to ×1.5 (nervous); a berry halves it.
-    NERVOUS: { CLOSE_RATE: 0.16, MISS: 0.25, SETTLE_RATE: 0.1, ESCAPE_CALM: 0.6, ESCAPE_NERVOUS: 1.5 },
+    // Overpass (OpenStreetMap). Tried in order; the next one is used on 429/5xx/timeout.
+    // All public, key-less and CORS-enabled; see the OSM wiki "Overpass API" page.
+    OVERPASS_ENDPOINTS: [
+      'https://overpass-api.de/api/interpreter',
+      'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+      'https://overpass.private.coffee/api/interpreter',
+    ],
+    OVERPASS_SERVER_TIMEOUT_S: 25,
+    // Server time limit + up to ~15 s waiting for a free slot on busy public servers + transfer.
+    OVERPASS_CLIENT_TIMEOUT_MS: 55000,
+    OVERPASS_MAX_RESULTS: 600, // per request, at least…
+    OVERPASS_MAX_RESULTS_PER_CELL: 200, // …or this much per grid cell in the request
+    // If Overpass hasn't answered after this long, show Wikipedia results meanwhile.
+    INTERIM_AFTER_MS: 4000,
+    // Back-off after Overpass fails on every endpoint (doubles each time, capped).
+    RETRY_BASE_MS: 15000,
+    RETRY_MAX_MS: 5 * 60 * 1000,
+
+    WIKIPEDIA_LANG: 'en',
+    // Wikimedia asks API clients to identify themselves. Browsers can't set
+    // User-Agent, so this goes in the Api-User-Agent header. Adding your site URL
+    // or a contact address is good etiquette.
+    WIKIPEDIA_API_USER_AGENT: 'GeoSpotter/0.1 (browser game prototype)',
   },
 
-  // Clearing an area: visit a nature stop and observe every wild spawn within CLEAR_RADIUS_M
-  // of it (while the stop still shows as visited). Then animals roam around it for a while.
-  CLEAR: {
-    RADIUS_M: 80,
-    ROAM_MIN: 30,
-    ROAMERS: [3, 5], // how many
-    ROAM_RADIUS_M: [18, 45],
-    XP: 100,
-    DROPS: { film: [3, 5], finefilm: [1, 2], profilm: [0, 1], berry: [2, 3], seed: [1, 3], pollen: [150, 250] },
-    // Roamers are animals (not plants); rarer ones are this much more likely than in normal spawns.
-    RARITY_BOOST: { 1: 1, 2: 2, 3: 3, 4: 3 },
+  GAME: {
+    // A stop can be visited again after this long. It fades from VISITED back to its own colour meanwhile.
+    VISIT_COOLDOWN_MS: 10 * 60 * 1000,
   },
-
 
   // ---------------------------------------------------------------------------
-  // The living world: biomes, wildlife spawns, field guide
+  // The living world: biomes, weather look, species groups, seeded wildlife
   // ---------------------------------------------------------------------------
   // Biomes come from the map data under each point (services/biome-map.js). Ids are a
   // closed list shared with the species catalogue (js/data/catalog.js).
@@ -138,6 +265,12 @@ export const CONFIG = {
     bird: 'Birds', mammal: 'Mammals', insect: 'Insects', spider: 'Spiders', mollusc: 'Snails & shells',
     amphibian: 'Amphibians', reptile: 'Reptiles', fish: 'Fish', plant: 'Plants', tree: 'Trees', fungus: 'Fungi',
   },
+
+  // One word per group, for animals you haven't identified yet ("Unknown bird", "a mushroom?").
+  GROUP_NOUNS: {
+    bird: 'bird', mammal: 'mammal', insect: 'insect', spider: 'spider', mollusc: 'snail', amphibian: 'amphibian',
+    reptile: 'reptile', fish: 'fish', plant: 'plant', tree: 'tree', fungus: 'mushroom',
+  },
   RARITY: { 1: 'Common', 2: 'Uncommon', 3: 'Rare', 4: 'Very rare' },
 
   // Seeded spawns (core/spawns.js): the same for every player, no server.
@@ -161,11 +294,80 @@ export const CONFIG = {
     MAX_OBSERVE_SPEED_MPS: 3.4,
   },
 
-  GAME: {
-    // A stop can be visited again after this long. It fades from VISITED back to its own colour meanwhile.
-    VISIT_COOLDOWN_MS: 10 * 60 * 1000,
+  // ---------------------------------------------------------------------------
+  // The photo game (Observe)
+  // ---------------------------------------------------------------------------
+  // centre = Perfect. Depth to discover: three bonuses (below) and the animal's nervousness.
+  SNAP: {
+    TIERS: {
+      clear: { label: 'Clear shot', xp: 5, pollen: 1, escape: 1, color: '#5b8def' },
+      sharp: { label: 'Sharp shot', xp: 20, pollen: 1.3, escape: 0.6, color: '#1f9e6e' },
+      perfect: { label: 'Perfect shot', xp: 50, pollen: 1.7, escape: 0.3, color: '#e7a800' },
+    },
+    // Chance the subject moves out of frame at the last second, before the multipliers above
+    // (shot tier × film × berry). Plants "escape" less (a gust of wind).
+    ESCAPE_BASE: { 1: 0.12, 2: 0.2, 3: 0.3, 4: 0.4 },
+    PLANT_ESCAPE: 0.4,
+    POLLEN: { 1: 25, 2: 50, 3: 100, 4: 200 }, // base pollen per photo, by rarity
+    // Bonuses stack on top of the shot tier. `tip` is shown the first times (progressive hints).
+    BONUSES: {
+      moment: { label: 'Moment', icon: 'ui:sparkles', xp: 25, pollen: 0.3, tip: 'Sparkles: it is looking at you. Snap now for a Moment.' },
+      closeup: { label: 'Close-up', icon: 'ui:zoom-in', xp: 15, pollen: 0.2, tip: 'Pinch or drag up to get closer. Careful: closeness makes it nervous.' },
+      light: { label: 'Good light', icon: 'ui:sun', xp: 15, pollen: 0.2, tip: 'Drag sideways to walk around it. With the sun behind you, the light is good.' },
+    },
+    MOMENT_EVERY_S: [4, 9], // a "moment" (it turns to look at you) comes every 4–9 s…
+    MOMENT_S: 1.2, // …and lasts this long (longer with a berry)
+    CLOSEUP_ZOOM: 0.7, // lens zoom 0 (wide) … 1 (close); from here on it's a close-up
+    LIGHT_ANGLE: 60, // good light: the sun within this many degrees of straight behind you (sun up)
+    // Nervousness 0…1: rises while you're close and with every blurry shot, settles while you wait.
+    // It scales the escape chance from ×0.6 (calm) to ×1.5 (nervous); a berry halves it.
+    NERVOUS: { CLOSE_RATE: 0.16, MISS: 0.25, SETTLE_RATE: 0.1, ESCAPE_CALM: 0.6, ESCAPE_NERVOUS: 1.5 },
   },
 
+  BERRY_EFFECT: { WINDOW: 1.6, SPEED: 0.75, ESCAPE: 0.6 }, // focus window ×1.6, ring at 75 % speed, escape chance ×0.6
+
+  // Taking the photo (ui/photo-game.js + render/viewfinder.js; flow: app/photo.js), full screen with the real 3D animal.
+  // Easy to start: tap anywhere when the focus ring turns green. How close the ring is to the
+  // animal's outline decides the shot: the outer third of the window = Clear, middle = Sharp,
+
+  // ---------------------------------------------------------------------------
+  // Items and levels
+  // ---------------------------------------------------------------------------
+  // Items from stops (Pokéstop-style). Film is used up when you observe wildlife (one per Snap);
+  // better film (like Great/Ultra Balls) widens the focus window and makes animals less likely to
+  // dart out of frame. Berries help one encounter. Seed packets are kept for a future garden.
+  // Pollen is the soft currency (like Stardust): earned per photo, more for better shots.
+  // minLevel: drops of this item only start at that level (lower levels get plain film instead).
+  ITEMS: {
+    film: { label: 'Film roll', short: 'Film', icon: 'ui:film', color: '#4f6b8a', start: 15, max: 60, film: { window: 1, escape: 1 }, about: 'One per photo when you observe wildlife.' },
+    finefilm: { label: 'Fine-grain film', short: 'Fine', icon: 'ui:film', color: '#1f9e6e', start: 0, max: 40, minLevel: 3, film: { window: 1.35, escape: 0.65 }, about: 'Wider focus window; animals dart away less often.' },
+    profilm: { label: 'Pro film', short: 'Pro', icon: 'ui:film', color: '#c98a00', start: 0, max: 30, minLevel: 6, film: { window: 1.75, escape: 0.4 }, about: 'The widest window; rare animals rarely escape.' },
+    berry: { label: 'Berries', icon: 'art:berry', color: '#d94b6a', start: 3, max: 30, about: 'Offer one while observing: the animal calms down, holds still and is less likely to dart away.' },
+    seed: { label: 'Seed packets', icon: 'ui:sprout', color: '#6fa83a', start: 0, max: 99, about: 'Wildflower and tree seeds, for the garden (coming later).' },
+    pollen: { label: 'Pollen', icon: 'ui:flower-2', color: '#e7a800', start: 0, max: 999999, currency: true, about: 'Earned with every photo, more for sharper shots. For upgrades and the garden later.' },
+  },
+
+  LEVEL_UP_GIFT: { film: 10, berry: 3, pollen: 200 },
+
+  // ---------------------------------------------------------------------------
+  // Clearing an area (roaming animals)
+  // ---------------------------------------------------------------------------
+  // Clearing an area: visit a nature stop and observe every wild spawn within CLEAR_RADIUS_M
+  // of it (while the stop still shows as visited). Then animals roam around it for a while.
+  CLEAR: {
+    RADIUS_M: 80,
+    ROAM_MIN: 30,
+    ROAMERS: [3, 5], // how many
+    ROAM_RADIUS_M: [18, 45],
+    XP: 100,
+    DROPS: { film: [3, 5], finefilm: [1, 2], profilm: [0, 1], berry: [2, 3], seed: [1, 3], pollen: [150, 250] },
+    // Roamers are animals (not plants); rarer ones are this much more likely than in normal spawns.
+    RARITY_BOOST: { 1: 1, 2: 2, 3: 3, 4: 3 },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Movement rewards: walks, buddy, rescue & care
+  // ---------------------------------------------------------------------------
   // Movement rewards, web phase (docs/MOVEMENT-REWARDS.md). Only distance moved WITH THE GAME
   // OPEN counts (a browser can't count anything while closed). Demo-mode walking counts too, so
   // the loop can be tried at a desk; teleports and GPS jumps never do.
@@ -223,180 +425,6 @@ export const CONFIG = {
       RELEASE_POLLEN: { 1: 100, 2: 200, 3: 400, 4: 600 },
       RELEASE_SEED_CHANCE: 0.5,
     },
-  },
-
-  RENDER: {
-    // Location games exaggerate object size so things read from a tilted camera.
-    // Multiplies every POI and the avatar (on top of their own `scale`).
-    WORLD_SCALE: 2.4,
-  },
-
-  // Player avatar. Set `model` to a .glb to replace the procedural one.
-  PLAYER: {
-    model: null,
-    scale: 1.5, // relative to WORLD_SCALE; a bit larger than POIs so you never lose yourself
-    bodyColor: '#ff5a5f',
-    accentColor: '#ffffff',
-  },
-
-  // ---------------------------------------------------------------------------
-  // Map & camera
-  // ---------------------------------------------------------------------------
-  MAP: {
-    // OpenFreeMap: free, no API key, no request limits (https://openfreemap.org).
-    // Vector tiles use the OpenMapTiles schema; the style in render/map-style.js
-    // is our own, so we can make it look like a game instead of a road map.
-    TILEJSON_URL: 'https://tiles.openfreemap.org/planet',
-    GLYPHS_URL: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-    SHOW_STREET_NAMES: false, // Pokémon GO-like maps have no labels; flip for orientation
-    // Pokémon GO-style camera: pinch/scroll moves the camera along ONE curve that couples
-    // zoom and tilt. Zoomed in, the camera drops low behind you and tilts up until the
-    // horizon and sky show; zoomed out it rises and tilts toward straight down. Unlike
-    // Pokémon GO it keeps going to a bird's-eye view, to plan a walk.
-    START_ZOOM: 17.1, // 25 % further back than the old 17.4 (log2(1.25) ≈ 0.32 zoom levels)
-    MIN_ZOOM: 13.2, // bird's-eye: a few kilometres across
-    MAX_ZOOM: 19.2,
-    // [zoom, tilt in degrees from straight down], eased between the stops.
-    // Tilt starts early (Pokémon GO is already well tilted at its farthest zoom) and reaches the
-    // horizon at zoom 18; above that only the distance changes. (Dec 2026: 25 % faster than the
-    // old curve, whose stops sat at 14.2 / 15.2 / 16.2 / 17.2 / 18.3 / 19.2.)
-    PITCH_CURVE: [[13.2, 0], [14.0, 26], [14.8, 45], [15.6, 57], [16.4, 64], [17.3, 72], [18.0, 79]],
-    // The player sits this far below the screen centre (fraction of the viewport height)
-    // when the camera is tilted; it slides to the centre as the view turns top-down.
-    PLAYER_SCREEN_OFFSET: 0.15,
-    // Objects grow when you zoom out below this zoom, so they stay visible from the sky
-    // (×2 per zoom level × this factor, capped).
-    OBJECT_ZOOM_REF: 16.4,
-    OBJECT_ZOOM_GROWTH: 0.75,
-    OBJECT_ZOOM_MAX_SCALE: 7,
-    MAX_PIXEL_RATIO: 2, // caps GPU load on high-DPI phones
-  },
-
-  // Gentle relief from a free elevation model (Mapterhorn: no key, no rate limit,
-  // commercial use OK — https://mapterhorn.com/faq). Toggle it in the debug panel.
-  TERRAIN: {
-    ENABLED: true,
-    DEM_TILEJSON_URL: 'https://tiles.mapterhorn.com/tilejson.json',
-    // Finest elevation tiles to fetch. Gentle relief doesn't need more than z14 (~5 m);
-    // Mapterhorn has z16 in most places. Higher = sharper slopes, more downloads.
-    DEM_MAX_ZOOM: 14,
-    EXAGGERATION: 1.3, // 1 = real heights. Keep it low: this is texture, not a mountain sim
-    HILLSHADE: true, // soft shading on slopes, visible even when heights are small
-    HILLSHADE_EXAGGERATION: 0.25,
-  },
-
-  CAMERA: {
-    // Drag spins the world like a turntable around the player: the ground under your finger
-    // follows it (Pokémon GO). Set DRAG_ROTATE_SIGN to -1 to invert.
-    DRAG_ROTATE_SIGN: 1,
-    DRAG_ROTATE_DEG_PER_PX: 0.3, // only used right next to the player, where angles are noisy
-    // Sensitivity multipliers (also sliders in the debug panel; your choice is remembered).
-    DRAG_SENSITIVITY: 1, // 1 = the world turns exactly as far as your finger travels around you
-    ZOOM_SENSITIVITY: 1, // pinch / scroll / trackpad zoom speed
-    SPIN_FRICTION: 4.5, // a flick keeps spinning; higher = stops sooner (per second)
-    MAX_SPIN_DEG_PER_S: 300,
-    KEY_ROTATE_DEG_PER_S: 90, // Q / E on desktop
-    ZOOM_SHARPNESS: 10, // how fast scroll-wheel zoom eases in (per second)
-    // Off: the compass only turns your character, never the camera. Debug option to turn it on.
-    ROTATE_WITH_HEADING: false,
-    HEADING_SMOOTH_TIME_S: 0.6,
-    HEADING_RESUME_MS: 4000, // after you rotate by hand, heading-follow waits this long
-    // GPS display smoothing (spring time, seconds): the avatar and the locked camera follow
-    // where the filter predicts you are. Standing still, GPS drift is pure noise, so the
-    // spring gets softer; walking, it tightens so the avatar doesn't lag behind.
-    FOLLOW_SMOOTH_TIME_S: 1.0,
-    REST_SMOOTH_TIME_S: 2.5,
-    // The camera orbits the player's own ground height (smoothed), not whatever terrain
-    // happens to be under the screen centre, so slopes don't make the view bob.
-    ELEVATION_SHARPNESS: 3,
-  },
-
-
-  // ---------------------------------------------------------------------------
-  // Location
-  // ---------------------------------------------------------------------------
-  GEO: {
-    HIGH_ACCURACY: true,
-    TIMEOUT_MS: 20000, // per-fix timeout passed to watchPosition
-    MAXIMUM_AGE_MS: 3000,
-    // How long to wait for the very first fix before showing the "can't find you" screen.
-    FIRST_FIX_GRACE_MS: 25000,
-    // Fixes worse than this are ignored once we have a decent one (cell-tower jumps).
-    MAX_ACCEPTED_ACCURACY_M: 120,
-    // Kalman filter (position + velocity): how hard we believe the player can speed up
-    // or turn, in m/s². Lower = smoother but slower to follow a turn.
-    // 0.3 measured smoothest on simulated walks; 0.5–1 follows sharp turns sooner.
-    ACCEL_NOISE_MPS2: 0.3,
-    // Between fixes (≈1 per second) the avatar keeps moving along the estimated velocity,
-    // for at most this long, so walking looks continuous instead of stop-start.
-    PREDICT_MAX_S: 2,
-    // Below this speed GPS "course" is noise, so we don't rotate the avatar with it.
-    MIN_SPEED_FOR_COURSE_MPS: 0.8,
-  },
-
-  SIM: {
-    WALK_SPEED_MPS: 1.4,
-    RUN_SPEED_MPS: 6, // hold Shift
-    // Default start when there's no ?lat=&lng= in the URL and no last-known position.
-    DEFAULT_POSITION: { lat: 51.50805, lng: -0.12806 }, // Trafalgar Square, London
-    // "Go to" presets in the debug panel: dense areas with captivity sites and green space.
-    PRESETS: [
-      { name: 'London · Regent’s Park & Zoo', lat: 51.5353, lng: -0.1534 },
-      { name: 'London · Trafalgar Square', lat: 51.50805, lng: -0.12806 },
-      { name: 'Paris · Eiffel Tower', lat: 48.8584, lng: 2.2945 },
-      { name: 'Paris · Jardin des Plantes (ménagerie)', lat: 48.844, lng: 2.359 },
-      { name: 'Amsterdam · Artis Zoo', lat: 52.3661, lng: 4.9166 },
-      { name: 'Antwerp · Zoo & Centraal', lat: 51.2166, lng: 4.4247 },
-      { name: 'Berlin · Tiergarten & Zoo', lat: 52.5079, lng: 13.3377 },
-      { name: 'Barcelona · Ciutadella & Zoo', lat: 41.3868, lng: 2.1891 },
-      { name: 'New York · Central Park Zoo', lat: 40.7678, lng: -73.9718 },
-      { name: 'San Diego · Balboa Park & Zoo', lat: 32.7353, lng: -117.149 },
-    ],
-    // Place search in the debug panel (OSM Nominatim: no key; max 1 request/s,
-    // search on submit only — never search-as-you-type).
-    GEOCODER_URL: 'https://nominatim.openstreetmap.org/search',
-  },
-
-  // ---------------------------------------------------------------------------
-  // Points of interest
-  // ---------------------------------------------------------------------------
-  POI: {
-    // The world is split into fixed grid cells; each cell is fetched once and cached.
-    CELL_SIZE_DEG: 0.01, // ≈ 1.1 km north–south, ~0.7 km east–west at 50° latitude
-    LOAD_RADIUS_M: 500, // make sure all cells within this distance are loaded (grows with the draw radius, up to MAX_LOAD_RADIUS_M)
-    MAX_LOAD_RADIUS_M: 1000, // bigger areas make Overpass queries slow and likely to fail
-    KEEP_RADIUS_M: 2000, // drop POIs farther than this from the player (memory)
-    // Defaults for the debug panel's "Objects" sliders (it remembers your changes):
-    RENDER_RADIUS_M: 400, // only draw POIs within this distance…
-    LANDMARK_RADIUS_M: 1500, // …but landmarks (rescue places) from this far, on top of the limit below
-    MAX_RENDERED: 120, // …and at most this many, nearest first (places ~5 draw calls, spawns ~3)
-    CACHE_TTL_MS: 7 * 24 * 3600 * 1000, // OSM data changes slowly
-    FALLBACK_TTL_MS: 3600 * 1000, // Wikipedia-only cells are retried with Overpass after 1 h
-    MAX_CACHED_CELLS: 80, // localStorage budget (≈30–60 KB per busy city cell)
-
-    // Overpass (OpenStreetMap). Tried in order; the next one is used on 429/5xx/timeout.
-    // All public, key-less and CORS-enabled; see the OSM wiki "Overpass API" page.
-    OVERPASS_ENDPOINTS: [
-      'https://overpass-api.de/api/interpreter',
-      'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
-      'https://overpass.private.coffee/api/interpreter',
-    ],
-    OVERPASS_SERVER_TIMEOUT_S: 25,
-    // Server time limit + up to ~15 s waiting for a free slot on busy public servers + transfer.
-    OVERPASS_CLIENT_TIMEOUT_MS: 55000,
-    OVERPASS_MAX_RESULTS: 600, // per request, at least…
-    OVERPASS_MAX_RESULTS_PER_CELL: 200, // …or this much per grid cell in the request
-    // If Overpass hasn't answered after this long, show Wikipedia results meanwhile.
-    INTERIM_AFTER_MS: 4000,
-    // Back-off after Overpass fails on every endpoint (doubles each time, capped).
-    RETRY_BASE_MS: 15000,
-    RETRY_MAX_MS: 5 * 60 * 1000,
-
-    WIKIPEDIA_LANG: 'en',
-    // Wikimedia asks API clients to identify themselves. Browsers can't set
-    // User-Agent, so this goes in the Api-User-Agent header. Adding your site URL
-    // or a contact address is good etiquette.
-    WIKIPEDIA_API_USER_AGENT: 'GeoSpotter/0.1 (browser game prototype)',
   },
 
   // ---------------------------------------------------------------------------

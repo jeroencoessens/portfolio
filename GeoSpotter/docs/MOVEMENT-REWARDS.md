@@ -1,6 +1,6 @@
 # Movement rewards: design exploration
 
-**Status:** the web phase (§9 step 1) is **built** (5 Dec 2026): walking buddy, trail markers, weekly goals, walking calendar, distance badges, rescue & recovery from in-game distance, speed bands and the running/biking pill. The rules live in `js/core/movement.js`, the glue in `js/app/walking.js`, the screens in `js/ui/walks-ui.js`, every number in `CONFIG.MOVEMENT`. The native phase (closed-app distance, steps, "while you were away") waits for the Unity app: see [UNITY.md](UNITY.md).
+**Status:** the web phase (§9 step 1) is **built** (5 Dec 2026): walking buddy, trail markers, weekly goals, walking calendar, distance badges, rescue & recovery from in-game distance, speed bands and the running/biking pill. The rules live in `js/core/movement.js`, the glue in `js/app/walking.js`, `buddy.js` and `care.js`, the screens in `js/ui/tabs/` (`buddy.js`, `walks.js`, `care.js`), every number in `CONFIG.MOVEMENT`. The native phase (closed-app distance, steps, "while you were away") waits for the Unity app: see [UNITY.md](UNITY.md).
 **Question:** how should walking, running and biking be rewarded, both with the game open and with it closed?
 
 ---

@@ -7,7 +7,7 @@
 // The bottom "quick" button on the HUD still claims stops in reach without opening this.
 
 import { svgIcon } from '../data/icons.js';
-import { buzz } from './rewards.js';
+import { buzz } from './bubbles.js';
 import { esc } from './format.js';
 
 const $ = (id) => document.getElementById(id);

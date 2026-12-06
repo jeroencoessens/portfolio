@@ -1,0 +1,143 @@
+/* The "where and when" popover behind the context button (ui/context-popover.js). */
+
+/* Context popover (top-left) */
+.ctxpop {
+  position: fixed;
+  inset: 0;
+  z-index: 22;
+}
+.pop-panel {
+  position: absolute;
+  top: calc(70px + var(--safe-top));
+  left: calc(12px + var(--safe-left));
+  width: min(340px, calc(100vw - 24px));
+  max-height: calc(100dvh - 200px - var(--safe-top) - var(--safe-bottom));
+  overflow: auto;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  animation: rise-in 0.2s ease-out;
+}
+.ctx-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.ctx-tile {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 10px 4px 8px;
+  border-radius: 14px;
+  background: #eef5f0;
+  text-align: center;
+}
+.ctx-tile b {
+  font-size: 1rem;
+}
+.ctx-tile span {
+  font-size: 0.68rem;
+  color: var(--ink-soft);
+  line-height: 1.2;
+}
+.ctx-tile.season-winter,
+.ctx-tile.weather-snow {
+  background: #e6eff6;
+  color: #3a5a78;
+}
+.ctx-tile.season-autumn {
+  background: #f6ecdc;
+  color: #8a5a14;
+}
+.ctx-tile.season-spring {
+  background: #e9f6e3;
+  color: #3f7a2a;
+}
+.ctx-tile.season-summer,
+.ctx-tile.weather-clear {
+  background: #fff4d6;
+  color: #8a6200;
+}
+.ctx-tile.time-night {
+  background: #1d2c4a;
+  color: #dbe6ff;
+}
+.ctx-tile.time-night span {
+  color: #aab8d6;
+}
+.ctx-tile.time-twilight {
+  background: #f9e2d2;
+  color: #8a4a2a;
+}
+.ctx-tile.weather-rain,
+.ctx-tile.weather-storm {
+  background: #dfe6ec;
+  color: #3e5466;
+}
+.ctx-notes {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.ctx-notes li {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+.ctx-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ctx-rows li {
+  display: grid;
+  grid-template-columns: 22px auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid #eef2ef;
+  font-size: 0.9rem;
+}
+.ctx-rows li:last-child {
+  border-bottom: 0;
+}
+.ctx-rows span {
+  color: var(--ink-soft);
+}
+.ctx-rows b {
+  text-align: right;
+}
+.pop-sub {
+  margin: 10px 0 6px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.out-now {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.out-now span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--tint);
+}
+.pop-credits {
+  margin: 12px 0 0;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+.pop-credits a {
+  color: inherit;
+}

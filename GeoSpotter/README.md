@@ -4,6 +4,7 @@ A location-based nature game prototype (Pokémon GO meets a field guide) about w
 
 - **Live:** https://jeroencoessens.github.io/portfolio/GeoSpotter/ (the folder name is case-sensitive). It's also linked from the portfolio's **Field tests** section.
 - **Demo at a desk:** add `?sim=1&debug=1` to the URL.
+- **Which version?** The debug panel header shows the build number (`js/version.js`, bumped with every committed pass).
 - **Stack:** static ES modules, no build step, no backend, no API keys. MapLibre GL JS 6.18.0, three.js r187, @mapbox/vector-tile 2.0.4 and pbf 4.0.1, pinned on jsDelivr in `index.html`.
 
 | Doc | What's in it |
@@ -32,6 +33,7 @@ A location-based nature game prototype (Pokémon GO meets a field guide) about w
 - **Rescue landmarks.** Zoos and enclosures (red) and sanctuaries (pink) are big structures with a tall beam of light, visible from far away (like gyms). A bright beam means an animal is waiting: liberate a captive place, or visit a sanctuary (one animal per sanctuary per day).
 - **Walk with a buddy.** Pick an animal from your sticker book. It walks beside you on the map, and every kilometre together adds to your bond (twice as fast in its favourite biome). Bond levels unlock gifts, a "sense" for wildlife of its kind, calmer encounters, and a heart frame on stickers you take together.
 - **Rescue and release.** Liberating a captive place always gives you an animal that needs care; each sanctuary has one a day; cleared areas sometimes do. It recovers while you walk (2, 5 or 10 km by rarity). Then you release it: it runs off into the map, and you get XP, pollen and a "released" mark in the sticker book.
+- **Collect stamps.** Every real place you visit, free or bear witness at gets a stamp, and every neighbourhood, village or town where you stamp a place or photograph wildlife gets a postmark listing them (Bag → Stamps). Places nearby you haven't stamped yet show greyed out, like empty slots in the sticker book.
 - **Walks.** A signpost pops up every km with a small reward; weekly goals at 5 / 25 / 50 km; a walking calendar with no streak to lose; distance badges for your lifetime total and per biome.
 - **XP and levels.** Every action gives XP; each level gives film, berries and pollen, and every fifth level an extra care slot.
 
@@ -44,9 +46,9 @@ The main view is almost text-free. Things you can tap are raised round buttons o
 | Where | What |
 |---|---|
 | Top-left | **Context**: the season icon with a time-of-day or weather badge. Tap it for season, time, weather, temperature, region and what's out now. A small dot next to it while places load. |
-| Top-right | A small **debug** button and the mode tag (Demo, or GPS with accuracy). |
+| Top-right | A small **debug** button (its panel shows the **build number**) and the mode tag (Demo, or GPS with accuracy). |
 | Bottom-left | **Profile**: level badge and XP ring. Your buddy sits on the button (its colour shows its mood), and three pips under it show this week's goals. Tabs: **Me**, **Buddy**, **Walks**. |
-| Bottom-right | **Bag**: film count, and a pink count when a rescued animal is ready to go home. Tabs: **Items**, **Care**, **Stickers**, **Places**. |
+| Bottom-right | **Bag**: film count, and a pink count when a rescued animal is ready to go home. Tabs: **Items**, **Care**, **Stickers**, **Stamps**. |
 | Bottom-centre | Only when something is in reach (100 m): what it is, and one action button (×N when several stops wait). While you run or bike for a while it shows what still counts instead. |
 
 Everything you can interact with has three looks: **out of reach** (its own colour), **in reach and ready** (gold, pulsing, with a bobbing chevron and a ground ripple), and **visited / done** (lavender, fading back; never gold while cooling down). Wildlife your buddy senses gets a soft lavender shimmer; rescue landmarks have a light beam.
@@ -104,6 +106,7 @@ Commit and push the `GeoSpotter/` folder; GitHub Pages serves it a minute or two
 
 Open the demo URL above, then:
 
+0. **Build:** open the debug panel (bug button, top-right): the header says **build 9**. The map has no (i) button; the data credits are on the intro screen (open the page without `?sim=1`), at the bottom of the context popover (top-left button) and under **Debug → Tools**.
 1. **Camera:** the view starts further back and tilts toward the horizon sooner when you scroll in; scroll all the way out for a bird's-eye view. Drag and zoom sensitivity default to 1.0 (**Debug → Map & game**; reach is 100 m there too).
 2. **Look, don't read:** with nothing in reach the bottom stays empty. Walk (click the map) to an animal or a stop: a pill says what it is, one button says what to do.
    - **Click a stop** on the map: its card opens full screen. Drag round the disc (or flick across it) to spin it: items pop out and fly into the bag. Out of reach, the card says how far (and offers **Walk there** in demo mode). The bottom **Visit** button still claims stops one by one (×N).
@@ -120,11 +123,16 @@ Open the demo URL above, then:
 6. **Rescue landmarks:** **Go to → London · Regent's Park & Zoo**: red beams stand over the zoo's enclosures. Click one, press and hold the disc: the gate opens and a rescued animal's card follows. **Bag → Care** lists the nearest rescue places with distance and direction.
 7. **Rescue and release:** **Rescue a test patient** (or liberate as above). Walk 2 km (+1 km twice). The bag shows a pink count and opens on **Care**: tap **Release**, then **Let it go**. The animal runs off up the screen; the sticker book (**Bag → Stickers → Found**) shows it with a sprout mark.
 8. **Running pill:** hold Shift while walking with WASD for ~20 s: the bottom shows "Biking · half your km count".
-9. **Performance:** under **Objects & performance**, raise **Test objects** until FPS drops.
+9. **Stamps:**
+   - Visit a stop (card or quick button): a stamp flies into the bag, and the first time in an area a toast says "New neighbourhood stamp: …".
+   - Photograph an animal: it's added to that area's species.
+   - **Bag → Stamps:** stats, the area postmarks ("St John's Wood · London"), stamps grouped by area, and greyed "not stamped yet nearby" places.
+   - **Debug → Tools → Reset stamps** starts over.
+10. **Performance:** under **Objects & performance**, raise **Test objects** until FPS drops.
 
 ### B. On your phone (after deploying)
 
-1. Open the portfolio, scroll to **Field tests**, tap **Play**, then **Use my location**. Allow location, and on iPhone also **Motion & Orientation**.
+1. Open the portfolio, scroll to **Field tests**, tap **Play**. The intro now ends with the data credits. Tap **Use my location**; allow location, and on iPhone also **Motion & Orientation**. Open the debug panel and check the **build number** matches the one in the release note (reload twice if Pages still serves the old one).
 2. **Camera:** one-finger drag spins the world; pinch zooms along the tilt curve; a two-finger twist rotates. Check the new defaults (start zoom, earlier tilt, sensitivity 1.0, 100 m reach).
 3. **Walk to a park, a wood or some water.** Tap a stop and spin its disc; tap an animal and take photos: tap anywhere on the green ring, pinch closer, walk around it with a sideways drag to find the sun. Above ~12 km/h the animals hide.
 4. **Look for light beams** (zoos, enclosures, sanctuaries): are they easy to spot and understand?
@@ -132,7 +140,8 @@ Open the demo URL above, then:
 6. Jog for a bit: after ~20 s the bottom pill switches to "Running · your km count".
 7. Check that it's clear without reading: what's in reach, what to tap, where rewards go.
 8. To test near you without walking: **Debug → Walk virtually from my real position**, then tap the map.
-9. After a walk, **Tools → Export GPS log** if movement feels off, and send it over.
+9. **Stamps:** visit a few stops in different neighbourhoods and check the area names in **Bag → Stamps** make sense where you live.
+10. After a walk, **Tools → Export GPS log** if movement feels off, and send it over.
 
 ---
 
@@ -140,22 +149,16 @@ Open the demo URL above, then:
 
 ```
 GeoSpotter/
-├── index.html               page shell, import map with pinned CDN versions, HUD, screens, overlays
+├── index.html               page shell, import map with pinned CDN versions, HUD, screens, overlays, stylesheets
 ├── manifest.webmanifest     "Add to Home Screen" app (full screen, own icon)
-├── css/style.css            HUD, overlays, menus, movement screens, debug panel; safe-area aware
+├── css/                     one stylesheet per feature, linked in this order:
+│                            base · controls · screens · hud · context-popover · moment · menus · stickers ·
+│                            movement · stamps · place-card · photo-game · debug
 ├── js/
-│   ├── config.js            ★ every tunable: place kinds, items, spawn rules, movement rewards, camera…
-│   ├── main.js              boot (HUD wiring) and the frame loop (avatar follow, camera, world updates)
-│   ├── app/                 the glue: knows every module, owns no rules
-│   │   ├── app.js             creates every service once; shared state (mode, map, layer, world, view)
-│   │   ├── location.js        GPS / demo mode, teleport, search, GPS log export, wake lock
-│   │   ├── map.js             creates the map + 3D layer at the first position; map taps
-│   │   ├── environment.js     world context + weather → map palette and 3D scene
-│   │   ├── places.js          POI sources → game state, what's drawn, the three looks, clearing, roamers
-│   │   ├── interact.js        the action button, place cards, the photo game flow, reward bubbles, level ups
-│   │   ├── walking.js         movement rewards: distance tracking, buddy, markers, goals, rescue & release
-│   │   └── debug-hooks.js     debug panel knobs and read-outs, window.geospotter
-│   ├── core/                engine-agnostic rules (no DOM, map or three.js): port these to Unity
+│   ├── main.js              boot (wires screens and HUD to the features) and the frame loop
+│   ├── config.js            ★ every tunable, grouped by feature (table of contents at the top)
+│   ├── version.js           the build number shown in the debug panel (bumped with every committed pass)
+│   ├── core/                THE RULES: engine-agnostic (no DOM, map, three.js or network): port these to Unity
 │   │   ├── events.js          tiny event emitter (→ C# events)
 │   │   ├── geo.js             haversine, bearings, destination point, smoothing helpers
 │   │   ├── position-filter.js constant-velocity Kalman filter + prediction between fixes
@@ -164,61 +167,81 @@ GeoSpotter/
 │   │   ├── game-state.js      player + POIs + the proximity rule (enter/exit with hysteresis)
 │   │   ├── progress.js        XP + levels, stop visits with cooldown, liberations, cleared areas
 │   │   ├── inventory.js       the bag: film, berries, seed packets, pollen (caps, drops)
-│   │   ├── collection.js      sticker book: species observed, buddy photos, released animals
+│   │   ├── collection.js      sticker book: species observed, best photo, buddy photos, released animals
+│   │   ├── passport.js        stamps: places claimed, areas (neighbourhood/town) with their places and species
 │   │   └── movement.js        ★ speed bands, trail markers, weekly goals, calendar, badges, buddy bond, care
-│   ├── data/
-│   │   ├── catalog.js         ★ 139 species with realm, biomes, seasons, time of day, rarity, a fact
-│   │   └── icons.js           archetype + UI icons (copied from Lucide / Tabler, see assets/icons/LICENSES.md)
-│   ├── services/            the outside world
+│   ├── services/            THE OUTSIDE WORLD
 │   │   ├── gps-provider.js    watchPosition + compass (incl. the iOS permission)
 │   │   ├── sim-provider.js    WASD / tap-to-walk simulated location
 │   │   ├── poi-sources.js     Overpass + Wikipedia fetchers, OSM tag → kind (nature and animals only)
 │   │   ├── poi-service.js     grid-cell loading, caching, fallback, back-off, progress
 │   │   ├── tile-pois.js       places read from the map's own vector tiles + merge/dedupe
-│   │   ├── biome-map.js       what's under a point (forest, park, water…) from decoded z14 tiles
+│   │   ├── vector-tiles.js    fetch and decode a map tile at a fixed zoom (shared by the two below)
+│   │   ├── biome-map.js       what's under a point (forest, park, water…) from z14 tiles
+│   │   ├── area-names.js      which neighbourhood / village / town a point is in, from the tiles' place labels
 │   │   ├── spawn-service.js   keeps the spawns around you up to date
 │   │   ├── weather.js         Open-Meteo current weather (no key, cached)
 │   │   └── storage.js         localStorage with TTL and eviction
-│   ├── render/
+│   ├── app/                 THE GLUE: one module per feature; decides what happens when, wires core ↔ services ↔ drawing
+│   │   ├── app.js             creates every service and UI component once; shared state; overlayOpen()
+│   │   ├── location.js        GPS / demo mode, teleport, search, GPS log export, wake lock
+│   │   ├── map.js             creates the map + 3D layer at the first position; map taps
+│   │   ├── environment.js     world context + weather → map palette, 3D light, context button
+│   │   ├── places.js          POI sources → game state, what's drawn, each object's look
+│   │   ├── clearing.js        clearing an area, roaming animals
+│   │   ├── hud.js             what's in reach (the pill and action button), the badges
+│   │   ├── actions.js         the action button and taps on places; one action at a time
+│   │   ├── stops.js           claiming places: quick, or through the place card (spin / hold)
+│   │   ├── photo.js           the photo game flow: open, record, reward, reveal
+│   │   ├── rewards.js         drops, reward bubbles from 3D objects, level ups
+│   │   ├── stamps.js          stamping places and documenting species in areas
+│   │   ├── walking.js         distance tracking, trail markers, weekly goals, badges, the running pill
+│   │   ├── buddy.js           the walking buddy: moods, perks, hearts, gifts
+│   │   ├── care.js            rescue, recovery, release, rescue places nearby
+│   │   ├── feedback-queue.js  one piece of feedback at a time (later())
+│   │   └── debug-hooks.js     debug panel knobs and read-outs, window.geospotter
+│   ├── render/              DRAWING: the map and 3D
 │   │   ├── map-style.js       biome × season × weather × daylight palettes, transit overlay
 │   │   ├── map-view.js        MapLibre map + Pokémon GO-style camera rig and gestures
 │   │   ├── three-layer.js     three.js scene inside MapLibre: places, wildlife, buddy, signposts, beams, picking
 │   │   ├── assets.js          procedural low-poly places, landmark beacons, avatar, signpost + optional .glb loading
-│   │   ├── viewfinder.js      the photo game's 3D scene: the animal in its biome, lit by the real sun
 │   │   ├── creatures.js       ★ 30 low-poly wildlife archetypes (tinted per species) with idle animations
+│   │   ├── viewfinder.js      the photo game's 3D scene: the animal in its biome, lit by the real sun
 │   │   ├── weather-fx.js      3D rain and snow around the player
 │   │   └── toon.js            the shared cel-shading material
-│   └── ui/                  DOM only, no game rules
-│       ├── ui.js              screens, HUD (context, profile, bag, in-reach pill), toasts
-│       ├── menus.js           profile (Me · Buddy · Walks), bag (Items · Care · Stickers · Places), context popover
-│       ├── walks-ui.js        the Buddy, Walks and Care screens
-│       ├── moment.js          one-at-a-time cards: level up, weekly goal, rescue, release, bond level
-│       ├── place-card.js      a place full screen: spin the disc to visit, press and hold to liberate
-│       ├── rewards.js         reward bubbles flying into the bag / profile; haptics
-│       ├── observe.js         the photo game (tap anywhere, bonuses, nervousness, film, berries) + reveal card
-│       ├── field-guide.js     the sticker book: found species, empty slots with hints
-│       ├── format.js          small text helpers (escape, km…)
-│       └── debug-panel.js     read-outs, teleport/search, world overrides, sliders, tools
+│   ├── ui/                  DRAWING: the DOM (no game rules)
+│   │   ├── screens.js         intro, finding your location, errors
+│   │   ├── hud.js             everything over the map: buttons, badges, the in-reach pill, toasts
+│   │   ├── menus.js           the menu sheet and tab router (Profile: Me · Buddy · Walks; Bag: Items · Care · Stickers · Stamps)
+│   │   ├── tabs/              one module per tab: me, buddy, walks, items, care, stickers, stamps (+ shared parts)
+│   │   ├── context-popover.js where and when, what's out now, data credits
+│   │   ├── place-card.js      a place full screen: spin the disc to visit, press and hold to liberate
+│   │   ├── photo-game.js      the photo game (tap anywhere, bonuses, nervousness, film, berries) + reveal card
+│   │   ├── moment.js          one-at-a-time cards: level up, weekly goal, rescue, release, bond level
+│   │   ├── bubbles.js         reward bubbles flying into the bag / profile; bump; haptics
+│   │   ├── format.js          small text helpers (escape, km…)
+│   │   └── debug-panel.js     build number, read-outs, teleport/search, overrides, sliders, tools, credits
+│   └── data/
+│       ├── catalog.js         ★ 139 species with realm, biomes, seasons, time of day, rarity, a fact
+│       ├── icons.js           archetype + UI icons (copied from Lucide / Tabler, see assets/icons/LICENSES.md)
+│       ├── world-labels.js    names, icons and notes for regions, seasons, time of day and weather
+│       └── credits.js         data credits and licence links
 ├── assets/icons/            app icons + icon licences
 ├── assets/models/README.md  how to drop in your own .glb models
-├── docs/                    DECISIONS.md, MOVEMENT-REWARDS.md, UNITY.md, GAME-STATE.md, ROOST.md
+├── docs/                    DECISIONS, MOVEMENT-REWARDS, UNITY, GAME-STATE, ROOST
 ├── tools/serve.py           local dev server with caching off
 ├── AGENTS.md                project memory for AI agents
 └── .claude/launch.json      preview-server config for Claude Code (runs tools/serve.py on port 8123)
 ```
 
-**The layering rule:** `core/` holds the rules and never touches the DOM, MapLibre or three.js (it's what gets ported). `services/` talks to the network and the device. `render/` and `ui/` draw. Only `app/` and `main.js` know about everything and wire it together.
+**The layering rule:**
+- `core/` holds the rules and never touches the DOM, MapLibre, three.js or the network (it's what gets ported).
+- `services/` talks to the network and the device.
+- `render/` and `ui/` only draw: they take data in and send taps out through handlers.
+- `app/` decides what happens and when, one module per feature.
+- Only `app/` and `main.js` know about everything.
 
-```
-GpsProvider / SimProvider ─fix─► PositionFilter ─► GameState ─events─► ThreeLayer, UI
-                                                 ├► PoiService (Overpass → Wikipedia fallback) ─┐
-                    TilePoiSource (map tiles) ──────────────────────────────────────────────────┤► places ─► GameState
- world.js + WeatherService ─┐                                                                   │
-           BiomeMap (z14) ─► SpawnService ─► spawns.js (seeded) ────────────────────────────────┘
- Observe ─► Collection        distance walked ─► Movement ─► markers, goals, buddy, care ─► moments, bubbles
-```
-
----
+AGENTS.md has a checklist for adding a feature.
 
 ## How it works
 
@@ -236,7 +259,7 @@ Same seed + same catalogue version + same map data + same clock = the same world
 
 ### Taking the photo
 
-The photo game (`ui/observe.js` + `render/viewfinder.js`) is full screen, with the animal's own 3D model in a small diorama of its biome. The light comes from the real sun's position (`sunPositionDeg` in `core/world.js`).
+The photo game (`ui/photo-game.js` + `render/viewfinder.js`, flow in `app/photo.js`) is full screen, with the animal's own 3D model in a small diorama of its biome. The light comes from the real sun's position (`sunPositionDeg` in `core/world.js`).
 
 - **The basics:** a focus ring breathes around the animal; tap anywhere when it turns green. How close the ring is to the animal's outline decides the shot (`SNAP.TIERS`): the outer third of the window is **Clear**, the middle **Sharp**, the centre **Perfect**.
 - **Bonuses** (`SNAP.BONUSES`, each with XP and extra pollen):
@@ -262,6 +285,10 @@ The photo game (`ui/observe.js` + `render/viewfinder.js`) is full screen, with t
 
 Everything is in `CONFIG.MOVEMENT`. The native phase (counting with the app closed through HealthKit / Health Connect, steps, a "while you were away" card) is in docs/MOVEMENT-REWARDS.md and docs/UNITY.md.
 
+### Stamps (the field passport)
+
+`core/passport.js` keeps a stamp per place you claimed (name, kind, area, first date, how often) and an entry per **area** (neighbourhood, village or town) with the places stamped and species photographed there. The area comes from the **place labels in the map tiles** (`services/area-names.js`): the nearest suburb/quarter/village/town/city label in the z12 tile, and the city around it from the z10 tile. So everyone gets the same names and no geocoder is needed. (Nominatim's usage policy doesn't allow automatic lookups as players move.)
+
 ### Real-world context
 
 `core/world.js` works out the **season** (meteorological, flipped for the southern hemisphere), the **climate zone** (latitude, plus an alpine override from elevation), the **biogeographic realm** (six coarse boxes) and **day / twilight / night** from the sun's position. Weather and temperature come from **Open-Meteo**: no key, position rounded to ~10 km, cached for 30 minutes. `render/map-style.js` turns the context into a palette; snow and frost follow `WORLD.SNOW_BELOW_C` and `WORLD.FROST_BELOW_C`.
@@ -284,7 +311,17 @@ To change which OSM features count, edit `OVERPASS_FILTERS` and `classifyOsm()` 
 
 ### Saves
 
-Everything is saved in `localStorage` on the device (`geospotter:v1:*`): `progress` (XP, visits, liberations), `inventory`, `collection` (sticker book), `movement` (distance, calendar, goals, badges, buddy, care), `settings` (debug panel), `lastpos` (rounded to ~10 m) and cached map areas. There are no accounts.
+Everything is saved in `localStorage` on the device (`geospotter:v1:*`):
+- `progress`: XP, visits, liberations.
+- `inventory`.
+- `collection`: the sticker book.
+- `passport`: stamps.
+- `movement`: distance, calendar, goals, badges, buddy, care.
+- `settings`: the debug panel.
+- `lastpos`: rounded to ~10 m.
+- Cached map areas.
+
+There are no accounts.
 
 ---
 
@@ -315,7 +352,7 @@ None are needed. If you add a keyed provider later (MapTiler, Stadia, Geoapify):
 
 ## Attribution
 
-Shown in the map's (i) control: map data © OpenStreetMap contributors (ODbL), tiles by OpenFreeMap / OpenMapTiles, terrain © Mapterhorn, places from OpenStreetMap (ODbL) and Wikipedia (CC BY-SA), weather from Open-Meteo (CC BY 4.0). Icons are from Lucide (ISC) and Tabler (MIT); licences in `assets/icons/LICENSES.md`. Place search uses OpenStreetMap Nominatim: at most one search per second, never search-as-you-type.
+There's no (i) button on the map. The credits are on the intro screen, at the bottom of the "where and when" popover (top-left button) and in the debug panel (`js/data/credits.js`). The OSM attribution guideline allows this: attribution on a start screen plus licence links in an easy-to-find menu. They cover: map data © OpenStreetMap contributors (ODbL), tiles by OpenFreeMap / OpenMapTiles, terrain © Mapterhorn, places from OpenStreetMap (ODbL) and Wikipedia (CC BY-SA), weather from Open-Meteo (CC BY 4.0). Icons are from Lucide (ISC) and Tabler (MIT); licences in `assets/icons/LICENSES.md`. Place search uses OpenStreetMap Nominatim: at most one search per second, never search-as-you-type.
 
 ## Known limitations
 

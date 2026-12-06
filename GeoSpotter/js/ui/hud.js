@@ -1,45 +1,15 @@
-// DOM-side UI: intro / status / error screens, HUD, toasts. No game logic here.
+// The HUD: everything drawn over the map. Buttons (context, debug, profile, bag, the action
+// button), the flat labels (mode tag, loader dot, in-reach pill, badges, toasts). Drawing only:
+// js/app/hud.js decides what to show. Owner's rule: as little text as possible here.
 
 import { svgIcon } from '../data/icons.js';
 
 const $ = (id) => document.getElementById(id);
 
-const SCREENS = ['screen-intro', 'screen-status', 'screen-error'];
-
-function platform() {
-  const ua = navigator.userAgent;
-  // iPadOS reports itself as a Mac; touch support gives it away.
-  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
-  if (/Android/.test(ua)) return 'android';
-  return 'desktop';
-}
-
-const DENIED_HELP = {
-  ios: `<p>Location is blocked for this site. To allow it:</p>
-    <ul>
-      <li>Settings › Privacy &amp; Security › Location Services: turn it on, and set <b>Safari Websites</b> to “While Using”.</li>
-      <li>In Safari, tap <b>aA</b> (or the page menu) › Website Settings › Location › <b>Allow</b>.</li>
-    </ul><p>Then tap “Try again”.</p>`,
-  android: `<p>Location is blocked for this site. To allow it:</p>
-    <ul>
-      <li>Tap the icon left of the address bar › Permissions › Location › <b>Allow</b>.</li>
-      <li>Check that location is switched on in Android's quick settings.</li>
-    </ul><p>Then tap “Try again”.</p>`,
-  desktop: `<p>Location is blocked for this site. Click the icon left of the address bar,
-    allow Location, then “Try again”. Desktop positions come from Wi-Fi and can be
-    hundreds of metres off, so demo mode is usually better at a desk.</p>`,
-};
-
-export class UI {
+export class Hud {
   constructor() {
     this.handlers = {};
     this.toastTimer = null;
-
-    $('btn-start-gps').addEventListener('click', () => this.handlers.startGps?.());
-    $('btn-start-sim').addEventListener('click', () => this.handlers.startSim?.());
-    $('btn-status-sim').addEventListener('click', () => this.handlers.startSim?.());
-    $('btn-error-sim').addEventListener('click', () => this.handlers.startSim?.());
-    $('btn-error-retry').addEventListener('click', () => this.handlers.retry?.());
     $('btn-debug').addEventListener('click', () => this.handlers.toggleDebug?.());
     $('btn-profile').addEventListener('click', () => this.handlers.openProfile?.());
     $('btn-bag').addEventListener('click', () => this.handlers.openBag?.());
@@ -53,74 +23,12 @@ export class UI {
     });
   }
 
-  /** Register callbacks: startGps, startSim, retry, toggleDebug, openProfile, openBag, openContext, act. */
+  /** Register callbacks: toggleDebug, openProfile, openBag, openContext, act. */
   on(handlers) {
     Object.assign(this.handlers, handlers);
   }
 
-  #show(id) {
-    for (const s of SCREENS) $(s).hidden = s !== id;
-  }
-
-  hideScreens() {
-    this.#show(null);
-  }
-
-  /**
-   * @param {{canUseGps:boolean, reason?:string, permission?:string}} opts
-   */
-  showIntro({ canUseGps, reason = '', permission = 'unknown' }) {
-    const btn = $('btn-start-gps');
-    btn.disabled = !canUseGps;
-    btn.textContent = permission === 'granted' ? 'Play with my location' : 'Use my location';
-    $('intro-note').textContent = reason;
-    this.#show('screen-intro');
-  }
-
-  showStatus(text, sub = '', { offerDemo = false } = {}) {
-    $('status-text').textContent = text;
-    $('status-sub').textContent = sub;
-    $('btn-status-sim').hidden = !offerDemo;
-    this.#show('screen-status');
-  }
-
-  /** kind: 'denied' | 'nofix' | 'unsupported' | 'insecure' | 'webgl' */
-  showError(kind, detail = '') {
-    const content = {
-      denied: ['Location is off', "GeoSpotter can't see where you are.", DENIED_HELP[platform()], 'Try again'],
-      nofix: [
-        "Can't find you yet",
-        'Your device has not reported a position.',
-        `<p>Location can take a while indoors. Step outside or near a window, and make sure
-         location services are on. ${detail ? `<br><small>(${detail})</small>` : ''}</p>`,
-        'Keep trying',
-      ],
-      unsupported: ['No location support', "This browser can't share your location.", '', null],
-      insecure: [
-        'Needs a secure page',
-        'Browsers only share location with https:// pages (or localhost).',
-        '<p>Open the GitHub Pages URL, or see the README for testing on a phone.</p>',
-        null,
-      ],
-      webgl: [
-        "Can't draw the map",
-        'This browser or device has no WebGL2, which the 3D map needs.',
-        `<p>Try a recent Chrome, Safari or Firefox, and check hardware acceleration is on.
-         ${detail ? `<br><small>(${detail})</small>` : ''}</p>`,
-        'Reload',
-      ],
-    }[kind];
-    const [title, text, help, retryLabel] = content;
-    $('error-title').textContent = title;
-    $('error-text').textContent = text;
-    $('error-help').innerHTML = help;
-    $('btn-error-retry').hidden = !retryLabel;
-    if (retryLabel) $('btn-error-retry').textContent = retryLabel;
-    $('btn-error-sim').hidden = kind === 'webgl';
-    this.errorKind = kind;
-    this.#show('screen-error');
-  }
-
+  /** Show the HUD (after the first position) with the mode tag. */
   showHud(mode) {
     $('hud').hidden = false;
     this.setMode(mode);

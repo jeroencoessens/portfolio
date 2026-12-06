@@ -1,0 +1,133 @@
+/* The debug panel (ui/debug-panel.js). */
+
+/* ---------- Debug panel ---------- */
+.debug {
+  position: fixed;
+  z-index: 20;
+  right: calc(12px + var(--safe-right));
+  top: calc(76px + var(--safe-top));
+  width: min(340px, calc(100vw - 24px));
+  max-height: calc(100dvh - 190px - var(--safe-top) - var(--safe-bottom));
+  overflow: auto;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(16, 28, 22, 0.9);
+  color: #e8f5ec;
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  box-shadow: var(--shadow);
+}
+.debug dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 0 0 10px;
+}
+.debug dt {
+  color: #8fb3a0;
+}
+.debug dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.debug .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.debug input[type='range'] {
+  flex: 1;
+}
+.debug .seg {
+  display: inline-flex;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #3c5a4a;
+}
+.debug .seg button,
+.debug .btn-small {
+  font: inherit;
+  padding: 6px 10px;
+  border: 0;
+  background: #24392e;
+  color: #e8f5ec;
+  cursor: pointer;
+}
+.debug .seg button[aria-pressed='true'] {
+  background: #9be7b4;
+  color: #10241a;
+  font-weight: 700;
+}
+.debug .btn-small {
+  border-radius: 8px;
+}
+.debug .row.wrap {
+  flex-wrap: wrap;
+}
+.debug label.row {
+  cursor: pointer;
+}
+.debug select,
+.debug input[type='search'] {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid #3c5a4a;
+  border-radius: 8px;
+  background: #1b2c23;
+  color: #e8f5ec;
+  font: inherit;
+  font-size: 16px; /* ≥16px stops iOS from zooming into the field */
+}
+.debug .btn-small:disabled {
+  opacity: 0.5;
+}
+.debug .keys {
+  color: #8fb3a0;
+  margin-top: 8px;
+}
+.debug .head {
+  justify-content: space-between;
+  margin-top: 0;
+}
+.debug .title {
+  font-weight: 700;
+  font-size: 13px;
+  color: #fff;
+}
+.debug details {
+  border-top: 1px solid #2c4337;
+  padding: 2px 0;
+}
+.debug summary {
+  padding: 8px 0 6px;
+  cursor: pointer;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #9be7b4;
+  list-style-position: inside;
+}
+.debug .val {
+  min-width: 54px;
+  text-align: right;
+}
+.debug .row > label:first-child {
+  min-width: 82px;
+}
+.debug .note {
+  margin: 4px 0 8px;
+  font-size: 11px;
+  color: #8fb3a0;
+}
+.debug .build {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.debug .credits a {
+  color: inherit;
+}

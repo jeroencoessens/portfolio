@@ -9,9 +9,8 @@
 // Biomes (closed list, shared with the catalogue): forest, park, meadow, wetland, water,
 // beach, farmland, mountain, urban. null = no wildlife spawns here (buildings, zoos).
 
-import { VectorTile } from '@mapbox/vector-tile';
-import Pbf from 'pbf';
 import { Emitter } from '../core/events.js';
+import { fetchTile, tileXY as tileAt } from './vector-tiles.js';
 
 const Z = 14;
 const GRID = 16; // per-tile spatial index: 16 × 16 buckets
@@ -23,13 +22,7 @@ const URBAN_LANDUSE = new Set([
   'college', 'kindergarten', 'hospital', 'library', 'bus_station', 'quarry', 'stadium', 'theme_park', 'construction',
 ]);
 
-function tileXY(lat, lng) {
-  const n = 2 ** Z;
-  const x = ((lng + 180) / 360) * n;
-  const s = Math.sin((lat * Math.PI) / 180);
-  const y = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n;
-  return { x, y }; // fractional tile coordinates
-}
+const tileXY = (lat, lng) => tileAt(lat, lng, Z); // fractional tile coordinates
 
 /** Even-odd test over every ring of a polygon feature (handles holes and multipolygons). */
 function insideRings(rings, px, py) {
@@ -87,17 +80,8 @@ export class BiomeMap extends Emitter {
   constructor({ tileJsonUrl }) {
     super();
     this.tileJsonUrl = tileJsonUrl;
-    this.template = null;
     this.tiles = new Map(); // "x/y" → {status: 'loading'|'ready'|'error', layers}
     this.maxTiles = 12;
-  }
-
-  async #ensureTemplate() {
-    if (this.template) return this.template;
-    this.templatePromise ??= fetch(this.tileJsonUrl)
-      .then((r) => r.json())
-      .then((tj) => (this.template = tj.tiles[0]));
-    return this.templatePromise;
   }
 
   /** Make sure the z14 tiles covering a circle are loaded (fire and forget). */
@@ -117,11 +101,7 @@ export class BiomeMap extends Emitter {
     const entry = { status: 'loading', x, y, layers: null };
     this.tiles.set(key, entry);
     try {
-      const template = await this.#ensureTemplate();
-      const url = template.replace('{z}', Z).replace('{x}', x).replace('{y}', y);
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const vt = new VectorTile(new Pbf(await res.arrayBuffer()));
+      const vt = await fetchTile(this.tileJsonUrl, Z, x, y);
       const extent = vt.layers.landcover?.extent || vt.layers.building?.extent || 4096;
       entry.extent = extent;
       entry.layers = {

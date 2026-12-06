@@ -1,6 +1,10 @@
-// Shared app state: every service is created here once, and the js/app/* modules import what
-// they need from this file. Mutable "where are we" state (mode, map, layer…) lives on `app`.
-// Only js/app/* and main.js know about every module; core/ has no idea MapLibre or three.js exist.
+// Shared app state: every service and UI component is created here once, and the js/app/*
+// feature modules import what they need from this file. Mutable "where are we" state (mode,
+// map, layer…) lives on `app`. Only js/app/* and main.js know about every module; core/ has no
+// idea the DOM, MapLibre or three.js exist.
+//
+// Feature modules (js/app/): location, map, environment, places, clearing, hud, actions, stops,
+// photo, rewards, walking, buddy, care, stamps, feedback-queue, debug-hooks.
 
 import { CONFIG } from '../config.js';
 import { GameState } from '../core/game-state.js';
@@ -9,15 +13,19 @@ import { PositionFilter } from '../core/position-filter.js';
 import { Collection } from '../core/collection.js';
 import { Inventory } from '../core/inventory.js';
 import { Movement } from '../core/movement.js';
+import { Passport } from '../core/passport.js';
 import { PoiService } from '../services/poi-service.js';
 import { SpawnService } from '../services/spawn-service.js';
 import { WeatherService } from '../services/weather.js';
+import { AreaNames } from '../services/area-names.js';
 import { storage } from '../services/storage.js';
-import { UI } from '../ui/ui.js';
+import { Screens } from '../ui/screens.js';
+import { Hud } from '../ui/hud.js';
 import { DebugPanel } from '../ui/debug-panel.js';
-import { ObserveUI } from '../ui/observe.js';
+import { PhotoGame } from '../ui/photo-game.js';
 import { Menus } from '../ui/menus.js';
-import { RewardFX } from '../ui/rewards.js';
+import { ContextPopover } from '../ui/context-popover.js';
+import { RewardBubbles } from '../ui/bubbles.js';
 import { PlaceCard } from '../ui/place-card.js';
 
 // Links pasted through chat apps sometimes arrive HTML-escaped (?sim=1&amp;debug=1).
@@ -68,17 +76,24 @@ export const collection = new Collection({ store: saved('collection') });
 export const inventory = new Inventory({ items: CONFIG.ITEMS, store: saved('inventory') });
 // Distance per biome used to live in the field guide save (before Dec 2026): carried over once.
 export const movement = new Movement({ rules: CONFIG.MOVEMENT, store: saved('movement'), seedBiomes: collection.legacyWalked });
+export const passport = new Passport({ store: saved('passport') });
 export const weather = new WeatherService();
 export const spawnService = new SpawnService({ rules: CONFIG.SPAWNS, tileJsonUrl: CONFIG.MAP.TILEJSON_URL });
+export const areaNames = new AreaNames({ tileJsonUrl: CONFIG.MAP.TILEJSON_URL });
 
 // --- UI ------------------------------------------------------------------------------------------
 
-export const ui = new UI();
+export const screens = new Screens(); // intro, status and error screens
+export const hud = new Hud(); // everything drawn over the map
 export const debug = new DebugPanel(document.getElementById('debug'), { ...settings, radiusM: CONFIG.PROXIMITY.RADIUS_M, presets: CONFIG.SIM.PRESETS });
-export const observeUI = new ObserveUI(CONFIG, inventory);
-export const menus = new Menus({ cfg: CONFIG, collection, inventory, progress, movement });
-export const fx = new RewardFX();
+export const photoGame = new PhotoGame(CONFIG, inventory);
+export const menus = new Menus({ cfg: CONFIG, collection, inventory, progress, movement, passport });
+export const contextPopover = new ContextPopover({ cfg: CONFIG });
+export const bubbles = new RewardBubbles();
 export const placeCard = new PlaceCard();
+
+/** Is a full-screen view or a menu open? (Then map taps, the action button and movement feedback wait.) */
+export const overlayOpen = () => photoGame.isOpen || menus.isOpen || contextPopover.isOpen || placeCard.isOpen;
 
 // --- mutable state -------------------------------------------------------------------------------
 
@@ -127,5 +142,6 @@ export const catalogReady = import('../data/catalog.js')
     app.catalogVersion = CATALOG_VERSION;
     spawnService.setCatalog(CATALOG);
     menus.setCatalog(CATALOG);
+    contextPopover.setCatalog(CATALOG);
   })
   .catch((err) => console.error('[catalog]', err));

@@ -33,6 +33,9 @@ something about an external service, add it here in the same change. Details liv
   - **Bad places:** **Liberate** / **Bear witness** once (symbolic, in-game): press and hold the disc on the place
     card, or the quick button. These are zoos, aquariums, enclosures, butchers, slaughterhouses, hunting stands,
     farm sheds and fish farms.
+  - **Stamps** (the field passport, Dec 2026): every real place you claim gets a stamp; every neighbourhood, village or
+    town where you stamp a place or photograph wildlife gets a postmark that lists them (Bag → Stamps; greyed stamps
+    for places nearby you haven't stamped). Area names come from the map tiles' place labels.
   - **Rescue landmarks** (like gyms): captive places (red) and sanctuaries (pink) are bigger, with a tall light
     beam drawn from `POI.LANDMARK_RADIUS_M` (1.5 km) on top of the draw limit. Bright = an animal waits (captive
     until liberated; a sanctuary's one patient of the day), dim/off otherwise. Bag → Care lists the nearest ones.
@@ -59,6 +62,8 @@ something about an external service, add it here in the same change. Details liv
 
 - **The owner commits and deploys.** Don't commit or push unless asked. End each change with clear testing steps
   (computer + phone) and say what you could not verify (usually: a real phone).
+- **Build number:** every pass the owner commits gets the next `BUILD.number` in `js/version.js` (shown in the debug panel
+  header and logged at start), with the same number in the History below. Tell the owner which build a pass is.
 - Ask when direction is unclear; otherwise state assumptions and continue.
 - **Constraints:**
   - No build step: plain ES modules, CDN versions pinned in the import map
@@ -70,39 +75,89 @@ something about an external service, add it here in the same change. Details liv
 - **Verify external APIs against current docs.** Mark anything unverified.
 - **Keep the docs current:** README "Testing steps" and this file.
 
-## Architecture (data flow)
+## Architecture (code layout)
 
 ```
-GpsProvider/SimProvider ─fix─► PositionFilter ─► GameState ─events─► ThreeLayer (3D), UI
+GpsProvider/SimProvider ─fix─► PositionFilter ─► GameState ─events─► ThreeLayer (3D), HUD
                                              │              └► Progress (XP)
                                              ├► PoiService (Overpass → Wikipedia fallback, grid cache) ─┐
                      TilePoiSource (poi layer of the map's own vector tiles) ─────────────────────────┤► mergePois ┐
   world.js context (season, daylight, zone, realm) + WeatherService ─┐                                │            ├► GameState
                      BiomeMap (decoded z14 tiles) ─► SpawnService ─► core/spawns.js (seeded) ─────────────────────┘
-                                                                     Observe (ui/observe.js) ─► Collection (field guide)
-  distance walked (app/walking.js) ─► Movement (core/movement.js) ─► markers, goals, buddy, care ─► moment cards, bubbles
-main.js = boot + frame loop. js/app/* = the glue (app.js creates every service once). config.js holds every tunable.
+  photo game ─► Collection (sticker book) · claims + photos ─► Passport (stamps) ◄─ AreaNames (tile place labels)
+  distance walked ─► Movement (core/movement.js) ─► markers, goals, buddy, care ─► moment cards, bubbles
 ```
 
-- `js/core/` is engine-agnostic (no DOM/map/three), meant to port 1:1 to Unity C# / Godot:
-  geo, Kalman filter, world context, seeded spawns, game state, progress (XP/levels/stops/clears), inventory, collection,
-  movement (bands, markers, goals, calendar, badges, buddy bond, care), events.
-- `js/app/`: the glue, split from the old 1,300-line main.js (Dec 2026). `app.js` creates every service and holds shared
-  state (`app.mode/mapView/layer/sim/gps`, `world`, `view`, `sources`); `location.js` (GPS/demo/teleport/search/log),
-  `map.js` (lazy MapLibre + three.js, taps), `environment.js` (context → palette), `places.js` (sources → game state,
-  render set, visual states, clearing, roamers), `interact.js` (act/observe/rewardFlow/level up), `walking.js`
-  (movement glue: tracking, buddy, markers, goals, rescue/release, HUD badges), `debug-hooks.js` (panel + `window.geospotter`).
-  These modules import each other in a cycle; that's fine because nothing runs at import time except registering handlers.
-  Don't add top-level code that *calls* another app module.
-- `js/services/`: GPS, sim, Overpass/Wikipedia + OSM tag → kind (`classifyOsm`), cell cache, tile POIs, biome map, spawns, weather, storage.
-- `js/render/`: palettes (`map-style.js`), camera rig (`map-view.js`), three.js layer, places + beacons + signpost
-  (`assets.js`), wildlife models (`creatures.js`, 30 archetypes), the photo scene (`viewfinder.js`: its own
-  WebGL renderer and canvas), shared toon material (`toon.js`).
-- `js/ui/`: HUD/screens (`ui.js`), menus (profile Me/Buddy/Walks, bag Items/Care/Stickers/Places, context: `menus.js`),
-  movement screens (`walks-ui.js`), moment cards (`moment.js`: level up, weekly goal, rescue, release, bond level; they
-  queue), the place card (`place-card.js`: spin / hold), sticker book (`field-guide.js`), the photo game + reveal
-  (`observe.js`), reward bubbles + `buzz()` haptics (`rewards.js`), shared text helpers (`format.js`), debug panel.
-  `js/data/`: catalogue, icons.
+**Four layers, one direction** (keep it this way):
+
+| Layer | What goes there | Must not |
+|---|---|---|
+| `js/core/` | the rules: pure classes and functions, events, `{load, save}` adapters. Ports 1:1 to Unity/Godot | touch the DOM, MapLibre, three.js or the network |
+| `js/services/` | the outside world: GPS, sim, Overpass/Wikipedia, vector tiles (biomes, tile POIs, area names), weather, storage | hold game rules |
+| `js/render/`, `js/ui/` | drawing: the map and 3D scenes; the DOM (screens, HUD, menus, cards). Take data in, send taps out through handlers | decide game rules or call app/ modules |
+| `js/app/` | the glue, **one module per feature**: decides what happens and when, wires services ↔ core ↔ drawing | contain drawing code |
+
+`main.js` = boot + the frame loop. `config.js` = every tunable, grouped by feature with a table of contents.
+`version.js` = the build number.
+
+**`js/app/` (feature modules):**
+- `app.js`: creates every service and UI component once, plus shared state (`app.mode/mapView/layer/sim/gps`, `world`,
+  `view`, `sources`) and `overlayOpen()`.
+- `location.js`: GPS, demo mode, teleport, search, GPS log, wake lock.
+- `map.js`: lazy MapLibre + three.js; map taps.
+- `environment.js`: context → palette, light, context button.
+- `places.js`: sources → game state, what's drawn, each object's look (`visualState`).
+- `clearing.js`: zone status, clearing, roaming animals.
+- `hud.js`: what's in reach (`focusInteraction`), the pill, badges.
+- `actions.js`: the action button and place taps; one action at a time (`isActing`).
+- `stops.js`: claiming places (quick or via the place card).
+- `photo.js`: the photo-game flow and its rewards.
+- `rewards.js`: drops, reward bubbles, level ups, screen points.
+- `stamps.js`: the passport glue.
+- `walking.js`: distance tracking, markers, goals, badges, the fast pill.
+- `buddy.js`: buddy, moods, perks.
+- `care.js`: rescue, release, rescue places.
+- `feedback-queue.js`: `later(fn)`, one piece of feedback at a time.
+- `debug-hooks.js`: panel knobs, read-outs, `window.geospotter`.
+- **Import cycles:** these modules import each other in cycles. That's fine because nothing runs at import time except
+  registering event handlers (`x.on(...)`, `menus.on(...)`). Don't add top-level code that *calls* another app module.
+
+**`js/ui/`:**
+- `screens.js`: intro, status and error screens.
+- `hud.js`: the map overlay.
+- `menus.js`: the sheet and tab router; one renderer per tab in `ui/tabs/` (`me`, `buddy`, `walks`, `items`, `care`,
+  `stickers`, `stamps`, shared `parts`).
+- `context-popover.js`, `place-card.js` (spin / hold), `photo-game.js`, `moment.js` (queued cards).
+- `bubbles.js`: reward bubbles, `bump`, `buzz`.
+- `format.js`, `debug-panel.js`.
+
+**`js/render/`:**
+- `map-style.js`: palettes.
+- `map-view.js`: the camera rig.
+- `three-layer.js`: the three.js layer.
+- `assets.js`: places, beacons, avatar, signpost.
+- `creatures.js`: 30 wildlife archetypes.
+- `viewfinder.js`: the photo scene, with its own WebGL renderer.
+- `weather-fx.js`, `toon.js`.
+
+**`js/data/`:**
+- `catalog.js`: species.
+- `icons.js`.
+- `world-labels.js`: region, season, time and weather names, icons and notes.
+- `credits.js`: data credits.
+
+**CSS:** one file per feature in `css/`, linked in this order in `index.html`:
+`base → controls → screens → hud → context-popover → moment → menus → stickers → movement → stamps → place-card →
+photo-game → debug`. Shared things come first; feature files only override with more specific selectors.
+
+**Adding a feature (checklist):**
+1. **Numbers:** in `config.js`, in the right section.
+2. **Rules:** a `core/` class with a store adapter if it saves; create it in `app/app.js`.
+3. **Outside world:** a `services/` module if it needs the network or tiles. Check the provider's usage policy.
+4. **Glue:** an `app/<feature>.js` module that listens to events and calls drawing.
+5. **Drawing:** `ui/` (and `ui/tabs/` for a menu tab, `css/<feature>.css`) or `render/`.
+6. **Testing:** a debug hook and a `window.geospotter` helper.
+7. **Docs:** README testing steps, this file, a DECISIONS entry. Bump `BUILD` when the owner commits.
 
 ## Rules that must not drift
 
@@ -158,7 +213,7 @@ main.js = boot + frame loop. js/app/* = the glue (app.js creates every service o
       far-away things: exploring is the point.
   - **Tappable** = a raised pill or round button with a hard bottom edge (`.btn-game`, `.btn-round`; `.btn-quiet` is underlined).
     Info = a flat label with `pointer-events: none`.
-  - **Rewards** fly as bubbles into the bag/profile (`ui/rewards.js`); words live in the menus.
+  - **Rewards** fly as bubbles into the bag/profile (`ui/bubbles.js`); words live in the menus.
   - **Grid columns:** the bottom bar's columns are pinned (`grid-column`). A hidden middle element would otherwise
     pull the bag next to the profile.
 - **Art:** every species uses one of a closed list of 30 archetypes plus a tint.
@@ -227,12 +282,13 @@ main.js = boot + frame loop. js/app/* = the glue (app.js creates every service o
 - **Buddy, signposts, released animals** live in ThreeLayer (`setBuddy`, `popSignpost`, `releaseAnimal`). Signposts and
   released animals are placed relative to the *camera* (up the screen), not the avatar's heading, so they're never hidden
   behind the avatar. Creature visuals take `showRing: false` for the buddy and released animals.
-- **Moment cards queue** (`showMoment` chains promises), and `walking.js` waits until no observe/menu/place card/action
-  is open before showing movement feedback. Movement events come in bursts (a km can bring a marker, a heart and a goal).
+- **Moment cards queue** (`showMoment` chains promises), and `app/feedback-queue.js` (`later`) holds walking, buddy, care
+  and stamp feedback until no overlay (`overlayOpen()`) or action (`isActing()`) is busy. Movement events come in
+  bursts (a km can bring a marker, a heart and a goal).
 - **Full-screen views pause the map:** while the photo game or the place card is open, main.js skips map/3D updates
   (two WebGL contexts on a phone otherwise). `lastFrame` is still updated, so dt is fine on return.
 - **Photo game:**
-  - `render/viewfinder.js` has its own renderer on `#shoot-canvas`. The canvas photo is read right after
+  - `render/viewfinder.js` has its own renderer on `#photo-canvas`. The canvas photo is read right after
     `renderer.render()` (no `preserveDrawingBuffer` needed).
   - Portrait screens see little sideways, so the camera distance is multiplied by `0.8 / aspect`.
   - Rotation maths: models face −Z, so facing the camera is `π − yaw` and running away is `−yaw`.
@@ -252,12 +308,24 @@ main.js = boot + frame loop. js/app/* = the glue (app.js creates every service o
   - Still parts are merged per material and cached per archetype; materials are cached per role and tint. Don't
     dispose shared ones: only `extraMaterials`.
   - Animated parts are separate meshes around a pivot.
-  - Roamers are POIs with `moving: true`; main.js moves them along their loop every frame and re-runs
+  - Roamers are POIs with `moving: true`; app/clearing.js moves them along their loop every frame, and main.js re-runs
     `game.evaluate()` four times a second.
 - **Other gotchas:**
   - **`navigator.vibrate`:** only after user activation.
-  - **URL params:** links pasted from chat arrive as `&amp;`; main.js un-escapes them.
-  - **Compact attribution:** we fold it after 8 s ourselves.
+  - **URL params:** links pasted from chat arrive as `&amp;`; app/app.js un-escapes them.
+- **Credits instead of the map's (i) button** (owner, Dec 2026): `attributionControl: false`. The OSM attribution guideline
+  ("Interactive maps") allows attribution on a start/splash screen plus licence links in an easy-to-find menu. So
+  `data/credits.js` is shown on the intro screen, in the context popover and in the debug panel. Add any new data source
+  there. Demo links (`?sim=1`) skip the intro, but the popover still has the credits.
+- **Never use Nominatim for automatic lookups.** Its usage policy forbids "periodic requests from apps" and "reverse
+  queries in a grid", and the 1 req/s limit is per *application*, not per user. Debug search (one user-typed query at a time) is fine.
+  Area names for stamps come from the tiles' `place` labels instead (`services/area-names.js`: the nearest
+  suburb/quarter/village/town/city label in the z12 tile, plus the neighbour tile near an edge; the city from the z10 tile).
+  The same for everyone, no extra service.
+- **Shared tile loading:** `services/vector-tiles.js` (`fetchTile`, `tileXY`, `tilePixelToLatLng`) serves both the biome
+  map and the area names. Add new fixed-zoom tile readers there, not with their own fetch code.
+- **Changing config safely:** when reordering or restructuring `config.js`, import the old and new versions in the page
+  and compare a canonical `JSON.stringify` (keys sorted) of both; they must be equal.
 - **Transit overlay:** taken from the same tiles (`transportation` rail/transit, `poi` railway). No line names or colours.
 
 ## Data sources: where we are (details and pricing in docs/DECISIONS.md)
@@ -294,9 +362,12 @@ main.js = boot + frame loop. js/app/* = the glue (app.js creates every service o
   Measure smoothness offline (import modules and simulate), not live.
 - **Place card:** `geospotter.openPlace(id)`; dispatch `PointerEvent`s on `#place-disc` (hold ≥ 1.1 s for a bad place;
   for a stop, move round the centre more than ~5.7 rad in one drag). Then a rescue card may follow (`#moment`).
-- **Photo game:** after `select(id)` + `act()`, dispatch `pointerdown`/`pointerup` at one point on `#shoot-ui` when
-  `#shoot-ring` has class `sharp`; `WheelEvent`s on `#shoot-ui` zoom; a horizontal pointer drag walks around.
-  Bonuses show in `#shoot-bonuses`, the result in `#reveal-rewards`, `record.best` in the collection.
+- **Photo game:** after `select(id)` + `act()`, dispatch `pointerdown`/`pointerup` at one point on `#photo-ui` when
+  `#photo-ring` has class `sharp`; `WheelEvent`s on `#photo-ui` zoom; a horizontal pointer drag walks around.
+  Bonuses show in `#photo-bonuses`, the result in `#reveal-rewards`, `record.best` in the collection.
+- **Stamps:** claim a place (card or quick button), then read `geospotter.passport.data` (`places`, `areas` with `places`
+  and `species`). The area name needs the z12/z10 tiles (a few seconds the first time). Bag → Stamps shows postmarks,
+  stamps by area, and greyed "not stamped yet" places nearby. Debug → Tools → Reset stamps.
 - **Movement:** `geospotter.walk(1000)` or `walk(1000, {favourite: true})` credits distance; `buddy(speciesId)`,
   `rescue('test')`, `release(uid)`, `movement` (the core object). The debug panel has the same under **Walks, buddy & care**.
   Pure-logic test: `await import('/GeoSpotter/js/core/movement.js?t=' + Date.now())`, build a `Movement` with
@@ -320,6 +391,7 @@ main.js = boot + frame loop. js/app/* = the glue (app.js creates every service o
 
 ## Debug panel (what's there)
 
+- **Header:** the **build number** (`js/version.js`), to check a phone picked up the latest deploy.
 - **Location:** GPS/Simulated toggle.
 - **Go to:** presets, search (place or "lat, lng"), "Walk virtually from my real position".
 - **Status:** position, accuracy, heading, nearest, places per source, cell coverage, points, FPS.
@@ -330,8 +402,9 @@ main.js = boot + frame loop. js/app/* = the glue (app.js creates every service o
 - **Walks, buddy & care:** speed band, distance today/week/total, buddy hearts/level/mood, care; +1 km, +1 km in the
   buddy's biome, rescue a test patient, reset walks & care.
 - **Map & game:** reach (proximity radius), camera follows heading, reverse drag, terrain, transit lines, tile places.
-- **World:** also a **Temperature** override (−5 / 3 / 12 / 25 °C) to test snow and frost.
-- **Tools:** reload, clear cache, reset points, reset field guide, export GPS log.
+- **World:** also a **Temperature** override (−5 / 3 / 12 / 25 °C) to test snow and frost. The time-of-day override
+  also moves the photo game's sun.
+- **Tools:** reload, clear cache, reset points, reset field guide, reset stamps, export GPS log; the data credits.
 
 ## History
 
@@ -380,6 +453,17 @@ main.js = boot + frame loop. js/app/* = the glue (app.js creates every service o
      the real sun, the photo on the reveal card, best photo per species.
    - **Rescue landmarks:** bigger captive places and sanctuaries with light beams from 1.5 km; one sanctuary patient per day.
    - **Docs:** docs/ROOST.md (Roost analysis and recommendations), docs/GAME-STATE.md (inventory, gaps, UX plan).
+9. **Build 9: stamps, credits, a clean structure (6 Dec 2026):**
+   - **Build number** in the debug panel (`js/version.js`). From now on, every committed pass bumps it.
+   - **No (i) on the map:** credits on the intro screen, in the context popover and in the debug panel.
+   - **Stamps** (the field passport, from docs/ROOST.md): place stamps and area postmarks, area names from the tiles;
+     Bag → Places became Bag → Stamps (its stats kept).
+   - **Restructure, no feature changes:**
+     - `js/app/` split into one module per feature; `ui/ui.js` → `screens.js` + `hud.js`; menu tabs in `ui/tabs/`;
+       `observe.js` → `photo-game.js` (CSS `photo-*`); `rewards.js` → `bubbles.js`; `data/world-labels.js`.
+     - `services/vector-tiles.js` is shared by biomes and area names.
+     - `config.js` grouped by feature (values checked identical); `style.css` → one stylesheet per feature.
+     - Group nouns in one place (`CONFIG.GROUP_NOUNS`; fungi are "mushroom" everywhere now); place-kind icons in `POI_KINDS[k].icon`.
 
 ## Open threads / next steps
 

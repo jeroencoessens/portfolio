@@ -1,4 +1,5 @@
-// "Observe": the photo game, full screen, with the animal's real 3D model (render/viewfinder.js).
+// The photo game (the Observe action), full screen, with the animal's real 3D model
+// (render/viewfinder.js). The flow around it (rewards, sticker book) is js/app/photo.js.
 // No AI and no device camera: what you meet comes from the seeded spawn.
 //
 // Easy to start: a focus ring breathes around the animal. Tap ANYWHERE when it turns green.
@@ -17,16 +18,15 @@
 
 import { svgIcon } from '../data/icons.js';
 import { esc } from './format.js';
-import { buzz } from './rewards.js';
+import { buzz } from './bubbles.js';
 
 const $ = (id) => document.getElementById(id);
-const NOUN = { bird: 'bird', mammal: 'mammal', insect: 'insect', spider: 'spider', mollusc: 'snail', amphibian: 'amphibian', reptile: 'reptile', fish: 'fish', plant: 'plant', tree: 'tree', fungus: 'mushroom' };
 const PLANTS = new Set(['plant', 'tree', 'fungus']);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const rand = ([a, b]) => a + Math.random() * (b - a);
 const TAP_MOVE_PX = 12; // a press that moves less than this is a tap (= Snap)
 
-export class ObserveUI {
+export class PhotoGame {
   /**
    * @param {object} cfg
    * @param {{count:(id:string)=>number, use:(id:string)=>boolean}} bag  the inventory
@@ -36,30 +36,30 @@ export class ObserveUI {
     this.bag = bag;
     this.films = Object.entries(cfg.ITEMS).filter(([, it]) => it.film).map(([id]) => id); // cheapest first
     this.filmId = this.films[0];
-    this.el = $('observe');
-    this.el.classList.add('shoot');
+    this.el = $('photo-game');
+    this.el.classList.add('photo');
     this.el.innerHTML = `
-      <canvas class="shoot-canvas" id="shoot-canvas" aria-hidden="true"></canvas>
-      <div class="shoot-ui" id="shoot-ui">
-        <div class="shoot-top">
-          <button class="btn-round btn-small-round shoot-ctl" id="shoot-leave" type="button" aria-label="Leave it be">${svgIcon('ui:x', { size: 20 })}</button>
-          <p class="shoot-kicker" id="shoot-kicker"></p>
-          <span class="shoot-light" id="shoot-light" aria-label="Light">${svgIcon('ui:sun', { size: 20 })}</span>
+      <canvas class="photo-canvas" id="photo-canvas" aria-hidden="true"></canvas>
+      <div class="photo-ui" id="photo-ui">
+        <div class="photo-top">
+          <button class="btn-round btn-small-round photo-ctl" id="photo-leave" type="button" aria-label="Leave it be">${svgIcon('ui:x', { size: 20 })}</button>
+          <p class="photo-kicker" id="photo-kicker"></p>
+          <span class="photo-light" id="photo-light" aria-label="Light">${svgIcon('ui:sun', { size: 20 })}</span>
         </div>
-        <div class="shoot-ring" id="shoot-ring" aria-hidden="true">
-          <i class="shoot-spark" id="shoot-spark">${svgIcon('ui:sparkles', { size: 22, color: '#ffd84d' })}</i>
-          <i class="shoot-alert" id="shoot-alert">!</i>
+        <div class="photo-ring" id="photo-ring" aria-hidden="true">
+          <i class="photo-spark" id="photo-spark">${svgIcon('ui:sparkles', { size: 22, color: '#ffd84d' })}</i>
+          <i class="photo-alert" id="photo-alert">!</i>
         </div>
-        <div class="shoot-zoom" id="shoot-zoom" aria-hidden="true"><i id="shoot-zoom-fill"></i>${svgIcon('ui:zoom-in', { size: 16 })}</div>
-        <div class="shoot-pop" id="shoot-pop" hidden></div>
-        <div class="shoot-bonuses" id="shoot-bonuses"></div>
-        <p class="shoot-hint" id="shoot-hint" aria-live="polite"></p>
-        <div class="shoot-bottom">
-          <button class="film-pick shoot-ctl" id="shoot-film" type="button" aria-label="Change film" title="Change film"></button>
-          <button class="btn-round btn-small-round berry-btn shoot-ctl" id="shoot-berry" type="button" aria-label="Offer a berry" title="Offer a berry">${svgIcon('art:berry', { size: 20, color: '#d94b6a' })}<span class="btn-badge" id="shoot-berries"></span></button>
+        <div class="photo-zoom" id="photo-zoom" aria-hidden="true"><i id="photo-zoom-fill"></i>${svgIcon('ui:zoom-in', { size: 16 })}</div>
+        <div class="photo-pop" id="photo-pop" hidden></div>
+        <div class="photo-bonuses" id="photo-bonuses"></div>
+        <p class="photo-hint" id="photo-hint" aria-live="polite"></p>
+        <div class="photo-bottom">
+          <button class="film-pick photo-ctl" id="photo-film" type="button" aria-label="Change film" title="Change film"></button>
+          <button class="btn-round btn-small-round berry-btn photo-ctl" id="photo-berry" type="button" aria-label="Offer a berry" title="Offer a berry">${svgIcon('art:berry', { size: 20, color: '#d94b6a' })}<span class="btn-badge" id="photo-berries"></span></button>
         </div>
       </div>
-      <div class="shoot-flash" id="shoot-flash"></div>
+      <div class="photo-flash" id="photo-flash"></div>
       <div class="reveal" id="reveal" hidden>
         <div class="reveal-photo" id="reveal-photo"></div>
         <div class="reveal-tags" id="reveal-tags"></div>
@@ -71,12 +71,12 @@ export class ObserveUI {
         <ul class="reveal-rewards" id="reveal-rewards"></ul>
         <button class="btn-game" id="reveal-done" type="button"><span>Add to sticker book</span></button>
       </div>`;
-    $('shoot-leave').addEventListener('click', () => this.#finish({ result: 'left' }));
-    $('shoot-film').addEventListener('click', () => this.#nextFilm());
-    $('shoot-berry').addEventListener('click', () => this.#berry());
+    $('photo-leave').addEventListener('click', () => this.#finish({ result: 'left' }));
+    $('photo-film').addEventListener('click', () => this.#nextFilm());
+    $('photo-berry').addEventListener('click', () => this.#berry());
     $('reveal-done').addEventListener('click', () => this.#close());
     // Buttons must not count as a tap on the scene.
-    this.el.querySelectorAll('.shoot-ctl').forEach((b) => b.addEventListener('pointerdown', (e) => e.stopPropagation()));
+    this.el.querySelectorAll('.photo-ctl').forEach((b) => b.addEventListener('pointerdown', (e) => e.stopPropagation()));
     this.el.addEventListener('keydown', (e) => this.#key(e));
     this.#installGestures();
     window.addEventListener('resize', () => this.vf?.resize());
@@ -102,7 +102,7 @@ export class ObserveUI {
   async open({ entry, known, biomeLabel, calm = 1, yawDeg = 0, seed = 1, tips = 0, env }) {
     if (!this.vf) {
       const { Viewfinder } = await import('../render/viewfinder.js');
-      this.vf = new Viewfinder($('shoot-canvas'));
+      this.vf = new Viewfinder($('photo-canvas'));
     }
     this.entry = entry;
     this.calm = calm;
@@ -124,12 +124,12 @@ export class ObserveUI {
     this.tipShown = new Set();
 
     $('reveal').hidden = true;
-    $('shoot-ui').hidden = false;
-    $('shoot-pop').hidden = true;
-    $('shoot-bonuses').innerHTML = '';
+    $('photo-ui').hidden = false;
+    $('photo-pop').hidden = true;
+    $('photo-bonuses').innerHTML = '';
     const where = biomeLabel.toLowerCase();
-    const noun = NOUN[entry.group] || 'creature';
-    $('shoot-kicker').textContent = known ? `${entry.name} · ${where}` : PLANTS.has(entry.group) ? `An unfamiliar ${noun} · ${where}` : `A ${noun}? · ${where}`;
+    const noun = this.cfg.GROUP_NOUNS[entry.group] || 'creature';
+    $('photo-kicker').textContent = known ? `${entry.name} · ${where}` : PLANTS.has(entry.group) ? `An unfamiliar ${noun} · ${where}` : `A ${noun}? · ${where}`;
     this.#hint(this.#startTip());
     if (!this.bag.count(this.filmId)) this.#nextFilm(true);
     this.#counts();
@@ -175,7 +175,7 @@ export class ObserveUI {
       const w = this.#window();
       const d = Math.abs(s - 1);
       const sub = this.vf.subjectOnScreen();
-      const ring = $('shoot-ring');
+      const ring = $('photo-ring');
       if (sub) {
         const size = Math.min(300, Math.max(110, sub.r * 2.6));
         ring.style.width = ring.style.height = `${size.toFixed(0)}px`;
@@ -185,11 +185,11 @@ export class ObserveUI {
       ring.style.transform = `translate(-50%, -50%) scale(${s.toFixed(3)})`;
       ring.classList.toggle('sharp', d < w && !this.escaping);
       ring.classList.toggle('perfect', d < w / 3 && !this.escaping);
-      $('shoot-spark').classList.toggle('on', moment);
-      $('shoot-alert').classList.toggle('on', this.nervous > 0.6 && !this.escaping);
-      $('shoot-light').classList.toggle('on', this.#goodLight());
-      $('shoot-zoom-fill').style.height = `${(this.zoom * 100).toFixed(0)}%`;
-      $('shoot-zoom').classList.toggle('close', this.zoom >= this.cfg.SNAP.CLOSEUP_ZOOM);
+      $('photo-spark').classList.toggle('on', moment);
+      $('photo-alert').classList.toggle('on', this.nervous > 0.6 && !this.escaping);
+      $('photo-light').classList.toggle('on', this.#goodLight());
+      $('photo-zoom-fill').style.height = `${(this.zoom * 100).toFixed(0)}%`;
+      $('photo-zoom').classList.toggle('close', this.zoom >= this.cfg.SNAP.CLOSEUP_ZOOM);
       this.raf = requestAnimationFrame(step);
     };
     this.raf = requestAnimationFrame(step);
@@ -211,7 +211,7 @@ export class ObserveUI {
   // --- input ---------------------------------------------------------------------------------
 
   #installGestures() {
-    const ui = $('shoot-ui');
+    const ui = $('photo-ui');
     const pts = new Map();
     let tap = null; // the press that may become a Snap
     let pinch = 0;
@@ -307,7 +307,7 @@ export class ObserveUI {
   }
 
   #hint(text) {
-    const el = $('shoot-hint');
+    const el = $('photo-hint');
     el.textContent = text;
     el.classList.remove('show');
     void el.offsetWidth;
@@ -319,15 +319,15 @@ export class ObserveUI {
   #counts() {
     const it = this.cfg.ITEMS[this.filmId];
     const n = this.bag.count(this.filmId);
-    const pick = $('shoot-film');
+    const pick = $('photo-film');
     pick.style.setProperty('--c', it.color);
     pick.innerHTML = `${svgIcon(it.icon, { size: 18, color: it.color })}<b>${n}</b><small>${esc(it.short || it.label)}</small>`;
     pick.classList.toggle('out', this.filmLeft() === 0);
     pick.disabled = this.films.filter((id) => this.bag.count(id) > 0).length < 2 && n > 0;
     const berries = this.bag.count('berry');
-    $('shoot-berries').textContent = String(berries);
-    $('shoot-berry').disabled = berries === 0 || this.berried;
-    $('shoot-berry').classList.toggle('used', this.berried);
+    $('photo-berries').textContent = String(berries);
+    $('photo-berry').disabled = berries === 0 || this.berried;
+    $('photo-berry').classList.toggle('used', this.berried);
   }
 
   /** Switch to the next kind of film you have (better film = wider window, fewer escapes). */
@@ -361,7 +361,7 @@ export class ObserveUI {
 
   /** Big word over the scene: the shot tier, or "Blurry", or "Gone!". */
   #pop(text, color) {
-    const el = $('shoot-pop');
+    const el = $('photo-pop');
     el.textContent = text;
     el.style.setProperty('--c', color);
     el.hidden = false;
@@ -371,7 +371,7 @@ export class ObserveUI {
   }
 
   #flash() {
-    const f = $('shoot-flash');
+    const f = $('photo-flash');
     f.classList.remove('on');
     void f.offsetWidth;
     f.classList.add('on');
@@ -408,7 +408,7 @@ export class ObserveUI {
     if (this.#goodLight()) bonuses.push('light');
     const photo = this.vf.capture();
     this.#pop(T.label, T.color);
-    $('shoot-bonuses').innerHTML = bonuses.map((b) => `<span>${svgIcon(S.BONUSES[b].icon, { size: 16 })}${esc(S.BONUSES[b].label)}</span>`).join('');
+    $('photo-bonuses').innerHTML = bonuses.map((b) => `<span>${svgIcon(S.BONUSES[b].icon, { size: 16 })}${esc(S.BONUSES[b].label)}</span>`).join('');
     buzz(tier === 'perfect' || bonuses.length ? [20, 30, 20] : 20);
 
     // Does it dart out of frame at the last second? A better shot, film, a berry, your buddy and
@@ -428,14 +428,14 @@ export class ObserveUI {
     if (Math.random() < escape) {
       // The fail state: it leaves the frame just as the shutter clicks. It comes back; try again.
       this.escaping = true;
-      $('shoot-bonuses').innerHTML = '';
+      $('photo-bonuses').innerHTML = '';
       this.#pop(PLANTS.has(e.group) ? 'Wind!' : 'Gone!', '#c0392b');
       this.#hint(PLANTS.has(e.group) ? 'A gust of wind shook it right as you snapped.' : this.nervous > 0.6 ? 'It was nervous and darted off. Give it some space.' : 'It darted out of frame! It is coming back.');
       await wait(1500);
       this.escaping = false;
       this.nervous = Math.min(1, this.nervous + 0.1);
       this.busy = false;
-      $('shoot-bonuses').innerHTML = '';
+      $('photo-bonuses').innerHTML = '';
       this.#counts();
       return;
     }
@@ -455,7 +455,7 @@ export class ObserveUI {
    *          rewards:{icon:string,label:string,value:string,color?:string}[], chips:{icon:string,label:string}[]}} o
    */
   reveal({ entry, record, first, tier, photo, rewards, chips }) {
-    $('shoot-ui').hidden = true;
+    $('photo-ui').hidden = true;
     const r = $('reveal');
     r.hidden = false;
     r.style.setProperty('--tint', entry.tint);

@@ -1,0 +1,145 @@
+/* Full-page screens before the game: intro, finding your location, errors (ui/screens.js). */
+
+/* ---------- Full-screen screens ---------- */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom))
+    calc(16px + var(--safe-left));
+  background: linear-gradient(180deg, #7ccfff 0%, #e4f8ff 45%, #b4e6a5 46%, #8edb8a 100%);
+  overflow: auto;
+}
+.screen-card {
+  width: min(420px, 100%);
+  padding: 28px 22px;
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+.screen h1 {
+  margin: 8px 0 4px;
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+}
+.screen h2 {
+  margin: 0 0 8px;
+}
+.lead {
+  margin: 0 0 18px;
+  font-size: 1.05rem;
+  color: var(--ink-soft);
+}
+.note {
+  margin: 10px 0 0;
+  font-size: 0.9rem;
+  color: #b05c00;
+}
+.note:empty {
+  display: none;
+}
+.legend {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  text-align: left;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+.legend li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 6px 0;
+}
+.legend .dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
+  border-radius: 50%;
+}
+.privacy {
+  margin: 16px 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+.help {
+  text-align: left;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  margin-bottom: 16px;
+}
+.help:empty {
+  display: none;
+}
+.help ul {
+  padding-left: 1.2em;
+  margin: 6px 0;
+}
+.btn {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin: 10px 0 0;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--primary);
+  color: var(--primary-ink);
+  box-shadow: 0 4px 0 var(--primary-edge);
+}
+.btn-secondary {
+  background: var(--secondary);
+  color: var(--ink);
+}
+.spinner {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  border: 6px solid #e9f6ee;
+  border-top-color: var(--primary);
+  animation: spin 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+}
+/* Landscape phones: tighter cards so nothing is cut off. */
+@media (max-height: 480px) {
+  .screen-card {
+    padding: 16px 18px;
+  }
+  .logo {
+    display: none;
+  }
+  .screen h1 {
+    font-size: 1.5rem;
+  }
+  .btn {
+    min-height: 44px;
+    margin-top: 8px;
+  }
+}
+.privacy.credits a {
+  color: inherit;
+}

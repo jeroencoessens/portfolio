@@ -5,7 +5,7 @@ import { CONFIG } from '../config.js';
 import { GpsProvider, requestCompassPermission } from '../services/gps-provider.js';
 import { SimProvider } from '../services/sim-provider.js';
 import { storage } from '../services/storage.js';
-import { app, debug, filter, game, poiService, ui, urlStart, view } from './app.js';
+import { app, debug, filter, game, hud, poiService, screens, urlStart, view } from './app.js';
 import { ensureMap } from './map.js';
 
 let firstFixTimer = null;
@@ -35,14 +35,14 @@ export function startGps() {
   app.gps.start();
 
   if (!game.player.hasFix) {
-    ui.showStatus('Finding your location…', 'Your browser may ask for permission first.');
+    screens.showStatus('Finding your location…', 'Your browser may ask for permission first.');
     waitForFirstFix();
     setTimeout(() => {
-      if (app.mode === 'gps' && !filter.hasEstimate) ui.showStatus('Still looking for you…', 'Indoors this can take a while.', { offerDemo: true });
+      if (app.mode === 'gps' && !filter.hasEstimate) screens.showStatus('Still looking for you…', 'Indoors this can take a while.', { offerDemo: true });
     }, 6000);
   } else {
-    ui.setMode('gps');
-    ui.toast('Switched to GPS. Waiting for a fix…', { sticky: true });
+    hud.setMode('gps');
+    hud.toast('Switched to GPS. Waiting for a fix…', { sticky: true });
   }
   requestWakeLock();
 }
@@ -50,7 +50,7 @@ export function startGps() {
 function waitForFirstFix() {
   clearTimeout(firstFixTimer);
   firstFixTimer = setTimeout(() => {
-    if (app.mode === 'gps' && !filter.hasEstimate) ui.showError('nofix');
+    if (app.mode === 'gps' && !filter.hasEstimate) screens.showError('nofix');
   }, CONFIG.GEO.FIRST_FIX_GRACE_MS);
 }
 
@@ -75,18 +75,18 @@ export function startSim(start) {
 
   ensureMap(from.lat, from.lng).then((ok) => {
     if (!ok) return;
-    ui.hideScreens();
-    ui.showHud('sim');
-    if (!wasSim) ui.toast(matchMedia('(pointer: coarse)').matches ? 'Demo mode: tap the map to walk.' : 'Demo mode: click the map or use WASD to walk.');
+    screens.hideScreens();
+    hud.showHud('sim');
+    if (!wasSim) hud.toast(matchMedia('(pointer: coarse)').matches ? 'Demo mode: tap the map to walk.' : 'Demo mode: click the map or use WASD to walk.');
     app.sim.start();
   });
 }
 
 /** Jump the (simulated) player somewhere. Switches to demo mode if needed. */
 export function goTo({ lat, lng, name }) {
-  if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return ui.toast('Those coordinates are out of range.', { warn: true });
+  if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return hud.toast('Those coordinates are out of range.', { warn: true });
   // Toast first: landing next to a place can trigger a reward popup, which should win.
-  ui.toast(`Moved to ${name}`);
+  hud.toast(`Moved to ${name}`);
   if (app.mode === 'sim' && app.sim) {
     app.sim.teleport(lat, lng);
     view.snap = true;
@@ -104,10 +104,10 @@ export async function search(q) {
     const res = await fetch(url, { headers: { 'Accept-Language': navigator.language || 'en' } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const [hit] = await res.json();
-    if (!hit) return ui.toast(`No place found for “${q}”.`, { warn: true });
+    if (!hit) return hud.toast(`No place found for “${q}”.`, { warn: true });
     goTo({ lat: Number(hit.lat), lng: Number(hit.lon), name: hit.display_name.split(',').slice(0, 2).join(',') });
   } catch (err) {
-    ui.toast(`Search failed (${err.message}).`, { warn: true });
+    hud.toast(`Search failed (${err.message}).`, { warn: true });
   }
 }
 
@@ -115,21 +115,21 @@ export async function search(q) {
 export function walkFromRealPosition() {
   if (app.mode === 'gps' && filter.hasEstimate) return goTo({ lat: filter.lat, lng: filter.lng, name: 'your real position' });
   if (app.lastGps) return goTo({ ...app.lastGps, name: 'your last GPS position' });
-  if (!('geolocation' in navigator) || !window.isSecureContext) return ui.toast('Location is not available here.', { warn: true });
-  ui.toast('Getting your position…', { sticky: true });
+  if (!('geolocation' in navigator) || !window.isSecureContext) return hud.toast('Location is not available here.', { warn: true });
+  hud.toast('Getting your position…', { sticky: true });
   requestCompassPermission();
   navigator.geolocation.getCurrentPosition(
     (pos) => goTo({ lat: pos.coords.latitude, lng: pos.coords.longitude, name: 'your real position' }),
-    (err) => ui.toast(`Couldn't get your position (${err.message}).`, { warn: true }),
+    (err) => hud.toast(`Couldn't get your position (${err.message}).`, { warn: true }),
     { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 }
   );
 }
 
 export function retry() {
-  if (ui.errorKind === 'webgl') return location.reload();
-  if (ui.errorKind === 'nofix' && app.mode === 'gps') {
+  if (screens.errorKind === 'webgl') return location.reload();
+  if (screens.errorKind === 'nofix' && app.mode === 'gps') {
     // Keep the existing watch running and just give it more time.
-    ui.showStatus('Still looking for you…', '', { offerDemo: true });
+    screens.showStatus('Still looking for you…', '', { offerDemo: true });
     return waitForFirstFix();
   }
   startGps();
@@ -152,15 +152,15 @@ function onGpsFix(fix) {
   app.lastGps = { lat: filter.lat, lng: filter.lng };
   poiService.update(filter.lat, filter.lng);
   saveLastPosition(filter.lat, filter.lng);
-  ui.setMode('gps', fix.accuracy);
+  hud.setMode('gps', fix.accuracy);
 
   if (firstFix) {
     clearTimeout(firstFixTimer);
     ensureMap(filter.lat, filter.lng).then((ok) => {
       if (!ok) return;
-      ui.hideScreens();
-      ui.showHud('gps');
-      ui.toast('');
+      screens.hideScreens();
+      hud.showHud('gps');
+      hud.toast('');
     });
   }
 }
@@ -170,9 +170,9 @@ function onGpsError({ kind, fatal, message }) {
   console.warn('[gps]', kind, message);
   if (fatal) {
     clearTimeout(firstFixTimer);
-    ui.showError(kind === 'denied' ? 'denied' : kind);
+    screens.showError(kind === 'denied' ? 'denied' : kind);
   } else if (game.player.hasFix) {
-    ui.toast('GPS signal is weak…', { warn: true });
+    hud.toast('GPS signal is weak…', { warn: true });
   }
   // Non-fatal errors before the first fix: keep waiting; the grace timer decides.
 }
@@ -193,7 +193,7 @@ function saveLastPosition(lat, lng) {
 
 /** Download the raw + filtered fixes as JSON (debug panel → Tools), to tune the filter offline. */
 export function exportGpsLog() {
-  if (!app.gpsLog.length) return ui.toast('No GPS fixes recorded yet. Play in GPS mode first.');
+  if (!app.gpsLog.length) return hud.toast('No GPS fixes recorded yet. Play in GPS mode first.');
   const data = {
     app: 'GeoSpotter',
     exportedAt: new Date().toISOString(),

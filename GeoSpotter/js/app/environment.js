@@ -4,8 +4,8 @@
 import { CONFIG } from '../config.js';
 import { contextAt } from '../core/world.js';
 import { paletteFor } from '../render/map-style.js';
-import { SEASON_ICON, DAYLIGHT_ICON, WEATHER_ICON } from '../ui/menus.js';
-import { app, game, ui, weather, world } from './app.js';
+import { SEASON_ICON, DAYLIGHT_ICON, WEATHER_ICON } from '../data/world-labels.js';
+import { app, game, hud, weather, world } from './app.js';
 
 /** Map palette for here and now. Snow and frost follow the weather and temperature, not the calendar. */
 export const paletteNow = () => paletteFor({ ...world.ctx, snowBelowC: CONFIG.WORLD.SNOW_BELOW_C, frostBelowC: CONFIG.WORLD.FROST_BELOW_C });
@@ -23,7 +23,7 @@ function refreshContextButton() {
   const c = world.ctx;
   if (!c) return;
   const wet = c.weather === 'rain' || c.weather === 'snow' || c.weather === 'storm';
-  ui.setContextButton(SEASON_ICON[c.season], wet ? WEATHER_ICON[c.weather] : DAYLIGHT_ICON[c.daylight]);
+  hud.setContextButton(SEASON_ICON[c.season], wet ? WEATHER_ICON[c.weather] : DAYLIGHT_ICON[c.daylight]);
 }
 
 /**

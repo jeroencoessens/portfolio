@@ -1,10 +1,10 @@
-// GeoSpotter bootstrap: the HUD wiring and the frame loop. The rest lives in js/app/:
+// GeoSpotter bootstrap: wires the HUD and screens to the features, and runs the frame loop.
+// Everything else lives in js/app/, one module per feature:
 //
-//   GpsProvider / SimProvider ─fix─► PositionFilter ─► GameState ─events─► ThreeLayer, UI     app/location.js
-//                                                    ├► PoiService + TilePoiSource ─┐
-//   world context + weather (app/environment.js) ─┐  │                              ├► places (app/places.js)
-//                           BiomeMap ─► SpawnService ─► seeded wildlife ────────────┘
-//   act / observe / rewards (app/interact.js) · movement rewards (app/walking.js) · debug (app/debug-hooks.js)
+//   location (GPS / demo) ─► game state ─► places, clearing ─► the map and 3D layer (map)
+//   environment (season, daylight, weather) · hud (what's in reach, badges) · actions (the button)
+//   stops (place cards) · photo (the photo game) · rewards (bubbles, levels) · stamps
+//   walking · buddy · care (movement rewards) · feedback-queue · debug-hooks
 //
 // app/app.js creates every service once. core/ has no idea the DOM, MapLibre or three.js exist.
 
@@ -12,28 +12,34 @@ import { CONFIG } from './config.js';
 import { angleDelta, haversineM, metersPerDegree, smoothDamp, smoothingFactor, wrap360 } from './core/geo.js';
 import { levelProgress } from './core/progress.js';
 import { GpsProvider } from './services/gps-provider.js';
-import { app, debug, filter, game, menus, movement, observeUI, params, placeCard, poiService, progress, settings, sources, spawnService, ui, view, world } from './app/app.js';
+import { BUILD } from './version.js';
+import {
+  app, contextPopover, debug, filter, game, hud, menus, movement, params, photoGame, placeCard, poiService, progress, screens, settings, sources, spawnService, view, world,
+} from './app/app.js';
 import { refreshWorld } from './app/environment.js';
-import { act, filmTotal, updateInteraction } from './app/interact.js';
+import { act } from './app/actions.js';
+import { refreshBadges, updateInteraction } from './app/hud.js';
+import { filmTotal } from './app/rewards.js';
 import { retry, startGps, startSim } from './app/location.js';
-import { moveRoamers, publishPois, refreshRenderSet, refreshRoamers, refreshVisualStates, spawnTestObjects, testObjects, updateLoader } from './app/places.js';
-import { refreshHud, trackMovement } from './app/walking.js';
+import { publishPois, refreshRenderSet, refreshVisualStates, spawnTestObjects, testObjects, updateLoader } from './app/places.js';
+import { moveRoamers, refreshRoamers } from './app/clearing.js';
+import { trackMovement } from './app/walking.js';
+import './app/stamps.js'; // registers the stamps tab's handlers
 import { loadRadiusFor, snapshot, toggleDebug, wireDebug } from './app/debug-hooks.js';
 
 async function boot() {
-  ui.on({
-    startGps,
-    startSim: () => startSim(),
-    retry,
+  console.info(`GeoSpotter build ${BUILD.number} (${BUILD.date})`);
+  screens.on({ startGps, startSim: () => startSim(), retry });
+  hud.on({
     toggleDebug,
     act,
-    openProfile: () => !observeUI.isOpen && menus.openProfile({ ctx: world.ctx }),
-    openBag: () => !observeUI.isOpen && menus.openBag(movement.readyCount ? 'care' : 'items', world.ctx || {}),
-    openContext: () => (menus.isOpen ? menus.closeContext() : menus.openContext({ ctx: world.ctx, biome: world.biome })),
+    openProfile: () => !photoGame.isOpen && menus.openProfile({ ctx: world.ctx }),
+    openBag: () => !photoGame.isOpen && menus.openBag(movement.readyCount ? 'care' : 'items', world.ctx || {}),
+    openContext: () => (contextPopover.isOpen ? contextPopover.close() : (menus.close(), contextPopover.open({ ctx: world.ctx, biome: world.biome }))),
   });
-  ui.setXp(progress.level, levelProgress(progress.total));
-  ui.setFilm(filmTotal());
-  refreshHud();
+  hud.setXp(progress.level, levelProgress(progress.total));
+  hud.setFilm(filmTotal());
+  refreshBadges();
   poiService.setLoadRadius(loadRadiusFor(settings.drawRadiusM));
   wireDebug();
 
@@ -49,7 +55,7 @@ async function boot() {
         : '';
 
   if (params.has('sim')) startSim();
-  else ui.showIntro({ canUseGps: secure && supported, reason, permission });
+  else screens.showIntro({ canUseGps: secure && supported, reason, permission });
   requestAnimationFrame(loop);
 }
 
@@ -72,7 +78,7 @@ function loop(now) {
   const { mapView, layer, sim } = app;
   if (!mapView) return;
   // The photo game and the place card cover the whole screen: let the map rest meanwhile.
-  if (observeUI.isOpen || placeCard.isOpen) return;
+  if (photoGame.isOpen || placeCard.isOpen) return;
 
   if (app.mode === 'sim' && sim) {
     sim.cameraBearing = mapView.bearing; // WASD is relative to the camera
@@ -124,7 +130,7 @@ function loop(now) {
   if (now - slowAt > 2000) {
     slowAt = now;
     refreshVisualStates();
-    refreshHud();
+    refreshBadges();
     movement.flush();
     // Roaming animals leave when their time is up.
     if (Object.keys(progress.data.cleared).length && now - roamCheckAt > 10000) {

@@ -1,6 +1,6 @@
 # Roost: what it is, and what GeoSpotter can learn from it
 
-**Status:** research and recommendations (6 Dec 2026). Facts come from public sources listed at the end; anything marked *(unverified)* could not be confirmed. No Roost features are built.
+**Status:** research and recommendations (6 Dec 2026). Facts come from public sources listed at the end; anything marked *(unverified)* could not be confirmed. **Built so far:** recommendation 3 as **Stamps** (build 9: place stamps and area postmarks; country stamps not yet).
 
 ---
 
@@ -193,7 +193,7 @@ GeoSpotter's rules:
 - A small notebook icon in the profile with 3 pips.
 - Completing a task shows a bubble, not a card.
 
-### 3. Field passport
+### 3. Field passport (built in build 9 as Stamps: places and areas; realms, biomes and countries still to add)
 
 **What:** a passport book with stamps:
 - **Biomes** (the first km in each), **realms**, **countries and regions** where you photographed wildlife, **rescue places** freed, **events**.

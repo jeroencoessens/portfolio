@@ -2,22 +2,15 @@
 // ones you've observed in colour and the rest as grey slots with a hint of where and when
 // to look. "Here & now" lists what can appear right now (this season and time of day), so
 // empty slots become a reason to go for a walk somewhere specific.
-// Rendered inside the bag menu (ui/menus.js).
+// Bag → Stickers (rendered by ui/menus.js).
 
-import { svgIcon } from '../data/icons.js';
-import { esc, cap } from './format.js';
+import { svgIcon } from '../../data/icons.js';
+import { esc, cap } from '../format.js';
+import { REALM_NAMES } from '../../data/world-labels.js';
 
-export const REALM_NAMES = {
-  palearctic: 'Europe, North Africa & North Asia',
-  nearctic: 'North America',
-  neotropic: 'Central & South America',
-  afrotropic: 'Sub-Saharan Africa',
-  indomalayan: 'South & Southeast Asia',
-  australasian: 'Australia, New Guinea & the Pacific',
-};
 const SEASON_ORDER = ['spring', 'summer', 'autumn', 'winter'];
 
-export class FieldGuideUI {
+export class StickerBook {
   /** @param {{cfg:object, collection:import('../core/collection.js').Collection, container:HTMLElement}} o */
   constructor({ cfg, collection, container }) {
     this.cfg = cfg;
