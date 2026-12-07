@@ -6,7 +6,9 @@ import { speedBand } from '../core/movement.js';
 import {
   app, collection, debug, filter, game, hud, inventory, movement, params, passport, poiService, progress, saveSettings, settings, sources, spawnService, view, world,
 } from './app.js';
-import { refreshWorld } from './environment.js';
+import { refreshWorld, topColorInfo } from './environment.js';
+import { consoleLog } from '../services/console-log.js';
+import { BUILD } from '../version.js';
 import { act, tapPlace } from './actions.js';
 import { exportGpsLog, goTo, search, startGps, startSim, walkFromRealPosition } from './location.js';
 import { publishPois, refreshRenderSet, refreshVisualStates, spawnTestObjects, testObjects } from './places.js';
@@ -97,11 +99,45 @@ export function wireDebug() {
       syncBuddy();
       hud.toast('Walks, buddy and care reset.');
     },
+    logText: () => consoleLog.text(deviceInfo()),
+    logCounts: () => consoleLog.counts(),
+    logTail: () => consoleLog.tail(40),
+    clearLog: () => consoleLog.clear(),
+    logCopied: (ok, lines) => hud.toast(ok ? `Log copied (${lines} lines). Paste it into the chat.` : 'Couldn’t copy: the log is selected below, copy it by hand.', { icon: 'ui:check' }),
   });
   debug.open = CONFIG.DEBUG.OPEN_ON_START || params.has('debug');
   hud.setDebugOpen(debug.open);
   window.addEventListener('keydown', (e) => e.key === '`' && toggleDebug());
   if (params.has('debug')) exposeConsoleHelpers();
+}
+
+/** The safe-area insets as the page sees them (a probe element: env() can't be read directly). */
+function safeAreas() {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);';
+  document.body.append(probe);
+  const cs = getComputedStyle(probe);
+  const out = `top ${cs.paddingTop} · right ${cs.paddingRight} · bottom ${cs.paddingBottom} · left ${cs.paddingLeft}`;
+  probe.remove();
+  return out;
+}
+
+/** The header of a copied log: build, device, screen, home-screen app or not, status bar colours, data sources. */
+function deviceInfo() {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const top = topColorInfo();
+  const s = poiService.stats || {};
+  return {
+    GeoSpotter: `build ${BUILD.number} (${BUILD.date})`,
+    Copied: new Date().toString(),
+    Device: navigator.userAgent,
+    Screen: `${screen.width}×${screen.height} @${devicePixelRatio}x · window ${innerWidth}×${innerHeight} · visual ${Math.round(visualViewport?.width || 0)}×${Math.round(visualViewport?.height || 0)}`,
+    'Home-screen app': `${standalone ? 'yes' : 'no'} · status bar style ${document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.content}`,
+    'Safe areas': safeAreas(),
+    'Top colour': `map ${top.map} · view ${top.view || '–'} · applied ${top.applied} · body ${getComputedStyle(document.body).backgroundColor}`,
+    Mode: `${app.mode || '–'} · ${game.pois.size} things around · film ${inventory.count?.('film') ?? '?'}`,
+    Places: `${s.lastSource || '–'} · ${poiService.status?.state || ''}${s.lastError ? ` · last error: ${s.lastError}` : ''}`,
+  };
 }
 
 export function toggleDebug() {

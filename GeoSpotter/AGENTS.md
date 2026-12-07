@@ -15,8 +15,10 @@ something about an external service, add it here in the same change. Details liv
   A tilted stylised 3D map around your GPS position, coloured by real biome, season, climate and daylight.
   - **Wildlife spawns** (seeded, the same for everyone) inside natural areas, as low-poly 3D animals and plants.
     Walk up, **Observe**, and fill the **sticker book** (field guide).
-    - **The photo game** (Dec 2026, owner's request): full screen, the animal's own 3D model lit by the real sun.
-      Tap ANYWHERE when the ring turns green (no Snap button). 1 film per Snap.
+    - **The photo game** (Dec 2026, owner's request): full screen, the animal's own 3D model at eye level, lit by the
+      real sun (visible in the sky). A ring breathes and lingers as it meets the dashed target ring: tap ANYWHERE when
+      they meet (green; gold = perfect). No Snap button. 1 film per Snap. Dragging sideways turns the animal *with* the
+      finger (owner, build 11: the old direction felt reversed).
     - **Shot tiers:** Clear / Sharp / Perfect (our words for Nice/Great/Excellent). They pay more XP and pollen
       and lower the chance the animal darts out of frame (the escape).
     - **Bonuses to discover** (the "curveball" depth): **Moment** (it looks at you, sparkles), **Close-up** (pinch /
@@ -96,7 +98,7 @@ GpsProvider/SimProvider ─fix─► PositionFilter ─► GameState ─events�
 | Layer | What goes there | Must not |
 |---|---|---|
 | `js/core/` | the rules: pure classes and functions, events, `{load, save}` adapters. Ports 1:1 to Unity/Godot | touch the DOM, MapLibre, three.js or the network |
-| `js/services/` | the outside world: GPS, sim, Overpass/Wikipedia, vector tiles (biomes, tile POIs, area names), weather, storage | hold game rules |
+| `js/services/` | the outside world: GPS, sim, Overpass/Wikipedia, vector tiles (biomes, tile POIs, area names), weather, storage, the console log recorder | hold game rules |
 | `js/render/`, `js/ui/` | drawing: the map and 3D scenes; the DOM (screens, HUD, menus, cards). Take data in, send taps out through handlers | decide game rules or call app/ modules |
 | `js/app/` | the glue, **one module per feature**: decides what happens and when, wires services ↔ core ↔ drawing | contain drawing code |
 
@@ -261,8 +263,14 @@ photo-game → debug`. Shared things come first; feature files only override wit
   - The spring is 1.0 s walking and 2.5 s standing still. Exponential "glide" dashes and stops every fix: don't go back.
 - **Mapterhorn DEM:** the TileJSON has no maxzoom, but tiles only exist to z16. Set `maxzoom` 14 on the source (else 404 spam).
 - **Overpass (public servers):**
-  - Often 27–38 s and 502s; curl's default UA gets 406.
-  - Mitigations: form POST, 3 endpoints, back-off, interim Wikipedia, `maxResults` per cell.
+  - Often 27–38 s and 502s/504s; curl's default UA gets 406. overpass.private.coffee sometimes answers **200 with an
+    HTML error page** (the owner's "JSON Parse error: Unrecognized token '<'", Dec 2026): `fetchOverpass` treats any
+    unparsable body as a failure and tries the next endpoint.
+  - Endpoints (OSM wiki "Overpass API", Dec 2026): private.coffee and VK Maps (`maps.vk.com`, formerly maps.mail.ru)
+    both welcome use in any project. **overpass-api.de is left out on purpose:** its policy discourages apps that only
+    show OSM data. The endpoint that answered last is tried first (`storage 'overpass:good'`).
+  - Mitigations: form POST, 2 endpoints, back-off, interim Wikipedia, `maxResults` per cell.
+  - A failed round is **not a toast** (players can't act on it): a log line, the loader's "Map data busy", the debug panel.
 - **Wikipedia:** use `origin=*` plus an `Api-User-Agent` header. Only titles classified as nature/animal are kept.
 - **Nominatim:** max 1 request/s, submit-only search.
 - **Open-Meteo:** no key, CORS `*`. Send coarse coordinates (0.1°) and cache for 30 min. Weather is optional; failures are ignored.
@@ -292,12 +300,27 @@ photo-game → debug`. Shared things come first; feature files only override wit
 - **Full-screen views pause the map:** while the photo game or the place card is open, main.js skips map/3D updates
   (two WebGL contexts on a phone otherwise). `lastFrame` is still updated, so dt is fine on return.
 - **Photo game:**
-  - `render/viewfinder.js` has its own renderer on `#photo-canvas`. The canvas photo is read right after
-    `renderer.render()` (no `preserveDrawingBuffer` needed).
-  - Portrait screens see little sideways, so the camera distance is multiplied by `0.8 / aspect`.
+  - `render/viewfinder.js` has its own renderer on `#photo-canvas`. The photo is copied right after
+    `renderer.render()` (no `preserveDrawingBuffer` needed) into a 560 px square around the animal (a small JPEG).
+  - **Framing:** the camera distance fits the animal's own size (`#fitDistance`: its body's bounding box fills 24 % wide …
+    66 % close of the screen's narrow side; portrait screens are narrow, so width usually decides). The map models
+    are big (a robin is ~2 m), which is fine: everything is relative. Eye-level camera (≈6° down).
+  - **Every resource is made once** (sky dome, sun glow, clouds, stars, ground texture, shadow, instanced scenery);
+    `open()` only re-tints and re-places. Tested: 120 open/close cycles keep geometries, textures and programs flat
+    (`photoGame.vf.memory`); the first time each archetype is seen adds its cached geometry.
+  - The map's shadow decal lives on layer 1 (the map's two-pass render), so the viewfinder has its **own** shadow mesh.
+  - Fish (`jump`) are invisible two thirds of the time on the map; the viewfinder keeps them at the surface between
+    lower leaps. Fliers (`float`) hover at 2.6 m (the camera follows) and flutter half as far.
   - Rotation maths: models face −Z, so facing the camera is `π − yaw` and running away is `−yaw`.
-  - Taps vs drags: a press that moves < 12 px and lasts < 600 ms is a Snap; buttons stop `pointerdown` from
-    reaching the scene.
+  - **Drag direction:** `yaw += dx * 0.4` (the animal turns with the finger; arrows match). Flipped in build 11 on the owner's request.
+  - **Timing is sampled at touch-down:** each frame stores the ring's distance from the target (`seen`); `pointerdown`
+    takes the best of the last `SNAP.RING.GRACE_S` (60 ms) and the Snap fires on `pointerup` if it was a tap (< 12 px,
+    < 600 ms). Measuring at lift-off (~100 ms later) made good taps blurry.
+  - **The ring** (`SNAP.RING`): `1 + AMPLITUDE·sign(sin)·|sin|^DWELL` lingers near the target; green time per crossing
+    ≈ 0.48 s (common) … 0.19 s (very rare), perfect ≈ 0.22 … 0.09 s. A berry slows the angle's speed (no phase jump).
+  - **Sessions:** `open()` and `#close()` bump `session`; every `await` in `#snap` checks it, so leaving mid-shot can't
+    resolve the next session. `phase` is `aim | shutter | gone | done | closed`; only `aim` takes input. After a miss the
+    shutter rests `MISS_COOLDOWN_MS` (a double tap never uses two films). app/photo.js closes the screen on any error.
   - The sun comes from `core/world.js sunPositionDeg()`. The debug "time of day" override also moves the photo's
     sun (day 40°, twilight 3°, night −20°), so Good light can be tested at night.
 - **Place card:** the disc follows the finger round its centre, and a pointer travel of `SWIPE_PX` (24 px) claims at
@@ -317,11 +340,18 @@ photo-game → debug`. Shared things come first; feature files only override wit
 - **Other gotchas:**
   - **`navigator.vibrate`:** only after user activation.
   - **URL params:** links pasted from chat arrive as `&amp;`; app/app.js un-escapes them.
-  - **iOS home-screen app (PWA):** iOS painted `theme-color` (#7ccfff) as a blue bar behind the status bar. Now
-    `apple-mobile-web-app-status-bar-style: black-translucent` lets the map run under the status bar (the HUD already
-    uses `env(safe-area-inset-*)`). A soft shade (`body::after` in `@media (display-mode: standalone)`, css/base.css)
-    keeps the clock readable. `theme-color` follows the sky (app/environment.js), for Android and the browser bar.
-    iOS may read these tags only when the app is added: if the bar stays, remove and re-add the Home Screen icon.
+  - **iOS status bar (home-screen app and Safari 26+):** build 10's `black-translucent` alone didn't help on the owner's
+    iPhone (the blue bar stayed after re-adding). Findings (not Apple docs; community + WebKit source, see DECISIONS
+    Update 10): Safari 26 ignores `theme-color` and colours its bars **from the page**: the `background-color` of a
+    full-width fixed element at the top edge's centre, else `<body>`'s background; a gradient's colour is transparent.
+    Some iOS 26.x/27 builds (WebKit bug 301994: 26.1, again 26.5.2 and the 27 beta) draw an **opaque** status bar in
+    home-screen apps despite `black-translucent`, with `env(safe-area-inset-top)` = 0. So now (app/environment.js) the
+    map's top-edge pixels are sampled every 2 s (`sampleTopColor` on the map's `render` event) and drive `<body>`'s
+    background **and** `theme-color`; full-screen views set their own (`setViewTopColor`: the photo's sky, the place
+    card's dark green) and the intro and place card have a solid `background-color` under their gradients. Only
+    `<body>` is coloured (an `<html>` colour leaves a hairline). The standalone shade is `safe-top × 1.4` tall, so it
+    vanishes when the inset is 0. **Not verified on an iPhone:** ask for Debug › Log › Copy log (its header has the
+    insets, display mode and colours).
 - **Credits instead of the map's (i) button** (owner, Dec 2026): `attributionControl: false`. The OSM attribution guideline
   ("Interactive maps") allows attribution on a start/splash screen plus licence links in an easy-to-find menu. So
   `data/credits.js` is shown on the intro screen, in the context popover and in the debug panel. Add any new data source
@@ -372,7 +402,10 @@ photo-game → debug`. Shared things come first; feature files only override wit
 - **Place card:** `geospotter.openPlace(id)`; dispatch `PointerEvent`s on `#place-disc` (hold ≥ 1.1 s for a bad place;
   for a stop, `pointerdown` then `pointermove`s totalling ≥ 24 px). Then a rescue card may follow (`#moment`).
 - **Photo game:** after `select(id)` + `act()`, dispatch `pointerdown`/`pointerup` at one point on `#photo-ui` when
-  `#photo-ring` has class `sharp`; `WheelEvent`s on `#photo-ui` zoom; a horizontal pointer drag walks around.
+  `#photo-focus` has class `sharp` (`perfect` at the centre); `WheelEvent`s on `#photo-ui` zoom; a horizontal pointer
+  drag walks around. `photoGame.phase`, `.seen`, `.nervous` and `.vf.memory` are handy; `pg.calm = 1000` forces an
+  escape, `0` prevents one. You can also call `photoGame.open({entry, known, biomeLabel, env, seed})` directly with any
+  catalogue entry (`spawnService.catalog`) to look at an archetype, biome, weather or night.
   Bonuses show in `#photo-bonuses`, the result in `#reveal-rewards`, `record.best` in the collection.
 - **Stamps:** claim a place (card or quick button), then read `geospotter.passport.data` (`places`, `areas` with `places`
   and `species`). The area name needs the z12/z10 tiles (a few seconds the first time). Bag → Stamps shows postmarks,
@@ -413,6 +446,10 @@ photo-game → debug`. Shared things come first; feature files only override wit
 - **Map & game:** reach (proximity radius), camera follows heading, reverse drag, terrain, transit lines, tile places.
 - **World:** also a **Temperature** override (−5 / 3 / 12 / 25 °C) to test snow and frost. The time-of-day override
   also moves the photo game's sun.
+- **Log:** line, warning and error counts, the last 40 lines, **Copy log** (everything with a device header: build,
+  user agent, screen, home-screen app, safe-area insets, status-bar colours, data sources) and **Clear log**. Recorded
+  by `services/console-log.js` (imported first in main.js): console calls, uncaught errors and rejections, the last 600
+  lines this session plus 300 saved from the previous one. **Ask the owner for it** when something odd happens on a phone.
 - **Tools:** reload, clear cache, reset points, reset field guide, reset stamps, export GPS log; the data credits.
 
 ## History
@@ -479,12 +516,28 @@ photo-game → debug`. Shared things come first; feature files only override wit
    - **Stops:** any short swipe across the disc claims it.
    - **Home-screen app:** no blue bar; the map runs under the status bar with a soft shade; theme-color follows the sky.
    - Photo scene props stay beyond the camera, so nothing stands in front of the subject.
+11. **Build 11: the photo game polished, status bar, quiet Overpass, a copyable log (7 Dec 2026):**
+   - **Photo game:** drag direction reversed (owner); a dashed target ring and a ring that lingers as it meets it;
+     timing sampled at touch-down with a 60 ms grace; a miss cooldown (no double film); session-safe async (leaving
+     mid-shot); eye-level framing that fits each animal; a sky dome with the real sun's glare, clouds, stars, a shadow,
+     a dappled ground and biome scenery (instanced); shutter, blur on a miss, "Darted off!"; fading hints; out-of-film
+     state; a polaroid that develops; a shorter card for species you've met, with "Best photo yet".
+   - **Status bar:** the page background and theme-color follow the map's sampled top colour (iOS 26 colours its bars
+     from the page; some builds force an opaque bar).
+   - **Overpass:** HTML answers count as failures; overpass-api.de dropped (policy), VK Maps' new host; the endpoint that
+     worked goes first; no toast.
+   - **Debug › Log:** a silent console recorder with Copy log.
 
 ## Open threads / next steps
 
 - **Not yet verified on a real phone:** camera feel (drag, pinch, the new zoom ↔ tilt curve), the place card spin, the photo
   game gestures and balance, beams, creature size and performance, the reward bubbles, and film/berry balance.
 - **100 m reach** (owner's call): watch whether everything is always "in reach" (see GAME-STATE.md H1).
+- **iOS status bar:** build 11 colours it from the map's top edge; confirm on the owner's iPhone with a copied log
+  (safe-area top 0 px = the opaque-bar bug; > 0 = the map runs under the clock).
+- **Overpass reliability:** both open endpoints failed in a Dec 2026 test (an HTML page, a 504). The game copes (tile places,
+  Wikipedia), but OSM detail suffers. Candidates: Overture places PMTiles, or a paid Overpass host with a public,
+  referrer-restricted key (docs/DECISIONS.md).
 - **Next from the Roost review** (docs/ROOST.md): camera gear as the pollen sink, daily field notes that never reset,
   a field passport, postcards from released animals, seasonal expeditions.
 - **Content:** no snow-weather species yet; 20 night species; 12 rare/very rare.

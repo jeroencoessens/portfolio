@@ -1,15 +1,395 @@
 /* The photo game, full screen (ui/photo-game.js + render/viewfinder.js), and its reveal card. */
 
-.reveal {
-  width: min(380px, 100%);
-  padding: 22px 20px 20px;
-  border-radius: 24px;
-  background: var(--card);
-  box-shadow: var(--shadow);
-  text-align: center;
+/* ---------- The photo game screen ---------- */
+.overlay.photo {
+  padding: 0;
+  background: var(--sky, #0d1f16); /* the sky's colour (set when it opens): iOS 26+ takes the status bar's colour from it */
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  overflow: hidden;
 }
-.reveal .btn-game {
-  animation: none;
+.photo-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* Opening: the lens comes into focus. */
+.overlay.photo.opening .photo-canvas {
+  animation: lens-open 0.45s ease-out;
+}
+.overlay.photo.opening .photo-ui {
+  animation: fade-in 0.4s ease-out;
+}
+@keyframes lens-open {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+    filter: blur(8px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+/* A blurry shot blurs the scene for a moment. */
+.photo-canvas.blurry {
+  animation: blurry 0.55s ease-out;
+}
+@keyframes blurry {
+  from {
+    filter: blur(7px);
+  }
+}
+/* A soft vignette, darker at the top and bottom so the buttons and words read on a bright sky. */
+.photo-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 48%, transparent 58%, rgba(0, 0, 0, 0.26) 100%),
+    linear-gradient(rgba(0, 0, 0, 0.34), transparent 17%, transparent 80%, rgba(0, 0, 0, 0.32));
+}
+.photo-ui {
+  position: absolute;
+  inset: 0;
+  touch-action: none; /* we read every gesture: tap = snap, drag = walk around / zoom, pinch = zoom */
+  user-select: none;
+  -webkit-user-select: none;
+  color: #fff;
+}
+/* Viewfinder corners: a camera, not a map. */
+.photo-frame {
+  --f: rgba(255, 255, 255, 0.5);
+  position: absolute;
+  top: calc(70px + var(--safe-top));
+  bottom: calc(92px + var(--safe-bottom));
+  left: calc(14px + var(--safe-left));
+  right: calc(14px + var(--safe-right));
+  pointer-events: none;
+  background:
+    linear-gradient(var(--f), var(--f)) top left / 26px 2px,
+    linear-gradient(var(--f), var(--f)) top left / 2px 26px,
+    linear-gradient(var(--f), var(--f)) top right / 26px 2px,
+    linear-gradient(var(--f), var(--f)) top right / 2px 26px,
+    linear-gradient(var(--f), var(--f)) bottom left / 26px 2px,
+    linear-gradient(var(--f), var(--f)) bottom left / 2px 26px,
+    linear-gradient(var(--f), var(--f)) bottom right / 26px 2px,
+    linear-gradient(var(--f), var(--f)) bottom right / 2px 26px;
+  background-repeat: no-repeat;
+}
+.photo-top {
+  position: absolute;
+  top: calc(12px + var(--safe-top));
+  left: calc(14px + var(--safe-left));
+  right: calc(14px + var(--safe-right));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.photo-kicker {
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+.photo-kicker svg {
+  vertical-align: -3px;
+  margin-right: 6px;
+  color: #a6e28c;
+}
+.photo-light {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.28);
+  color: rgba(255, 255, 255, 0.45);
+  transition: background 0.3s, color 0.3s, box-shadow 0.3s, transform 0.3s;
+}
+.photo-light.on {
+  background: #ffcf33;
+  color: #6b4a00;
+  box-shadow: 0 0 18px rgba(255, 207, 51, 0.7);
+  transform: scale(1.06);
+}
+
+/* ---------- The focus ring ----------
+   .photo-focus sits on the animal (moved by JS). Inside: the dashed target (its outline) and the
+   breathing ring (scaled by JS). Green = the rings meet, tap now; gold = perfect. --near (0…1)
+   brightens the target as the ring comes close, so the moment can be seen coming. */
+.photo-focus {
+  --near: 0;
+  --ok: #ffffff;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 160px;
+  height: 160px;
+  pointer-events: none;
+  will-change: transform;
+  transition: opacity 0.2s;
+}
+.photo-focus.hidden {
+  opacity: 0;
+}
+.photo-target,
+.photo-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.photo-target {
+  border: 2px dashed var(--ok);
+  opacity: calc(0.32 + var(--near) * 0.5);
+}
+.photo-ring {
+  border: 3.5px solid var(--ok);
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.16), inset 0 0 0 1.5px rgba(0, 0, 0, 0.1);
+  will-change: transform;
+}
+.photo-focus.sharp {
+  --ok: #3ccf6b;
+}
+.photo-focus.sharp .photo-target {
+  border-style: solid;
+  opacity: 0.9;
+}
+.photo-focus.sharp .photo-ring {
+  box-shadow: 0 0 22px rgba(60, 207, 107, 0.65);
+}
+.photo-focus.perfect {
+  --ok: #ffcf33;
+}
+.photo-focus.perfect .photo-ring {
+  box-shadow: 0 0 28px rgba(255, 207, 51, 0.9), inset 0 0 14px rgba(255, 207, 51, 0.45);
+}
+.photo-spark,
+.photo-alert {
+  position: absolute;
+  top: 15%;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.6);
+  transition: opacity 0.2s, transform 0.25s;
+  font-style: normal;
+}
+.photo-spark {
+  left: 85%;
+  filter: drop-shadow(0 0 6px rgba(255, 216, 77, 0.9));
+}
+.photo-spark.on {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  animation: twinkle 0.6s ease-in-out infinite alternate;
+}
+@keyframes twinkle {
+  to {
+    transform: translate(-50%, -50%) scale(1.3) rotate(15deg);
+  }
+}
+.photo-alert {
+  left: 15%;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ff8a3d;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-weight: 900;
+}
+.photo-alert.on {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  animation: alert-wobble 0.5s ease-in-out infinite alternate;
+}
+@keyframes alert-wobble {
+  to {
+    transform: translate(-50%, -50%) rotate(12deg) scale(1.1);
+  }
+}
+
+/* Lens zoom: a slim bar on the right edge (gestures work anywhere). */
+.photo-zoom {
+  position: absolute;
+  right: calc(12px + var(--safe-right));
+  top: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  opacity: 0.8;
+}
+.photo-zoom::before {
+  content: '';
+  grid-row: 1;
+  grid-column: 1;
+  width: 6px;
+  height: 120px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.3);
+}
+.photo-zoom i {
+  grid-row: 1;
+  grid-column: 1;
+  align-self: end;
+  width: 6px;
+  border-radius: 999px;
+  background: #fff;
+}
+.photo-zoom.close i {
+  background: #ffcf33;
+}
+
+/* ---------- The shot: shutter, flash, the word, the bonuses ---------- */
+.photo-shutter {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.photo-shutter i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50.5%;
+  background: #060b08;
+  transform: scaleY(0);
+}
+.photo-shutter i:first-child {
+  top: 0;
+  transform-origin: top;
+}
+.photo-shutter i:last-child {
+  bottom: 0;
+  transform-origin: bottom;
+}
+.photo-shutter.on i {
+  animation: shutter 0.2s ease-in-out;
+}
+@keyframes shutter {
+  45% {
+    transform: scaleY(1);
+  }
+}
+.photo-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+.photo-flash.on {
+  animation: flash 0.45s ease-out 0.09s backwards;
+}
+@keyframes flash {
+  from {
+    opacity: 0.7;
+  }
+}
+.photo-pop {
+  position: absolute;
+  left: 50%;
+  top: calc(19% + var(--safe-top));
+  padding: 7px 20px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: var(--c, #1f9e6e);
+  font-weight: 900;
+  font-size: 1.4rem;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.photo-pop.show {
+  animation: pop 1.15s ease-out forwards;
+}
+@keyframes pop {
+  0% {
+    transform: translateX(-50%) scale(0.4);
+    opacity: 0;
+  }
+  18% {
+    transform: translateX(-50%) scale(1.15);
+    opacity: 1;
+  }
+  32% {
+    transform: translateX(-50%) scale(1);
+  }
+  78% {
+    transform: translateX(-50%) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-50%) translateY(-14px) scale(1);
+    opacity: 0;
+  }
+}
+.photo-bonuses {
+  position: absolute;
+  left: 50%;
+  top: calc(19% + 58px + var(--safe-top));
+  display: flex;
+  gap: 6px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.photo-bonuses span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #ffd84d;
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+  animation: rise-in 0.3s ease-out backwards;
+}
+
+/* ---------- Hints and the bottom bar ---------- */
+.photo-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(110px + var(--safe-bottom)); /* above the viewfinder's bottom corners */
+  width: max-content;
+  max-width: min(86vw, 420px);
+  margin: 0;
+  padding: 9px 15px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.5);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition: opacity 0.35s, transform 0.35s;
+}
+.photo-hint.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.photo-bottom {
+  position: absolute;
+  bottom: calc(22px + var(--safe-bottom));
+  left: calc(16px + var(--safe-left));
+  right: calc(16px + var(--safe-right));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 .film-pick {
   display: inline-grid;
@@ -47,29 +427,26 @@
   cursor: default;
   box-shadow: none;
 }
-.reveal-rewards {
-  margin: 12px 0;
-  padding: 8px 12px;
-  border-radius: 14px;
-  background: #f3f8f4;
-  list-style: none;
-  text-align: left;
+.film-pick.bump {
+  animation: film-bump 0.3s ease-out;
 }
-.reveal-rewards li {
-  display: grid;
-  grid-template-columns: 20px 1fr auto;
-  align-items: center;
-  gap: 8px;
-  padding: 3px 0;
-  font-size: 0.9rem;
+@keyframes film-bump {
+  40% {
+    transform: scale(1.12);
+  }
 }
-.reveal-rewards b {
-  color: var(--ink);
+.film-pick.shake {
+  animation: shake 0.42s ease-in-out;
 }
-.tag-shot {
-  background: var(--c);
-  color: #fff;
-  margin-right: 6px;
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
 }
 .berry-btn {
   position: relative;
@@ -82,8 +459,112 @@
   background: #ffe1e8;
   opacity: 1;
 }
+/* Out of film: the ring fades and the way out asks for attention. */
+.overlay.photo.no-film .photo-focus {
+  opacity: 0.3;
+}
+.overlay.photo.no-film #photo-leave {
+  animation: attention 1.2s ease-in-out infinite;
+}
+@keyframes attention {
+  50% {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.35);
+  }
+}
+
+/* ---------- Plants, trees and fungi: a calm study mode ----------
+   Focus brackets (a macro lens) instead of the round rings, no berry, no nervous "!"
+   (ui/photo-game.js, CONFIG.SNAP.PLANT). */
+.overlay.photo.plant .photo-target,
+.overlay.photo.plant .photo-ring {
+  border: none;
+  border-radius: 10px;
+  box-shadow: none;
+  background:
+    linear-gradient(var(--ok), var(--ok)) top left / 30px 4px,
+    linear-gradient(var(--ok), var(--ok)) top left / 4px 30px,
+    linear-gradient(var(--ok), var(--ok)) top right / 30px 4px,
+    linear-gradient(var(--ok), var(--ok)) top right / 4px 30px,
+    linear-gradient(var(--ok), var(--ok)) bottom left / 30px 4px,
+    linear-gradient(var(--ok), var(--ok)) bottom left / 4px 30px,
+    linear-gradient(var(--ok), var(--ok)) bottom right / 30px 4px,
+    linear-gradient(var(--ok), var(--ok)) bottom right / 4px 30px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+.overlay.photo.plant .photo-target {
+  background-size: 16px 2px, 2px 16px, 16px 2px, 2px 16px, 16px 2px, 2px 16px, 16px 2px, 2px 16px;
+}
+.overlay.photo.plant .photo-focus.sharp {
+  --ok: #7ed957;
+}
+.overlay.photo.plant .photo-focus.sharp .photo-ring {
+  box-shadow: none;
+  filter: drop-shadow(0 0 8px rgba(126, 217, 87, 0.75));
+}
+.overlay.photo.plant .photo-focus.perfect .photo-ring {
+  box-shadow: none;
+  filter: drop-shadow(0 0 10px rgba(255, 207, 51, 0.85));
+}
+.overlay.photo.plant .berry-btn,
+.overlay.photo.plant .photo-alert,
+.overlay.photo.plant .photo-spark {
+  display: none;
+}
+
+/* ---------- The reveal card ---------- */
 .reveal {
+  width: min(380px, 100%);
+  padding: 22px 20px 20px;
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  text-align: center;
   animation: flip-in 0.45s ease-out;
+}
+.overlay.photo .reveal {
+  position: relative;
+  max-height: calc(100% - 24px - var(--safe-top) - var(--safe-bottom));
+  overflow: auto;
+}
+.overlay.photo:has(.reveal:not([hidden])) {
+  background: color-mix(in srgb, var(--sky, #0d1f16) 60%, #000);
+}
+.overlay.photo:has(.reveal:not([hidden])) .photo-canvas {
+  filter: blur(6px) brightness(0.6);
+  transition: filter 0.4s;
+}
+.reveal .btn-game {
+  animation: none;
+}
+/* Your photo, as a polaroid that drops in and develops. */
+.reveal-photo {
+  margin: -4px auto 10px;
+}
+.reveal-photo img {
+  display: block;
+  width: min(240px, 66vw);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 8px solid #fff;
+  border-bottom-width: 22px;
+  border-radius: 4px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  transform: rotate(-2deg);
+  margin: 0 auto;
+  animation: print-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards, develop 1.6s ease-out 0.15s backwards;
+}
+@keyframes print-in {
+  from {
+    opacity: 0;
+    transform: translateY(-26px) rotate(7deg) scale(1.12);
+  }
+}
+@keyframes develop {
+  from {
+    filter: brightness(1.9) saturate(0.15) contrast(0.7);
+  }
 }
 .reveal-art {
   display: grid;
@@ -124,6 +605,40 @@
   justify-content: center;
   gap: 6px;
 }
+.reveal-rewards {
+  margin: 12px 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: #f3f8f4;
+  list-style: none;
+  text-align: left;
+}
+.reveal-rewards li {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 0.9rem;
+  animation: rise-in 0.3s ease-out backwards;
+}
+.reveal-rewards b {
+  color: var(--ink);
+}
+/* A species you've met before: a shorter card, quicker to tap through. */
+.reveal.compact .reveal-sci,
+.reveal.compact .reveal-fact,
+.reveal.compact .reveal-chips {
+  display: none;
+}
+.reveal.compact h2 {
+  margin-top: 4px;
+}
+.tag-shot {
+  background: var(--c);
+  color: #fff;
+  margin-right: 6px;
+}
 .tag-new {
   background: var(--gold);
   color: #4a3500;
@@ -131,316 +646,4 @@
 .tag-seen {
   background: var(--secondary);
   color: var(--ink-soft);
-}
-/* ---------- The photo game screen ---------- */
-.overlay.photo {
-  padding: 0;
-  background: #0d1f16;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  overflow: hidden;
-}
-.photo-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-.photo-ui {
-  position: absolute;
-  inset: 0;
-  touch-action: none; /* we read every gesture: tap = snap, drag = walk around / zoom, pinch = zoom */
-  user-select: none;
-  -webkit-user-select: none;
-  color: #fff;
-}
-.photo-top {
-  position: absolute;
-  top: calc(12px + var(--safe-top));
-  left: calc(14px + var(--safe-left));
-  right: calc(14px + var(--safe-right));
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.photo-kicker {
-  flex: 1;
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: center;
-  font-weight: 800;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
-}
-.photo-light {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.28);
-  color: rgba(255, 255, 255, 0.45);
-  transition: background 0.3s, color 0.3s;
-}
-.photo-light.on {
-  background: #ffcf33;
-  color: #6b4a00;
-  box-shadow: 0 0 18px rgba(255, 207, 51, 0.7);
-}
-/* The focus ring follows the animal and breathes; green = tap now, gold = perfect. */
-.photo-ring {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 160px;
-  height: 160px;
-  border-radius: 50%;
-  border: 4px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.15), inset 0 0 0 2px rgba(0, 0, 0, 0.1);
-  pointer-events: none;
-  will-change: transform, left, top;
-}
-.photo-ring.sharp {
-  border-color: #3ccf6b;
-  box-shadow: 0 0 22px rgba(60, 207, 107, 0.6);
-}
-.photo-ring.perfect {
-  border-color: #ffcf33;
-  box-shadow: 0 0 26px rgba(255, 207, 51, 0.8);
-}
-.photo-spark,
-.photo-alert {
-  position: absolute;
-  top: -8px;
-  opacity: 0;
-  transition: opacity 0.2s;
-  font-style: normal;
-}
-.photo-spark {
-  right: -6px;
-  filter: drop-shadow(0 0 6px rgba(255, 216, 77, 0.9));
-}
-.photo-spark.on {
-  opacity: 1;
-  animation: twinkle 0.6s ease-in-out infinite alternate;
-}
-@keyframes twinkle {
-  to {
-    transform: scale(1.3) rotate(15deg);
-  }
-}
-.photo-alert {
-  left: -4px;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #ff8a3d;
-  color: #fff;
-  font-weight: 900;
-}
-.photo-alert.on {
-  opacity: 1;
-}
-/* Lens zoom: a slim bar on the right edge (gestures work anywhere). */
-.photo-zoom {
-  position: absolute;
-  right: calc(12px + var(--safe-right));
-  top: 50%;
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  transform: translateY(-50%);
-  pointer-events: none;
-  opacity: 0.8;
-}
-.photo-zoom::before {
-  content: '';
-  grid-row: 1;
-  grid-column: 1;
-  width: 6px;
-  height: 120px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.3);
-}
-.photo-zoom i {
-  grid-row: 1;
-  grid-column: 1;
-  align-self: end;
-  width: 6px;
-  border-radius: 999px;
-  background: #fff;
-}
-.photo-zoom.close i {
-  background: #ffcf33;
-}
-.photo-pop {
-  position: absolute;
-  left: 50%;
-  top: 22%;
-  padding: 6px 18px;
-  border-radius: 999px;
-  background: var(--c, #1f9e6e);
-  font-weight: 900;
-  font-size: 1.35rem;
-  white-space: nowrap;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-  pointer-events: none;
-  transform: translateX(-50%);
-}
-.photo-pop.show {
-  animation: pop 1.1s ease-out forwards;
-}
-@keyframes pop {
-  0% {
-    transform: translateX(-50%) scale(0.4);
-    opacity: 0;
-  }
-  20% {
-    transform: translateX(-50%) scale(1.15);
-    opacity: 1;
-  }
-  75% {
-    transform: translateX(-50%) scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(-50%) translateY(-14px) scale(1);
-    opacity: 0;
-  }
-}
-.photo-bonuses {
-  position: absolute;
-  left: 50%;
-  top: calc(22% + 52px);
-  display: flex;
-  gap: 6px;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-.photo-bonuses span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.45);
-  color: #ffd84d;
-  font-size: 0.8rem;
-  font-weight: 800;
-  white-space: nowrap;
-  animation: rise-in 0.3s ease-out;
-}
-.photo-hint {
-  position: absolute;
-  left: 50%;
-  bottom: calc(96px + var(--safe-bottom));
-  width: max-content;
-  max-width: min(86vw, 420px);
-  margin: 0;
-  padding: 8px 14px;
-  border-radius: 14px;
-  background: rgba(0, 0, 0, 0.45);
-  font-size: 0.92rem;
-  font-weight: 700;
-  text-align: center;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-.photo-hint:empty {
-  display: none;
-}
-.photo-hint.show {
-  animation: rise-in 0.3s ease-out;
-}
-.photo-bottom {
-  position: absolute;
-  bottom: calc(22px + var(--safe-bottom));
-  left: calc(16px + var(--safe-left));
-  right: calc(16px + var(--safe-right));
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.photo-flash {
-  position: absolute;
-  inset: 0;
-  background: #fff;
-  opacity: 0;
-  pointer-events: none;
-}
-.photo-flash.on {
-  animation: flash 0.35s ease-out;
-}
-@keyframes flash {
-  from {
-    opacity: 0.75;
-  }
-}
-.overlay.photo .reveal {
-  position: relative;
-  max-height: calc(100% - 24px);
-  overflow: auto;
-}
-.overlay.photo:has(.reveal:not([hidden])) .photo-canvas {
-  filter: blur(6px) brightness(0.6);
-}
-/* Your photo on the reveal card, as a polaroid. */
-.reveal-photo {
-  margin: -4px auto 10px;
-}
-.reveal-photo img {
-  display: block;
-  width: min(240px, 66vw);
-  aspect-ratio: 1;
-  object-fit: cover;
-  border: 8px solid #fff;
-  border-bottom-width: 22px;
-  border-radius: 4px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-  transform: rotate(-2deg);
-  margin: 0 auto;
-}
-
-/* Plants, trees and fungi: a calm study mode. Focus brackets (a macro lens) instead of the
-   round ring, no berry, no nervous "!" (ui/photo-game.js, CONFIG.SNAP.PLANT). */
-.overlay.photo.plant .photo-ring {
-  --c: rgba(255, 255, 255, 0.92);
-  border: none;
-  border-radius: 10px;
-  box-shadow: none;
-  background:
-    linear-gradient(var(--c), var(--c)) top left / 30px 4px,
-    linear-gradient(var(--c), var(--c)) top left / 4px 30px,
-    linear-gradient(var(--c), var(--c)) top right / 30px 4px,
-    linear-gradient(var(--c), var(--c)) top right / 4px 30px,
-    linear-gradient(var(--c), var(--c)) bottom left / 30px 4px,
-    linear-gradient(var(--c), var(--c)) bottom left / 4px 30px,
-    linear-gradient(var(--c), var(--c)) bottom right / 30px 4px,
-    linear-gradient(var(--c), var(--c)) bottom right / 4px 30px;
-  background-repeat: no-repeat;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
-}
-.overlay.photo.plant .photo-ring.sharp {
-  --c: #7ed957;
-  border: none;
-  box-shadow: none;
-  filter: drop-shadow(0 0 8px rgba(126, 217, 87, 0.75));
-}
-.overlay.photo.plant .photo-ring.perfect {
-  --c: #ffcf33;
-  filter: drop-shadow(0 0 10px rgba(255, 207, 51, 0.85));
-}
-.overlay.photo.plant .berry-btn,
-.overlay.photo.plant .photo-alert,
-.overlay.photo.plant .photo-spark {
-  display: none;
-}
-.photo-kicker svg {
-  vertical-align: -3px;
-  margin-right: 6px;
-  color: #a6e28c;
 }

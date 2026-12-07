@@ -23,7 +23,7 @@ A location-based nature game prototype (Pokémon GO meets a field guide) about w
 
 ### What you do
 
-- **Photograph wildlife.** Animals and plants spawn as small 3D models inside real natural areas (parks, forests, water, meadows…), picked by **region, biome, season, time of day and weather**. Everyone sees the same creatures in the same spots. Walk up and tap **Observe**: the photo game opens full screen with the animal's 3D model, lit by the real sun. **Tap anywhere** when the focus ring turns green (one film per Snap). The species goes into your **sticker book**, with your best photo.
+- **Photograph wildlife.** Animals and plants spawn as small 3D models inside real natural areas (parks, forests, water, meadows…), picked by **region, biome, season, time of day and weather**. Everyone sees the same creatures in the same spots. Walk up and tap **Observe**: the photo game opens full screen with the animal's 3D model at eye level, lit by the real sun (you can see it in the sky). **Tap anywhere** when the breathing focus ring meets the dashed one and glows green (one film per Snap). The species goes into your **sticker book**, with your best photo.
   - **Shots:** a **Clear**, **Sharp** or **Perfect** shot earns more XP and pollen, and makes it less likely the animal darts out of frame at the last second (then you try again).
   - **Bonuses to discover:** a **Moment** (snap while it looks at you: sparkles), a **Close-up** (pinch or drag up; but closeness makes it nervous) and **Good light** (drag sideways to walk around it until the sun is behind you). A nervous animal (a "!" above it) escapes more often; give it space, wait, or offer a berry.
   - **Plants, trees and mushrooms are studied** (the button says **Study**): a calm version with focus brackets, no blur, nothing running off and no nerves. Tap when the brackets frame it for a better shot, and walk around it for good light.
@@ -107,13 +107,13 @@ Commit and push the `GeoSpotter/` folder; GitHub Pages serves it a minute or two
 
 Open the demo URL above, then:
 
-0. **Build:** open the debug panel (bug button, top-right): the header says **build 10**. The map has no (i) button; the data credits are on the intro screen (open the page without `?sim=1`), at the bottom of the context popover (top-left button) and under **Debug → Tools**.
+0. **Build:** open the debug panel (bug button, top-right): the header says **build 11**. The map has no (i) button; the data credits are on the intro screen (open the page without `?sim=1`), at the bottom of the context popover (top-left button) and under **Debug → Tools**.
 1. **Camera:** the view starts further back and tilts toward the horizon sooner when you scroll in; scroll all the way out for a bird's-eye view. Drag and zoom sensitivity default to 1.0 (**Debug → Map & game**; reach is 100 m there too).
 2. **Look, don't read:** with nothing in reach the bottom stays empty. Walk (click the map) to an animal or a stop: a pill says what it is, one button says what to do.
    - **Click a stop** on the map: its card opens full screen. A short swipe across the disc spins it: items pop out and fly into the bag. Out of reach, the card says how far (and offers **Walk there** in demo mode). The bottom **Visit** button still claims stops one by one (×N).
-   - **Observe** (green) at an animal: the photo game opens full screen. Click anywhere when the ring turns green. Then try the bonuses: wait for sparkles (Moment), scroll in (Close-up), drag sideways until the sun icon top-right lights up (Good light; set **Debug → World → Time of day: day** if it's dark outside). Get too close for too long and a "!" appears: it's nervous and escapes more often.
+   - **Observe** (green) at an animal: the photo game opens full screen, at the animal's eye level, with trees, reeds or rocks to fit the biome and the sun in the sky. A white ring breathes around the animal and slows down as it passes the dashed ring: click anywhere when they meet (green; gold = perfect). A miss blurs the scene for a moment; clicking twice fast uses one film, not two. Then try the bonuses: wait for sparkles (Moment), scroll in (Close-up), drag sideways (the animal turns with your mouse) until the sun is behind you and the sun icon top-right lights up (Good light; set **Debug → World → Time of day: day** if it's dark outside). Facing the sun shows its glare. Get too close for too long and a "!" appears: it's nervous and darts off more often (it comes back after ~2 s).
    - **Study** (a leaf) at a plant, tree or mushroom: the calm mode. Brackets instead of a ring, no "!", no berry; any tap is at least a Clear shot and nothing escapes. Timing and Good light still count.
-   - The reveal card shows **your photo**. **Bag → Stickers → Found** shows your best photo per species (camera colour = tier, icons = bonuses).
+   - The reveal card shows **your photo** as a polaroid that develops. A species you've met before gets a shorter card (no fact), with **Best photo yet** when you beat your record. **Bag → Stickers → Found** shows your best photo per species (camera colour = tier, icons = bonuses).
    - At a nature stop, the pill's dots show the stop plus each spawn around it. Fill them all and animals start roaming.
 3. **Weather look:** **Debug → World → Temperature**: −5 °C gives white snow and light-blue ice with darker streets; 3 °C gives frost; 12 °C gives normal grass, even with **Season: winter**. **Weather: snow** also gives snow cover.
 4. **Buddy:** observe any animal first (not a plant or fish). **Profile → Buddy → choose it**: it walks beside your avatar, and its icon appears on the profile button.
@@ -131,13 +131,14 @@ Open the demo URL above, then:
    - **Bag → Stamps:** stats, the area postmarks ("St John's Wood · London"), stamps grouped by area, and greyed "not stamped yet nearby" places.
    - **Debug → Tools → Reset stamps** starts over.
 10. **Performance:** under **Objects & performance**, raise **Test objects** until FPS drops.
+11. **Log:** **Debug → Log** shows the line count (and warnings and errors) and the last lines. **Copy log** copies everything with a device header; paste it into a text editor to check it. A busy OpenStreetMap server no longer shows a toast: it's a line in the log, and the loader top-left says "Map data busy".
 
 ### B. On your phone (after deploying)
 
 1. Open the portfolio, scroll to **Field tests**, tap **Play**. The intro now ends with the data credits. Tap **Use my location**; allow location, and on iPhone also **Motion & Orientation**. Open the debug panel and check the **build number** matches the one in the release note (reload twice if Pages still serves the old one).
-2. **Home-screen app:** if you play it from the Home Screen, the map should now run under the clock and battery (with a soft shade) instead of a blue bar. If the bar is still there, remove the icon and add it to the Home Screen again.
+2. **Home-screen app:** if iOS keeps an opaque bar behind the clock, it should now be the colour of the top of the map (pale grey-green by day, dark at night; the sky's colour in the photo game, dark green on a place card) instead of a fixed blue. If the map runs under the clock instead, that's fine too. Either way, **Debug → Log → Copy log** and paste it: its header says how iOS treats the status bar on your phone.
 3. **Camera:** one-finger drag spins the world; pinch zooms along the tilt curve; a two-finger twist rotates.
-4. **Walk to a park, a wood or some water.** Tap a stop and swipe across its disc (it should be effortless); tap an animal and take photos: tap anywhere on the green ring, pinch closer, walk around it with a sideways drag to find the sun. Study a plant or tree: it should feel calm and easy. Above ~12 km/h the animals hide.
+4. **Walk to a park, a wood or some water.** Tap a stop and swipe across its disc (it should be effortless); tap an animal and take photos: tap anywhere when the rings meet, pinch closer, drag sideways to walk around it (it now turns with your finger) until the sun is behind you. Does the timing feel fair (green when you tap = a good shot)? Take ten photos in a row: does it stay quick? Study a plant or tree: it should feel calm and easy. Above ~12 km/h the animals hide.
 5. **Look for light beams** (zoos, enclosures, sanctuaries): are they easy to spot and understand?
 6. **Choose a buddy** and walk a kilometre with the game open: watch for the signpost, the hearts and the buddy hopping in its favourite biome. It curls up when you stand still for 2 minutes.
 7. Jog for a bit: after ~20 s the bottom pill switches to "Running · your km count".
@@ -145,6 +146,7 @@ Open the demo URL above, then:
 9. To test near you without walking: **Debug → Walk virtually from my real position**, then tap the map.
 10. **Stamps:** visit a few stops in different neighbourhoods and check the area names in **Bag → Stamps** make sense where you live.
 11. After a walk, **Tools → Export GPS log** if movement feels off, and send it over.
+12. Anything odd (an error, a stuck screen, the status bar): **Debug → Log → Copy log** and paste it into the chat.
 
 ---
 
@@ -184,6 +186,7 @@ GeoSpotter/
 │   │   ├── area-names.js      which neighbourhood / village / town a point is in, from the tiles' place labels
 │   │   ├── spawn-service.js   keeps the spawns around you up to date
 │   │   ├── weather.js         Open-Meteo current weather (no key, cached)
+│   │   ├── console-log.js     records the console and errors (this session + the last) for Debug › Log › Copy log
 │   │   └── storage.js         localStorage with TTL and eviction
 │   ├── app/                 THE GLUE: one module per feature; decides what happens when, wires core ↔ services ↔ drawing
 │   │   ├── app.js             creates every service and UI component once; shared state; overlayOpen()
@@ -264,7 +267,8 @@ Same seed + same catalogue version + same map data + same clock = the same world
 
 The photo game (`ui/photo-game.js` + `render/viewfinder.js`, flow in `app/photo.js`) is full screen, with the animal's own 3D model in a small diorama of its biome. The light comes from the real sun's position (`sunPositionDeg` in `core/world.js`).
 
-- **The basics:** a focus ring breathes around the animal; tap anywhere when it turns green. How close the ring is to the animal's outline decides the shot (`SNAP.TIERS`): the outer third of the window is **Clear**, the middle **Sharp**, the centre **Perfect**.
+- **The scene:** an eye-level camera (like a wildlife photographer) at the distance that fits the animal's size in frame, a sky dome with the real sun's glare, clouds by the weather, stars at night, a soft shadow and scenery that fits the biome. Everything is made once and reused (instanced scenery), so opening it thousands of times costs nothing extra.
+- **The basics:** a focus ring breathes around the animal and lingers as it passes the dashed target ring (its outline; `SNAP.RING`). Tap anywhere when they meet. How close they are decides the shot (`SNAP.TIERS`): the outer third of the window is **Clear**, the middle **Sharp**, the centre **Perfect**. The tap counts the best ring of the last 60 ms on screen when the finger came down (not when it lifted), so what you see is what you get. After a miss the shutter rests 380 ms, so a double tap never uses two films.
 - **Bonuses** (`SNAP.BONUSES`, each with XP and extra pollen):
   - **Moment:** it turns to look at you every 4–9 s for ~1 s.
   - **Close-up:** lens zoom ≥ 0.7.
@@ -300,7 +304,7 @@ Everything is in `CONFIG.MOVEMENT`. The native phase (counting with the app clos
 
 | Source | What | Speed | Notes |
 |---|---|---|---|
-| **OpenStreetMap via Overpass** | the curated nature/animal query in `OVERPASS_FILTERS` | 5–60 s on busy public servers | primary; tries 3 servers, then backs off |
+| **OpenStreetMap via Overpass** | the curated nature/animal query in `OVERPASS_FILTERS` | 5–60 s on busy public servers | primary; private.coffee and VK Maps (the one that answered last goes first), then backs off. A web page instead of data counts as a failure. The main instance (overpass-api.de) is left out: its policy discourages apps |
 | **OpenStreetMap via map tiles** | the `poi` layer inside the OpenFreeMap tiles the map already loads | instant | fewer details (no vegan/farm tags) |
 | **Wikipedia GeoSearch** | geotagged articles whose title says nature or animals | < 1 s | fills in while Overpass is slow or down |
 

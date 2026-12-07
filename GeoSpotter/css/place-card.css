@@ -7,6 +7,7 @@
   justify-items: center;
   gap: 10px;
   background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--c) 55%, #10261b) 0%, #0d1f16 75%);
+  background-color: #0d1f16; /* the status bar (iOS 26+) matches the card's dark edge */
   color: #fff;
   text-align: center;
   user-select: none;

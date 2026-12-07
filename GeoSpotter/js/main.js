@@ -8,6 +8,7 @@
 //
 // app/app.js creates every service once. core/ has no idea the DOM, MapLibre or three.js exist.
 
+import './services/console-log.js'; // first: records the console and errors for Debug › Log
 import { CONFIG } from './config.js';
 import { angleDelta, haversineM, metersPerDegree, smoothDamp, smoothingFactor, wrap360 } from './core/geo.js';
 import { levelProgress } from './core/progress.js';

@@ -205,12 +205,14 @@ export const CONFIG = {
     FALLBACK_TTL_MS: 3600 * 1000, // Wikipedia-only cells are retried with Overpass after 1 h
     MAX_CACHED_CELLS: 80, // localStorage budget (≈30–60 KB per busy city cell)
 
-    // Overpass (OpenStreetMap). Tried in order; the next one is used on 429/5xx/timeout.
-    // All public, key-less and CORS-enabled; see the OSM wiki "Overpass API" page.
+    // Overpass (OpenStreetMap). The one that answered last time goes first, then the rest in order;
+    // the next one is used on 429/5xx/timeout or a web page instead of data. Both are public,
+    // key-less, CORS-enabled and welcome use in any project (OSM wiki "Overpass API", checked
+    // Dec 2026). The main instance (overpass-api.de) is left out: its policy discourages apps that
+    // only show OSM data. maps.vk.com is the former maps.mail.ru.
     OVERPASS_ENDPOINTS: [
-      'https://overpass-api.de/api/interpreter',
-      'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
       'https://overpass.private.coffee/api/interpreter',
+      'https://maps.vk.com/osm/tools/overpass/api/interpreter',
     ],
     OVERPASS_SERVER_TIMEOUT_S: 25,
     // Server time limit + up to ~15 s waiting for a free slot on busy public servers + transfer.
@@ -312,7 +314,18 @@ export const CONFIG = {
     BONUSES: {
       moment: { label: 'Moment', icon: 'ui:sparkles', xp: 25, pollen: 0.3, tip: 'Sparkles: it is looking at you. Snap now for a Moment.' },
       closeup: { label: 'Close-up', icon: 'ui:zoom-in', xp: 15, pollen: 0.2, tip: 'Pinch or drag up to get closer. Careful: closeness makes it nervous.' },
-      light: { label: 'Good light', icon: 'ui:sun', xp: 15, pollen: 0.2, tip: 'Drag sideways to walk around it. With the sun behind you, the light is good.' },
+      light: { label: 'Good light', icon: 'ui:sun', xp: 15, pollen: 0.2, tip: 'Drag sideways to walk around it. Keep the sun behind you for good light.' },
+    },
+    // The focus ring breathes around the animal and lingers as it passes the dashed target ring
+    // (its outline), so you can see the moment coming. Rarer animals breathe faster with a tighter
+    // window. Within the window: the outer third is Clear, the middle Sharp, the inner Perfect.
+    RING: {
+      AMPLITUDE: 0.55, // how far the ring swings in and out (× the target's size)
+      DWELL: 1.5, // > 1: slows down near the target (1 = a plain sine)
+      SPEED: { 1: 1.9, 2: 2.25, 3: 2.6, 4: 3 }, // radians per second (one full breath = 2π / speed)
+      WINDOW: { 1: 0.16, 2: 0.13, 3: 0.1, 4: 0.08 }, // in focus while |ring − target| < this
+      GRACE_S: 0.06, // a tap counts the best ring of the last 60 ms you saw (screen and finger lag)
+      MISS_COOLDOWN_MS: 380, // after a blurry shot, taps wait this long (a double tap never burns two films)
     },
     MOMENT_EVERY_S: [4, 9], // a "moment" (it turns to look at you) comes every 4–9 s…
     MOMENT_S: 1.2, // …and lasts this long (longer with a berry)

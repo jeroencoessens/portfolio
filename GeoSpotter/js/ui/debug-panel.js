@@ -16,6 +16,30 @@ const SCALES = {
   testObjects: { to: (x) => nice(3000 * (x / 100) ** 2), from: (v) => 100 * Math.sqrt(v / 3000), unit: '' },
 };
 
+/** Copy text to the clipboard: the async API, else the old textarea trick. Resolves true when copied. */
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+    document.body.append(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
+    }
+    ta.remove();
+    return ok;
+  }
+}
+
 export class DebugPanel {
   /**
    * @param {HTMLElement} el
@@ -151,6 +175,16 @@ export class DebugPanel {
         ${check('dbg-tiles', opts.tilePois, 'Places from map tiles (instant)')}
       </details>
 
+      <details id="dbg-log">
+        <summary>Log <span class="val" data-f="logcount"></span></summary>
+        <p class="note">Everything the game writes to the console, with errors, from this session and the last one. Copy it and paste it into the chat.</p>
+        <div class="row wrap">
+          <button type="button" class="btn-small" data-act="copy-log">Copy log</button>
+          <button type="button" class="btn-small" data-act="clear-log">Clear log</button>
+        </div>
+        <pre class="log-tail" id="dbg-log-tail"></pre>
+      </details>
+
       <details>
         <summary>Tools</summary>
         <div class="row wrap">
@@ -232,13 +266,26 @@ export class DebugPanel {
       el.querySelector(`[data-act="${act}"]`).addEventListener('click', () => this.handlers[name]?.());
     }
 
+    // The log: copy straight from the tap (iOS only allows the clipboard inside a user gesture).
+    el.querySelector('[data-act="copy-log"]').addEventListener('click', () => {
+      const text = this.handlers.logText?.() || '';
+      copyText(text).then((ok) => this.handlers.logCopied?.(ok, text.split('\n').length));
+      if (!navigator.clipboard) this.#selectTail(text);
+    });
+    el.querySelector('[data-act="clear-log"]').addEventListener('click', () => {
+      this.handlers.clearLog?.();
+      this.#refreshLog(true);
+    });
+    el.querySelector('#dbg-log').addEventListener('toggle', () => this.#refreshLog(true));
+
     // Keys typed into the search box must not walk the simulated player.
     el.addEventListener('keydown', (e) => e.stopPropagation());
   }
 
   /** Register callbacks: mode, goto, search, fromGps, radius, follow, reverseDrag, dragSensitivity, zoomSensitivity,
    *  terrain, transit, tilePois, override(name, value), maxDrawn, drawRadius, testObjects, objectsDefault, reload,
-   *  clear, reset, resetGuide, resetStamps, export, walk1k, walkFavourite, rescue, resetWalks. */
+   *  clear, reset, resetGuide, resetStamps, export, walk1k, walkFavourite, rescue, resetWalks,
+   *  logText() → string, logCounts() → {lines, warnings, errors}, logTail() → string, clearLog, logCopied(ok, lines). */
   on(handlers) {
     Object.assign(this.handlers, handlers);
   }
@@ -262,9 +309,31 @@ export class DebugPanel {
     this.fields[name].textContent = `${value}${SCALES[name].unit}`;
   }
 
+  /** The log section: counts in its title, the last lines when it's open (at most once a second). */
+  #refreshLog(force = false) {
+    const now = performance.now();
+    if (!force && now - (this.logAt || 0) < 1000) return;
+    this.logAt = now;
+    const c = this.handlers.logCounts?.();
+    if (c) this.fields.logcount.textContent = `${c.lines} lines${c.warnings ? ` · ${c.warnings} warnings` : ''}${c.errors ? ` · ${c.errors} errors` : ''}`;
+    const details = this.el.querySelector('#dbg-log');
+    if (details.open) this.el.querySelector('#dbg-log-tail').textContent = this.handlers.logTail?.() || '';
+  }
+
+  /** No clipboard API: show the whole log selected, so it can be copied by hand. */
+  #selectTail(text) {
+    const pre = this.el.querySelector('#dbg-log-tail');
+    pre.textContent = text;
+    const range = document.createRange();
+    range.selectNodeContents(pre);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+  }
+
   /** Called a few times per second with a plain snapshot object. */
   update(s) {
     if (!this.open) return;
+    this.#refreshLog();
     const f = this.fields;
     f.pos.textContent = s.hasFix ? `${s.lat.toFixed(6)}, ${s.lng.toFixed(6)}` : 'no fix';
     f.acc.textContent =

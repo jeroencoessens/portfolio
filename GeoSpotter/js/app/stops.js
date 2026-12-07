@@ -10,6 +10,7 @@ import { svgIcon } from '../data/icons.js';
 import { km } from '../ui/format.js';
 import { app, game, inventory, placeCard, progress } from './app.js';
 import { kindOf } from './places.js';
+import { setViewTopColor } from './environment.js';
 import { checkClears, zoneStatus } from './clearing.js';
 import { maybeRescue, rescueWaiting } from './care.js';
 import { stampPlace } from './stamps.js';
@@ -70,6 +71,7 @@ export async function openPlace(poi) {
   if (!inReach && app.mode === 'sim') extra.push(`<button class="btn-quiet" type="button" data-extra="walk">Walk there</button>`);
 
   let res = null;
+  setViewTopColor('#0d1f16'); // the card's dark edge, for the status bar
   const result = await placeCard.open({
     name: poi.name,
     kind: k,
@@ -89,5 +91,6 @@ export async function openPlace(poi) {
       }
     },
   });
+  setViewTopColor(null);
   if (result === 'claimed' && res) await afterClaim(poi, res);
 }

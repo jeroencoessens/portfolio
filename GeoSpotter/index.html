@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <!-- theme-color follows the sky at runtime (app/environment.js). In the iOS home-screen app the map runs under the
-       status bar (black-translucent) instead of a coloured bar; the HUD keeps clear with env(safe-area-inset-*). -->
-  <meta name="theme-color" content="#7ccfff" />
+  <!-- theme-color and the page background follow the colour at the top of the map at runtime (app/environment.js):
+       iOS 26+ colours its bars from the page, and some builds draw an opaque status bar even with black-translucent.
+       Where black-translucent works, the map runs under the status bar; the HUD keeps clear with env(safe-area-inset-*). -->
+  <meta name="theme-color" content="#d4f2e2" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GeoSpotter" />

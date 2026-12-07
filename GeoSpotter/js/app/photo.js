@@ -8,7 +8,7 @@ import { hashString } from '../core/spawns.js';
 import { DAYLIGHT_ICON, SEASON_ICON } from '../data/world-labels.js';
 import { cap } from '../ui/format.js';
 import { app, collection, game, hud, inventory, photoGame, progress, spawnService, world } from './app.js';
-import { paletteNow } from './environment.js';
+import { paletteNow, setViewTopColor } from './environment.js';
 import { checkClears, refreshRoamers } from './clearing.js';
 import { tooFast } from './hud.js';
 import { bestFriends, calmFactor } from './buddy.js';
@@ -23,7 +23,16 @@ function photoEnvironment(poi) {
   const sun = sunPositionDeg(new Date(), p.lat, p.lng);
   // The debug "time of day" override moves the sun too, so the light can be tested at night.
   if (world.overrides.daylight) sun.altitude = { day: 40, twilight: 3, night: -20 }[world.overrides.daylight];
-  return { ground: B?.color || '#7fbf6a', sky: P.sky, horizon: P.horizon, snowy: P.key === 'snow', night: world.ctx.daylight === 'night', sun };
+  return {
+    ground: B?.color || '#7fbf6a',
+    sky: P.sky,
+    horizon: P.horizon,
+    snowy: P.key === 'snow',
+    night: world.ctx.daylight === 'night',
+    weather: world.ctx.weather,
+    biome: poi.spawn.biome,
+    sun,
+  };
 }
 
 /**
@@ -53,42 +62,61 @@ export async function observe(poi) {
   const { entry } = poi.spawn;
   const ctx = world.ctx;
   const B = CONFIG.BIOMES[poi.spawn.biome];
-  const res = await photoGame.open({
-    entry,
-    known: poi.spawn.known,
-    biomeLabel: B?.label || 'wild',
-    calm: calmFactor(entry),
-    yawDeg: app.mapView?.bearing ?? 0, // the photo starts looking the way your map looks
-    seed: hashString(poi.id),
-    tips: progress.data.stats.observed || 0,
-    env: photoEnvironment(poi),
-  });
-  if (res?.result !== 'observed') return;
+  const env = photoEnvironment(poi);
+  setViewTopColor(env.sky); // the status bar matches the photo's sky while it's open
+  let res;
+  let closed = null;
+  let paid = null;
+  try {
+    res = await photoGame.open({
+      entry,
+      known: poi.spawn.known,
+      biomeLabel: B?.label || 'wild',
+      calm: calmFactor(entry),
+      yawDeg: app.mapView?.bearing ?? 0, // the photo starts looking the way your map looks
+      seed: hashString(poi.id),
+      tips: progress.data.stats.observed || 0,
+      env,
+    });
+    if (res?.result !== 'observed') return;
 
-  const record = collection.observe(entry, poi.spawn, ctx, { tier: res.tier, bonuses: res.bonuses });
-  if (!record) return;
-  if (bestFriends()) collection.tagWithBuddy(entry.id);
-  const first = record.count === 1;
-  const { xp, pollen, rows } = photoRewards(entry, first, res.tier, res.bonuses);
-  inventory.add({ pollen });
-  progress.grant(poi, xp, first ? 'New species' : 'Observed');
-  const closed = new Promise((resolve) => (photoGame.onClosed = resolve));
-  photoGame.reveal({
-    entry,
-    record,
-    first,
-    tier: res.tier,
-    photo: res.photo,
-    rewards: rows,
-    chips: [
-      B && { icon: B.icon, label: B.label },
-      { icon: SEASON_ICON[ctx.season], label: cap(ctx.season) },
-      { icon: DAYLIGHT_ICON[ctx.daylight], label: cap(ctx.daylight) },
-    ].filter(Boolean),
-  });
-  spawnService.dirty = true; // drop the observed one (and turn same-species models "known")
-  refreshRoamers();
-  await closed;
+    const bestBefore = collection.data.species[entry.id]?.best?.score || 0;
+    const record = collection.observe(entry, poi.spawn, ctx, { tier: res.tier, bonuses: res.bonuses });
+    if (!record) return; // already observed (can't happen from the map, but never leave the screen stuck)
+    if (bestFriends()) collection.tagWithBuddy(entry.id);
+    const first = record.count === 1;
+    const { xp, pollen, rows } = photoRewards(entry, first, res.tier, res.bonuses);
+    inventory.add({ pollen });
+    progress.grant(poi, xp, first ? 'New species' : 'Observed');
+    paid = { xp, pollen };
+    closed = new Promise((resolve) => (photoGame.onClosed = resolve));
+    photoGame.reveal({
+      entry,
+      record,
+      first,
+      newBest: !first && (record.best?.score || 0) > bestBefore,
+      tier: res.tier,
+      photo: res.photo,
+      rewards: rows,
+      chips: [
+        B && { icon: B.icon, label: B.label },
+        { icon: SEASON_ICON[ctx.season], label: cap(ctx.season) },
+        { icon: DAYLIGHT_ICON[ctx.daylight], label: cap(ctx.daylight) },
+      ].filter(Boolean),
+    });
+    spawnService.dirty = true; // drop the observed one (and turn same-species models "known")
+    refreshRoamers();
+    await closed;
+  } catch (err) {
+    console.error('[photo]', err);
+    photoGame.close();
+  } finally {
+    // Whatever happened, the photo screen never stays open without its card.
+    if (!closed) photoGame.close();
+    setViewTopColor(null);
+  }
+  if (!paid) return;
+  const { xp, pollen } = paid;
   await rewardFlow(screenPointOf(poi.id), xp, { pollen });
   await documentSpecies(entry, poi);
   checkClears();

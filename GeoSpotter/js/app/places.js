@@ -71,8 +71,10 @@ poiService.on('pois', ({ pois }) => {
 });
 
 poiService.on('status', ({ state, message }) => {
-  // Progress while loading is the loader dot (updateLoader); toasts are for outcomes.
-  if (state === 'fallback') hud.toast(message, { warn: true, ms: 6000 });
+  // Progress while loading is the loader dot (updateLoader); toasts are for outcomes players can act on.
+  // A busy OpenStreetMap server isn't one: the map's own places and Wikipedia fill in, the loader
+  // says "Map data busy", and the details go to the log and the debug panel.
+  if (state === 'fallback') console.info('[poi]', message);
   else if (state === 'error') hud.toast(message, { warn: true, sticky: true });
   else if (state === 'ready' && message) hud.toast(message);
 });

@@ -26,12 +26,16 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: #b4e6a5; /* same as the map's land colour while tiles load */
   color: var(--ink);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none; /* no pull-to-refresh while dragging the camera */
+}
+/* Only <body> is coloured (an <html> colour leaves a hairline on iOS). iOS 26+ also colours the status bar
+   from it, so app/environment.js keeps it at the colour of the map's top edge. */
+body {
+  background-color: #d4f2e2;
 }
 [hidden] {
   display: none !important;
@@ -75,13 +79,14 @@ body {
 }
 
 /* Home-screen app: the map runs under the status bar (black-translucent, see index.html), so a soft
-   shade behind the clock and battery keeps them readable on a light sky or snow. */
+   shade behind the clock and battery keeps them readable on a light sky or snow. Where iOS draws an
+   opaque bar instead (inset 0, WebKit bug 301994) the shade has no height. */
 @media (display-mode: standalone) {
   body::after {
     content: '';
     position: fixed;
     inset: 0 0 auto 0;
-    height: calc(var(--safe-top) + 8px);
+    height: calc(var(--safe-top) * 1.4);
     background: linear-gradient(rgba(16, 32, 24, 0.38), rgba(16, 32, 24, 0));
     pointer-events: none;
     z-index: 40;

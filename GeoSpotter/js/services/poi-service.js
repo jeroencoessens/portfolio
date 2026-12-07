@@ -226,7 +226,8 @@ export class PoiService extends Emitter {
     try {
       this.stats.requests++;
       const pois = await fetchOverpass(bbox, {
-        endpoints: this.cfg.OVERPASS_ENDPOINTS,
+        endpoints: this.#endpoints(),
+        onSuccess: (url) => storage.set('overpass:good', url),
         serverTimeoutS: this.cfg.OVERPASS_SERVER_TIMEOUT_S,
         clientTimeoutMs: this.cfg.OVERPASS_CLIENT_TIMEOUT_MS,
         // The cap guards against huge answers; scale it with the area so a big
@@ -258,7 +259,7 @@ export class PoiService extends Emitter {
       const empty = rectKeys.filter((k) => !this.cells.has(k));
       if (empty.length) await this.#fetchWikipediaInto(empty, { center, radiusM });
       const secs = Math.round((this.retryAt - Date.now()) / 1000);
-      this.#setStatus('fallback', `OpenStreetMap unavailable (${err.message}). Retrying in ${secs}s.`);
+      this.#setStatus('fallback', `OpenStreetMap busy (${err.message}). Retrying in ${secs} s.`);
     } finally {
       clearTimeout(interimTimer);
       this.inflight = false;
@@ -267,6 +268,13 @@ export class PoiService extends Emitter {
       // The player may have moved while we were waiting.
       setTimeout(() => this.#tick(), 0);
     }
+  }
+
+  /** The endpoint that answered last time first (it's probably still the healthy one), then the rest. */
+  #endpoints() {
+    const all = this.cfg.OVERPASS_ENDPOINTS;
+    const good = storage.get('overpass:good')?.data;
+    return all.includes(good) ? [good, ...all.filter((u) => u !== good)] : all;
   }
 
   async #fetchWikipediaInto(keys, rect = this.#rectangle(keys)) {

@@ -193,8 +193,14 @@ async function readTextWithProgress(res, onBytes) {
  *   {phase:'waiting', host, attempt, attempts}   request sent; server is queueing/running it
  *   {phase:'downloading', host, bytes}           the answer is streaming in
  */
-export async function fetchOverpass(bbox, { endpoints, serverTimeoutS, clientTimeoutMs, maxResults, signal, onProgress }) {
+export async function fetchOverpass(bbox, { endpoints, serverTimeoutS, clientTimeoutMs, maxResults, signal, onProgress, onSuccess }) {
   const body = new URLSearchParams({ data: buildOverpassQuery(bbox, serverTimeoutS, maxResults) });
+  const failures = []; // one line per endpoint, so the log shows why each one failed
+  const fail = (err) => {
+    failures.push(err.message);
+    const all = new SourceError(failures.join(' · '), { status: err.status, retryAfterMs: err.retryAfterMs });
+    return all;
+  };
   let lastError = new SourceError('No Overpass endpoints configured');
 
   for (const [i, url] of endpoints.entries()) {
@@ -211,24 +217,33 @@ export async function fetchOverpass(bbox, { endpoints, serverTimeoutS, clientTim
       if (!res.ok) {
         // 429 = too many requests from this IP, 504 = server busy/timeout, 502/503 = at capacity.
         const retryAfterMs = (Number(res.headers.get('Retry-After')) || 0) * 1000;
-        lastError = new SourceError(`${host} answered HTTP ${res.status}`, { status: res.status, retryAfterMs });
+        lastError = fail(new SourceError(`${host} answered HTTP ${res.status}`, { status: res.status, retryAfterMs }));
         continue;
       }
       onProgress?.({ phase: 'downloading', host, bytes: 0, attempt: i + 1, attempts: endpoints.length });
       const text = await readTextWithProgress(res, (bytes) =>
         onProgress?.({ phase: 'downloading', host, bytes, attempt: i + 1, attempts: endpoints.length })
       );
-      const json = JSON.parse(text);
-      // Overpass may answer 200 with a "remark" when the query ran out of time/memory.
-      if (json.remark && /error|timed out|out of memory/i.test(json.remark)) {
-        lastError = new SourceError(`${host}: ${json.remark}`);
+      // A busy or broken server sometimes answers 200 with an HTML error page instead of JSON.
+      let json;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        const page = /^\s*</.test(text) ? 'a web page' : 'something unreadable';
+        lastError = fail(new SourceError(`${host} sent ${page} instead of data`));
         continue;
       }
+      // Overpass may answer 200 with a "remark" when the query ran out of time/memory.
+      if (json.remark && /error|timed out|out of memory/i.test(json.remark)) {
+        lastError = fail(new SourceError(`${host}: ${json.remark}`));
+        continue;
+      }
+      onSuccess?.(url);
       return (json.elements || []).map(overpassElementToPoi).filter((p) => p && p.kind);
     } catch (err) {
       if (signal?.aborted) throw err;
       const timedOut = err.name === 'TimeoutError' || ctrl.signal.reason?.name === 'TimeoutError';
-      lastError = new SourceError(`${host}: ${timedOut ? 'timed out' : err.message}`);
+      lastError = fail(new SourceError(`${host}: ${timedOut ? 'timed out' : err.message}`));
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener('abort', onOuterAbort);
