@@ -22,10 +22,13 @@ something about an external service, add it here in the same change. Details liv
     - **Bonuses to discover** (the "curveball" depth): **Moment** (it looks at you, sparkles), **Close-up** (pinch /
       drag up; makes it nervous), **Good light** (drag sideways until the real sun is behind you). Nervousness
       (misses, closeness) raises the escape chance; waiting and berries calm it. Tips unlock as you play.
+    - **Plants, trees and fungi are *studied*, not stalked** (owner, Dec 2026; `SNAP.PLANT`): the button says **Study**
+      (leaf icon); focus brackets pull in and out slowly; any tap is at least Clear (no blur); no nervousness,
+      moments, escapes or berries; only the tier and Good light count. They stand still in the photo scene.
     - **Film tiers** (Poké/Great/Ultra Ball): Film roll / Fine-grain (L3+) / Pro (L6+).
   - **Stops** (Pokéstop-style): parks, forests, water, wild places, sanctuaries, plant-based/organic, drinking water.
-    Tapping one on the map opens the **place card** (full screen): spin the disc to visit (one full turn, flicks
-    coast). The bottom **Visit** button stays as the quick way (one stop per tap, ×N when several wait).
+    Tapping one on the map opens the **place card** (full screen): **any swipe across the disc** (24 px) spins it and
+    claims the stop. No challenge (owner, Dec 2026). The bottom **Visit** button stays as the quick way (one stop per tap, ×N when several wait).
     XP + items (film, berries, seed packets) fly into the bag as bubbles. The stop turns lavender and fades back
     over the 10 min cooldown.
   - **Clearing an area:** visit a nature stop + observe every wild spawn within 80 m of it, then 3–5 animals roam
@@ -181,8 +184,9 @@ photo-game → debug`. Shared things come first; feature files only override wit
   - Wildlife XP = `POINTS[rarity]` (×2 for a new species) + `SNAP.TIERS[tier].xp`.
   - Pollen = `SNAP.POLLEN[rarity] × tier.pollen`.
   - Every Snap uses 1 film of the chosen kind (misses and escapes too).
-  - Escape chance = `ESCAPE_BASE[rarity] × (plants: 0.4) × tier × film × (berry: 0.6) × buddy calm × nervousness`
+  - Escape chance (animals only) = `ESCAPE_BASE[rarity] × tier × film × (berry: 0.6) × buddy calm × nervousness`
     (nervousness 0…1 maps to ×0.6…×1.5). The animal darts out of frame and comes back; the player can retry.
+    Plants never escape and never blur (`SNAP.PLANT`).
   - Photo XP adds `SNAP.BONUSES[b].xp` per bonus; pollen = `POLLEN[rarity] × (tier.pollen + Σ bonus.pollen)`.
     The best photo per species is kept (`record.best`, score = tier 1–3 + bonuses).
   - There's no observing above `MAX_OBSERVE_SPEED_MPS` (3.4 m/s) in GPS mode.
@@ -296,9 +300,9 @@ photo-game → debug`. Shared things come first; feature files only override wit
     reaching the scene.
   - The sun comes from `core/world.js sunPositionDeg()`. The debug "time of day" override also moves the photo's
     sun (day 40°, twilight 3°, night −20°), so Good light can be tested at night.
-- **Place card:** the spin is a turntable (angle around the disc centre), so circles and straight swipes across it
-  both work; after release it coasts with friction until about one turn (0.9) is reached. Its coast runs on rAF,
-  which doesn't run in a hidden preview pane: test with a long drag instead.
+- **Place card:** the disc follows the finger round its centre, and a pointer travel of `SWIPE_PX` (24 px) claims at
+  once, spinning the way the finger went. (Build 9 needed about a full turn with coasting; on a phone that felt
+  heavy.) A tap without a swipe only shows "Swipe across the disc".
 - **Weather FX** (`render/weather-fx.js`): one LineSegments (rain) or Points (snow, `sizeAttenuation: false`, because our
   projection matrix has the view baked in) in a 150 m box that follows the player. Hidden when zoomed out.
 - **Snow parts:** places (`tree`, `pine`, `pond` ice) and creatures (`tree`, `conifer`, `shrub` caps) carry `snowParts`,
@@ -313,6 +317,11 @@ photo-game → debug`. Shared things come first; feature files only override wit
 - **Other gotchas:**
   - **`navigator.vibrate`:** only after user activation.
   - **URL params:** links pasted from chat arrive as `&amp;`; app/app.js un-escapes them.
+  - **iOS home-screen app (PWA):** iOS painted `theme-color` (#7ccfff) as a blue bar behind the status bar. Now
+    `apple-mobile-web-app-status-bar-style: black-translucent` lets the map run under the status bar (the HUD already
+    uses `env(safe-area-inset-*)`). A soft shade (`body::after` in `@media (display-mode: standalone)`, css/base.css)
+    keeps the clock readable. `theme-color` follows the sky (app/environment.js), for Android and the browser bar.
+    iOS may read these tags only when the app is added: if the bar stays, remove and re-add the Home Screen icon.
 - **Credits instead of the map's (i) button** (owner, Dec 2026): `attributionControl: false`. The OSM attribution guideline
   ("Interactive maps") allows attribution on a start/splash screen plus licence links in an easy-to-find menu. So
   `data/credits.js` is shown on the intro screen, in the context popover and in the debug panel. Add any new data source
@@ -361,7 +370,7 @@ photo-game → debug`. Shared things come first; feature files only override wit
 - **Hidden preview pane:** rAF drops to ~3 fps and tiles load slowly; wait ~10 s.
   Measure smoothness offline (import modules and simulate), not live.
 - **Place card:** `geospotter.openPlace(id)`; dispatch `PointerEvent`s on `#place-disc` (hold ≥ 1.1 s for a bad place;
-  for a stop, move round the centre more than ~5.7 rad in one drag). Then a rescue card may follow (`#moment`).
+  for a stop, `pointerdown` then `pointermove`s totalling ≥ 24 px). Then a rescue card may follow (`#moment`).
 - **Photo game:** after `select(id)` + `act()`, dispatch `pointerdown`/`pointerup` at one point on `#photo-ui` when
   `#photo-ring` has class `sharp`; `WheelEvent`s on `#photo-ui` zoom; a horizontal pointer drag walks around.
   Bonuses show in `#photo-bonuses`, the result in `#reveal-rewards`, `record.best` in the collection.
@@ -464,6 +473,12 @@ photo-game → debug`. Shared things come first; feature files only override wit
      - `services/vector-tiles.js` is shared by biomes and area names.
      - `config.js` grouped by feature (values checked identical); `style.css` → one stylesheet per feature.
      - Group nouns in one place (`CONFIG.GROUP_NOUNS`; fungi are "mushroom" everywhere now); place-kind icons in `POI_KINDS[k].icon`.
+10. **Build 10: plants, an easy spin, the PWA status bar (7 Dec 2026):**
+   - **Plants are studied:** a calm photo mode (brackets, no blur, no escape, no nervousness or berries; Good light
+     counts); the map button says "Study".
+   - **Stops:** any short swipe across the disc claims it.
+   - **Home-screen app:** no blue bar; the map runs under the status bar with a soft shade; theme-color follows the sky.
+   - Photo scene props stay beyond the camera, so nothing stands in front of the subject.
 
 ## Open threads / next steps
 

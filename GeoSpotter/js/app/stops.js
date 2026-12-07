@@ -40,7 +40,7 @@ export async function claimQuick(poi) {
 }
 
 const STATUS = {
-  ready: 'Spin the disc to visit',
+  ready: 'Swipe across the disc to visit',
   open: { Liberate: 'Animals are held here. Press and hold to open the gate.', 'Bear witness': 'Animals suffer here. Press and hold to bear witness.' },
   done: { Liberate: 'You opened the gate here. The animals are free (in the game).', 'Bear witness': 'You bore witness here.' },
 };

@@ -16,6 +16,8 @@ export function applyEnvironment() {
   const P = paletteNow();
   app.mapView.setPalette(P);
   app.layer?.setEnvironment({ daylight: world.ctx.daylight, weather: world.ctx.weather, snowy: P.key === 'snow' });
+  // The browser bar (and Android's status bar in the home-screen app) takes the sky's colour.
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', P.sky);
 }
 
 /** Context button: the season, with time of day (or rain/snow) as a badge. */

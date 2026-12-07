@@ -60,12 +60,14 @@ export function updateInteraction() {
   if (!poi) return hud.setInteraction(null);
   if (poi.spawn) {
     const e = poi.spawn.entry;
+    // Animals are observed (the full photo game); plants, trees and fungi are studied (the calm mode).
+    const plant = CONFIG.SNAP.PLANT.GROUPS.includes(e.group);
     const action =
       filmTotal() === 0
         ? { icon: 'ui:film', label: 'No film', style: 'observe', dim: true }
         : tooFast()
           ? { icon: 'ui:footprints', label: 'Slow down', style: 'observe', dim: true }
-          : { icon: 'ui:camera', label: 'Observe', style: 'observe', cost: `${svgIcon('ui:film', { size: 14 })}1` };
+          : { icon: plant ? 'ui:leaf' : 'ui:camera', label: plant ? 'Study' : 'Observe', style: 'observe', cost: `${svgIcon('ui:film', { size: 14 })}1` };
     return hud.setInteraction({ key: poi.id, artSvg: svgIcon(`art:${e.art}`, { size: 20, color: '#fff' }), color: e.tint, name: poi.name, action });
   }
   const k = kindOf(poi);

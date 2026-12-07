@@ -314,3 +314,11 @@ From playtest feedback the owner passed on.
 | Area names | From the `place` labels in the OpenFreeMap tiles (z12 for the area, z10 for the city), not from a geocoder | Nominatim's usage policy forbids automatic reverse lookups ("periodic requests from apps", "reverse queries in a grid") and limits the whole app to 1 req/s. Tile labels are free, already cached, and the same for every player (useful for any future social feature) |
 | Code structure | `js/app/` one module per feature; `ui/` split into screens, HUD, menus + one module per tab, place card, photo game, bubbles; `data/world-labels.js`; shared `services/vector-tiles.js`; `config.js` grouped by feature with a table of contents; one stylesheet per feature | The owner asked for a clean, readable, maintainable codebase "split clearly between the features", ready for additions. No features were changed; config values were checked identical before and after |
 | Small unifications | Group nouns in one place (`CONFIG.GROUP_NOUNS`, so fungi are "mushroom" everywhere, as the photo game already said); place-kind icons in `POI_KINDS[k].icon` | The same lists lived in two or three files |
+
+## Update 9 / build 10 (7 Dec 2026): plants are studied, an effortless spin, the home-screen status bar
+
+| Topic | Decision | Why |
+|---|---|---|
+| Plants, trees, fungi | A separate calm photo mode (`SNAP.PLANT`): focus brackets that pull in and out slowly, no blur (any tap is at least Clear), no escapes (the old "Wind!" is gone), no nervousness, moments or berries; the tier and Good light still count. The map button says **Study** with a leaf | The owner saw the nervous "!" on trees. Plants don't flee, so the player should feel the difference: animals are a skill game, plants a calm study that still rewards a good photo |
+| Stop spin | Any swipe of 24 px across the disc claims and spins the stop | The turntable needed about a full turn and felt heavy on a phone; the owner wants no challenge here, like Pokéstops |
+| iOS home-screen bar | `apple-mobile-web-app-status-bar-style: black-translucent` (the map runs under the status bar), a soft top shade in standalone mode, and `theme-color` following the sky | iOS painted the static `theme-color` as a blue bar in the home-screen app. Unverified on a phone: iOS may only pick up the tag when the app is re-added |

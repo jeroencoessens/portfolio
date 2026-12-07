@@ -73,3 +73,17 @@ body {
     opacity: 0;
   }
 }
+
+/* Home-screen app: the map runs under the status bar (black-translucent, see index.html), so a soft
+   shade behind the clock and battery keeps them readable on a light sky or snow. */
+@media (display-mode: standalone) {
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: calc(var(--safe-top) + 8px);
+    background: linear-gradient(rgba(16, 32, 24, 0.38), rgba(16, 32, 24, 0));
+    pointer-events: none;
+    z-index: 40;
+  }
+}

@@ -26,6 +26,7 @@ A location-based nature game prototype (Pokémon GO meets a field guide) about w
 - **Photograph wildlife.** Animals and plants spawn as small 3D models inside real natural areas (parks, forests, water, meadows…), picked by **region, biome, season, time of day and weather**. Everyone sees the same creatures in the same spots. Walk up and tap **Observe**: the photo game opens full screen with the animal's 3D model, lit by the real sun. **Tap anywhere** when the focus ring turns green (one film per Snap). The species goes into your **sticker book**, with your best photo.
   - **Shots:** a **Clear**, **Sharp** or **Perfect** shot earns more XP and pollen, and makes it less likely the animal darts out of frame at the last second (then you try again).
   - **Bonuses to discover:** a **Moment** (snap while it looks at you: sparkles), a **Close-up** (pinch or drag up; but closeness makes it nervous) and **Good light** (drag sideways to walk around it until the sun is behind you). A nervous animal (a "!" above it) escapes more often; give it space, wait, or offer a berry.
+  - **Plants, trees and mushrooms are studied** (the button says **Study**): a calm version with focus brackets, no blur, nothing running off and no nerves. Tap when the brackets frame it for a better shot, and walk around it for good light.
   - **Film:** **Fine-grain** (level 3+) and **Pro** (level 6+) film widen the focus window. A **berry** calms an animal for one encounter.
 - **Visit stops.** Parks, forests, water, wild places, animal shelters, nature reserves, plant-based and organic food, and drinking water work like Pokéstops. Tap one on the map and it opens full screen: **spin the disc** to visit. In reach, the bottom **Visit** button is the quick way (one stop per tap). Items (film, berries, seed packets) and XP fly into your bag. The stop turns lavender and fades back over 10 minutes.
 - **Clear an area.** Visit a nature stop and observe every animal and plant within ~80 m of it: 3–5 animals come out and roam there for 30 minutes.
@@ -106,11 +107,12 @@ Commit and push the `GeoSpotter/` folder; GitHub Pages serves it a minute or two
 
 Open the demo URL above, then:
 
-0. **Build:** open the debug panel (bug button, top-right): the header says **build 9**. The map has no (i) button; the data credits are on the intro screen (open the page without `?sim=1`), at the bottom of the context popover (top-left button) and under **Debug → Tools**.
+0. **Build:** open the debug panel (bug button, top-right): the header says **build 10**. The map has no (i) button; the data credits are on the intro screen (open the page without `?sim=1`), at the bottom of the context popover (top-left button) and under **Debug → Tools**.
 1. **Camera:** the view starts further back and tilts toward the horizon sooner when you scroll in; scroll all the way out for a bird's-eye view. Drag and zoom sensitivity default to 1.0 (**Debug → Map & game**; reach is 100 m there too).
 2. **Look, don't read:** with nothing in reach the bottom stays empty. Walk (click the map) to an animal or a stop: a pill says what it is, one button says what to do.
-   - **Click a stop** on the map: its card opens full screen. Drag round the disc (or flick across it) to spin it: items pop out and fly into the bag. Out of reach, the card says how far (and offers **Walk there** in demo mode). The bottom **Visit** button still claims stops one by one (×N).
+   - **Click a stop** on the map: its card opens full screen. A short swipe across the disc spins it: items pop out and fly into the bag. Out of reach, the card says how far (and offers **Walk there** in demo mode). The bottom **Visit** button still claims stops one by one (×N).
    - **Observe** (green) at an animal: the photo game opens full screen. Click anywhere when the ring turns green. Then try the bonuses: wait for sparkles (Moment), scroll in (Close-up), drag sideways until the sun icon top-right lights up (Good light; set **Debug → World → Time of day: day** if it's dark outside). Get too close for too long and a "!" appears: it's nervous and escapes more often.
+   - **Study** (a leaf) at a plant, tree or mushroom: the calm mode. Brackets instead of a ring, no "!", no berry; any tap is at least a Clear shot and nothing escapes. Timing and Good light still count.
    - The reveal card shows **your photo**. **Bag → Stickers → Found** shows your best photo per species (camera colour = tier, icons = bonuses).
    - At a nature stop, the pill's dots show the stop plus each spawn around it. Fill them all and animals start roaming.
 3. **Weather look:** **Debug → World → Temperature**: −5 °C gives white snow and light-blue ice with darker streets; 3 °C gives frost; 12 °C gives normal grass, even with **Season: winter**. **Weather: snow** also gives snow cover.
@@ -133,15 +135,16 @@ Open the demo URL above, then:
 ### B. On your phone (after deploying)
 
 1. Open the portfolio, scroll to **Field tests**, tap **Play**. The intro now ends with the data credits. Tap **Use my location**; allow location, and on iPhone also **Motion & Orientation**. Open the debug panel and check the **build number** matches the one in the release note (reload twice if Pages still serves the old one).
-2. **Camera:** one-finger drag spins the world; pinch zooms along the tilt curve; a two-finger twist rotates. Check the new defaults (start zoom, earlier tilt, sensitivity 1.0, 100 m reach).
-3. **Walk to a park, a wood or some water.** Tap a stop and spin its disc; tap an animal and take photos: tap anywhere on the green ring, pinch closer, walk around it with a sideways drag to find the sun. Above ~12 km/h the animals hide.
-4. **Look for light beams** (zoos, enclosures, sanctuaries): are they easy to spot and understand?
-5. **Choose a buddy** and walk a kilometre with the game open: watch for the signpost, the hearts and the buddy hopping in its favourite biome. It curls up when you stand still for 2 minutes.
-6. Jog for a bit: after ~20 s the bottom pill switches to "Running · your km count".
-7. Check that it's clear without reading: what's in reach, what to tap, where rewards go.
-8. To test near you without walking: **Debug → Walk virtually from my real position**, then tap the map.
-9. **Stamps:** visit a few stops in different neighbourhoods and check the area names in **Bag → Stamps** make sense where you live.
-10. After a walk, **Tools → Export GPS log** if movement feels off, and send it over.
+2. **Home-screen app:** if you play it from the Home Screen, the map should now run under the clock and battery (with a soft shade) instead of a blue bar. If the bar is still there, remove the icon and add it to the Home Screen again.
+3. **Camera:** one-finger drag spins the world; pinch zooms along the tilt curve; a two-finger twist rotates.
+4. **Walk to a park, a wood or some water.** Tap a stop and swipe across its disc (it should be effortless); tap an animal and take photos: tap anywhere on the green ring, pinch closer, walk around it with a sideways drag to find the sun. Study a plant or tree: it should feel calm and easy. Above ~12 km/h the animals hide.
+5. **Look for light beams** (zoos, enclosures, sanctuaries): are they easy to spot and understand?
+6. **Choose a buddy** and walk a kilometre with the game open: watch for the signpost, the hearts and the buddy hopping in its favourite biome. It curls up when you stand still for 2 minutes.
+7. Jog for a bit: after ~20 s the bottom pill switches to "Running · your km count".
+8. Check that it's clear without reading: what's in reach, what to tap, where rewards go.
+9. To test near you without walking: **Debug → Walk virtually from my real position**, then tap the map.
+10. **Stamps:** visit a few stops in different neighbourhoods and check the area names in **Bag → Stamps** make sense where you live.
+11. After a walk, **Tools → Export GPS log** if movement feels off, and send it over.
 
 ---
 

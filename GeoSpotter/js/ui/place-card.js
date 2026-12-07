@@ -1,7 +1,7 @@
 // The place card: tap a stop (or a captive place) on the map and it opens full screen, like a
 // Pokéstop. Claiming is physical:
-//   • stops: spin the disc. Drag it round, or swipe across it: it follows your finger like a
-//     turntable and keeps spinning after a flick. One full turn claims the stop.
+//   • stops: swipe across the disc (any direction, a short flick is enough) and it spins and
+//     pays out, like a Pokéstop. No challenge here (owner, Dec 2026): a swipe always claims.
 //   • captive places: press and hold the disc to open the gate (Liberate / Bear witness).
 // Out of reach or cooling down, the disc only wobbles and the card says why.
 // The bottom "quick" button on the HUD still claims stops in reach without opening this.
@@ -11,13 +11,11 @@ import { buzz } from './bubbles.js';
 import { esc } from './format.js';
 
 const $ = (id) => document.getElementById(id);
-const TAU = Math.PI * 2;
 const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const SPIN_TO_CLAIM = TAU * 0.9; // about one full turn
-const SPIN_FRICTION = 2.6; // per second, after you let go
+const SWIPE_PX = 24; // a finger moving this far over the disc is a swipe: the stop spins and pays out
 const HOLD_MS = 1100;
 
 export class PlaceCard {
@@ -66,7 +64,6 @@ export class PlaceCard {
     this.mode = o.mode;
     this.angle = 0;
     this.vel = 0;
-    this.total = 0;
     this.claimed = false;
     const K = o.kind;
     this.el.style.setProperty('--c', o.tint || K.color);
@@ -119,53 +116,37 @@ export class PlaceCard {
         /* synthetic events */
       }
       this.dragging = true;
-      this.last = { a: angleOf(e), t: performance.now() };
+      this.swipe = { x: e.clientX, y: e.clientY, a: angleOf(e), moved: 0, turn: 0 };
       cancelAnimationFrame(this.raf);
       if (this.mode === 'hold') this.#holdStart();
       if (this.mode === 'idle') this.#wobble();
     });
     d.addEventListener('pointermove', (e) => {
       if (!this.dragging || this.mode !== 'spin' || this.claimed) return;
+      // The disc follows the finger round its centre; a short swipe is enough to claim.
+      const sw = this.swipe;
       const a = angleOf(e);
-      const now = performance.now();
-      const da = wrapPi(a - this.last.a);
-      const dt = Math.max(0.001, (now - this.last.t) / 1000);
+      const da = wrapPi(a - sw.a);
+      sw.moved += Math.hypot(e.clientX - sw.x, e.clientY - sw.y);
+      sw.turn += da;
+      sw.x = e.clientX;
+      sw.y = e.clientY;
+      sw.a = a;
       this.angle += da;
-      this.total += Math.abs(da);
-      this.vel = this.vel * 0.4 + (da / dt) * 0.6; // smoothed, for the flick
-      this.last = { a, t: now };
       this.#draw();
-      if (this.total >= SPIN_TO_CLAIM) this.#claim();
+      if (sw.moved >= SWIPE_PX) {
+        this.vel = Math.sign(sw.turn || 1) * 14; // spin the way the finger went
+        this.#claim();
+      }
     });
     const up = () => {
       if (!this.dragging) return;
       this.dragging = false;
       if (this.mode === 'hold') this.#holdCancel();
-      if (this.mode === 'spin' && !this.claimed) this.#coast();
+      if (this.mode === 'spin' && !this.claimed) $('place-status').textContent = 'Swipe across the disc to spin it.';
     };
     d.addEventListener('pointerup', up);
     d.addEventListener('pointercancel', up);
-  }
-
-  /** After a flick the disc keeps turning and slows down; that counts toward the turn too. */
-  #coast() {
-    let last = performance.now();
-    const step = (now) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      const d = this.vel * dt;
-      this.angle += d;
-      this.total += Math.abs(d);
-      this.vel *= Math.exp(-SPIN_FRICTION * dt);
-      this.#draw();
-      if (this.total >= SPIN_TO_CLAIM) return this.#claim();
-      if (Math.abs(this.vel) > 0.3) this.raf = requestAnimationFrame(step);
-      else if (this.total > 0.4) {
-        $('place-status').textContent = 'Almost! Give it a stronger spin.';
-        this.total = 0;
-      }
-    };
-    this.raf = requestAnimationFrame(step);
   }
 
   #holdStart() {

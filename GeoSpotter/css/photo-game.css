@@ -404,3 +404,43 @@
   transform: rotate(-2deg);
   margin: 0 auto;
 }
+
+/* Plants, trees and fungi: a calm study mode. Focus brackets (a macro lens) instead of the
+   round ring, no berry, no nervous "!" (ui/photo-game.js, CONFIG.SNAP.PLANT). */
+.overlay.photo.plant .photo-ring {
+  --c: rgba(255, 255, 255, 0.92);
+  border: none;
+  border-radius: 10px;
+  box-shadow: none;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / 30px 4px,
+    linear-gradient(var(--c), var(--c)) top left / 4px 30px,
+    linear-gradient(var(--c), var(--c)) top right / 30px 4px,
+    linear-gradient(var(--c), var(--c)) top right / 4px 30px,
+    linear-gradient(var(--c), var(--c)) bottom left / 30px 4px,
+    linear-gradient(var(--c), var(--c)) bottom left / 4px 30px,
+    linear-gradient(var(--c), var(--c)) bottom right / 30px 4px,
+    linear-gradient(var(--c), var(--c)) bottom right / 4px 30px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+.overlay.photo.plant .photo-ring.sharp {
+  --c: #7ed957;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 0 8px rgba(126, 217, 87, 0.75));
+}
+.overlay.photo.plant .photo-ring.perfect {
+  --c: #ffcf33;
+  filter: drop-shadow(0 0 10px rgba(255, 207, 51, 0.85));
+}
+.overlay.photo.plant .berry-btn,
+.overlay.photo.plant .photo-alert,
+.overlay.photo.plant .photo-spark {
+  display: none;
+}
+.photo-kicker svg {
+  vertical-align: -3px;
+  margin-right: 6px;
+  color: #a6e28c;
+}

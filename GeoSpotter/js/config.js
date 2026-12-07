@@ -304,10 +304,9 @@ export const CONFIG = {
       sharp: { label: 'Sharp shot', xp: 20, pollen: 1.3, escape: 0.6, color: '#1f9e6e' },
       perfect: { label: 'Perfect shot', xp: 50, pollen: 1.7, escape: 0.3, color: '#e7a800' },
     },
-    // Chance the subject moves out of frame at the last second, before the multipliers above
-    // (shot tier × film × berry). Plants "escape" less (a gust of wind).
+    // Chance an animal moves out of frame at the last second, before the multipliers above
+    // (shot tier × film × berry × buddy × nervousness). Plants never escape (see PLANT).
     ESCAPE_BASE: { 1: 0.12, 2: 0.2, 3: 0.3, 4: 0.4 },
-    PLANT_ESCAPE: 0.4,
     POLLEN: { 1: 25, 2: 50, 3: 100, 4: 200 }, // base pollen per photo, by rarity
     // Bonuses stack on top of the shot tier. `tip` is shown the first times (progressive hints).
     BONUSES: {
@@ -322,6 +321,17 @@ export const CONFIG = {
     // Nervousness 0…1: rises while you're close and with every blurry shot, settles while you wait.
     // It scales the escape chance from ×0.6 (calm) to ×1.5 (nervous); a berry halves it.
     NERVOUS: { CLOSE_RATE: 0.16, MISS: 0.25, SETTLE_RATE: 0.1, ESCAPE_CALM: 0.6, ESCAPE_NERVOUS: 1.5 },
+    // Plants, trees and fungi are studied, not stalked (owner, Dec 2026): a calm mode with focus
+    // brackets that pull in and out slowly. Any tap is at least a Clear shot (no blur), nothing
+    // escapes, no nervousness, no moments, no berries. Timing still decides the tier, and the
+    // light still counts (walk around it).
+    PLANT: {
+      GROUPS: ['plant', 'tree', 'fungus'],
+      FOCUS_PULL_S: 4, // one full pull in and out
+      WINDOW: 0.2, // focus window (wider than for animals)
+      BONUSES: ['light'],
+      TIP: 'Plants hold still: tap anywhere when the brackets frame it.',
+    },
   },
 
   BERRY_EFFECT: { WINDOW: 1.6, SPEED: 0.75, ESCAPE: 0.6 }, // focus window ×1.6, ring at 75 % speed, escape chance ×0.6

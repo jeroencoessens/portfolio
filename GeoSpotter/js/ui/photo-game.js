@@ -15,13 +15,16 @@
 // wait. It decides, with the shot, the film, a berry and your buddy, how likely the animal is to
 // dart out of frame at the last second (then you try again). Every Snap uses one film.
 // Tips appear one at a time as you play more, so new players only see "tap when it's green".
+//
+// Plants, trees and fungi are a different, calm mode (CONFIG.SNAP.PLANT): focus brackets pull in
+// and out slowly instead of a breathing ring; any tap is at least a Clear shot; no nervousness,
+// moments, escapes or berries. Only the timing (tier) and the light (walk around it) count.
 
 import { svgIcon } from '../data/icons.js';
 import { esc } from './format.js';
 import { buzz } from './bubbles.js';
 
 const $ = (id) => document.getElementById(id);
-const PLANTS = new Set(['plant', 'tree', 'fungus']);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const rand = ([a, b]) => a + Math.random() * (b - a);
 const TAP_MOVE_PX = 12; // a press that moves less than this is a tap (= Snap)
@@ -105,18 +108,20 @@ export class PhotoGame {
       this.vf = new Viewfinder($('photo-canvas'));
     }
     this.entry = entry;
+    this.plant = this.cfg.SNAP.PLANT.GROUPS.includes(entry.group); // the calm plant mode
+    this.el.classList.toggle('plant', this.plant);
     this.calm = calm;
     this.misses = 0;
     this.busy = false;
     this.escaping = false;
     this.berried = false;
-    this.nervous = 0.15;
+    this.nervous = this.plant ? 0 : 0.15;
     this.yaw = yawDeg;
     this.zoom = 0.35;
     this.sunUp = env.sun.altitude > -4;
-    // Faster breathing and a tighter window for rarer finds.
-    this.speed = 1.6 + entry.rarity * 0.45; // radians per second
-    this.tolerance = [0, 0.16, 0.13, 0.1, 0.08][entry.rarity] || 0.12;
+    // Animals: faster breathing and a tighter window for rarer finds. Plants: a slow, even pull.
+    this.speed = this.plant ? (2 * Math.PI) / this.cfg.SNAP.PLANT.FOCUS_PULL_S : 1.6 + entry.rarity * 0.45; // radians per second
+    this.tolerance = this.plant ? this.cfg.SNAP.PLANT.WINDOW : [0, 0.16, 0.13, 0.1, 0.08][entry.rarity] || 0.12;
     this.t = 0;
     this.momentUntil = 0;
     this.nextMoment = 2.5; // the first one comes soon, so new players see it
@@ -129,14 +134,15 @@ export class PhotoGame {
     $('photo-bonuses').innerHTML = '';
     const where = biomeLabel.toLowerCase();
     const noun = this.cfg.GROUP_NOUNS[entry.group] || 'creature';
-    $('photo-kicker').textContent = known ? `${entry.name} · ${where}` : PLANTS.has(entry.group) ? `An unfamiliar ${noun} · ${where}` : `A ${noun}? · ${where}`;
+    const title = known ? `${entry.name} · ${where}` : this.plant ? `An unfamiliar ${noun} · ${where}` : `A ${noun}? · ${where}`;
+    $('photo-kicker').innerHTML = `${this.plant ? svgIcon('ui:leaf', { size: 16 }) : ''}<span>${esc(title)}</span>`;
     this.#hint(this.#startTip());
     if (!this.bag.count(this.filmId)) this.#nextFilm(true);
     this.#counts();
 
     this.el.hidden = false;
     this.vf.resize();
-    this.vf.open({ entry, ...env, yawDeg, seed });
+    this.vf.open({ entry, ...env, yawDeg, seed, still: this.plant });
     this.el.focus?.({ preventScroll: true });
     this.#loop();
     return new Promise((resolve) => (this.resolve = resolve));
@@ -152,25 +158,13 @@ export class PhotoGame {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       this.t += dt;
-      const N = this.cfg.SNAP.NERVOUS;
-      // Nervousness: rises while you're close, settles while you keep your distance.
-      const close = Math.max(0, (this.zoom - 0.45) / 0.55);
-      this.nervous += (close * N.CLOSE_RATE * (this.berried ? 0.5 : 1) - N.SETTLE_RATE * (1 - close)) * dt;
-      this.nervous = Math.min(1, Math.max(0, this.nervous));
-      // Moments: now and then it turns to look at you (not while nervous or running off).
-      if (this.t >= this.nextMoment && !this.escaping) {
-        if (this.nervous < 0.75) {
-          this.momentUntil = this.t + this.cfg.SNAP.MOMENT_S * (this.berried ? 1.5 : 1);
-          if (this.tips >= 1) this.#tipOnce('moment');
-        }
-        this.nextMoment = this.t + rand(this.cfg.SNAP.MOMENT_EVERY_S);
-      }
+      if (!this.plant) this.#animalMood(dt);
       const moment = this.t < this.momentUntil;
 
       this.vf.setView(this.yaw, this.zoom);
       this.vf.update(dt, { moment, nervous: this.nervous, escaping: this.escaping });
 
-      // The focus ring sits on the animal and breathes.
+      // The focus ring (brackets for plants) sits on the subject and breathes.
       const s = this.#ringScale();
       const w = this.#window();
       const d = Math.abs(s - 1);
@@ -189,14 +183,33 @@ export class PhotoGame {
       $('photo-alert').classList.toggle('on', this.nervous > 0.6 && !this.escaping);
       $('photo-light').classList.toggle('on', this.#goodLight());
       $('photo-zoom-fill').style.height = `${(this.zoom * 100).toFixed(0)}%`;
-      $('photo-zoom').classList.toggle('close', this.zoom >= this.cfg.SNAP.CLOSEUP_ZOOM);
+      $('photo-zoom').classList.toggle('close', !this.plant && this.zoom >= this.cfg.SNAP.CLOSEUP_ZOOM);
       this.raf = requestAnimationFrame(step);
     };
     this.raf = requestAnimationFrame(step);
   }
 
+  /** Animals only: nervousness (rises while you're close, settles at a distance) and moments. */
+  #animalMood(dt) {
+    const N = this.cfg.SNAP.NERVOUS;
+    const close = Math.max(0, (this.zoom - 0.45) / 0.55);
+    this.nervous += (close * N.CLOSE_RATE * (this.berried ? 0.5 : 1) - N.SETTLE_RATE * (1 - close)) * dt;
+    this.nervous = Math.min(1, Math.max(0, this.nervous));
+    // Moments: now and then it turns to look at you (not while nervous or running off).
+    if (this.t >= this.nextMoment && !this.escaping) {
+      if (this.nervous < 0.75) {
+        this.momentUntil = this.t + this.cfg.SNAP.MOMENT_S * (this.berried ? 1.5 : 1);
+        if (this.tips >= 1) this.#tipOnce('moment');
+      }
+      this.nextMoment = this.t + rand(this.cfg.SNAP.MOMENT_EVERY_S);
+    }
+  }
+
+  /** Animals: a breathing ring. Plants: an even pull in and out (a triangle wave, easy to read). */
   #ringScale() {
-    return 1 + 0.55 * Math.sin(this.t * this.speed);
+    if (!this.plant) return 1 + 0.55 * Math.sin(this.t * this.speed);
+    const phase = ((this.t * this.speed) / (2 * Math.PI)) % 1; // starts out of focus
+    return 1 + 0.55 * (1 - 4 * Math.abs(phase - 0.5));
   }
 
   /** The focus window right now: species × berry × film. */
@@ -249,7 +262,7 @@ export class PhotoGame {
         // Drag: sideways walks around the animal, up/down zooms the lens.
         this.yaw -= dx * 0.4;
         this.#zoomBy(-dy / 320);
-        this.#tipOnce('light', this.tips >= 3);
+        this.#tipOnce('light', this.plant || this.tips >= 3);
       }
     });
     const up = (e) => {
@@ -276,7 +289,7 @@ export class PhotoGame {
   #zoomBy(d) {
     const before = this.zoom;
     this.zoom = Math.min(1, Math.max(0, this.zoom + d));
-    if (before < this.cfg.SNAP.CLOSEUP_ZOOM && this.zoom >= this.cfg.SNAP.CLOSEUP_ZOOM) this.#tipOnce('closeup', this.tips >= 2);
+    if (!this.plant && before < this.cfg.SNAP.CLOSEUP_ZOOM && this.zoom >= this.cfg.SNAP.CLOSEUP_ZOOM) this.#tipOnce('closeup', this.tips >= 2);
   }
 
   #key(e) {
@@ -295,6 +308,7 @@ export class PhotoGame {
   // --- hints: one at a time, more as you play ------------------------------------------------
 
   #startTip() {
+    if (this.plant) return this.tips < 4 ? this.cfg.SNAP.PLANT.TIP : this.cfg.SNAP.BONUSES.light.tip;
     if (this.tips < 2) return 'Tap anywhere when the ring turns green';
     const unlocked = ['moment', 'closeup', 'light'].slice(0, Math.min(3, 1 + Math.floor((this.tips - 2) / 2)));
     return this.cfg.SNAP.BONUSES[unlocked[this.tips % unlocked.length]].tip;
@@ -343,7 +357,7 @@ export class PhotoGame {
   }
 
   #berry() {
-    if (this.berried || this.busy || !this.bag.use('berry')) return;
+    if (this.plant || this.berried || this.busy || !this.bag.use('berry')) return;
     const B = this.cfg.BERRY_EFFECT;
     // Keep the ring's phase continuous when slowing it down.
     this.t = (this.t * this.speed) / (this.speed * B.SPEED);
@@ -353,7 +367,7 @@ export class PhotoGame {
     this.tolerance *= B.WINDOW;
     this.nervous *= 0.5;
     this.berried = true;
-    this.#hint(PLANTS.has(this.entry.group) ? 'The wind drops. Steady now.' : 'It takes the berry and calms down.');
+    this.#hint('It takes the berry and calms down.');
     this.#counts();
   }
 
@@ -392,7 +406,7 @@ export class PhotoGame {
     const S = this.cfg.SNAP;
     const d = Math.abs(this.#ringScale() - 1);
     const w = this.#window();
-    if (d >= w) {
+    if (d >= w && !this.plant) {
       this.misses++;
       this.nervous = Math.min(1, this.nervous + S.NERVOUS.MISS);
       this.#pop('Blurry', '#8a979e');
@@ -400,16 +414,25 @@ export class PhotoGame {
       buzz(20);
       return;
     }
+    // Plants never blur: outside the window is still a Clear shot.
     const tier = d < w / 3 ? 'perfect' : d < (2 * w) / 3 ? 'sharp' : 'clear';
     const T = S.TIERS[tier];
+    const allowed = this.plant ? S.PLANT.BONUSES : Object.keys(S.BONUSES);
     const bonuses = [];
     if (this.t < this.momentUntil) bonuses.push('moment');
     if (this.zoom >= S.CLOSEUP_ZOOM) bonuses.push('closeup');
     if (this.#goodLight()) bonuses.push('light');
+    const kept = bonuses.filter((b) => allowed.includes(b));
     const photo = this.vf.capture();
     this.#pop(T.label, T.color);
-    $('photo-bonuses').innerHTML = bonuses.map((b) => `<span>${svgIcon(S.BONUSES[b].icon, { size: 16 })}${esc(S.BONUSES[b].label)}</span>`).join('');
-    buzz(tier === 'perfect' || bonuses.length ? [20, 30, 20] : 20);
+    $('photo-bonuses').innerHTML = kept.map((b) => `<span>${svgIcon(S.BONUSES[b].icon, { size: 16 })}${esc(S.BONUSES[b].label)}</span>`).join('');
+    buzz(tier === 'perfect' || kept.length ? [20, 30, 20] : 20);
+    if (this.plant) {
+      // Plants hold still: no escape, the photo is yours.
+      this.busy = true;
+      await wait(750);
+      return this.#finish({ result: 'observed', tier, film, bonuses: kept, photo });
+    }
 
     // Does it dart out of frame at the last second? A better shot, film, a berry, your buddy and
     // a calm animal all make that less likely.
@@ -417,7 +440,6 @@ export class PhotoGame {
     const e = this.entry;
     const escape =
       S.ESCAPE_BASE[e.rarity] *
-      (PLANTS.has(e.group) ? S.PLANT_ESCAPE : 1) *
       T.escape *
       (this.cfg.ITEMS[film].film?.escape ?? 1) *
       (this.berried ? this.cfg.BERRY_EFFECT.ESCAPE : 1) *
@@ -429,8 +451,8 @@ export class PhotoGame {
       // The fail state: it leaves the frame just as the shutter clicks. It comes back; try again.
       this.escaping = true;
       $('photo-bonuses').innerHTML = '';
-      this.#pop(PLANTS.has(e.group) ? 'Wind!' : 'Gone!', '#c0392b');
-      this.#hint(PLANTS.has(e.group) ? 'A gust of wind shook it right as you snapped.' : this.nervous > 0.6 ? 'It was nervous and darted off. Give it some space.' : 'It darted out of frame! It is coming back.');
+      this.#pop('Gone!', '#c0392b');
+      this.#hint(this.nervous > 0.6 ? 'It was nervous and darted off. Give it some space.' : 'It darted out of frame! It is coming back.');
       await wait(1500);
       this.escaping = false;
       this.nervous = Math.min(1, this.nervous + 0.1);
@@ -439,7 +461,7 @@ export class PhotoGame {
       this.#counts();
       return;
     }
-    this.#finish({ result: 'observed', tier, film, bonuses, photo });
+    this.#finish({ result: 'observed', tier, film, bonuses: kept, photo });
   }
 
   #finish(result) {

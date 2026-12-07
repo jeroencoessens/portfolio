@@ -1,6 +1,6 @@
 # GeoSpotter: current state, content, and how to improve the experience
 
-**Snapshot:** 6 Dec 2026, build 9 (the build number is in the debug panel header). A browser prototype (no build, no backend), played in demo mode at a desk and in GPS mode outdoors. This document lists what exists today, how much content there is, where the gaps are, and a step-by-step way to investigate and improve the experience. For how the code is organised see the [README](../README.md); for rules and gotchas see [AGENTS.md](../AGENTS.md).
+**Snapshot:** 7 Dec 2026, build 10 (the build number is in the debug panel header). A browser prototype (no build, no backend), played in demo mode at a desk and in GPS mode outdoors. This document lists what exists today, how much content there is, where the gaps are, and a step-by-step way to investigate and improve the experience. For how the code is organised see the [README](../README.md); for rules and gotchas see [AGENTS.md](../AGENTS.md).
 
 **Verification status:**
 - Everything below was checked in a desktop browser at phone and desktop size with simulated input.
@@ -59,7 +59,7 @@ Status: ✅ works in the browser · 🟡 works, needs tuning or a phone test · 
 | **Places** | 9 kinds from OpenStreetMap (Overpass), map tiles and Wikipedia; nature only | `services/poi-*.js`, `CONFIG.POI_KINDS` | 🟡 Overpass is slow or down at times |
 | **Rescue landmarks** | Zoos/enclosures and sanctuaries are larger, with light beams drawn from 1.5 km; the beam dims when there's nothing to rescue | `render/assets.js` (beacon), `app/places.js` | ✅ new |
 | **Wildlife** | Seeded spawns (same for everyone), 30 procedural archetypes, roaming animals after clearing an area | `core/spawns.js`, `render/creatures.js` | ✅ |
-| **Photo game** | Full screen, 3D model, tap anywhere; Clear/Sharp/Perfect; bonuses: Moment, Close-up, Good light (real sun); nervousness; escapes; film types; berries; progressive tips; photo on the reveal card | `ui/photo-game.js`, `app/photo.js`, `render/viewfinder.js`, `CONFIG.SNAP` | 🟡 new: balance and gesture feel untested on a phone |
+| **Photo game** | Full screen, 3D model, tap anywhere; Clear/Sharp/Perfect; bonuses: Moment, Close-up, Good light (real sun); nervousness; escapes; film types; berries; progressive tips; photo on the reveal card. Plants, trees and fungi: a calm **Study** mode (brackets, no blur, no escapes, light only) | `ui/photo-game.js`, `app/photo.js`, `render/viewfinder.js`, `CONFIG.SNAP` | 🟡 new: balance and gesture feel untested on a phone |
 | **Sticker book** | By region, "here & now" filter, hints for empty slots; best photo per species (tier + bonuses), buddy heart, released mark | `ui/tabs/stickers.js`, `core/collection.js` | ✅ |
 | **Stops** | Place card with spin-to-visit; quick Visit button (one per tap, ×N shown); 10 min cooldown with a lavender fade; drop tables | `ui/place-card.js`, `app/stops.js` | ✅ |
 | **Clearing** | Visit a nature stop + observe all wildlife within 80 m → bonus + 3–5 roamers for 30 min; progress dots on the pill and card | `app/places.js` | ✅ |

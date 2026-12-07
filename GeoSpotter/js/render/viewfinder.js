@@ -52,10 +52,12 @@ export class Viewfinder {
 
   /**
    * @param {{entry:object, ground:string, sky:string, horizon:string, snowy:boolean, night:boolean,
-   *          sun:{azimuth:number, altitude:number}, yawDeg:number, seed:number}} o
+   *          sun:{azimuth:number, altitude:number}, yawDeg:number, seed:number, still?:boolean}} o
+   *   still: a plant, tree or fungus: it stays where it is and doesn't turn (only sways)
    */
   open(o) {
     this.clear();
+    this.still = !!o.still;
     this.night = o.night;
     this.scene.background = gradientTexture(o.sky, o.horizon);
     this.scene.fog = new THREE.Fog(o.horizon, 18, 70);
@@ -96,7 +98,7 @@ export class Viewfinder {
     const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < 26; i++) {
       const a = rnd() * Math.PI * 2;
-      const r = 5 + rnd() * 26;
+      const r = 17 + rnd() * 24; // beyond the camera, so nothing stands between you and the subject
       const kind = rnd();
       const geo = kind < 0.6 ? new THREE.IcosahedronGeometry(0.6 + rnd() * 1.4, 0) : kind < 0.8 ? new THREE.DodecahedronGeometry(0.3 + rnd() * 0.5, 0) : new THREE.ConeGeometry(0.15, 0.6 + rnd() * 0.5, 4);
       const m = new THREE.Mesh(geo, kind < 0.6 || kind >= 0.8 ? bush : rock);
@@ -137,8 +139,10 @@ export class Viewfinder {
     const c = this.visual.creature;
     const root = this.visual.root;
 
-    // Wander a little around the middle; dash off when escaping; come back after.
-    if (s.escaping) {
+    // Wander a little around the middle; dash off when escaping; come back after. Plants stay put.
+    if (this.still) {
+      // nothing: it grows where it grows
+    } else if (s.escaping) {
       this.dash += dt;
       const away = new THREE.Vector2(Math.sin(this.v.yaw), -Math.cos(this.v.yaw)).multiplyScalar(dt * 9); // away from the camera (x, z)
       this.pos.add(away);
@@ -160,7 +164,7 @@ export class Viewfinder {
     if (s.moment) want = toCamera;
     else if (s.escaping) want = -this.v.yaw;
     else if (s.nervous > 0.75) want = toCamera + Math.PI * 0.7;
-    root.rotation.y += wrapPi(want - root.rotation.y) * (1 - Math.exp(-dt * (s.moment || s.escaping ? 8 : 2)));
+    if (!this.still) root.rotation.y += wrapPi(want - root.rotation.y) * (1 - Math.exp(-dt * (s.moment || s.escaping ? 8 : 2)));
 
     c.body.position.set(0, 0, 0);
     c.body.rotation.set(0, 0, 0);
