@@ -12,7 +12,7 @@
 // wildlife spawns now fill quiet areas instead.
 
 import { haversineM } from '../core/geo.js';
-import { classifyOsm } from './poi-sources.js';
+import { classifyOsm, pretty } from './poi-sources.js';
 
 // OSM values we treat like the curated Overpass query (see OVERPASS_FILTERS).
 const CURATED = new Set([
@@ -25,6 +25,18 @@ const CURATED = new Set([
 // Green spaces only count when they have a name (same rule as the Overpass query),
 // otherwise every private back garden becomes a POI.
 const NEEDS_NAME = new Set(['park', 'garden', 'nature_reserve', 'peak', 'beach']);
+
+/**
+ * The game's place kind for a feature of the tiles' `poi` layer, or null if it isn't one of ours.
+ * Shared with the spawn boost near stops (services/biome-map.js reads the same layer at z14).
+ */
+export function tilePoiKind(props) {
+  const value = props.subclass || props.class;
+  if (!CURATED.has(value) || (NEEDS_NAME.has(value) && !props.name)) return null;
+  // The tiles keep the OSM value but not its key, so try it under every key
+  // the classifier looks at (e.g. 'zoo' → tourism=zoo, 'butcher' → shop=butcher).
+  return classifyOsm({ tourism: value, amenity: value, leisure: value, shop: value, natural: value, industrial: value });
+}
 
 export class TilePoiSource {
   constructor(map, { sourceId = 'omt', sourceLayer = 'poi', keepRadiusM = 2000 } = {}) {
@@ -55,25 +67,18 @@ export class TilePoiSource {
     for (const f of this.map.querySourceFeatures(this.sourceId, { sourceLayer: this.sourceLayer })) {
       if (f.geometry?.type !== 'Point') continue;
       const props = f.properties || {};
+      const kind = tilePoiKind(props);
+      if (!kind) continue;
       const value = props.subclass || props.class;
-      const curated = CURATED.has(value);
-      if (!curated) continue;
-      if (NEEDS_NAME.has(value) && !props.name) continue;
       const [pLng, pLat] = f.geometry.coordinates;
       // Feature ids are stable across tiles, so the same POI in two tile buffers dedupes.
       const id = f.id !== undefined ? `tile:${f.id}` : `tile:${value}:${pLat.toFixed(5)},${pLng.toFixed(5)}`;
       if (this.pois.has(id)) continue;
-
-      // The tiles keep the OSM value but not its key, so try it under every key
-      // the classifier looks at (e.g. 'zoo' → tourism=zoo, 'butcher' → shop=butcher).
-      const t = { tourism: value, amenity: value, leisure: value, shop: value, natural: value, industrial: value };
-      const kind = classifyOsm(t);
-      if (!kind) continue;
       this.pois.set(id, {
         id,
         lat: pLat,
         lng: pLng,
-        name: props['name:latin'] || props.name || prettify(value),
+        name: props['name:latin'] || props.name || pretty(value),
         kind,
         source: 'tiles',
         tags: { [props.class || 'class']: value },
@@ -97,7 +102,6 @@ export class TilePoiSource {
   }
 }
 
-const prettify = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ') : 'Place');
 
 /**
  * Merge POI lists, dropping lower-priority duplicates: same normalised name within

@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { toon } from './toon.js';
+import { DECAL, DECAL_LAYER, blobShadow } from './decals.js';
 
 const PI = Math.PI;
 
@@ -355,22 +356,7 @@ function build(art) {
   return out;
 }
 
-// --- ground decals (never clipped by terrain) -------------------------------------------------
-const shadowTexture = (() => {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grad.addColorStop(0, 'rgba(0,0,0,0.4)');
-  grad.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
-})();
-export const DECAL_LAYER = 1;
-const DECAL = { transparent: true, depthWrite: false, depthTest: false };
-const SHADOW = new THREE.MeshBasicMaterial({ map: shadowTexture, ...DECAL });
-const GEO_SHADOW = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2);
+// --- ground decals (render/decals.js) ---------------------------------------------------------
 const GEO_RING = new THREE.RingGeometry(1.15, 1.42, 36).rotateX(-PI / 2);
 const GEO_SPARKLE = new THREE.OctahedronGeometry(0.22, 0);
 
@@ -383,13 +369,10 @@ const GEO_SPARKLE = new THREE.OctahedronGeometry(0.22, 0);
 export function createCreatureVisual(entry, { known = true, worldScale = 1, rareColor = '#ffcf33', seed = 0, showRing = true } = {}) {
   const arch = built.get(entry.art) || build(entry.art);
   const root = new THREE.Group();
-  const shadow = new THREE.Mesh(GEO_SHADOW, SHADOW);
-  shadow.scale.set(2.4, 1, 2.4);
-  shadow.renderOrder = -3;
+  const shadow = blobShadow(2.4, 0);
   const ringMat = new THREE.MeshBasicMaterial({ color: entry.rarity >= 3 ? rareColor : entry.tint, opacity: 0.85, ...DECAL });
   const ring = new THREE.Mesh(GEO_RING, ringMat);
   ring.renderOrder = -2;
-  shadow.layers.set(DECAL_LAYER);
   ring.layers.set(DECAL_LAYER);
   ring.visible = showRing; // the buddy and released animals have no spawn ring
   root.add(shadow, ring);
@@ -515,5 +498,3 @@ export function setCreatureWinter(on) {
   m.opacity = on ? 0.95 : 0.8;
 }
 
-/** Every archetype id (for tests and the debug panel). */
-export const ARCHETYPES = Object.keys(SPECS);

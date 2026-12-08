@@ -1,0 +1,280 @@
+{
+ "catalogVersion": 2,
+ "output": {
+  "bonuses": [
+   [
+    {
+     "light": true,
+     "moment": true,
+     "zoom": 0.8
+    },
+    false,
+    [
+     "moment",
+     "closeup",
+     "light"
+    ]
+   ],
+   [
+    {
+     "light": true,
+     "moment": true,
+     "zoom": 0.8
+    },
+    true,
+    [
+     "light"
+    ]
+   ],
+   [
+    {
+     "light": false,
+     "moment": false,
+     "zoom": 0.5
+    },
+    false,
+    []
+   ]
+  ],
+  "escape": [
+   [
+    {
+     "berried": false,
+     "calm": 1,
+     "filmEscape": 1,
+     "nervous": 0,
+     "rarity": 1,
+     "tier": "clear"
+    },
+    0.072
+   ],
+   [
+    {
+     "berried": true,
+     "calm": 0.8,
+     "filmEscape": 0.4,
+     "nervous": 1,
+     "rarity": 4,
+     "tier": "perfect"
+    },
+    0.03456
+   ],
+   [
+    {
+     "berried": false,
+     "calm": 1,
+     "filmEscape": 0.65,
+     "nervous": 0.5,
+     "plant": true,
+     "rarity": 2,
+     "tier": "sharp"
+    },
+    0
+   ]
+  ],
+  "nervous": [
+   0.1,
+   0.132727273,
+   0.165454545,
+   0.198181818,
+   0.278181818,
+   0.228181818,
+   0.178181818
+  ],
+  "rewards": [
+   [
+    {
+     "bonuses": [],
+     "first": true,
+     "rarity": 1,
+     "tier": "clear"
+    },
+    {
+     "base": 20,
+     "pollen": 25,
+     "xp": 25
+    }
+   ],
+   [
+    {
+     "bonuses": [
+      "moment",
+      "closeup",
+      "light"
+     ],
+     "first": false,
+     "rarity": 3,
+     "tier": "perfect"
+    },
+    {
+     "base": 40,
+     "pollen": 240,
+     "xp": 145
+    }
+   ]
+  ],
+  "ring": {
+   "animal": [
+    1,
+    1.130203357,
+    1.327031957,
+    1.488411306,
+    1.55,
+    1.488411306,
+    1.327031957,
+    1.130203357,
+    1,
+    0.869796643,
+    0.672968043,
+    0.511588694,
+    0.45,
+    0.511588694,
+    0.672968043,
+    0.869796643,
+    1
+   ],
+   "plant": [
+    0.45,
+    0.5875,
+    0.725,
+    0.8625,
+    1,
+    1.1375,
+    1.275,
+    1.4125,
+    1.55,
+    1.4125,
+    1.275,
+    1.1375,
+    1,
+    0.8625,
+    0.725,
+    0.5875,
+    0.45
+   ]
+  },
+  "ringFor": [
+   [
+    1,
+    {
+     "speed": 1.9,
+     "window": 0.16
+    }
+   ],
+   [
+    2,
+    {
+     "speed": 2.25,
+     "window": 0.13
+    }
+   ],
+   [
+    3,
+    {
+     "speed": 2.6,
+     "window": 0.1
+    }
+   ],
+   [
+    4,
+    {
+     "speed": 3,
+     "window": 0.08
+    }
+   ],
+   [
+    1,
+    {
+     "speed": 1.570796327,
+     "window": 0.2
+    }
+   ]
+  ],
+  "tiers": [
+   [
+    0,
+    0.16,
+    false,
+    "perfect"
+   ],
+   [
+    0,
+    0.16,
+    true,
+    "perfect"
+   ],
+   [
+    0.03,
+    0.16,
+    false,
+    "perfect"
+   ],
+   [
+    0.03,
+    0.16,
+    true,
+    "perfect"
+   ],
+   [
+    0.06,
+    0.16,
+    false,
+    "sharp"
+   ],
+   [
+    0.06,
+    0.16,
+    true,
+    "sharp"
+   ],
+   [
+    0.1,
+    0.16,
+    false,
+    "sharp"
+   ],
+   [
+    0.1,
+    0.16,
+    true,
+    "sharp"
+   ],
+   [
+    0.15,
+    0.16,
+    false,
+    "clear"
+   ],
+   [
+    0.15,
+    0.16,
+    true,
+    "clear"
+   ],
+   [
+    0.2,
+    0.16,
+    false,
+    null
+   ],
+   [
+    0.2,
+    0.16,
+    true,
+    "clear"
+   ],
+   [
+    0.3,
+    0.16,
+    false,
+    null
+   ],
+   [
+    0.3,
+    0.16,
+    true,
+    "clear"
+   ]
+  ]
+ }
+}

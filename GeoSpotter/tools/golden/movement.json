@@ -1,0 +1,749 @@
+{
+ "catalogVersion": 2,
+ "output": {
+  "bands": [
+   [
+    0.5,
+    "walk"
+   ],
+   [
+    1.9,
+    "walk"
+   ],
+   [
+    2.1,
+    "run"
+   ],
+   [
+    5.4,
+    "run"
+   ],
+   [
+    6,
+    "bike"
+   ],
+   [
+    8.2,
+    "bike"
+   ],
+   [
+    9,
+    "vehicle"
+   ],
+   [
+    30,
+    "vehicle"
+   ]
+  ],
+  "bondLevels": [
+   [
+    0,
+    0
+   ],
+   [
+    4,
+    0
+   ],
+   [
+    5,
+    1
+   ],
+   [
+    15,
+    2
+   ],
+   [
+    40,
+    3
+   ],
+   [
+    100,
+    4
+   ],
+   [
+    500,
+    4
+   ]
+  ],
+  "data": {
+   "badges": [
+    "km10"
+   ],
+   "biomes": {
+    "forest": 6000,
+    "meadow": 20000,
+    "park": 3000,
+    "urban": 3500
+   },
+   "bonds": {
+    "red-fox": {
+     "giftAtM": 32500,
+     "hearts": 18,
+     "km": 32500,
+     "progressM": 0
+    }
+   },
+   "buddyId": "red-fox",
+   "care": {
+    "daily": {
+     "osm:node/9": "2026-12-08"
+    },
+    "nextSlot": 2,
+    "patients": [],
+    "released": 1,
+    "slots": [
+     {
+      "id": "home",
+      "permanent": true
+     },
+     {
+      "id": "foster1",
+      "permanent": false,
+      "uses": 3
+     }
+    ]
+   },
+   "days": {
+    "2026-12-06": 6000,
+    "2026-12-07": 6500,
+    "2026-12-08": 20000
+   },
+   "markers": {
+    "count": 15,
+    "day": "2026-12-08",
+    "nextAtM": 33000
+   },
+   "totalM": 32500,
+   "week": {
+    "claimed": [
+     5,
+     25
+    ],
+    "key": "2026-12-07",
+    "m": 26500
+   }
+  },
+  "events": [
+   [
+    "marker",
+    {
+     "km": 1
+    }
+   ],
+   [
+    "heart",
+    {
+     "hearts": 1,
+     "level": 0,
+     "levelUp": false,
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 2
+    }
+   ],
+   [
+    "recovered",
+    {
+     "patient": "common-blackbird:1796558400000"
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 3
+    }
+   ],
+   [
+    "heart",
+    {
+     "hearts": 2,
+     "level": 0,
+     "levelUp": false,
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 4
+    }
+   ],
+   [
+    "heart",
+    {
+     "hearts": 3,
+     "level": 0,
+     "levelUp": false,
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "weekly",
+    {
+     "km": 5
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 5
+    }
+   ],
+   [
+    "heart",
+    {
+     "hearts": 4,
+     "level": 0,
+     "levelUp": false,
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 6
+    }
+   ],
+   [
+    "weekly",
+    {
+     "km": 5
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 7
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 8
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 9
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 10
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 11
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 12
+    }
+   ],
+   [
+    "heart",
+    {
+     "hearts": 5,
+     "level": 1,
+     "levelUp": true,
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "heart",
+    {
+     "hearts": 6,
+     "level": 1,
+     "levelUp": true,
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "heart",
+    {
+     "hearts": 7,
+     "level": 1,
+     "levelUp": true,
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "gift",
+    {
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "badge",
+    {
+     "id": "km10",
+     "km": 10
+    }
+   ],
+   [
+    "heart",
+    {
+     "hearts": 8,
+     "level": 1,
+     "levelUp": false,
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 13
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 14
+    }
+   ],
+   [
+    "heart",
+    {
+     "hearts": 9,
+     "level": 1,
+     "levelUp": false,
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "gift",
+    {
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 15
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 16
+    }
+   ],
+   [
+    "heart",
+    {
+     "hearts": 10,
+     "level": 1,
+     "levelUp": false,
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "gift",
+    {
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 17
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 18
+    }
+   ],
+   [
+    "heart",
+    {
+     "hearts": 11,
+     "level": 1,
+     "levelUp": false,
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "gift",
+    {
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 19
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 20
+    }
+   ],
+   [
+    "heart",
+    {
+     "hearts": 12,
+     "level": 1,
+     "levelUp": false,
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "gift",
+    {
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 21
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 22
+    }
+   ],
+   [
+    "heart",
+    {
+     "hearts": 13,
+     "level": 1,
+     "levelUp": false,
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "gift",
+    {
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 23
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 24
+    }
+   ],
+   [
+    "heart",
+    {
+     "hearts": 14,
+     "level": 1,
+     "levelUp": false,
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "gift",
+    {
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 25
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 26
+    }
+   ],
+   [
+    "heart",
+    {
+     "hearts": 15,
+     "level": 2,
+     "levelUp": true,
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "gift",
+    {
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "marker",
+    {
+     "km": 27
+    }
+   ],
+   [
+    "heart",
+    {
+     "hearts": 16,
+     "level": 2,
+     "levelUp": false,
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "gift",
+    {
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "heart",
+    {
+     "hearts": 17,
+     "level": 2,
+     "levelUp": false,
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "gift",
+    {
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "weekly",
+    {
+     "km": 25
+    }
+   ],
+   [
+    "heart",
+    {
+     "hearts": 18,
+     "level": 2,
+     "levelUp": false,
+     "speciesId": "red-fox"
+    }
+   ],
+   [
+    "gift",
+    {
+     "speciesId": "red-fox"
+    }
+   ]
+  ],
+  "keys": [
+   [
+    "2026-12-06T12:00:00.000Z",
+    "2026-12-06",
+    "2026-11-30"
+   ],
+   [
+    "2026-12-07T12:00:00.000Z",
+    "2026-12-07",
+    "2026-12-07"
+   ],
+   [
+    "2027-01-01T12:00:00.000Z",
+    "2027-01-01",
+    "2026-12-28"
+   ]
+  ],
+  "level": 2,
+  "released": "common-blackbird:1796558400000",
+  "sanctuary": [
+   false,
+   true
+  ],
+  "steps": [
+   [
+    1000,
+    "walk",
+    "urban",
+    1000
+   ],
+   [
+    1000,
+    "walk",
+    "park",
+    2000
+   ],
+   [
+    1000,
+    "walk",
+    "urban",
+    3000
+   ],
+   [
+    1000,
+    "walk",
+    "park",
+    4000
+   ],
+   [
+    1000,
+    "walk",
+    "urban",
+    5000
+   ],
+   [
+    1000,
+    "walk",
+    "park",
+    6000
+   ],
+   [
+    6000,
+    "run",
+    "forest",
+    12000
+   ],
+   [
+    1000,
+    "bike",
+    "urban",
+    12500
+   ],
+   [
+    5000,
+    "vehicle",
+    "urban",
+    12500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    13500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    14500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    15500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    16500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    17500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    18500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    19500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    20500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    21500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    22500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    23500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    24500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    25500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    26500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    27500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    28500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    29500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    30500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    31500
+   ],
+   [
+    1000,
+    "walk",
+    "meadow",
+    32500
+   ]
+  ]
+ }
+}

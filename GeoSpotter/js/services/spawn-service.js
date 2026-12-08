@@ -1,6 +1,11 @@
 // Keeps the seeded wildlife spawns around the player up to date: loads map data for the
 // biome lookups (BiomeMap), then runs the pure generator in core/spawns.js whenever the
-// player has moved, a time slot may have rolled over, or new map data arrived.
+// player has moved, a time slot may have rolled over or new map data arrived. Spawn points
+// near stops are busier; the stops come from the same fixed-zoom tiles as the biomes, so
+// every phone gets the same spawns.
+//
+// A spawn point's biome never changes, so it is looked up once and remembered: regenerating
+// hundreds of metres of spawns is then just hashing.
 //
 // Events: 'spawns' {spawns, pending}
 
@@ -11,12 +16,13 @@ import { BiomeMap } from './biome-map.js';
 
 export class SpawnService extends Emitter {
   /**
-   * @param {{rules: object, tileJsonUrl: string, catalog: object[]}} o
-   *   rules = CONFIG.SPAWNS
+   * @param {{rules: object, tileJsonUrl: string, catalog: object[], stopKinds: Set<string>}} o
+   *   rules = CONFIG.SPAWNS; stopKinds = the place kinds that count as stops
    */
-  constructor({ rules, tileJsonUrl, catalog = [] }) {
+  constructor({ rules, tileJsonUrl, catalog = [], stopKinds = new Set() }) {
     super();
     this.rules = rules;
+    this.stopKinds = stopKinds;
     this.seed = hashString(rules.WORLD_SEED);
     this.catalog = catalog;
     this.biomes = new BiomeMap({ tileJsonUrl });
@@ -25,6 +31,25 @@ export class SpawnService extends Emitter {
     this.dirty = true;
     this.spawns = [];
     this.pending = 0;
+    this.stops = []; // the stops used in the last generation (debug)
+    this.biomeCache = new Map(); // "lat,lng" of a spawn point → its biome (only known answers)
+  }
+
+  /** Regenerate at the next update (e.g. after a photo, so the observed one disappears). */
+  invalidate() {
+    this.dirty = true;
+  }
+
+  /** Biome of a spawn point, remembered once the map data has answered. */
+  #pointBiome(lat, lng) {
+    const key = `${lat},${lng}`;
+    if (this.biomeCache.has(key)) return this.biomeCache.get(key);
+    const b = this.biomes.biomeAt(lat, lng);
+    if (b !== undefined) {
+      if (this.biomeCache.size > 40000) this.biomeCache.clear(); // a long walk: start over
+      this.biomeCache.set(key, b);
+    }
+    return b;
   }
 
   setCatalog(catalog) {
@@ -50,7 +75,9 @@ export class SpawnService extends Emitter {
     if (!this.dirty && moved < 20 && !stale) return false;
     this.dirty = false;
     this.last = { lat, lng, t: now, ctxKey };
-    this.biomes.ensureAround(lat, lng, this.rules.RADIUS_M + 50);
+    const reach = this.rules.RADIUS_M + this.rules.NEAR_STOP.RADIUS_M;
+    this.biomes.ensureAround(lat, lng, reach + 20);
+    this.stops = this.biomes.placesAround(lat, lng, reach).filter((p) => this.stopKinds.has(p.kind));
     const { spawns, pending } = generateSpawns({
       seed: this.seed,
       lat,
@@ -59,8 +86,9 @@ export class SpawnService extends Emitter {
       timeMs: now,
       ctx,
       catalog: this.catalog,
-      biomeAt: (a, b) => this.biomes.biomeAt(a, b),
+      biomeAt: (a, b) => this.#pointBiome(a, b),
       rules: this.rules,
+      stops: this.stops,
     });
     this.spawns = spawns;
     this.pending = pending;

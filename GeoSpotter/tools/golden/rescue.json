@@ -1,0 +1,87 @@
+{
+ "catalogVersion": 2,
+ "output": {
+  "happens": [
+   [
+    "liberated",
+    true
+   ],
+   [
+    "sanctuary",
+    true
+   ],
+   [
+    "cleared",
+    true
+   ],
+   [
+    "cleared",
+    true
+   ],
+   [
+    "cleared",
+    false
+   ],
+   [
+    "cleared",
+    false
+   ]
+  ],
+  "liberated": [
+   [
+    "osm:way/42",
+    "eurasian-otter"
+   ],
+   [
+    "osm:way/43",
+    "eurasian-blue-tit"
+   ],
+   [
+    "osm:way/42",
+    "eurasian-otter"
+   ]
+  ],
+  "release": [
+   [
+    "european-robin",
+    {
+     "items": {
+      "pollen": 100,
+      "seed": 1
+     },
+     "xp": 100
+    }
+   ],
+   [
+    "red-fox",
+    {
+     "items": {
+      "pollen": 200
+     },
+     "xp": 250
+    }
+   ]
+  ],
+  "surprise": [
+   [
+    "palearctic",
+    "eurasian-skylark"
+   ],
+   [
+    "nearctic",
+    "eastern-grey-squirrel"
+   ],
+   [
+    "australasian",
+    "house-sparrow"
+   ]
+  ],
+  "waiting": [
+   true,
+   false,
+   false,
+   true,
+   false
+  ]
+ }
+}

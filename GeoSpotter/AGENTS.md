@@ -13,8 +13,12 @@ something about an external service, add it here in the same change. Details liv
 
 - A browser location game prototype (Pokémon GO meets a field guide) with a **pro-animal, nature-first theme**.
   A tilted stylised 3D map around your GPS position, coloured by real biome, season, climate and daylight.
-  - **Wildlife spawns** (seeded, the same for everyone) inside natural areas, as low-poly 3D animals and plants.
-    Walk up, **Observe**, and fill the **sticker book** (field guide).
+  - **Wildlife spawns** (seeded, the same for everyone), as low-poly 3D animals and plants: busiest in nature
+    (~250/km² in parks), enough in towns (~80/km²), and a crowd of ~6–8 around every stop. Each spawn point
+    re-rolls every 30 min (owner, build 12: "almost always something to photograph"). Plants, trees and fungi are
+    there at night too (catalogue v2). Walk up, **Observe**, and fill the **sticker book** (field guide).
+  - **Draw distance** 1200 m, up to 360 objects (owner, build 12: ×3). Beyond `RENDER.FAR_M` (220 m) things are
+    simple pins (round head = wildlife, diamond = place), two draw calls for all of them.
     - **The photo game** (Dec 2026, owner's request): full screen, the animal's own 3D model at eye level, lit by the
       real sun (visible in the sky). A ring breathes and lingers as it meets the dashed target ring: tap ANYWHERE when
       they meet (green; gold = perfect). No Snap button. 1 film per Snap. Dragging sideways turns the animal *with* the
@@ -33,8 +37,8 @@ something about an external service, add it here in the same change. Details liv
     claims the stop. No challenge (owner, Dec 2026). The bottom **Visit** button stays as the quick way (one stop per tap, ×N when several wait).
     XP + items (film, berries, seed packets) fly into the bag as bubbles. The stop turns lavender and fades back
     over the 10 min cooldown.
-  - **Clearing an area:** visit a nature stop + observe every wild spawn within 80 m of it, then 3–5 animals roam
-    around it for 30 min.
+  - **Clearing an area:** visit a nature stop + observe every wild spawn within 50 m of it (a spot counts once
+    photographed after the visit, even if it re-rolled), then 3–5 animals roam around it for 30 min.
   - **Bad places:** **Liberate** / **Bear witness** once (symbolic, in-game): press and hold the disc on the place
     card, or the quick button. These are zoos, aquariums, enclosures, butchers, slaughterhouses, hunting stands,
     farm sheds and fish farms.
@@ -97,31 +101,31 @@ GpsProvider/SimProvider ─fix─► PositionFilter ─► GameState ─events�
 
 | Layer | What goes there | Must not |
 |---|---|---|
-| `js/core/` | the rules: pure classes and functions, events, `{load, save}` adapters. Ports 1:1 to Unity/Godot | touch the DOM, MapLibre, three.js or the network |
+| `js/core/` | **every** game rule: pure classes and functions, events, `{load, save}` adapters; clocks (`now`) and randomness (`rand`) are parameters. Ports 1:1 to Unity/Godot, checked by `tools/golden.html` | touch the DOM, MapLibre, three.js or the network; read the wall clock or `Math.random` without a parameter to override it |
 | `js/services/` | the outside world: GPS, sim, Overpass/Wikipedia, vector tiles (biomes, tile POIs, area names), weather, storage, the console log recorder | hold game rules |
 | `js/render/`, `js/ui/` | drawing: the map and 3D scenes; the DOM (screens, HUD, menus, cards). Take data in, send taps out through handlers | decide game rules or call app/ modules |
 | `js/app/` | the glue, **one module per feature**: decides what happens and when, wires services ↔ core ↔ drawing | contain drawing code |
 
-`main.js` = boot + the frame loop. `config.js` = every tunable, grouped by feature with a table of contents.
+`main.js` = boot + the frame loop (nothing else). `config.js` = every tunable, grouped by feature with a table of contents.
 `version.js` = the build number.
 
 **`js/app/` (feature modules):**
 - `app.js`: creates every service and UI component once, plus shared state (`app.mode/mapView/layer/sim/gps`, `world`,
   `view`, `sources`) and `overlayOpen()`.
-- `location.js`: GPS, demo mode, teleport, search, GPS log, wake lock.
+- `location.js`: GPS, demo mode, teleport, search, GPS log, wake lock, and the displayed avatar (`followAvatar`).
 - `map.js`: lazy MapLibre + three.js; map taps.
-- `environment.js`: context → palette, light, context button.
+- `environment.js`: context → palette, light, context button, which colour the status bar gets.
 - `places.js`: sources → game state, what's drawn, each object's look (`visualState`).
-- `clearing.js`: zone status, clearing, roaming animals.
+- `clearing.js`: clears and roaming animals on the map (rules: core/clearing.js).
 - `hud.js`: what's in reach (`focusInteraction`), the pill, badges.
 - `actions.js`: the action button and place taps; one action at a time (`isActing`).
 - `stops.js`: claiming places (quick or via the place card).
 - `photo.js`: the photo-game flow and its rewards.
 - `rewards.js`: drops, reward bubbles, level ups, screen points.
 - `stamps.js`: the passport glue.
-- `walking.js`: distance tracking, markers, goals, badges, the fast pill.
-- `buddy.js`: buddy, moods, perks.
-- `care.js`: rescue, release, rescue places.
+- `walking.js`: feeds core/distance.js and core/movement.js; markers, goals, badges, the fast pill.
+- `buddy.js`: the buddy on the map, its mood and perks (rules: core/buddy.js).
+- `care.js`: rescue, release, rescue places (rules: core/rescue.js).
 - `feedback-queue.js`: `later(fn)`, one piece of feedback at a time.
 - `debug-hooks.js`: panel knobs, read-outs, `window.geospotter`.
 - **Import cycles:** these modules import each other in cycles. That's fine because nothing runs at import time except
@@ -134,12 +138,14 @@ GpsProvider/SimProvider ─fix─► PositionFilter ─► GameState ─events�
   `stickers`, `stamps`, shared `parts`).
 - `context-popover.js`, `place-card.js` (spin / hold), `photo-game.js`, `moment.js` (queued cards).
 - `bubbles.js`: reward bubbles, `bump`, `buzz`.
-- `format.js`, `debug-panel.js`.
+- `format.js` (also `itemLook`, `dotsHtml`, `perkLabel`), `debug-panel.js` (also `pageInfo`, `downloadJson`),
+  `status-bar.js` (paints `<body>` and theme-color).
 
 **`js/render/`:**
 - `map-style.js`: palettes.
-- `map-view.js`: the camera rig.
-- `three-layer.js`: the three.js layer.
+- `map-view.js`: the camera rig; samples the top edge's colour (`'topcolor'`).
+- `three-layer.js`: the three.js layer: full models near you, `far-pins.js` beyond `RENDER.FAR_M`.
+- `decals.js`: the ground-decal layer and the shared blob shadow.
 - `assets.js`: places, beacons, avatar, signpost.
 - `creatures.js`: 30 wildlife archetypes.
 - `viewfinder.js`: the photo scene, with its own WebGL renderer.
@@ -157,7 +163,8 @@ photo-game → debug`. Shared things come first; feature files only override wit
 
 **Adding a feature (checklist):**
 1. **Numbers:** in `config.js`, in the right section.
-2. **Rules:** a `core/` class with a store adapter if it saves; create it in `app/app.js`.
+2. **Rules:** a `core/` class or functions (a store adapter if it saves; create it in `app/app.js`), plus a case in
+   `tools/golden.js` (then save the new outputs on `tools/golden.html`).
 3. **Outside world:** a `services/` module if it needs the network or tiles. Check the provider's usage policy.
 4. **Glue:** an `app/<feature>.js` module that listens to events and calls drawing.
 5. **Drawing:** `ui/` (and `ui/tabs/` for a menu tab, `css/<feature>.css`) or `render/`.
@@ -176,14 +183,28 @@ photo-game → debug`. Shared things come first; feature files only override wit
   - **The "nothing" weight** (`EMPTY_WEIGHT`) keeps rare-only pools mostly empty. Without it the otter appeared at
     every winter-night pond.
   - **Changing `WORLD_SEED`** reshuffles the whole world. Only do it deliberately (a "season reset").
-- **Biomes** come from **z14 tiles at a fixed zoom** (`biome-map.js`), never from `queryRenderedFeatures`
+  - **Near stops** (`NEAR_STOP`): spawn points within 70 m of a stop spawn at least at 0.75. The stops come from the
+    **z14 tiles' `poi` layer** (`BiomeMap.placesAround`, classified by `tilePoiKind`), never from Overpass or the
+    rendered map: those differ per phone. Checked: two fresh tile loads give the same stops and spawns.
+  - A spawn point's biome is cached once known (`SpawnService.#pointBiome`); regenerating 700 m costs ~1.5 ms.
+- **Biomes** (and the stops for the spawn boost) come from **z14 tiles at a fixed zoom** (`biome-map.js`), never from `queryRenderedFeatures`
   (that depends on the view, so players would disagree).
   - The closed biome list is shared by `config.BIOMES`, `biome-map.js` and the catalogue.
   - `null` means no wildlife (buildings, zoos); `undefined` means the tile isn't loaded yet.
 - **Rewards** (XP; the save field is still called `points`):
   - Stops = an explicit **Visit**, then `VISIT_COOLDOWN_MS`; never pay on arrival. Drops per kind in `POI_KINDS[k].drops`.
   - bad = an explicit action, once.
-  - Wildlife XP = `POINTS[rarity]` (×2 for a new species) + `SNAP.TIERS[tier].xp`.
+  - Wildlife XP = `POINTS[rarity]` (×2 for a new species) + `SNAP.TIERS[tier].xp`. The photo rules (ring, tiers,
+    bonuses, nervousness, escape chance, rewards) are pure functions in **`core/photo.js`**.
+  - **Groups of life:** one table, `CONFIG.GROUPS` (label, noun, and traits `still` / `roams` / `patient` / `buddy`),
+    read through `core/groups.js`. No rule keeps its own list of "animal" groups.
+  - **Place kinds carry their texts and roles:** bad kinds have `act` (button icon, XP label, the card's open / done /
+    claimed texts); rescue places have `rescue: 'liberated' | 'sanctuary'`. Never branch on a display label.
+  - **Clearing, rescue, distance, buddy** rules are `core/clearing.js` (a spot counts once after the visit; roamers
+    seeded by stop + time and the biome/context saved with the clear, `progress.clearOf`), `core/rescue.js`,
+    `core/distance.js` (`DistanceTracker`), `core/buddy.js` (perk levels 2/3/4, `BuddyMood`).
+  - Rewards are paid **when they happen** (level gifts, foster slots, trail markers, weekly goals, buddy gifts); only
+    their cards and bubbles wait (`later()`, `rewardFlow`). A double level up pays two gifts (`'level'` per level).
   - Pollen = `SNAP.POLLEN[rarity] × tier.pollen`.
   - Every Snap uses 1 film of the chosen kind (misses and escapes too).
   - Escape chance (animals only) = `ESCAPE_BASE[rarity] × tier × film × (berry: 0.6) × buddy calm × nervousness`
@@ -249,7 +270,7 @@ photo-game → debug`. Shared things come first; feature files only override wit
   - Objects grow when zoomed out (`OBJECT_ZOOM_*`), and the place draw radius doubles per zoom level below 16.
 - **Ground decals vs models:** transparent decals with `depthTest: false` were drawn *after* opaque models (three.js
   renders transparent objects last), so rings covered animals and the avatar.
-  - Decals (shadows, rings, discs) now sit on **layer 1**, and `ThreeLayer.render` draws two passes: layer 1, then layer 0.
+  - Decals (shadows, rings, discs) now sit on **layer 1** (`render/decals.js` `DECAL_LAYER`), and `ThreeLayer.render` draws two passes: layer 1, then layer 0.
   - Never give a decal `depthTest: false` without putting it on layer 1.
 - **`setPointerCapture` throws** for unknown pointer ids (synthetic events, or a finger that already lifted). Wrap it in try/catch.
 - **Horizon "double render":** MapLibre `padding` plus a steep pitch leaves an undrawn band at the horizon. Never use padding;
@@ -362,7 +383,22 @@ photo-game → debug`. Shared things come first; feature files only override wit
   suburb/quarter/village/town/city label in the z12 tile, plus the neighbour tile near an edge; the city from the z10 tile).
   The same for everyone, no extra service.
 - **Shared tile loading:** `services/vector-tiles.js` (`fetchTile`, `tileXY`, `tilePixelToLatLng`) serves both the biome
-  map and the area names. Add new fixed-zoom tile readers there, not with their own fetch code.
+  map and the area names. Add new fixed-zoom tile readers there, not with their own fetch code. Fetches time out after
+  8 s: a stalled connection once held the action lock (claims await the stamp's area lookup).
+- **Pins vanished when zooming in** (owner, build 12): the draw radius was 400 m and only grew when zoomed *out*, but
+  zooming in also tilts toward the horizon, so more ground is visible exactly then. Now 1200 m (more when zoomed out),
+  with far things as pins (`render/far-pins.js`: two InstancedMeshes, per-instance colour, size grows with
+  √distance so a pin 1 km away still reads). `refreshRenderSet` gives places at least half of `maxDrawn`, then wildlife.
+  Saved settings v4 resets the old draw radius once.
+- **The layer must follow the app's POI objects:** `syncPois` refreshes `entry.poi` for ids it already has. The app
+  rebuilds roamer objects every 10 s with the same ids; before build 12 the model kept the old object and froze.
+  Spawn and roamer ids include the species (`spawn:<instance>:<speciesId>:<known>`), because the pick for a slot can
+  change with the daylight.
+- **Re-centring the scene** (`setOrigin`, every 1.5 km) also shifts the buddy, signposts and released animals (they
+  live in local metres). The buddy snaps beside you when it's more than 150 m behind (a teleport, a hidden page).
+- **Overpass loads nearest first:** at most a 2 × 2 block of cells per request (`#nearestBlock`); the next block follows.
+- **app/ draws nothing:** it passes data (icon ids, badges, dots) to ui/; the top-edge colour is sampled in MapView and
+  painted by ui/status-bar.js. Keep it that way (a Unity port replaces ui/ and render/ wholesale).
 - **Changing config safely:** when reordering or restructuring `config.js`, import the old and new versions in the page
   and compare a canonical `JSON.stringify` (keys sorted) of both; they must be equal.
 - **Transit overlay:** taken from the same tiles (`transportation` rail/transit, `poi` railway). No line names or colours.
@@ -423,6 +459,17 @@ photo-game → debug`. Shared things come first; feature files only override wit
 - **Observe flow:** teleport next to a spawn, `select(id)`, `act()`, then see "Photo game" above; finish with `#reveal-done`.
 - **Visit / clear:** `select(stopId)` then `await act()`. A visit gives XP and items plus bubbles. `zoneStatus(stop)` shows
   `{visited, spawns:[bool], cleared}`. After observing the zone, `checkClears()` gives roamers (`poi.spawn.roam`).
+  `openPlace(id)` takes the **id**, not the object.
+- **Draw distance and pins:** `app.layer.renderedCount` → `{full, pins}`; `layer.farObjects` (each has `d`, `x/y/z`,
+  `size`); `view.drawCandidates`. Count what's on screen by projecting positions with `layer.camera.projectionMatrix`.
+- **Spawns near stops:** `spawnService.stops` (from the z14 tiles), `spawnService.spawns.filter(s => s.nearStop)`.
+  Compare `generateSpawns` with a fresh `BiomeMap` (stops from its `placesAround`) for determinism.
+- **Golden outputs (run after touching any core/ rule):** open `/GeoSpotter/tools/golden.html`; all cases must say
+  **pass**. `window.goldenSummary` is `{pass, fail, fresh}`; `window.golden` holds the outputs. A deliberate rule change:
+  check the first difference shown, then **Save all as expected** (tools/serve.py accepts PUT for
+  `tools/golden/<name>.json` only; restart the preview server after editing serve.py) and mention it in the History.
+  Inputs are fixed (noon-UTC dates, a seeded mulberry32, a stub biome function and stub stops, the real catalogue), so the
+  files are the reference a C# port must reproduce.
 - **Unit-ish tests:** run in the page with `await import('/GeoSpotter/js/…js?t=' + Date.now())` (cache-bust).
 - **Good test spots:**
   - Regent's Park `51.5313,-0.1600` (park biome, lots of spawns)
@@ -528,13 +575,33 @@ photo-game → debug`. Shared things come first; feature files only override wit
      worked goes first; no toast.
    - **Debug › Log:** a silent console recorder with Copy log.
 
+12. **Build 12: a fuller map, more wildlife, a sturdier codebase (8 Dec 2026):**
+   - **Map:** draw distance ×3 (1200 m, 360 objects) with far pins as the low-poly level of detail; pins no longer
+     vanish when zooming in.
+   - **Spawns:** denser everywhere (towns ×4), ~6–8 around every stop (stops from the z14 tiles, the same for
+     everyone), plants at night too (catalogue v2), generated 700 m out; clearing radius 50 m, spots count once.
+   - **Fixes from a code review:** frozen roamers and stale species models, rewards lost when the app closed before
+     their card, double level ups paying one gift, tile fetches without a timeout, the buddy flying 1.5 km when the
+     scene re-centred.
+   - **Port contract:** every rule in core/ (new: clearing, rescue, distance, buddy, groups; drops by level in
+     inventory.js; texts and roles on POI_KINDS instead of label checks; one `CONFIG.GROUPS` table; clocks threaded
+     through movement), and `tools/golden.html` with 16 golden cases in `tools/golden/*.json`.
+   - **Structure:** photo rules → core/photo.js; snow/frost → core/world.js `groundCover`; app/ no longer draws
+     (status bar, HUD icons, place-card extras, downloads); duplicates removed (sun maths, realm checks, wrapPi,
+     helpers, decal code, item icons); dead code removed; numbers in text come from config; Overpass nearest-first.
+
 ## Open threads / next steps
+
+- **The port contract is complete** (build 12): every game rule is in core/, and `tools/golden.html` checks them against
+  `tools/golden/*.json`. Keep it that way: a new rule goes in core/ with a golden case.
 
 - **Not yet verified on a real phone:** camera feel (drag, pinch, the new zoom ↔ tilt curve), the place card spin, the photo
   game gestures and balance, beams, creature size and performance, the reward bubbles, and film/berry balance.
 - **100 m reach** (owner's call): watch whether everything is always "in reach" (see GAME-STATE.md H1).
-- **iOS status bar:** build 11 colours it from the map's top edge; confirm on the owner's iPhone with a copied log
-  (safe-area top 0 px = the opaque-bar bug; > 0 = the map runs under the clock).
+- **iOS status bar:** still a light-blue bar on the owner's iPhone after build 11 (Dec 2026). Build 11/12 colour the page
+  and theme-color from the map's top edge; if the bar stays the same blue, iOS is likely using a colour it cached at
+  install (the old manifest/meta `#7ccfff`). Next step: a copied log from the home-screen app (safe-area top 0 px = the
+  opaque-bar bug) after deleting and re-adding the icon. A native app (Unity) controls the status bar fully.
 - **Overpass reliability:** both open endpoints failed in a Dec 2026 test (an HTML page, a 504). The game copes (tile places,
   Wikipedia), but OSM detail suffers. Candidates: Overture places PMTiles, or a paid Overpass host with a public,
   referrer-restricted key (docs/DECISIONS.md).
@@ -549,7 +616,7 @@ photo-game → debug`. Shared things come first; feature files only override wit
   (closed-app distance, steps, "while you were away") → docs/UNITY.md.
 - **Seed packets** pile up with no use yet: the garden/home screen is the obvious next loop.
 - **Not built from the movement design:** the 50 km goal's rare-sticker frame, recovery's 25 km/day cap, step milestones.
-- **Zone check** uses the spawns within 320 m of the player, which is fine because you must stand at the stop.
+- **Zone check** uses the spawns generated around the player (700 m), which is fine because you must stand at the stop.
 - **Catalogue:**
   - Outside Europe it's thin (gaps at night and in some biomes).
   - Rarity is global, not regional.

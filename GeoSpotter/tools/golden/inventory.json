@@ -1,0 +1,117 @@
+{
+ "catalogVersion": 2,
+ "output": {
+  "atLevel": [
+   [
+    1,
+    [
+     {
+      "film": 5
+     },
+     {
+      "berry": 2,
+      "film": 2
+     },
+     {
+      "berry": 2,
+      "film": 3
+     },
+     {
+      "berry": 1,
+      "film": 5
+     }
+    ]
+   ],
+   [
+    3,
+    [
+     {
+      "berry": 1,
+      "film": 3
+     },
+     {
+      "film": 2,
+      "finefilm": 1
+     },
+     {
+      "film": 5,
+      "finefilm": 2
+     },
+     {
+      "berry": 1,
+      "film": 2
+     }
+    ]
+   ],
+   [
+    6,
+    [
+     {
+      "film": 4,
+      "finefilm": 2,
+      "profilm": 1
+     },
+     {
+      "film": 4,
+      "finefilm": 1,
+      "profilm": 1
+     },
+     {
+      "berry": 1,
+      "film": 2
+     },
+     {
+      "berry": 2,
+      "film": 3,
+      "finefilm": 2
+     }
+    ]
+   ]
+  ],
+  "bag": {
+   "added": {
+    "berry": 2,
+    "film": 45
+   },
+   "counts": {
+    "berry": 5,
+    "film": 59,
+    "finefilm": 0,
+    "pollen": 0,
+    "profilm": 0,
+    "seed": 0
+   },
+   "used": [
+    true,
+    false
+   ]
+  },
+  "roll": [
+   {
+    "berry": 2,
+    "film": 3,
+    "finefilm": 1,
+    "profilm": 1
+   },
+   {
+    "berry": 1,
+    "film": 2,
+    "finefilm": 1
+   },
+   {
+    "berry": 2,
+    "film": 4,
+    "finefilm": 1
+   },
+   {
+    "berry": 1,
+    "film": 4
+   },
+   {
+    "berry": 1,
+    "film": 4,
+    "finefilm": 1
+   }
+  ]
+ }
+}

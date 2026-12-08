@@ -16,9 +16,14 @@
 //      instead of always showing the rarity.
 //   5. Weather only *adds* bonus spawns (snails and toads after rain) on top, so a
 //      player without weather data still sees the same base world.
+//   6. Stops (the "Pokéstops": nature places, drinking water, plant-based shops) draw a crowd:
+//      a point within NEAR_STOP.RADIUS_M of a stop spawns at least at NEAR_STOP.DENSITY, so
+//      every stop has several animals around it and going to nature pays off. The grid points
+//      themselves don't move; only their odds go up, so the result stays seeded.
 //
 // Same inputs → same output on every device: seed, catalogue version, map data (OSM via
-// OpenFreeMap, refreshed weekly) and the clock. Pure functions: port 1:1 to C#/GDScript.
+// OpenFreeMap, refreshed weekly; the stops from OSM too) and the clock. Pure functions: port
+// 1:1 to C#/GDScript.
 
 const RAD = Math.PI / 180;
 const M_PER_DEG_LAT = 111320;
@@ -102,15 +107,35 @@ export function pickWeighted(items, weights, u) {
   return items[items.length - 1];
 }
 
-/** Can this catalogue entry appear in this biome, here and now? */
-export function fits(entry, biome, ctx) {
-  return (
-    (entry.realms.includes('*') || entry.realms.includes(ctx.realm)) &&
-    entry.biomes.includes(biome) &&
-    entry.seasons.includes(ctx.season) &&
-    entry.time.includes(ctx.daylight)
-  );
+/**
+ * Grid cells whose spawn point lies within `radiusM` of a stop: "iy_ix" keys.
+ * @param {{lat:number, lng:number}[]} stops
+ */
+export function cellsNearStops(seed, stops, radiusM, cellM) {
+  const near = new Set();
+  for (const s of stops) {
+    const cosLat = Math.cos(s.lat * RAD);
+    for (const [iy, ix] of cellsAround(s.lat, s.lng, radiusM, cellM)) {
+      const p = spawnPoint(seed, iy, ix, cellM);
+      const dy = (p.lat - s.lat) * M_PER_DEG_LAT;
+      const dx = (p.lng - s.lng) * M_PER_DEG_LAT * cosLat;
+      if (dx * dx + dy * dy <= radiusM * radiusM) near.add(`${iy}_${ix}`);
+    }
+  }
+  return near;
 }
+
+/** Does this catalogue entry live in this realm ('*' = everywhere)? */
+export const livesIn = (entry, realm) => entry.realms.includes('*') || entry.realms.includes(realm);
+
+/** Is it out here and now: this realm, season and time of day (any biome)? */
+export const outNow = (entry, ctx) => livesIn(entry, ctx.realm) && entry.seasons.includes(ctx.season) && entry.time.includes(ctx.daylight);
+
+/** Can this catalogue entry appear in this biome, here and now? */
+export const fits = (entry, biome, ctx) => outNow(entry, ctx) && entry.biomes.includes(biome);
+
+/** The catalogue sorted by id: every seeded pick uses this order, so adding entries elsewhere in the file changes nothing. */
+export const byId = (entries) => [...entries].sort((a, b) => (a.id < b.id ? -1 : 1));
 
 /**
  * Generate the spawns around a position.
@@ -125,13 +150,15 @@ export function fits(entry, biome, ctx) {
  * @param {(lat:number, lng:number) => string|null|undefined} o.biomeAt
  *        biome id; null = no spawn here (building, zoo…); undefined = map data not loaded yet
  * @param {object} o.rules         CONFIG.SPAWNS
+ * @param {{lat:number, lng:number}[]} [o.stops]  stops around (busier spawn points near them)
  * @returns {{spawns: object[], pending: number}}
  */
-export function generateSpawns({ seed, lat, lng, radiusM, timeMs, ctx, catalog, biomeAt, rules }) {
+export function generateSpawns({ seed, lat, lng, radiusM, timeMs, ctx, catalog, biomeAt, rules, stops = [] }) {
   const slotMs = rules.SLOT_MIN * 60000;
-  const maxDensity = Math.max(...Object.values(rules.DENSITY)) + (ctx.weather ? rules.WEATHER_BONUS_DENSITY : 0);
+  const nearStop = cellsNearStops(seed, stops, rules.NEAR_STOP.RADIUS_M, rules.CELL_M);
+  const maxDensity = Math.max(...Object.values(rules.DENSITY), nearStop.size ? rules.NEAR_STOP.DENSITY : 0) + (ctx.weather ? rules.WEATHER_BONUS_DENSITY : 0);
   // Sorted by id so the pick doesn't depend on the order entries were written in.
-  const entries = [...catalog].sort((a, b) => (a.id < b.id ? -1 : 1));
+  const entries = byId(catalog);
   const byBiome = new Map(); // cache: biome → {items, weights, bonusItems, bonusWeights}
   const poolFor = (biome) => {
     if (byBiome.has(biome)) return byBiome.get(biome);
@@ -165,7 +192,9 @@ export function generateSpawns({ seed, lat, lng, radiusM, timeMs, ctx, catalog, 
       continue;
     }
     if (biome === null) continue;
-    const density = rules.DENSITY[biome] ?? 0;
+    const cell = `${iy}_${ix}`;
+    const busy = nearStop.has(cell);
+    const density = Math.max(rules.DENSITY[biome] ?? 0, busy ? rules.NEAR_STOP.DENSITY : 0);
     const bonus = p.roll >= density;
     if (bonus && (!ctx.weather || p.roll >= density + rules.WEATHER_BONUS_DENSITY)) continue;
 
@@ -179,8 +208,9 @@ export function generateSpawns({ seed, lat, lng, radiusM, timeMs, ctx, catalog, 
     if (!entry) continue;
 
     spawns.push({
-      cell: `${iy}_${ix}`,
-      instance: `${iy}_${ix}:${slot}`, // what you collect; the next slot is a new encounter
+      cell,
+      instance: `${cell}:${slot}`, // what you collect; the next slot is a new encounter
+      nearStop: busy,
       lat: p.lat,
       lng: p.lng,
       biome,

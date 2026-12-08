@@ -15,11 +15,12 @@ import { MercatorCoordinate } from 'maplibre-gl';
 import { createPoiVisual, createAvatar, createSignpost, setVisualState, disposeVisual, preloadModels } from './assets.js';
 import { createCreatureVisual, animateCreature, setCreatureWinter } from './creatures.js';
 import { WeatherFX } from './weather-fx.js';
-import { haversineM } from '../core/geo.js';
+import { FarPins } from './far-pins.js';
+import { DECAL_LAYER } from './decals.js';
+import { haversineM, wrapPi } from '../core/geo.js';
 import { hashString } from '../core/spawns.js';
 
 const REBASE_DISTANCE_M = 1500;
-const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // "Ready, tap me" marker shown on things in reach that you can act on: a gold chevron bobbing
 // above the object and a ripple spreading on the ground. Shared geometry/materials.
@@ -30,6 +31,7 @@ const GEO_RIPPLE = new THREE.RingGeometry(0.92, 1.0, 40).rotateX(-Math.PI / 2);
 const SHIMMER_SPARK = new THREE.MeshToonMaterial({ color: '#ffffff', emissive: '#8f7dff' });
 const GEO_SPARK = new THREE.OctahedronGeometry(0.28, 0);
 const ELEVATION_REFRESH_S = 0.5; // terrain tiles stream in, so re-sample heights now and then
+const FAR_ELEVATION_REFRESH_S = 2; // …less often for the far pins (there can be hundreds)
 
 export class ThreeLayer {
   constructor(cfg) {
@@ -45,8 +47,17 @@ export class ThreeLayer {
     this.metreScale = 1;
     this.transform = new THREE.Matrix4();
 
+    // Level of detail: things near you are full models (poiObjects); beyond RENDER.FAR_M they are
+    // pins (farObjects, drawn by FarPins). Landmarks and roaming animals always stay full.
     /** @type {Map<string, {poi, visual, phase:number, pop:number}>} */
     this.poiObjects = new Map();
+    /** @type {Map<string, {poi, x:number, y:number, z:number, d:number, state:object}>} */
+    this.farObjects = new Map();
+    this.farPins = new FarPins(this.scene, cfg.RENDER.MAX_PINS);
+    this.farDirty = false;
+    this.farScale = 0; // objectScale the pins were last drawn at
+    this.farTimer = 0;
+    this.nearIds = new Set(); // ids that should have a full model (a model still loading may land after it went far)
     this.pending = new Set(); // POI ids whose visual is being created (async glb)
     this.colors = {
       near: new THREE.Color(cfg.COLORS.POI_NEAR),
@@ -96,7 +107,7 @@ export class ThreeLayer {
         depthTest: false,
       })
     );
-    this.accuracyDisc.layers.set(1);
+    this.accuracyDisc.layers.set(DECAL_LAYER);
     this.scene.add(this.accuracyDisc);
 
     this.rangeGroup = new THREE.Group();
@@ -136,20 +147,22 @@ export class ThreeLayer {
     const v = new THREE.Vector4();
     let best = null;
     let bestD = radiusPx;
-    for (const entry of this.poiObjects.values()) {
-      const root = entry.visual.root;
-      for (const up of [0, 4.5 * root.scale.y]) {
-        v.set(root.position.x, root.position.y + up, root.position.z, 1).applyMatrix4(m);
+    const test = (poi, px, py, pz, ups) => {
+      for (const up of ups) {
+        v.set(px, py + up, pz, 1).applyMatrix4(m);
         if (v.w <= 0) continue;
-        const sx = ((v.x / v.w + 1) / 2) * width;
-        const sy = ((1 - v.y / v.w) / 2) * height;
-        const d = Math.hypot(sx - x, sy - y);
+        const d = Math.hypot(((v.x / v.w + 1) / 2) * width - x, ((1 - v.y / v.w) / 2) * height - y);
         if (d < bestD) {
           bestD = d;
-          best = entry.poi;
+          best = poi;
         }
       }
+    };
+    for (const entry of this.poiObjects.values()) {
+      const root = entry.visual.root;
+      test(entry.poi, root.position.x, root.position.y, root.position.z, [0, 4.5 * root.scale.y]);
     }
+    for (const f of this.farObjects.values()) test(f.poi, f.x, f.y, f.z, [0, f.size]);
     return best;
   }
 
@@ -171,7 +184,7 @@ export class ThreeLayer {
     this.renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     // Two passes: ground decals first (layer 1: shadows, rings, discs; they ignore depth so
     // they never clip into the relief), then the models, which then always cover them.
-    this.camera.layers.set(1);
+    this.camera.layers.set(DECAL_LAYER);
     this.renderer.render(this.scene, this.camera);
     let calls = this.renderer.info.render.calls; // reset by three.js at every render()
     let triangles = this.renderer.info.render.triangles;
@@ -189,6 +202,8 @@ export class ThreeLayer {
   // --- coordinates -------------------------------------------------------------
 
   setOrigin(lat, lng) {
+    // Things placed in local metres (buddy, signposts, released animals) move with the origin.
+    const shift = this.originMerc ? this.toLocal(lat, lng) : null;
     this.origin = { lat, lng };
     this.originMerc = MercatorCoordinate.fromLngLat([lng, lat], 0);
     this.metreScale = this.originMerc.meterInMercatorCoordinateUnits();
@@ -201,6 +216,20 @@ export class ThreeLayer {
       .multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
     // Re-place everything relative to the new origin.
     for (const entry of this.poiObjects.values()) this.#place(entry.visual.root, entry.poi.lat, entry.poi.lng, entry.visual.lift);
+    for (const f of this.farObjects.values()) this.#placeFar(f);
+    this.farDirty = true;
+    if (shift) {
+      const loose = [this.buddy?.visual.root, ...this.popups, ...this.runners.map((r) => r.visual.root)];
+      for (const obj of loose) if (obj) obj.position.set(obj.position.x - shift.x, obj.position.y, obj.position.z - shift.z);
+    }
+  }
+
+  /** A far pin's ground position (local metres, terrain height). */
+  #placeFar(f) {
+    const p = this.toLocal(f.poi.lat, f.poi.lng);
+    f.x = p.x;
+    f.z = p.z;
+    f.y = this.elevationAt(f.poi.lat, f.poi.lng);
   }
 
   /** lat/lng → local scene metres {x, z}. */
@@ -266,44 +295,72 @@ export class ThreeLayer {
     );
     const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ ...overlay, opacity: 0.12 }));
     ring.renderOrder = 1;
-    ring.layers.set(1);
-    disc.layers.set(1);
+    ring.layers.set(DECAL_LAYER);
+    disc.layers.set(DECAL_LAYER);
     this.rangeGroup.add(disc, ring);
   }
 
   // --- POIs ----------------------------------------------------------------------
 
   /**
-   * Make the scene contain exactly these POIs.
+   * Make the scene contain exactly these POIs: full models near the player, pins beyond
+   * RENDER.FAR_M (with a little hysteresis so nothing flickers at the edge).
    * @param {object[]} pois
    * @param {(poi) => {near:boolean, spent:boolean}} stateOf  initial visual state
    */
   syncPois(pois, stateOf) {
+    const R = this.cfg.RENDER;
     const wanted = new Map(pois.map((p) => [p.id, p]));
-    for (const [id, entry] of this.poiObjects) {
-      if (!wanted.has(id)) {
-        this.scene.remove(entry.visual.root);
-        disposeVisual(entry.visual);
-        this.poiObjects.delete(id);
-      }
-    }
+    const near = new Map();
+    const far = new Map();
     for (const poi of wanted.values()) {
-      if (this.poiObjects.has(poi.id) || this.pending.has(poi.id)) continue;
+      const d = haversineM(this.playerPos.lat, this.playerPos.lng, poi.lat, poi.lng);
+      const keepFull = poi.moving || this.cfg.POI_KINDS[poi.kind]?.landmark;
+      const edge = this.farObjects.has(poi.id) ? R.FAR_M - R.FAR_HYSTERESIS_M : R.FAR_M + R.FAR_HYSTERESIS_M;
+      (keepFull || d <= edge ? near : far).set(poi.id, { poi, d });
+    }
+    this.nearIds = new Set(near.keys());
+
+    // Full models that are gone or now far away.
+    for (const [id, entry] of this.poiObjects) {
+      if (near.has(id)) continue;
+      this.scene.remove(entry.visual.root);
+      disposeVisual(entry.visual);
+      this.poiObjects.delete(id);
+    }
+    // Pins: exactly the far ones, plus any near one whose model is still loading (no blink).
+    for (const id of this.farObjects.keys()) if (!far.has(id) && !(near.has(id) && !this.poiObjects.has(id))) this.farObjects.delete(id);
+    for (const [id, { poi, d }] of far) {
+      let f = this.farObjects.get(id);
+      if (!f) {
+        f = { poi, d, state: stateOf(poi) };
+        this.#placeFar(f);
+        this.farObjects.set(id, f);
+      }
+      f.poi = poi;
+      f.d = d;
+    }
+    this.farDirty = true;
+
+    for (const { poi } of near.values()) {
+      const have = this.poiObjects.get(poi.id);
+      if (have) have.poi = poi; // the app rebuilds POI objects (roamers move the new one)
+      if (have || this.pending.has(poi.id)) continue;
       this.pending.add(poi.id);
       const kind = this.cfg.POI_KINDS[poi.kind] || this.cfg.POI_KINDS.green;
       const make = poi.spawn
         ? Promise.resolve(
             createCreatureVisual(poi.spawn.entry, {
               known: poi.spawn.known,
-              worldScale: this.cfg.RENDER.WORLD_SCALE * this.cfg.SPAWNS.SCALE,
+              worldScale: R.WORLD_SCALE * this.cfg.SPAWNS.SCALE,
               rareColor: this.cfg.COLORS.POI_NEAR,
               seed: hashString(poi.id),
             })
           )
-        : createPoiVisual(kind, this.cfg.RENDER.WORLD_SCALE);
+        : createPoiVisual(kind, R.WORLD_SCALE);
       make.then((visual) => {
         this.pending.delete(poi.id);
-        if (!this.wantedIds?.has(poi.id)) return disposeVisual(visual); // gone while loading
+        if (!this.nearIds.has(poi.id)) return disposeVisual(visual); // gone (or far) while loading
         // Height of the model (for the reach marker), measured before it's placed.
         visual.height = new THREE.Box3().setFromObject(visual.root).max.y / visual.root.scale.y;
         visual.ringR ??= poi.spawn ? 1.3 : 3.25;
@@ -316,9 +373,32 @@ export class ThreeLayer {
         this.scene.add(visual.root);
         visual.state = { near: false, spent: false, visited: 0 };
         this.setPoiState(poi.id, stateOf(poi)); // colours + the reach marker if it's ready here
+        if (this.farObjects.delete(poi.id)) this.farDirty = true; // its pin stood in while it loaded
       });
     }
-    this.wantedIds = new Set(wanted.keys());
+  }
+
+  /** Redraw the far pins: positions, colour by state, size by zoom and distance. */
+  #drawFarPins() {
+    const R = this.cfg.RENDER;
+    const K = this.cfg.POI_KINDS;
+    const c = this.colors;
+    const pins = [];
+    for (const f of this.farObjects.values()) {
+      const poi = f.poi;
+      const kind = poi.spawn ? 'spawn' : 'place';
+      const color = (f.color ??= new THREE.Color());
+      if (poi.spawn) color.set(poi.spawn.entry.rarity >= 3 ? this.cfg.COLORS.POI_NEAR : poi.spawn.entry.tint);
+      else if (f.state.spent) color.copy(c.done);
+      else color.set((K[poi.kind] || K.green).color).lerp(c.visited, Math.min(1, f.state.visited || 0) * 0.9);
+      // Grow with distance (square root) so a pin a kilometre away still reads, and with zoom like everything else.
+      const grow = Math.min(R.PIN_MAX_GROWTH, Math.max(1, (f.d / R.FAR_M) ** R.PIN_GROWTH));
+      f.size = R.PIN_SIZE[kind] * grow * this.objectScale;
+      pins.push({ kind, x: f.x, y: f.y, z: f.z, size: f.size, color });
+    }
+    this.farPins.set(pins);
+    this.farDirty = false;
+    this.farScale = this.objectScale;
   }
 
   /**
@@ -328,6 +408,11 @@ export class ThreeLayer {
    *   rescue – a landmark where an animal waits to be rescued: its beacon shines (dim otherwise)
    */
   setPoiState(id, patch) {
+    const pin = this.farObjects.get(id);
+    if (pin) {
+      pin.state = { ...pin.state, ...patch };
+      this.farDirty = true;
+    }
     const entry = this.poiObjects.get(id);
     if (!entry) return;
     const cur = entry.visual.state;
@@ -356,11 +441,17 @@ export class ThreeLayer {
   /** Where a POI is on screen (CSS px in the map container), or null if not drawn / behind. */
   screenPoint(id, width, height, up = 4) {
     const entry = this.poiObjects.get(id);
-    return entry ? this.#project(entry.visual.root, width, height, up) : null;
+    if (entry) return this.#project(entry.visual.root, width, height, up);
+    const f = this.farObjects.get(id);
+    return f ? this.#projectPoint(f.x, f.y + f.size, f.z, width, height) : null;
   }
 
   #project(obj, width, height, up) {
-    const v = new THREE.Vector4(obj.position.x, obj.position.y + up * obj.scale.y, obj.position.z, 1).applyMatrix4(this.camera.projectionMatrix);
+    return this.#projectPoint(obj.position.x, obj.position.y + up * obj.scale.y, obj.position.z, width, height);
+  }
+
+  #projectPoint(x, y, z, width, height) {
+    const v = new THREE.Vector4(x, y, z, 1).applyMatrix4(this.camera.projectionMatrix);
     if (v.w <= 0) return null;
     return { x: ((v.x / v.w + 1) / 2) * width, y: ((1 - v.y / v.w) / 2) * height };
   }
@@ -371,7 +462,7 @@ export class ThreeLayer {
     chevron.position.y = (visual.height || 6) + 1.4;
     const rippleMat = new THREE.MeshBasicMaterial({ color: '#ffcf33', transparent: true, depthWrite: false, depthTest: false });
     const ripple = new THREE.Mesh(GEO_RIPPLE, rippleMat);
-    ripple.layers.set(1); // ground decal pass
+    ripple.layers.set(DECAL_LAYER);
     ripple.position.y = 0.1;
     g.add(chevron, ripple);
     g.userData = { chevron, ripple, rippleMat, baseY: chevron.position.y, r: visual.ringR || 3 };
@@ -384,7 +475,7 @@ export class ThreeLayer {
     const g = new THREE.Group();
     const ringMat = new THREE.MeshBasicMaterial({ color: '#d9d0ff', transparent: true, depthWrite: false, depthTest: false });
     const ring = new THREE.Mesh(GEO_RIPPLE, ringMat);
-    ring.layers.set(1);
+    ring.layers.set(DECAL_LAYER);
     ring.position.y = 0.1;
     const sparks = [0, 1, 2].map(() => new THREE.Mesh(GEO_SPARK, SHIMMER_SPARK));
     g.add(ring, ...sparks);
@@ -400,8 +491,9 @@ export class ThreeLayer {
     if (entry) entry.pop = 1;
   }
 
+  /** Things drawn: full models and far pins (for the debug panel). */
   get renderedCount() {
-    return this.poiObjects.size;
+    return { full: this.poiObjects.size, pins: this.farObjects.size };
   }
 
   // --- buddy, trail markers, released animals -------------------------------------
@@ -443,13 +535,13 @@ export class ThreeLayer {
     this.buddy = { visual, motion: visual.creature.motion };
   }
 
-  /** Avatar-relative point (x right, z back, metres before object scaling) → scene position. */
+  /** Avatar-relative point (x right, z back, metres before object scaling) → scene position (a shared vector: use it at once). */
   #besideAvatar(x, z) {
     const P = this.player.root;
     const k = this.objectScale;
     const c = Math.cos(P.rotation.y);
     const s = Math.sin(P.rotation.y);
-    return new THREE.Vector3(P.position.x + (x * c + z * s) * k, P.position.y, P.position.z + (-x * s + z * c) * k);
+    return (this.besideTmp ??= new THREE.Vector3()).set(P.position.x + (x * c + z * s) * k, P.position.y, P.position.z + (-x * s + z * c) * k);
   }
 
   /** Camera-relative point near the avatar (x right, y up the screen, metres before scaling). */
@@ -469,7 +561,8 @@ export class ThreeLayer {
     const target = this.#besideAvatar(6.5, 3); // a little behind you, on your right
     const dx = target.x - root.position.x;
     const dz = target.z - root.position.z;
-    const f = 1 - Math.exp(-dt * 2.5);
+    // Far behind (a teleport, a hidden page): appear beside you instead of flying across the map.
+    const f = Math.hypot(dx, dz) > 150 * this.objectScale ? 1 : 1 - Math.exp(-dt * 2.5);
     root.position.x += dx * f;
     root.position.z += dz * f;
     root.position.y = target.y + (b.visual.lift || 0);
@@ -557,6 +650,13 @@ export class ThreeLayer {
     this.elevationTimer += dt;
     const refreshHeights = this.elevationTimer > ELEVATION_REFRESH_S;
     if (refreshHeights) this.elevationTimer = 0;
+    this.farTimer += dt;
+    if (this.farTimer > FAR_ELEVATION_REFRESH_S && this.map?.getTerrain?.()) {
+      this.farTimer = 0;
+      for (const f of this.farObjects.values()) f.y = this.elevationAt(f.poi.lat, f.poi.lng);
+      this.farDirty = true;
+    }
+    if (this.farDirty || this.farScale !== this.objectScale) this.#drawFarPins();
 
     for (const entry of this.poiObjects.values()) {
       const v = entry.visual;
@@ -570,7 +670,7 @@ export class ThreeLayer {
       } else if (refreshHeights) {
         root.position.y = this.elevationAt(poi.lat, poi.lng) + (v.lift || 0);
       }
-      if (v.creature) animateCreature(v.creature, t, !!poi.walking);
+      if (v.creature) animateCreature(v.creature, t, !!poi.moving && v.creature.motion !== 'float'); // roamers walk; fliers keep flying
       const mk = entry.marker;
       if (mk?.visible) {
         const u = mk.userData;

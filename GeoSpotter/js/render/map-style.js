@@ -75,18 +75,13 @@ export function mix(a, b, t) {
 }
 
 /**
- * Pick the palette for a context.
- * Snow and ice come from the real weather, not the calendar: snowing, or at/below
- * `snowBelowC` → snow; at/below `frostBelowC` → frost; otherwise the season's greens.
- * @param {{season?:string, zone?:string, daylight?:string, weather?:string|null, tempC?:number|null,
- *          snowBelowC?:number, frostBelowC?:number}} ctx
+ * Pick the palette for a context (core/world.js contextAt). Snow and frost come from
+ * `ground` (core/world.js groundCover: the real weather, not the calendar); otherwise the
+ * season's greens, or lush ones in the tropics.
+ * @param {{season?:string, zone?:string, daylight?:string, weather?:string|null, ground?:'snow'|'frost'|null}} ctx
  */
-export function paletteFor({ season = 'summer', zone = 'temperate', daylight = 'day', weather = null, tempC = null, snowBelowC = 0, frostBelowC = 5 } = {}) {
-  const known = tempC !== null && tempC !== undefined;
-  const tropical = zone === 'tropical';
-  let key = tropical ? 'lush' : season;
-  if (!tropical && (weather === 'snow' || (known && tempC <= snowBelowC))) key = 'snow';
-  else if (!tropical && known && tempC <= frostBelowC) key = 'frost';
+export function paletteFor({ season = 'summer', zone = 'temperate', daylight = 'day', weather = null, ground = null } = {}) {
+  const key = zone === 'tropical' ? 'lush' : ground || season;
   const P = { ...SHARED, ...SEASONAL[key], key };
   if (key === 'snow') {
     // White snow, clear light-blue ice, and darker slate streets so the town still reads.

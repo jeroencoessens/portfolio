@@ -5,7 +5,7 @@
 // Also decides what "the thing in reach" is, which the action button acts on.
 
 import { CONFIG } from '../config.js';
-import { svgIcon } from '../data/icons.js';
+import { isStill } from '../core/groups.js';
 import { app, filter, game, hud, movement, progress, view } from './app.js';
 import { actionable, kindOf } from './places.js';
 import { zoneStatus } from './clearing.js';
@@ -54,34 +54,34 @@ export function updateInteraction() {
   const fast = fastHint();
   if (fast) {
     const f = FAST_PILL[fast];
-    return hud.setInteraction({ key: `fast:${fast}`, artSvg: svgIcon(f.icon, { size: 18, color: '#fff' }), color: f.color, name: f.name });
+    return hud.setInteraction({ key: `fast:${fast}`, art: f.icon, color: f.color, name: f.name });
   }
   const poi = focusInteraction();
   if (!poi) return hud.setInteraction(null);
   if (poi.spawn) {
     const e = poi.spawn.entry;
     // Animals are observed (the full photo game); plants, trees and fungi are studied (the calm mode).
-    const plant = CONFIG.SNAP.PLANT.GROUPS.includes(e.group);
+    const plant = isStill(CONFIG.GROUPS, e);
     const action =
       filmTotal() === 0
         ? { icon: 'ui:film', label: 'No film', style: 'observe', dim: true }
         : tooFast()
           ? { icon: 'ui:footprints', label: 'Slow down', style: 'observe', dim: true }
-          : { icon: plant ? 'ui:leaf' : 'ui:camera', label: plant ? 'Study' : 'Observe', style: 'observe', cost: `${svgIcon('ui:film', { size: 14 })}1` };
-    return hud.setInteraction({ key: poi.id, artSvg: svgIcon(`art:${e.art}`, { size: 20, color: '#fff' }), color: e.tint, name: poi.name, action });
+          : { icon: plant ? 'ui:leaf' : 'ui:camera', label: plant ? 'Study' : 'Observe', style: 'observe', cost: { icon: 'ui:film', text: '1' } };
+    return hud.setInteraction({ key: poi.id, art: `art:${e.art}`, color: e.tint, name: poi.name, action });
   }
   const k = kindOf(poi);
   const state = progress.stateOf(poi);
-  const heart = rescueWaiting(poi) ? svgIcon('ui:hand-heart', { size: 16 }) : '';
+  const heart = rescueWaiting(poi) ? { icon: 'ui:hand-heart' } : undefined;
   let action = null;
-  if (state === 'open') action = { icon: k.action === 'Liberate' ? 'ui:lock-open' : 'ui:eye', label: k.action, style: 'bad', cost: heart || undefined };
+  if (state === 'open') action = { icon: k.act?.icon || 'ui:hand', label: k.action, style: 'bad', cost: heart || undefined };
   else if (state === 'ready') {
     // Quick claim: one tap per stop. With several in reach, show how many are waiting.
     const waiting = [...game.nearIds].filter((id) => {
       const q = game.pois.get(id);
       return q && !q.spawn && progress.stateOf(q) === 'ready';
     }).length;
-    action = { icon: 'ui:hand', label: 'Visit', style: 'stop', cost: heart || (waiting > 1 ? `×${waiting}` : undefined) };
+    action = { icon: 'ui:hand', label: 'Visit', style: 'stop', cost: heart || (waiting > 1 ? { text: `×${waiting}` } : undefined) };
   } else if (state === 'cooldown') action = { icon: 'ui:hourglass', label: `${Math.ceil(progress.cooldownLeft(poi) / 60000)} min`, style: 'stop', dim: true };
   let dots;
   if (k.nature) {
@@ -90,7 +90,7 @@ export function updateInteraction() {
   }
   hud.setInteraction({
     key: poi.id,
-    artSvg: svgIcon(k.icon || 'ui:map-pin', { size: 18, color: '#fff' }),
+    art: k.icon || 'ui:map-pin',
     color: k.color,
     name: poi.name,
     dots: dots || undefined,

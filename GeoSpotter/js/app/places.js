@@ -4,6 +4,7 @@
 
 import { CONFIG } from '../config.js';
 import { destinationPoint, haversineM } from '../core/geo.js';
+import { groupNoun } from '../core/groups.js';
 import { mergePois } from '../services/tile-pois.js';
 import { app, collection, game, hud, poiService, progress, settings, sources, spawnService, view } from './app.js';
 import { isSensed } from './buddy.js';
@@ -35,7 +36,7 @@ game.on('poi:enter', ({ poi }) => app.layer?.setPoiState(poi.id, { near: actiona
 game.on('poi:exit', ({ poi }) => app.layer?.setPoiState(poi.id, { near: false }));
 
 /** Name of a species you haven't identified yet: "Unknown bird". */
-export const unknownName = (entry) => `Unknown ${CONFIG.GROUP_NOUNS[entry.group] || 'creature'}`;
+export const unknownName = (entry) => `Unknown ${groupNoun(CONFIG.GROUPS, entry)}`;
 
 // --- sources → game state ---------------------------------------------------------------------
 
@@ -52,8 +53,9 @@ spawnService.on('spawns', ({ spawns }) => {
     .map((s) => {
       const known = collection.has(s.entry.id);
       return {
-        // The id changes with the time slot and with "known", so the model is rebuilt then.
-        id: `spawn:${s.instance}:${known ? 1 : 0}`,
+        // The id changes with the time slot, the species (dusk can change the pick) and "known",
+        // so the model is rebuilt whenever what it shows changes.
+        id: `spawn:${s.instance}:${s.entry.id}:${known ? 1 : 0}`,
         lat: s.lat,
         lng: s.lng,
         kind: 'spawn',
@@ -90,16 +92,14 @@ export function updateLoader() {
     const step = o.phase === 'downloading' ? `${Math.max(1, Math.round(o.bytes / 1024))} KB` : `${secs} s`;
     const backup = o.attempt > 1 ? ' · backup server' : '';
     return hud.setLoader({
-      busy: true,
       text: `Finding places · ${step}${backup}${found}`,
       detail: `OpenStreetMap (Overpass): ${o.phase === 'downloading' ? 'receiving data' : 'server working'} for ${secs} s, server ${o.attempt}/${o.attempts}, ${o.cells} map areas`,
     });
   }
-  if (info.wikipedia) return hud.setLoader({ busy: true, text: `Finding landmarks${found}`, detail: 'Wikipedia GeoSearch' });
+  if (info.wikipedia) return hud.setLoader({ text: `Finding landmarks${found}`, detail: 'Wikipedia GeoSearch' });
   const c = info.coverage;
   if (info.retryInMs > 0 && c.overpass < c.needed) {
     return hud.setLoader({
-      busy: false,
       warn: true,
       text: `Map data busy · retry in ${Math.ceil(info.retryInMs / 1000)} s`,
       detail: `OpenStreetMap servers are busy: ${c.overpass}/${c.needed} areas loaded. Showing what we have.`,
@@ -143,9 +143,17 @@ export function refreshRenderSet(force = false) {
     const d = haversineM(p.lat, p.lng, poi.lat, poi.lng);
     if (d <= r) candidates.push({ poi, d });
   }
+  // Places first (they are what you navigate by; at least half the budget), then wildlife,
+  // each nearest first. Far ones become pins in the layer (RENDER.FAR_M).
   candidates.sort((a, b) => a.d - b.d);
+  const places = candidates.filter((c) => !c.poi.spawn);
+  const wildlife = candidates.filter((c) => c.poi.spawn);
+  const max = settings.maxDrawn;
+  const placeBudget = Math.max(max - wildlife.length, Math.ceil(max / 2));
+  const drawnPlaces = places.slice(0, placeBudget);
+  const drawn = [...drawnPlaces, ...wildlife.slice(0, max - drawnPlaces.length)];
   view.drawCandidates = candidates.length;
-  layer.syncPois([...landmarks, ...candidates.slice(0, settings.maxDrawn).map((x) => x.poi)], visualState);
+  layer.syncPois([...landmarks, ...drawn.map((x) => x.poi)], visualState);
 }
 
 // Performance testing: random decoys around the player, drawn like places but not part of

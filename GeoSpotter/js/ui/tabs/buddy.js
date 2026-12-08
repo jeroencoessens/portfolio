@@ -2,7 +2,8 @@
 
 import { svgIcon } from '../../data/icons.js';
 import { bondLevel } from '../../core/movement.js';
-import { esc, km } from '../format.js';
+import { groupHas } from '../../core/groups.js';
+import { esc, km, perkLabel } from '../format.js';
 import { ring } from './parts.js';
 
 /**
@@ -38,7 +39,7 @@ export function renderBuddy(el, { cfg, movement, collection, catalog, picking },
       </div>
       <h3>Your bond unlocks</h3>
       <ul class="perks">${B.PERKS.map(
-        (p, i) => `<li class="${L > i ? 'on' : ''}">${svgIcon(L > i ? p.icon : 'ui:lock', { size: 18 })}<span>${esc(p.label)}</span><em>${B.LEVELS[i]} ♥</em></li>`
+        (p, i) => `<li class="${L > i ? 'on' : ''}">${svgIcon(L > i ? p.icon : 'ui:lock', { size: 18 })}<span>${esc(perkLabel(B, p))}</span><em>${B.LEVELS[i]} ♥</em></li>`
       ).join('')}</ul>
       <button class="btn-quiet" type="button" data-act="pick">${picking ? 'Keep this buddy' : 'Change buddy'}</button>`;
   } else {
@@ -46,7 +47,7 @@ export function renderBuddy(el, { cfg, movement, collection, catalog, picking },
   }
   if (!entry || picking) {
     const eligible = catalog
-      .filter((e) => B.GROUPS.includes(e.group) && collection.has(e.id))
+      .filter((e) => groupHas(cfg.GROUPS, e, 'buddy') && collection.has(e.id))
       .sort((a, b) => a.name.localeCompare(b.name));
     html += eligible.length
       ? `<h3>Choose a buddy</h3><ul class="tiles">${eligible

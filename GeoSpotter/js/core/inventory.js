@@ -63,6 +63,20 @@ export class Inventory extends Emitter {
   }
 }
 
+/**
+ * Roll a drop table for a player at `level`: an item above their level (better film, `minLevel`)
+ * becomes its `below` item (plain film) instead.
+ * @param {object} items  CONFIG.ITEMS
+ */
+export function dropsAtLevel(table, level, items, rand = Math.random) {
+  const out = {};
+  for (const [id, n] of Object.entries(rollDrops(table, rand))) {
+    const key = (items[id]?.minLevel || 0) > level ? items[id].below || id : id;
+    out[key] = (out[key] || 0) + n;
+  }
+  return out;
+}
+
 /** Roll a drop table like {film: [2, 4], berry: [0, 2]} into counts. `rand` = () => [0, 1). */
 export function rollDrops(table = {}, rand = Math.random) {
   const out = {};

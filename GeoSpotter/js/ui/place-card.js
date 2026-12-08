@@ -8,10 +8,10 @@
 
 import { svgIcon } from '../data/icons.js';
 import { buzz } from './bubbles.js';
-import { esc } from './format.js';
+import { dotsHtml, esc } from './format.js';
+import { wrapPi } from '../core/geo.js';
 
 const $ = (id) => document.getElementById(id);
-const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -53,10 +53,12 @@ export class PlaceCard {
 
   /**
    * @param {{name:string, kind:object, mode:'spin'|'hold'|'idle', status:string, icon:string, tint?:string,
-   *          visited?:number, spent?:boolean, extra?:string, onClaim:() => ({items:object, xp:number}|null),
-   *          itemIcon:(id:string) => {icon:string, color:string}, onExtra?:(action:string) => void}} o
+   *          visited?:number, spent?:boolean, badges?:{icon:string, text:string}[], dots?:boolean[],
+   *          walkThere?:boolean, onClaim:() => ({items:object, xp:number}|null),
+   *          itemIcon:(id:string) => {icon:string, color:string}, onWalk?:() => void}} o
    *   mode: spin = a stop you can visit; hold = a place to liberate; idle = nothing to do right now.
-   *   extra: HTML under the status (area dots, a rescue badge, a "walk there" button).
+   *   badges, dots, walkThere: what shows under the status (a rescue badge, "area cleared", the
+   *   area dots, a "Walk there" button in demo mode).
    * @returns {Promise<'claimed'|'closed'>}
    */
   open(o) {
@@ -74,8 +76,12 @@ export class PlaceCard {
     $('place-name').textContent = o.name;
     $('place-art').innerHTML = svgIcon(o.icon, { size: 92, color: '#fff', stroke: 1.6 });
     $('place-status').textContent = o.status;
-    $('place-extra').innerHTML = o.extra || '';
-    $('place-extra').querySelectorAll('[data-extra]').forEach((b) => b.addEventListener('click', () => o.onExtra?.(b.dataset.extra)));
+    $('place-extra').innerHTML = [
+      ...(o.badges || []).map((b) => `<span class="place-badge">${svgIcon(b.icon, { size: 16 })}${esc(b.text)}</span>`),
+      o.dots?.length ? `<span class="place-dots" title="Visit, then observe everything around to clear the area">${dotsHtml(o.dots)}</span>` : '',
+      o.walkThere ? '<button class="btn-quiet" type="button" data-walk>Walk there</button>' : '',
+    ].join('');
+    $('place-extra').querySelector('[data-walk]')?.addEventListener('click', () => o.onWalk?.());
     $('place-loot').innerHTML = '';
     this.#setHold(0);
     this.#draw();

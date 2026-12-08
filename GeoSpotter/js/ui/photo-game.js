@@ -23,9 +23,13 @@
 // moments, escapes or berries. Only the timing (tier) and the light (walk around it) count.
 //
 // Built to be played thousands of times: every async step checks it still belongs to the open
-// session (leaving mid-shot can't resolve the next one), a double tap never burns two films, and
-// nothing is created per frame.
+// session (leaving mid-shot can't resolve the next one) and a double tap never burns two films.
+//
+// The rules (ring, tiers, bonuses, nervousness, escapes) are pure functions in core/photo.js;
+// this file runs the screen: input, timing, the scene and the words.
 
+import { bonusesFor, escapeChance, nervousnessStep, ringFor, ringScale, shotTier } from '../core/photo.js';
+import { groupLabel, groupNoun, isStill } from '../core/groups.js';
 import { svgIcon } from '../data/icons.js';
 import { esc } from './format.js';
 import { buzz } from './bubbles.js';
@@ -137,7 +141,7 @@ export class PhotoGame {
     }
     const S = this.cfg.SNAP;
     this.entry = entry;
-    this.plant = S.PLANT.GROUPS.includes(entry.group); // the calm plant mode
+    this.plant = isStill(this.cfg.GROUPS, entry); // plants, trees, fungi: the calm mode
     this.el.classList.toggle('plant', this.plant);
     this.el.classList.remove('no-film');
     this.calm = calm;
@@ -151,11 +155,10 @@ export class PhotoGame {
     this.zoom = 0.35;
     this.sunUp = env.sun.altitude > -4;
     // Animals: faster breathing and a tighter window for rarer finds. Plants: a slow, even pull.
-    this.speed = this.plant ? (2 * Math.PI) / S.PLANT.FOCUS_PULL_S : S.RING.SPEED[entry.rarity] || S.RING.SPEED[2];
-    this.tolerance = this.plant ? S.PLANT.WINDOW : S.RING.WINDOW[entry.rarity] || S.RING.WINDOW[2];
+    ({ speed: this.speed, window: this.tolerance } = ringFor(entry, this.plant, S));
     this.angle = this.plant ? 0 : Math.PI / 2; // the ring starts at its widest and closes in: the first meeting comes in under a second
     this.t = 0;
-    this.seen = []; // [{t, d}] the ring's distance from the target in recent frames (the grace window)
+    this.seen = []; // [{t, d}] the ring's distance from the target in recent frames (the grace window; a few small objects)
     this.momentUntil = 0;
     this.nextMoment = 2.5; // the first one comes soon, so new players see it
     this.tips = tips;
@@ -168,7 +171,7 @@ export class PhotoGame {
     this.dom.bonuses.innerHTML = '';
     this.dom.focus.className = 'photo-focus';
     const where = biomeLabel.toLowerCase();
-    const noun = this.cfg.GROUP_NOUNS[entry.group] || 'creature';
+    const noun = groupNoun(this.cfg.GROUPS, entry);
     const title = known ? `${entry.name} · ${where}` : this.plant ? `An unfamiliar ${noun} · ${where}` : `A ${noun}? · ${where}`;
     this.dom.kicker.innerHTML = `${this.plant ? svgIcon('ui:leaf', { size: 16 }) : ''}<span>${esc(title)}</span>`;
     this.#hint(this.#startTip());
@@ -243,10 +246,7 @@ export class PhotoGame {
 
   /** Animals only: nervousness (rises while you're close, settles at a distance) and moments. */
   #animalMood(dt) {
-    const N = this.cfg.SNAP.NERVOUS;
-    const close = Math.max(0, (this.zoom - 0.45) / 0.55);
-    this.nervous += (close * N.CLOSE_RATE * (this.berried ? 0.5 : 1) - N.SETTLE_RATE * (1 - close)) * dt;
-    this.nervous = Math.min(1, Math.max(0, this.nervous));
+    this.nervous = nervousnessStep(this.nervous, { zoom: this.zoom, berried: this.berried }, dt, this.cfg.SNAP);
     // Moments: now and then it turns to look at you (not while nervous or running off).
     if (this.t >= this.nextMoment && !this.escaping) {
       if (this.nervous < 0.75) {
@@ -257,18 +257,9 @@ export class PhotoGame {
     }
   }
 
-  /**
-   * The ring's size relative to the target (1 = on the outline). Animals: a breath that lingers
-   * near the target (a sine with a flattened middle). Plants: an even pull in and out.
-   */
+  /** The ring's size relative to the target (1 = on the outline), core/photo.js. */
   #ringScale() {
-    if (this.plant) {
-      const phase = (this.angle / (2 * Math.PI)) % 1; // starts out of focus
-      return 1 + 0.55 * (1 - 4 * Math.abs(phase - 0.5));
-    }
-    const R = this.cfg.SNAP.RING;
-    const s = Math.sin(this.angle);
-    return 1 + R.AMPLITUDE * Math.sign(s) * Math.abs(s) ** R.DWELL;
+    return ringScale(this.angle, this.plant, this.cfg.SNAP);
   }
 
   /** The focus window right now: species × berry × film. */
@@ -473,8 +464,8 @@ export class PhotoGame {
     replay(this.dom.shutter, 'on');
     replay(this.dom.flash, 'on');
     const S = this.cfg.SNAP;
-    const w = this.#window();
-    if (aim.d >= w && !this.plant) {
+    const tier = shotTier(aim.d, this.#window(), this.plant); // plants never blur
+    if (!tier) {
       this.misses++;
       this.readyAt = performance.now() + S.RING.MISS_COOLDOWN_MS;
       this.nervous = Math.min(1, this.nervous + S.NERVOUS.MISS);
@@ -484,15 +475,8 @@ export class PhotoGame {
       buzz(20);
       return;
     }
-    // Plants never blur: outside the window is still a Clear shot.
-    const tier = aim.d < w / 3 ? 'perfect' : aim.d < (2 * w) / 3 ? 'sharp' : 'clear';
     const T = S.TIERS[tier];
-    const allowed = this.plant ? S.PLANT.BONUSES : Object.keys(S.BONUSES);
-    const bonuses = [];
-    if (aim.moment) bonuses.push('moment');
-    if (this.zoom >= S.CLOSEUP_ZOOM) bonuses.push('closeup');
-    if (this.#goodLight()) bonuses.push('light');
-    const kept = bonuses.filter((b) => allowed.includes(b));
+    const kept = bonusesFor({ moment: aim.moment, zoom: this.zoom, light: this.#goodLight() }, this.plant, S);
     const photo = this.vf.capture();
     this.phase = 'shutter';
     this.#pop(T.label, T.color);
@@ -504,14 +488,11 @@ export class PhotoGame {
 
     // Does it dart out of frame at the last second? A better shot, film, a berry, your buddy and
     // a calm animal all make that less likely.
-    const N = S.NERVOUS;
-    const escape =
-      S.ESCAPE_BASE[this.entry.rarity] *
-      T.escape *
-      (this.cfg.ITEMS[film].film?.escape ?? 1) *
-      (this.berried ? this.cfg.BERRY_EFFECT.ESCAPE : 1) *
-      this.calm *
-      (N.ESCAPE_CALM + (N.ESCAPE_NERVOUS - N.ESCAPE_CALM) * this.nervous);
+    const escape = escapeChance(
+      { rarity: this.entry.rarity, tier, filmEscape: this.cfg.ITEMS[film].film?.escape ?? 1, berried: this.berried, calm: this.calm, nervous: this.nervous },
+      S,
+      this.cfg.BERRY_EFFECT.ESCAPE
+    );
     if (Math.random() >= escape) return this.#finish({ result: 'observed', tier, film, bonuses: kept, photo });
 
     // The fail state: it leaves the frame just as the shutter clicks. It comes back; try again.
@@ -565,7 +546,7 @@ export class PhotoGame {
     $('reveal-name').textContent = entry.name;
     $('reveal-sci').textContent = entry.sci || '';
     const stars = '★'.repeat(entry.rarity) + '☆'.repeat(4 - entry.rarity);
-    $('reveal-meta').innerHTML = `${esc(this.cfg.GROUPS[entry.group] || entry.group)} · <span class="stars" aria-label="${esc(this.cfg.RARITY[entry.rarity])}">${stars}</span> ${esc(this.cfg.RARITY[entry.rarity] || '')}`;
+    $('reveal-meta').innerHTML = `${esc(groupLabel(this.cfg.GROUPS, entry.group))} · <span class="stars" aria-label="${esc(this.cfg.RARITY[entry.rarity])}">${stars}</span> ${esc(this.cfg.RARITY[entry.rarity] || '')}`;
     $('reveal-fact').textContent = entry.fact || '';
     $('reveal-chips').innerHTML = chips.map((c) => `<span class="chip">${svgIcon(c.icon, { size: 14 })}${esc(c.label)}</span>`).join('');
     $('reveal-rewards').innerHTML = rewards

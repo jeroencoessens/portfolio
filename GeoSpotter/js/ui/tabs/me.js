@@ -1,6 +1,7 @@
 // Profile → Me: level, XP to the next level, and your stats across every feature.
 
 import { xpForLevel } from '../../core/progress.js';
+import { livesIn } from '../../core/spawns.js';
 import { km } from '../format.js';
 import { stat } from './parts.js';
 
@@ -10,8 +11,8 @@ export function renderMe(el, { progress, movement, collection, passport, catalog
   const L = progress.level;
   const a = xpForLevel(L);
   const b = xpForLevel(L + 1);
-  const s = progress.data.stats;
-  const inRealm = catalog.filter((e) => e.realms.includes('*') || e.realms.includes(ctx.realm));
+  const s = progress.stats;
+  const inRealm = catalog.filter((e) => livesIn(e, ctx.realm));
   const found = inRealm.filter((e) => collection.has(e.id)).length;
   el.innerHTML = `
     <div class="level-card">

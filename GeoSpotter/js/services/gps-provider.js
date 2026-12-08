@@ -100,7 +100,6 @@ class Compass {
   constructor(onHeading) {
     this.onHeading = onHeading;
     this.heading = null;
-    this.lastEventAt = 0;
     this.handler = (e) => this.#onOrientation(e);
     this.eventName = null;
   }
@@ -133,7 +132,6 @@ class Compass {
 
     // Low-pass filter on the circle, so 359° → 1° doesn't spin the long way round.
     this.heading = this.heading === null ? heading : wrap360(this.heading + angleDelta(this.heading, heading) * 0.25);
-    this.lastEventAt = performance.now();
     this.onHeading(this.heading);
   }
 }

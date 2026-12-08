@@ -2,8 +2,9 @@
 // the level-up card once they land. Also keeps the HUD's XP ring and film count current.
 
 import { CONFIG } from '../config.js';
-import { rollDrops } from '../core/inventory.js';
+import { dropsAtLevel } from '../core/inventory.js';
 import { buzz } from '../ui/bubbles.js';
+import { FOSTER_LOOK, itemLook } from '../ui/format.js';
 import { app, bubbles, hud, inventory, menus, movement, progress } from './app.js';
 import { refreshVisualState } from './places.js';
 
@@ -22,25 +23,28 @@ progress.on('reward', ({ poi }) => {
   buzz([30, 40, 60]);
 });
 progress.on('total', ({ level, progress: f }) => hud.setXp(level, f));
-let pendingLevel = 0;
-progress.on('level', ({ level }) => (pendingLevel = level)); // shown after the reward bubbles land
+// A level up pays its gift at once (and a foster care slot every few levels); the card waits
+// until the reward bubbles have landed (rewardFlow).
+const levelCards = [];
+progress.on('level', ({ level }) => {
+  const gift = inventory.add(CONFIG.LEVEL_UP_GIFT);
+  const extra = [];
+  if (level % CONFIG.MOVEMENT.CARE.FOSTER_PER_LEVELS === 0) {
+    movement.addFosterSlot();
+    extra.push({ ...FOSTER_LOOK, count: '+1 care slot' });
+  }
+  levelCards.push({ level, gift, extra });
+});
 inventory.on('changed', () => {
   hud.setFilm(filmTotal());
   menus.refresh();
 });
 
-/** Roll a drop table; items above your level (better film) turn into plain film instead. */
-export function dropsFor(table) {
-  const out = {};
-  for (const [id, n] of Object.entries(rollDrops(table))) {
-    const key = (CONFIG.ITEMS[id]?.minLevel || 0) > progress.level ? 'film' : id;
-    out[key] = (out[key] || 0) + n;
-  }
-  return out;
-}
+/** Roll a drop table for your level (core/inventory.js: better film turns into plain film below its level). */
+export const dropsFor = (table) => dropsAtLevel(table, progress.level, CONFIG.ITEMS);
 
 /** Items as icons for a moment card: {film: 2} → [{icon, color, count}]. */
-export const rewardIcons = (items) => Object.entries(items).map(([id, n]) => ({ icon: CONFIG.ITEMS[id].icon, color: CONFIG.ITEMS[id].color, count: n }));
+export const rewardIcons = (items) => Object.entries(items).map(([id, n]) => ({ ...itemLook(CONFIG.ITEMS, id), count: n }));
 
 // --- where bubbles start: screen points of 3D objects ----------------------------------------------
 
@@ -70,18 +74,10 @@ export const avatarPoint = () => toViewport(app.layer?.objectScreenPoint(app.lay
 export async function rewardFlow(from, xp, items = {}) {
   const list = [];
   if (xp) list.push({ kind: 'xp', count: xp, color: '#3ccf6b', target: 'profile' });
-  for (const [id, n] of Object.entries(items)) list.push({ icon: CONFIG.ITEMS[id].icon, color: CONFIG.ITEMS[id].color, count: n, target: 'bag' });
+  for (const [id, n] of Object.entries(items)) list.push({ ...itemLook(CONFIG.ITEMS, id), count: n, target: 'bag' });
   await bubbles.burst(from, list);
-  if (pendingLevel) {
-    const L = pendingLevel;
-    pendingLevel = 0;
-    const gift = inventory.add(CONFIG.LEVEL_UP_GIFT);
-    const extra = [];
-    // Every few levels: an extra (foster) care slot for rescued animals.
-    if (L % CONFIG.MOVEMENT.CARE.FOSTER_PER_LEVELS === 0) {
-      movement.addFosterSlot();
-      extra.push({ icon: 'ui:hand-heart', color: '#ff6f91', count: '+1 care slot' });
-    }
-    await menus.levelUp(L, gift, extra);
+  while (levelCards.length) {
+    const { level, gift, extra } = levelCards.shift();
+    await menus.levelUp(level, gift, extra);
   }
 }

@@ -33,4 +33,6 @@ export const WEATHER_NOTE = {
   clear: ['ui:sun', 'Sunny: butterflies and lizards come out to bask (extra spawns).'],
   fog: ['ui:cloud-fog', 'Fog: misty views; the usual wildlife for the time of day.'],
 };
+// Area kinds from the map's place labels (services/area-names.js), for stamps and postmarks.
+export const AREA_NAMES = { city: 'City', town: 'Town', village: 'Village', hamlet: 'Hamlet', suburb: 'Neighbourhood', quarter: 'Quarter' };
 export const ZONE_NAMES = { tropical: 'Tropical', subtropical: 'Subtropical', temperate: 'Temperate', boreal: 'Boreal', polar: 'Polar', alpine: 'Alpine' };

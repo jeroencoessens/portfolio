@@ -24,17 +24,20 @@ export function tilePixelToLatLng(z, x, y, px, py, extent) {
   return { lat, lng: fx * 360 - 180 };
 }
 
-/** Fetch and decode one tile. Throws on network or HTTP errors. */
+const TIMEOUT_MS = 8000; // a stalled phone connection must not hold up a claim or a photo
+const timeout = () => (AbortSignal.timeout ? { signal: AbortSignal.timeout(TIMEOUT_MS) } : {});
+
+/** Fetch and decode one tile. Throws on network or HTTP errors, and after TIMEOUT_MS. */
 export async function fetchTile(tileJsonUrl, z, x, y) {
   if (!templates.has(tileJsonUrl)) {
-    const p = fetch(tileJsonUrl)
+    const p = fetch(tileJsonUrl, timeout())
       .then((r) => r.json())
       .then((tj) => tj.tiles[0]);
     p.catch(() => templates.delete(tileJsonUrl)); // try again next time
     templates.set(tileJsonUrl, p);
   }
   const url = (await templates.get(tileJsonUrl)).replace('{z}', z).replace('{x}', x).replace('{y}', y);
-  const res = await fetch(url);
+  const res = await fetch(url, timeout());
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return new VectorTile(new Pbf(await res.arrayBuffer()));
 }

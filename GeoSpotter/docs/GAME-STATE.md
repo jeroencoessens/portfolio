@@ -1,6 +1,6 @@
 # GeoSpotter: current state, content, and how to improve the experience
 
-**Snapshot:** 7 Dec 2026, build 11 (the build number is in the debug panel header). A browser prototype (no build, no backend), played in demo mode at a desk and in GPS mode outdoors. This document lists what exists today, how much content there is, where the gaps are, and a step-by-step way to investigate and improve the experience. For how the code is organised see the [README](../README.md); for rules and gotchas see [AGENTS.md](../AGENTS.md).
+**Snapshot:** 8 Dec 2026, build 12 (the build number is in the debug panel header). A browser prototype (no build, no backend), played in demo mode at a desk and in GPS mode outdoors. This document lists what exists today, how much content there is, where the gaps are, and a step-by-step way to investigate and improve the experience. For how the code is organised see the [README](../README.md); for rules and gotchas see [AGENTS.md](../AGENTS.md).
 
 **Verification status:**
 - Everything below was checked in a desktop browser at phone and desktop size with simulated input.
@@ -62,7 +62,7 @@ Status: ✅ works in the browser · 🟡 works, needs tuning or a phone test · 
 | **Photo game** | Full screen, eye-level 3D scene (sky with the real sun, clouds or stars, biome scenery, shadow); tap anywhere when the rings meet (judged at touch-down); Clear/Sharp/Perfect; bonuses: Moment, Close-up, Good light; nervousness; escapes; film types; berries; progressive, fading tips; a developing polaroid on the reveal card, a shorter card for repeats. Plants, trees and fungi: a calm **Study** mode (brackets, no blur, no escapes, light only) | `ui/photo-game.js`, `app/photo.js`, `render/viewfinder.js`, `CONFIG.SNAP` | 🟡 robustness tested (120 cycles, stale sessions, double taps); balance and gesture feel untested on a phone |
 | **Sticker book** | By region, "here & now" filter, hints for empty slots; best photo per species (tier + bonuses), buddy heart, released mark | `ui/tabs/stickers.js`, `core/collection.js` | ✅ |
 | **Stops** | Place card with spin-to-visit; quick Visit button (one per tap, ×N shown); 10 min cooldown with a lavender fade; drop tables | `ui/place-card.js`, `app/stops.js` | ✅ |
-| **Clearing** | Visit a nature stop + observe all wildlife within 80 m → bonus + 3–5 roamers for 30 min; progress dots on the pill and card | `app/places.js` | ✅ |
+| **Clearing** | Visit a nature stop + observe all wildlife within 50 m (a spot counts once) → bonus + 3–5 roamers for 30 min; progress dots on the pill and card | `app/clearing.js` | ✅ |
 | **Liberation** | Press and hold on the card, or the quick button; symbolic; the place stays freed | `app/stops.js` | ✅ |
 | **Stamps** | A stamp per place claimed, a postmark per neighbourhood/village/town (places + species documented there), greyed stamps for places nearby; area names from map-tile labels | `core/passport.js`, `services/area-names.js`, `app/stamps.js`, `ui/tabs/stamps.js` | ✅ new (build 9) |
 | **Rescue & care** | Patients from liberation (always), sanctuaries (one per sanctuary per day) and cleared areas (30 %); 1 home slot + foster slots; recovery 2/5/10 km; release ceremony; nearby rescue places listed in Care | `core/movement.js`, `app/care.js`, `ui/tabs/care.js` | 🟡 untested on a real walk |
@@ -152,7 +152,7 @@ Status: ✅ works in the browser · 🟡 works, needs tuning or a phone test · 
    - Is nervousness readable (the "!" and the animal turning away)?
 6. **Interruptions:** cards for rescue, weekly goals, bond levels and level ups can stack after a burst of walking.
 7. **Phone performance:**
-   - Beams, the 3D photo scene and up to ~120 objects on mid-range phones.
+   - Beams, the 3D photo scene and up to 360 objects (far ones as pins) on mid-range phones.
    - Two WebGL contexts while the photo game is open (the map pauses).
 8. **Data reliability:** public Overpass servers time out (502/504 seen during testing); the game falls back to map tiles and Wikipedia.
 9. **Single device:** no accounts, so progress is lost with the browser data.

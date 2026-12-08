@@ -6,7 +6,7 @@
 //   1. Map, camera and 3D look   MAP, CAMERA, TERRAIN, RENDER, PLAYER, COLORS
 //   2. Location                  GEO, SIM
 //   3. Places                    PROXIMITY, POI_KINDS, POI, GAME
-//   4. The living world          BIOMES, WORLD, GROUPS, GROUP_NOUNS, RARITY, SPAWNS
+//   4. The living world          BIOMES, WORLD, GROUPS, RARITY, SPAWNS
 //   5. The photo game            SNAP, BERRY_EFFECT
 //   6. Items and levels          ITEMS, LEVEL_UP_GIFT
 //   7. Clearing an area          CLEAR
@@ -91,6 +91,14 @@ export const CONFIG = {
     // Location games exaggerate object size so things read from a tilted camera.
     // Multiplies every POI and the avatar (on top of their own `scale`).
     WORLD_SCALE: 2.4,
+    // Level of detail (render/far-pins.js): beyond FAR_M from you, wildlife and places are drawn as
+    // simple pins, two draw calls for all of them and no animation. Landmarks and roaming animals stay full.
+    FAR_M: 220,
+    FAR_HYSTERESIS_M: 25, // switch at FAR_M ± this, so nothing flickers at the edge
+    PIN_SIZE: { spawn: 7, place: 10 }, // pin height in metres at FAR_M (before zoom scaling)
+    PIN_GROWTH: 0.5, // pins grow with (distance / FAR_M)^this, so one a kilometre away still reads…
+    PIN_MAX_GROWTH: 2.4, // …up to this much
+    MAX_PINS: 800, // per kind (wildlife, places)
   },
 
   // Player avatar. Set `model` to a .glb to replace the procedural one.
@@ -168,21 +176,31 @@ export const CONFIG = {
   // Place "kinds": real nature and animal places from OpenStreetMap, each with its own
   // procedural 3D asset and colour family. Businesses, buildings and monuments are left
   // out on purpose (the game is about nature); see classifyOsm() in services/poi-sources.js.
-  //   alignment 'bad'     – animals are exploited here; walk up and tap `action` for points (once)
-  //   alignment 'good'    – good for animals or nature; walking into range earns points (cooldown)
-  //   alignment 'neutral' – lights up in range, no points (so the many drinking taps aren't a point farm)
+  //   alignment 'bad'     – animals are exploited here; walk up and tap `action` for XP (once)
+  //   alignment 'good'    – good for animals or nature; stop: true = an explicit Visit pays XP + drops, then a cooldown
+  //   alignment 'neutral' – a small stop (drinking water: little XP, a film or two)
   //   icon                – the icon in the in-reach pill, the place card and its stamp
   //   landmark            – a big structure with a light beacon, drawn from far away (POI.LANDMARK_RADIUS_M):
-  //                         where animals can be rescued (rescue: true). Like gyms in Pokémon GO.
+  //                         where animals can be rescued. Like gyms in Pokémon GO.
+  //   rescue              – where a patient comes from: 'liberated' (until you liberate it) or 'sanctuary' (one a day)
   // Colour families: red/brown = exploitation, pink = animals, lime = plant-based,
   // greens = vegetation, blues = water, ochre = wild/geology.
   // To use your own model, set `model` to a .glb path relative to index.html (assets/models/README.md).
   POI_KINDS: {
     // --- bad for animals: an action, once ---
-    captivity: { label: 'Captivity', icon: 'ui:lock', alignment: 'bad', action: 'Liberate', xp: 50, drops: { seed: [1, 2], berry: [1, 2] }, color: '#e0483e', asset: 'cage', model: null, scale: 1.5, landmark: true, rescue: true },
-    exploitation: { label: 'Exploitation', icon: 'ui:eye', alignment: 'bad', action: 'Bear witness', xp: 30, drops: { seed: [1, 1] }, color: '#8d6e63', asset: 'barn', model: null, scale: 1 },
+    // act: what the action is called and shows: the button's icon, the XP label, and the place card's texts
+    // (open = before, done = after, claimed = the moment it happens).
+    captivity: {
+      label: 'Captivity', icon: 'ui:lock', alignment: 'bad', action: 'Liberate', xp: 50, drops: { seed: [1, 2], berry: [1, 2] }, color: '#e0483e', asset: 'cage', model: null, scale: 1.5, landmark: true,
+      rescue: 'liberated', // an animal waits here until you liberate it (the same one for everyone)
+      act: { icon: 'ui:lock-open', past: 'Liberated', open: 'Animals are held here. Press and hold to open the gate.', done: 'You opened the gate here. The animals are free (in the game).', claimed: 'The gate is open!' },
+    },
+    exploitation: {
+      label: 'Exploitation', icon: 'ui:eye', alignment: 'bad', action: 'Bear witness', xp: 30, drops: { seed: [1, 1] }, color: '#8d6e63', asset: 'barn', model: null, scale: 1,
+      act: { icon: 'ui:eye', past: 'Bore witness', open: 'Animals suffer here. Press and hold to bear witness.', done: 'You bore witness here.', claimed: 'Seen and remembered.' },
+    },
     // --- stops: tap Visit for XP + items, then they cool down (Pokéstop-style) ---
-    sanctuary: { label: 'Sanctuary', icon: 'ui:heart', alignment: 'good', stop: true, nature: true, xp: 40, drops: { film: [3, 5], finefilm: [0, 2], profilm: [0, 1], berry: [2, 3] }, color: '#ff6f91', asset: 'heart', model: null, scale: 1.4, landmark: true, rescue: true }, // shelters, reserves, national parks, bird hides
+    sanctuary: { label: 'Sanctuary', icon: 'ui:heart', alignment: 'good', stop: true, nature: true, xp: 40, drops: { film: [3, 5], finefilm: [0, 2], profilm: [0, 1], berry: [2, 3] }, color: '#ff6f91', asset: 'heart', model: null, scale: 1.4, landmark: true, rescue: 'sanctuary' }, // shelters, reserves, national parks, bird hides; rescue: one patient a day
     vegan: { label: 'Plant-based', icon: 'ui:sprout', alignment: 'good', stop: true, xp: 20, drops: { berry: [2, 4], film: [1, 2] }, color: '#8bc34a', asset: 'sprout', model: null, scale: 1 }, // vegan food, organic shops
     forest: { label: 'Forest', icon: 'art:conifer', alignment: 'good', stop: true, nature: true, xp: 25, drops: { film: [2, 4], finefilm: [0, 1], seed: [1, 2], berry: [0, 1] }, color: '#2e8b57', asset: 'pine', model: null, scale: 1 },
     green: { label: 'Park & garden', icon: 'art:tree', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 4], finefilm: [0, 1], seed: [0, 2], berry: [0, 1] }, color: '#5ccf6e', asset: 'tree', model: null, scale: 1 }, // parks, gardens, allotments, dog parks, picnic spots
@@ -198,9 +216,10 @@ export const CONFIG = {
     MAX_LOAD_RADIUS_M: 1000, // bigger areas make Overpass queries slow and likely to fail
     KEEP_RADIUS_M: 2000, // drop POIs farther than this from the player (memory)
     // Defaults for the debug panel's "Objects" sliders (it remembers your changes):
-    RENDER_RADIUS_M: 400, // only draw POIs within this distance…
+    RENDER_RADIUS_M: 1200, // draw places and wildlife within this distance (more when zoomed out)…
     LANDMARK_RADIUS_M: 1500, // …but landmarks (rescue places) from this far, on top of the limit below
-    MAX_RENDERED: 120, // …and at most this many, nearest first (places ~5 draw calls, spawns ~3)
+    MAX_RENDERED: 360, // …and at most this many: places nearest first (at least half the budget), then wildlife.
+    //                    Near ones are full models (~3–5 draw calls), far ones pins (RENDER.FAR_M; nearly free).
     CACHE_TTL_MS: 7 * 24 * 3600 * 1000, // OSM data changes slowly
     FALLBACK_TTL_MS: 3600 * 1000, // Wikipedia-only cells are retried with Overpass after 1 h
     MAX_CACHED_CELLS: 80, // localStorage budget (≈30–60 KB per busy city cell)
@@ -263,15 +282,25 @@ export const CONFIG = {
   },
 
   // Species groups (field guide sections) and rarity names.
+  // Groups of life: the sticker book's section name, one word for things you haven't identified yet
+  // ("Unknown bird", "a mushroom?"), and what each can do. One table: every rule that asks "is it an
+  // animal?" reads it (core/groups.js).
+  //   still   – plants, trees, fungi: studied in the calm photo mode, they stay where they are
+  //   roams   – comes out to roam around a cleared area
+  //   patient – can be rescued and cared for
+  //   buddy   – can walk with you
   GROUPS: {
-    bird: 'Birds', mammal: 'Mammals', insect: 'Insects', spider: 'Spiders', mollusc: 'Snails & shells',
-    amphibian: 'Amphibians', reptile: 'Reptiles', fish: 'Fish', plant: 'Plants', tree: 'Trees', fungus: 'Fungi',
-  },
-
-  // One word per group, for animals you haven't identified yet ("Unknown bird", "a mushroom?").
-  GROUP_NOUNS: {
-    bird: 'bird', mammal: 'mammal', insect: 'insect', spider: 'spider', mollusc: 'snail', amphibian: 'amphibian',
-    reptile: 'reptile', fish: 'fish', plant: 'plant', tree: 'tree', fungus: 'mushroom',
+    bird: { label: 'Birds', noun: 'bird', roams: true, patient: true, buddy: true },
+    mammal: { label: 'Mammals', noun: 'mammal', roams: true, patient: true, buddy: true },
+    insect: { label: 'Insects', noun: 'insect', roams: true, buddy: true },
+    spider: { label: 'Spiders', noun: 'spider', roams: true, buddy: true },
+    mollusc: { label: 'Snails & shells', noun: 'snail', buddy: true },
+    amphibian: { label: 'Amphibians', noun: 'amphibian', roams: true, patient: true, buddy: true },
+    reptile: { label: 'Reptiles', noun: 'reptile', roams: true, patient: true, buddy: true },
+    fish: { label: 'Fish', noun: 'fish' },
+    plant: { label: 'Plants', noun: 'plant', still: true },
+    tree: { label: 'Trees', noun: 'tree', still: true },
+    fungus: { label: 'Fungi', noun: 'mushroom', still: true },
   },
   RARITY: { 1: 'Common', 2: 'Uncommon', 3: 'Rare', 4: 'Very rare' },
 
@@ -280,11 +309,16 @@ export const CONFIG = {
     // Change the seed and the whole world reshuffles (a "season reset"). Keep it stable otherwise.
     WORLD_SEED: 'geospotter-world-1',
     CELL_M: 35, // one possible spawn point per ~35 × 35 m cell
-    RADIUS_M: 320, // generate spawns this far around the player
-    SLOT_MIN: 30, // each spawn point re-rolls what's there every 30 minutes (staggered per point)
-    ACTIVE_CHANCE: 0.75, // share of spawn points occupied in a given slot
-    // Chance a cell's point spawns wildlife, per biome under it. Nature is dense, towns are sparse.
-    DENSITY: { forest: 0.45, wetland: 0.5, water: 0.3, meadow: 0.38, park: 0.36, beach: 0.3, mountain: 0.3, farmland: 0.12, urban: 0.035 },
+    RADIUS_M: 700, // generate spawns this far around the player (the far ones show as pins)
+    SLOT_MIN: 30, // each spawn point re-rolls what's there every 30 minutes (staggered per point); unphotographed ones are replaced
+    ACTIVE_CHANCE: 0.85, // share of spawn points occupied in a given slot
+    // Chance a cell's point spawns wildlife, per biome under it (points inside buildings never do).
+    // Nature is busiest (parks ~250 per km²); towns have enough that a walk always meets something
+    // (~80 per km² in central London, where many points fall on buildings; it was ~4 before build 12).
+    DENSITY: { forest: 0.45, wetland: 0.5, water: 0.32, meadow: 0.4, park: 0.38, beach: 0.32, mountain: 0.3, farmland: 0.18, urban: 0.16 },
+    // Around every stop (nature places, drinking water, plant-based shops) points are busier:
+    // ~6–8 animals and plants within 70 m of each stop at any time, so going there pays off.
+    NEAR_STOP: { RADIUS_M: 70, DENSITY: 0.75 },
     WEATHER_BONUS_DENSITY: 0.1, // extra spawns of rain/snow species while it rains/snows
     RARITY_WEIGHT: { 1: 60, 2: 30, 3: 14, 4: 6 },
     // Weight of "nothing here" in every pick, so rarity stays rare where few species fit.
@@ -299,6 +333,9 @@ export const CONFIG = {
   // ---------------------------------------------------------------------------
   // The photo game (Observe)
   // ---------------------------------------------------------------------------
+  // Full screen with the real 3D animal (ui/photo-game.js + render/viewfinder.js; rules in
+  // core/photo.js; flow in app/photo.js). Easy to start: tap anywhere when the rings meet. How
+  // close they are decides the shot: the outer third of the window = Clear, middle = Sharp,
   // centre = Perfect. Depth to discover: three bonuses (below) and the animal's nervousness.
   SNAP: {
     TIERS: {
@@ -339,7 +376,7 @@ export const CONFIG = {
     // escapes, no nervousness, no moments, no berries. Timing still decides the tier, and the
     // light still counts (walk around it).
     PLANT: {
-      GROUPS: ['plant', 'tree', 'fungus'],
+      // Which groups: GROUPS[g].still.
       FOCUS_PULL_S: 4, // one full pull in and out
       WINDOW: 0.2, // focus window (wider than for animals)
       BONUSES: ['light'],
@@ -348,10 +385,6 @@ export const CONFIG = {
   },
 
   BERRY_EFFECT: { WINDOW: 1.6, SPEED: 0.75, ESCAPE: 0.6 }, // focus window ×1.6, ring at 75 % speed, escape chance ×0.6
-
-  // Taking the photo (ui/photo-game.js + render/viewfinder.js; flow: app/photo.js), full screen with the real 3D animal.
-  // Easy to start: tap anywhere when the focus ring turns green. How close the ring is to the
-  // animal's outline decides the shot: the outer third of the window = Clear, middle = Sharp,
 
   // ---------------------------------------------------------------------------
   // Items and levels
@@ -363,8 +396,8 @@ export const CONFIG = {
   // minLevel: drops of this item only start at that level (lower levels get plain film instead).
   ITEMS: {
     film: { label: 'Film roll', short: 'Film', icon: 'ui:film', color: '#4f6b8a', start: 15, max: 60, film: { window: 1, escape: 1 }, about: 'One per photo when you observe wildlife.' },
-    finefilm: { label: 'Fine-grain film', short: 'Fine', icon: 'ui:film', color: '#1f9e6e', start: 0, max: 40, minLevel: 3, film: { window: 1.35, escape: 0.65 }, about: 'Wider focus window; animals dart away less often.' },
-    profilm: { label: 'Pro film', short: 'Pro', icon: 'ui:film', color: '#c98a00', start: 0, max: 30, minLevel: 6, film: { window: 1.75, escape: 0.4 }, about: 'The widest window; rare animals rarely escape.' },
+    finefilm: { label: 'Fine-grain film', short: 'Fine', icon: 'ui:film', color: '#1f9e6e', start: 0, max: 40, minLevel: 3, below: 'film', film: { window: 1.35, escape: 0.65 }, about: 'Wider focus window; animals dart away less often.' },
+    profilm: { label: 'Pro film', short: 'Pro', icon: 'ui:film', color: '#c98a00', start: 0, max: 30, minLevel: 6, below: 'film', film: { window: 1.75, escape: 0.4 }, about: 'The widest window; rare animals rarely escape.' },
     berry: { label: 'Berries', icon: 'art:berry', color: '#d94b6a', start: 3, max: 30, about: 'Offer one while observing: the animal calms down, holds still and is less likely to dart away.' },
     seed: { label: 'Seed packets', icon: 'ui:sprout', color: '#6fa83a', start: 0, max: 99, about: 'Wildflower and tree seeds, for the garden (coming later).' },
     pollen: { label: 'Pollen', icon: 'ui:flower-2', color: '#e7a800', start: 0, max: 999999, currency: true, about: 'Earned with every photo, more for sharper shots. For upgrades and the garden later.' },
@@ -378,7 +411,7 @@ export const CONFIG = {
   // Clearing an area: visit a nature stop and observe every wild spawn within CLEAR_RADIUS_M
   // of it (while the stop still shows as visited). Then animals roam around it for a while.
   CLEAR: {
-    RADIUS_M: 80,
+    RADIUS_M: 50, // ~4 spawns since stops draw a crowd (build 12; was 80 m with sparser spawns)
     ROAM_MIN: 30,
     ROAMERS: [3, 5], // how many
     ROAM_RADIUS_M: [18, 45],
@@ -416,15 +449,15 @@ export const CONFIG = {
     BADGES_KM: [10, 50, 100, 500, 1000], // lifetime distance badges
     BIOME_BADGE_KM: 100, // and one per biome
     BUDDY: {
-      // Any animal from your sticker book (no plants, fungi or fish).
-      GROUPS: ['bird', 'mammal', 'insect', 'spider', 'mollusc', 'amphibian', 'reptile'],
+      // Any animal from your sticker book that can walk with you (GROUPS[g].buddy: no plants, fungi or fish).
       M_PER_HEART: { 1: 1000, 2: 2000, 3: 3000, 4: 5000 }, // by rarity
       FAVOURITE_MULTIPLIER: 2, // walking in its favourite biome (its first catalogue biome)
       LEVELS: [5, 15, 40, 100], // hearts for bond levels 1–4
-      // What each bond level unlocks (shown in the buddy card):
+      // What each bond level unlocks (shown in the buddy card). {gift} and {sense} are filled in
+      // from GIFT_EVERY_M and SENSE_RADIUS_M (ui/format.js perkLabel), so the text follows the numbers.
       PERKS: [
-        { icon: 'ui:gift', label: 'Brings a gift every 2 km' },
-        { icon: 'ui:sparkles', label: 'Senses its kind within 60 m' },
+        { icon: 'ui:gift', label: 'Brings a gift every {gift}' },
+        { icon: 'ui:sparkles', label: 'Senses its kind within {sense}' },
         { icon: 'ui:heart', label: 'Its kind stays calmer (fewer escapes)' },
         { icon: 'ui:award', label: 'Best friends: photos together get a heart frame' },
       ],

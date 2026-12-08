@@ -7,7 +7,7 @@
 //                  once for XP; the place then stays liberated.
 //   anything else – no XP.
 //   cleared      – a nature stop whose nearby wildlife was all observed while it was visited
-//                  (main.js decides; this class just remembers when).
+//                  (app/clearing.js decides; this class just remembers when).
 //
 // XP used to be called "points": the save keeps the old `points` field, so progress carries over.
 // Persistence goes through a {load(), save(data)} adapter (localStorage here, PlayerPrefs in Unity).
@@ -49,6 +49,7 @@ export class Progress extends Emitter {
       visits: saved.visits || {}, // poi id -> last visit time (ms)
       done: saved.done || {}, // poi id -> time the action was performed
       cleared: saved.cleared || {}, // stop id -> time its area was cleared
+      clearedAs: saved.clearedAs || {}, // stop id -> {biome, realm, season, daylight} then (its roamers stay the same)
       stats: { visited: 0, acted: 0, observed: 0, cleared: 0, released: 0, ...(saved.stats || {}) },
     };
   }
@@ -123,8 +124,44 @@ export class Progress extends Emitter {
     if (this.stateOf(poi, now) !== 'open') return 0;
     this.data.done[poi.id] = now;
     this.data.stats.acted++;
-    this.#award(poi, k.xp || 0, 'action', k.action === 'Liberate' ? 'Liberated' : `${k.action || 'Done'}`, now);
+    this.#award(poi, k.xp || 0, 'action', k.act?.past || k.action || 'Done', now);
     return k.xp || 0;
+  }
+
+  /** When this place was last visited (ms), or undefined. */
+  visitedAt(id) {
+    return this.data.visits[id];
+  }
+
+  /** A stop's last clear: {at, as} (as = biome and context then, null in old saves), or null. */
+  clearOf(id) {
+    const at = this.data.cleared[id];
+    return at === undefined ? null : { at, as: this.data.clearedAs[id] || null };
+  }
+
+  /** Every remembered clear: [stopId, {at, as}][]. */
+  clears() {
+    return Object.keys(this.data.cleared).map((id) => [id, this.clearOf(id)]);
+  }
+
+  /** Counters for the profile: visited, acted, observed, cleared, released. */
+  get stats() {
+    return this.data.stats;
+  }
+
+  /** How many stops are cooling down after a visit right now. */
+  coolingDownCount(now = Date.now()) {
+    return Object.values(this.data.visits).filter((t) => now - t < this.cooldownMs).length;
+  }
+
+  /** How many places you liberated or bore witness at. */
+  get actedCount() {
+    return Object.keys(this.data.done).length;
+  }
+
+  /** How many areas were cleared recently (clears are kept for a day). */
+  get recentClearCount() {
+    return Object.keys(this.data.cleared).length;
   }
 
   /** XP from somewhere else: observing wildlife ('discovery'), clearing an area ('clear'), releasing ('release'; poi null). */
@@ -134,15 +171,20 @@ export class Progress extends Emitter {
     this.#award(poi, xp, kind, label, now);
   }
 
-  /** Remember that a stop's area was cleared (roaming animals appear there for a while). */
-  markCleared(stopId, now = Date.now()) {
+  /**
+   * Remember that a stop's area was cleared (roaming animals appear there for a while), and the
+   * biome and context then, so its roamers don't change species when dusk falls or a tile reloads.
+   * @param {{biome:string, realm:string, season:string, daylight:string}|null} as
+   */
+  markCleared(stopId, as = null, now = Date.now()) {
     this.data.cleared[stopId] = now;
+    if (as) this.data.clearedAs[stopId] = as;
     this.data.stats.cleared++;
     this.#save(now);
   }
 
   reset() {
-    this.data = { points: 0, visits: {}, done: {}, cleared: {}, stats: { visited: 0, acted: 0, observed: 0, cleared: 0, released: 0 } };
+    this.data = { points: 0, visits: {}, done: {}, cleared: {}, clearedAs: {}, stats: { visited: 0, acted: 0, observed: 0, cleared: 0, released: 0 } };
     this.#save();
     this.emit('total', this.#totals());
   }
@@ -160,7 +202,7 @@ export class Progress extends Emitter {
     this.emit('changed', { poi });
     this.emit('total', this.#totals());
     const after = this.level;
-    if (after > before) this.emit('level', { level: after });
+    for (let level = before + 1; level <= after; level++) this.emit('level', { level }); // one per level crossed
   }
 
   #save(now = Date.now()) {
@@ -168,6 +210,7 @@ export class Progress extends Emitter {
     const cutoff = now - this.cooldownMs * 4;
     for (const [id, t] of Object.entries(this.data.visits)) if (t < cutoff) delete this.data.visits[id];
     for (const [id, t] of Object.entries(this.data.cleared)) if (t < now - 24 * 3600 * 1000) delete this.data.cleared[id];
+    for (const id of Object.keys(this.data.clearedAs)) if (!(id in this.data.cleared)) delete this.data.clearedAs[id];
     this.store?.save(this.data);
   }
 }

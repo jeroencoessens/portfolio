@@ -3,6 +3,7 @@
 // js/app/hud.js decides what to show. Owner's rule: as little text as possible here.
 
 import { svgIcon } from '../data/icons.js';
+import { dotsHtml, esc } from './format.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -58,8 +59,9 @@ export class Hud {
   /**
    * What's in reach, and the one action. Pass null when nothing is in reach: the bottom
    * centre then stays empty (exploring is the point).
-   * @param {{key:string, artSvg:string, color:string, name:string, dots?:boolean[],
-   *          action?:{icon:string, label:string, style:'observe'|'stop'|'bad', cost?:string, dim?:boolean}}|null} it
+   * @param {{key:string, art:string, color:string, name:string, dots?:boolean[],
+   *          action?:{icon:string, label:string, style:'observe'|'stop'|'bad', cost?:{icon?:string, text?:string}, dim?:boolean}}|null} it
+   *   art: an icon id ('art:…' for wildlife, 'ui:…' for places); cost: what the action uses or a count (×3)
    */
   setInteraction(it) {
     const key = it ? JSON.stringify([it.key, it.name, it.dots, it.action]) : '';
@@ -68,17 +70,18 @@ export class Hud {
     $('interact').hidden = !it;
     if (!it) return;
     $('target-art').style.setProperty('--tint', it.color);
-    $('target-art').innerHTML = it.artSvg;
+    $('target-art').innerHTML = svgIcon(it.art, { size: it.art.startsWith('art:') ? 20 : 18, color: '#fff' });
     $('target-name').textContent = it.name;
-    $('target-dots').innerHTML = (it.dots || []).map((on) => `<i class="${on ? 'on' : ''}"></i>`).join('');
+    $('target-dots').innerHTML = dotsHtml(it.dots);
     const btn = $('nearest-action');
     btn.hidden = !it.action;
     if (!it.action) return;
     btn.className = `btn-game ${it.action.style || ''}${it.action.dim ? ' dim' : ''}`;
     $('action-icon').innerHTML = svgIcon(it.action.icon, { size: 22 });
     $('action-label').textContent = it.action.label;
-    $('action-cost').hidden = !it.action.cost;
-    $('action-cost').innerHTML = it.action.cost || '';
+    const cost = it.action.cost;
+    $('action-cost').hidden = !cost;
+    $('action-cost').innerHTML = cost ? `${cost.icon ? svgIcon(cost.icon, { size: cost.text ? 14 : 16 }) : ''}${esc(cost.text || '')}` : '';
     btn.setAttribute('aria-label', `${it.action.label} ${it.name}`);
   }
 

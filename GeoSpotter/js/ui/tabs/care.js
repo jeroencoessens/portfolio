@@ -51,6 +51,6 @@ export function renderCare(el, { cfg, movement, byId, places = [] }, on) {
             .join('')}</ul>`
         : '<p class="muted">None loaded around you yet. Zoom out on the map to look for beams further away.</p>'
     }
-    <p class="muted">${C.released ? `${C.released} released so far. ` : ''}More care slots: every ${R.FOSTER_PER_LEVELS} levels and the 25 km weekly goal (each foster slot helps ${R.FOSTER_USES} animals).</p>`;
+    <p class="muted">${C.released ? `${C.released} released so far. ` : ''}More care slots: every ${R.FOSTER_PER_LEVELS} levels and the ${Object.keys(cfg.MOVEMENT.WEEKLY_REWARDS).find((k) => cfg.MOVEMENT.WEEKLY_REWARDS[k].foster)} km weekly goal (each foster slot helps ${R.FOSTER_USES} animals).</p>`;
   el.querySelectorAll('[data-release]').forEach((b) => b.addEventListener('click', () => on.release(b.dataset.release)));
 }

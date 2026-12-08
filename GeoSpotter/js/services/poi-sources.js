@@ -75,7 +75,7 @@ export function classifyOsm(t) {
   return null;
 }
 
-const pretty = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ') : 'Place');
+export const pretty = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ') : 'Place');
 
 // Friendlier names for unnamed features.
 const NICE_NAMES = {
@@ -104,10 +104,7 @@ const NICE_NAMES = {
 
 function fallbackName(t) {
   if (t.attraction === 'animal') return t.animal ? `${pretty(t.animal)} enclosure` : NICE_NAMES.animal;
-  const v =
-    t.tourism || t.historic || t.amenity || t.shop || t.industrial || t.leisure || t.boundary ||
-    t.man_made || t.natural || t.landuse || t.building;
-  if (t.tourism === 'artwork' && t.artwork_type) return pretty(t.artwork_type);
+  const v = t.tourism || t.amenity || t.shop || t.industrial || t.leisure || t.boundary || t.natural || t.landuse || t.building;
   return NICE_NAMES[v] || pretty(v);
 }
 

@@ -2,9 +2,13 @@
 //
 // Every factory returns a "visual" object:
 //   { root: THREE.Object3D,           // add this to the scene; origin = ground point
-//     highlight: Material[],          // materials recoloured when the player is in range
+//     highlight: Material[],          // materials recoloured by state (in reach, visited, spent)
+//     ring, ringMat,                  // the ground ring (a decal) and its material
 //     floaters: Object3D[],           // bob up and down
-//     spinners: Object3D[] }          // rotate slowly
+//     spinners: Object3D[],           // rotate slowly
+//     snowParts?: Object3D[],         // shown only in snow (ThreeLayer.setEnvironment)
+//     beacon?: {beam, aura, …},       // landmarks: the light beam
+//     extraMaterials?: Material[] }   // per-object materials to dispose with it (disposeVisual)
 //
 // Sizes are in metres but exaggerated (like most location games) so objects read
 // well from the tilted camera.
@@ -16,6 +20,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // --- shared resources --------------------------------------------------------
 
 import { toon } from './toon.js';
+import { DECAL_LAYER, blobShadow } from './decals.js';
 
 const STONE = toon('#dfe7ee');
 const WOOD = toon('#8a5a3c');
@@ -31,31 +36,6 @@ const ICE = toon('#b4e2f7', { emissive: '#2e5f78', transparent: true, opacity: 0
 /** Snow and ice parts start hidden; ThreeLayer shows them in winter (visual.snowParts). */
 const snowy = (mesh) => ((mesh.visible = false), mesh);
 
-// Soft round "blob" shadow, drawn once to a canvas and shared by everything.
-const shadowTexture = (() => {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grad.addColorStop(0, 'rgba(0,0,0,0.45)');
-  grad.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
-})();
-// Ground decals ignore depth (no clipping into the relief) and sit on layer 1, which
-// ThreeLayer draws before everything else, so models always cover them.
-const DECAL_LAYER = 1;
-const SHADOW_MAT = new THREE.MeshBasicMaterial({ map: shadowTexture, transparent: true, depthWrite: false, depthTest: false });
-const SHADOW_GEO = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-
-function blobShadow(size) {
-  const m = new THREE.Mesh(SHADOW_GEO, SHADOW_MAT);
-  m.scale.set(size, 1, size);
-  m.position.y = 0.05;
-  m.layers.set(DECAL_LAYER);
-  return m;
-}
 
 const geo = {
   pedestal: new THREE.CylinderGeometry(2.2, 2.6, 0.8, 16).translate(0, 0.4, 0),

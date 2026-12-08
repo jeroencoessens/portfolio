@@ -39,13 +39,13 @@ export function weekKey(d = new Date()) {
 export const bondLevel = (hearts, levels) => levels.filter((h) => hearts >= h).length;
 
 /** An empty save. Trail markers continue from the km already walked. */
-function blank(totalM = 0) {
+function blank(totalM = 0, now = new Date()) {
   return {
     totalM, // credited lifetime metres
     biomes: {}, // credited metres per biome
     days: {}, // local day key → credited metres (calendar)
-    week: { key: weekKey(), m: 0, claimed: [] }, // this week's metres and goals reached (km)
-    markers: { nextAtM: Math.floor(totalM / 1000) * 1000 + 1000, day: dayKey(), count: 0 },
+    week: { key: weekKey(now), m: 0, claimed: [] }, // this week's metres and goals reached (km)
+    markers: { nextAtM: Math.floor(totalM / 1000) * 1000 + 1000, day: dayKey(now), count: 0 },
     badges: [], // 'km10', 'biome:forest'…
     buddyId: null,
     bonds: {}, // speciesId → {hearts, progressM, km, giftAtM}
@@ -104,10 +104,10 @@ export class Movement extends Emitter {
     return (this.data.bonds[id] ??= { hearts: 0, progressM: 0, km: 0, giftAtM: 0 });
   }
 
-  setBuddy(speciesId) {
+  setBuddy(speciesId, now = new Date()) {
     this.data.buddyId = speciesId;
     if (speciesId) this.#bond(speciesId);
-    this.#save();
+    this.#save(now);
     this.emit('changed', {});
   }
 
@@ -134,7 +134,7 @@ export class Movement extends Emitter {
   /** You took today's patient from this sanctuary. */
   markSanctuary(placeId, now = new Date()) {
     (this.data.care.daily ||= {})[placeId] = dayKey(now);
-    this.#save();
+    this.#save(now);
   }
 
   /**
@@ -147,22 +147,22 @@ export class Movement extends Emitter {
     const p = { uid: `${entry.id}:${now}`, speciesId: entry.id, needM: this.R.CARE.NEED_M[entry.rarity] || 2000, doneM: 0, source, at: now, slot: null };
     C.patients.push(p);
     this.#fillSlots();
-    this.#save();
+    this.#save(new Date(now));
     this.emit('changed', {});
     return p;
   }
 
   /** A foster slot (from a level-up or the 25 km weekly goal): good for USES recoveries. */
-  addFosterSlot() {
+  addFosterSlot(now = new Date()) {
     const C = this.data.care;
     C.slots.push({ id: `foster${C.nextSlot++}`, permanent: false, uses: this.R.CARE.FOSTER_USES });
     this.#fillSlots();
-    this.#save();
+    this.#save(now);
     this.emit('changed', {});
   }
 
   /** Release a recovered patient. Returns it, or null if it isn't ready. */
-  release(uid) {
+  release(uid, now = new Date()) {
     const C = this.data.care;
     const p = C.patients.find((x) => x.uid === uid);
     if (!p || !p.slot || p.doneM < p.needM) return null;
@@ -171,7 +171,7 @@ export class Movement extends Emitter {
     if (slot && !slot.permanent && --slot.uses <= 0) C.slots = C.slots.filter((s) => s !== slot);
     C.released++;
     this.#fillSlots();
-    this.#save();
+    this.#save(now);
     this.emit('changed', {});
     return p;
   }
@@ -269,21 +269,22 @@ export class Movement extends Emitter {
   }
 
   /** Save if anything changed (call every few seconds; crediting happens per few metres). */
-  flush() {
-    if (this.dirty) this.#save();
+  flush(now = new Date()) {
+    if (this.dirty) this.#save(now);
   }
 
-  reset() {
-    this.data = blank();
-    this.#save();
+  reset(now = new Date()) {
+    this.data = blank(0, now);
+    this.#save(now);
     this.emit('changed', {});
   }
 
-  #save() {
+  /** `now` decides which sanctuary visits are still "today" (tests and ports pass their own clock). */
+  #save(now = new Date()) {
     // Keep about a year of calendar days, and only today's sanctuary visits.
     const keys = Object.keys(this.data.days).sort();
     for (const k of keys.slice(0, Math.max(0, keys.length - 400))) delete this.data.days[k];
-    const today = dayKey();
+    const today = dayKey(now);
     for (const [id, day] of Object.entries(this.data.care.daily || {})) if (day !== today) delete this.data.care.daily[id];
     this.dirty = false;
     this.store?.save(this.data);

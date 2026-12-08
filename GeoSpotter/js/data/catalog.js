@@ -39,7 +39,7 @@
 // Adding entries: append anywhere (order doesn't matter to the game), check every fact against a
 // reliable source, use only the closed values above, and bump CATALOG_VERSION.
 
-export const CATALOG_VERSION = 1;
+export const CATALOG_VERSION = 2; // v2: plants, trees and fungi are there at night too
 
 export const CATALOG = [
   // ───────────────────────── Western Europe (palearctic): birds ─────────────────────────
@@ -346,181 +346,181 @@ export const CATALOG = [
 
   { id: 'snowdrop', name: "Snowdrop", sci: 'Galanthus nivalis', group: 'plant', art: 'flower', tint: '#5a9a68',
     realms: ['palearctic'], biomes: ['forest', 'park'], seasons: ['winter', 'spring'],
-    time: ['day', 'twilight'], weather: null, rarity: 2,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 2,
     fact: "Snowdrops are among the first flowers of the year, sometimes poking up through the snow." },
 
   { id: 'common-bluebell', name: "Bluebell", sci: 'Hyacinthoides non-scripta', group: 'plant', art: 'flower', tint: '#5a5fc4',
     realms: ['palearctic'], biomes: ['forest'], seasons: ['spring'],
-    time: ['day', 'twilight'], weather: null, rarity: 2,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 2,
     fact: "Bluebells turn old woods into blue carpets. Walk around them: trampled plants take years to recover." },
 
   { id: 'wood-anemone', name: "Wood anemone", sci: 'Anemone nemorosa', group: 'plant', art: 'flower', tint: '#9670b4',
     realms: ['palearctic'], biomes: ['forest'], seasons: ['spring'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Wood anemones spread very slowly, so a big carpet of them can be a sign of a very old wood." },
 
   { id: 'common-daisy', name: "Daisy", sci: 'Bellis perennis', group: 'plant', art: 'flower', tint: '#c95f84',
     realms: ['palearctic'], biomes: ['meadow', 'park', 'urban'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "'Daisy' comes from 'day's eye': the flower opens in the morning and closes in the evening." },
 
   { id: 'common-poppy', name: "Common poppy", sci: 'Papaver rhoeas', group: 'plant', art: 'flower', tint: '#d0382b',
     realms: ['palearctic'], biomes: ['farmland', 'meadow', 'urban'], seasons: ['summer'],
-    time: ['day', 'twilight'], weather: null, rarity: 2,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 2,
     fact: "Poppy seeds can wait in the soil for many years and sprout when the ground is dug up." },
 
   { id: 'white-clover', name: "White clover", sci: 'Trifolium repens', group: 'plant', art: 'clover', tint: '#4b964a',
     realms: ['palearctic'], biomes: ['park', 'meadow', 'urban', 'farmland'], seasons: ['spring', 'summer', 'autumn'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Clover leaves almost always have three leaflets, which is why a four-leaf clover feels so lucky." },
 
   { id: 'heather', name: "Heather", sci: 'Calluna vulgaris', group: 'plant', art: 'flower', tint: '#9c4e96',
     realms: ['palearctic'], biomes: ['meadow', 'mountain', 'forest'], seasons: ['summer', 'autumn'],
-    time: ['day', 'twilight'], weather: null, rarity: 2,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 2,
     fact: "In late summer, heather turns whole heaths purple and buzzes with bees." },
 
   { id: 'gorse', name: "Gorse", sci: 'Ulex europaeus', group: 'plant', art: 'shrub', tint: '#b38a10',
     realms: ['palearctic'], biomes: ['meadow', 'beach'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 2,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 2,
     fact: "You can find gorse in flower in almost any month, and its blossom smells a bit like coconut." },
 
   { id: 'ivy', name: "Ivy", sci: 'Hedera helix', group: 'plant', art: 'leaf', tint: '#3d7a3c',
     realms: ['palearctic'], biomes: ['forest', 'park', 'urban'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Ivy flowers in autumn when little else does, feeding late bees, and its berries feed birds in winter." },
 
   { id: 'stinging-nettle', name: "Stinging nettle", sci: 'Urtica dioica', group: 'plant', art: 'leaf', tint: '#4c7d38',
     realms: ['palearctic', 'nearctic'], biomes: ['forest', 'park', 'meadow', 'farmland', 'wetland', 'urban'], seasons: ['spring', 'summer', 'autumn'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Nettles sting to protect themselves, but they are a nursery for many caterpillars, like the peacock's." },
 
   { id: 'white-water-lily', name: "White water lily", sci: 'Nymphaea alba', group: 'plant', art: 'flower', tint: '#46965e',
     realms: ['palearctic'], biomes: ['water'], seasons: ['summer'],
-    time: ['day', 'twilight'], weather: null, rarity: 2,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 2,
     fact: "Water lily flowers open in the morning sun and close again in the afternoon." },
 
   { id: 'marram-grass', name: "Marram grass", sci: 'Ammophila arenaria', group: 'plant', art: 'grass', tint: '#8c8742',
     realms: ['palearctic'], biomes: ['beach'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Marram grass holds sand dunes together with long roots, and keeps growing up through fresh sand." },
 
   { id: 'sea-holly', name: "Sea holly", sci: 'Eryngium maritimum', group: 'plant', art: 'flower', tint: '#6688b0',
     realms: ['palearctic'], biomes: ['beach'], seasons: ['summer'],
-    time: ['day', 'twilight'], weather: null, rarity: 3,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 3,
     fact: "Sea holly has spiky blue-grey leaves with a waxy coat that saves water on dry sand dunes." },
 
   { id: 'edelweiss', name: "Edelweiss", sci: 'Leontopodium nivale subsp. alpinum', group: 'plant', art: 'flower', tint: '#84957a',
     realms: ['palearctic'], biomes: ['mountain'], seasons: ['summer'],
-    time: ['day', 'twilight'], weather: null, rarity: 4,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 4,
     fact: "Woolly hairs protect edelweiss from cold and strong sun. It's protected, so leave it where it grows." },
 
   { id: 'trumpet-gentian', name: "Trumpet gentian", sci: 'Gentiana acaulis', group: 'plant', art: 'flower', tint: '#2f55c2',
     realms: ['palearctic'], biomes: ['mountain'], seasons: ['spring', 'summer'],
-    time: ['day', 'twilight'], weather: null, rarity: 2,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 2,
     fact: "Trumpet gentians have deep blue flowers that close up when clouds cover the sun." },
 
   { id: 'male-fern', name: "Male fern", sci: 'Dryopteris filix-mas', group: 'plant', art: 'leaf', tint: '#5a8a3a',
     realms: ['palearctic', 'nearctic'], biomes: ['forest', 'park'], seasons: ['spring', 'summer', 'autumn'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Ferns have no flowers or seeds: they spread with tiny spores from brown dots under their leaves." },
 
   // ───────────────────────── Western Europe: trees ─────────────────────────
 
   { id: 'english-oak', name: "English oak", sci: 'Quercus robur', group: 'tree', art: 'tree', tint: '#678834',
     realms: ['palearctic'], biomes: ['forest', 'park', 'farmland', 'meadow'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Oaks support more kinds of wildlife than almost any other tree, from tiny insects to birds and bats." },
 
   { id: 'european-beech', name: "European beech", sci: 'Fagus sylvatica', group: 'tree', art: 'tree', tint: '#a06e2c',
     realms: ['palearctic'], biomes: ['forest', 'park'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Young beech trees and hedges often keep their dry brown leaves all winter, rustling in the wind." },
 
   { id: 'silver-birch', name: "Silver birch", sci: 'Betula pendula', group: 'tree', art: 'tree', tint: '#7c9a3e',
     realms: ['palearctic'], biomes: ['forest', 'park', 'meadow', 'urban'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Silver birches are pioneers: they are often the first trees to grow on bare, open ground." },
 
   { id: 'horse-chestnut', name: "Horse chestnut", sci: 'Aesculus hippocastanum', group: 'tree', art: 'tree', tint: '#9c4e2a',
     realms: ['palearctic'], biomes: ['park', 'urban'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Its shiny brown seeds are conkers, and children have played conker games for generations." },
 
   { id: 'scots-pine', name: "Scots pine", sci: 'Pinus sylvestris', group: 'tree', art: 'conifer', tint: '#3f7a56',
     realms: ['palearctic'], biomes: ['forest', 'mountain', 'meadow', 'beach'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "High up the trunk, Scots pine bark turns orange-red and glows in the evening sun." },
 
   { id: 'white-willow', name: "White willow", sci: 'Salix alba', group: 'tree', art: 'tree', tint: '#749752',
     realms: ['palearctic'], biomes: ['water', 'wetland', 'park'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Willow bark contains salicin, a natural substance that helped inspire the invention of aspirin." },
 
   { id: 'london-plane', name: "London plane", sci: 'Platanus × hispanica', group: 'tree', art: 'tree', tint: '#728a48',
     realms: ['palearctic'], biomes: ['urban', 'park'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "London planes have patchy, camouflage-like bark that peels off in flakes, and they thrive in busy cities." },
 
   { id: 'hawthorn', name: "Hawthorn", sci: 'Crataegus monogyna', group: 'tree', art: 'shrub', tint: '#b4413b',
     realms: ['palearctic'], biomes: ['farmland', 'park', 'meadow', 'forest'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Hawthorn is also called the May tree for its spring blossom, and its red berries feed birds in winter." },
 
   { id: 'norway-spruce', name: "Norway spruce", sci: 'Picea abies', group: 'tree', art: 'conifer', tint: '#3a664a',
     realms: ['palearctic'], biomes: ['mountain', 'forest'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Norway spruce is a classic Christmas tree. Spruce cones hang down, while fir cones stand up." },
 
   { id: 'rowan', name: "Rowan", sci: 'Sorbus aucuparia', group: 'tree', art: 'berry', tint: '#c44a28',
     realms: ['palearctic'], biomes: ['mountain', 'forest', 'park', 'urban'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Rowan can grow higher up mountains than most trees, and its red berries feed thrushes in autumn." },
 
   { id: 'holly', name: "Holly", sci: 'Ilex aquifolium', group: 'tree', art: 'berry', tint: '#b0262e',
     realms: ['palearctic'], biomes: ['forest', 'park'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Only female holly trees grow red berries. Male trees have flowers but never berries." },
 
   // ───────────────────────── Western Europe: fungi and lichens ─────────────────────────
 
   { id: 'fly-agaric', name: "Fly agaric", sci: 'Amanita muscaria', group: 'fungus', art: 'mushroom', tint: '#d03328',
     realms: ['palearctic', 'nearctic'], biomes: ['forest', 'park'], seasons: ['autumn'],
-    time: ['day', 'twilight'], weather: null, rarity: 3,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 3,
     fact: "This fairy-tale toadstool lives in partnership with the roots of birch and pine trees. Look, don't touch!" },
 
   { id: 'jelly-ear', name: "Jelly ear", sci: 'Auricularia auricula-judae', group: 'fungus', art: 'mushroom', tint: '#8a4a3a',
     realms: ['palearctic'], biomes: ['forest', 'park'], seasons: ['autumn', 'winter', 'spring'],
-    time: ['day', 'twilight'], weather: null, rarity: 2,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 2,
     fact: "Jelly ear fungus looks and feels like a soft brown ear, and often grows on elder branches." },
 
   { id: 'sulphur-tuft', name: "Sulphur tuft", sci: 'Hypholoma fasciculare', group: 'fungus', art: 'mushroom', tint: '#b08410',
     realms: ['palearctic', 'nearctic'], biomes: ['forest', 'park'], seasons: ['summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Sulphur tuft grows in bright yellow clusters on old stumps and helps turn dead wood back into soil." },
 
   { id: 'turkey-tail', name: "Turkey tail", sci: 'Trametes versicolor', group: 'fungus', art: 'mushroom', tint: '#86684a',
     realms: ['palearctic', 'nearctic'], biomes: ['forest', 'park'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Turkey tail grows in stripy fans on dead wood, like the spread-out tail of a turkey." },
 
   { id: 'shaggy-inkcap', name: "Shaggy inkcap", sci: 'Coprinus comatus', group: 'fungus', art: 'mushroom', tint: '#857c6a',
     realms: ['palearctic', 'nearctic'], biomes: ['park', 'meadow', 'urban'], seasons: ['autumn'],
-    time: ['day', 'twilight'], weather: ['rain'], rarity: 2,
+    time: ['day', 'twilight', 'night'], weather: ['rain'], rarity: 2,
     fact: "As it ages, the shaggy inkcap's cap melts into black, inky drips, starting from the edge." },
 
   { id: 'common-puffball', name: "Common puffball", sci: 'Lycoperdon perlatum', group: 'fungus', art: 'mushroom', tint: '#9c8862',
     realms: ['palearctic', 'nearctic'], biomes: ['forest', 'meadow', 'park'], seasons: ['summer', 'autumn'],
-    time: ['day', 'twilight'], weather: ['rain'], rarity: 2,
+    time: ['day', 'twilight', 'night'], weather: ['rain'], rarity: 2,
     fact: "When a raindrop hits a ripe puffball, it puffs out a little cloud of spores like smoke." },
 
   { id: 'birch-polypore', name: "Birch polypore", sci: 'Fomitopsis betulina', group: 'fungus', art: 'mushroom', tint: '#9a7e58',
     realms: ['palearctic', 'nearctic'], biomes: ['forest', 'park'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 2,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 2,
     fact: "Birch polypore grows only on birch trees. Ötzi the Iceman carried pieces of it over 5,000 years ago." },
 
   { id: 'common-orange-lichen', name: "Common orange lichen", sci: 'Xanthoria parietina', group: 'fungus', art: 'sprout', tint: '#cc7a18',
     realms: ['palearctic'], biomes: ['urban', 'park', 'beach', 'farmland'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "This bright orange lichen grows on walls, roofs and tree bark, and loves places rich in nitrogen." },
 
   // ───────────────────────── Near-global ─────────────────────────
@@ -537,22 +537,22 @@ export const CATALOG = [
 
   { id: 'common-dandelion', name: "Dandelion", sci: 'Taraxacum officinale', group: 'plant', art: 'flower', tint: '#c48c0e',
     realms: ['*'], biomes: ['meadow', 'park', 'urban', 'farmland'], seasons: ['spring', 'summer', 'autumn'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "A dandelion clock is a ball of seeds, each with its own tiny parachute to ride the wind." },
 
   { id: 'silvery-thread-moss', name: "Silvery thread-moss", sci: 'Bryum argenteum', group: 'plant', art: 'sprout', tint: '#71905a',
     realms: ['*'], biomes: ['urban', 'park', 'mountain'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "This silvery moss grows in pavement cracks on every continent, even Antarctica." },
 
   { id: 'chewing-gum-lichen', name: "Chewing-gum lichen", sci: 'Protoparmeliopsis muralis', group: 'fungus', art: 'sprout', tint: '#808d64',
     realms: ['*'], biomes: ['urban', 'park'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "A lichen is a fungus and an alga living as a team. This one makes pale spots on pavements, like chewing gum." },
 
   { id: 'common-reed', name: "Common reed", sci: 'Phragmites australis', group: 'plant', art: 'grass', tint: '#8c7e46',
     realms: ['*'], biomes: ['wetland', 'water'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Reed beds are hidden homes for many birds, and the tall stems stay standing all winter." },
 
   // ───────────────────────── Nearctic ─────────────────────────
@@ -589,7 +589,7 @@ export const CATALOG = [
 
   { id: 'sugar-maple', name: "Sugar maple", sci: 'Acer saccharum', group: 'tree', art: 'tree', tint: '#c94c24',
     realms: ['nearctic'], biomes: ['forest', 'park'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Sugar maples glow orange and red in autumn, and their sweet spring sap is made into maple syrup." },
 
   { id: 'canada-goose', name: "Canada goose", sci: 'Branta canadensis', group: 'bird', art: 'waterbird', tint: '#6a5a4a',
@@ -636,7 +636,7 @@ export const CATALOG = [
 
   { id: 'jacaranda', name: "Jacaranda", sci: 'Jacaranda mimosifolia', group: 'tree', art: 'tree', tint: '#825ec0',
     realms: ['neotropic'], biomes: ['urban', 'park'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "When jacarandas bloom, whole streets turn purple with their bell-shaped flowers." },
 
   // ───────────────────────── Afrotropic ─────────────────────────
@@ -673,7 +673,7 @@ export const CATALOG = [
 
   { id: 'baobab', name: "Baobab", sci: 'Adansonia digitata', group: 'tree', art: 'tree', tint: '#967654',
     realms: ['afrotropic'], biomes: ['meadow', 'farmland', 'urban'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 2,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 2,
     fact: "Baobabs store water in their huge trunks, and some have lived for well over a thousand years." },
 
   { id: 'plain-tiger', name: "Plain tiger", sci: 'Danaus chrysippus', group: 'insect', art: 'butterfly', tint: '#c87624',
@@ -705,12 +705,12 @@ export const CATALOG = [
 
   { id: 'sacred-lotus', name: "Sacred lotus", sci: 'Nelumbo nucifera', group: 'plant', art: 'flower', tint: '#c45282',
     realms: ['indomalayan'], biomes: ['water', 'wetland'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 2,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 2,
     fact: "Lotus leaves repel water so well that drops roll off and carry dirt away. It's called the lotus effect." },
 
   { id: 'banyan', name: "Banyan", sci: 'Ficus benghalensis', group: 'tree', art: 'tree', tint: '#588836',
     realms: ['indomalayan'], biomes: ['urban', 'park', 'forest', 'farmland'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "Banyan roots hang down from the branches and grow into new trunks, so one tree can look like a forest." },
 
   { id: 'asian-water-monitor', name: "Asian water monitor", sci: 'Varanus salvator', group: 'reptile', art: 'reptile', tint: '#687646',
@@ -752,12 +752,12 @@ export const CATALOG = [
 
   { id: 'river-red-gum', name: "River red gum", sci: 'Eucalyptus camaldulensis', group: 'tree', art: 'tree', tint: '#62897b',
     realms: ['australasian'], biomes: ['water', 'wetland', 'meadow', 'park', 'farmland'], seasons: ['spring', 'summer', 'autumn', 'winter'],
-    time: ['day', 'twilight'], weather: null, rarity: 1,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
     fact: "River red gums line Australia's rivers, and their hollow branches give homes to birds and possums." },
 
   { id: 'golden-wattle', name: "Golden wattle", sci: 'Acacia pycnantha', group: 'tree', art: 'flower', tint: '#b38e0e',
     realms: ['australasian'], biomes: ['forest', 'park', 'meadow', 'urban'], seasons: ['winter', 'spring'],
-    time: ['day', 'twilight'], weather: null, rarity: 2,
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 2,
     fact: "Golden wattle is Australia's national floral emblem, celebrated on Wattle Day, 1 September." },
 
   { id: 'australasian-swamphen', name: "Australasian swamphen", sci: 'Porphyrio melanotus', group: 'bird', art: 'waterbird', tint: '#3d55a8',

@@ -16,6 +16,35 @@ const SCALES = {
   testObjects: { to: (x) => nice(3000 * (x / 100) ** 2), from: (v) => 100 * Math.sqrt(v / 3000), unit: '' },
 };
 
+/** What the page looks like to the phone, for a copied log: screen, home-screen app, safe areas, page colour. */
+export function pageInfo() {
+  // env() can't be read directly: measure a probe element padded by the insets.
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);';
+  document.body.append(probe);
+  const cs = getComputedStyle(probe);
+  const insets = `top ${cs.paddingTop} · right ${cs.paddingRight} · bottom ${cs.paddingBottom} · left ${cs.paddingLeft}`;
+  probe.remove();
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  return {
+    Screen: `${screen.width}×${screen.height} @${devicePixelRatio}x · window ${innerWidth}×${innerHeight} · visual ${Math.round(visualViewport?.width || 0)}×${Math.round(visualViewport?.height || 0)}`,
+    'Home-screen app': `${standalone ? 'yes' : 'no'} · status bar style ${document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.content}`,
+    'Safe areas': insets,
+    'Page colour': `body ${getComputedStyle(document.body).backgroundColor} · theme-color ${document.querySelector('meta[name="theme-color"]')?.content}`,
+  };
+}
+
+/** Save data as a JSON file (the browser's download). */
+export function downloadJson(name, data) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
 /** Copy text to the clipboard: the async API, else the old textarea trick. Resolves true when copied. */
 async function copyText(text) {
   try {
@@ -351,7 +380,8 @@ export class DebugPanel {
     f.source.textContent = `${s.lastSource} · ${s.poiState}${s.lastDurationMs ? ` · ${(s.lastDurationMs / 1000).toFixed(1)} s` : ''}${s.lastError ? ` · ⚠ ${s.lastError}` : ''}`;
     f.points.textContent = `${s.points} (${s.visited} visits · ${s.acted} liberated/witnessed)`;
     f.fps.textContent = String(Math.round(s.fps));
-    f.drawn.textContent = `${s.poisRendered} of ${s.drawCandidates} within ${s.drawRadiusM} m (max ${s.maxDrawn}${s.testObjects ? ` · ${s.testObjects} test` : ''})`;
+    const r = s.poisRendered || { full: 0, pins: 0 };
+    f.drawn.textContent = `${r.full + r.pins} of ${s.drawCandidates} within ${s.drawRadiusM} m (${r.full} models · ${r.pins} pins · max ${s.maxDrawn}${s.testObjects ? ` · ${s.testObjects} test` : ''})`;
     f.gpu.textContent = s.gpu ? `${s.gpu.calls} draw calls · ${(s.gpu.triangles / 1000).toFixed(0)}k triangles (3D layer)` : '—';
     f.data.textContent = `loaded within ${s.loadRadiusM} m · kept within ${s.keepRadiusM} m`;
     const w = s.world || {};

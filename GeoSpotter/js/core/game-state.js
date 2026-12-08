@@ -26,7 +26,7 @@ import { haversineM } from './geo.js';
  */
 
 export class GameState extends Emitter {
-  constructor({ proximityRadiusM = 30, hysteresisM = 4 } = {}) {
+  constructor({ proximityRadiusM = 100, hysteresisM = 4 } = {}) {
     super();
     this.radiusM = proximityRadiusM;
     this.hysteresisM = hysteresisM;

@@ -16,13 +16,12 @@
 import * as THREE from 'three';
 import { animateCreature, createCreatureVisual } from './creatures.js';
 import { toon } from './toon.js';
+import { smoothingFactor as damp, wrapPi } from '../core/geo.js';
 
 const RAD = Math.PI / 180;
 const FOV = 38; // vertical, degrees
 const SKY_R = 160; // the sky dome, sun and clouds sit this far from the camera
-const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const lerp = THREE.MathUtils.lerp;
-const damp = (k, dt) => 1 - Math.exp(-k * dt);
 const UP = new THREE.Vector3(0, 1, 0);
 const TMP = { off: new THREE.Vector3(), target: new THREE.Vector3(), subject: new THREE.Vector3(), obj: new THREE.Object3D(), reedTint: new THREE.Color('#c9b46a') }; // no garbage per frame
 

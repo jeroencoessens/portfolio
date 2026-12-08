@@ -6,6 +6,25 @@
 
 ---
 
+## 0. When to move (build 12 advice, Dec 2026)
+
+The web prototype is still the fastest place to find the fun: a change is live on every phone a minute after a
+push, and nobody installs anything. Move when these three hold, not before:
+
+1. **The core loop is proven on real walks:** the photo game's feel, spawn density, stops and the walking rewards
+   stop changing week to week (phone playtests with Debug › Log).
+2. **The port contract is ready:** done in build 12. Every game rule is in `core/`, with golden outputs
+   (`tools/golden.html`, `tools/golden/*.json`) the C# port can be diffed against.
+3. **A web limit blocks the design:** distance only counts with the game open (no background location or step
+   counting in browsers), no push to bring players back, no haptics on iPhone, the home-screen app's status bar
+   and WebGL memory limits that the page can't control, no store presence.
+
+Gains: background distance and health data, notifications, full control of the screen (status bar, haptics,
+orientation), steadier performance (one renderer, native LOD and instancing), an authored art pipeline (prefabs and
+animation instead of procedural shapes), store distribution. Costs: slower iteration (builds, TestFlight, review),
+a map renderer to choose or build (section 5), store policies for background location, losing "tap a link and
+play", and two codebases while the web stays the design sandbox.
+
 ## 1. Direction (what must survive the port)
 
 GeoSpotter is a **pro-animal, nature-first** location game: Pokémon GO meets a field guide. These are the owner's decisions; keep them unless the owner changes them:
@@ -27,23 +46,24 @@ Static ES modules, no build step, no backend (see the README for the full file m
 
 | Layer | Web files | What it is | In Unity |
 |---|---|---|---|
-| **Rules (port 1:1)** | `js/core/*.js` | geo maths, Kalman filter, world context, **seeded spawns**, proximity, XP/levels, inventory, sticker book, **movement rewards** | plain C# classes (no `MonoBehaviour`), C# `event`s instead of the `Emitter`, unit-tested |
+| **Rules (port 1:1)** | `js/core/*.js` | geo maths, Kalman filter, world context (incl. snow/frost `groundCover`), **seeded spawns** (busier near stops), proximity, XP/levels, inventory, sticker book, **the photo game's rules** (`core/photo.js`), **movement rewards** | plain C# classes (no `MonoBehaviour`), C# `event`s instead of the `Emitter`, unit-tested |
 | **Data** | `js/data/catalog.js`, `js/config.js` | 139 species; every tunable | JSON or `ScriptableObject`s; keep ids and field names |
 | **Services** | `js/services/*.js` | GPS, Overpass/Wikipedia POIs, vector-tile POIs and biomes, Open-Meteo, storage | native location, a data pipeline (section 5), `UnityWebRequest`, a save system |
 | **Glue** | `js/app/*.js`, `js/main.js` | wires everything, frame loop, avatar follow | a few scene controllers |
-| **Rendering** | `js/render/*.js` | MapLibre map + three.js custom layer, procedural low-poly places and 30 creature archetypes, weather FX | a map SDK or own tile renderer + authored prefabs |
+| **Rendering** | `js/render/*.js` | MapLibre map + three.js custom layer, procedural low-poly places and 30 creature archetypes, far-away pins (instanced level of detail), weather FX | a map SDK or own tile renderer + authored prefabs; `LODGroup` / GPU instancing for the pins |
 | **UI** | `js/ui/*.js`, `js/ui/tabs/*.js`, `css/*.css` | HUD, menus and tabs, the photo game, place card, moment cards, bubbles | UI Toolkit or uGUI |
 
 The `core/` modules were written to be ported: they take plain inputs, return plain data, and talk through events and `{load, save}` adapters.
 
 ### Rules that must stay identical (if web and native coexist, or to keep the design)
 
-1. **Proximity:** haversine distance; enter at `RADIUS_M` (36), exit beyond `RADIUS_M + HYSTERESIS_M` (4). Game logic uses the *filtered* fix, never the display prediction.
+1. **Proximity:** haversine distance; enter at `RADIUS_M` (100), exit beyond `RADIUS_M + HYSTERESIS_M` (4). Game logic uses the *filtered* fix, never the display prediction.
 2. **Seeded spawns** (`core/spawns.js`), so a web player and a native player see the same animal in the same spot:
    - `hashString` is 32-bit FNV-1a over UTF-16 code units; `hash32` is a MurmurHash3-style mix with `Math.imul` semantics. In C#, use `uint`/`int` with `unchecked` multiplication, and `>>>` becomes a shift on `uint`. `unit(h) = h / 4294967296.0` (double).
    - Cell indices (`iy`, `ix`) can be negative: `hash32` takes `v | 0` (an `int`).
    - **Sort the catalogue by id with an ordinal comparison** (`string.CompareOrdinal`), never culture-aware, before picking.
-   - Keep `WORLD_SEED`, `CELL_M`, `SLOT_MIN`, `ACTIVE_CHANCE`, `DENSITY`, `RARITY_WEIGHT`, `EMPTY_WEIGHT` and the hash "salt" numbers (0–6) exactly.
+   - Keep `WORLD_SEED`, `CELL_M`, `SLOT_MIN`, `ACTIVE_CHANCE`, `DENSITY`, `NEAR_STOP`, `RARITY_WEIGHT`, `EMPTY_WEIGHT` and the hash "salt" numbers (0–6) exactly.
+   - The stops that make points busier come from the z14 tiles' `poi` layer, classified like `tilePoiKind` (services/tile-pois.js). A native data pipeline must give the same stops, or the worlds drift apart.
    - Weather only *adds* bonus spawns; it never changes base picks.
    - Write a cross-platform test: generate spawns for a fixed position, clock, biome function and catalogue in JS and in C#, and compare the lists exactly.
 3. **Biomes from a fixed source at a fixed zoom** (the web reads OpenFreeMap z14 tiles). Never from what happens to be rendered. `null` = no wildlife, unknown = not loaded yet.
@@ -64,7 +84,7 @@ The `core/` modules were written to be ported: they take plain inputs, return pl
 | **Server-side validation** | No backend. Progress is in `localStorage`; anyone can edit it. Demo-mode distance counts. | Plausibility checks on health data, server checks on weekly goals *if* a backend arrives. Remove demo-mode crediting in release builds. |
 | **Stable world data** | The world depends on live public services: Overpass (slow, 502s), OpenFreeMap tiles (refreshed weekly, which can shift biomes and spawns). | Ship **pre-built region packs** (POIs + biome grid) from a data pipeline, versioned, downloadable for offline play. |
 | **Authored art** | Procedural low-poly placeholders (30 archetypes, ~12 place models) to stay build-free. | Real models and animations per archetype (keep the closed list), GPU instancing, LODs, VFX Graph weather. |
-| **Performance headroom** | WebGL2 inside MapLibre; ~120 objects drawn by default; rAF throttles in hidden tabs. | Far more objects, shadows, post-processing, 60 fps on mid-range phones. |
+| **Performance headroom** | WebGL2 inside MapLibre; up to 360 objects (far ones as instanced pins); rAF throttles in hidden tabs. | Far more objects, shadows, post-processing, 60 fps on mid-range phones. |
 | **Reliable heading** | iOS needs a motion permission inside a tap; compass is noisy. | Native compass/heading APIs with smoothing. |
 | **Haptics** | `navigator.vibrate` (Android only, after a tap). | Core Haptics (iOS) and Android vibration effects for shots, rewards and markers. |
 | **AR** | Out of scope. | An optional AR view for Observe (place the 3D animal in the camera view). No AI recognition: the animal comes from the spawn, AR is presentation only. |
@@ -75,7 +95,7 @@ The `core/` modules were written to be ported: they take plain inputs, return pl
 
 ### P0: the core loop, at parity with the web
 
-1. **Port `core/` to C#** with unit tests, including the cross-platform spawn test and a movement test (the in-page test in AGENTS.md shows the cases: seeding, bands, hearts, gifts, recovery, waiting list, release, foster slots, week rollover, daily marker cap).
+1. **Port `core/` to C#** with unit tests. Since build 12 every game rule is in `core/` (photo, clearing, rescue, distance, buddy, groups included), and `tools/golden/*.json` holds the expected outputs of all of them on fixed inputs (`tools/golden.js` says how: noon-UTC dates, a seeded mulberry32, a stub biome function, stub stops, numbers rounded to 9 decimals, sorted keys). The C# tests run the same inputs and must produce the same JSON.
 2. **Location:** foreground GPS with the same Kalman filter (`ACCEL_NOISE_MPS2` 0.3) and display spring (1.0 s walking, 2.5 s standing). "When in use" permission first.
 3. **Map and camera:** the Pokémon GO-style rig: turntable drag with inertia, pinch zoom on one zoom ↔ tilt curve (79° at max zoom down to 0° bird's-eye; `MAP.PITCH_CURVE`), the player slightly below centre when tilted, objects growing when zoomed out. Map options in section 5.
 4. **Places, wildlife, observe, stops, clearing, sticker book, bag, levels** with the same numbers from `config.js`.
@@ -154,7 +174,7 @@ Recommendation: prototype the own-renderer path early (one z14 tile → ground m
 
 ## 7. Checklist for the first native milestone
 
-- [ ] C# `core/` with unit tests; cross-platform spawn test passes against the JS output.
+- [ ] C# `core/` with unit tests; every case in `tools/golden/*.json` reproduced exactly.
 - [ ] Foreground GPS + Kalman filter + display spring; GPS log export for tuning.
 - [ ] Stylised map around the player with biome colours; the camera rig and zoom ↔ tilt curve.
 - [ ] Places (from a region pack), wildlife spawns, Observe, Visit, Liberate, sticker book, bag, levels.

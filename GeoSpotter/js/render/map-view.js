@@ -8,6 +8,8 @@
 //     = low over the ground, zoomed out = more top-down, like Pokémon GO. No tilt drag.
 //   • Two-finger twist rotates too. Desktop: Q / E rotate, + / − zoom.
 //   • A short tap is reported as 'tap' {x, y, lat, lng} (select objects, tap-to-walk).
+//   • Every few seconds the colour just under the top edge is reported as 'topcolor' {css}
+//     (the phone's status bar follows it: ui/status-bar.js).
 //
 // All of MapLibre's own gesture handlers are off (`interactive: false`): they ran their
 // own easing in parallel with our per-frame follow, and the two fought (jitter while
@@ -16,12 +18,13 @@
 
 import * as maplibregl from 'maplibre-gl';
 import { Emitter } from '../core/events.js';
-import { angleDelta, destinationPoint, smoothDamp, smoothingFactor, wrap360 } from '../core/geo.js';
+import { angleDelta, destinationPoint, smoothDamp, smoothingFactor, wrap360, wrapPi } from '../core/geo.js';
 import { applyPalette, buildMapStyle } from './map-style.js';
 
 const TAP_MAX_MOVE_PX = 10;
 const TAP_MAX_MS = 450;
 const PIVOT_DEADZONE_PX = 48; // too close to the player, angles are noisy: use horizontal motion instead
+const TOP_COLOR_EVERY_MS = 2000; // reading pixels stalls the GPU briefly: rarely
 
 export class MapView extends Emitter {
   /** @param {object} palette  initial colours from paletteFor(context) */
@@ -42,7 +45,7 @@ export class MapView extends Emitter {
       headingVel: 0,
     };
 
-    // Throws GPUInitializationError when WebGL2 isn't available — caught by main.js.
+    // Throws GPUInitializationError when WebGL2 isn't available — caught by app/map.js.
     this.map = new maplibregl.Map({
       container,
       style: buildMapStyle(M, cfg.TERRAIN, palette),
@@ -79,7 +82,34 @@ export class MapView extends Emitter {
 
     this.#installPointerHandling();
     this.#installWheelAndKeys();
+    this.topColorAt = 0;
+    this.pixel = new Uint8Array(4);
+    this.map.on('render', () => this.#sampleTopColor());
+  }
 
+  /**
+   * The colour just under the top edge, three points across, averaged. Read in the 'render'
+   * event, while the frame is still in the drawing buffer (no preserveDrawingBuffer needed).
+   */
+  #sampleTopColor() {
+    const now = performance.now();
+    if (now - this.topColorAt < TOP_COLOR_EVERY_MS) return;
+    this.topColorAt = now;
+    try {
+      const canvas = this.map.getCanvas();
+      const gl = canvas.getContext('webgl2');
+      if (!gl || gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) !== null) return; // only the screen's own buffer
+      const y = canvas.height - 1 - Math.round(6 * (window.devicePixelRatio || 1));
+      const sum = [0, 0, 0];
+      for (const fx of [0.3, 0.5, 0.7]) {
+        gl.readPixels(Math.round(canvas.width * fx), y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.pixel);
+        for (let i = 0; i < 3; i++) sum[i] += this.pixel[i];
+      }
+      if (!sum[0] && !sum[1] && !sum[2]) return; // nothing drawn yet
+      this.emit('topcolor', { css: `#${sum.map((v) => Math.round(v / 3).toString(16).padStart(2, '0')).join('')}` });
+    } catch {
+      /* a lost context: keep the last colour */
+    }
   }
 
   get bearing() {
@@ -261,7 +291,7 @@ export class MapView extends Emitter {
         const g = twoFinger();
         const z = this.pinching.zoom + Math.log2(g.dist / Math.max(1, this.pinching.dist)) * this.zoomSensitivity;
         this.cam.zoom = this.cam.zoomTarget = Math.min(M.MAX_ZOOM, Math.max(M.MIN_ZOOM, z));
-        const twist = (Math.atan2(Math.sin(g.angle - this.pinching.angle), Math.cos(g.angle - this.pinching.angle)) * 180) / Math.PI;
+        const twist = (wrapPi(g.angle - this.pinching.angle) * 180) / Math.PI;
         this.cam.bearing = wrap360(this.pinching.bearing - twist * this.dragRotateSign * this.dragSensitivity);
         this.cam.userRotatedAt = performance.now();
         return;
@@ -282,7 +312,7 @@ export class MapView extends Emitter {
         deltaDeg = (p.x - g.last.x) * C.DRAG_ROTATE_DEG_PER_PX; // near the player: like dragging above it
       } else {
         const a = angleAt(p) - angleAt(g.last);
-        deltaDeg = (Math.atan2(Math.sin(a), Math.cos(a)) * 180) / Math.PI;
+        deltaDeg = (wrapPi(a) * 180) / Math.PI;
       }
       // The world turns with the finger → the camera turns the other way.
       const db = -deltaDeg * this.dragRotateSign * this.dragSensitivity;

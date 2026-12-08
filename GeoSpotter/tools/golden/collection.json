@@ -1,0 +1,85 @@
+{
+ "catalogVersion": 2,
+ "output": {
+  "again": null,
+  "cellSince": [
+   true,
+   false,
+   false
+  ],
+  "data": {
+   "instances": {
+    "10_20:5": 1796644800000,
+    "10_21:5": 1796644800002,
+    "10_22:5": 1796644800003
+   },
+   "species": {
+    "european-robin": {
+     "best": {
+      "bonuses": [
+       "light",
+       "closeup"
+      ],
+      "score": 4,
+      "tier": "sharp"
+     },
+     "count": 3,
+     "firstAt": 1796644800000,
+     "firstBiome": "park",
+     "firstRealm": "palearctic",
+     "firstSeason": "winter",
+     "lastAt": 1796644800003
+    }
+   }
+  },
+  "first": {
+   "best": {
+    "bonuses": [],
+    "score": 1,
+    "tier": "clear"
+   },
+   "count": 1,
+   "firstAt": 1796644800000,
+   "firstBiome": "park",
+   "firstRealm": "palearctic",
+   "firstSeason": "winter",
+   "lastAt": 1796644800000
+  },
+  "scores": [
+   1,
+   6
+  ],
+  "second": {
+   "best": {
+    "bonuses": [
+     "light",
+     "closeup"
+    ],
+    "score": 4,
+    "tier": "sharp"
+   },
+   "count": 2,
+   "firstAt": 1796644800000,
+   "firstBiome": "park",
+   "firstRealm": "palearctic",
+   "firstSeason": "winter",
+   "lastAt": 1796644800002
+  },
+  "worse": {
+   "best": {
+    "bonuses": [
+     "light",
+     "closeup"
+    ],
+    "score": 4,
+    "tier": "sharp"
+   },
+   "count": 3,
+   "firstAt": 1796644800000,
+   "firstBiome": "park",
+   "firstRealm": "palearctic",
+   "firstSeason": "winter",
+   "lastAt": 1796644800003
+  }
+ }
+}

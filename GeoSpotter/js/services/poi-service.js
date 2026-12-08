@@ -7,7 +7,8 @@
 // Flow on every (throttled) player update:
 //   1. List the cells within the load radius (LOAD_RADIUS_M, or setLoadRadius()) of the player.
 //   2. Load any of them that are cached (and still fresh) from localStorage.
-//   3. Fetch the rest in ONE Overpass request covering their bounding rectangle.
+//   3. Fetch the rest from Overpass, nearest first, at most a 2 × 2 block of cells per request
+//      (smaller queries fail less on busy public servers); the next block follows.
 //      If Overpass is slow (> INTERIM_AFTER_MS), show Wikipedia landmarks meanwhile.
 //      If Overpass fails on every endpoint, keep Wikipedia data and retry later
 //      with exponential back-off.
@@ -84,6 +85,12 @@ export class PoiService extends Emitter {
     if (moved < 25 && performance.now() - this.lastCheck.t < 2000) return;
     this.lastCheck = { lat, lng, t: performance.now() };
     this.#tick();
+  }
+
+  /** Check now what's missing around the player (debug "Reload places"). */
+  reload() {
+    this.lastCheck = null;
+    if (this.player) this.#tick();
   }
 
   /** Load places further out (or less far). Takes effect immediately. */
@@ -176,7 +183,26 @@ export class PoiService extends Emitter {
       return;
     }
 
-    this.#fetch(missing);
+    this.#fetch(this.#nearestBlock(missing));
+  }
+
+  /**
+   * The next Overpass request: the missing cell nearest the player plus its missing neighbours
+   * in the best 2 × 2 block. Smaller queries fail less on busy public servers, and the area you
+   * stand in arrives first; the rest follows request by request.
+   */
+  #nearestBlock(missing) {
+    const { lat, lng } = this.player;
+    const c = this.cfg.CELL_SIZE_DEG;
+    const cells = missing.map((k) => ({ k, ...this.#parse(k) }));
+    for (const m of cells) m.d = haversineM(lat, lng, (m.iy + 0.5) * c, (m.ix + 0.5) * c);
+    const first = cells.reduce((a, b) => (b.d < a.d ? b : a));
+    let best = [first.k];
+    for (const [dy, dx] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) {
+      const block = cells.filter((m) => m.iy - first.iy - dy >= 0 && m.iy - first.iy - dy <= 1 && m.ix - first.ix - dx >= 0 && m.ix - first.ix - dx <= 1);
+      if (block.length > best.length) best = block.map((m) => m.k);
+    }
+    return best;
   }
 
   #updateCoverage(needed = this.#cellsAround(this.player.lat, this.player.lng, this.loadRadiusM)) {
@@ -344,7 +370,7 @@ export class PoiService extends Emitter {
 
 function pickTags(tags = {}) {
   const keep = [
-    'tourism', 'historic', 'amenity', 'leisure', 'man_made', 'natural', 'shop', 'industrial', 'building',
+    'tourism', 'amenity', 'leisure', 'natural', 'shop', 'industrial', 'building',
     'landuse', 'boundary', 'attraction', 'animal', 'diet:vegan', 'wikipedia', 'wikidata',
   ];
   const out = {};

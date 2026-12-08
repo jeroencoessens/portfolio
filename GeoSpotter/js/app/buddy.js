@@ -1,28 +1,27 @@
 // Your walking buddy: an animal from the sticker book that follows the avatar (ThreeLayer), grows
-// its bond with every km (core/movement.js), and brings perks per bond level:
-//   1 gifts every 2 km · 2 senses its kind within 60 m · 3 its kind stays calmer · 4 best friends
+// its bond with every km (core/movement.js), and brings perks per bond level (core/buddy.js):
+//   1 gifts · 2 senses its kind nearby · 3 its kind stays calmer · 4 best friends (CONFIG.MOVEMENT.BUDDY)
 // Moods without text: happy (hops) in its favourite biome, sleepy after standing still.
 
 import { CONFIG } from '../config.js';
+import { BuddyMood, bestFriends as friendsAt, buddyInfo as infoOf, calmFactor as calmAt, senses } from '../core/buddy.js';
 import { app, bubbles, catalogReady, game, hud, inventory, menus, movement } from './app.js';
 import { actionable, refreshVisualStates } from './places.js';
 import { refreshBadges } from './hud.js';
 import { later } from './feedback-queue.js';
 import { buddyPoint, dropsFor, rewardFlow } from './rewards.js';
 import { showMoment } from '../ui/moment.js';
+import { perkLabel } from '../ui/format.js';
 
 const B = CONFIG.MOVEMENT.BUDDY;
+const moods = new BuddyMood(B);
 let mood = 'calm';
-let stillSince = 0;
 
 /** Your buddy's catalogue entry, or null (none chosen, or the catalogue isn't loaded yet). */
 export const buddyEntry = () => app.byId.get(movement.data.buddyId) || null;
 
 /** What core/movement.js needs to credit bond hearts. */
-export const buddyInfo = () => {
-  const e = buddyEntry();
-  return e ? { rarity: e.rarity, favourite: e.biomes[0] } : null;
-};
+export const buddyInfo = () => infoOf(buddyEntry());
 
 export const buddyMood = () => mood;
 
@@ -44,9 +43,7 @@ export function chooseBuddy(id) {
 
 /** Every frame: sleepy after standing still a while, happy in its favourite biome. */
 export function updateMood(now, speedMps, biome) {
-  if (speedMps > 0.4 || !stillSince) stillSince = now;
-  const e = buddyEntry();
-  const next = now - stillSince > B.SLEEPY_AFTER_S * 1000 ? 'sleepy' : e && biome === e.biomes[0] ? 'happy' : 'calm';
+  const next = moods.update(now, speedMps, biome, buddyEntry());
   if (next === mood) return;
   mood = next;
   app.layer?.setBuddyMood(mood);
@@ -55,20 +52,16 @@ export function updateMood(now, speedMps, biome) {
 
 /** Bond level 2: wildlife of the buddy's kind within SENSE_RADIUS_M shimmers, even out of reach. */
 export function isSensed(poi) {
-  if (!poi.spawn || movement.buddyLevel < 2) return false;
-  const e = buddyEntry();
-  if (!e || poi.spawn.entry.group !== e.group) return false;
-  return (game.distances.get(poi.id) ?? Infinity) <= B.SENSE_RADIUS_M && actionable(poi);
+  if (!poi.spawn) return false;
+  const sensed = senses({ level: movement.buddyLevel, buddy: buddyEntry(), entry: poi.spawn.entry, distanceM: game.distances.get(poi.id) ?? Infinity }, B);
+  return sensed && actionable(poi);
 }
 
 /** Bond level 3: animals of the buddy's kind are less likely to dart out of frame. */
-export function calmFactor(entry) {
-  const e = buddyEntry();
-  return e && movement.buddyLevel >= 3 && entry.group === e.group ? B.ESCAPE_FACTOR : 1;
-}
+export const calmFactor = (entry) => calmAt({ level: movement.buddyLevel, buddy: buddyEntry(), entry }, B);
 
 /** Bond level 4: every species you photograph together gets a heart frame in the sticker book. */
-export const bestFriends = () => !!buddyEntry() && movement.buddyLevel >= 4;
+export const bestFriends = () => friendsAt(movement.buddyLevel, buddyEntry());
 
 // --- bond feedback ---------------------------------------------------------------------------------
 
@@ -77,18 +70,16 @@ movement.on('heart', ({ level, levelUp }) =>
     await bubbles.burst(buddyPoint(), [{ icon: 'ui:heart', color: '#ff6f91', count: 1, target: 'profile' }]);
     const e = buddyEntry();
     if (levelUp && e) {
-      await showMoment({ art: `art:${e.art}`, tint: e.tint, kicker: `Bond level ${level}`, title: e.name, sub: B.PERKS[level - 1]?.label });
+      await showMoment({ art: `art:${e.art}`, tint: e.tint, kicker: `Bond level ${level}`, title: e.name, sub: B.PERKS[level - 1] && perkLabel(B, B.PERKS[level - 1]) });
       refreshVisualStates();
     }
   })
 );
 
-movement.on('gift', () =>
-  later(async () => {
-    const items = inventory.add(dropsFor(B.GIFT_DROPS));
-    await rewardFlow(buddyPoint(), 0, items);
-  })
-);
+movement.on('gift', () => {
+  const items = inventory.add(dropsFor(B.GIFT_DROPS)); // paid now; the bubbles wait for a quiet moment
+  later(() => rewardFlow(buddyPoint(), 0, items));
+});
 
 menus.on({ chooseBuddy });
 catalogReady.then(syncBuddy);

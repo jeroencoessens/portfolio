@@ -6,7 +6,6 @@
 // a cleared area.
 
 import { CONFIG } from '../config.js';
-import { svgIcon } from '../data/icons.js';
 import { km } from '../ui/format.js';
 import { app, game, inventory, placeCard, progress } from './app.js';
 import { kindOf } from './places.js';
@@ -30,7 +29,7 @@ async function afterClaim(poi, { xp, items }) {
   await rewardFlow(screenPointOf(poi.id), xp, items);
   await stampPlace(poi);
   const k = kindOf(poi);
-  if (k.rescue) await maybeRescue(k.alignment === 'bad' ? 'liberated' : 'sanctuary', poi); // the zoo's animal / the sanctuary's of the day
+  if (k.rescue) await maybeRescue(k.rescue, poi); // the zoo's animal / the sanctuary's of the day
   checkClears();
 }
 
@@ -40,11 +39,6 @@ export async function claimQuick(poi) {
   if (res) await afterClaim(poi, res);
 }
 
-const STATUS = {
-  ready: 'Swipe across the disc to visit',
-  open: { Liberate: 'Animals are held here. Press and hold to open the gate.', 'Bear witness': 'Animals suffer here. Press and hold to bear witness.' },
-  done: { Liberate: 'You opened the gate here. The animals are free (in the game).', 'Bear witness': 'You bore witness here.' },
-};
 
 /** The place card: in reach or not; spin to visit, press and hold to liberate. */
 export async function openPlace(poi) {
@@ -56,19 +50,19 @@ export async function openPlace(poi) {
   let status;
   if (!inReach) status = `Out of reach · ${km(d)} away. Walk closer.`;
   else if (state === 'cooldown') status = `Visited. Ready again in ${Math.ceil(progress.cooldownLeft(poi) / 60000)} min.`;
-  else if (state === 'open' || state === 'done') status = STATUS[state][k.action] || '';
-  else if (state === 'ready') status = STATUS.ready;
+  else if (state === 'open' || state === 'done') status = k.act?.[state] || '';
+  else if (state === 'ready') status = 'Swipe across the disc to visit';
   else status = 'Nothing to collect here. A good spot for wildlife, though.';
 
-  // Under the status: why this place matters, in icons where possible.
-  const extra = [];
-  if (rescueWaiting(poi)) extra.push(`<span class="place-badge">${svgIcon('ui:hand-heart', { size: 16 })}${k.alignment === 'bad' ? 'An animal here needs rescuing' : 'An animal here needs a walk today'}</span>`);
+  // Under the status: why this place matters (a rescue, a cleared area, the area's dots).
+  const badges = [];
+  let dots;
+  if (rescueWaiting(poi)) badges.push({ icon: 'ui:hand-heart', text: k.alignment === 'bad' ? 'An animal here needs rescuing' : 'An animal here needs a walk today' });
   if (k.nature) {
     const z = zoneStatus(poi);
-    if (z.cleared) extra.push(`<span class="place-badge">${svgIcon('ui:paw-print', { size: 16 })}Area cleared: animals are out</span>`);
-    else if (z.spawns.length) extra.push(`<span class="place-dots" title="Visit, then observe everything around to clear the area">${[z.visited, ...z.spawns].slice(0, 9).map((on) => `<i class="${on ? 'on' : ''}"></i>`).join('')}</span>`);
+    if (z.cleared) badges.push({ icon: 'ui:paw-print', text: 'Area cleared: animals are out' });
+    else if (z.spawns.length) dots = [z.visited, ...z.spawns].slice(0, 9);
   }
-  if (!inReach && app.mode === 'sim') extra.push(`<button class="btn-quiet" type="button" data-extra="walk">Walk there</button>`);
 
   let res = null;
   setViewTopColor('#0d1f16'); // the card's dark edge, for the status bar
@@ -78,17 +72,17 @@ export async function openPlace(poi) {
     icon: k.icon || 'ui:map-pin',
     mode: canAct ? (state === 'open' ? 'hold' : 'spin') : 'idle',
     status,
-    claimedText: k.action === 'Liberate' ? 'The gate is open!' : 'Seen and remembered.',
+    claimedText: k.act?.claimed || 'Done!',
     visited: progress.visitedFraction(poi),
     spent: progress.isSpent(poi),
-    extra: extra.join(''),
+    badges,
+    dots,
+    walkThere: !inReach && app.mode === 'sim',
     itemIcon: (id) => CONFIG.ITEMS[id],
     onClaim: () => (res = applyClaim(poi)),
-    onExtra: (action) => {
-      if (action === 'walk') {
-        app.sim?.walkTo(poi.lat, poi.lng);
-        placeCard.close();
-      }
+    onWalk: () => {
+      app.sim?.walkTo(poi.lat, poi.lng);
+      placeCard.close();
     },
   });
   setViewTopColor(null);

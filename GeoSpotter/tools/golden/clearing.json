@@ -1,0 +1,106 @@
+{
+ "catalogVersion": 2,
+ "output": {
+  "canClear": [
+   false,
+   true,
+   false
+  ],
+  "path": [
+   [
+    {
+     "heading": -131.276170285,
+     "lat": 51.531147157,
+     "lng": -0.159626037
+    },
+    {
+     "heading": -40.860860178,
+     "lat": 51.531351247,
+     "lng": -0.160069494
+    },
+    {
+     "heading": 141.949187288,
+     "lat": 51.531442374,
+     "lng": -0.159610276
+    }
+   ],
+   [
+    {
+     "heading": -138.673765992,
+     "lat": 51.531154549,
+     "lng": -0.159617069
+    },
+    {
+     "heading": -120.116344404,
+     "lat": 51.531458977,
+     "lng": -0.160357012
+    },
+    {
+     "heading": -41.568521188,
+     "lat": 51.53123527,
+     "lng": -0.159911521
+    }
+   ]
+  ],
+  "roamers": [
+   {
+    "biome": "park",
+    "id": "black-headed-gull",
+    "instance": "roam:osm:node/1:1796644800000:0",
+    "roam": {
+     "dir": 1,
+     "phase": 2.150169335,
+     "r": 30.912963944,
+     "speed": 0.591242598,
+     "start": 1796644800000
+    }
+   },
+   {
+    "biome": "park",
+    "id": "canada-goose",
+    "instance": "roam:osm:node/1:1796644800000:1",
+    "roam": {
+     "dir": 1,
+     "phase": 2.104610573,
+     "r": 30.769334065,
+     "speed": 1.009556794,
+     "start": 1796644800000
+    }
+   },
+   {
+    "biome": "park",
+    "id": "european-goldfinch",
+    "instance": "roam:osm:node/1:1796644800000:2",
+    "roam": {
+     "dir": -1,
+     "phase": 1.047421759,
+     "r": 33.068839647,
+     "speed": 0.540419119,
+     "start": 1796644800000
+    }
+   }
+  ],
+  "spotDone": [
+   true,
+   true,
+   false,
+   false,
+   false
+  ],
+  "urbanFallsBackToPark": [
+   "canada-goose",
+   "smooth-newt",
+   "buff-tailed-bumblebee",
+   "rock-pigeon"
+  ],
+  "zone": {
+   "cleared": false,
+   "spawns": [
+    true,
+    true,
+    false
+   ],
+   "visited": true
+  }
+ }
+}

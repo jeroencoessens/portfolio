@@ -1,6 +1,7 @@
 // Small pieces shared by the menu tabs.
 
 import { svgIcon } from '../../data/icons.js';
+import { itemLook } from '../format.js';
 
 export const clamp01 = (f) => Math.min(1, Math.max(0, f || 0));
 
@@ -21,8 +22,8 @@ export const stat = (icon, value, label) => `<div class="stat">${svgIcon(icon, {
 export function rewardIcons(cfg, rewards) {
   return Object.entries(rewards)
     .map(([id, n]) => {
-      const it = id === 'foster' ? { icon: 'ui:hand-heart', color: '#ff6f91' } : cfg.ITEMS[id] || {};
-      return `<span>${svgIcon(it.icon || 'ui:gift', { size: 16, color: it.color })}${n}</span>`;
+      const it = itemLook(cfg.ITEMS, id);
+      return `<span>${svgIcon(it.icon, { size: 16, color: it.color })}${n}</span>`;
     })
     .join('');
 }

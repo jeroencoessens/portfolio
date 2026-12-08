@@ -10,7 +10,7 @@
 
 import { svgIcon } from '../data/icons.js';
 import { showMoment } from './moment.js';
-import { esc } from './format.js';
+import { esc, itemLook } from './format.js';
 import { renderMe } from './tabs/me.js';
 import { renderBuddy } from './tabs/buddy.js';
 import { renderWalks } from './tabs/walks.js';
@@ -162,7 +162,7 @@ export class Menus {
    * @param {{icon:string, color:string, count:number|string}[]} extra  e.g. a foster care slot
    */
   levelUp(level, gift, extra = []) {
-    const rewards = Object.entries(gift).map(([id, n]) => ({ icon: this.cfg.ITEMS[id]?.icon || 'ui:gift', color: this.cfg.ITEMS[id]?.color, count: n }));
+    const rewards = Object.entries(gift).map(([id, n]) => ({ ...itemLook(this.cfg.ITEMS, id), count: n }));
     return showMoment({ icon: 'ui:award', tint: '#e7a800', kicker: 'Level', title: String(level), big: true, rewards: [...rewards, ...extra], autoCloseMs: 3600 });
   }
 }

@@ -9,6 +9,7 @@ import {
 import { refreshWorld, topColorInfo } from './environment.js';
 import { consoleLog } from '../services/console-log.js';
 import { BUILD } from '../version.js';
+import { pageInfo } from '../ui/debug-panel.js';
 import { act, tapPlace } from './actions.js';
 import { exportGpsLog, goTo, search, startGps, startSim, walkFromRealPosition } from './location.js';
 import { publishPois, refreshRenderSet, refreshVisualStates, spawnTestObjects, testObjects } from './places.js';
@@ -69,10 +70,7 @@ export function wireDebug() {
       world.overrides[name] = value;
       refreshWorld(true);
     },
-    reload: () => {
-      poiService.lastCheck = null;
-      if (game.player.hasFix) poiService.update(game.player.lat, game.player.lng);
-    },
+    reload: () => poiService.reload(),
     clear: () => poiService.clearCache(),
     reset: () => {
       progress.reset();
@@ -83,7 +81,7 @@ export function wireDebug() {
     },
     resetGuide: () => {
       collection.reset();
-      spawnService.dirty = true;
+      spawnService.invalidate();
       hud.toast('Field guide reset.');
     },
     resetStamps: () => {
@@ -111,30 +109,16 @@ export function wireDebug() {
   if (params.has('debug')) exposeConsoleHelpers();
 }
 
-/** The safe-area insets as the page sees them (a probe element: env() can't be read directly). */
-function safeAreas() {
-  const probe = document.createElement('div');
-  probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);';
-  document.body.append(probe);
-  const cs = getComputedStyle(probe);
-  const out = `top ${cs.paddingTop} · right ${cs.paddingRight} · bottom ${cs.paddingBottom} · left ${cs.paddingLeft}`;
-  probe.remove();
-  return out;
-}
-
 /** The header of a copied log: build, device, screen, home-screen app or not, status bar colours, data sources. */
 function deviceInfo() {
-  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const top = topColorInfo();
   const s = poiService.stats || {};
   return {
     GeoSpotter: `build ${BUILD.number} (${BUILD.date})`,
     Copied: new Date().toString(),
     Device: navigator.userAgent,
-    Screen: `${screen.width}×${screen.height} @${devicePixelRatio}x · window ${innerWidth}×${innerHeight} · visual ${Math.round(visualViewport?.width || 0)}×${Math.round(visualViewport?.height || 0)}`,
-    'Home-screen app': `${standalone ? 'yes' : 'no'} · status bar style ${document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.content}`,
-    'Safe areas': safeAreas(),
-    'Top colour': `map ${top.map} · view ${top.view || '–'} · applied ${top.applied} · body ${getComputedStyle(document.body).backgroundColor}`,
+    ...pageInfo(),
+    'Top colour': `map ${top.map} · view ${top.view || '–'} · applied ${top.applied}`,
     Mode: `${app.mode || '–'} · ${game.pois.size} things around · film ${inventory.count?.('film') ?? '?'}`,
     Places: `${s.lastSource || '–'} · ${poiService.status?.state || ''}${s.lastError ? ` · last error: ${s.lastError}` : ''}`,
   };
@@ -217,8 +201,8 @@ export function snapshot(fps = 0) {
     lastDurationMs: poiService.stats.lastDurationMs,
     lastError: poiService.stats.lastError,
     points: progress.total,
-    visited: progress.data.stats.visited,
-    acted: progress.data.stats.acted,
+    visited: progress.stats.visited,
+    acted: progress.stats.acted,
     fps,
   };
 }

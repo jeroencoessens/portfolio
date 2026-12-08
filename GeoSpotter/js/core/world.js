@@ -7,6 +7,7 @@
 //   • climate zone comes from latitude, with an alpine override from elevation
 //   • realms use a handful of boxes; swap in real polygons when it matters
 
+// The closed lists (catalogue entries use exactly these values).
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 export const DAYLIGHT = ['day', 'twilight', 'night'];
 export const REALMS = ['palearctic', 'nearctic', 'neotropic', 'afrotropic', 'indomalayan', 'australasian'];
@@ -61,23 +62,6 @@ export function realmAt(lat, lng) {
  */
 export function sunPositionDeg(date, lat, lng) {
   const d = date.getTime() / 86400000 - 10957.5; // days since J2000.0
-  const g = RAD * (357.529 + 0.98560028 * d);
-  const q = 280.459 + 0.98564736 * d;
-  const L = RAD * (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g));
-  const e = RAD * (23.439 - 0.00000036 * d);
-  const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
-  const dec = Math.asin(Math.sin(e) * Math.sin(L));
-  const gmstHours = (((18.697374558 + 24.06570982441908 * d) % 24) + 24) % 24;
-  const ha = RAD * (gmstHours * 15 + lng) - ra;
-  const phi = lat * RAD;
-  const alt = Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(ha));
-  const az = Math.atan2(-Math.cos(dec) * Math.sin(ha), Math.sin(dec) * Math.cos(phi) - Math.cos(dec) * Math.cos(ha) * Math.sin(phi));
-  return { altitude: alt / RAD, azimuth: ((az / RAD) % 360 + 360) % 360 };
-}
-
-/** Sun altitude above the horizon in degrees (low-precision solar position, ±1°). */
-export function sunAltitudeDeg(date, lat, lng) {
-  const d = date.getTime() / 86400000 - 10957.5; // days since J2000.0
   const g = RAD * (357.529 + 0.98560028 * d); // mean anomaly
   const q = 280.459 + 0.98564736 * d; // mean longitude
   const L = RAD * (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)); // ecliptic longitude
@@ -86,9 +70,14 @@ export function sunAltitudeDeg(date, lat, lng) {
   const dec = Math.asin(Math.sin(e) * Math.sin(L));
   const gmstHours = (((18.697374558 + 24.06570982441908 * d) % 24) + 24) % 24;
   const ha = RAD * (gmstHours * 15 + lng) - ra; // hour angle
-  const alt = Math.asin(Math.sin(lat * RAD) * Math.sin(dec) + Math.cos(lat * RAD) * Math.cos(dec) * Math.cos(ha));
-  return alt / RAD;
+  const phi = lat * RAD;
+  const alt = Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(ha));
+  const az = Math.atan2(-Math.cos(dec) * Math.sin(ha), Math.sin(dec) * Math.cos(phi) - Math.cos(dec) * Math.cos(ha) * Math.sin(phi));
+  return { altitude: alt / RAD, azimuth: ((az / RAD) % 360 + 360) % 360 };
 }
+
+/** Sun altitude above the horizon in degrees (low-precision solar position, ±1°). */
+export const sunAltitudeDeg = (date, lat, lng) => sunPositionDeg(date, lat, lng).altitude;
 
 /** 'day' above 4°, 'twilight' (dawn/dusk, golden hour) down to −8°, otherwise 'night'. */
 export function daylightAt(date, lat, lng) {
@@ -102,8 +91,8 @@ export function daylightAt(date, lat, lng) {
  * Everything the spawn rules and the map palette need about here-and-now.
  * `overrides` (debug panel) can force season / daylight / weather for testing.
  */
-export function contextAt({ lat, lng, date = new Date(), elevationM = 0, weather = null, overrides = {} }) {
-  return {
+export function contextAt({ lat, lng, date = new Date(), elevationM = 0, weather = null, overrides = {}, cover = {} }) {
+  const ctx = {
     season: overrides.season || seasonAt(date, lat),
     daylight: overrides.daylight || daylightAt(date, lat, lng),
     zone: climateZone(lat, elevationM),
@@ -112,4 +101,20 @@ export function contextAt({ lat, lng, date = new Date(), elevationM = 0, weather
     tempC: overrides.tempC ?? weather?.tempC ?? null,
     hemisphere: lat < 0 ? 'south' : 'north',
   };
+  ctx.ground = groundCover(ctx, cover);
+  return ctx;
+}
+
+/**
+ * Snow and frost follow the real weather, not the calendar: snowing, or at/below snowBelowC →
+ * 'snow'; at/below frostBelowC → 'frost'; otherwise null (the season's greens). Never in the tropics.
+ * @param {{zone:string, weather:string|null, tempC:number|null}} ctx
+ * @param {{snowBelowC?:number, frostBelowC?:number}} cover  CONFIG.WORLD thresholds
+ */
+export function groundCover({ zone, weather, tempC }, { snowBelowC = 0, frostBelowC = 5 } = {}) {
+  if (zone === 'tropical') return null;
+  const known = tempC !== null && tempC !== undefined;
+  if (weather === 'snow' || (known && tempC <= snowBelowC)) return 'snow';
+  if (known && tempC <= frostBelowC) return 'frost';
+  return null;
 }

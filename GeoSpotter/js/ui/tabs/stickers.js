@@ -7,8 +7,10 @@
 import { svgIcon } from '../../data/icons.js';
 import { esc, cap } from '../format.js';
 import { REALM_NAMES } from '../../data/world-labels.js';
+import { SEASONS } from '../../core/world.js';
+import { livesIn } from '../../core/spawns.js';
+import { groupLabel } from '../../core/groups.js';
 
-const SEASON_ORDER = ['spring', 'summer', 'autumn', 'winter'];
 
 export class StickerBook {
   /** @param {{cfg:object, collection:import('../core/collection.js').Collection, container:HTMLElement}} o */
@@ -41,7 +43,7 @@ export class StickerBook {
   #hint(e) {
     const B = this.cfg.BIOMES;
     const where = e.biomes.map((b) => B[b]?.label || b).slice(0, 3).join(', ');
-    const when = e.seasons.length === 4 ? 'all year' : SEASON_ORDER.filter((s) => e.seasons.includes(s)).map(cap).join(', ');
+    const when = e.seasons.length === 4 ? 'all year' : SEASONS.filter((s) => e.seasons.includes(s)).map(cap).join(', ');
     const time = e.time.length === 3 ? '' : ` · ${e.time.map(cap).join(' & ')}`;
     return `${where} · ${when}${time}`;
   }
@@ -52,7 +54,7 @@ export class StickerBook {
     const q = (k) => this.el.querySelector(`[data-g="${k}"]`);
     this.el.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.filter === this.filter)));
 
-    const inRealm = this.catalog.filter((e) => e.realms.includes('*') || e.realms.includes(ctx.realm));
+    const inRealm = this.catalog.filter((e) => livesIn(e, ctx.realm));
     let list = inRealm;
     if (this.filter === 'now') list = inRealm.filter((e) => e.seasons.includes(ctx.season) && e.time.includes(ctx.daylight));
     if (this.filter === 'found') list = this.catalog.filter((e) => col.has(e.id));
@@ -71,7 +73,7 @@ export class StickerBook {
       .map(([g, entries]) => {
         const tiles = entries
           .map((e) => {
-            const rec = col.data.species[e.id];
+            const rec = col.record(e.id);
             if (rec) {
               // Extras: a heart frame = photographed with your buddy (best friends); a leaf = released.
               const seen = rec.count ? `×${rec.count} · first in ${(this.cfg.BIOMES[rec.firstBiome]?.label || rec.firstBiome || '').toLowerCase()}` : 'met in care';
@@ -94,7 +96,7 @@ export class StickerBook {
             </li>`;
           })
           .join('');
-        return `<section><h3>${esc(this.cfg.GROUPS[g] || g)} <span>${entries.filter((e) => col.has(e.id)).length}/${entries.length}</span></h3><ul class="tiles">${tiles}</ul></section>`;
+        return `<section><h3>${esc(groupLabel(this.cfg.GROUPS, g))} <span>${entries.filter((e) => col.has(e.id)).length}/${entries.length}</span></h3><ul class="tiles">${tiles}</ul></section>`;
       })
       .join('');
     q('body').innerHTML =

@@ -5,6 +5,8 @@ import { svgIcon } from '../data/icons.js';
 import { CREDITS_HTML } from '../data/credits.js';
 import { DAYLIGHT_ICON, DAYLIGHT_NOTE, REALM_NAMES, SEASON_ICON, SEASON_NOTE, WEATHER_ICON, WEATHER_NOTE, ZONE_NAMES } from '../data/world-labels.js';
 import { esc, cap } from './format.js';
+import { outNow } from '../core/spawns.js';
+import { groupLabel } from '../core/groups.js';
 
 export class ContextPopover {
   /** @param {{cfg:object}} o */
@@ -37,7 +39,7 @@ export class ContextPopover {
     const outNow = [
       ...new Map(
         this.catalog
-          .filter((e) => (e.realms.includes('*') || e.realms.includes(ctx.realm)) && e.seasons.includes(ctx.season) && e.time.includes(ctx.daylight) && (!biome || e.biomes.includes(biome)))
+          .filter((e) => outNow(e, ctx) && (!biome || e.biomes.includes(biome)))
           .map((e) => [e.art, e])
       ).values(),
     ].slice(0, 10);
@@ -54,7 +56,7 @@ export class ContextPopover {
           ${row(B?.icon || 'ui:map-pin', 'Here', B ? B.label : biome === null ? 'Built-up (no wildlife)' : 'Loading map…')}
           ${row('ui:globe', 'Region', REALM_NAMES[ctx.realm] || ctx.realm)}
         </ul>
-        ${outNow.length ? `<p class="pop-sub">Out now ${B ? `in this ${esc(B.label.toLowerCase())}` : 'here'}</p><div class="out-now">${outNow.map((e) => `<span style="--tint:${e.tint}" title="${esc(this.cfg.GROUPS[e.group] || '')}">${svgIcon(`art:${e.art}`, { size: 22, color: '#fff' })}</span>`).join('')}</div>` : ''}
+        ${outNow.length ? `<p class="pop-sub">Out now ${B ? `in this ${esc(B.label.toLowerCase())}` : 'here'}</p><div class="out-now">${outNow.map((e) => `<span style="--tint:${e.tint}" title="${esc(groupLabel(this.cfg.GROUPS, e.group))}">${svgIcon(`art:${e.art}`, { size: 22, color: '#fff' })}</span>`).join('')}</div>` : ''}
         <p class="pop-credits">${CREDITS_HTML}</p>
       </div>`;
     this.el.hidden = false;

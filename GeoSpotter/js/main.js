@@ -9,19 +9,18 @@
 // app/app.js creates every service once. core/ has no idea the DOM, MapLibre or three.js exist.
 
 import './services/console-log.js'; // first: records the console and errors for Debug › Log
-import { CONFIG } from './config.js';
-import { angleDelta, haversineM, metersPerDegree, smoothDamp, smoothingFactor, wrap360 } from './core/geo.js';
+import { haversineM } from './core/geo.js';
 import { levelProgress } from './core/progress.js';
 import { GpsProvider } from './services/gps-provider.js';
 import { BUILD } from './version.js';
 import {
-  app, contextPopover, debug, filter, game, hud, menus, movement, params, photoGame, placeCard, poiService, progress, screens, settings, sources, spawnService, view, world,
+  app, contextPopover, debug, game, hud, menus, movement, params, photoGame, placeCard, poiService, progress, screens, settings, sources, spawnService, view, world,
 } from './app/app.js';
 import { refreshWorld } from './app/environment.js';
 import { act } from './app/actions.js';
 import { refreshBadges, updateInteraction } from './app/hud.js';
 import { filmTotal } from './app/rewards.js';
-import { retry, startGps, startSim } from './app/location.js';
+import { followAvatar, retry, startGps, startSim } from './app/location.js';
 import { publishPois, refreshRenderSet, refreshVisualStates, spawnTestObjects, testObjects, updateLoader } from './app/places.js';
 import { moveRoamers, refreshRoamers } from './app/clearing.js';
 import { trackMovement } from './app/walking.js';
@@ -134,59 +133,11 @@ function loop(now) {
     refreshBadges();
     movement.flush();
     // Roaming animals leave when their time is up.
-    if (Object.keys(progress.data.cleared).length && now - roamCheckAt > 10000) {
+    if (progress.recentClearCount && now - roamCheckAt > 10000) {
       roamCheckAt = now;
       refreshRoamers();
     }
   }
-}
-
-/**
- * Move the displayed avatar toward the player and turn it. Demo mode is already smooth. With
- * GPS, aim at where the filter predicts you are now (it keeps walking between the ~1 Hz fixes)
- * and glide there on a spring. Returns the heading target (null = keep the last one).
- */
-function followAvatar(now, dt) {
-  const p = game.player;
-  if (view.snap || app.mode === 'sim') {
-    if (view.snap) view.elevSnap = true; // teleport / first fix: no slow camera rise either
-    view.lat = p.lat;
-    view.lng = p.lng;
-    view.vN = 0;
-    view.vE = 0;
-    view.snap = false;
-  } else {
-    const aim = filter.predict(Date.now(), { maxAheadS: CONFIG.GEO.PREDICT_MAX_S }) || p;
-    const m = metersPerDegree(view.lat);
-    // Softer while standing still (GPS drift is pure noise then), tighter while walking.
-    const C = CONFIG.CAMERA;
-    const walk = Math.min(1, Math.max(0, (filter.speedMps - 0.3) / 0.7));
-    const T = C.REST_SMOOTH_TIME_S + (C.FOLLOW_SMOOTH_TIME_S - C.REST_SMOOTH_TIME_S) * walk;
-    let dN;
-    let dE;
-    [dN, view.vN] = smoothDamp(0, (aim.lat - view.lat) * m.lat, view.vN, T, dt);
-    [dE, view.vE] = smoothDamp(0, (aim.lng - view.lng) * m.lng, view.vE, T, dt);
-    view.lat += dN / m.lat;
-    view.lng += dE / m.lng;
-  }
-  // Ground height under the avatar, smoothed; the camera orbits this height. A big jump means
-  // elevation data just arrived (or we teleported): snap, or the camera would sit in a hill.
-  const ground = app.layer.elevationAt(view.lat, view.lng);
-  if (view.elevSnap || Math.abs(ground - view.elevation) > 15) view.elevation = ground;
-  else view.elevation += (ground - view.elevation) * smoothingFactor(CONFIG.CAMERA.ELEVATION_SHARPNESS, dt);
-  view.elevSnap = false;
-
-  // Heading: compass (if fresh) > direction of travel > keep the last one.
-  let target = null;
-  if (app.mode === 'gps' && view.compassHeading !== null && now - view.compassAt < 1500) {
-    target = view.compassHeading;
-    view.headingSource = 'compass';
-  } else if (p.headingDeg !== null && (app.mode === 'sim' ? p.speedMps > 0 : true)) {
-    target = p.headingDeg;
-    view.headingSource = app.mode === 'sim' ? 'movement' : 'gps course';
-  }
-  if (target !== null) view.heading = wrap360(view.heading + angleDelta(view.heading, target) * smoothingFactor(10, dt));
-  return target;
 }
 
 boot();

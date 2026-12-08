@@ -52,12 +52,17 @@ export const settings = {
 // Saved settings migrate once when a default changes on purpose:
 //   v2 (Dec 2026): the camera no longer turns with the phone by default.
 //   v3 (Dec 2026): drag and zoom sensitivity back to 1.
-const SETTINGS_VERSION = 3;
+//   v4 (Dec 2026, build 12): draw distance ×3 and more objects (far ones are pins now).
+const SETTINGS_VERSION = 4;
 const savedVersion = settings.v || 1;
 if (savedVersion < 2) settings.followHeading = CONFIG.CAMERA.ROTATE_WITH_HEADING;
 if (savedVersion < 3) {
   settings.dragSensitivity = CONFIG.CAMERA.DRAG_SENSITIVITY;
   settings.zoomSensitivity = CONFIG.CAMERA.ZOOM_SENSITIVITY;
+}
+if (savedVersion < 4) {
+  settings.drawRadiusM = CONFIG.POI.RENDER_RADIUS_M;
+  settings.maxDrawn = CONFIG.POI.MAX_RENDERED;
 }
 settings.v = SETTINGS_VERSION;
 export const saveSettings = () => storage.set('settings', settings);
@@ -78,7 +83,11 @@ export const inventory = new Inventory({ items: CONFIG.ITEMS, store: saved('inve
 export const movement = new Movement({ rules: CONFIG.MOVEMENT, store: saved('movement'), seedBiomes: collection.legacyWalked });
 export const passport = new Passport({ store: saved('passport') });
 export const weather = new WeatherService();
-export const spawnService = new SpawnService({ rules: CONFIG.SPAWNS, tileJsonUrl: CONFIG.MAP.TILEJSON_URL });
+export const spawnService = new SpawnService({
+  rules: CONFIG.SPAWNS,
+  tileJsonUrl: CONFIG.MAP.TILEJSON_URL,
+  stopKinds: new Set(Object.entries(CONFIG.POI_KINDS).filter(([, k]) => k.stop).map(([id]) => id)),
+});
 export const areaNames = new AreaNames({ tileJsonUrl: CONFIG.MAP.TILEJSON_URL });
 
 // --- UI ------------------------------------------------------------------------------------------
@@ -132,6 +141,9 @@ export const view = {
   elevation: 0, // smoothed ground height under the avatar (m, exaggerated like the map)
   elevSnap: true,
   selected: null, // {id, at}: something the player tapped
+  zoomBucket: null, // the map zoom in half levels, last frame (a change redraws the render set)
+  renderSetAt: null, // {lat, lng} where the render set was last chosen (app/places.js)
+  drawCandidates: 0, // how many objects were within draw range then (debug panel)
 };
 
 // The catalogue is a big static list: load it after the first paint.

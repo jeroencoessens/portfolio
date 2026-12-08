@@ -5,8 +5,7 @@
 import { haversineM } from '../core/geo.js';
 import { areaNames, bubbles, game, hud, menus, passport } from './app.js';
 import { screenPointOf } from './rewards.js';
-
-const AREA_WORD = { city: 'city', town: 'town', village: 'village', hamlet: 'hamlet', suburb: 'neighbourhood', quarter: 'quarter' };
+import { AREA_NAMES } from '../data/world-labels.js';
 
 /** After a claim: stamp the place (a stamp flies into the bag the first time). */
 export async function stampPlace(poi) {
@@ -23,7 +22,7 @@ export async function documentSpecies(entry, at) {
 }
 
 function announceArea(area) {
-  hud.toast(`New ${AREA_WORD[area.kind] || 'area'} stamp: ${area.name}`, { icon: 'ui:stamp', ms: 4000 });
+  hud.toast(`New ${(AREA_NAMES[area.kind] || 'area').toLowerCase()} stamp: ${area.name}`, { icon: 'ui:stamp', ms: 4000 });
 }
 
 /** Places around you without a stamp yet (the greyed stamps in Bag → Stamps). */

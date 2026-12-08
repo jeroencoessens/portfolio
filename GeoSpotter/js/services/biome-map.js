@@ -8,9 +8,15 @@
 //
 // Biomes (closed list, shared with the catalogue): forest, park, meadow, wetland, water,
 // beach, farmland, mountain, urban. null = no wildlife spawns here (buildings, zoos).
+//
+// The same tiles also give the places in their `poi` layer (placesAround): the spawn boost near
+// stops reads them from here, so it is the same for everyone too (not from Overpass or the map
+// on screen, which differ from phone to phone).
 
 import { Emitter } from '../core/events.js';
-import { fetchTile, tileXY as tileAt } from './vector-tiles.js';
+import { haversineM } from '../core/geo.js';
+import { fetchTile, tilePixelToLatLng, tileXY as tileAt } from './vector-tiles.js';
+import { tilePoiKind } from './tile-pois.js';
 
 const Z = 14;
 const GRID = 16; // per-tile spatial index: 16 × 16 buckets
@@ -35,6 +41,19 @@ function insideRings(rings, px, py) {
     }
   }
   return inside;
+}
+
+/** The points of a tile's `poi` layer that are one of our place kinds. */
+function tilePlaces(layer, x, y) {
+  const out = [];
+  for (let i = 0; layer && i < layer.length; i++) {
+    const f = layer.feature(i);
+    if (f.type !== 1) continue; // points only
+    const kind = tilePoiKind(f.properties);
+    const pt = kind && f.loadGeometry()[0]?.[0];
+    if (pt) out.push({ kind, ...tilePixelToLatLng(Z, x, y, pt.x, pt.y, layer.extent) });
+  }
+  return out;
 }
 
 /** Decoded polygons of one layer, bucketed by bounding box for quick lookups. */
@@ -111,6 +130,7 @@ export class BiomeMap extends Emitter {
         park: new LayerIndex(vt.layers.park, extent, () => true),
         building: new LayerIndex(vt.layers.building, extent, () => true),
       };
+      entry.places = tilePlaces(vt.layers.poi, x, y);
       entry.status = 'ready';
       this.emit('tile', { key });
     } catch (err) {
@@ -159,6 +179,16 @@ export class BiomeMap extends Emitter {
     }
     if (L.park.find(px, py)) return 'meadow'; // inside a nature reserve with no finer data
     return 'urban';
+  }
+
+  /** Our kinds of places (park, water, drinking water…) in the loaded tiles within `radiusM`: {kind, lat, lng}[]. */
+  placesAround(lat, lng, radiusM) {
+    const out = [];
+    for (const t of this.tiles.values()) {
+      if (t.status !== 'ready') continue;
+      for (const p of t.places) if (haversineM(lat, lng, p.lat, p.lng) <= radiusM) out.push(p);
+    }
+    return out;
   }
 
   /** How many tiles are ready / loading (for the debug panel). */

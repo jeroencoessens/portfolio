@@ -1,0 +1,32 @@
+{
+ "catalogVersion": 2,
+ "output": [
+  [
+   "pois",
+   {
+    "pois": 2
+   }
+  ],
+  [
+   "poi:enter",
+   {
+    "distance": 98.888905346,
+    "id": "a"
+   }
+  ],
+  [
+   "poi:enter",
+   {
+    "distance": 64.907081509,
+    "id": "b"
+   }
+  ],
+  [
+   "poi:exit",
+   {
+    "distance": 104.882172337,
+    "id": "a"
+   }
+  ]
+ ]
+}

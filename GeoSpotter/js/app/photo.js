@@ -5,6 +5,7 @@
 import { CONFIG } from '../config.js';
 import { sunPositionDeg } from '../core/world.js';
 import { hashString } from '../core/spawns.js';
+import { photoRewards as paysFor } from '../core/photo.js';
 import { DAYLIGHT_ICON, SEASON_ICON } from '../data/world-labels.js';
 import { cap } from '../ui/format.js';
 import { app, collection, game, hud, inventory, photoGame, progress, spawnService, world } from './app.js';
@@ -27,7 +28,7 @@ function photoEnvironment(poi) {
     ground: B?.color || '#7fbf6a',
     sky: P.sky,
     horizon: P.horizon,
-    snowy: P.key === 'snow',
+    snowy: world.ctx.ground === 'snow',
     night: world.ctx.daylight === 'night',
     weather: world.ctx.weather,
     biome: poi.spawn.biome,
@@ -35,16 +36,11 @@ function photoEnvironment(poi) {
   };
 }
 
-/**
- * Rewards: base XP by rarity (×2 for a new species) + the shot tier + each bonus (moment,
- * close-up, good light); pollen scales with the tier and every bonus adds to it.
- */
+/** What the photo pays (core/photo.js), plus the rows of the reveal card. */
 function photoRewards(entry, first, tier, bonuses) {
   const S = CONFIG.SNAP;
   const T = S.TIERS[tier];
-  const base = (CONFIG.SPAWNS.POINTS[entry.rarity] || 10) * (first ? 2 : 1);
-  const xp = base + T.xp + bonuses.reduce((n, b) => n + S.BONUSES[b].xp, 0);
-  const pollen = Math.round((S.POLLEN[entry.rarity] || 25) * (T.pollen + bonuses.reduce((n, b) => n + S.BONUSES[b].pollen, 0)));
+  const { base, xp, pollen } = paysFor({ rarity: entry.rarity, first, tier, bonuses }, S, CONFIG.SPAWNS.POINTS[entry.rarity]);
   const P = CONFIG.ITEMS.pollen;
   const rows = [
     { icon: 'ui:star', label: first ? 'New species (×2)' : 'Observation', value: `+${base} XP`, color: '#3ccf6b' },
@@ -75,12 +71,12 @@ export async function observe(poi) {
       calm: calmFactor(entry),
       yawDeg: app.mapView?.bearing ?? 0, // the photo starts looking the way your map looks
       seed: hashString(poi.id),
-      tips: progress.data.stats.observed || 0,
+      tips: progress.stats.observed || 0,
       env,
     });
     if (res?.result !== 'observed') return;
 
-    const bestBefore = collection.data.species[entry.id]?.best?.score || 0;
+    const bestBefore = collection.record(entry.id)?.best?.score || 0;
     const record = collection.observe(entry, poi.spawn, ctx, { tier: res.tier, bonuses: res.bonuses });
     if (!record) return; // already observed (can't happen from the map, but never leave the screen stuck)
     if (bestFriends()) collection.tagWithBuddy(entry.id);
@@ -104,7 +100,7 @@ export async function observe(poi) {
         { icon: DAYLIGHT_ICON[ctx.daylight], label: cap(ctx.daylight) },
       ].filter(Boolean),
     });
-    spawnService.dirty = true; // drop the observed one (and turn same-species models "known")
+    spawnService.invalidate(); // drop the observed one (and turn same-species models "known")
     refreshRoamers();
     await closed;
   } catch (err) {

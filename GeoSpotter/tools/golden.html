@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GeoSpotter · golden outputs</title>
+  <style>
+    body { font: 14px/1.45 system-ui, -apple-system, sans-serif; margin: 24px; color: #1f3b2c; max-width: 900px; }
+    h1 { font-size: 1.3rem; }
+    table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+    td, th { padding: 6px 8px; border-bottom: 1px solid #dfe8e2; text-align: left; vertical-align: top; }
+    .pass { color: #1f9e6e; font-weight: 700; }
+    .fail { color: #c0392b; font-weight: 700; }
+    .new { color: #c98a00; font-weight: 700; }
+    code, pre { font: 12px ui-monospace, Menlo, monospace; }
+    pre { white-space: pre-wrap; background: #f3f8f4; padding: 8px; border-radius: 8px; max-height: 260px; overflow: auto; }
+    button { font: inherit; padding: 6px 12px; margin-right: 8px; border-radius: 8px; border: 1px solid #9bb8a7; background: #fff; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Golden outputs of <code>js/core/</code></h1>
+  <p>Every game rule run on fixed inputs (tools/golden.js) and compared with the saved files in <code>tools/golden/</code>.
+    A port (C#) or a refactor must reproduce them exactly. When a rule changes on purpose, check the differences, then save.</p>
+  <p id="summary">Running…</p>
+  <p>
+    <button id="save" type="button" hidden>Save all as expected</button>
+    <button id="download" type="button">Download all (one JSON)</button>
+  </p>
+  <table><thead><tr><th>Case</th><th>Result</th><th>First difference</th></tr></thead><tbody id="rows"></tbody></table>
+  <script type="module">
+    import { runGolden } from './golden.js';
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+
+    /** The first path where two JSON values differ, or null. */
+    function firstDiff(a, b, path = '') {
+      if (typeof a !== typeof b || Array.isArray(a) !== Array.isArray(b) || a === null || b === null || typeof a !== 'object') {
+        return JSON.stringify(a) === JSON.stringify(b) ? null : { path: path || '(root)', expected: b, got: a };
+      }
+      const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+      for (const k of keys) {
+        const d = firstDiff(a[k], b[k], `${path}${Array.isArray(a) ? `[${k}]` : `.${k}`}`);
+        if (d) return d;
+      }
+      return null;
+    }
+
+    const results = runGolden();
+    window.golden = results; // for the console and for agents
+    let pass = 0;
+    let fail = 0;
+    let fresh = 0;
+    for (const [name, got] of Object.entries(results)) {
+      const res = await fetch(`golden/${name}.json`, { cache: 'no-store' });
+      let cell;
+      let detail = '';
+      if (!res.ok) {
+        fresh++;
+        cell = '<span class="new">new</span>';
+      } else {
+        const diff = firstDiff(got, await res.json());
+        if (!diff) {
+          pass++;
+          cell = '<span class="pass">pass</span>';
+        } else {
+          fail++;
+          cell = '<span class="fail">differs</span>';
+          detail = `<code>${esc(diff.path)}</code><pre>expected ${esc(JSON.stringify(diff.expected, null, 1)).slice(0, 800)}\n\ngot      ${esc(JSON.stringify(diff.got, null, 1)).slice(0, 800)}</pre>`;
+        }
+      }
+      $('rows').insertAdjacentHTML('beforeend', `<tr><td>${esc(name)}</td><td>${cell}</td><td>${detail}</td></tr>`);
+    }
+    $('summary').textContent = `${pass} pass · ${fail} differ · ${fresh} new`;
+    window.goldenSummary = { pass, fail, fresh };
+    $('save').hidden = !(fail || fresh);
+
+    // tools/serve.py accepts PUT for tools/golden/*.json (local only).
+    $('save').addEventListener('click', async () => {
+      for (const [name, got] of Object.entries(results)) {
+        const r = await fetch(`golden/${name}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(got, null, 1) + '\n' });
+        if (!r.ok) return alert(`Saving ${name} failed (${r.status}). Use tools/serve.py, or download and copy the files.`);
+      }
+      location.reload();
+    });
+    $('download').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(results, null, 1)], { type: 'application/json' }));
+      a.download = 'geospotter-golden.json';
+      a.click();
+    });
+  </script>
+</body>
+</html>

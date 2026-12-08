@@ -5,7 +5,7 @@ import { CONFIG } from '../config.js';
 import { TilePoiSource } from '../services/tile-pois.js';
 import { away } from '../ui/format.js';
 import { app, game, hud, screens, settings } from './app.js';
-import { applyEnvironment, paletteNow, refreshWorld, sampleTopColor } from './environment.js';
+import { applyEnvironment, paletteNow, refreshWorld, setTopColor } from './environment.js';
 import { act, tapPlace } from './actions.js';
 import { select } from './hud.js';
 import { syncBuddy } from './buddy.js';
@@ -57,7 +57,7 @@ async function create(lat, lng) {
   });
   layer.ready.then(syncBuddy); // the buddy needs the avatar
   mapView.map.on('error', (e) => console.warn('[map]', e.error?.message || e));
-  mapView.map.on('render', () => sampleTopColor(mapView.map)); // the status bar follows the map's top edge
+  mapView.on('topcolor', ({ css }) => setTopColor(css)); // the status bar follows the map's top edge
   mapView.on('tap', onTap);
   return true;
 }

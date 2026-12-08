@@ -1,5 +1,5 @@
 // Current weather from Open-Meteo (https://open-meteo.com): no key, CORS `*`,
-// free for non-commercial use (10k calls/day), data CC BY 4.0 (credited in the map's (i)).
+// free for non-commercial use (10k calls/day), data CC BY 4.0 (credited in data/credits.js).
 //
 // Privacy and caching: we only send a position rounded to 0.1° (~10 km), and keep each
 // answer for 30 min in localStorage, so a walk costs a handful of calls at most.
@@ -38,11 +38,11 @@ export class WeatherService {
     if (this.inflight) return this.inflight;
     this.inflight = (async () => {
       try {
-        const q = new URLSearchParams({ latitude: la, longitude: lo, current: 'temperature_2m,weather_code,is_day', timezone: 'UTC' });
+        const q = new URLSearchParams({ latitude: la, longitude: lo, current: 'temperature_2m,weather_code', timezone: 'UTC' });
         const res = await fetch(`${URL}?${q}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const c = (await res.json()).current;
-        const w = { tempC: Math.round(c.temperature_2m), code: c.weather_code, condition: conditionFor(c.weather_code), isDay: !!c.is_day, cell, at: Date.now() };
+        const w = { tempC: Math.round(c.temperature_2m), condition: conditionFor(c.weather_code), cell, at: Date.now() };
         storage.set(`weather:${cell}`, w);
         return (this.current = w);
       } catch (err) {

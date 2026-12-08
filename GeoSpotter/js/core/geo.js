@@ -57,6 +57,9 @@ export function bboxAround(lat, lng, radiusM) {
 /** Normalise an angle to [0, 360). */
 export const wrap360 = (deg) => ((deg % 360) + 360) % 360;
 
+/** Wrap an angle in radians to (−π, π]. */
+export const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
 /** Smallest signed difference b - a in degrees, in (-180, 180]. */
 export function angleDelta(a, b) {
   let d = wrap360(b) - wrap360(a);

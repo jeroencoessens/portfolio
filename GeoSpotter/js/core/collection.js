@@ -30,6 +30,11 @@ export class Collection extends Emitter {
     return !!this.data.species[speciesId];
   }
 
+  /** A species' record ({count, firstAt, best, …}), or null. */
+  record(speciesId) {
+    return this.data.species[speciesId] || null;
+  }
+
   countOf(speciesId) {
     return this.data.species[speciesId]?.count || 0;
   }
@@ -65,6 +70,16 @@ export class Collection extends Emitter {
     return record;
   }
 
+  /**
+   * Was anything at this spawn point (cell "iy_ix") photographed since `since`? Spawn points re-roll
+   * every 30 minutes; clearing an area counts the spot once, whatever stands there now.
+   */
+  collectedAtCellSince(cell, since) {
+    const prefix = `${cell}:`;
+    for (const [instance, at] of Object.entries(this.data.instances)) if (at >= since && instance.startsWith(prefix)) return true;
+    return false;
+  }
+
   /** Best friends: this species was photographed with your buddy (a heart frame in the sticker book). */
   tagWithBuddy(speciesId) {
     const rec = this.data.species[speciesId];
@@ -91,7 +106,6 @@ export class Collection extends Emitter {
 
   #save(now = Date.now()) {
     for (const [id, t] of Object.entries(this.data.instances)) if (now - t > KEEP_INSTANCES_MS) delete this.data.instances[id];
-    this.dirty = false;
     this.store?.save(this.data);
   }
 }
