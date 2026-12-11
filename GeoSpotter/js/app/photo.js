@@ -1,14 +1,16 @@
-// Observing wildlife: opens the photo game (ui/photo-game.js) with the animal, its biome and
-// the real sun, then records the photo in the sticker book, pays the rewards (rarity, shot tier,
-// bonuses), notes the area in the stamps, and shows the reveal card.
+// Observing wildlife: opens the photo game (ui/photo-game.js) with the animal in its look (its
+// seeded skin, or this player's shiny), its biome and the real sun, then records the photo (and
+// the look) in the sticker book, pays the rewards (rarity, shot tier, bonuses), notes the area in
+// the stamps, and shows the reveal card.
 
 import { CONFIG } from '../config.js';
 import { sunPositionDeg } from '../core/world.js';
 import { hashString } from '../core/spawns.js';
 import { photoRewards as paysFor } from '../core/photo.js';
+import { isShiny, skinById, skinTint } from '../core/skins.js';
 import { DAYLIGHT_ICON, SEASON_ICON } from '../data/world-labels.js';
 import { cap } from '../ui/format.js';
-import { app, collection, game, hud, inventory, photoGame, progress, spawnService, world } from './app.js';
+import { app, collection, game, hud, inventory, photoGame, playerSeed, progress, spawnService, world } from './app.js';
 import { paletteNow, setViewTopColor } from './environment.js';
 import { checkClears, refreshRoamers } from './clearing.js';
 import { tooFast } from './hud.js';
@@ -16,7 +18,7 @@ import { bestFriends, calmFactor } from './buddy.js';
 import { documentSpecies } from './stamps.js';
 import { filmTotal, rewardFlow, screenPointOf } from './rewards.js';
 
-/** The scene around the animal: biome colours, sky, snow, and where the sun is. */
+/** The scene around the animal: biome, season, time of day, weather, sky, snow and frost, and where the sun is. */
 function photoEnvironment(poi) {
   const B = CONFIG.BIOMES[poi.spawn.biome];
   const P = paletteNow();
@@ -32,8 +34,29 @@ function photoEnvironment(poi) {
     night: world.ctx.daylight === 'night',
     weather: world.ctx.weather,
     biome: poi.spawn.biome,
+    // For the layered backdrop (render/photo-backdrop.js): season, time of day, climate, frost, the map's water.
+    season: world.ctx.season,
+    daylight: world.ctx.daylight,
+    zone: world.ctx.zone,
+    frosty: world.ctx.ground === 'frost',
+    water: P.water,
     sun,
   };
+}
+
+/** Debug: force the next encounter's look, e.g. {shiny: true} or {skin: 'ember'} (window.geospotter.forceLook). */
+export const lookOverride = { next: null };
+
+/**
+ * How this encounter looks to this player (core/skins.js): its seeded skin, unless this player's
+ * shiny roll replaces it. Stable per player and encounter, so reopening it shows the same.
+ */
+function lookOf(spawn) {
+  const force = lookOverride.next;
+  lookOverride.next = null;
+  const skin = force?.skin ?? spawn.skin ?? null;
+  const shiny = force?.shiny ?? isShiny(playerSeed, spawn.instance, CONFIG.SKINS);
+  return { skin, shiny, tint: skinTint(spawn.entry.tint, skin, shiny, CONFIG.SKINS), skinTint: skinTint(spawn.entry.tint, skin, false, CONFIG.SKINS) };
 }
 
 /** What the photo pays (core/photo.js), plus the rows of the reveal card. */
@@ -59,6 +82,7 @@ export async function observe(poi) {
   const ctx = world.ctx;
   const B = CONFIG.BIOMES[poi.spawn.biome];
   const env = photoEnvironment(poi);
+  const look = lookOf(poi.spawn);
   setViewTopColor(env.sky); // the status bar matches the photo's sky while it's open
   let res;
   let closed = null;
@@ -72,12 +96,16 @@ export async function observe(poi) {
       yawDeg: app.mapView?.bearing ?? 0, // the photo starts looking the way your map looks
       seed: hashString(poi.id),
       tips: progress.stats.observed || 0,
+      tint: look.tint,
+      shiny: look.shiny,
       env,
     });
     if (res?.result !== 'observed') return;
 
     const bestBefore = collection.record(entry.id)?.best?.score || 0;
-    const record = collection.observe(entry, poi.spawn, ctx, { tier: res.tier, bonuses: res.bonuses });
+    const newLook = !!look.skin && !collection.skinsOf(entry.id).includes(look.skin);
+    const firstShiny = look.shiny && collection.shinyOf(entry.id) === null;
+    const record = collection.observe(entry, { ...poi.spawn, skin: look.skin, shiny: look.shiny }, ctx, { tier: res.tier, bonuses: res.bonuses });
     if (!record) return; // already observed (can't happen from the map, but never leave the screen stuck)
     if (bestFriends()) collection.tagWithBuddy(entry.id);
     const first = record.count === 1;
@@ -93,6 +121,7 @@ export async function observe(poi) {
       newBest: !first && (record.best?.score || 0) > bestBefore,
       tier: res.tier,
       photo: res.photo,
+      look: { id: look.skin, label: look.skin ? skinById(look.skin, CONFIG.SKINS).label : null, tint: look.tint, skinTint: look.skinTint, shiny: look.shiny, newLook, firstShiny },
       rewards: rows,
       chips: [
         B && { icon: B.icon, label: B.label },

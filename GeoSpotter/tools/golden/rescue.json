@@ -1,5 +1,5 @@
 {
- "catalogVersion": 2,
+ "catalogVersion": 3,
  "output": {
   "happens": [
    [
@@ -30,15 +30,15 @@
   "liberated": [
    [
     "osm:way/42",
-    "eurasian-otter"
+    "eurasian-skylark"
    ],
    [
     "osm:way/43",
-    "eurasian-blue-tit"
+    "eurasian-jay"
    ],
    [
     "osm:way/42",
-    "eurasian-otter"
+    "eurasian-skylark"
    ]
   ],
   "release": [
@@ -65,7 +65,7 @@
   "surprise": [
    [
     "palearctic",
-    "eurasian-skylark"
+    "european-goldfinch"
    ],
    [
     "nearctic",
@@ -73,7 +73,7 @@
    ],
    [
     "australasian",
-    "house-sparrow"
+    "laughing-kookaburra"
    ]
   ],
   "waiting": [

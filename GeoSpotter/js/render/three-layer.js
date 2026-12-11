@@ -352,6 +352,7 @@ export class ThreeLayer {
         ? Promise.resolve(
             createCreatureVisual(poi.spawn.entry, {
               known: poi.spawn.known,
+              tint: poi.spawn.tint, // its skin's colour (app/places.js)
               worldScale: R.WORLD_SCALE * this.cfg.SPAWNS.SCALE,
               rareColor: this.cfg.COLORS.POI_NEAR,
               seed: hashString(poi.id),
@@ -388,7 +389,7 @@ export class ThreeLayer {
       const poi = f.poi;
       const kind = poi.spawn ? 'spawn' : 'place';
       const color = (f.color ??= new THREE.Color());
-      if (poi.spawn) color.set(poi.spawn.entry.rarity >= 3 ? this.cfg.COLORS.POI_NEAR : poi.spawn.entry.tint);
+      if (poi.spawn) color.set(poi.spawn.entry.rarity >= 3 ? this.cfg.COLORS.POI_NEAR : poi.spawn.tint || poi.spawn.entry.tint);
       else if (f.state.spent) color.copy(c.done);
       else color.set((K[poi.kind] || K.green).color).lerp(c.visited, Math.min(1, f.state.visited || 0) * 0.9);
       // Grow with distance (square root) so a pin a kilometre away still reads, and with zoom like everything else.

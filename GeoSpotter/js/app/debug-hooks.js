@@ -4,8 +4,9 @@
 import { CONFIG } from '../config.js';
 import { speedBand } from '../core/movement.js';
 import {
-  app, collection, debug, filter, game, hud, inventory, movement, params, passport, poiService, progress, saveSettings, settings, sources, spawnService, view, world,
+  app, collection, debug, filter, game, hud, inventory, movement, params, passport, photoGame, playerSeed, poiService, progress, saveSettings, settings, sources, spawnService, view, world,
 } from './app.js';
+import { lookOverride } from './photo.js';
 import { refreshWorld, topColorInfo } from './environment.js';
 import { consoleLog } from '../services/console-log.js';
 import { BUILD } from '../version.js';
@@ -222,6 +223,11 @@ function exposeConsoleHelpers() {
     movement,
     passport,
     world,
+    photoGame,
+    /** This device's player seed (decides shinies, core/skins.js). */
+    playerSeed,
+    /** Force the next encounter's look: forceLook({shiny: true}) or forceLook({skin: 'ember'}). */
+    forceLook: (look) => (lookOverride.next = look),
     get map() {
       return app.mapView?.map;
     },

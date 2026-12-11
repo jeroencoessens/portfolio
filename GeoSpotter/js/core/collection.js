@@ -1,6 +1,7 @@
-// The field guide: which species you've observed, where and when, and which ones you
-// photographed with your buddy or released after rescuing them. Engine-agnostic like
-// progress.js; persistence goes through a {load, save} adapter.
+// The field guide: which species you've observed, where and when, which colour skins and
+// shinies you've met (core/skins.js), and which ones you photographed with your buddy or
+// released after rescuing them. Engine-agnostic like progress.js; persistence goes through a
+// {load, save} adapter.
 //
 // Events: 'observed' {entry, record, first}, 'changed'
 
@@ -22,6 +23,10 @@ export class Collection extends Emitter {
       species: saved.species || {},
       instances: saved.instances || {}, // spawn instance id → time collected (that encounter is gone for you)
     };
+    // Looks (build 13), only present once something was recorded (older saves stay as they are):
+    //   skins: species id → skin ids in first-seen order;  shiny: species id → time of the first shiny
+    if (saved.skins) this.data.skins = saved.skins;
+    if (saved.shiny) this.data.shiny = saved.shiny;
     // Distance per biome used to be saved here; core/movement.js owns it now (read once to migrate).
     this.legacyWalked = saved.walked || null;
   }
@@ -47,10 +52,21 @@ export class Collection extends Emitter {
     return Object.keys(this.data.species).length;
   }
 
+  /** The skin ids you've met for a species, in first-seen order. */
+  skinsOf(speciesId) {
+    return this.data.skins?.[speciesId] || [];
+  }
+
+  /** When you first met a shiny of this species, or null. */
+  shinyOf(speciesId) {
+    return this.data.shiny?.[speciesId] ?? null;
+  }
+
   /**
    * Record an observation of a spawn.
    * @param {object} entry  catalogue entry
-   * @param {{instance:string, biome:string}} spawn
+   * @param {{instance:string, biome:string, skin?:string, shiny?:boolean}} spawn
+   *   skin: the encounter's seeded skin id; shiny: this player's shiny roll. Both recorded when given.
    * @param {{season:string, realm:string}} ctx
    * @param {{tier:string, bonuses:string[]}|null} shot  the photo; the best one per species is kept
    */
@@ -64,6 +80,14 @@ export class Collection extends Emitter {
     const score = shot ? shotScore(shot) : 0;
     if (shot && score > (record.best?.score || 0)) record.best = { tier: shot.tier, bonuses: shot.bonuses, score };
     this.data.species[entry.id] = record;
+    if (spawn.skin && !this.skinsOf(entry.id).includes(spawn.skin)) {
+      this.data.skins ??= {};
+      this.data.skins[entry.id] = [...this.skinsOf(entry.id), spawn.skin];
+    }
+    if (spawn.shiny && this.shinyOf(entry.id) === null) {
+      this.data.shiny ??= {};
+      this.data.shiny[entry.id] = now;
+    }
     this.#save(now);
     this.emit('observed', { entry, record, first: !prev });
     this.emit('changed', {});

@@ -1,8 +1,12 @@
 // The photo game's rules (Observe): how the focus ring moves, which shot a tap makes, which
-// bonuses count, how nervous the animal gets, how likely it is to dart off, and what a photo
+// bonuses count, how nervous the animal gets, how likely it is to startle, and what a photo
 // pays. Pure functions over CONFIG.SNAP (`rules`), like core/spawns.js: ui/photo-game.js runs the
 // screen and calls these; app/photo.js pays the rewards. Port 1:1 to C#. Which entries are plants
 // (the calm mode): core/groups.js isStill.
+//
+// The animal stays put (build 13): it keeps its heading and never runs out of frame. Walking
+// around it (dragging sideways orbits the camera) is what can unsettle it: fast orbiting raises
+// nervousness, and a startle (escapeChance) just loses that shot.
 
 /**
  * The ring's size relative to the target ring (1 = on the outline) at a given angle.
@@ -48,17 +52,30 @@ export function bonusesFor({ moment, zoom, light }, plant, rules) {
   return got.filter((b) => allowed.includes(b));
 }
 
-/** Nervousness after dt seconds: rises while close (zoom past 0.45), settles at a distance. 0…1. */
-export function nervousnessStep(nervous, { zoom, berried }, dt, rules) {
+/**
+ * How fast the photographer walks around the animal, 0…1: |orbit speed| / NERVOUS.MOVE_FULL_DEG_S,
+ * capped at 1. degPerS: degrees of orbit per second (the drag's yaw change, smoothed by the screen).
+ */
+export const orbitMoving = (degPerS, rules) => Math.min(1, Math.abs(degPerS) / rules.NERVOUS.MOVE_FULL_DEG_S);
+
+/**
+ * Nervousness after dt seconds, 0…1. It rises while close (zoom past 0.45) and while moving
+ * (moving 0…1, see orbitMoving), each halved with a berry; it settles only while neither close
+ * nor moving. Without `moving` (or 0) this is exactly the build 12 rule.
+ */
+export function nervousnessStep(nervous, { zoom, berried, moving = 0 }, dt, rules) {
   const N = rules.NERVOUS;
   const close = Math.max(0, (zoom - 0.45) / 0.55);
-  const next = nervous + (close * N.CLOSE_RATE * (berried ? 0.5 : 1) - N.SETTLE_RATE * (1 - close)) * dt;
+  const move = Math.min(1, Math.max(0, moving || 0));
+  const calm = berried ? 0.5 : 1;
+  const next = nervous + (close * N.CLOSE_RATE * calm + move * N.MOVE_RATE * calm - N.SETTLE_RATE * (1 - close) * (1 - move)) * dt;
   return Math.min(1, Math.max(0, next));
 }
 
 /**
- * Chance an animal darts out of frame as the shutter clicks: base by rarity × shot tier × film ×
- * berry × buddy calm × nervousness (×ESCAPE_CALM calm … ×ESCAPE_NERVOUS nervous). Plants: 0.
+ * Chance an animal startles as the shutter clicks (that shot is lost, nothing is recorded; try
+ * again): base by rarity × shot tier × film × berry × buddy calm × nervousness (×ESCAPE_CALM calm …
+ * ×ESCAPE_NERVOUS nervous). Plants: 0.
  * @param {{rarity:number, tier:string, filmEscape:number, berried:boolean, calm:number, nervous:number, plant:boolean}} o
  * @param {object} rules      CONFIG.SNAP
  * @param {number} berryEscape CONFIG.BERRY_EFFECT.ESCAPE

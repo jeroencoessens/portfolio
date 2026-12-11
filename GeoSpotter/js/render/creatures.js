@@ -363,27 +363,29 @@ const GEO_SPARKLE = new THREE.OctahedronGeometry(0.22, 0);
 /**
  * A wildlife model for a catalogue entry.
  * @param {{art:string, tint:string, rarity:number, id:string}} entry
- * @param {{known?:boolean, worldScale?:number, rareColor?:string, seed?:number}} o
+ * @param {{known?:boolean, worldScale?:number, rareColor?:string, seed?:number, tint?:string}} o
  *   known = already in the player's field guide (unknown ones get a gold sparkle)
+ *   tint = the colour to paint it (a skin's look, core/skins.js); the species tint by default
  */
-export function createCreatureVisual(entry, { known = true, worldScale = 1, rareColor = '#ffcf33', seed = 0, showRing = true } = {}) {
+export function createCreatureVisual(entry, { known = true, worldScale = 1, rareColor = '#ffcf33', seed = 0, showRing = true, tint: look = null } = {}) {
   const arch = built.get(entry.art) || build(entry.art);
+  const tint = look || entry.tint;
   const root = new THREE.Group();
   const shadow = blobShadow(2.4, 0);
-  const ringMat = new THREE.MeshBasicMaterial({ color: entry.rarity >= 3 ? rareColor : entry.tint, opacity: 0.85, ...DECAL });
+  const ringMat = new THREE.MeshBasicMaterial({ color: entry.rarity >= 3 ? rareColor : tint, opacity: 0.85, ...DECAL });
   const ring = new THREE.Mesh(GEO_RING, ringMat);
   ring.renderOrder = -2;
   ring.layers.set(DECAL_LAYER);
   ring.visible = showRing; // the buddy and released animals have no spawn ring
   root.add(shadow, ring);
 
-  for (const g of arch.ground) root.add(new THREE.Mesh(g.geo, matFor(g.role, entry.tint)));
+  for (const g of arch.ground) root.add(new THREE.Mesh(g.geo, matFor(g.role, tint)));
   const body = new THREE.Group();
-  for (const g of arch.still) body.add(new THREE.Mesh(g.geo, matFor(g.role, entry.tint)));
+  for (const g of arch.still) body.add(new THREE.Mesh(g.geo, matFor(g.role, tint)));
   const parts = [];
   const snowParts = [];
   for (const m of arch.moving) {
-    const mesh = new THREE.Mesh(m.geo, matFor(m.role, entry.tint));
+    const mesh = new THREE.Mesh(m.geo, matFor(m.role, tint));
     mesh.position.set(...m.at);
     body.add(mesh);
     if (m.anim === 'snow') {

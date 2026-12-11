@@ -1,6 +1,6 @@
 # GeoSpotter in Unity: a guide for the native app
 
-**Status:** planning notes (5 Dec 2026). Nothing native exists yet. This file is for the agents and developers who build the Unity version. Read [AGENTS.md](../AGENTS.md) first for the rules and gotchas, and [MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md) for the health-data research.
+**Status:** planning notes (5 Dec 2026); a Unity port has since started and follows the web's rules (build 13 added the species → model map and the photo, skin and shiny rules in section 2). This file is for the agents and developers who build the Unity version. Read [AGENTS.md](../AGENTS.md) first for the rules and gotchas, and [MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md) for the health-data research.
 
 **Verification:** facts about third-party SDKs below are marked *(verify)* where they were not checked against current docs while writing. Check them before choosing; the map-SDK landscape in particular changes often.
 
@@ -47,7 +47,7 @@ Static ES modules, no build step, no backend (see the README for the full file m
 | Layer | Web files | What it is | In Unity |
 |---|---|---|---|
 | **Rules (port 1:1)** | `js/core/*.js` | geo maths, Kalman filter, world context (incl. snow/frost `groundCover`), **seeded spawns** (busier near stops), proximity, XP/levels, inventory, sticker book, **the photo game's rules** (`core/photo.js`), **movement rewards** | plain C# classes (no `MonoBehaviour`), C# `event`s instead of the `Emitter`, unit-tested |
-| **Data** | `js/data/catalog.js`, `js/config.js` | 139 species; every tunable | JSON or `ScriptableObject`s; keep ids and field names |
+| **Data** | `js/data/catalog.js`, `js/config.js` | 148 species (catalogue v3); every tunable | JSON or `ScriptableObject`s; keep ids and field names |
 | **Services** | `js/services/*.js` | GPS, Overpass/Wikipedia POIs, vector-tile POIs and biomes, Open-Meteo, storage | native location, a data pipeline (section 5), `UnityWebRequest`, a save system |
 | **Glue** | `js/app/*.js`, `js/main.js` | wires everything, frame loop, avatar follow | a few scene controllers |
 | **Rendering** | `js/render/*.js` | MapLibre map + three.js custom layer, procedural low-poly places and 30 creature archetypes, far-away pins (instanced level of detail), weather FX | a map SDK or own tile renderer + authored prefabs; `LODGroup` / GPU instancing for the pins |
@@ -62,7 +62,7 @@ The `core/` modules were written to be ported: they take plain inputs, return pl
    - `hashString` is 32-bit FNV-1a over UTF-16 code units; `hash32` is a MurmurHash3-style mix with `Math.imul` semantics. In C#, use `uint`/`int` with `unchecked` multiplication, and `>>>` becomes a shift on `uint`. `unit(h) = h / 4294967296.0` (double).
    - Cell indices (`iy`, `ix`) can be negative: `hash32` takes `v | 0` (an `int`).
    - **Sort the catalogue by id with an ordinal comparison** (`string.CompareOrdinal`), never culture-aware, before picking.
-   - Keep `WORLD_SEED`, `CELL_M`, `SLOT_MIN`, `ACTIVE_CHANCE`, `DENSITY`, `NEAR_STOP`, `RARITY_WEIGHT`, `EMPTY_WEIGHT` and the hash "salt" numbers (0–6) exactly.
+   - Keep `WORLD_SEED`, `CELL_M`, `SLOT_MIN`, `ACTIVE_CHANCE`, `DENSITY`, `NEAR_STOP`, `RARITY_WEIGHT`, `EMPTY_WEIGHT` and the hash "salt" numbers (0–6; skins use 7 and shinies 8) exactly.
    - The stops that make points busier come from the z14 tiles' `poi` layer, classified like `tilePoiKind` (services/tile-pois.js). A native data pipeline must give the same stops, or the worlds drift apart.
    - Weather only *adds* bonus spawns; it never changes base picks.
    - Write a cross-platform test: generate spawns for a fixed position, clock, biome function and catalogue in JS and in C#, and compare the lists exactly.
@@ -70,6 +70,51 @@ The `core/` modules were written to be ported: they take plain inputs, return pl
 4. **Rewards:** stops need an explicit Visit plus a cooldown; bad places an explicit action, once; XP per rarity ×2 for a new species plus the shot bonus; one film per Snap; the escape formula; better film only drops from its level. See AGENTS.md → "Rules that must not drift".
 5. **Movement:** speed bands (walk ≤ 2.0, run ≤ 5.5, bike ≤ 8.3 m/s; credit 100 / 100 / 50 / 0 %), markers per km with a daily cap, weekly goals Monday 00:00 local, bond hearts per km by rarity with ×2 in the favourite biome, care slots and recovery distances. `core/movement.js` is the reference; its `credit(metres, {band, biome, buddy})` is the one entry point the native health data should call.
 6. **Catalogue ids are permanent.** Saves and sticker books refer to them.
+7. **The photo screen (build 13):** the animal keeps the heading it opens with (no turning, wandering or dash); dragging
+   sideways orbits the camera. `nervousnessStep(nervous, {zoom, berried, moving}, dt, rules)` with
+   `moving = orbitMoving(degPerS) = min(1, |degPerS| / NERVOUS.MOVE_FULL_DEG_S)`; per second
+   `close·CLOSE_RATE·b + moving·MOVE_RATE·b − SETTLE_RATE·(1 − close)·(1 − moving)` (b = 0.5 with a berry, clamp 0…1).
+   `CONFIG.SNAP.NERVOUS`: `CLOSE_RATE 0.16, MOVE_RATE 0.3, MOVE_FULL_DEG_S 120, MISS 0.25, SETTLE_RATE 0.1,
+   ESCAPE_CALM 0.6, ESCAPE_NERVOUS 1.5`. The web measures the orbit speed from the drag (0.4° per px) smoothed
+   exponentially (sharpness 6 per second). An escape is "Startled!": a blurred shot, film used, nothing recorded, retry.
+8. **Skins and shiny (build 13, `core/skins.js`, `CONFIG.SKINS`):**
+   - `skinOf(worldSeed, instance, rules)` = `pickWeighted(LIST, weights, unit(hash32(worldSeed, hashString(instance), 7))).id`,
+     worldSeed = `hashString(WORLD_SEED)`; spawns and roamers carry it (`generateSpawns({…, skins})`,
+     `roamersFor({…, worldSeed, skins})`). Every catalogue entry has skins, plants included.
+   - `LIST` (in order): classic 50 (no colour, mix 0), golden 20 (`#e8b03a`, 0.5), dusky 20 (`#2e3347`, 0.4),
+     ember 5 (`#d9442b`, 0.55), frost 5 (`#d6eef8`, 0.55).
+   - `skinTint(tint, skinId, shiny, rules)`: per RGB byte `floor(c + (to − c)·mix + 0.5)` (round half **up**: C#'s
+     `Math.Round` rounds half to even by default, so use `Math.Floor(x + 0.5)`); shiny = `255 − c` per channel;
+     output `#rrggbb` lowercase.
+   - `isShiny(playerSeed, instance, rules)` = `unit(hash32(playerSeed, hashString(instance), 8)) < SHINY_CHANCE` (1/256).
+     `playerSeed` is a random uint32 made once per install and saved; pass it to `hash32` as its int32 bits
+     (`unchecked((int)seed)`), like every other value. Never derive it from the world seed.
+   - Collection: `data.skins[speciesId]` = skin ids in first-seen order, `data.shiny[speciesId]` = time of the first
+     shiny; both absent until something is recorded. A shiny encounter records its seeded skin too.
+   - The golden `skins` case (`tools/golden/skins.json`) has fixed ids, counts, tints and a collection to diff against.
+
+### Species for the prototype models (catalogue v3)
+
+The Unity prototype's animal models show these catalogue entries (same ids on both sides; the web draws them with its
+shared archetypes):
+
+| Unity model | Catalogue id | Name | Realms · biomes · rarity · time | Web archetype |
+|---|---|---|---|---|
+| Kitty | `european-wildcat` | European wildcat | palearctic · forest · rare · twilight, night | carnivore |
+| Dog | `golden-jackal` | Golden jackal | palearctic, indomalayan · farmland, wetland, forest · rare · twilight, night | carnivore |
+| Horse | `konik` | Konik | palearctic · meadow, wetland · uncommon · day, twilight | deer |
+| Chicken | `red-junglefowl` | Red junglefowl | indomalayan · forest · common · day, twilight | songbird |
+| Tiger | `bengal-tiger` | Bengal tiger | indomalayan · forest, wetland · very rare · day, twilight, night | carnivore |
+| Pinguin | `little-penguin` | Little penguin | australasian · beach, water · rare · twilight, night | waterbird |
+| Chimp | `chimpanzee` | Chimpanzee | afrotropic · forest · rare · day | squirrel |
+| Swan | `mute-swan` | Mute swan | palearctic · water, wetland, park · common · day (existing) | waterbird |
+| Deer | `roe-deer` | Roe deer | palearctic · forest, farmland, meadow · uncommon · day, twilight (existing) | deer |
+| Wolf | `grey-wolf` | Grey wolf | palearctic, nearctic · forest, mountain, meadow · very rare · day, twilight, night | carnivore |
+| Turtle | `european-pond-turtle` | European pond turtle | palearctic · wetland, water · rare · day, spring–autumn, sunny bonus | reptile |
+
+In Unity these models are used only on these species (owner, 10 Dec 2026); every other species uses the
+generated low-poly shape of its archetype (like the web's) until it gets real art. The Unity port mirrors the web's rules
+for these (catalogue v3, the photo screen, skins and shiny above); the web stays the reference with golden cases.
 
 ---
 

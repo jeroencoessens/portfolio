@@ -8,7 +8,7 @@ import { CONFIG } from '../config.js';
 import { haversineM } from '../core/geo.js';
 import { canClear, roamerAt, roamersFor, zoneStatus as zoneOf } from '../core/clearing.js';
 import { app, collection, game, hud, inventory, progress, sources, spawnService, world } from './app.js';
-import { kindOf, publishPois, unknownName } from './places.js';
+import { kindOf, mapTint, publishPois, unknownName } from './places.js';
 import { maybeRescue } from './care.js';
 import { dropsFor, rewardFlow, screenPointOf } from './rewards.js';
 
@@ -59,8 +59,11 @@ export function refreshRoamers() {
       if (!stop) continue;
       // Saves from before build 12 have no context: use today's.
       const as = clear.as || { biome: spawnService.biomeAt(stop.lat, stop.lng) ?? null, realm: ctx.realm, season: ctx.season, daylight: ctx.daylight };
-      const roamers = roamersFor({ stopId, clearedAt: clear.at, as, catalog: app.catalog, groups: CONFIG.GROUPS, rules: CONFIG.CLEAR, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT });
-      for (const { entry, instance, biome, roam } of roamers) {
+      const roamers = roamersFor({
+        stopId, clearedAt: clear.at, as, catalog: app.catalog, groups: CONFIG.GROUPS, rules: CONFIG.CLEAR, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT,
+        worldSeed: spawnService.seed, skins: CONFIG.SKINS,
+      });
+      for (const { entry, instance, biome, skin, roam } of roamers) {
         if (collection.isCollected(instance)) continue;
         const known = collection.has(entry.id);
         list.push({
@@ -72,7 +75,7 @@ export function refreshRoamers() {
           source: 'spawn',
           moving: true,
           heading: 0,
-          spawn: { entry, instance, biome, known, roam: true, bonus: false },
+          spawn: { entry, instance, biome, skin, tint: mapTint(entry, skin), known, roam: true, bonus: false },
           roam: { ...roam, center: { lat: stop.lat, lng: stop.lng } },
         });
       }

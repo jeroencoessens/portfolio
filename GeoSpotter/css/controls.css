@@ -164,3 +164,17 @@
   width: 42px;
   height: 42px;
 }
+/* The bottom-centre close button (ui/close-dock.js): every close / leave, Pokémon GO style. A raised
+   .btn-round, 60 px, centred without a transform (so .btn-round's :active press still works).
+   Nothing else may sit under it while its overlay is open; scrolling content gets ~100 px of bottom
+   padding so its last row clears it. */
+.btn-close-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(22px + var(--safe-bottom));
+  z-index: 2;
+  width: 60px;
+  height: 60px;
+  margin: 0 auto;
+}

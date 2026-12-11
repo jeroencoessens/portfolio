@@ -141,3 +141,8 @@
 .pop-credits a {
   color: inherit;
 }
+/* While it's open the bottom-centre close X (ui/close-dock.js) shows; the HUD's in-reach pill and
+   action button sit behind the popover (no backdrop), so they step aside instead of showing under it. */
+body:has(#ctxpop:not([hidden])) #interact {
+  visibility: hidden;
+}

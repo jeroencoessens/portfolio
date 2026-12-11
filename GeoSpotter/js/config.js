@@ -6,7 +6,7 @@
 //   1. Map, camera and 3D look   MAP, CAMERA, TERRAIN, RENDER, PLAYER, COLORS
 //   2. Location                  GEO, SIM
 //   3. Places                    PROXIMITY, POI_KINDS, POI, GAME
-//   4. The living world          BIOMES, WORLD, GROUPS, RARITY, SPAWNS
+//   4. The living world          BIOMES, WORLD, GROUPS, RARITY, SPAWNS, SKINS
 //   5. The photo game            SNAP, BERRY_EFFECT
 //   6. Items and levels          ITEMS, LEVEL_UP_GIFT
 //   7. Clearing an area          CLEAR
@@ -330,6 +330,24 @@ export const CONFIG = {
     MAX_OBSERVE_SPEED_MPS: 3.4,
   },
 
+  // Collectible looks (core/skins.js; owner, Dec 2026): every species (plants, trees and fungi too)
+  // comes in five colour skins. The skin is seeded per encounter (hash of the world seed and the
+  // instance id, salt 7), so everyone sees the same skin at the same spot; pick by `weight`.
+  // Its look: the species tint blended toward `color` by `mix` (per RGB channel, rounded half up).
+  // A shiny is a local roll per player (a random device seed, salt 8) at SHINY_CHANCE; its look is
+  // the complement of the species tint (255 − each channel) and replaces the skin's look. Skins
+  // are a collection only (no extra XP for now). The Unity port uses these exact values.
+  SKINS: {
+    LIST: [
+      { id: 'classic', label: 'Classic', tier: 'common', weight: 50, color: null, mix: 0 },
+      { id: 'golden', label: 'Golden', tier: 'uncommon', weight: 20, color: '#e8b03a', mix: 0.5 },
+      { id: 'dusky', label: 'Dusky', tier: 'uncommon', weight: 20, color: '#2e3347', mix: 0.4 },
+      { id: 'ember', label: 'Ember', tier: 'rare', weight: 5, color: '#d9442b', mix: 0.55 },
+      { id: 'frost', label: 'Frost', tier: 'rare', weight: 5, color: '#d6eef8', mix: 0.55 },
+    ],
+    SHINY_CHANCE: 1 / 256,
+  },
+
   // ---------------------------------------------------------------------------
   // The photo game (Observe)
   // ---------------------------------------------------------------------------
@@ -343,15 +361,16 @@ export const CONFIG = {
       sharp: { label: 'Sharp shot', xp: 20, pollen: 1.3, escape: 0.6, color: '#1f9e6e' },
       perfect: { label: 'Perfect shot', xp: 50, pollen: 1.7, escape: 0.3, color: '#e7a800' },
     },
-    // Chance an animal moves out of frame at the last second, before the multipliers above
-    // (shot tier × film × berry × buddy × nervousness). Plants never escape (see PLANT).
+    // Chance an animal startles as the shutter clicks (the shot is lost: "Startled!", try again),
+    // before the multipliers above (shot tier × film × berry × buddy × nervousness). It stays put
+    // either way: it never runs out of frame. Plants never startle (see PLANT).
     ESCAPE_BASE: { 1: 0.12, 2: 0.2, 3: 0.3, 4: 0.4 },
     POLLEN: { 1: 25, 2: 50, 3: 100, 4: 200 }, // base pollen per photo, by rarity
     // Bonuses stack on top of the shot tier. `tip` is shown the first times (progressive hints).
     BONUSES: {
-      moment: { label: 'Moment', icon: 'ui:sparkles', xp: 25, pollen: 0.3, tip: 'Sparkles: it is looking at you. Snap now for a Moment.' },
+      moment: { label: 'Moment', icon: 'ui:sparkles', xp: 25, pollen: 0.3, tip: 'Sparkles: it strikes a pose. Snap now for a Moment.' },
       closeup: { label: 'Close-up', icon: 'ui:zoom-in', xp: 15, pollen: 0.2, tip: 'Pinch or drag up to get closer. Careful: closeness makes it nervous.' },
-      light: { label: 'Good light', icon: 'ui:sun', xp: 15, pollen: 0.2, tip: 'Drag sideways to walk around it. Keep the sun behind you for good light.' },
+      light: { label: 'Good light', icon: 'ui:sun', xp: 15, pollen: 0.2, tip: 'Drag sideways to walk around it, slowly. Keep the sun behind you for good light.' },
     },
     // The focus ring breathes around the animal and lingers as it passes the dashed target ring
     // (its outline), so you can see the moment coming. Rarer animals breathe faster with a tighter
@@ -364,16 +383,19 @@ export const CONFIG = {
       GRACE_S: 0.06, // a tap counts the best ring of the last 60 ms you saw (screen and finger lag)
       MISS_COOLDOWN_MS: 380, // after a blurry shot, taps wait this long (a double tap never burns two films)
     },
-    MOMENT_EVERY_S: [4, 9], // a "moment" (it turns to look at you) comes every 4–9 s…
+    MOMENT_EVERY_S: [4, 9], // a "moment" (it stands tall and alert: sparkles; it doesn't turn) comes every 4–9 s…
     MOMENT_S: 1.2, // …and lasts this long (longer with a berry)
     CLOSEUP_ZOOM: 0.7, // lens zoom 0 (wide) … 1 (close); from here on it's a close-up
     LIGHT_ANGLE: 60, // good light: the sun within this many degrees of straight behind you (sun up)
-    // Nervousness 0…1: rises while you're close and with every blurry shot, settles while you wait.
-    // It scales the escape chance from ×0.6 (calm) to ×1.5 (nervous); a berry halves it.
-    NERVOUS: { CLOSE_RATE: 0.16, MISS: 0.25, SETTLE_RATE: 0.1, ESCAPE_CALM: 0.6, ESCAPE_NERVOUS: 1.5 },
+    // Nervousness 0…1: rises while you're close, while you walk around it fast (orbit speed: `moving`
+    // 0…1, 1 at MOVE_FULL_DEG_S degrees per second or more) and with every blurry shot; it settles
+    // only while you're neither close nor moving. It scales the startle chance from ×0.6 (calm) to
+    // ×1.5 (nervous). A berry halves the rise from closeness and moving (and halves the nervousness
+    // when you offer it).
+    NERVOUS: { CLOSE_RATE: 0.16, MOVE_RATE: 0.3, MOVE_FULL_DEG_S: 120, MISS: 0.25, SETTLE_RATE: 0.1, ESCAPE_CALM: 0.6, ESCAPE_NERVOUS: 1.5 },
     // Plants, trees and fungi are studied, not stalked (owner, Dec 2026): a calm mode with focus
     // brackets that pull in and out slowly. Any tap is at least a Clear shot (no blur), nothing
-    // escapes, no nervousness, no moments, no berries. Timing still decides the tier, and the
+    // startles, no nervousness, no moments, no berries. Timing still decides the tier, and the
     // light still counts (walk around it).
     PLANT: {
       // Which groups: GROUPS[g].still.
@@ -384,21 +406,21 @@ export const CONFIG = {
     },
   },
 
-  BERRY_EFFECT: { WINDOW: 1.6, SPEED: 0.75, ESCAPE: 0.6 }, // focus window ×1.6, ring at 75 % speed, escape chance ×0.6
+  BERRY_EFFECT: { WINDOW: 1.6, SPEED: 0.75, ESCAPE: 0.6 }, // focus window ×1.6, ring at 75 % speed, startle (escape) chance ×0.6
 
   // ---------------------------------------------------------------------------
   // Items and levels
   // ---------------------------------------------------------------------------
   // Items from stops (Pokéstop-style). Film is used up when you observe wildlife (one per Snap);
   // better film (like Great/Ultra Balls) widens the focus window and makes animals less likely to
-  // dart out of frame. Berries help one encounter. Seed packets are kept for a future garden.
+  // startle. Berries help one encounter. Seed packets are kept for a future garden.
   // Pollen is the soft currency (like Stardust): earned per photo, more for better shots.
   // minLevel: drops of this item only start at that level (lower levels get plain film instead).
   ITEMS: {
     film: { label: 'Film roll', short: 'Film', icon: 'ui:film', color: '#4f6b8a', start: 15, max: 60, film: { window: 1, escape: 1 }, about: 'One per photo when you observe wildlife.' },
-    finefilm: { label: 'Fine-grain film', short: 'Fine', icon: 'ui:film', color: '#1f9e6e', start: 0, max: 40, minLevel: 3, below: 'film', film: { window: 1.35, escape: 0.65 }, about: 'Wider focus window; animals dart away less often.' },
-    profilm: { label: 'Pro film', short: 'Pro', icon: 'ui:film', color: '#c98a00', start: 0, max: 30, minLevel: 6, below: 'film', film: { window: 1.75, escape: 0.4 }, about: 'The widest window; rare animals rarely escape.' },
-    berry: { label: 'Berries', icon: 'art:berry', color: '#d94b6a', start: 3, max: 30, about: 'Offer one while observing: the animal calms down, holds still and is less likely to dart away.' },
+    finefilm: { label: 'Fine-grain film', short: 'Fine', icon: 'ui:film', color: '#1f9e6e', start: 0, max: 40, minLevel: 3, below: 'film', film: { window: 1.35, escape: 0.65 }, about: 'Wider focus window; animals startle less often.' },
+    profilm: { label: 'Pro film', short: 'Pro', icon: 'ui:film', color: '#c98a00', start: 0, max: 30, minLevel: 6, below: 'film', film: { window: 1.75, escape: 0.4 }, about: 'The widest window; rare animals rarely startle.' },
+    berry: { label: 'Berries', icon: 'art:berry', color: '#d94b6a', start: 3, max: 30, about: 'Offer one while observing: the animal calms down and is less likely to startle.' },
     seed: { label: 'Seed packets', icon: 'ui:sprout', color: '#6fa83a', start: 0, max: 99, about: 'Wildflower and tree seeds, for the garden (coming later).' },
     pollen: { label: 'Pollen', icon: 'ui:flower-2', color: '#e7a800', start: 0, max: 999999, currency: true, about: 'Earned with every photo, more for sharper shots. For upgrades and the garden later.' },
   },
@@ -458,7 +480,7 @@ export const CONFIG = {
       PERKS: [
         { icon: 'ui:gift', label: 'Brings a gift every {gift}' },
         { icon: 'ui:sparkles', label: 'Senses its kind within {sense}' },
-        { icon: 'ui:heart', label: 'Its kind stays calmer (fewer escapes)' },
+        { icon: 'ui:heart', label: 'Its kind stays calmer (startles less)' },
         { icon: 'ui:award', label: 'Best friends: photos together get a heart frame' },
       ],
       GIFT_EVERY_M: 2000,

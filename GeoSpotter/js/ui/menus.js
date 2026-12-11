@@ -11,6 +11,7 @@
 import { svgIcon } from '../data/icons.js';
 import { showMoment } from './moment.js';
 import { esc, itemLook } from './format.js';
+import { closeDock } from './close-dock.js';
 import { renderMe } from './tabs/me.js';
 import { renderBuddy } from './tabs/buddy.js';
 import { renderWalks } from './tabs/walks.js';
@@ -36,12 +37,12 @@ export class Menus {
       <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
         <div class="sheet-head">
           <h2 id="sheet-title"></h2>
-          <button class="btn-round btn-small-round" id="sheet-close" type="button" aria-label="Close">${svgIcon('ui:x', { size: 20 })}</button>
         </div>
         <div class="sheet-tabs" id="sheet-tabs" role="tablist"></div>
         <div class="sheet-body" id="sheet-body"></div>
         <div class="sheet-guide" id="sheet-guide" hidden></div>
-      </div>`;
+      </div>
+      ${closeDock('sheet-close')}`;
     this.stickers = new StickerBook({ cfg: this.cfg, collection: services.collection, container: $('sheet-guide') });
     $('sheet-close').addEventListener('click', () => this.close());
     this.sheet.addEventListener('click', (e) => e.target === this.sheet && this.close());

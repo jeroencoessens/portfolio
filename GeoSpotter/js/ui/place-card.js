@@ -9,6 +9,7 @@
 import { svgIcon } from '../data/icons.js';
 import { buzz } from './bubbles.js';
 import { dotsHtml, esc } from './format.js';
+import { closeDock } from './close-dock.js';
 import { wrapPi } from '../core/geo.js';
 
 const $ = (id) => document.getElementById(id);
@@ -24,7 +25,6 @@ export class PlaceCard {
     this.el.innerHTML = `
       <div class="place-top">
         <span class="place-kind" id="place-kind"></span>
-        <button class="btn-round btn-small-round" id="place-close" type="button" aria-label="Close">${svgIcon('ui:x', { size: 20 })}</button>
       </div>
       <h2 class="place-name" id="place-name"></h2>
       <div class="place-disc-wrap">
@@ -33,7 +33,8 @@ export class PlaceCard {
         <div class="place-loot" id="place-loot" aria-hidden="true"></div>
       </div>
       <p class="place-status" id="place-status" aria-live="polite"></p>
-      <div class="place-extra" id="place-extra"></div>`;
+      <div class="place-extra" id="place-extra"></div>
+      ${closeDock('place-close')}`;
     this.disc = $('place-disc');
     $('place-close').addEventListener('click', () => this.#finish('closed'));
     this.el.addEventListener('keydown', (e) => {

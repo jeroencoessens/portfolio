@@ -94,7 +94,7 @@
 .sheet-body,
 .sheet-guide {
   overflow: auto;
-  padding: 8px 16px calc(24px + var(--safe-bottom));
+  padding: 8px 16px calc(100px + var(--safe-bottom)); /* the last row scrolls clear of the close X */
 }
 .sheet-body h3,
 .guide-body h3 {

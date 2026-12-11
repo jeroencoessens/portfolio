@@ -83,7 +83,7 @@ Status: ✅ works in the browser · 🟡 works, needs tuning or a phone test · 
 
 ### Species catalogue (`js/data/catalog.js`, version 1)
 
-**139 species**, each on one of 30 art archetypes (27 in use) with a tint.
+**139 species**, each on one of 30 art archetypes (27 in use) with a tint. (Catalogue v3, build 13: 148 species, each with five colour skins and a shiny; the counts below are from before.)
 
 | By group | | By rarity | | By region (realm) | |
 |---|---|---|---|---|---|

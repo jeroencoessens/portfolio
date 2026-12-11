@@ -15,10 +15,13 @@
 //            songbird waterbird raptor rodent squirrel rabbit deer carnivore bat butterfly bug spider
 //            snail frog reptile fish shell flower tree conifer palm shrub berry nut leaf mushroom grass
 //            sprout cactus clover.
-//            Conventions: owls → raptor; ducks, swans, herons, gulls, waders → waterbird; other birds
-//            (pigeons, parrots, kingfishers, crows) → songbird; hedgehog, badger, fox, otter, seal →
-//            carnivore; newts → reptile (lizard shape); moths → butterfly; bees, beetles, ladybirds,
-//            dragonflies, ants → bug; ferns, ivy, nettles → leaf; mosses, lichens → sprout.
+//            Conventions: owls → raptor; ducks, swans, herons, gulls, waders, penguins → waterbird;
+//            other birds (pigeons, parrots, kingfishers, crows, junglefowl) → songbird; hedgehog,
+//            badger, fox, otter, seal, cats, jackals, wolves → carnivore; horses → deer (hooves);
+//            apes → squirrel (an upright climber); newts, turtles → reptile (lizard shape); moths →
+//            butterfly; bees, beetles, ladybirds, dragonflies, ants → bug; ferns, ivy, nettles → leaf;
+//            mosses, lichens → sprout. (The Unity app gives some species their own models,
+//            docs/UNITY.md; on the web every species stays on its archetype.)
 //   tint     Accent colour (hex) for the solid circle behind the white line icon: mid-tone, never
 //            pale or black.
 //   realms   palearctic | nearctic | neotropic | afrotropic | indomalayan | australasian, or ['*'] for
@@ -39,7 +42,10 @@
 // Adding entries: append anywhere (order doesn't matter to the game), check every fact against a
 // reliable source, use only the closed values above, and bump CATALOG_VERSION.
 
-export const CATALOG_VERSION = 2; // v2: plants, trees and fungi are there at night too
+// v2: plants, trees and fungi are there at night too. v3 (build 13): species that match the Unity
+// prototype's animal models (wildcat, golden jackal, konik, red junglefowl, Bengal tiger, little
+// penguin, chimpanzee, grey wolf, European pond turtle). Adding species changes the seeded picks.
+export const CATALOG_VERSION = 3;
 
 export const CATALOG = [
   // ───────────────────────── Western Europe (palearctic): birds ─────────────────────────
@@ -236,6 +242,26 @@ export const CATALOG = [
     time: ['day'], weather: null, rarity: 3,
     fact: "Harbour seals rest on sandbanks at low tide, often in a 'banana' pose. Watch from a distance!" },
 
+  { id: 'european-wildcat', name: "European wildcat", sci: 'Felis silvestris', group: 'mammal', art: 'carnivore', tint: '#8c7a5e',
+    realms: ['palearctic'], biomes: ['forest'], seasons: ['spring', 'summer', 'autumn', 'winter'],
+    time: ['twilight', 'night'], weather: null, rarity: 3,
+    fact: "Wildcats look like stripy tabby cats, but their bushy tail has thick black rings and a blunt black tip." },
+
+  { id: 'golden-jackal', name: "Golden jackal", sci: 'Canis aureus', group: 'mammal', art: 'carnivore', tint: '#b5894a',
+    realms: ['palearctic', 'indomalayan'], biomes: ['farmland', 'wetland', 'forest'], seasons: ['spring', 'summer', 'autumn', 'winter'],
+    time: ['twilight', 'night'], weather: null, rarity: 3,
+    fact: "Golden jackals howl together at dusk. All on their own, they are slowly spreading north and west across Europe." },
+
+  { id: 'grey-wolf', name: "Grey wolf", sci: 'Canis lupus', group: 'mammal', art: 'carnivore', tint: '#7c818c',
+    realms: ['palearctic', 'nearctic'], biomes: ['forest', 'mountain', 'meadow'], seasons: ['spring', 'summer', 'autumn', 'winter'],
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 4,
+    fact: "Wolves live in family packs and howl to keep in touch, even across several kilometres." },
+
+  { id: 'konik', name: "Konik", sci: 'Equus ferus caballus', group: 'mammal', art: 'deer', tint: '#857b6a',
+    realms: ['palearctic'], biomes: ['meadow', 'wetland'], seasons: ['spring', 'summer', 'autumn', 'winter'],
+    time: ['day', 'twilight'], weather: null, rarity: 2,
+    fact: "'Konik' means 'little horse' in Polish. These hardy, mouse-grey horses graze nature reserves, keeping wet meadows open." },
+
   // ───────────────────────── Western Europe: insects, spiders, molluscs ─────────────────────────
 
   { id: 'peacock-butterfly', name: "Peacock butterfly", sci: 'Aglais io', group: 'insect', art: 'butterfly', tint: '#b3323a',
@@ -324,6 +350,11 @@ export const CATALOG = [
     realms: ['palearctic'], biomes: ['meadow', 'beach', 'mountain', 'forest'], seasons: ['spring', 'summer', 'autumn'],
     time: ['day'], weather: ['clear'], rarity: 2,
     fact: "In most places, common lizards give birth to live babies instead of laying eggs." },
+
+  { id: 'european-pond-turtle', name: "European pond turtle", sci: 'Emys orbicularis', group: 'reptile', art: 'reptile', tint: '#66703e',
+    realms: ['palearctic'], biomes: ['wetland', 'water'], seasons: ['spring', 'summer', 'autumn'],
+    time: ['day'], weather: ['clear'], rarity: 3,
+    fact: "European pond turtles bask on logs in the sun, and plop into the water at the first sign of danger." },
 
   // ───────────────────────── Western Europe: fish ─────────────────────────
 
@@ -681,6 +712,11 @@ export const CATALOG = [
     time: ['day'], weather: null, rarity: 1,
     fact: "Its bold orange wings warn birds to stay away, and some harmless butterflies copy its look." },
 
+  { id: 'chimpanzee', name: "Chimpanzee", sci: 'Pan troglodytes', group: 'mammal', art: 'squirrel', tint: '#6f5646',
+    realms: ['afrotropic'], biomes: ['forest'], seasons: ['spring', 'summer', 'autumn', 'winter'],
+    time: ['day'], weather: null, rarity: 3,
+    fact: "Chimpanzees use tools, like sticks to fish for termites. Every night they build a fresh, leafy nest high in a tree." },
+
   // ───────────────────────── Indomalayan ─────────────────────────
 
   { id: 'common-myna', name: "Common myna", sci: 'Acridotheres tristis', group: 'bird', art: 'songbird', tint: '#8a5428',
@@ -723,6 +759,16 @@ export const CATALOG = [
     time: ['twilight', 'night'], weather: null, rarity: 1,
     fact: "These big fruit bats roost in noisy groups in tall trees by day and fly out at dusk to find fruit." },
 
+  { id: 'red-junglefowl', name: "Red junglefowl", sci: 'Gallus gallus', group: 'bird', art: 'songbird', tint: '#c4502a',
+    realms: ['indomalayan'], biomes: ['forest'], seasons: ['spring', 'summer', 'autumn', 'winter'],
+    time: ['day', 'twilight'], weather: null, rarity: 1,
+    fact: "The red junglefowl is the wild ancestor of the chicken. At dawn, the roosters crow from the forest edge." },
+
+  { id: 'bengal-tiger', name: "Bengal tiger", sci: 'Panthera tigris tigris', group: 'mammal', art: 'carnivore', tint: '#d4761e',
+    realms: ['indomalayan'], biomes: ['forest', 'wetland'], seasons: ['spring', 'summer', 'autumn', 'winter'],
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 4,
+    fact: "No two tigers have the same stripes. Unlike most cats, tigers love water and are strong swimmers." },
+
   // ───────────────────────── Australasian ─────────────────────────
 
   { id: 'rainbow-lorikeet', name: "Rainbow lorikeet", sci: 'Trichoglossus moluccanus', group: 'bird', art: 'songbird', tint: '#2f80c4',
@@ -764,4 +810,9 @@ export const CATALOG = [
     realms: ['australasian'], biomes: ['wetland', 'water', 'park', 'farmland'], seasons: ['spring', 'summer', 'autumn', 'winter'],
     time: ['day'], weather: null, rarity: 1,
     fact: "Swamphens are purple-blue with a bright red beak, and they flick their white tails as they walk." },
+
+  { id: 'little-penguin', name: "Little penguin", sci: 'Eudyptula minor', group: 'bird', art: 'waterbird', tint: '#4f6f9c',
+    realms: ['australasian'], biomes: ['beach', 'water'], seasons: ['spring', 'summer', 'autumn', 'winter'],
+    time: ['twilight', 'night'], weather: null, rarity: 3,
+    fact: "Little penguins are the smallest penguins in the world. They waddle ashore in groups after sunset to reach their burrows." },
 ];

@@ -15,7 +15,7 @@ export const buddyInfo = (entry) => (entry ? { rarity: entry.rarity, favourite: 
 export const senses = ({ level, buddy, entry, distanceM }, rules) =>
   !!buddy && level >= SENSE_LEVEL && entry.group === buddy.group && distanceM <= rules.SENSE_RADIUS_M;
 
-/** Level 3: animals of the buddy's kind are less likely to dart out of frame (an escape multiplier). */
+/** Level 3: animals of the buddy's kind are less likely to startle (an escape multiplier). */
 export const calmFactor = ({ level, buddy, entry }, rules) => (buddy && level >= CALM_LEVEL && entry.group === buddy.group ? rules.ESCAPE_FACTOR : 1);
 
 /** Level 4: every species photographed together gets a heart frame in the sticker book. */

@@ -68,7 +68,7 @@ export function updateInteraction() {
         : tooFast()
           ? { icon: 'ui:footprints', label: 'Slow down', style: 'observe', dim: true }
           : { icon: plant ? 'ui:leaf' : 'ui:camera', label: plant ? 'Study' : 'Observe', style: 'observe', cost: { icon: 'ui:film', text: '1' } };
-    return hud.setInteraction({ key: poi.id, art: `art:${e.art}`, color: e.tint, name: poi.name, action });
+    return hud.setInteraction({ key: poi.id, art: `art:${e.art}`, color: poi.spawn.tint || e.tint, name: poi.name, action }); // its skin's colour, like on the map
   }
   const k = kindOf(poi);
   const state = progress.stateOf(poi);

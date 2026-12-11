@@ -21,45 +21,20 @@
 //      every stop has several animals around it and going to nature pays off. The grid points
 //      themselves don't move; only their odds go up, so the result stays seeded.
 //
+//   7. Each spawn carries its seeded colour skin (core/skins.js skinOf, salt 7) when the skin
+//      rules are given, so everyone sees the same look at the same spot. Salts 0–6 stay as they are.
+//
 // Same inputs → same output on every device: seed, catalogue version, map data (OSM via
 // OpenFreeMap, refreshed weekly; the stops from OSM too) and the clock. Pure functions: port
-// 1:1 to C#/GDScript.
+// 1:1 to C#/GDScript. The hashes and the weighted pick live in core/hash.js (re-exported here).
+
+import { hash32, hashString, pickWeighted, unit } from './hash.js';
+import { skinOf } from './skins.js';
+
+export { hash32, hashString, pickWeighted, unit };
 
 const RAD = Math.PI / 180;
 const M_PER_DEG_LAT = 111320;
-
-/** FNV-1a of a string: turns the world seed into a number. */
-export function hashString(s) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;
-}
-
-/** MurmurHash3-style mix of a few integers into a well-spread 32-bit hash. */
-export function hash32(...values) {
-  let h = 0x9747b28c ^ values.length;
-  for (const v of values) {
-    let k = v | 0;
-    k = Math.imul(k, 0xcc9e2d51);
-    k = (k << 15) | (k >>> 17);
-    k = Math.imul(k, 0x1b873593);
-    h ^= k;
-    h = (h << 13) | (h >>> 19);
-    h = (Math.imul(h, 5) + 0xe6546b64) | 0;
-  }
-  h ^= h >>> 16;
-  h = Math.imul(h, 0x85ebca6b);
-  h ^= h >>> 13;
-  h = Math.imul(h, 0xc2b2ae35);
-  h ^= h >>> 16;
-  return h >>> 0;
-}
-
-/** Hash → [0, 1). */
-export const unit = (h) => h / 4294967296;
 
 /** Grid geometry of row `iy`: cell height/width in degrees. */
 function rowSteps(iy, cellM) {
@@ -92,19 +67,6 @@ export function spawnPoint(seed, iy, ix, cellM) {
     roll: unit(hash32(seed, iy, ix, 0)), // vs biome density
     phase: unit(hash32(seed, iy, ix, 3)), // when this cell's time slots start
   };
-}
-
-/** Pick one item with probability ∝ weight, using u ∈ [0, 1). */
-export function pickWeighted(items, weights, u) {
-  let total = 0;
-  for (const w of weights) total += w;
-  if (total <= 0) return null;
-  let x = u * total;
-  for (let i = 0; i < items.length; i++) {
-    x -= weights[i];
-    if (x < 0) return items[i];
-  }
-  return items[items.length - 1];
 }
 
 /**
@@ -151,9 +113,10 @@ export const byId = (entries) => [...entries].sort((a, b) => (a.id < b.id ? -1 :
  *        biome id; null = no spawn here (building, zoo…); undefined = map data not loaded yet
  * @param {object} o.rules         CONFIG.SPAWNS
  * @param {{lat:number, lng:number}[]} [o.stops]  stops around (busier spawn points near them)
+ * @param {object} [o.skins]       CONFIG.SKINS: each spawn gets its seeded `skin` id (left out without it)
  * @returns {{spawns: object[], pending: number}}
  */
-export function generateSpawns({ seed, lat, lng, radiusM, timeMs, ctx, catalog, biomeAt, rules, stops = [] }) {
+export function generateSpawns({ seed, lat, lng, radiusM, timeMs, ctx, catalog, biomeAt, rules, stops = [], skins = null }) {
   const slotMs = rules.SLOT_MIN * 60000;
   const nearStop = cellsNearStops(seed, stops, rules.NEAR_STOP.RADIUS_M, rules.CELL_M);
   const maxDensity = Math.max(...Object.values(rules.DENSITY), nearStop.size ? rules.NEAR_STOP.DENSITY : 0) + (ctx.weather ? rules.WEATHER_BONUS_DENSITY : 0);
@@ -207,9 +170,10 @@ export function generateSpawns({ seed, lat, lng, radiusM, timeMs, ctx, catalog, 
       : pickWeighted(pool.items, pool.weights, unit(hash32(seed, iy, ix, slot, 5)));
     if (!entry) continue;
 
+    const instance = `${cell}:${slot}`; // what you collect; the next slot is a new encounter
     spawns.push({
       cell,
-      instance: `${cell}:${slot}`, // what you collect; the next slot is a new encounter
+      instance,
       nearStop: busy,
       lat: p.lat,
       lng: p.lng,
@@ -217,6 +181,7 @@ export function generateSpawns({ seed, lat, lng, radiusM, timeMs, ctx, catalog, 
       entry,
       bonus,
       expiresAt: (slot + 1 - p.phase) * slotMs,
+      ...(skins && { skin: skinOf(seed, instance, skins) }),
     });
   }
   return { spawns, pending };

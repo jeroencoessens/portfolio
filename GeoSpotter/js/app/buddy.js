@@ -57,7 +57,7 @@ export function isSensed(poi) {
   return sensed && actionable(poi);
 }
 
-/** Bond level 3: animals of the buddy's kind are less likely to dart out of frame. */
+/** Bond level 3: animals of the buddy's kind are less likely to startle. */
 export const calmFactor = (entry) => calmAt({ level: movement.buddyLevel, buddy: buddyEntry(), entry }, B);
 
 /** Bond level 4: every species you photograph together gets a heart frame in the sticker book. */

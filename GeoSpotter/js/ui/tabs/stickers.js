@@ -1,7 +1,8 @@
 // The sticker book (field guide): every species your region can offer, grouped, with the
 // ones you've observed in colour and the rest as grey slots with a hint of where and when
 // to look. "Here & now" lists what can appear right now (this season and time of day), so
-// empty slots become a reason to go for a walk somewhere specific.
+// empty slots become a reason to go for a walk somewhere specific. Each found species shows
+// its five colour skins as dots (filled once met) and a shiny star (core/skins.js).
 // Bag → Stickers (rendered by ui/menus.js).
 
 import { svgIcon } from '../../data/icons.js';
@@ -10,6 +11,7 @@ import { REALM_NAMES } from '../../data/world-labels.js';
 import { SEASONS } from '../../core/world.js';
 import { livesIn } from '../../core/spawns.js';
 import { groupLabel } from '../../core/groups.js';
+import { skinTint } from '../../core/skins.js';
 
 
 export class StickerBook {
@@ -38,6 +40,19 @@ export class StickerBook {
 
   setCatalog(catalog) {
     this.catalog = catalog;
+  }
+
+  /** Five skin dots in each skin's colour (filled once met) and a star for a shiny. */
+  #looks(e) {
+    const K = this.cfg.SKINS;
+    const met = this.collection.skinsOf(e.id);
+    const shiny = this.collection.shinyOf(e.id) !== null;
+    const dots = K.LIST.map((k) => {
+      const got = met.includes(k.id);
+      return `<i class="skin-dot${got ? ' got' : ''}" style="--c:${skinTint(e.tint, k.id, false, K)}" title="${esc(k.label)}${got ? '' : ': not met yet'}"></i>`;
+    }).join('');
+    const star = `<i class="skin-shiny${shiny ? ' got' : ''}" title="${shiny ? 'Shiny met' : 'Shiny: not met yet'}">★</i>`;
+    return `<span class="tile-looks" aria-label="Looks: ${met.length} of ${K.LIST.length}${shiny ? ', and a shiny' : ''}">${dots}${star}</span>`;
   }
 
   #hint(e) {
@@ -87,6 +102,7 @@ export class StickerBook {
                 <span class="tile-art">${svgIcon(`art:${e.art}`, { size: 28, color: '#fff', stroke: 2 })}</span>
                 <span class="tile-name">${esc(e.name)}${marks ? ` <span class="tile-marks">${marks}</span>` : ''}</span>
                 <span class="tile-meta">${esc(seen)}${best}</span>
+                ${this.#looks(e)}
               </li>`;
             }
             return `<li class="tile">

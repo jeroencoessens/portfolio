@@ -82,3 +82,37 @@
   margin-left: 4px;
   vertical-align: -2px;
 }
+/* Looks (core/skins.js): five skin dots, filled once met, and a shiny star. */
+.tile.found .tile-art {
+  grid-row: 1 / 4;
+}
+.tile-looks {
+  grid-column: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 3px;
+}
+.skin-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--c);
+  opacity: 0.45;
+}
+.skin-dot.got {
+  background: var(--c);
+  opacity: 1;
+}
+.skin-shiny {
+  margin-left: 2px;
+  font-size: 0.78rem;
+  font-style: normal;
+  line-height: 1;
+  color: #c9d6cd;
+}
+.skin-shiny.got {
+  color: #e7a800;
+  text-shadow: 0 0 4px rgba(255, 216, 77, 0.9);
+}

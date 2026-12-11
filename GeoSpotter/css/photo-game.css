@@ -43,6 +43,28 @@
     filter: blur(7px);
   }
 }
+/* A startle: the shot is blurred as if the animal moved (a smear and a jolt); nothing runs off. */
+.photo-canvas.startled {
+  animation: startled 0.9s ease-out;
+}
+@keyframes startled {
+  0% {
+    filter: blur(9px) saturate(0.8);
+    transform: translateX(-12px) scale(1.02);
+  }
+  25% {
+    filter: blur(7px) saturate(0.85);
+    transform: translateX(9px) scale(1.02);
+  }
+  55% {
+    filter: blur(4px);
+    transform: translateX(-4px) scale(1.01);
+  }
+  100% {
+    filter: none;
+    transform: none;
+  }
+}
 /* A soft vignette, darker at the top and bottom so the buttons and words read on a bright sky. */
 .photo-shade {
   position: absolute;
@@ -89,6 +111,10 @@
   align-items: center;
   gap: 10px;
 }
+.photo-top-gap {
+  flex: none;
+  width: 42px; /* balances the light icon, so the kicker stays centred */
+}
 .photo-kicker {
   flex: 1;
   margin: 0;
@@ -120,6 +146,47 @@
   color: #6b4a00;
   box-shadow: 0 0 18px rgba(255, 207, 51, 0.7);
   transform: scale(1.06);
+}
+
+/* How nervous the animal is (ui/photo-game.js #drawNerves; the Unity app's meter): a slim bar under
+   the title, calm green → amber → red. Its heart beats faster as it rises and the bar shakes while
+   you walk round it fast, so the risk shows before the shot. Animals only (hidden for plants). */
+.photo-nerves {
+  position: absolute;
+  top: calc(62px + var(--safe-top));
+  left: 50%;
+  width: 128px;
+  height: 24px;
+  margin-left: -64px;
+  padding: 0 9px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  transition: background 0.3s;
+}
+.photo-nerves.high {
+  background: rgba(120, 30, 10, 0.45);
+}
+.photo-nerves > i {
+  display: grid;
+  color: #5fd36f;
+}
+.photo-nerves > b {
+  flex: 1;
+  height: 7px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.28);
+  overflow: hidden;
+}
+.photo-nerves > b > i {
+  display: block;
+  width: 15%;
+  height: 100%;
+  border-radius: 4px;
+  background: #5fd36f;
 }
 
 /* ---------- The focus ring ----------
@@ -385,6 +452,7 @@
 .photo-bottom {
   position: absolute;
   bottom: calc(22px + var(--safe-bottom));
+  min-height: 60px; /* as tall as the close X between the film and the berry, so their centres line up */
   left: calc(16px + var(--safe-left));
   right: calc(16px + var(--safe-right));
   display: flex;
@@ -508,6 +576,7 @@
   filter: drop-shadow(0 0 10px rgba(255, 207, 51, 0.85));
 }
 .overlay.photo.plant .berry-btn,
+.overlay.photo.plant .photo-nerves,
 .overlay.photo.plant .photo-alert,
 .overlay.photo.plant .photo-spark {
   display: none;
@@ -646,4 +715,34 @@
 .tag-seen {
   background: var(--secondary);
   color: var(--ink-soft);
+}
+/* Its look (core/skins.js): a new skin, a shiny, and the skin's name with a dot in its colour. */
+.tag-look,
+.tag-shiny {
+  margin-left: 6px;
+  background: var(--c);
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+.tag-shiny {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  box-shadow: 0 0 0 2px #fff3b0, 0 0 10px rgba(255, 216, 77, 0.8);
+  animation: twinkle-tag 0.9s ease-in-out infinite alternate;
+}
+@keyframes twinkle-tag {
+  to {
+    box-shadow: 0 0 0 2px #ffd84d, 0 0 16px rgba(255, 216, 77, 1);
+  }
+}
+.look-name::before {
+  content: '';
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--c);
+  vertical-align: -0.05em;
 }

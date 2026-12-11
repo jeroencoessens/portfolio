@@ -8,10 +8,12 @@
 //   • Then CLEAR.ROAMERS animals roam on loops around the stop for CLEAR.ROAM_MIN minutes, picked
 //     from the groups that roam (GROUPS[g].roams), seeded by (stop, time cleared) and the biome and
 //     context saved at clear time, so they're the same after a reload. Rarer ones are boosted.
+//     Each carries its seeded colour skin (core/skins.js) when the skin rules are given.
 
 import { metersPerDegree, haversineM } from './geo.js';
 import { byId, fits, hash32, hashString, pickWeighted, unit } from './spawns.js';
 import { groupHas } from './groups.js';
+import { skinOf } from './skins.js';
 
 const FALLBACK_BIOMES = ['park', 'forest', 'meadow']; // when nothing roams in the stop's own biome
 
@@ -41,11 +43,12 @@ export const canClear = (z) => z.visited && !z.cleared && z.spawns.length > 0 &&
 /**
  * The animals that come out after a clear.
  * @param {{stopId:string, clearedAt:number, as:{biome:string|null, realm:string, season:string, daylight:string},
- *          catalog:object[], groups:object, rules:object, rarityWeight:object}} o
- *   as: the biome and context at clear time; rules = CONFIG.CLEAR; rarityWeight = SPAWNS.RARITY_WEIGHT
- * @returns {{entry:object, instance:string, biome:string, roam:{start:number, r:number, phase:number, speed:number, dir:number}}[]}
+ *          catalog:object[], groups:object, rules:object, rarityWeight:object, worldSeed?:number, skins?:object}} o
+ *   as: the biome and context at clear time; rules = CONFIG.CLEAR; rarityWeight = SPAWNS.RARITY_WEIGHT;
+ *   worldSeed = hashString(WORLD_SEED) and skins = CONFIG.SKINS: each roamer gets its seeded `skin` (left out without them)
+ * @returns {{entry:object, instance:string, biome:string, skin?:string, roam:{start:number, r:number, phase:number, speed:number, dir:number}}[]}
  */
-export function roamersFor({ stopId, clearedAt, as, catalog, groups, rules, rarityWeight }) {
+export function roamersFor({ stopId, clearedAt, as, catalog, groups, rules, rarityWeight, worldSeed = 0, skins = null }) {
   const biome = !as.biome || as.biome === 'urban' ? 'park' : as.biome;
   const animals = byId(catalog).filter((e) => groupHas(groups, e, 'roams'));
   let pool = animals.filter((e) => fits(e, biome, as));
@@ -57,10 +60,12 @@ export function roamersFor({ stopId, clearedAt, as, catalog, groups, rules, rari
   const [r0, r1] = rules.ROAM_RADIUS_M;
   const out = [];
   for (let k = 0; k < n; k++) {
+    const instance = `roam:${stopId}:${clearedAt}:${k}`;
     out.push({
       entry: pickWeighted(pool, weights, unit(hash32(h, k, 1))),
-      instance: `roam:${stopId}:${clearedAt}:${k}`,
+      instance,
       biome,
+      ...(skins && { skin: skinOf(worldSeed, instance, skins) }),
       roam: {
         start: clearedAt,
         r: r0 + (r1 - r0) * unit(hash32(h, k, 2)),

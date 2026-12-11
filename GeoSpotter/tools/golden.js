@@ -15,7 +15,8 @@ import { angleDelta, bearingDeg, destinationPoint, haversineM, smoothDamp, wrap3
 import { climateZone, contextAt, daylightAt, groundCover, realmAt, seasonAt, sunPositionDeg } from '../js/core/world.js';
 import { cellsNearStops, fits, generateSpawns, hash32, hashString, spawnPoint, unit } from '../js/core/spawns.js';
 import { groupHas, groupNoun, isStill } from '../js/core/groups.js';
-import { bonusesFor, escapeChance, nervousnessStep, photoRewards, ringFor, ringScale, shotTier } from '../js/core/photo.js';
+import { bonusesFor, escapeChance, nervousnessStep, orbitMoving, photoRewards, ringFor, ringScale, shotTier } from '../js/core/photo.js';
+import { isShiny, skinOf, skinTint } from '../js/core/skins.js';
 import { Progress, levelFor, xpForLevel } from '../js/core/progress.js';
 import { Inventory, dropsAtLevel, rollDrops } from '../js/core/inventory.js';
 import { Collection, shotScore } from '../js/core/collection.js';
@@ -178,6 +179,12 @@ function photo() {
   const nervous = [];
   let n = 0.15;
   for (const zoom of [0.35, 0.8, 0.8, 0.8, 1, 0.2, 0.2]) nervous.push((n = nervousnessStep(n, { zoom, berried: false }, 0.5, S)));
+  // Build 13: walking around it (moving 0…1) raises nervousness too; it settles only while neither close nor moving.
+  const nervousMoving = [];
+  let m = 0.15;
+  for (const [zoom, moving, berried] of [[0.35, 0, false], [0.35, 0.5, false], [0.35, 1, false], [0.35, 1, true], [0.8, 1, false], [0.8, 0.5, true], [0.35, 0.25, false], [0.35, 0.1, false], [0.2, 0, false], [0.35, 0, false]]) {
+    nervousMoving.push([zoom, moving, berried, (m = nervousnessStep(m, { zoom, berried, moving }, 0.5, S))]);
+  }
   return {
     ring: { animal: angles.map((a) => ringScale(a, false, S)), plant: angles.map((a) => ringScale(a, true, S)) },
     ringFor: [1, 2, 3, 4].map((r) => [r, ringFor({ rarity: r }, false, S)]).concat([[1, ringFor({ rarity: 1 }, true, S)]]),
@@ -188,6 +195,8 @@ function photo() {
       [{ moment: false, zoom: 0.5, light: false }, false],
     ].map(([a, plant]) => [a, plant, bonusesFor(a, plant, S)]),
     nervous,
+    nervousMoving,
+    orbitMoving: [0, 30, 60, 119.9, 120, 240, -90].map((d) => [d, orbitMoving(d, S)]),
     escape: [
       { rarity: 1, tier: 'clear', filmEscape: 1, berried: false, calm: 1, nervous: 0 },
       { rarity: 4, tier: 'perfect', filmEscape: 0.4, berried: true, calm: 0.8, nervous: 1 },
@@ -197,6 +206,43 @@ function photo() {
       { rarity: 1, first: true, tier: 'clear', bonuses: [] },
       { rarity: 3, first: false, tier: 'perfect', bonuses: ['moment', 'closeup', 'light'] },
     ].map((o) => [o, photoRewards(o, S, CONFIG.SPAWNS.POINTS[o.rarity])]),
+  };
+}
+
+function skins() {
+  const K = CONFIG.SKINS;
+  const seed = hashString(CONFIG.SPAWNS.WORLD_SEED);
+  const playerSeed = 3141592653; // a fixed device seed (a uint32 above 2^31: hash32 takes it as an int32)
+  const ids = ['163898_-314:998139', '163898_-315:998139', '163899_-314:998140', '0_0:0', '-5_7:1234', `roam:osm:node/1:${T0}:0`, `roam:osm:node/1:${T0}:1`, `roam:osm:way/2:${T0}:4`];
+  // Many generated instance ids (spawn-shaped), to show the weights: 50 / 20 / 20 / 5 / 5 %.
+  const gen = (i) => `${163800 + (i % 200)}_${-400 + Math.floor(i / 200)}:${998100 + (i % 7)}`;
+  const counts = Object.fromEntries(K.LIST.map((s) => [s.id, 0]));
+  for (let i = 0; i < 10000; i++) counts[skinOf(seed, gen(i), K)]++;
+  let shinies = 0;
+  const shinyIds = [];
+  for (let i = 0; i < 100000; i++) {
+    if (!isShiny(playerSeed, gen(i), K)) continue;
+    shinies++;
+    if (shinyIds.length < 5) shinyIds.push(gen(i));
+  }
+  // The collection records skins in first-seen order and the first shiny's time.
+  const c = new Collection({ store: null });
+  const ctx = { season: 'winter', realm: 'palearctic' };
+  const fox = ENTRY('red-fox');
+  const recorded = [
+    c.observe(fox, { instance: '10_20:5', cell: '10_20', biome: 'park', skin: 'dusky' }, ctx, { tier: 'clear', bonuses: [] }, T0),
+    c.observe(fox, { instance: '10_21:5', cell: '10_21', biome: 'park', skin: 'classic' }, ctx, { tier: 'sharp', bonuses: [] }, T0 + 1),
+    c.observe(fox, { instance: '10_22:5', cell: '10_22', biome: 'park', skin: 'dusky', shiny: true }, ctx, { tier: 'clear', bonuses: [] }, T0 + 2),
+    c.observe(fox, { instance: '10_23:5', cell: '10_23', biome: 'park', skin: 'ember', shiny: true }, ctx, { tier: 'clear', bonuses: [] }, T0 + 3),
+    c.observe(ENTRY('english-oak'), { instance: '10_24:5', cell: '10_24', biome: 'park', skin: 'frost' }, ctx, { tier: 'perfect', bonuses: [] }, T0 + 4),
+    c.observe(ENTRY('european-robin'), { instance: '10_25:5', cell: '10_25', biome: 'park' }, ctx, { tier: 'clear', bonuses: [] }, T0 + 6), // no skin given: nothing recorded (T0 + 5 would print as …004.9998 after canonical's rounding)
+  ].map((r) => r.count);
+  return {
+    skinOf: ids.map((id) => [id, skinOf(seed, id, K)]),
+    counts,
+    isShiny: { playerSeed, ids: ids.map((id) => [id, isShiny(playerSeed, id, K)]), first: shinyIds, of100000: shinies },
+    tints: ['#c96226', '#3b80c2', '#678834', '#525a6e'].map((t) => [t, K.LIST.map((s) => skinTint(t, s.id, false, K)), skinTint(t, 'classic', true, K)]),
+    collection: { recorded, skinsOf: [c.skinsOf('red-fox'), c.skinsOf('english-oak'), c.skinsOf('european-robin')], shinyOf: [c.shinyOf('red-fox'), c.shinyOf('english-oak')], data: c.data },
   };
 }
 
@@ -396,7 +442,7 @@ function proximity() {
 
 /** Run every case. */
 export function runGolden() {
-  const cases = { hashes, geo, world, spawns, groups, photo, progress, inventory, collection, movement, distance, clearing, rescue, buddy, positionFilter, proximity };
+  const cases = { hashes, geo, world, spawns, groups, photo, skins, progress, inventory, collection, movement, distance, clearing, rescue, buddy, positionFilter, proximity };
   const out = {};
   for (const [name, fn] of Object.entries(cases)) out[name] = canonical({ catalogVersion: CATALOG_VERSION, output: fn() });
   return out;

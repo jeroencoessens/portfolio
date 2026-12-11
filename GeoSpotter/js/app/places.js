@@ -5,6 +5,7 @@
 import { CONFIG } from '../config.js';
 import { destinationPoint, haversineM } from '../core/geo.js';
 import { groupNoun } from '../core/groups.js';
+import { skinTint } from '../core/skins.js';
 import { mergePois } from '../services/tile-pois.js';
 import { app, collection, game, hud, poiService, progress, settings, sources, spawnService, view } from './app.js';
 import { isSensed } from './buddy.js';
@@ -38,6 +39,12 @@ game.on('poi:exit', ({ poi }) => app.layer?.setPoiState(poi.id, { near: false })
 /** Name of a species you haven't identified yet: "Unknown bird". */
 export const unknownName = (entry) => `Unknown ${groupNoun(CONFIG.GROUPS, entry)}`;
 
+/**
+ * The colour a spawn or roamer shows on the map: its species tint in its seeded skin (core/skins.js).
+ * A shiny shows only in the photo scene, for the player who rolled it (a surprise up close).
+ */
+export const mapTint = (entry, skin) => skinTint(entry.tint, skin, false, CONFIG.SKINS);
+
 // --- sources → game state ---------------------------------------------------------------------
 
 /** Overpass/Wikipedia first; tile POIs only where they add something new; then wildlife. */
@@ -61,7 +68,7 @@ spawnService.on('spawns', ({ spawns }) => {
         kind: 'spawn',
         name: known ? s.entry.name : unknownName(s.entry),
         source: 'spawn',
-        spawn: { ...s, known },
+        spawn: { ...s, known, tint: mapTint(s.entry, s.skin) },
       };
     });
   publishPois();

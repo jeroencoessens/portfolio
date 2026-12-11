@@ -1,0 +1,226 @@
+{
+ "catalogVersion": 3,
+ "output": {
+  "collection": {
+   "data": {
+    "instances": {
+     "10_20:5": 1796644800000,
+     "10_21:5": 1796644800001,
+     "10_22:5": 1796644800002,
+     "10_23:5": 1796644800003,
+     "10_24:5": 1796644800004,
+     "10_25:5": 1796644800006
+    },
+    "shiny": {
+     "red-fox": 1796644800002
+    },
+    "skins": {
+     "english-oak": [
+      "frost"
+     ],
+     "red-fox": [
+      "dusky",
+      "classic",
+      "ember"
+     ]
+    },
+    "species": {
+     "english-oak": {
+      "best": {
+       "bonuses": [],
+       "score": 3,
+       "tier": "perfect"
+      },
+      "count": 1,
+      "firstAt": 1796644800004,
+      "firstBiome": "park",
+      "firstRealm": "palearctic",
+      "firstSeason": "winter",
+      "lastAt": 1796644800004
+     },
+     "european-robin": {
+      "best": {
+       "bonuses": [],
+       "score": 1,
+       "tier": "clear"
+      },
+      "count": 1,
+      "firstAt": 1796644800006,
+      "firstBiome": "park",
+      "firstRealm": "palearctic",
+      "firstSeason": "winter",
+      "lastAt": 1796644800006
+     },
+     "red-fox": {
+      "best": {
+       "bonuses": [],
+       "score": 2,
+       "tier": "sharp"
+      },
+      "count": 4,
+      "firstAt": 1796644800000,
+      "firstBiome": "park",
+      "firstRealm": "palearctic",
+      "firstSeason": "winter",
+      "lastAt": 1796644800003
+     }
+    }
+   },
+   "recorded": [
+    1,
+    2,
+    3,
+    4,
+    1,
+    1
+   ],
+   "shinyOf": [
+    1796644800002,
+    null
+   ],
+   "skinsOf": [
+    [
+     "dusky",
+     "classic",
+     "ember"
+    ],
+    [
+     "frost"
+    ],
+    []
+   ]
+  },
+  "counts": {
+   "classic": 5008,
+   "dusky": 2009,
+   "ember": 434,
+   "frost": 488,
+   "golden": 2061
+  },
+  "isShiny": {
+   "first": [
+    "163836_-400:998101",
+    "163901_-399:998100",
+    "163958_-399:998101",
+    "163904_-397:998104",
+    "163986_-397:998102"
+   ],
+   "ids": [
+    [
+     "163898_-314:998139",
+     false
+    ],
+    [
+     "163898_-315:998139",
+     false
+    ],
+    [
+     "163899_-314:998140",
+     false
+    ],
+    [
+     "0_0:0",
+     false
+    ],
+    [
+     "-5_7:1234",
+     false
+    ],
+    [
+     "roam:osm:node/1:1796644800000:0",
+     false
+    ],
+    [
+     "roam:osm:node/1:1796644800000:1",
+     false
+    ],
+    [
+     "roam:osm:way/2:1796644800000:4",
+     false
+    ]
+   ],
+   "of100000": 401,
+   "playerSeed": 3141592653
+  },
+  "skinOf": [
+   [
+    "163898_-314:998139",
+    "golden"
+   ],
+   [
+    "163898_-315:998139",
+    "golden"
+   ],
+   [
+    "163899_-314:998140",
+    "classic"
+   ],
+   [
+    "0_0:0",
+    "classic"
+   ],
+   [
+    "-5_7:1234",
+    "classic"
+   ],
+   [
+    "roam:osm:node/1:1796644800000:0",
+    "dusky"
+   ],
+   [
+    "roam:osm:node/1:1796644800000:1",
+    "classic"
+   ],
+   [
+    "roam:osm:way/2:1796644800000:4",
+    "dusky"
+   ]
+  ],
+  "tints": [
+   [
+    "#c96226",
+    [
+     "#c96226",
+     "#d98930",
+     "#8b4f33",
+     "#d25229",
+     "#d0af9a"
+    ],
+    "#369dd9"
+   ],
+   [
+    "#3b80c2",
+    [
+     "#3b80c2",
+     "#92987e",
+     "#366191",
+     "#925f6f",
+     "#90bde0"
+    ],
+    "#c47f3d"
+   ],
+   [
+    "#678834",
+    [
+     "#678834",
+     "#a89c37",
+     "#50663c",
+     "#a6632f",
+     "#a4c0a0"
+    ],
+    "#9877cb"
+   ],
+   [
+    "#525a6e",
+    [
+     "#525a6e",
+     "#9d8554",
+     "#444a5e",
+     "#9c4e49",
+     "#9babba"
+    ],
+    "#ada591"
+   ]
+  ]
+ }
+}

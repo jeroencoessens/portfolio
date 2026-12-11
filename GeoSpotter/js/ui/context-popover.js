@@ -5,6 +5,7 @@ import { svgIcon } from '../data/icons.js';
 import { CREDITS_HTML } from '../data/credits.js';
 import { DAYLIGHT_ICON, DAYLIGHT_NOTE, REALM_NAMES, SEASON_ICON, SEASON_NOTE, WEATHER_ICON, WEATHER_NOTE, ZONE_NAMES } from '../data/world-labels.js';
 import { esc, cap } from './format.js';
+import { closeDock } from './close-dock.js';
 import { outNow } from '../core/spawns.js';
 import { groupLabel } from '../core/groups.js';
 
@@ -14,8 +15,9 @@ export class ContextPopover {
     this.cfg = cfg;
     this.catalog = [];
     this.el = document.getElementById('ctxpop');
-    // A tap anywhere closes it, except on a credits link.
+    // A tap anywhere closes it (the bottom X too), except on a credits link; so does Escape.
     this.el.addEventListener('click', (e) => !e.target.closest('a') && this.close());
+    window.addEventListener('keydown', (e) => e.key === 'Escape' && this.isOpen && this.close());
   }
 
   setCatalog(catalog) {
@@ -36,7 +38,7 @@ export class ContextPopover {
     const notes = [SEASON_NOTE[ctx.season], DAYLIGHT_NOTE[ctx.daylight], WEATHER_NOTE[ctx.weather]].filter(Boolean);
     const row = (icon, label, value) => `<li>${svgIcon(icon, { size: 18 })}<span>${label}</span><b>${esc(value)}</b></li>`;
     // One species per art archetype, out in this realm, season, time and biome.
-    const outNow = [
+    const out = [
       ...new Map(
         this.catalog
           .filter((e) => outNow(e, ctx) && (!biome || e.biomes.includes(biome)))
@@ -56,9 +58,10 @@ export class ContextPopover {
           ${row(B?.icon || 'ui:map-pin', 'Here', B ? B.label : biome === null ? 'Built-up (no wildlife)' : 'Loading map…')}
           ${row('ui:globe', 'Region', REALM_NAMES[ctx.realm] || ctx.realm)}
         </ul>
-        ${outNow.length ? `<p class="pop-sub">Out now ${B ? `in this ${esc(B.label.toLowerCase())}` : 'here'}</p><div class="out-now">${outNow.map((e) => `<span style="--tint:${e.tint}" title="${esc(groupLabel(this.cfg.GROUPS, e.group))}">${svgIcon(`art:${e.art}`, { size: 22, color: '#fff' })}</span>`).join('')}</div>` : ''}
+        ${out.length ? `<p class="pop-sub">Out now ${B ? `in this ${esc(B.label.toLowerCase())}` : 'here'}</p><div class="out-now">${out.map((e) => `<span style="--tint:${e.tint}" title="${esc(groupLabel(this.cfg.GROUPS, e.group))}">${svgIcon(`art:${e.art}`, { size: 22, color: '#fff' })}</span>`).join('')}</div>` : ''}
         <p class="pop-credits">${CREDITS_HTML}</p>
-      </div>`;
+      </div>
+      ${closeDock('ctx-close')}`;
     this.el.hidden = false;
   }
 

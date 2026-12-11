@@ -51,6 +51,7 @@
     let pass = 0;
     let fail = 0;
     let fresh = 0;
+    let versionOnly = 0; // the output is the same, only the catalogue version it was made with changed
     for (const [name, got] of Object.entries(results)) {
       const res = await fetch(`golden/${name}.json`, { cache: 'no-store' });
       let cell;
@@ -59,8 +60,14 @@
         fresh++;
         cell = '<span class="new">new</span>';
       } else {
-        const diff = firstDiff(got, await res.json());
-        if (!diff) {
+        const expected = await res.json();
+        // Compare the output first: a catalogue bump alone shouldn't hide which rules changed.
+        const diff = firstDiff(got.output, expected.output, '.output');
+        if (!diff && got.catalogVersion !== expected.catalogVersion) {
+          versionOnly++;
+          cell = `<span class="new">same output</span>`;
+          detail = `catalogue v${esc(expected.catalogVersion)} → v${esc(got.catalogVersion)} only`;
+        } else if (!diff) {
           pass++;
           cell = '<span class="pass">pass</span>';
         } else {
@@ -71,9 +78,9 @@
       }
       $('rows').insertAdjacentHTML('beforeend', `<tr><td>${esc(name)}</td><td>${cell}</td><td>${detail}</td></tr>`);
     }
-    $('summary').textContent = `${pass} pass · ${fail} differ · ${fresh} new`;
-    window.goldenSummary = { pass, fail, fresh };
-    $('save').hidden = !(fail || fresh);
+    $('summary').textContent = `${pass} pass · ${fail} differ · ${fresh} new` + (versionOnly ? ` · ${versionOnly} same output (catalogue version only)` : '');
+    window.goldenSummary = { pass, fail, fresh, versionOnly };
+    $('save').hidden = !(fail || fresh || versionOnly);
 
     // tools/serve.py accepts PUT for tools/golden/*.json (local only).
     $('save').addEventListener('click', async () => {

@@ -9,18 +9,23 @@
 // your finger came down (CONFIG.SNAP.RING.GRACE_S), not when it lifted, so it feels fair.
 //
 // Depth to discover (CONFIG.SNAP.BONUSES), like curveballs and throw distance:
-//   • Moment    – now and then it turns to look at you (sparkles). Snap then.
+//   • Moment    – now and then it strikes a pose (stands tall, sparkles). Snap then.
 //   • Close-up  – pinch / drag up / scroll to get closer. Closeness makes it nervous.
-//   • Good light – drag sideways to walk around it. The sun in the sky is the real sun: with it
-//                  behind you, the animal's face is lit (the sun icon lights up).
-// Nervousness (0…1) rises while you're close and with every blurry shot, and settles while you
-// wait. It decides, with the shot, the film, a berry and your buddy, how likely the animal is to
-// dart out of frame at the last second (then you try again). Every Snap uses one film.
+//   • Good light – drag sideways to walk around it (the camera orbits; the animal stays put). The
+//                  sun in the sky is the real sun: with it behind you, the animal is lit (the sun
+//                  icon lights up). Walking around it fast makes it nervous.
+// Nervousness (0…1) rises while you're close, while you orbit fast and with every blurry shot, and
+// settles while you hold back. It decides, with the shot, the film, a berry and your buddy, how
+// likely the animal is to startle as the shutter clicks: "Startled!", the shot is blurred and lost
+// (film used, nothing recorded), and you try again. The animal never runs off: it keeps the heading
+// it opened with. Every Snap uses one film.
+// Its look (core/skins.js) arrives with it: the seeded skin's tint, or this player's shiny (with a
+// sparkle in the scene); the reveal card names it.
 // Tips appear one at a time as you play more, so new players only see "tap when the rings meet".
 //
 // Plants, trees and fungi are a different, calm mode (CONFIG.SNAP.PLANT): focus brackets pull in
 // and out slowly instead of a breathing ring; any tap is at least a Clear shot; no nervousness,
-// moments, escapes or berries. Only the timing (tier) and the light (walk around it) count.
+// moments, startles or berries. Only the timing (tier) and the light (walk around it) count.
 //
 // Built to be played thousands of times: every async step checks it still belongs to the open
 // session (leaving mid-shot can't resolve the next one) and a double tap never burns two films.
@@ -28,10 +33,12 @@
 // The rules (ring, tiers, bonuses, nervousness, escapes) are pure functions in core/photo.js;
 // this file runs the screen: input, timing, the scene and the words.
 
-import { bonusesFor, escapeChance, nervousnessStep, ringFor, ringScale, shotTier } from '../core/photo.js';
+import { bonusesFor, escapeChance, nervousnessStep, orbitMoving, ringFor, ringScale, shotTier } from '../core/photo.js';
 import { groupLabel, groupNoun, isStill } from '../core/groups.js';
+import { smoothingFactor } from '../core/geo.js';
 import { svgIcon } from '../data/icons.js';
 import { esc } from './format.js';
+import { closeDock } from './close-dock.js';
 import { buzz } from './bubbles.js';
 
 const $ = (id) => document.getElementById(id);
@@ -40,6 +47,14 @@ const rand = ([a, b]) => a + Math.random() * (b - a);
 const TAP_MOVE_PX = 12; // a press that moves less than this is a tap (= Snap)
 const TAP_MAX_MS = 600; // …and is shorter than this
 const HINT_MS = 4800; // tips fade after this long (out-of-film stays)
+const DRAG_DEG_PER_PX = 0.4; // sideways drag → degrees of orbit around the animal
+const ORBIT_SMOOTH = 6; // how fast the measured orbit speed follows the drag (per second)
+const STARTLE_MS = 1100; // after a startle, the next shot waits this long
+// The nervousness meter's colours (the Unity app's PhotoView: calm, uneasy, edgy).
+const NERVES_CALM = [0x5f, 0xd3, 0x6f];
+const NERVES_UNEASY = [0xff, 0xc4, 0x3d];
+const NERVES_EDGY = [0xff, 0x5a, 0x3c];
+const mixRgb = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
 
 /** Restart a CSS animation class on an element. */
 function replay(el, cls) {
@@ -59,7 +74,7 @@ export class PhotoGame {
     this.films = Object.entries(cfg.ITEMS).filter(([, it]) => it.film).map(([id]) => id); // cheapest first
     this.filmId = this.films[0];
     this.session = 0;
-    this.phase = 'closed'; // aim → shutter → (gone → aim) → done; or closed
+    this.phase = 'closed'; // aim → shutter → (gone: startled → aim) → done; or closed
     this.el = $('photo-game');
     this.el.classList.add('photo');
     this.el.innerHTML = `
@@ -68,10 +83,11 @@ export class PhotoGame {
       <div class="photo-ui" id="photo-ui">
         <div class="photo-frame" aria-hidden="true"></div>
         <div class="photo-top">
-          <button class="btn-round btn-small-round photo-ctl" id="photo-leave" type="button" aria-label="Leave it be">${svgIcon('ui:x', { size: 20 })}</button>
+          <span class="photo-top-gap" aria-hidden="true"></span>
           <p class="photo-kicker" id="photo-kicker"></p>
           <span class="photo-light" id="photo-light" aria-label="Light">${svgIcon('ui:sun', { size: 20 })}</span>
         </div>
+        <div class="photo-nerves" id="photo-nerves" aria-hidden="true"><i id="photo-nerves-icon">${svgIcon('ui:heart', { size: 14 })}</i><b><i id="photo-nerves-fill"></i></b></div>
         <div class="photo-focus" id="photo-focus" aria-hidden="true">
           <div class="photo-target"></div>
           <div class="photo-ring" id="photo-ring"></div>
@@ -84,6 +100,7 @@ export class PhotoGame {
         <p class="photo-hint" id="photo-hint" aria-live="polite"></p>
         <div class="photo-bottom">
           <button class="film-pick photo-ctl" id="photo-film" type="button" aria-label="Change film" title="Change film"></button>
+          ${closeDock('photo-leave', 'Leave it be')}
           <button class="btn-round btn-small-round berry-btn photo-ctl" id="photo-berry" type="button" aria-label="Offer a berry" title="Offer a berry">${svgIcon('art:berry', { size: 20, color: '#d94b6a' })}<span class="btn-badge" id="photo-berries"></span></button>
         </div>
       </div>
@@ -101,8 +118,9 @@ export class PhotoGame {
         <button class="btn-game" id="reveal-done" type="button"><span>Add to sticker book</span></button>
       </div>`;
     this.dom = Object.fromEntries(
-      ['canvas', 'ui', 'leave', 'kicker', 'light', 'focus', 'ring', 'spark', 'alert', 'zoom', 'zoom-fill', 'pop', 'bonuses', 'hint', 'film', 'berry', 'berries', 'shutter', 'flash'].map((k) => [k, $(`photo-${k}`)])
+      ['canvas', 'ui', 'leave', 'kicker', 'light', 'nerves', 'nerves-icon', 'nerves-fill', 'focus', 'ring', 'spark', 'alert', 'zoom', 'zoom-fill', 'pop', 'bonuses', 'hint', 'film', 'berry', 'berries', 'shutter', 'flash'].map((k) => [k, $(`photo-${k}`)])
     );
+    this.dom.leave.classList.add('photo-ctl');
     this.dom.leave.addEventListener('click', () => this.#finish({ result: 'left' }));
     this.dom.film.addEventListener('click', () => this.#nextFilm());
     this.dom.berry.addEventListener('click', () => this.#berry());
@@ -126,13 +144,15 @@ export class PhotoGame {
   /**
    * Show the shot. Resolves {result: 'observed', tier, film, bonuses, photo} or {result: 'left'}.
    * @param {{entry:object, known:boolean, biomeLabel:string, calm?:number, yawDeg?:number, seed?:number, tips?:number,
+   *          tint?:string, shiny?:boolean,
    *          env:{ground:string, sky:string, horizon:string, snowy:boolean, night:boolean, weather?:string, biome?:string,
    *               sun:{azimuth:number, altitude:number}}}} o
-   *   calm: escape multiplier from your buddy (its own kind stays calmer), 1 = none
+   *   calm: startle multiplier from your buddy (its own kind stays calmer), 1 = none
    *   yawDeg: the direction you face on the map (the photo starts looking the same way)
    *   tips: how many observations the player has made (decides which tip to show)
+   *   tint, shiny: its look (core/skins.js): the skin's colour, and a sparkle for a shiny
    */
-  async open({ entry, known, biomeLabel, calm = 1, yawDeg = 0, seed = 1, tips = 0, env }) {
+  async open({ entry, known, biomeLabel, calm = 1, yawDeg = 0, seed = 1, tips = 0, tint = null, shiny = false, env }) {
     const session = ++this.session;
     if (!this.vf) {
       const { Viewfinder } = await import('../render/viewfinder.js');
@@ -147,11 +167,14 @@ export class PhotoGame {
     this.calm = calm;
     this.misses = 0;
     this.phase = 'aim';
-    this.escaping = false;
+    this.startled = false;
     this.berried = false;
     this.readyAt = 0;
     this.nervous = this.plant ? 0 : 0.15;
     this.yaw = yawDeg;
+    this.orbit = 0; // degrees walked around it since the last frame
+    this.orbitSpeed = 0; // degrees per second, smoothed
+    this.moving = 0; // 0…1 (core/photo.js orbitMoving): feeds nervousness
     this.zoom = 0.35;
     this.sunUp = env.sun.altitude > -4;
     // Animals: faster breathing and a tighter window for rarer finds. Plants: a slow, even pull.
@@ -164,6 +187,7 @@ export class PhotoGame {
     this.tips = tips;
     this.tipShown = new Set();
     this.ringSize = 0;
+    this.nervesShown = -1; // the meter's last drawn value (redrawn only when it changes)
 
     $('reveal').hidden = true;
     this.dom.ui.hidden = false;
@@ -182,7 +206,7 @@ export class PhotoGame {
     this.el.hidden = false;
     replay(this.el, 'opening');
     this.vf.resize();
-    this.vf.open({ entry, ...env, yawDeg, seed, still: this.plant });
+    this.vf.open({ entry, ...env, yawDeg, seed, still: this.plant, tint, shiny });
     this.el.focus?.({ preventScroll: true });
     this.#loop();
     return new Promise((resolve) => (this.resolve = resolve));
@@ -199,11 +223,12 @@ export class PhotoGame {
       last = now;
       this.t += dt;
       this.angle += dt * this.speed;
+      this.#orbitSpeed(dt);
       if (!this.plant) this.#animalMood(dt);
       const moment = this.t < this.momentUntil;
 
       this.vf.setView(this.yaw, this.zoom);
-      this.vf.update(dt, { moment, nervous: this.nervous, escaping: this.escaping });
+      this.vf.update(dt, { moment, nervous: this.nervous });
       this.#drawFocus(moment);
       this.raf = requestAnimationFrame(step);
     };
@@ -233,7 +258,7 @@ export class PhotoGame {
     ring.style.transform = `scale(${s.toFixed(3)})`;
     // --near: 0 far … 1 on target; the dashed ring brightens as the moment comes.
     focus.style.setProperty('--near', Math.max(0, 1 - d / (3 * w)).toFixed(2));
-    const live = this.phase === 'aim' && !this.escaping;
+    const live = this.phase === 'aim' && !this.startled;
     focus.classList.toggle('sharp', live && d < w);
     focus.classList.toggle('perfect', live && d < w / 3);
     focus.classList.toggle('hidden', !live);
@@ -242,13 +267,44 @@ export class PhotoGame {
     this.dom.light.classList.toggle('on', this.#goodLight());
     this.dom['zoom-fill'].style.height = `${(this.zoom * 100).toFixed(0)}%`;
     this.dom.zoom.classList.toggle('close', !this.plant && this.zoom >= this.cfg.SNAP.CLOSEUP_ZOOM);
+    if (!this.plant) this.#drawNerves();
   }
 
-  /** Animals only: nervousness (rises while you're close, settles at a distance) and moments. */
+  /**
+   * The nervousness meter under the title (animals only; hidden for plants by the stylesheet), as in
+   * the Unity app: the fill is the nervousness 0…1, green → amber → red (where it may startle); its
+   * heart beats faster as it rises, and the meter shakes while you walk round it fast (`moving`).
+   */
+  #drawNerves() {
+    const { nerves, 'nerves-icon': icon, 'nerves-fill': fill } = this.dom;
+    const n = Math.round(Math.min(1, Math.max(0, this.nervous)) * 100) / 100;
+    if (n !== this.nervesShown) {
+      this.nervesShown = n;
+      const c = n < 0.45 ? mixRgb(NERVES_CALM, NERVES_UNEASY, n / 0.45) : mixRgb(NERVES_UNEASY, NERVES_EDGY, Math.min(1, (n - 0.45) / 0.4));
+      fill.style.width = `${Math.max(6, n * 100)}%`;
+      fill.style.background = c;
+      icon.style.color = c;
+      nerves.classList.toggle('high', n > 0.6);
+    }
+    const now = this.t;
+    nerves.style.transform = this.moving > 0.15 ? `translateX(${(Math.sin(now * 38) * 2.2 * this.moving).toFixed(1)}px)` : '';
+    const beat = Math.max(0, Math.sin(now * Math.PI * (1.2 + 2.6 * n))) ** 6;
+    icon.style.transform = `scale(${(1 + beat * (0.12 + 0.3 * n)).toFixed(3)})`;
+  }
+
+  /** How fast you walk around it: the drag's degrees this frame, smoothed into degrees per second → moving 0…1. */
+  #orbitSpeed(dt) {
+    if (dt <= 0) return;
+    this.orbitSpeed += (this.orbit / dt - this.orbitSpeed) * smoothingFactor(ORBIT_SMOOTH, dt);
+    this.orbit = 0;
+    this.moving = orbitMoving(this.orbitSpeed, this.cfg.SNAP);
+  }
+
+  /** Animals only: nervousness (rises while you're close or orbit fast, settles while you hold back) and moments. */
   #animalMood(dt) {
-    this.nervous = nervousnessStep(this.nervous, { zoom: this.zoom, berried: this.berried }, dt, this.cfg.SNAP);
-    // Moments: now and then it turns to look at you (not while nervous or running off).
-    if (this.t >= this.nextMoment && !this.escaping) {
+    this.nervous = nervousnessStep(this.nervous, { zoom: this.zoom, berried: this.berried, moving: this.moving }, dt, this.cfg.SNAP);
+    // Moments: now and then it strikes a pose (not while nervous or just startled).
+    if (this.t >= this.nextMoment && !this.startled) {
       if (this.nervous < 0.75) {
         this.momentUntil = this.t + this.cfg.SNAP.MOMENT_S * (this.berried ? 1.5 : 1);
         if (this.tips >= 1) this.#tipOnce('moment');
@@ -317,8 +373,9 @@ export class PhotoGame {
       }
       if (tap) tap.moved += Math.hypot(dx, dy);
       if (!tap || tap.moved > TAP_MOVE_PX) {
-        // Drag: sideways walks around the animal (it turns with your finger), up/down zooms.
-        this.yaw += dx * 0.4;
+        // Drag: sideways walks around the animal (the camera orbits; it seems to turn with your
+        // finger), up/down zooms. Walking around it fast makes it nervous.
+        this.#orbitBy(dx * DRAG_DEG_PER_PX);
         this.#zoomBy(-dy / 320);
         this.#tipOnce('light', this.plant || this.tips >= 3);
       }
@@ -344,6 +401,12 @@ export class PhotoGame {
     );
   }
 
+  /** Walk around the animal by `deg` degrees (the camera orbits; the scenery and the sun move). */
+  #orbitBy(deg) {
+    this.yaw += deg;
+    this.orbit += Math.abs(deg);
+  }
+
   #zoomBy(d) {
     const before = this.zoom;
     this.zoom = Math.min(1, Math.max(0, this.zoom + d));
@@ -357,8 +420,8 @@ export class PhotoGame {
     if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
       if (!e.repeat) this.#snap(this.#aim());
-    } else if (e.key === 'ArrowLeft') this.yaw -= 8;
-    else if (e.key === 'ArrowRight') this.yaw += 8;
+    } else if (e.key === 'ArrowLeft') this.#orbitBy(-8);
+    else if (e.key === 'ArrowRight') this.#orbitBy(8);
     else if (e.key === 'ArrowUp') this.#zoomBy(0.08);
     else if (e.key === 'ArrowDown') this.#zoomBy(-0.08);
   }
@@ -431,7 +494,13 @@ export class PhotoGame {
 
   // --- the shot ----------------------------------------------------------------------------------
 
-  /** Big word over the scene: the shot tier, or "Blurry", or "Darted off!". */
+  /** Blur the scene for a moment: 'blurry' (a miss) or 'startled' (a smear, as if it moved). One at a time. */
+  #smear(cls) {
+    this.dom.canvas.classList.remove('blurry', 'startled');
+    replay(this.dom.canvas, cls);
+  }
+
+  /** Big word over the scene: the shot tier, or "Blurry", or "Startled!". */
   #pop(text, color) {
     const el = this.dom.pop;
     el.textContent = text;
@@ -442,7 +511,7 @@ export class PhotoGame {
 
   /** @param {{d:number, moment:boolean}} aim  what the player saw when the finger came down */
   async #snap(aim) {
-    if (this.phase !== 'aim' || this.escaping || this.el.hidden) return;
+    if (this.phase !== 'aim' || this.startled || this.el.hidden) return;
     if (performance.now() < this.readyAt) return; // the shutter is still recovering from a miss
     if (!this.bag.use(this.filmId)) {
       if (this.filmLeft()) {
@@ -469,7 +538,7 @@ export class PhotoGame {
       this.misses++;
       this.readyAt = performance.now() + S.RING.MISS_COOLDOWN_MS;
       this.nervous = Math.min(1, this.nervous + S.NERVOUS.MISS);
-      replay(this.dom.canvas, 'blurry');
+      this.#smear('blurry');
       this.#pop('Blurry', '#8a979e');
       this.#hint(this.misses > 2 ? 'Take your time: wait until the rings meet.' : 'A bit blurry. Try again.');
       buzz(20);
@@ -486,8 +555,8 @@ export class PhotoGame {
     if (session !== this.session) return; // left (or a new one opened) meanwhile
     if (this.plant) return this.#finish({ result: 'observed', tier, film, bonuses: kept, photo }); // plants hold still: the photo is yours
 
-    // Does it dart out of frame at the last second? A better shot, film, a berry, your buddy and
-    // a calm animal all make that less likely.
+    // Does it startle as the shutter clicks? A better shot, film, a berry, your buddy and a calm
+    // animal all make that less likely.
     const escape = escapeChance(
       { rarity: this.entry.rarity, tier, filmEscape: this.cfg.ITEMS[film].film?.escape ?? 1, berried: this.berried, calm: this.calm, nervous: this.nervous },
       S,
@@ -495,20 +564,20 @@ export class PhotoGame {
     );
     if (Math.random() >= escape) return this.#finish({ result: 'observed', tier, film, bonuses: kept, photo });
 
-    // The fail state: it leaves the frame just as the shutter clicks. It comes back; try again.
+    // The fail state: it startles just as the shutter clicks. Nothing moves in the scene: the shot
+    // is blurred as if it moved, the film is used, nothing is recorded, and you can try again.
     this.phase = 'gone';
-    this.escaping = true;
+    this.startled = true;
     this.dom.bonuses.innerHTML = '';
-    this.#pop('Darted off!', '#e2603a');
-    this.#hint(this.nervous > 0.6 ? 'It was nervous and darted off. Give it some space.' : 'It darted out of frame! It is coming back.');
-    await wait(1500);
+    this.#smear('startled');
+    this.#pop('Startled!', '#e2603a');
+    this.#hint(this.nervous > 0.6 ? 'It was nervous and startled. Give it space, and walk around it slowly.' : 'It flinched just as you took the shot. Try again.');
+    buzz([30, 40, 30]);
+    await wait(STARTLE_MS);
     if (session !== this.session) return;
-    this.escaping = false;
+    this.startled = false;
     this.nervous = Math.min(1, this.nervous + 0.1);
-    this.dom.bonuses.innerHTML = '';
     this.#counts();
-    await wait(600); // it walks back in before you can shoot again
-    if (session !== this.session) return;
     this.phase = 'aim';
   }
 
@@ -527,9 +596,13 @@ export class PhotoGame {
    * Turn the scene into the reveal card: your photo, the name, a fact, the rewards. A species you
    * have met before gets a shorter card (no fact or chips): quicker to tap through.
    * @param {{entry, record, first:boolean, newBest?:boolean, tier:string, photo?:string|null,
+   *          look?:{id:string|null, label:string|null, tint:string, skinTint:string, shiny:boolean, newLook:boolean},
    *          rewards:{icon:string,label:string,value:string,color?:string}[], chips:{icon:string,label:string}[]}} o
+   *   look: its look (core/skins.js): a "Shiny!" or "New look!" tag (a skin you hadn't met, on a species you
+   *   had), and the skin's name on the meta line with a dot in its colour ("Dusky look"; Classic isn't named).
+   *   tint = what it looked like (a shiny's colour), skinTint = its seeded skin's colour.
    */
-  reveal({ entry, record, first, newBest = false, tier, photo, rewards, chips }) {
+  reveal({ entry, record, first, newBest = false, tier, photo, look = null, rewards, chips }) {
     if (this.el.hidden) return;
     this.dom.ui.hidden = true;
     const r = $('reveal');
@@ -540,13 +613,24 @@ export class PhotoGame {
     $('reveal-photo').innerHTML = photo
       ? `<img src="${photo}" alt="Your photo of the ${esc(entry.name.toLowerCase())}" />`
       : `<span class="reveal-art">${svgIcon(`art:${entry.art}`, { size: 72, color: '#ffffff', stroke: 1.8 })}</span>`;
+    const named = look?.label && look.id !== this.cfg.SKINS.LIST[0].id ? `${look.label} look` : ''; // Classic isn't named
+    const lookTag = !look
+      ? ''
+      : look.shiny
+        ? `<span class="tag tag-shiny" style="--c:${look.tint}">${svgIcon('ui:sparkles', { size: 12 })}Shiny!</span>`
+        : look.newLook && !first
+          ? `<span class="tag tag-look" style="--c:${look.tint}" title="${esc(named || `${look.label} look`)}">New look!</span>`
+          : '';
     $('reveal-tags').innerHTML =
       `<span class="tag tag-shot" style="--c:${T.color}">${esc(T.label)}</span>` +
-      (first ? '<span class="tag tag-new">New</span>' : newBest ? '<span class="tag tag-new">Best photo yet</span>' : `<span class="tag tag-seen">Seen ${record.count}×</span>`);
+      (first ? '<span class="tag tag-new">New</span>' : newBest ? '<span class="tag tag-new">Best photo yet</span>' : `<span class="tag tag-seen">Seen ${record.count}×</span>`) +
+      lookTag;
     $('reveal-name').textContent = entry.name;
     $('reveal-sci').textContent = entry.sci || '';
     const stars = '★'.repeat(entry.rarity) + '☆'.repeat(4 - entry.rarity);
-    $('reveal-meta').innerHTML = `${esc(groupLabel(this.cfg.GROUPS, entry.group))} · <span class="stars" aria-label="${esc(this.cfg.RARITY[entry.rarity])}">${stars}</span> ${esc(this.cfg.RARITY[entry.rarity] || '')}`;
+    $('reveal-meta').innerHTML =
+      `${esc(groupLabel(this.cfg.GROUPS, entry.group))} · <span class="stars" aria-label="${esc(this.cfg.RARITY[entry.rarity])}">${stars}</span> ${esc(this.cfg.RARITY[entry.rarity] || '')}` +
+      (named ? ` · <span class="look-name" style="--c:${look.skinTint || look.tint}">${esc(named)}</span>` : '');
     $('reveal-fact').textContent = entry.fact || '';
     $('reveal-chips').innerHTML = chips.map((c) => `<span class="chip">${svgIcon(c.icon, { size: 14 })}${esc(c.label)}</span>`).join('');
     $('reveal-rewards').innerHTML = rewards

@@ -71,6 +71,23 @@ if (savedVersion < SETTINGS_VERSION && storage.get('settings')) saveSettings();
 /** A {load, save} adapter for a localStorage key (PlayerPrefs / a save file in Unity). */
 const saved = (key) => ({ load: () => storage.get(key)?.data, save: (d) => storage.set(key, d) });
 
+/**
+ * This device's player seed: a random uint32 made once and saved (storage key 'player'). It decides
+ * shinies (core/skins.js isShiny): stable for this player and encounter, unpredictable for anyone else.
+ */
+export const playerSeed = (() => {
+  const have = storage.get('player')?.data?.seed;
+  if (Number.isInteger(have) && have >= 0 && have <= 0xffffffff) return have;
+  let seed;
+  try {
+    seed = crypto.getRandomValues(new Uint32Array(1))[0];
+  } catch {
+    seed = Math.floor(Math.random() * 4294967296) >>> 0;
+  }
+  storage.set('player', { seed });
+  return seed;
+})();
+
 // --- services ----------------------------------------------------------------------------------
 
 export const game = new GameState({ proximityRadiusM: CONFIG.PROXIMITY.RADIUS_M, hysteresisM: CONFIG.PROXIMITY.HYSTERESIS_M });
@@ -85,6 +102,7 @@ export const passport = new Passport({ store: saved('passport') });
 export const weather = new WeatherService();
 export const spawnService = new SpawnService({
   rules: CONFIG.SPAWNS,
+  skins: CONFIG.SKINS,
   tileJsonUrl: CONFIG.MAP.TILEJSON_URL,
   stopKinds: new Set(Object.entries(CONFIG.POI_KINDS).filter(([, k]) => k.stop).map(([id]) => id)),
 });

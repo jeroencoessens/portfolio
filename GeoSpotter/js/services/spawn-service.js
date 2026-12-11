@@ -16,12 +16,13 @@ import { BiomeMap } from './biome-map.js';
 
 export class SpawnService extends Emitter {
   /**
-   * @param {{rules: object, tileJsonUrl: string, catalog: object[], stopKinds: Set<string>}} o
-   *   rules = CONFIG.SPAWNS; stopKinds = the place kinds that count as stops
+   * @param {{rules: object, tileJsonUrl: string, catalog: object[], stopKinds: Set<string>, skins?: object}} o
+   *   rules = CONFIG.SPAWNS; stopKinds = the place kinds that count as stops; skins = CONFIG.SKINS (each spawn gets its seeded skin)
    */
-  constructor({ rules, tileJsonUrl, catalog = [], stopKinds = new Set() }) {
+  constructor({ rules, tileJsonUrl, catalog = [], stopKinds = new Set(), skins = null }) {
     super();
     this.rules = rules;
+    this.skins = skins;
     this.stopKinds = stopKinds;
     this.seed = hashString(rules.WORLD_SEED);
     this.catalog = catalog;
@@ -89,6 +90,7 @@ export class SpawnService extends Emitter {
       biomeAt: (a, b) => this.#pointBiome(a, b),
       rules: this.rules,
       stops: this.stops,
+      skins: this.skins,
     });
     this.spawns = spawns;
     this.pending = pending;
