@@ -33,6 +33,8 @@
 
         <div id="notices"></div>
 
+        <div id="goal"></div>
+
         <button class="btn btn-primary btn-big btn-block" id="btn-start">Start today's round</button>
         <p class="muted small center round-note" id="round-note">15 sites. A few are from our records, the rest are new to us.</p>
 
@@ -43,6 +45,10 @@
           <div class="howto-item"><span class="key k-unsure" data-icon="up"></span><b>Not sure</b></div>
           <div class="howto-item"><span class="key k-farm" data-icon="right"></span><b>Farm</b></div>
         </div>
+        <p class="muted small center howto-note">
+          <span class="on-touch">Drag the photo to look around. Swipe its frame to answer.</span>
+          <span class="on-mouse">Drag the photo to look around. Answer with the buttons or the arrow keys.</span>
+        </p>
 
         <section class="panel mini">
           <h2 class="panel-title">Today in <span id="crew-name">your crew</span></h2>
@@ -67,9 +73,9 @@
       <div id="dev-slot"></div>
       <div class="deck" id="deck"></div>
       <div class="actions" id="actions">
-        <button class="act act-not" data-answer="not_farm" data-icon="x" aria-label="Not a farm (left arrow)"><small>Not a farm</small></button>
-        <button class="act act-unsure" data-answer="unsure" data-icon="question" aria-label="Not sure (up arrow)"><small>Not sure</small></button>
-        <button class="act act-farm" data-answer="farm" data-icon="check" aria-label="Farm (right arrow)"><small>Farm</small></button>
+        <button class="act act-not" data-answer="not_farm" data-icon="x" aria-label="Not a farm (left arrow)"><small>Not a farm <kbd>←</kbd></small></button>
+        <button class="act act-unsure" data-answer="unsure" data-icon="question" aria-label="Not sure (up arrow)"><small>Not sure <kbd>↑</kbd></small></button>
+        <button class="act act-farm" data-answer="farm" data-icon="check" aria-label="Farm (right arrow)"><small>Farm <kbd>→</kbd></small></button>
       </div>
       <div class="kind-sheet" id="kinds" hidden>
         <div class="kind-head">

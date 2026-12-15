@@ -10,14 +10,18 @@
 // The next site stays blurred until it is its turn: behind the card being swiped, and on top while
 // the feedback about the last answer is open. Closing the feedback (Next, a swipe or a tap on the
 // blurred site, a key) shows it; it never answers it.
+//
+// A card is a frame around the photo: dragging the frame answers, dragging inside the photo looks
+// around (pinch or wheel to zoom, "Back to the site" or a double tap to centre). With a mouse, the
+// buttons and the arrow keys are the way to answer.
 
 import { FeedbackSheet, answerLabel, answerMark, describe, isShort, kindForKey, kindGrid, openWhy } from "../../shared/answers.js";
 import { api, getConfig } from "../../shared/api.js";
 import { openGuide } from "../../shared/guide.js";
 import { icon } from "../../shared/icons.js";
 import {
-  animalsBlock, buzz, confirmLeave, devBar, endFooter, endHero, fill, meChip, miniBoard, modelCard, peekAt,
-  screen, startDev, startNotices, stat, wireShell,
+  animalsBlock, buzz, confirmLeave, devBar, endFooter, endHero, fill, goalRing, meChip, miniBoard, modelCard,
+  peekAt, screen, startDev, startNotices, stat, wireShell,
 } from "../../shared/game.js";
 import { applyHost, ensurePlayer, hostParams, notifyHost, player } from "../../shared/player.js";
 import { SatView } from "../../shared/satview.js";
@@ -88,6 +92,7 @@ function renderStart(me, confirmations) {
     })
     .catch(() => {});
   $("#notices").replaceChildren(...startNotices(me, confirmations, S.dev));
+  $("#goal").replaceChildren(goalRing(me.today_sites || 0, S.config.round_size));
   $("#btn-start").textContent = me.played_today ? "Play another round" : "Start today's round";
   screen("start");
   miniBoard($("#mini-board"), me);
@@ -288,12 +293,14 @@ function updateProgress() {
 }
 
 function makeCard(card) {
-  const sv = new SatView(card, { attribution: S.config.attribution });
+  const sv = new SatView(card, { attribution: S.config.attribution, pan: true });
   const el = h("div", { class: "card", "aria-label": `Satellite image of a site in ${card.country}` },
     sv.el,
     h("div", { class: "card-top" },
       h("span", { class: "chip glass" }, `${card.flag} ${card.country}`),
       card.tutorial ? h("span", { class: "chip glass practice" }, "Practice") : null),
+    h("div", { class: "card-grip", "aria-hidden": "true" },
+      h("span", {}, icon("left"), "Not a farm"), h("i"), h("span", {}, "Farm", icon("right"))),
     h("div", { class: "stamp stamp-farm" }, "Farm"),
     h("div", { class: "stamp stamp-not" }, "Not a farm"),
     h("div", { class: "stamp stamp-unsure" }, "Not sure"));
@@ -318,8 +325,7 @@ function promote({ veiled = false } = {}) {
   const later = S.round.cards[S.i + 2];
   if (later) SatView.preload(later, deck.clientWidth, deck.clientHeight);
   if (!S.hintShown) {
-    S.top.el.append(h("div", { class: "hint", "aria-hidden": "true" },
-      h("span", {}, icon("left"), "Not a farm"), h("span", {}, "Farm", icon("right"))));
+    S.top.el.classList.add("hinting");
     S.hintShown = true;
   }
   updateProgress();
@@ -342,7 +348,7 @@ function bindDrag(top) {
     start = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
     el.setPointerCapture(e.pointerId);
     el.classList.add("dragging");
-    el.querySelector(".hint")?.remove();
+    el.classList.remove("hinting");
   });
   el.addEventListener("pointermove", (e) => {
     if (start && e.pointerId === start.id) tilt(el, e.clientX - start.x, e.clientY - start.y);
@@ -453,6 +459,7 @@ function showFeedback(res, { card, answer, kind, zoom }) {
   setStreak(res.streak);
   const d = describe(res);
   if (d.tone.startsWith("flag")) buzz([10, 50, 10]);
+  const map = res.record?.map_url; // known sites only, when the server allows it (MAP_LINKS)
   sheet.show(d, {
     thumb: SatView.thumb(card, zoom, 60),
     mark: answerMark(answer),
@@ -460,6 +467,7 @@ function showFeedback(res, { card, answer, kind, zoom }) {
     points: res.points,
     short: isShort(S.level, S.fbMode),
     next: S.top ? "Next site" : "See results",
+    extra: map ? h("a", { class: "fb-link", href: map, target: "_blank", rel: "noopener noreferrer" }, icon("map"), "See it on Google Maps") : [],
     onWhy: () => openWhy(card, res, { game: GAME, attribution: S.config.attribution }),
   });
   S.phase = "feedback";
@@ -592,6 +600,8 @@ document.addEventListener("keydown", (e) => {
     "+": () => S.top?.sv.zoomIn(),
     "=": () => S.top?.sv.zoomIn(),
     "-": () => S.top?.sv.zoomOut(),
+    s: () => S.top?.sv.toggleSurroundings(),
+    c: () => S.top?.sv.centre(),
     m: () => S.top?.sv.toggleAi(),
     g: () => openGuide(),
   };

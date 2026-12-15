@@ -1,5 +1,5 @@
 {
- "built": "2026-11-28",
+ "built": "2026-12-15",
  "about": "What the in-browser engine loads into Pyodide's file system: the game's rules (bundle) and these files (path there \u2192 URL from farm-spotter/).",
  "bundle": "engine/server.json",
  "files": {

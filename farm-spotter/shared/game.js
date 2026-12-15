@@ -118,6 +118,31 @@ export function startNotices(me, confirmations, dev) {
   return out;
 }
 
+/** The daily goal: sites answered today (in any game) against one round's worth, as a ring. */
+export function goalRing(done, goal) {
+  const reached = done >= goal;
+  const C = 2 * Math.PI * 20;
+  const ring = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle class="goal-track" cx="24" cy="24" r="20"/>`
+    + `<circle class="goal-fill" cx="24" cy="24" r="20" stroke-dasharray="${C.toFixed(1)}" `
+    + `stroke-dashoffset="${(C * (1 - Math.min(1, done / goal))).toFixed(1)}" transform="rotate(-90 24 24)"/></svg>`;
+  return h("div", { class: `goal${reached ? " reached" : ""}` },
+    h("span", { class: "goal-ring", html: ring }, reached ? icon("check") : h("b", {}, String(done))),
+    h("span", { class: "goal-text" },
+      h("b", {}, reached ? "Daily goal reached" : "Daily goal"),
+      h("small", {}, reached ? `${fmt(done)} sites today` : `${fmt(done)} of ${goal} sites today`)));
+}
+
+/** When the next day starts, midnight UTC as the server counts days: "at 01:00 your time (midnight UTC), in 7 h". */
+function nextDay(now = new Date()) {
+  const next = new Date(now);
+  next.setUTCHours(24, 0, 0, 0);
+  const mins = Math.max(1, Math.round((next - now) / 60000));
+  const left = mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h${mins % 60 ? ` ${mins % 60} min` : ""}`;
+  if (!now.getTimezoneOffset()) return `at midnight UTC, in ${left}`;
+  const at = next.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return `at ${at} your time (midnight UTC), in ${left}`;
+}
+
 /** Today's top five in the player's crew. */
 export function miniBoard(el, me) {
   const q = new URLSearchParams({ period: "day", community: me.community, player: me.id, limit: "5" });
@@ -228,11 +253,21 @@ export function endHero(chip) {
     h("div", { class: "end-points" }, "+", h("b", { class: "end-points-n" }, "0"), h("small", {}, " points")));
 }
 
+/** The day streak, large, and when to come back. */
+function streakBlock(s) {
+  return h("section", { class: "streak-end" },
+    h("span", { class: "streak-flame" }, icon("flame")),
+    h("div", { class: "streak-text" },
+      h("b", {}, h("span", { class: "streak-n" }, String(s.streak)), s.streak === 1 ? " day streak" : "-day streak"),
+      h("p", {}, `${s.streak_extended ? "Today counts. " : ""}Come back tomorrow to make it\u00a0${s.streak + 1}.`),
+      h("small", {}, `A new day starts ${nextDay()}.`)));
+}
+
 /** The bottom of every end screen: streak, new badges, level and rank, and the way on. */
 export function endFooter(s, { note, again, done }) {
   const me = s.profile;
   return [
-    notice("hot", "flame", `${s.streak}-day streak`, s.streak_extended ? "Come back tomorrow to keep it." : "See you tomorrow."),
+    streakBlock(s),
     s.badges.length ? h("section", { class: "panel" },
       h("h2", { class: "panel-title" }, s.badges.length > 1 ? "New badges" : "New badge"),
       badgeGrid(s.badges, true)) : null,

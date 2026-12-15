@@ -25,12 +25,12 @@
     "id": "mission",
     "title": "Mission Map",
     "edition": "This month: {mission}",
-    "tagline": "This month's area, the same for everyone. Check the model's sites and pin the farms it missed.",
+    "tagline": "This month's area, the same for everyone. Clear it with your crew, one cluster at a time.",
     "status": "playable",
     "path": "./games/mission/",
-    "minutes": 5,
+    "minutes": 4,
     "tone": "not",
-    "pitch": "A map of one area, with every site the model looked at. Check them, and hunt for farms with no dot: when several players pin the same farm on their own, it goes on the map.",
+    "pitch": "A map of one area, in clusters of sites the model found. Check a cluster's sites, then look around them for farms with no dot. Each cluster you clear opens the ones next to it.",
     "data": "Votes on every site in one area, and farms the model never saw."
   },
   {
@@ -40,7 +40,7 @@
     "tagline": "Pick an area where the model's building data runs thin, and hunt for the farms it never saw.",
     "status": "playable",
     "path": "./games/mission/?edition=explore",
-    "minutes": 5,
+    "minutes": 4,
     "tone": "not",
     "pitch": "Areas in Southeast Asia, Latin America, Africa and South Asia where the model found a few farms: where there are some, there are probably more.",
     "data": "Missed farms and searched ground where the building database is thinnest."

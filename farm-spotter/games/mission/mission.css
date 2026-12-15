@@ -1,6 +1,7 @@
 /* Mission Map: the mission card, the map and its markers, the sheets over the map. The rest of the
-   game shell: /shared/game.css. Teal is this game's colour; dots on the map take the answer colours
-   (orange farm, teal not a farm, violet not sure), yellow marks the player's own pins. */
+   game shell: /shared/game.css. Teal is this game's colour; clusters are numbered rings (green once
+   cleared), dots on the map take the answer colours (orange farm, teal not a farm, violet not sure),
+   yellow marks the player's own pins, the cluster being cleared and the farm hidden from the player. */
 
 :root {
   --mission: var(--not);
@@ -17,29 +18,11 @@
   display: grid;
   gap: 6px;
 }
-.mission-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
 .mission-kicker {
   font-weight: 800;
   font-size: 0.78rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-}
-.mission-days {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-weight: 800;
-  font-size: 0.85rem;
-  background: var(--mission-ink);
-  color: var(--mission);
-  padding: 3px 10px 3px 8px;
-  border-radius: 999px;
-  white-space: nowrap;
 }
 .mission-name {
   font-size: 2rem;
@@ -49,8 +32,7 @@
 .mission-area,
 .mission-why,
 .mission-stats,
-.mission-you,
-.mission-next {
+.mission-you {
   margin: 0;
 }
 .mission-area {
@@ -80,38 +62,8 @@
   font-weight: 700;
   font-size: 0.9rem;
 }
-.mission-next {
-  margin-top: 4px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  opacity: 0.8;
-}
 .mission.compact {
   gap: 4px;
-}
-/* The community's numbers on the mission card: votes, how much was looked at, farms found. */
-.tallies {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: 6px;
-}
-.tally {
-  display: grid;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--mission-ink) 12%, var(--mission));
-}
-.tally b {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.45rem;
-  line-height: 1.1;
-}
-.tally small {
-  font-weight: 800;
-  font-size: 0.74rem;
-  line-height: 1.15;
 }
 
 /* The explore edition: areas to pick from */
@@ -121,9 +73,6 @@
 }
 #explore-panel[hidden] {
   display: none;
-}
-.explore-lead {
-  margin: 0;
 }
 #explore-panel .tabs {
   margin-bottom: 0;
@@ -190,22 +139,6 @@
   color: var(--ink-3);
 }
 
-.k-site {
-  background: var(--surface-3);
-}
-.k-site i {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #fff;
-}
-.k-pin {
-  background: var(--accent);
-}
-.k-model {
-  background: var(--unsure);
-}
-
 /* ---- play: the map under the HUD ---- */
 
 #play {
@@ -261,14 +194,18 @@
 .area-edge {
   stroke: var(--accent);
 }
-/* Looked at closely by players: shaded only when zoomed out, where it shows what is left to search. */
-.looked {
-  fill: var(--mission);
-  fill-opacity: 0;
-  transition: fill-opacity 0.2s;
+/* The cluster being cleared: a dashed box, lit up for the sweep. */
+.cluster-box {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+  fill: none;
 }
-.show-looked .looked {
-  fill-opacity: 0.38;
+.cluster-box.sweeping {
+  stroke-width: 3;
+  stroke-dasharray: none;
+  fill: var(--accent);
+  fill-opacity: 0.1;
 }
 .map-zoom {
   position: absolute;
@@ -294,13 +231,9 @@
   color: #fff;
   font-size: 0.9rem;
   pointer-events: none;
-  transition: opacity 0.2s;
 }
 .map-bar b {
   color: var(--accent);
-}
-.map-bar.quiet {
-  opacity: 0.35;
 }
 
 /* ---- markers ---- */
@@ -354,6 +287,16 @@
   .leaflet-marker-icon:hover .site {
     transform: translate(-50%, -50%) scale(1.25);
   }
+}
+/* Sites of the other clusters: faint, just so a pin doesn't land on one. */
+.site.s-other {
+  width: 10px;
+  height: 10px;
+  background: #b9b3d8;
+  opacity: 0.6;
+}
+.site.s-other .icon {
+  display: none;
 }
 /* Far out, the dots shrink so the area stays readable; close in, they grow to tap. */
 .map[data-z="far"] .site {
@@ -416,6 +359,100 @@
   border-top: 0;
   border-bottom-left-radius: 8px;
 }
+/* Clusters: numbered rings. Open: white; not open yet: dim; cleared: green with a check; cleared by
+   the crew but not by you: a green edge. "Start here" pulses; rings that just changed pop. */
+.pt .ring,
+.legend .ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: #16122f;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(10, 6, 30, 0.85), 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+.ring b {
+  font-weight: 600;
+  line-height: 1;
+}
+.ring .icon {
+  width: 18px;
+  height: 18px;
+}
+.ring.r-locked {
+  width: 26px;
+  height: 26px;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.6);
+  background: rgba(22, 18, 47, 0.8);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+}
+.ring.r-cleared {
+  background: var(--good);
+  color: #10261a;
+}
+.ring.crew {
+  box-shadow: 0 0 0 3px var(--good), 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+.ring.start {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.ring.start::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 3px solid var(--accent);
+  animation: ring-pulse 1.6s ease-out infinite;
+}
+.ring em {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-style: normal;
+  font-weight: 800;
+  font-size: 0.78rem;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+.ring.fresh {
+  animation: ring-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) 0.6s both;
+}
+@keyframes ring-pulse {
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+@keyframes ring-pop {
+  from {
+    scale: 0.3;
+  }
+}
+.map[data-z="far"] .ring:not(.r-locked) {
+  width: 28px;
+  height: 28px;
+  font-size: 0.9rem;
+}
+.map[data-z="far"] .ring.r-locked {
+  width: 22px;
+  height: 22px;
+  font-size: 0.75rem;
+}
 .pt .pin,
 .legend .pin {
   display: grid;
@@ -450,6 +487,7 @@
   }
 }
 .pt .found,
+.pt .known,
 .legend .found {
   position: absolute;
   left: 50%;
@@ -464,9 +502,16 @@
   color: #10261a;
   box-shadow: 0 0 0 3px rgba(10, 6, 30, 0.85);
 }
-.found .icon {
+.found .icon,
+.known .icon {
   width: 18px;
   height: 18px;
+}
+/* The farm from our records that was left off the player's map, once found or shown. */
+.pt .known {
+  background: var(--accent);
+  color: var(--accent-ink);
+  animation: ring-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
 
 /* ---- sheets over the map ---- */
@@ -523,6 +568,10 @@
 }
 .kind-sheet {
   bottom: 0;
+}
+.cleared-crew {
+  margin: 0;
+  font-weight: 800;
 }
 
 /* A pin's feedback: the player's own find, in the pin colour. */
@@ -620,12 +669,6 @@
   flex: none;
   border-radius: 12px;
   background: #3b5a3a;
-}
-.looked-sample {
-  position: absolute;
-  inset: 8px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--mission) 60%, transparent);
 }
 .legend-sample .pin {
   position: absolute;

@@ -27,29 +27,15 @@
 
         <div class="hero">
           <h1 class="title" id="start-title">Mission Map</h1>
-          <p class="lead">Check the sites our machine learning model found on the map, and pin the farms it missed. This month's area, or one you pick.</p>
         </div>
 
-        <div class="editions" id="editions" role="tablist" aria-label="Which area"></div>
         <div id="month-panel" aria-live="polite"></div>
         <div id="explore-panel" hidden></div>
 
         <div id="notices"></div>
 
-        <button class="btn btn-primary btn-big btn-block" id="btn-start">Start today's round</button>
-        <p class="muted small center round-note" id="round-note"></p>
-
-        <div class="howto" aria-label="How to play">
-          <div class="howto-item"><span class="key k-site" aria-hidden="true"><i></i></span><b>Tap a dot: farm or not?</b></div>
-          <div class="howto-item"><span class="key k-pin" data-icon="pin"></span><b>A farm with no dot? Pin it</b></div>
-          <div class="howto-item"><span class="key k-model" data-icon="model"></span><b>Ask the model about it</b></div>
-        </div>
-
-        <section class="panel mini">
-          <h2 class="panel-title">Today in <span id="crew-name">your crew</span></h2>
-          <div id="mini-board"><p class="muted center">Loading…</p></div>
-          <button class="btn btn-ghost btn-block" data-open="board">Full leaderboard</button>
-        </section>
+        <button class="btn btn-primary btn-big btn-block" id="btn-start">Start</button>
+        <button class="btn btn-ghost btn-block" id="other-edition"></button>
       </div>
     </section>
 
@@ -57,7 +43,7 @@
     <section class="screen" id="play" aria-label="Mission Map round">
       <header class="hud">
         <button class="icon-btn small" id="btn-quit" aria-label="Leave the round" data-icon="x"></button>
-        <div class="progress" id="progress" role="progressbar" aria-label="Moves used"></div>
+        <div class="progress" id="progress" role="progressbar" aria-label="Sites checked in this cluster, then the sweep"></div>
         <div class="score" id="score" aria-label="Points this round"><span data-icon="star"></span><b id="score-n">0</b></div>
       </header>
       <div class="prompt-row">
@@ -72,12 +58,12 @@
         <div class="map-zoom">
           <button class="sat-btn" id="zoom-in" aria-label="Zoom in (+)" data-icon="plus"></button>
           <button class="sat-btn" id="zoom-out" aria-label="Zoom out (−)" data-icon="minus"></button>
-          <button class="sat-btn" id="zoom-all" aria-label="Show the whole area" data-icon="map"></button>
+          <button class="sat-btn" id="zoom-all" aria-label="Back to the site, the cluster or the whole area" data-icon="map"></button>
         </div>
         <p class="map-bar" id="map-bar" aria-live="polite"></p>
       </div>
 
-      <!-- The site or spot the player tapped -->
+      <!-- A site to check, the sweep, a spot to pin, a pin or a found farm -->
       <div class="sheet" id="sheet" hidden></div>
       <div class="kind-sheet" id="kinds" hidden>
         <div class="kind-head">

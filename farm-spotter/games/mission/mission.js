@@ -1,14 +1,15 @@
-// Mission Map: an area of satellite imagery, every site our model looked at in it, and the farms it missed.
+// Mission Map: clear an area of satellite imagery cluster by cluster, and find the farms our model missed.
 //
 // Two editions: this month's area, the same for everyone, or an area the player picks from the
-// researchers' list (?edition=explore). The map shows every site in the area, all alike until a player
-// checks one (farm, not a farm, not sure: the same answers and feedback as Farm or Not?). Players also
-// hunt for farms the map has no dot for, pin them, and can ask the model about a pin right away. A
-// round is a number of moves; checking a site or pinning a farm is one, asking the model is free.
+// researchers' list (?edition=explore). The map opens on the area's clusters of sites, numbered rings;
+// one pulses: "Start here". A round clears one cluster. The map flies to it and shows its sites one by
+// one (farm, not a farm, not sure: the same answers and feedback as Farm or Not?), then asks "Anything
+// we missed here?": the player looks around the cluster's box and pins farms with no dot, or says it
+// looks clear. Some clusters hide a farm from our records from the player's map, to find in that sweep;
+// missed, it is shown after. A cleared cluster turns green and opens the clusters next to it.
 //
-// Where the player looked closely (zoom 16 or closer, for a moment) goes back to the server too, and
-// the map shades what the community has searched: the team learns where nothing was found, and players
-// see where nobody has looked yet.
+// Where the player looked closely (zoom 16 or closer, for a moment) goes back to the server too: the
+// team learns where players searched and found nothing.
 //
 // The map lives in the area's own frame (server/missions.py): Leaflet's "simple" coordinates are
 // frame pixels at zoom 18, and tiles come by their place in that frame. The browser never holds a
@@ -19,12 +20,12 @@ import { api, getConfig, missionTileUrl } from "../../shared/api.js";
 import { openGuide } from "../../shared/guide.js";
 import { icon } from "../../shared/icons.js";
 import {
-  animalsBlock, buzz, confirmLeave, devBar, endFooter, endHero, fill, meChip, miniBoard, peekAt, screen, startDev,
-  startNotices, stat, wireShell,
+  animalsBlock, buzz, confirmLeave, devBar, endFooter, endHero, fill, meChip, peekAt, screen, startDev, startNotices,
+  stat, wireShell,
 } from "../../shared/game.js";
 import { applyHost, ensurePlayer, notifyHost, player } from "../../shared/player.js";
 import { tileThumb } from "../../shared/satview.js";
-import { $, bump, confetti, countUp, fmt, h, isDialogOpen, modal, toast } from "../../shared/ui.js";
+import { $, bump, confetti, countUp, h, isDialogOpen, modal, toast } from "../../shared/ui.js";
 
 const GAME = "mission";
 const SITE_ZOOM = 17; // a site opens at this zoom (or closer)
@@ -35,30 +36,38 @@ const RETICLE_M = 300; // the "this site" box, as on the swipe cards
 const MARGIN = 0.3; // the map shows (and the server serves) this much around the area, as a share of its size
 const LOOK_MS = 1200; // a view held this long at zoom 16+ counts as "looked at closely"
 const FARM_OF = { poultry: "a poultry farm", pigs: "a pig farm", cattle: "a cattle farm", fish: "a fish or shrimp farm", other: "a farm" };
+const CANT_TELL = { fish: "fish or shrimp farms", other: "farms with other animals" }; // the model knows poultry, pigs, cattle
 
 const S = {
   config: null,
   me: null,
   edition: new URLSearchParams(location.search).get("edition") === "explore" ? "explore" : "month",
   state: null, // the start screen's state for the current edition
-  month: null, // … for the monthly edition (the tabs show its name)
   region: null, // the explore list's region filter
-  looked: new Map(), // "tx,ty" → players who looked at that zoom-16 tile closely
-  mine: new Set(), // tiles this player looked at in this round
+  mine: new Set(), // look tiles this player reported in this round
   lookTimer: null,
   round: null,
   map: null,
   frame: null, // {zmin, zmax, bounds, mpp, K}
   sites: new Map(), // cid → {site, marker}
   pins: new Map(), // pin id → {pin, marker}
+  rings: new Map(), // cluster number → {cluster, marker}
+  ringLayer: null,
+  dotLayer: null,
+  cluster: null, // the cluster this round clears
+  box: null, // … its box on the map
   reticle: null,
   sel: null, // the open site's entry
   draft: null, // a spot about to be pinned: {at, marker}
-  // map: looking around · site: a site's sheet is open · spot: a pin or found farm's sheet · draft: about
-  // to pin · kinds: the kind sheet · wait: on its way to the server · feedback · done
+  // overview: the clusters · fly: on the way to a cluster · site: a site's question · kinds: the kind
+  // sheet · wait: on its way to the server · feedback · sweep: looking for missed farms · draft: about to
+  // pin · spot: a pin's or found farm's sheet · reveal: the hidden farm the player missed · cleared · done
   phase: "idle",
+  base: "overview", // where closing a pin's sheet goes back to: overview or sweep
   kindFor: null, // "site" | "pin"
-  movesLeft: 0,
+  after: null, // what closing the feedback leads to
+  pinned: 0, // pins (and the hidden farm) this round
+  swept: null, // the sweep's answer: {hidden, opened, progress}
   points: 0,
   shownAt: 0,
   level: 1,
@@ -85,11 +94,11 @@ const toLL = ([x, y]) => L.latLng(-y / S.frame.K, x / S.frame.K);
 const toAt = (ll) => [ll.lng * S.frame.K, -ll.lat * S.frame.K];
 const metres = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * S.frame.mpp;
 const mpp = (z) => S.frame.mpp * 2 ** (S.frame.zmax - z);
-
-function inside([x, y]) {
-  const [[x0, y0], [x1, y1]] = S.frame.bounds;
-  return x >= x0 && x <= x1 && y >= y0 && y <= y1;
-}
+const boxLL = (c) => L.latLngBounds(toLL(c.box[0]), toLL(c.box[1]));
+const inBox = ([[x0, y0], [x1, y1]], [x, y]) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+const inside = (at) => inBox(S.frame.bounds, at);
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 /** A small still of any spot on the map, from the mission's own tiles (already cached by the map). */
 function spotThumb(at, z = SITE_ZOOM, size = 60) {
@@ -99,8 +108,10 @@ function spotThumb(at, z = SITE_ZOOM, size = 60) {
   return tileThumb((dx, dy) => missionTileUrl(S.round.area.id, z, tx + dx, ty + dy), px - tx * 256, py - ty * 256, size);
 }
 
+const zoomNow = () => Math.max(15, Math.min(18, Math.round(S.map.getZoom())));
+
 // ------------------------------------------------------------------------------------------------
-// Start screen
+// Start screen: the mission, why, how much of it the crew cleared, Start (explore: the list of areas)
 
 async function boot() {
   applyHost();
@@ -113,9 +124,6 @@ async function boot() {
   await renderStart(me, confirmations);
 }
 
-// ------------------------------------------------------------------------------------------------
-// Editions: this month's area for everyone, or an area the player picks (?edition=explore, &area=<id>)
-
 const params = new URLSearchParams(location.search);
 const REGION_ALL = "All regions";
 
@@ -127,52 +135,29 @@ function previewArea() {
 async function renderStart(me, confirmations) {
   S.me = me;
   meChip($("#me"), me, (out) => renderStart(out.player, out.confirmations));
-  $("#crew-name").textContent = me.community;
   $("#notices").replaceChildren(...startNotices(me, confirmations, S.dev));
   await loadEdition();
   screen("start");
-  miniBoard($("#mini-board"), me);
 }
 
 async function loadEdition() {
   const q = new URLSearchParams({ player: S.me.id, edition: S.edition });
   if (previewArea()) q.set("area", previewArea()), q.set("dev", S.dev);
-  const monthQ = new URLSearchParams({ player: S.me.id, edition: "month" });
-  let monthState;
-  [S.state, monthState] = await Promise.all([
-    api(`/api/games/${GAME}/state?${q}`),
-    S.edition === "month" || S.month ? null : api(`/api/games/${GAME}/state?${monthQ}`), // the tab shows its name
-  ]);
-  S.month = S.edition === "month" ? S.state : monthState || S.month;
-  renderEditions();
+  const st = (S.state = await api(`/api/games/${GAME}/state?${q}`));
   const month = S.edition === "month";
   $("#month-panel").hidden = !month;
   $("#explore-panel").hidden = month;
   const btn = $("#btn-start");
   btn.hidden = !month;
-  btn.disabled = !S.state.area;
-  btn.textContent = S.me.played_today ? "Play another round" : "Start today's round";
-  $("#round-note").textContent = `${S.state.moves} moves: check a site, or pin a farm the map missed.${month ? "" : " Pick an area to start."}`;
-  if (month) fill($("#month-panel"), monthCard(S.state));
+  btn.disabled = !st.area || st.yours.cleared >= st.progress.clusters;
+  $("#other-edition").textContent = month ? "Or pick an area to explore" : "Or play this month's mission";
+  if (month) fill($("#month-panel"), monthCard(st));
   else renderExplore();
   const deep = !month && params.get("area");
-  if (deep && S.state.areas.some((a) => a.area.id === deep)) startRound(deep);
-}
-
-function renderEditions() {
-  const m = S.month?.area;
-  const tab = (edition, mark, name, sub) =>
-    h("button", {
-      class: `edition${S.edition === edition ? " on" : ""}`, role: "tab", "aria-selected": String(S.edition === edition),
-      onclick: () => pickEdition(edition),
-    }, h("span", { class: "ed-mark" }, mark), h("span", { class: "ed-text" }, h("b", {}, name), h("small", {}, sub)));
-  $("#editions").replaceChildren(
-    tab("month", m ? m.flag : icon("clock"), m ? m.name : "This month", "This month"),
-    tab("explore", icon("map"), "Explore", `${S.month?.explore_areas ?? S.state.areas?.length ?? ""} areas to pick`));
+  if (deep && st.areas.some((a) => a.area.id === deep)) startRound(deep);
 }
 
 async function pickEdition(edition) {
-  if (edition === S.edition) return;
   S.edition = edition;
   if (edition === "explore") params.set("edition", "explore");
   else params.delete("edition");
@@ -187,31 +172,14 @@ async function backToStart() {
 }
 
 const dayMonth = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-const plural = (n, one, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
 const percent = (k) => `${Math.round(k * 100)}%`;
+const share = (p) => (p.clusters ? p.cleared / p.clusters : 0);
+const crewLine = (p) => `${percent(share(p))} cleared by your crew`;
+const list = (ns) => (ns.length > 1 ? `${ns.slice(0, -1).join(", ")} and ${ns[ns.length - 1]}` : String(ns[0]));
 
-function progressBar(p) {
-  const k = p.sites ? p.cleared / p.sites : 0;
-  return h("div", { class: "mission-bar", role: "progressbar", "aria-valuenow": p.cleared, "aria-valuemax": p.sites,
-    "aria-label": "Sites checked by three players" }, h("i", { style: { width: `${Math.max(2, k * 100)}%` } }));
-}
-
-/** The community's numbers: answers and pins so far, how much was looked at, missed farms found. */
-function tallies(p) {
-  const cell = (value, label) => h("div", { class: "tally" }, h("b", {}, value), h("small", {}, label));
-  return h("div", { class: "tallies" },
-    cell(fmt(p.votes), p.votes === 1 ? "vote" : "votes"),
-    cell(percent(p.looked), "looked at closely"),
-    cell(fmt(p.found), p.found === 1 ? "missed farm found" : "missed farms found"));
-}
-
-function progressLine(p) {
-  return `${fmt(p.cleared)} of ${plural(p.sites, "site")} checked by 3 players · ${plural(p.players, "player")}`;
-}
-
-function youLine(y) {
-  const parts = [y.checked && `${plural(y.checked, "site")} checked`, y.pins && `${plural(y.pins, "farm")} pinned`].filter(Boolean);
-  return parts.length ? h("p", { class: "mission-you" }, `You so far: ${parts.join(", ")}`) : null;
+function crewBar(p) {
+  return h("div", { class: "mission-bar", role: "progressbar", "aria-valuenow": p.cleared, "aria-valuemax": p.clusters,
+    "aria-label": "Clusters your crew cleared" }, h("i", { style: { width: `${Math.max(2, share(p) * 100)}%` } }));
 }
 
 function monthCard(st) {
@@ -221,21 +189,15 @@ function monthCard(st) {
       h("p", { class: "mission-why" }, st.next ? `The next one, ${st.next.name} (${st.next.area}), starts on ${dayMonth(st.next.start)}.` : "The team is picking the next area."));
   }
   const m = st.area;
+  const p = st.progress;
   return h("section", { class: "mission" },
-    h("div", { class: "mission-top" },
-      h("small", { class: "mission-kicker" }, "This month's mission"),
-      h("span", { class: "mission-days" }, icon("clock"), m.days_left <= 1 ? "Last day" : `${m.days_left} days left`)),
+    h("small", { class: "mission-kicker" }, `This month's mission · ${m.days_left <= 1 ? "last day" : `${m.days_left} days left`}`),
     h("h2", { class: "mission-name" }, `${m.flag} ${m.name}`),
-    h("p", { class: "mission-area" }, `${m.area} · until ${dayMonth(m.end)}`),
-    m.why.map((w) => h("p", { class: "mission-why" }, w)),
-    tallies(st.progress),
-    progressBar(st.progress),
-    h("p", { class: "mission-stats" }, progressLine(st.progress)),
-    youLine(st.yours),
-    h("p", { class: "mission-next" },
-      st.next
-        ? `On ${dayMonth(st.next.start)} the mission moves to ${st.next.name} (${st.next.area}). Until then, all eyes here.`
-        : "A new area every month: for a few weeks, all eyes on one place."));
+    h("p", { class: "mission-area" }, m.area),
+    h("p", { class: "mission-why" }, m.why[0]),
+    crewBar(p),
+    h("p", { class: "mission-stats" }, `${m.name}: ${crewLine(p)}`),
+    st.yours.cleared >= p.clusters ? h("p", { class: "mission-you" }, "You cleared every cluster here. Thank you!") : null);
 }
 
 // The explore edition: areas the researchers' rule picked, to choose from
@@ -246,11 +208,9 @@ function renderExplore() {
   S.region = regions.includes(S.region) ? S.region : REGION_ALL;
   const shown = areas
     .filter((a) => S.region === REGION_ALL || a.area.region === S.region)
-    // Fewest eyes first: the areas nobody has searched yet are the ones the team needs.
-    .sort((a, b) => a.progress.looked - b.progress.looked || a.progress.players - b.progress.players);
+    // Least cleared first: the areas nobody has searched yet are the ones the team needs.
+    .sort((a, b) => share(a.progress) - share(b.progress) || a.progress.looked - b.progress.looked);
   fill($("#explore-panel"),
-    h("p", { class: "muted small explore-lead" },
-      "Places where our model found a few farms, in regions where the building data it starts from is thinnest. Where there are some, there are probably more it missed."),
     h("div", { class: "tabs", role: "tablist" }, regions.map((r) =>
       h("button", { class: "tab", role: "tab", "aria-selected": String(r === S.region), onclick: () => {
         S.region = r;
@@ -269,17 +229,13 @@ function areaThumb(a, size = 72) {
   return tileThumb((dx, dy) => missionTileUrl(a.id, z, tx + dx, ty + dy), px - tx * 256, py - ty * 256, size, 0.42);
 }
 
-function areaCard({ area: a, progress: p, yours: y }) {
+function areaCard({ area: a, progress: p }) {
   return h("button", { class: "area-card", onclick: () => startRound(a.id), "aria-label": `Explore ${a.name}` },
     h("span", { class: "area-thumb" }, areaThumb(a)),
     h("span", { class: "area-text" },
       h("b", { class: "area-name" }, `${a.flag} ${a.name}`),
-      a.why.map((w) => h("small", { class: "area-why" }, w)),
-      h("small", { class: `area-stats${p.players ? "" : " fresh"}` },
-        [`${plural(p.sites, "site")} on the map`,
-          p.players ? `${percent(p.looked)} looked at` : "nobody has looked yet",
-          p.found ? plural(p.found, "missed farm") : null,
-          y.checked || y.pins ? "you've been here" : null].filter(Boolean).join(" · "))),
+      h("small", { class: "area-why" }, a.why.join(" · ")),
+      h("small", { class: `area-stats${p.cleared ? "" : " fresh"}` }, p.cleared ? crewLine(p) : "Nobody in your crew here yet")),
     h("span", { class: "area-go" }, icon("right")));
 }
 
@@ -300,19 +256,16 @@ async function startRound(areaId = S.round?.area.kind === "explore" ? S.round.ar
   } finally {
     btn.disabled = false;
   }
-  Object.assign(S, { phase: "map", movesLeft: S.round.moves, points: 0, history: [], sel: null, draft: null });
-  S.looked = new Map(S.round.looked.map(([x, y, n]) => [`${x},${y}`, n]));
+  Object.assign(S, { points: 0, history: [], sel: null, draft: null, cluster: null, swept: null, after: null, pinned: 0 });
   S.mine = new Set();
   sheet.hide();
   hideSheet();
   closeKinds();
   $("#score-n").textContent = "0";
   setStreak(0);
-  $("#where").textContent = `${S.round.area.flag} ${S.round.area.name}`;
-  $("#progress").replaceChildren(...Array.from({ length: S.round.moves }, () => h("i")));
-  updateMoves();
   screen("play");
   buildMap();
+  showOverview();
   paintDevBar();
   if (S.round.newcomer) openHelp();
 }
@@ -323,7 +276,9 @@ function buildMap() {
   S.map?.remove();
   S.sites.clear();
   S.pins.clear();
+  S.rings.clear();
   S.reticle = null;
+  S.box = null;
   const [nw, se] = F.bounds;
   const area = L.latLngBounds(toLL(nw), toLL(se));
   const map = L.map("map", {
@@ -350,11 +305,18 @@ function buildMap() {
   { stroke: false, fillColor: "#0b0820", fillOpacity: 0.55, interactive: false }).addTo(map);
   L.rectangle(area, { className: "area-edge", fill: false, weight: 3, dashArray: "10 8", interactive: false }).addTo(map);
 
+  // Sites show only once a cluster is open (its own sites, and the others faintly); until then, rings.
+  S.dotLayer = L.layerGroup();
   for (const site of S.round.sites) {
-    const marker = L.marker(toLL(site.at), { icon: siteIcon(site), keyboard: false, riseOnHover: true })
-      .on("click", () => openSite(site))
-      .addTo(map);
+    const marker = L.marker(toLL(site.at), { icon: siteIcon(site), interactive: false, keyboard: false });
+    S.dotLayer.addLayer(marker);
     S.sites.set(site.cid, { site, marker });
+  }
+  S.ringLayer = L.layerGroup().addTo(map);
+  for (const c of S.round.clusters) {
+    const marker = L.marker(toLL(c.at), { icon: ringIcon(c), keyboard: false, riseOnHover: true }).on("click", () => onRing(c));
+    S.ringLayer.addLayer(marker);
+    S.rings.set(c.n, { cluster: c, marker });
   }
   for (const f of S.round.found) {
     L.marker(toLL(f.at), { icon: L.divIcon({ className: "pt", html: `<span class="found">${icon("star").outerHTML}</span>`, iconSize: [34, 34] }), keyboard: false })
@@ -362,20 +324,49 @@ function buildMap() {
       .addTo(map);
   }
   for (const pin of S.round.pins) addPin(pin);
-  S.coverage = L.layerGroup().addTo(map);
-  drawCoverage();
   map.on("click", onMapTap);
   map.on("zoomend", onZoom);
-  map.on("movestart", () => {
-    $("#map-bar").classList.add("quiet");
-    clearTimeout(S.lookTimer);
-  });
+  map.on("movestart", () => clearTimeout(S.lookTimer));
   map.on("moveend", () => {
-    $("#map-bar").classList.remove("quiet");
     if (S.map.getZoom() >= S.frame.look_z) S.lookTimer = setTimeout(reportLooks, LOOK_MS);
   });
-  map.fitBounds(area, { animate: false });
+  // The whole area on a first visit; after that the player's territory: what they cleared and what is open.
+  const mine = S.round.clusters.filter((c) => c.state !== "locked");
+  const view = mine.some((c) => c.state === "cleared") ? mine.reduce((b, c) => b.extend(boxLL(c)), boxLL(mine[0])) : area;
+  map.fitBounds(view, { animate: false, padding: [20, 20] });
   onZoom();
+}
+
+/** Run a Leaflet fly or pan and wait for it to end (or for `ms`, should the map not move at all). */
+function fly(start, ms = 1800) {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      S.map?.off("moveend", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    S.map.once("moveend", done);
+    start();
+  });
+}
+
+/** How much of the map's bottom the open sheet covers, in pixels. */
+function covered() {
+  const box = S.map.getContainer().getBoundingClientRect();
+  const tops = ["#sheet", "#kinds", "#fb"].map((s) => $(s)).filter((el) => !el.hidden).map((el) => el.getBoundingClientRect().top);
+  return Math.max(0, box.bottom - Math.min(box.bottom, ...tops));
+}
+
+/** Fly to a cluster's box (or any bounds), in the part of the map the sheet leaves free. */
+function flyToBox(bounds, duration = 0.8) {
+  return fly(() => S.map.flyToBounds(bounds, { paddingTopLeft: [24, 24], paddingBottomRight: [24, covered() + 24], duration }));
+}
+
+/** Centre a spot in the part of the map the sheet leaves free. */
+function focusOn(at, zoom = Math.max(S.map.getZoom(), SITE_ZOOM), duration = 0.6) {
+  const target = S.map.unproject(S.map.project(toLL(at), zoom).add([0, covered() / 2]), zoom);
+  S.map.flyTo(target, zoom, { duration });
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -397,39 +388,38 @@ function reportLooks() {
       const key = `${tx},${ty}`;
       if (S.mine.has(key)) continue;
       S.mine.add(key);
-      S.looked.set(key, (S.looked.get(key) || 0) + 1);
       fresh.push([tx, ty]);
     }
   }
-  if (!fresh.length) return;
-  drawCoverage();
-  api(`/api/games/${GAME}/rounds/${S.round.round_id}/looks`, { player_id: player().id, tiles: fresh }).catch(() => {});
+  if (fresh.length) api(`/api/games/${GAME}/rounds/${S.round.round_id}/looks`, { player_id: player().id, tiles: fresh }).catch(() => {});
 }
 
-/** Shade the tiles someone looked at closely (shown when zoomed out: the searched part of the area). */
-function drawCoverage() {
-  S.coverage.clearLayers();
-  const t = LOOK_PX();
-  const rings = [...S.looked.keys()].map((key) => {
-    const [tx, ty] = key.split(",").map(Number);
-    return [toLL([tx * t, ty * t]), toLL([(tx + 1) * t, ty * t]), toLL([(tx + 1) * t, (ty + 1) * t]), toLL([tx * t, (ty + 1) * t])];
-  });
-  if (rings.length) L.polygon(rings, { className: "looked", stroke: false, interactive: false }).addTo(S.coverage);
+// ------------------------------------------------------------------------------------------------
+// Markers: cluster rings, site dots, pins, the hidden farm
+
+function ringIcon(c, { start = false, fresh = false } = {}) {
+  const cls = ["ring", `r-${c.state}`, c.crew && c.state !== "cleared" && "crew", start && "start", fresh && "fresh"].filter(Boolean).join(" ");
+  const mark = c.state === "cleared" ? icon("check").outerHTML : `<b>${c.n}</b>`;
+  return L.divIcon({ className: "pt", html: `<span class="${cls}">${mark}${start ? "<em>Start here</em>" : ""}</span>`, iconSize: [44, 44] });
 }
 
-function lookedShare() {
-  const [[x0, y0], [x1, y1]] = S.frame.bounds;
-  const t = LOOK_PX();
-  const total = (Math.floor(x1 / t) - Math.floor(x0 / t) + 1) * (Math.floor(y1 / t) - Math.floor(y0 / t) + 1);
-  return S.looked.size / total;
+const RING_Z = { locked: 0, cleared: 200, open: 400 }; // open rings above the rest, "Start here" above all
+
+function paintRings(opts = () => ({})) {
+  for (const { cluster, marker } of S.rings.values()) {
+    const o = opts(cluster);
+    marker.setIcon(ringIcon(cluster, o));
+    marker.setZIndexOffset(o.start ? 1000 : RING_Z[cluster.state]);
+  }
 }
 
 function siteIcon(site) {
   const mark = site.state === "yours" ? { farm: "check", not_farm: "x", unsure: "question" }[site.answer] : null;
   const tone = site.answer === "not_farm" ? "not" : site.answer;
+  const other = S.cluster && site.cluster !== S.cluster.n ? " s-other" : "";
   return L.divIcon({
     className: "pt",
-    html: `<span class="site s-${site.state}${site.answer ? ` a-${tone}` : ""}">${mark ? icon(mark).outerHTML : ""}</span>`,
+    html: `<span class="site s-${site.state}${site.answer ? ` a-${tone}` : ""}${other}">${mark ? icon(mark).outerHTML : ""}</span>`,
     iconSize: [34, 34],
   });
 }
@@ -450,60 +440,21 @@ function addPin(pin) {
   S.pins.set(pin.id, { pin, marker });
 }
 
+/** The farm from our records that was left off the player's map, now shown. */
+function addKnown(hd) {
+  L.marker(toLL(hd.at), {
+    icon: L.divIcon({ className: "pt", html: `<span class="known">${icon("target").outerHTML}</span>`, iconSize: [34, 34] }),
+    interactive: false, keyboard: false,
+  }).addTo(S.map);
+}
+
 function onZoom() {
   const z = S.map.getZoom();
   const el = S.map.getContainer();
   el.dataset.z = z < 13 ? "far" : z < PIN_ZOOM ? "mid" : "near";
-  el.classList.toggle("show-looked", z < S.frame.look_z);
   el.style.setProperty("--reticle", `${RETICLE_M / mpp(z)}px`);
   $("#zoom-in").disabled = z >= S.frame.zmax;
   $("#zoom-out").disabled = z <= S.frame.zmin;
-  paintBar();
-}
-
-/** The line along the bottom of the map: what to do now. */
-function paintBar() {
-  const bar = $("#map-bar");
-  bar.hidden = S.phase !== "map";
-  if (bar.hidden) return;
-  const moves = plural(S.movesLeft, "move");
-  bar.replaceChildren(h("b", {}, `${moves} left`), " · ",
-    S.map.getZoom() < PIN_ZOOM
-      ? `Tap a dot to check it, or zoom in where nobody looked yet (${percent(lookedShare())} of the area is shaded: searched).`
-      : "Tap a dot to check it. A farm with no dot? Tap it to pin it.");
-}
-
-function updateMoves() {
-  const used = S.round.moves - S.movesLeft;
-  const segs = $("#progress").children;
-  for (let k = 0; k < segs.length; k++) segs[k].className = k < used ? "done" : k === used ? "now" : "";
-  $("#progress").setAttribute("aria-valuenow", String(used));
-  $("#progress").setAttribute("aria-valuemax", String(S.round.moves));
-}
-
-function setStreak(n) {
-  const el = $("#streak");
-  el.hidden = n < 2;
-  el.querySelector("b").textContent = n;
-  if (n >= 2) bump(el);
-}
-
-function addScore(res) {
-  countUp($("#score-n"), S.points, res.round_points, 500);
-  S.points = res.round_points;
-  if (res.points) bump($("#score"));
-  setStreak(res.streak);
-  S.movesLeft = res.moves_left;
-  updateMoves();
-}
-
-/** Centre a spot in the part of the map the sheet leaves free. */
-function focusOn(at, zoom = Math.max(S.map.getZoom(), SITE_ZOOM)) {
-  const box = S.map.getContainer().getBoundingClientRect();
-  const sheetTop = Math.min(...["#sheet", "#kinds"].map((s) => $(s)).filter((el) => !el.hidden).map((el) => el.getBoundingClientRect().top), box.bottom);
-  const hidden = Math.max(0, box.bottom - sheetTop);
-  const target = S.map.unproject(S.map.project(toLL(at), zoom).add([0, hidden / 2]), zoom);
-  S.map.flyTo(target, zoom, { duration: 0.45 });
 }
 
 function select(entry) {
@@ -524,13 +475,100 @@ function deselect() {
 }
 
 // ------------------------------------------------------------------------------------------------
-// The sheet: a site to check, a spot to pin, a pin or a found farm
+// The overview: the area's clusters
+
+function showOverview() {
+  S.phase = "overview";
+  S.base = "overview";
+  $("#where").textContent = `${S.round.area.flag} ${S.round.area.name}`;
+  paintProgress();
+  paintRings((c) => ({ start: c.n === S.round.start }));
+  paintBar();
+}
+
+/** The line along the bottom of the map, on the overview: where to start. */
+function paintBar() {
+  const bar = $("#map-bar");
+  bar.hidden = S.phase !== "overview";
+  if (bar.hidden) return;
+  bar.replaceChildren(...(S.round.start
+    ? [h("b", {}, `Start here: cluster ${S.round.start}.`), " Tap its ring, check its sites, then look around them for farms we missed."]
+    : [h("b", {}, "You cleared every cluster here."), " Thank you! Try another area."]));
+}
+
+function onRing(c) {
+  if (S.phase !== "overview") return;
+  if (c.state === "locked") return toast("Clear a cluster next to this one first");
+  if (c.state === "cleared") return toast(`You cleared cluster ${c.n}`);
+  pickCluster(c);
+}
+
+function paintProgress() {
+  const c = S.cluster;
+  const el = $("#progress");
+  if (!c) return el.replaceChildren();
+  const done = c.sites.map((cid) => S.sites.get(cid).site.state === "yours");
+  const now = done.indexOf(false);
+  el.replaceChildren(...done.map((d, k) => h("i", { class: d ? "done" : k === now ? "now" : "" })),
+    h("i", { class: `sweep${S.swept ? " done" : now < 0 ? " now" : ""}` }));
+  el.setAttribute("aria-valuenow", String(done.filter(Boolean).length + (S.swept ? 1 : 0)));
+  el.setAttribute("aria-valuemax", String(done.length + 1));
+}
+
+function setStreak(n) {
+  const el = $("#streak");
+  el.hidden = n < 2;
+  el.querySelector("b").textContent = n;
+  if (n >= 2) bump(el);
+}
+
+function addScore(res) {
+  countUp($("#score-n"), S.points, res.round_points, 500);
+  S.points = res.round_points;
+  if (res.points) bump($("#score"));
+  setStreak(res.streak);
+}
+
+// ------------------------------------------------------------------------------------------------
+// A cluster: fly to it, then its sites one by one
+
+async function pickCluster(c) {
+  const rid = S.round.round_id;
+  S.phase = "wait";
+  try {
+    await api(`/api/games/${GAME}/rounds/${rid}/cluster`, { player_id: player().id, cluster: c.n });
+  } catch (e) {
+    toast(e.message, "bad");
+    S.phase = "overview";
+    return;
+  }
+  S.cluster = c;
+  S.base = "cluster";
+  S.phase = "fly";
+  paintBar();
+  S.ringLayer.remove();
+  for (const { site, marker } of S.sites.values()) marker.setIcon(siteIcon(site));
+  S.dotLayer.addTo(S.map);
+  S.box = L.rectangle(boxLL(c), { className: "cluster-box", interactive: false }).addTo(S.map);
+  $("#where").textContent = `Cluster ${c.n}`;
+  paintProgress();
+  await flyToBox(boxLL(c), 1);
+  await wait(400);
+  if (S.round?.round_id === rid && S.phase === "fly") next();
+}
+
+/** On to the cluster's next unchecked site, or to the sweep once every site is checked. */
+function next() {
+  const todo = S.cluster.sites.map((cid) => S.sites.get(cid)).find((e) => e.site.state !== "yours");
+  paintProgress();
+  if (todo) openSite(todo);
+  else startSweep();
+}
 
 function showSheet(...content) {
   const el = $("#sheet");
   el.replaceChildren(h("div", { class: "sheet-panel" }, content));
   el.hidden = false;
-  paintBar();
 }
 
 function hideSheet() {
@@ -538,106 +576,28 @@ function hideSheet() {
   $("#sheet").replaceChildren();
 }
 
-function sheetHead(title, sub) {
+function sheetHead(title, sub, onClose) {
   return h("div", { class: "sheet-head" },
     h("div", {}, h("h2", {}, title), sub ? h("p", { class: "muted small" }, sub) : null),
-    h("button", { class: "icon-btn small", "aria-label": "Close (Esc)", onclick: backToMap }, icon("x")));
+    onClose ? h("button", { class: "icon-btn small", "aria-label": "Close (Esc)", onclick: onClose }, icon("x")) : null);
 }
 
-/** Close whatever is open and go back to looking around the map. */
-function backToMap() {
-  if (["site", "spot", "draft", "kinds"].includes(S.phase)) resetToMap();
-}
-
-function resetToMap() {
-  closeKinds();
-  hideSheet();
-  clearDraft();
-  deselect();
-  S.phase = "map";
-  paintBar();
-}
-
-function openSite(site) {
-  if (!["map", "site", "spot", "draft"].includes(S.phase)) return;
-  if (S.movesLeft <= 0) return;
-  clearDraft();
-  select(S.sites.get(site.cid));
+function openSite(entry) {
+  const { site } = entry;
+  const c = S.cluster;
+  select(entry);
   S.phase = "site";
   S.shownAt = performance.now();
-  if (site.state === "yours") {
-    showSheet(sheetHead("You checked this site", `Your answer: ${answerLabel(site.answer, null)}.`),
-      h("button", { class: "btn btn-ghost btn-block", onclick: backToMap }, "Back to the map"));
-  } else {
-    showSheet(
-      sheetHead("Is this an animal farm?",
-        site.state === "cleared" ? "3 players checked this one already. The white dots need you more." : null),
-      h("div", { class: "actions" },
-        h("button", { class: "act act-not", "aria-label": "Not a farm (left arrow)", onclick: () => chooseSite("not_farm") }, icon("x"), h("small", {}, "Not a farm")),
-        h("button", { class: "act act-unsure", "aria-label": "Not sure (up arrow)", onclick: () => chooseSite("unsure") }, icon("question"), h("small", {}, "Not sure")),
-        h("button", { class: "act act-farm", "aria-label": "Farm (right arrow)", onclick: () => chooseSite("farm") }, icon("check"), h("small", {}, "Farm"))));
-    if (S.peek) showPeek();
-  }
-  focusOn(site.at);
-}
-
-function openFound(f) {
-  if (!["map", "site", "spot", "draft"].includes(S.phase)) return;
-  backToMap();
-  S.phase = "spot";
-  showSheet(sheetHead("A farm the map missed", `${f.players} players found it on their own${f.kind ? `: ${FARM_OF[f.kind]}` : ""}. It goes to our team.`),
-    h("button", { class: "btn btn-ghost btn-block", onclick: backToMap }, "Back to the map"));
-}
-
-function openPin(pin) {
-  if (!["map", "site", "spot", "draft"].includes(S.phase)) return;
-  backToMap();
-  S.phase = "spot";
+  $("#where").textContent = `Cluster ${c.n} · site ${c.sites.indexOf(site.cid) + 1} of ${c.sites.length}`;
   showSheet(
-    sheetHead("Your pin", `${pin.kind && pin.kind !== "unsure" ? `${FARM_OF[pin.kind][0].toUpperCase()}${FARM_OF[pin.kind].slice(1)}. ` : ""}${pin.found
-      ? "Other players found it too: it is a confirmed missed farm."
-      : "It goes on the map once other players find it on their own."}`),
-    askBlock(pin),
-    h("button", { class: "btn btn-ghost btn-block", onclick: backToMap }, "Back to the map"));
-  focusOn(pin.at, Math.max(S.map.getZoom(), PIN_ZOOM));
+    sheetHead("Is this an animal farm?", "Drag the map to look around it."),
+    h("div", { class: "actions" },
+      h("button", { class: "act act-not", "aria-label": "Not a farm (left arrow)", onclick: () => chooseSite("not_farm") }, icon("x"), h("small", {}, "Not a farm")),
+      h("button", { class: "act act-unsure", "aria-label": "Not sure (up arrow)", onclick: () => chooseSite("unsure") }, icon("question"), h("small", {}, "Not sure")),
+      h("button", { class: "act act-farm", "aria-label": "Farm (right arrow)", onclick: () => chooseSite("farm") }, icon("check"), h("small", {}, "Farm"))));
+  if (S.peek) showPeek();
+  focusOn(site.at, Math.max(S.map.getZoom(), SITE_ZOOM), 0.8);
 }
-
-function onMapTap(e) {
-  if (S.phase === "feedback") return sheet.close();
-  if (["site", "spot", "draft", "kinds"].includes(S.phase)) return backToMap();
-  if (S.phase !== "map" || S.movesLeft <= 0) return;
-  const at = toAt(e.latlng);
-  if (S.map.getZoom() < PIN_ZOOM) {
-    S.map.setZoomAround(e.latlng, Math.min(S.map.getZoom() + 2, PIN_ZOOM));
-    return;
-  }
-  if (!inside(at)) return toast("That is outside this area");
-  const near = [...S.sites.values()].find((s) => metres(s.site.at, at) < NEAR_SITE_M);
-  if (near) return openSite(near.site);
-  const mine = [...S.pins.values()].find((p) => metres(p.pin.at, at) < MY_PIN_M);
-  if (mine) return openPin(mine.pin);
-  openDraft(at);
-}
-
-function openDraft(at) {
-  clearDraft();
-  S.draft = { at, marker: L.marker(toLL(at), { icon: pinIcon(null, true), interactive: false, keyboard: false }).addTo(S.map) };
-  S.phase = "draft";
-  showSheet(
-    sheetHead("A farm the map missed?", "Pin it if you can see farm buildings here with no dot on them."),
-    h("div", { class: "sheet-actions" },
-      h("button", { class: "btn btn-ghost", onclick: backToMap }, "Cancel"),
-      h("button", { class: "btn btn-primary", onclick: () => openKinds("pin") }, icon("pin"), "Pin a farm here")));
-  focusOn(at, S.map.getZoom());
-}
-
-function clearDraft() {
-  S.draft?.marker.remove();
-  S.draft = null;
-}
-
-// ------------------------------------------------------------------------------------------------
-// Answers: checking a site, pinning a farm
 
 function chooseSite(answer) {
   if (S.phase !== "site") return;
@@ -667,9 +627,17 @@ function pickKind(kind) {
 function kindBack() {
   closeKinds();
   if (S.kindFor === "pin" && S.draft) return openDraft(S.draft.at);
-  const site = S.sel?.site;
-  resetToMap();
-  if (site) openSite(site);
+  if (S.sel) openSite(S.sel);
+}
+
+/** The shared feedback, plus the kind: when the model agrees on a farm, does it agree on the kind? */
+function describeSite(res, kind) {
+  const d = describe(res);
+  const k = res.model?.kind_check;
+  if (res.result !== "agree" || !k) return d;
+  if (k === "same") return { ...d, line: `It predicted ${FARM_OF[kind]} here too.` };
+  if (k === "different") return { ...d, title: "The model agrees it's a farm", line: `But not that it's ${FARM_OF[kind]}. Other players' answers settle the kind.` };
+  return { ...d, line: `It predicted a farm here too, but it can't tell ${CANT_TELL[kind]} yet.` };
 }
 
 async function commitVote(answer, kind) {
@@ -679,7 +647,6 @@ async function commitVote(answer, kind) {
   hideSheet();
   S.phase = "wait";
   buzz(12);
-  const zoom = Math.max(15, Math.min(18, Math.round(S.map.getZoom())));
   let res;
   try {
     res = await api(`/api/games/${GAME}/rounds/${S.round.round_id}/votes`, {
@@ -687,26 +654,99 @@ async function commitVote(answer, kind) {
     });
   } catch (e) {
     toast(e.message, "bad");
-    return resetToMap();
+    return openSite(entry);
   }
   S.history.push({ cid: site.cid, before: site.state });
   Object.assign(site, { state: "yours", answer });
   refreshSite(site);
   entry.marker.getElement()?.classList.add("selected");
   addScore(res);
-  const d = describe(res);
+  paintProgress();
+  const d = describeSite(res, kind);
   if (d.tone.startsWith("flag")) buzz([10, 50, 10]);
+  S.after = next;
   sheet.show(d, {
-    thumb: spotThumb(site.at, zoom),
+    thumb: spotThumb(site.at, zoomNow()),
     mark: answerMark(answer),
     you: `You: ${answerLabel(answer, kind)}`,
     points: res.points,
     short: isShort(S.level, S.fbMode),
-    next: S.movesLeft ? "Back to the map" : "See results",
+    next: res.left ? "Next site" : "On to the sweep",
     onWhy: () => openWhy(site, res, { game: GAME, attribution: S.config.attribution }),
   });
   S.phase = "feedback";
   paintDevBar();
+}
+
+/** The feedback is closed: on to what comes next (the next site, or back to the sweep). */
+function afterFeedback() {
+  deselect();
+  const go = S.after;
+  S.after = null;
+  if (S.phase === "feedback" && go) go();
+}
+
+// ------------------------------------------------------------------------------------------------
+// The sweep: anything we missed around the cluster's sites?
+
+function startSweep() {
+  deselect();
+  S.base = "sweep";
+  S.box?.getElement()?.classList.add("sweeping");
+  $("#where").textContent = `Cluster ${S.cluster.n} · sweep`;
+  sweepSheet();
+  flyToBox(boxLL(S.cluster));
+}
+
+function sweepSheet() {
+  S.phase = "sweep";
+  showSheet(
+    sheetHead("Anything we missed here?", "Look inside the box for farm buildings with no dot. Zoom in and tap one to pin it."),
+    h("button", { class: "btn btn-primary btn-block", onclick: finishSweep }, S.pinned ? "Done here" : "Looks clear"));
+  paintProgress();
+}
+
+/** Close a pin's sheet or a draft: back to the sweep, or to the overview. */
+function backToBase() {
+  closeKinds();
+  hideSheet();
+  clearDraft();
+  if (S.base === "sweep") return sweepSheet();
+  S.phase = "overview";
+  paintBar();
+}
+
+function onMapTap(e) {
+  if (S.phase === "feedback") return sheet.close();
+  if (S.phase === "draft" || S.phase === "spot") return backToBase();
+  if (S.phase !== "sweep") return;
+  const at = toAt(e.latlng);
+  if (S.map.getZoom() < PIN_ZOOM) {
+    S.map.setZoomAround(e.latlng, Math.min(S.map.getZoom() + 2, PIN_ZOOM));
+    return;
+  }
+  if (!inside(at) || !inBox(S.cluster.box, at)) return toast("Pin farms inside the box");
+  if ([...S.sites.values()].some((s) => metres(s.site.at, at) < NEAR_SITE_M)) return toast("That's a site on the map already");
+  const mine = [...S.pins.values()].find((p) => metres(p.pin.at, at) < MY_PIN_M);
+  if (mine) return openPin(mine.pin);
+  openDraft(at);
+}
+
+function openDraft(at) {
+  clearDraft();
+  S.draft = { at, marker: L.marker(toLL(at), { icon: pinIcon(null, true), interactive: false, keyboard: false }).addTo(S.map) };
+  S.phase = "draft";
+  showSheet(
+    sheetHead("A farm the map missed?", "Pin it if you can see farm buildings here with no dot on them."),
+    h("div", { class: "sheet-actions" },
+      h("button", { class: "btn btn-ghost", onclick: backToBase }, "Cancel"),
+      h("button", { class: "btn btn-primary", onclick: () => openKinds("pin") }, icon("pin"), "Pin a farm here")));
+  focusOn(at, S.map.getZoom());
+}
+
+function clearDraft() {
+  S.draft?.marker.remove();
+  S.draft = null;
 }
 
 async function commitPin(kind) {
@@ -720,50 +760,63 @@ async function commitPin(kind) {
     res = await api(`/api/games/${GAME}/rounds/${S.round.round_id}/pins`, { player_id: player().id, at, kind });
   } catch (e) {
     toast(e.message, "bad");
-    return resetToMap();
+    clearDraft();
+    return sweepSheet();
   }
   clearDraft();
-  addPin(res.pin);
-  S.history.push({ pin_id: res.pin.id });
+  S.pinned += 1;
   addScore(res);
-  const c = res.cluster;
-  const more = c.needed - c.players;
-  sheet.show({
-    tone: c.confirmed ? "good" : "pin",
-    icon: "pin",
-    title: c.confirmed ? "Missed farm confirmed" : "Farm pinned",
-    line: c.confirmed
-      ? `${c.players} players found this farm on their own. It goes on the map, and to our team.`
-      : c.players > 1
-        ? `Another player pinned a farm here too. ${more === 1 ? "One more" : `${more} more`}, and it goes on the map.`
-        : `When ${more === 1 ? "one more player finds" : `${more} more players find`} it on their own, it goes on the map and you get 150 points.`,
-  }, {
-    thumb: spotThumb(at, Math.max(15, Math.min(18, Math.round(S.map.getZoom())))),
-    mark: answerMark("pin"),
-    you: `You: ${kind && kind !== "unsure" ? `Farm · ${kind === "cattle" ? "cows" : kind}` : "Farm"}`,
-    points: res.points,
-    next: S.movesLeft ? "Back to the map" : "See results",
-    extra: askBlock(res.pin, () => sheet.pause()),
-  });
-  if (c.confirmed) confetti(60);
+  S.after = sweepSheet;
+  const shared = { thumb: spotThumb(at, zoomNow()), mark: answerMark("pin"), you: `You: ${answerLabel("farm", kind)}`, points: res.points, next: "Back to the sweep" };
+  if (res.hidden) {
+    addKnown(res.hidden);
+    sheet.show({ tone: "good", icon: "target", title: "You found a farm we already know about",
+      line: `${cap(res.hidden.what)}, from our records. We left it off your map to see if you'd spot it.` }, shared);
+    confetti(60);
+  } else {
+    addPin(res.pin);
+    S.history.push({ pin_id: res.pin.id });
+    const g = res.group;
+    const more = g.needed - g.players;
+    sheet.show({
+      tone: g.confirmed ? "good" : "pin",
+      icon: "pin",
+      title: g.confirmed ? "Missed farm confirmed" : "Farm pinned",
+      line: g.confirmed
+        ? `${g.players} players found this farm on their own. It goes on the map, and to our team.`
+        : g.players > 1
+          ? `Another player pinned a farm here too. ${more === 1 ? "One more" : `${more} more`}, and it goes on the map.`
+          : `When ${more === 1 ? "one more player finds" : `${more} more players find`} it on their own, it goes on the map and you get 150 points.`,
+    }, { ...shared, extra: askBlock(res.pin, () => sheet.pause()) });
+    if (g.confirmed) confetti(60);
+  }
   S.phase = "feedback";
   paintDevBar();
+}
+
+/** What the model said about a pin, in words: farm or not and, both saying farm, the kind. */
+function modelWords(m, kind) {
+  if (!m.is_farm) return ["The model thinks: not a farm", "Your pin still counts: other players decide."];
+  if (m.kind_check === "same") return [`The model agrees: ${FARM_OF[kind]}`, "Your eyes and the model agree, kind and all."];
+  if (m.kind_check === "different") return ["The model agrees it's a farm", `But not that it's ${FARM_OF[kind]}. Other players decide the kind.`];
+  if (m.kind_check === "unknown") return ["The model agrees it's a farm", `It can't tell ${CANT_TELL[kind]} yet: it only knows poultry, pigs and cattle.`];
+  return ["The model thinks: a farm", "Your eyes and the model agree."];
 }
 
 /** "Ask the model": the pin goes to the model, which reads fresh Sentinel-2 images of the spot. */
 function askBlock(pin, onStart) {
   const box = h("div", { class: "ask" });
-  const result = (r) => {
-    const yes = r.model.is_farm;
-    box.replaceChildren(h("div", { class: `ask-result ${yes ? "yes" : "no"}` },
-      h("span", { class: "ask-icon" }, icon(yes ? "check" : "x")),
+  const result = (m) => {
+    const [title, line] = modelWords(m, pin.kind);
+    box.replaceChildren(h("div", { class: `ask-result ${m.is_farm ? "yes" : "no"}` },
+      h("span", { class: "ask-icon" }, icon(m.is_farm ? "check" : "x")),
       h("div", {},
-        h("b", {}, `The model thinks: ${yes ? "a farm" : "not a farm"}`),
-        h("p", {}, yes ? "Your eyes and the model agree." : "Your pin still counts: other players decide."),
-        r.model.source === "test" ? h("small", {}, "Test answer: the live model isn't connected yet.") : null)));
+        h("b", {}, title),
+        h("p", {}, line),
+        m.source === "test" ? h("small", {}, "Test answer: the live model isn't connected yet.") : null)));
   };
   if (pin.model) {
-    result({ model: pin.model });
+    result(pin.model);
     return box;
   }
   const ask = async () => {
@@ -774,7 +827,7 @@ function askBlock(pin, onStart) {
     try {
       const r = await api(`/api/games/${GAME}/rounds/${S.round.round_id}/checks`, { player_id: player().id, pin_id: pin.id });
       pin.model = r.model;
-      result(r);
+      result(r.model);
     } catch (e) {
       box.replaceChildren(h("p", { class: "muted small" }, `The model didn't answer (${e.message}). Try again later from your pin.`));
     } finally {
@@ -783,27 +836,89 @@ function askBlock(pin, onStart) {
   };
   box.append(
     h("button", { class: "btn ask-btn", onclick: ask }, icon("model"), "Ask the model about it"),
-    h("small", { class: "muted" }, "It reads the latest Sentinel-2 images of this spot. Free, no move used."));
+    h("small", { class: "muted" }, "It reads the latest Sentinel-2 images of this spot."));
   return box;
 }
 
-/** The feedback is closed: back to the map, or the results when the moves are used up. */
-function afterFeedback() {
-  deselect();
-  if (S.movesLeft <= 0) {
-    S.phase = "done";
-    setTimeout(finish, 250);
-  } else {
-    S.phase = "map";
-    paintBar();
+function openPin(pin) {
+  if (!["overview", "sweep"].includes(S.phase)) return;
+  clearDraft();
+  S.phase = "spot";
+  paintBar();
+  showSheet(
+    sheetHead("Your pin", `${pin.kind && pin.kind !== "unsure" ? `${cap(FARM_OF[pin.kind])}. ` : ""}${pin.found
+      ? "Other players found it too: it is a confirmed missed farm."
+      : "It goes on the map once other players find it on their own."}`, backToBase),
+    askBlock(pin));
+  focusOn(pin.at, Math.max(S.map.getZoom(), PIN_ZOOM));
+}
+
+function openFound(f) {
+  if (!["overview", "sweep"].includes(S.phase)) return;
+  clearDraft();
+  S.phase = "spot";
+  paintBar();
+  showSheet(sheetHead("A farm the map missed",
+    `${f.players} players found it on their own${f.kind ? `: ${FARM_OF[f.kind]}` : ""}. It goes to our team.`, backToBase));
+}
+
+/** "Looks clear" (or "Done here"): the cluster is cleared, and the hidden farm shown if it got away. */
+async function finishSweep() {
+  if (S.phase !== "sweep") return;
+  S.phase = "wait";
+  let res;
+  try {
+    res = await api(`/api/games/${GAME}/rounds/${S.round.round_id}/sweep`, { player_id: player().id });
+  } catch (e) {
+    toast(e.message, "bad");
+    return sweepSheet();
   }
+  S.swept = res;
+  hideSheet();
+  paintProgress();
+  paintDevBar();
+  if (res.hidden && !res.hidden.found) revealHidden(res.hidden);
+  else showCleared();
+}
+
+function revealHidden(hd) {
+  S.phase = "reveal";
+  addKnown(hd);
+  showSheet(
+    sheetHead("You missed one", `${cap(hd.what)} from our records is here. We left it off your map to see if you'd spot it.`),
+    h("button", { class: "btn btn-primary btn-block", onclick: showCleared }, "Next"));
+  focusOn(hd.at, SITE_ZOOM, 0.8);
+}
+
+/** The cluster turns green and the clusters next to it open: the map zooms out to show them. */
+function showCleared() {
+  if (!S.swept || S.phase === "cleared") return;
+  S.phase = "cleared";
+  const c = S.cluster;
+  const { opened, progress: p } = S.swept;
+  c.state = "cleared";
+  for (const n of opened) S.rings.get(n).cluster.state = "open";
+  deselect();
+  S.dotLayer.remove();
+  S.box?.remove();
+  paintRings((x) => ({ fresh: x === c || opened.includes(x.n) }));
+  S.ringLayer.addTo(S.map);
+  $("#where").textContent = `${S.round.area.flag} ${S.round.area.name}`;
+  showSheet(
+    sheetHead(`Cluster ${c.n} cleared`, opened.length ? `${opened.length === 1 ? "Cluster" : "Clusters"} ${list(opened)} ${opened.length === 1 ? "is" : "are"} open now.` : null),
+    h("p", { class: "cleared-crew" }, `${S.round.area.name}: ${crewLine(p)}`),
+    h("button", { class: "btn btn-primary btn-block", onclick: finish }, "See results"));
+  const view = boxLL(c);
+  for (const n of opened) view.extend(boxLL(S.rings.get(n).cluster));
+  flyToBox(view, 1);
+  confetti(40);
 }
 
 // ------------------------------------------------------------------------------------------------
 // Developer access
 
 function paintDevBar() {
-  dev.paint({ canUndo: S.history.length > 0, peek: S.peek, short: isShort(S.level, S.fbMode) });
+  dev.paint({ canUndo: S.history.length > 0 && !S.swept, peek: S.peek, short: isShort(S.level, S.fbMode) });
 }
 
 function togglePeek() {
@@ -825,9 +940,9 @@ async function showPeek() {
   }
 }
 
-/** Take back the last check or pin, points and move included. */
+/** Take back the last check or pin, points included, and go back to it. (A found hidden farm stays.) */
 async function undo() {
-  if (!S.dev || !S.round || S.phase === "done" || S.phase === "wait") return;
+  if (!S.dev || !S.cluster || S.swept || !["site", "kinds", "feedback", "sweep", "draft", "spot"].includes(S.phase)) return;
   const last = S.history[S.history.length - 1];
   if (!last) return toast("Nothing to take back");
   let out;
@@ -844,11 +959,18 @@ async function undo() {
   } else {
     S.pins.get(last.pin_id)?.marker.remove();
     S.pins.delete(last.pin_id);
+    S.pinned -= 1;
   }
+  S.after = null;
   sheet.hide();
-  resetToMap();
+  closeKinds();
+  hideSheet();
+  clearDraft();
+  deselect();
+  S.box?.getElement()?.classList.remove("sweeping");
   addScore({ ...out, points: 0 });
   paintDevBar();
+  next();
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -859,32 +981,34 @@ function legendRow(sample, text) {
 }
 
 function openHelp() {
-  const dot = (cls, mark) => h("span", { class: `site ${cls}`, html: mark ? icon(mark).outerHTML : "" });
+  const ring = (cls, mark) => h("span", { class: `ring ${cls}`, html: mark });
   const m = modal({
     title: "How it works",
     className: "mission-help",
     content: [
       h("ul", { class: "legend" },
-        legendRow(dot("s-open"), "A site the model looked at. Tap it: farm or not?"),
-        legendRow(dot("s-cleared"), "3 players checked it already: the white dots need you more"),
-        legendRow(dot("s-yours a-farm", "check"), "Your answers"),
+        legendRow(ring("r-open", "<b>1</b>"), "A cluster of sites the model found. Tap it to clear it."),
+        legendRow(ring("r-cleared", icon("check").outerHTML), "Cleared: the clusters next to it open."),
+        legendRow(ring("r-locked", "<b>7</b>"), "Not open yet."),
         legendRow(h("span", { class: "pin" }, icon("pin")), "Your pins: farms you found with no dot"),
-        legendRow(h("span", { class: "found" }, icon("star")), "Missed farms several players found"),
-        legendRow(h("span", { class: "looked-sample" }), "Shaded when zoomed out: looked at closely by players. Search where it isn't")),
-      h("p", {}, `A round has ${S.round?.moves || S.state?.moves} moves: checking a site or pinning a farm is one. Asking the model about a pin is free.`),
+        legendRow(h("span", { class: "found" }, icon("star")), "Missed farms several players found")),
+      h("p", {}, "A round clears one cluster: say whether each site is an animal farm, then look around them for farms the map missed."),
       h("p", { class: "muted" },
-        `Nobody sees your pins. When ${S.round?.confirm_players || S.state?.confirm_players} players pin the same farm on their own, it goes on the map for everyone and to our team.`),
+        `Some clusters hide a farm from our records: find it for bonus points. Nobody sees your pins; when ${S.round?.confirm_players || S.state?.confirm_players} players pin the same farm on their own, it goes on the map for everyone.`),
     ],
     actions: [h("button", { class: "btn btn-primary", onclick: () => m.close() }, "Got it")],
   });
 }
 
 async function finish() {
+  if (S.phase === "done") return;
+  S.phase = "done";
   let s;
   try {
     s = await api(`/api/games/${GAME}/rounds/${S.round.round_id}/finish`, { player_id: player().id });
   } catch (e) {
     toast(e.message, "bad");
+    S.phase = "cleared";
     return;
   }
   S.level = s.profile.level.level;
@@ -892,6 +1016,7 @@ async function finish() {
     game: GAME,
     edition: S.edition,
     area: s.area.id,
+    cluster: s.cluster,
     region: s.area.iso3,
     points: s.points,
     sites: s.sites,
@@ -901,6 +1026,7 @@ async function finish() {
     streak: s.streak,
     badges: s.badges.map((b) => b.id),
   });
+  hideSheet();
   renderEnd(s);
   screen("end");
   S.map?.remove();
@@ -916,15 +1042,11 @@ function renderEnd(s) {
   fill($("#end-body"),
     endHero(`${m.flag} ${m.name}`),
     h("section", { class: "mission compact" },
-      h("small", { class: "mission-kicker" }, m.kind === "month" ? `This month: ${m.name}` : `Explore: ${m.name}`),
-      tallies(p),
-      progressBar(p),
-      h("p", { class: "mission-stats" }, progressLine(p)),
-      h("p", { class: "mission-you" }, `This round: ${[
-        s.sites && `${plural(s.sites, "site")} checked`,
-        s.pins && `${plural(s.pins, "farm")} pinned`,
-        s.looked && `${plural(s.looked, "square")} of the map looked at closely`,
-      ].filter(Boolean).join(", ")}.`)),
+      h("small", { class: "mission-kicker" }, `Cluster ${s.cluster} cleared`),
+      crewBar(p),
+      h("p", { class: "mission-stats" }, `${m.name}: ${crewLine(p)}`),
+      s.opened.length ? h("p", { class: "mission-you" }, `${s.opened.length === 1 ? "Cluster" : "Clusters"} ${list(s.opened)} ${s.opened.length === 1 ? "is" : "are"} open now.`) : null,
+      s.hidden ? h("p", { class: "mission-you" }, s.hidden.found ? "You found the farm we hid from your map." : "The farm we hid from your map got away this time.") : null),
     animalsBlock(s.animals),
     h("div", { class: "stat-grid" },
       stat(s.sites, s.sites === 1 ? "site checked" : "sites checked"),
@@ -940,16 +1062,25 @@ function renderEnd(s) {
     }));
 }
 
+/** The map button: back to the open site, the cluster being swept, or the whole area. */
+function recentre() {
+  if (!S.map) return;
+  if (S.phase === "site" && S.sel) return focusOn(S.sel.site.at);
+  if (S.cluster && !S.swept && ["sweep", "draft", "spot"].includes(S.phase)) return flyToBox(boxLL(S.cluster));
+  S.map.flyToBounds(L.latLngBounds(S.frame.bounds.map(toLL)), { duration: 0.5 });
+}
+
 // ------------------------------------------------------------------------------------------------
 // Wiring
 
 $("#kinds").append(kindGrid(pickKind));
 $("#btn-kind-back").onclick = kindBack;
 $("#btn-start").onclick = () => startRound();
+$("#other-edition").onclick = () => pickEdition(S.edition === "month" ? "explore" : "month");
 $("#btn-help").onclick = openHelp;
 $("#zoom-in").onclick = () => S.map?.zoomIn(1);
 $("#zoom-out").onclick = () => S.map?.zoomOut(1);
-$("#zoom-all").onclick = () => S.map?.flyToBounds(L.latLngBounds(S.frame.bounds.map(toLL)), { duration: 0.5 });
+$("#zoom-all").onclick = recentre;
 $("#btn-quit").onclick = () => confirmLeave(() => {
   sheet.hide();
   S.phase = "idle";
@@ -962,13 +1093,17 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     return e.key === "z" ? undo() : togglePeek();
   }
+  const zoom = { "+": () => S.map.zoomIn(), "=": () => S.map.zoomIn(), "-": () => S.map.zoomOut() };
   const keys = {
     feedback: { Enter: () => sheet.close(), " ": () => sheet.close(), Escape: () => sheet.close() },
     kinds: { Escape: kindBack, ArrowLeft: kindBack },
-    site: { ArrowRight: () => chooseSite("farm"), ArrowLeft: () => chooseSite("not_farm"), ArrowUp: () => chooseSite("unsure"), Escape: backToMap },
-    draft: { Enter: () => openKinds("pin"), Escape: backToMap },
-    spot: { Escape: backToMap },
-    map: { "+": () => S.map.zoomIn(), "=": () => S.map.zoomIn(), "-": () => S.map.zoomOut(), g: () => openGuide() },
+    site: { ArrowRight: () => chooseSite("farm"), ArrowLeft: () => chooseSite("not_farm"), ArrowUp: () => chooseSite("unsure"), ...zoom },
+    sweep: { ...zoom },
+    draft: { Enter: () => openKinds("pin"), Escape: backToBase },
+    spot: { Escape: backToBase },
+    overview: { Enter: () => S.round.start && onRing(S.rings.get(S.round.start).cluster), g: () => openGuide(), ...zoom },
+    reveal: { Enter: showCleared },
+    cleared: { Enter: finish },
   }[S.phase] || {};
   const kind = S.phase === "kinds" ? kindForKey(e.key) : null;
   const fn = kind ? () => pickKind(kind) : keys[e.key];

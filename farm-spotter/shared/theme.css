@@ -480,6 +480,52 @@ button {
 .sat.zoom-out .sat-tiles {
   animation: zout 0.3s ease;
 }
+/* A view the player can look around ({pan: true}): drag to move it; "Back to the site" glides home. */
+.sat.pan {
+  cursor: grab;
+}
+.sat.pan.panning {
+  cursor: grabbing;
+}
+.sat.gliding .sat-tile {
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.sat.gliding .sat-reticle,
+.sat.gliding .sat-patch {
+  transition: left 0.25s ease, top 0.25s ease, width 0.25s, height 0.25s, opacity 0.2s;
+}
+.sat-home {
+  appearance: none;
+  border: 0;
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(10, 6, 30, 0.82);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.sat-home .icon {
+  width: 16px;
+  height: 16px;
+}
+.sat.off-site .sat-home {
+  display: inline-flex;
+}
+.sat.off-site .sat-ai-tag {
+  bottom: 72px;
+}
 .sat-reticle {
   position: absolute;
   left: 50%;

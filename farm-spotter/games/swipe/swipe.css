@@ -1,7 +1,40 @@
 /* Farm or Not?: the deck of cards and its gestures. The rest of the game shell, the edition tabs
    included: /shared/game.css */
 
+/* Touch screens learn to swipe the frame; mouse users to use the buttons and the arrow keys. */
+.on-mouse {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .on-mouse {
+    display: inline;
+  }
+  .on-touch {
+    display: none;
+  }
+}
+.howto-note {
+  margin: -6px 0 0;
+}
+
 /* ---- play ---- */
+
+.act kbd {
+  display: none;
+  font: inherit;
+  font-size: 0.78rem;
+  line-height: 1;
+  padding: 3px 6px;
+  margin-left: 2px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .act kbd {
+    display: inline-block;
+  }
+}
 
 #play {
   position: relative;
@@ -22,12 +55,16 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+/* A card is a frame around the photo. Dragging the frame (its edges, the strip under the photo)
+   answers; dragging inside the photo looks around (../../shared/satview.js). The frame's ends take the
+   colours of the two answers. */
 .card {
   position: absolute;
   inset: 0;
   border-radius: 26px;
   overflow: hidden;
-  background: #0d1a14;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--not) 40%, var(--surface-2)), var(--surface-2) 30% 70%,
+    color-mix(in srgb, var(--farm) 40%, var(--surface-2)));
   box-shadow: 0 14px 30px rgba(5, 2, 28, 0.45);
   touch-action: none;
   transition: transform 0.28s cubic-bezier(0.2, 1, 0.3, 1), opacity 0.28s, filter 0.28s, box-shadow 0.2s;
@@ -36,7 +73,54 @@
 }
 .card > .sat {
   position: absolute;
-  inset: 0;
+  inset: 10px 10px 44px;
+  border-radius: 18px;
+}
+.card-grip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  font-weight: 800;
+  font-size: 0.88rem;
+  pointer-events: none;
+}
+.card-grip span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.card-grip .icon {
+  width: 17px;
+  height: 17px;
+}
+.card-grip i {
+  width: 44px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--ink-3);
+}
+/* A newcomer's first card: the strip's two ends sway outwards. */
+.card.hinting .card-grip span {
+  animation: sway 1.6s ease-in-out infinite;
+}
+.card.hinting .card-grip span:first-child {
+  animation-name: sway-left;
+}
+@keyframes sway {
+  50% {
+    transform: translateX(8px);
+  }
+}
+@keyframes sway-left {
+  50% {
+    transform: translateX(-8px);
+  }
 }
 .card.dragging {
   transition: none;
@@ -54,13 +138,18 @@
   transform: scale(0.96);
   cursor: pointer;
 }
+.card.top.veiled .sat {
+  pointer-events: none; /* a tap or swipe there closes the feedback instead */
+}
 .deck.waiting .card.next {
   opacity: 0;
 }
 .card.next .card-top,
+.card.next .card-grip,
 .card.next .sat-controls,
 .card.next .sat-attr,
 .card.top.veiled .card-top,
+.card.top.veiled .card-grip,
 .card.top.veiled .sat-controls,
 .card.top.veiled .sat-attr {
   opacity: 0;
@@ -88,9 +177,9 @@
 }
 .card-top {
   position: absolute;
-  top: 12px;
-  left: 12px;
-  right: 64px;
+  top: 20px;
+  left: 20px;
+  right: 70px;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -140,39 +229,40 @@
   transform: translateX(-50%);
   opacity: var(--unsure-o, 0);
 }
-.hint {
+.card .dev-peek {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 44px;
-  z-index: 3;
-  display: flex;
-  justify-content: space-between;
-  pointer-events: none;
-  animation: sway 1.6s ease-in-out infinite;
+  left: 20px;
+  right: 70px;
+  top: 62px;
+  z-index: 5;
 }
-.hint span {
+/* After an answer on a known site, when the server sends map links (MAP_LINKS). */
+.fb-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(10, 6, 30, 0.82);
-  color: #fff;
+  margin-top: 2px;
   font-weight: 800;
-  padding: 8px 12px;
-  border-radius: 999px;
   font-size: 0.9rem;
+  color: var(--ink-2);
 }
-@keyframes sway {
-  50% {
-    transform: translateX(8px);
+.fb-link .icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Shorter phones: a compact kind picker, so the site stays in view above it while choosing. */
+@media (max-height: 760px) {
+  #kinds .kind {
+    min-height: 64px;
+    padding: 6px 4px;
   }
-}
-.card .dev-peek {
-  position: absolute;
-  left: 10px;
-  right: 60px;
-  top: 54px;
-  z-index: 5;
+  #kinds .kind-emoji {
+    font-size: 1.55rem;
+  }
+  #kinds .kind-head {
+    margin-bottom: 8px;
+  }
 }
 
 /* Small phones (iPhone SE and the like): the deck keeps its room, the chrome gets smaller. */

@@ -290,6 +290,52 @@ html.lock body {
   display: none;
 }
 
+/* The daily goal: today's sites against one round's worth. */
+.goal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.goal-ring {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+.goal-ring > svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-width: 6;
+}
+.goal-track {
+  stroke: var(--surface-3);
+}
+.goal-fill {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.6s ease;
+}
+.goal.reached .goal-fill {
+  stroke: var(--good);
+}
+.goal.reached .goal-ring .icon {
+  width: 22px;
+  height: 22px;
+  color: var(--good);
+}
+.goal-text {
+  display: grid;
+}
+.goal-text small {
+  color: var(--ink-2);
+  font-weight: 700;
+}
+
 .howto {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -865,6 +911,54 @@ html.lock body {
   color: #fff;
   font-size: 0.82rem;
   pointer-events: none;
+}
+
+/* ---- end: the day streak, and when to come back ---- */
+
+.streak-end {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.streak-flame {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--farm);
+  color: #2a1000;
+}
+.streak-flame .icon {
+  width: 32px;
+  height: 32px;
+}
+.streak-text {
+  display: grid;
+  gap: 2px;
+}
+.streak-text b {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+.streak-n {
+  font-size: 2rem;
+  color: var(--farm);
+}
+.streak-text p {
+  margin: 0;
+  font-weight: 700;
+}
+.streak-text small {
+  color: var(--ink-3);
+  font-weight: 700;
+  font-size: 0.8rem;
 }
 
 /* ---- end: the animals behind the farms you found ---- */

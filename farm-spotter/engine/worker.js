@@ -19,6 +19,9 @@ const ENV = {
   DEMO: "1", // made-up players on the leaderboards, as `python3 -m server --demo`
   DEV_OPEN: "1", // developer tools on any page opened with ?dev=1, as `--dev`
   LIVE_MODEL_TEST_DELAY: "1.2",
+  // A Google Maps link after answering a known site. Off on the real server (the Atlas keeps its
+  // sites' positions behind a login); this copy's deck comes from an already public release.
+  MAP_LINKS: "1",
 };
 
 let py, dispatch;
