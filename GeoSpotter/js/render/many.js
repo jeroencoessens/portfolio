@@ -1,6 +1,6 @@
 // Many things in a few draw calls. Both classes work the same way: begin(), add() everything that should
 // be there, end(). What isn't added again is gone.
-//   ManyModels  copies of models (far animals and places, pins, gems): one draw call per kind of model
+//   ManyModels  copies of models (far animals and places, gems): one draw call per kind of model
 //   ManyMarks   flat marks on the ground and light beams: one draw call for all of them
 
 import * as THREE from 'three';

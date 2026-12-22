@@ -23,7 +23,7 @@ import { fetchOverpass, fetchWikipedia } from './poi-sources.js';
 
 // Bump the version whenever the query or classification changes, so phones don't
 // keep week-old cells with the old kinds. Old versions are evicted as space is needed.
-const CELL_PREFIX = 'cell:v5:'; // v5: no butcher shops, no company names
+const CELL_PREFIX = 'cell:v6:'; // v6: only fully vegan places
 
 export class PoiService extends Emitter {
   constructor(cfg) {

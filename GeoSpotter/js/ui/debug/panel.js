@@ -122,7 +122,7 @@ export class DebugPanel {
   update(s) {
     if (!this.open) return;
     this.#refreshLog();
-    const { full, model, pin } = s.drawn;
+    const { full, model, low } = s.drawn;
     const n = (source) => s.around[source] || 0;
     const { ctx, ...w } = s.world;
     const m = s.walks;
@@ -139,7 +139,7 @@ export class DebugPanel {
       source: `${s.lastSource} · ${s.poiState}${s.lastDurationMs ? ` · ${(s.lastDurationMs / 1000).toFixed(1)} s` : ''}${s.lastError ? ` · ⚠ ${s.lastError}` : ''}`,
       points: `${s.points} (${s.visited} visits · ${s.acted} liberated/witnessed)`,
       fps: Math.round(s.fps),
-      drawn: `${full + model + pin} within ${s.drawRadiusM} m (${full} full · ${model} simple models · ${pin} pins · max ${s.maxDrawn}${s.decoys ? ` · ${s.decoys} decoys` : ''})`,
+      drawn: `${full + model + low} within ${s.drawRadiusM} m (${full} full · ${model} simple models · ${low} low-res · max ${s.maxDrawn}${s.decoys ? ` · ${s.decoys} decoys` : ''})`,
       gpu: s.gpu ? `${s.gpu.calls} draw calls · ${(s.gpu.triangles / 1000).toFixed(0)}k triangles (3D layer)` : '—',
       data: `loaded within ${s.loadRadiusM} m · kept within ${s.keepRadiusM} m`,
       biome: w.biome === undefined ? 'loading map data…' : w.biome === null ? 'none (building / zoo)' : w.biome,

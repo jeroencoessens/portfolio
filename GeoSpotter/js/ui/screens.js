@@ -52,6 +52,15 @@ export class Screens {
     for (const s of SCREENS) $(s).hidden = s !== id;
   }
 
+  /** The world is loading: `part` = 0…1. */
+  showLoading(part) {
+    if ($('status-bar').hidden) {
+      this.showStatus('Waking up the wildlife…');
+      $('status-bar').hidden = false;
+    }
+    $('status-bar').value = part;
+  }
+
   hideScreens() {
     this.#show(null);
   }
@@ -71,6 +80,7 @@ export class Screens {
     $('status-text').textContent = text;
     $('status-sub').textContent = sub;
     $('btn-status-sim').hidden = !offerDemo;
+    $('status-bar').hidden = true;
     this.#show('screen-status');
   }
 

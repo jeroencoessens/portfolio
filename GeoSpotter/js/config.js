@@ -97,20 +97,20 @@ export const CONFIG = {
     //           the whole model with its moving parts and effects (a few draw calls each)
     //   model – everything else up to MODEL_M: the same model in one piece with fewer triangles, still
     //           moving a little (one draw call for all of a kind), so what you see is what is there
-    //   pin   – only beyond that, when you zoom out: a simple pin (two draw calls for all of them)
+    //   low   – beyond that, out to the horizon: the same again, in as few triangles as it takes to recognise it,
+    //           without its ring, shadow and gem
     FULL_M: 130,
     FULL_MAX: 32,
     FULL_HYSTERESIS_M: 15, // switch at ± this, so nothing flickers at the edge
-    MODEL_M: 1200,
+    MODEL_M: 600,
     MODEL_HYSTERESIS_M: 25,
     MODEL_DETAIL: 0.55, // share of the full model's roundness (segments)
+    LOW_DETAIL: 0.3,
+    LOW_MIN_PART: 0.16, // …and parts smaller than this share of the model's height are left out
     // Far models grow with (distance / FULL_M)^MODEL_GROWTH, up to MODEL_MAX_GROWTH, so you can still
-    // tell what they are; pins grow the same way from MODEL_M on.
+    // tell what they are.
     MODEL_GROWTH: 0.3,
-    MODEL_MAX_GROWTH: 1.9,
-    PIN_SIZE: { spawn: 16, place: 23 }, // height in metres at MODEL_M (before zoom scaling)
-    PIN_GROWTH: 0.5,
-    PIN_MAX_GROWTH: 1.5,
+    MODEL_MAX_GROWTH: 2.4,
     BEAM_SPACING_M: 90, // rescue places closer together than this share one light beam
     // Frames per second: smooth while the view moves or something happens, calmer otherwise (battery, heat).
     MAX_FPS: 60,
@@ -154,6 +154,10 @@ export const CONFIG = {
     // Below this speed GPS "course" is noise, so we don't rotate the avatar with it.
     MIN_SPEED_FOR_COURSE_MPS: 0.8,
   },
+
+  // The loading card before the first look at the map: until everything around you stands there, within these limits
+  // (on a slow connection you start playing and the rest fills in).
+  LOADING: { MIN_MS: 700, MAX_MS: 7000 },
 
   SIM: {
     WALK_SPEED_MPS: 1.4,
@@ -204,7 +208,7 @@ export const CONFIG = {
   //   reachM              – reach from further away than PROXIMITY.RADIUS_M (a farm: from the public road)
   //   symbolic            – a seeded scene that stands for a kind of place (SCENES below), not for anything at that
   //                         spot: it says so, has an orange beam and never gets a passport stamp
-  // Colour families: red/brown = exploitation, pink = animals, lime = plant-based,
+  // Colour families: red/brown = exploitation, pink = animals, lime = vegan,
   // greens = vegetation, blues = water, ochre = wild/geology.
   POI_KINDS: {
     // --- bad for animals: an action, once ---
@@ -279,12 +283,29 @@ export const CONFIG = {
     },
     // --- stops: tap Visit for XP + items, then they cool down (Pokéstop-style) ---
     sanctuary: { label: 'Sanctuary', icon: 'ui:heart', alignment: 'good', stop: true, nature: true, xp: 40, drops: { film: [3, 5], finefilm: [0, 2], profilm: [0, 1], berry: [2, 3] }, color: '#ff6f91', asset: 'heart', scale: 1.4, landmark: true, rescue: 'sanctuary' }, // shelters, reserves, national parks, bird hides; rescue: one patient a day
-    vegan: { label: 'Plant-based', icon: 'ui:sprout', alignment: 'good', stop: true, xp: 20, drops: { berry: [2, 4], film: [1, 2] }, color: '#8bc34a', asset: 'sprout', scale: 1 }, // vegan food, organic shops
+    vegan: { label: 'Vegan', icon: 'ui:sprout', alignment: 'good', stop: true, xp: 20, drops: { berry: [2, 4], film: [1, 2] }, color: '#8bc34a', asset: 'sprout', scale: 1 }, // fully vegan places only (diet:vegan=only)
     forest: { label: 'Forest', icon: 'art:conifer', alignment: 'good', stop: true, nature: true, xp: 25, drops: { film: [2, 4], finefilm: [0, 1], seed: [1, 2], berry: [0, 1] }, color: '#2e8b57', asset: 'pine', scale: 1 },
     green: { label: 'Park & garden', icon: 'art:tree', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 4], finefilm: [0, 1], seed: [0, 2], berry: [0, 1] }, color: '#5ccf6e', asset: 'tree', scale: 1 }, // parks, gardens, allotments, dog parks, picnic spots
     water: { label: 'Water', icon: 'ui:waves', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 3], berry: [0, 1] }, color: '#2fa8ef', asset: 'pond', scale: 1 }, // springs, waterfalls, named ponds and lakes
     wild: { label: 'Wild place', icon: 'ui:mountain', alignment: 'good', stop: true, nature: true, xp: 30, drops: { film: [3, 5], finefilm: [0, 2], profilm: [0, 1], seed: [0, 1], berry: [0, 2] }, color: '#b08d57', asset: 'peak', scale: 1 }, // peaks, caves, beaches, cliffs, notable trees, viewpoints
     fountain: { label: 'Drinking water', icon: 'ui:droplets', alignment: 'neutral', stop: true, xp: 5, drops: { film: [1, 2] }, color: '#5cc8ff', asset: 'fountain', scale: 0.8 },
+  },
+
+  // Where nothing may stand (owner, Dec 2026): not in water, and not where you can't or shouldn't go. Read from the
+  // fixed z14 tiles by services/biome-map.js; the rules are core/open-land.js and core/spawns.js. Edit freely.
+  OPEN_LAND: {
+    // Areas on the map (OpenMapTiles landuse classes; every airfield is closed too).
+    CLOSED_LAND: ['military', 'prison', 'railway', 'quarry', 'landfill', 'dam', 'school', 'kindergarten', 'hospital'],
+    // What the map only has as a point: this many metres around it.
+    CLOSED_AROUND_M: { prison: 200, police: 40, courthouse: 50, townhall: 40, government: 40, diplomatic: 30, fire_station: 30 },
+    // Lines above ground: this many metres on both sides.
+    CLOSED_BESIDE_M: { motorway: 20, trunk: 12, rail: 10, narrow_gauge: 10, light_rail: 10, subway: 10 }, // no trams: they run in the street
+    // Places that stay where they are, even next to an embassy: a shop is open to all, and you free a farm or a zoo's
+    // animals from the public road (reachM).
+    ALWAYS_OPEN: ['vegan', 'farm', 'captivity', 'sanctuary'],
+    BANK_SEARCH_M: 400, // a place in water moves to the nearest bank this close (else it isn't shown)
+    BANK_STEP_M: 10,
+    BANK_ROOM_M: [50, 8], // land this far behind the bank too: first a wide one, then any
   },
 
   // Symbolic rescue scenes (core/scenes.js; owner, Dec 2026): animals need help everywhere, but real
@@ -296,7 +317,7 @@ export const CONFIG = {
     NOTE: 'A symbol for places like this everywhere, not for anything at this spot.',
     CELL_M: 500, // one scene per cell: about 3 within 500 m of you
     SLOT_MIN: 180, // each cell gets a new scene every 3 hours (staggered per cell)
-    RADIUS_M: 700, // within the wildlife's radius (SPAWNS.RADIUS_M), so no extra map data is needed
+    RADIUS_M: 2200, // out to the horizon
     TRIES: 6, // candidate spots per cell and slot: the first one on open land wins
     SHORE_PROBE_M: 60, // water this close to a spot makes it a shore
     // Biome under the spot → the kind of land → which scenes fit there, by weight. Not listed (water) = no scene.
@@ -330,11 +351,11 @@ export const CONFIG = {
     CELL_SIZE_DEG: 0.01, // ≈ 1.1 km north–south, ~0.7 km east–west at 50° latitude
     LOAD_RADIUS_M: 500, // make sure all cells within this distance are loaded (grows with the draw radius, up to MAX_LOAD_RADIUS_M)
     MAX_LOAD_RADIUS_M: 1000, // bigger areas make Overpass queries slow and likely to fail
-    KEEP_RADIUS_M: 2000, // drop POIs farther than this from the player (memory)
+    KEEP_RADIUS_M: 2600, // drop POIs farther than this from the player (memory)
     // Defaults for the debug panel's "Objects" sliders (it remembers your changes):
-    RENDER_RADIUS_M: 1200, // draw places and wildlife within this distance (more when zoomed out)…
-    LANDMARK_RADIUS_M: 1500, // …but landmarks (rescue places) from this far, on top of the limit below
-    MAX_RENDERED: 800, // …and at most this many: places nearest first (at least half the budget), then wildlife (RENDER has their level of detail)
+    RENDER_RADIUS_M: 2400, // draw places and wildlife within this distance (the map data is loaded this far too)…
+    LANDMARK_RADIUS_M: 2400, // …but landmarks (rescue places) from this far, on top of the limit below
+    MAX_RENDERED: 3000, // …and at most this many: places nearest first (at least half the budget), then wildlife (RENDER has their level of detail)
     CACHE_TTL_MS: 7 * 24 * 3600 * 1000, // OSM data changes slowly
     FALLBACK_TTL_MS: 3600 * 1000, // Wikipedia-only cells are retried with Overpass after 1 h
     MAX_CACHED_CELLS: 80, // localStorage budget (≈30–60 KB per busy city cell)
@@ -427,14 +448,17 @@ export const CONFIG = {
     // Change the seed and the whole world reshuffles (a "season reset"). Keep it stable otherwise.
     WORLD_SEED: 'geospotter-world-1',
     CELL_M: 35, // one possible spawn point per ~35 × 35 m cell
-    RADIUS_M: 1000, // generate spawns this far around the player
+    RADIUS_M: 2000, // generate spawns this far around the player
+    CHUNK_CELLS: 8, // the apps make them in blocks of 8 × 8 cells (280 m), a few at a time (core/spawns.js chunkSpawns)
     SLOT_MIN: 30, // each spawn point re-rolls what's there every 30 minutes (staggered per point); unphotographed ones are replaced
     ACTIVE_CHANCE: 0.85, // share of spawn points occupied in a given slot
     // Chance a cell's point spawns wildlife, per biome under it (points inside buildings never do).
     // Nature is busiest (parks ~250 per km²); towns have enough that a walk always meets something
     // (~80 per km² in central London, where many points fall on buildings; it was ~4 before build 12).
-    DENSITY: { forest: 0.45, wetland: 0.5, water: 0.32, meadow: 0.4, park: 0.38, beach: 0.32, mountain: 0.3, farmland: 0.18, urban: 0.16 },
-    // Around every stop (nature places, drinking water, plant-based shops) points are busier:
+    DENSITY: { forest: 0.45, wetland: 0.5, water: 0.5, meadow: 0.4, park: 0.38, beach: 0.32, mountain: 0.3, farmland: 0.18, urban: 0.16 },
+    // Nothing stands in water: a point on land with water this close is a bank, where this share is water life.
+    BANK: { PROBE_M: 30, SHARE: 0.65 },
+    // Around every stop (nature places, drinking water, vegan places) points are busier:
     // ~6–8 animals and plants within 70 m of each stop at any time, so going there pays off.
     NEAR_STOP: { RADIUS_M: 70, DENSITY: 0.75 },
     WEATHER_BONUS_DENSITY: 0.1, // extra spawns of rain/snow species while it rains/snows

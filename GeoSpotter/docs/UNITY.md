@@ -9,8 +9,8 @@ only a native app can do, and what is still open. How the app itself is built is
 
 The owner's decisions; they hold for both apps until the owner changes them:
 
-- **Nature only.** Parks, forests, water, wild places, sanctuaries, plant-based food, drinking water. No real businesses, brands or
-  monuments. Kinds of business exist only as **symbolic scenes**, which say nothing about the spot they stand on.
+- **Nature only.** Parks, forests, water, wild places, sanctuaries, vegan food, drinking water. No real businesses, brands or
+  monuments, except fully vegan places (`diet:vegan=only`), which keep their names (owner, 22 Dec 2026). Kinds of business exist only as **symbolic scenes**, which say nothing about the spot they stand on.
 - **Animals are companions, patients and neighbours, never prizes or fighters.** You observe them into a sticker book, walk with a
   buddy, and free, care for and release them. Farm animals move to a sanctuary.
 - **A seeded world, the same for everyone.** No server decides what appears where.

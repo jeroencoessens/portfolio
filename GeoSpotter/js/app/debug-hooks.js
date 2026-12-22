@@ -47,11 +47,7 @@ export function wireDebug() {
     terrain: setting('terrain', (v) => app.mapView?.setTerrainEnabled(v)),
     transit: setting('transit', (v) => app.mapView?.setTransitVisible(v)),
     saveBattery: setting('saveBattery'),
-    tilePois: setting('tilePois', (v) => {
-      app.tilePois?.setOptions({ enabled: v });
-      if (!v) sources.tiles = [];
-      publishPlaces();
-    }),
+    tilePois: setting('tilePois', publishPlaces),
     maxDrawn: setting('maxDrawn', () => refreshRenderSet(true)),
     drawRadiusM: setting('drawRadiusM', () => {
       applyDrawRadius();
@@ -225,9 +221,6 @@ function exposeConsoleHelpers() {
     },
     get layer() {
       return app.layer;
-    },
-    get tilePois() {
-      return app.tilePois;
     },
     act,
     /** Open a place's card (as if tapped on the map). */

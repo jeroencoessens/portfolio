@@ -27,9 +27,7 @@ const OVERPASS_FILTERS = [
   'nwr[amenity=animal_shelter]',
   'nwr[leisure~"^(nature_reserve|bird_hide)$"]',
   'nwr[boundary=national_park]',
-  'nwr["diet:vegan"~"^(only|yes)$"]',
-  'nwr[shop=organic]',
-  'nwr[shop][organic~"^(only|yes)$"]',
+  'nwr["diet:vegan"=only]', // fully vegan; "yes" only means there's something vegan on the menu (Starbucks)
   // --- green space ---
   'nwr[leisure~"^(park|garden)$"][name]',
   'nwr[landuse=allotments][name]',
@@ -64,8 +62,7 @@ export function classifyOsm(t) {
   // Good for animals
   if (t.amenity === 'animal_shelter' || t.leisure === 'nature_reserve' || t.boundary === 'national_park' || t.leisure === 'bird_hide')
     return 'sanctuary';
-  if (t['diet:vegan'] === 'only' || t['diet:vegan'] === 'yes' || t.shop === 'organic' || (t.shop && /^(only|yes)$/.test(t.organic || '')))
-    return 'vegan';
+  if (t['diet:vegan'] === 'only') return 'vegan';
   // Nature
   if (t.landuse === 'forest' || t.natural === 'wood') return 'forest';
   if (t.leisure === 'park' || t.leisure === 'garden' || t.landuse === 'allotments' || t.leisure === 'dog_park' || t.tourism === 'picnic_site')
@@ -99,7 +96,6 @@ const NICE_NAMES = {
   viewpoint: 'Viewpoint',
   picnic_site: 'Picnic spot',
   cave_entrance: 'Cave',
-  organic: 'Organic shop',
 };
 
 /**

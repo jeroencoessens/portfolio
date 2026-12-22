@@ -14,11 +14,12 @@ import { CATALOG, CATALOG_VERSION } from '../js/data/catalog.js';
 import { angleDelta, bearingDeg, destinationPoint, haversineM, smoothDamp, wrap360, wrapPi } from '../js/core/geo.js';
 import { climateZone, contextAt, daylightAt, groundCover, realmAt, seasonAt, sunPositionDeg } from '../js/core/world.js';
 import { hash32, hashString, unit } from '../js/core/hash.js';
-import { cellsNearStops, fits, generateSpawns, spawnPoint } from '../js/core/spawns.js';
+import { openSpot } from '../js/core/open-land.js';
+import { cellsNearStops, chunkAt, chunksAround, chunkSpawns, fits, generateSpawns, habitatAt, spawnPoint, spawnPools } from '../js/core/spawns.js';
 import { generateScenes, isScene, sceneSpot } from '../js/core/scenes.js';
 import { farmsAround } from '../js/core/farms.js';
 import { mergePlaces, osmIdOf, withoutFarmSheds } from '../js/core/places.js';
-import { beamsFor, renderSet } from '../js/core/render-set.js';
+import { beamsFor, renderSet, sizeAt } from '../js/core/render-set.js';
 import { canBeBuddy, groupHas, groupNoun, isStill, kinOf } from '../js/core/groups.js';
 import { bonusesFor, escapeChance, goodLight, nervousnessStep, orbitMoving, photoRewards, ringFor, ringScale, shotTier } from '../js/core/photo.js';
 import { PhotoSession } from '../js/core/photo-session.js';
@@ -28,7 +29,7 @@ import { Inventory, dropsAtLevel, rollDrops } from '../js/core/inventory.js';
 import { Collection, shotScore } from '../js/core/collection.js';
 import { Movement, bondLevel, dayKey, speedBand, weekKey } from '../js/core/movement.js';
 import { DistanceTracker } from '../js/core/distance.js';
-import { canClear, roamerAt, roamersFor, spotDone, zoneStatus } from '../js/core/clearing.js';
+import { canClear, roamerAt, roamersFor, roamOnLand, spotDone, zoneStatus } from '../js/core/clearing.js';
 import { patientFor, patientPool, releaseRewards, rescueHappens, rescueWaiting, takeIn } from '../js/core/rescue.js';
 import { BuddyMood, bestFriends, buddyInfo, calmFactor, senses } from '../js/core/buddy.js';
 import { PositionFilter } from '../js/core/position-filter.js';
@@ -172,13 +173,65 @@ function spawns() {
     winterDayWithStops: slim(generateSpawns({ ...base, timeMs: T0, ctx: { realm: 'palearctic', season: 'winter', daylight: 'day', weather: null }, stops: STUB_STOPS })),
     springNightRain: slim(generateSpawns({ ...base, timeMs: T0 + 3600e3 * 9, ctx: { realm: 'palearctic', season: 'spring', daylight: 'night', weather: 'rain' } })),
     nextSlot: slim(generateSpawns({ ...base, timeMs: T0 + 1800e3, ctx: { realm: 'palearctic', season: 'winter', daylight: 'day', weather: null }, stops: STUB_STOPS })),
+    chunks: spawnChunks(base),
     fits: [['red-fox', 'urban'], ['english-oak', 'park'], ['english-oak', 'water']].map(([id, b]) => [id, b, fits(ENTRY(id), b, { realm: 'palearctic', season: 'winter', daylight: 'night' })]),
+  };
+}
+
+/** The world made chunk by chunk is the same world: every spawn of the circle is in its chunk, and the other way round. */
+function spawnChunks(base) {
+  const { seed, rules } = base;
+  const ctx = { realm: 'palearctic', season: 'spring', daylight: 'night', weather: 'rain' };
+  const at = { ...base, radiusM: 300, timeMs: T0, ctx, stops: STUB_STOPS };
+  const chunks = chunksAround(base.lat, base.lng, 700, rules);
+  const poolFor = spawnPools({ catalog: base.catalog, ctx, rules });
+  const made = chunks.map((c) => ({ ...c, ...chunkSpawns(c, { seed, timeMs: T0, ctx, poolFor, biomeAt: base.biomeAt, rules, stops: STUB_STOPS }) }));
+  const inCircle = made.flatMap((c) => c.spawns).filter((s) => { // the same flat distance as generateSpawns
+    const dy = (s.lat - base.lat) * 111320;
+    const dx = (s.lng - base.lng) * 111320 * Math.cos((base.lat * Math.PI) / 180);
+    return dx * dx + dy * dy <= 300 * 300;
+  });
+  const ids = (list) => list.map((s) => `${s.instance} ${s.entry.id}`).sort();
+  return {
+    same: JSON.stringify(ids(inCircle)) === JSON.stringify(ids(generateSpawns(at).spawns)),
+    chunks: made.map((c) => [c.key, c.d, c.spawns.length, c.pending, c.until]),
+    first: ids(made[0].spawns),
+    keys: [[51.5313, -0.16], [-33.86, 151.2], [0, 0], [69.65, 18.96]].map(([lat, lng]) => [lat, lng, chunkAt(lat, lng, rules), chunksAround(lat, lng, 400, rules).map((c) => c.key)]),
+  };
+}
+
+/** A made-up lake (a circle), a barracks east of it, and map data that stops in the north. */
+const LAKE = { lat: 51.5, lng: -0.1, r: 120 };
+const stubGround = (lat, lng) => {
+  if (lat > 51.504) return undefined;
+  if (haversineM(lat, lng, LAKE.lat, LAKE.lng) < LAKE.r) return 'water';
+  return lng > LAKE.lng + 0.0017 && lng < LAKE.lng + 0.004 && lat > 51.499 ? 'closed' : 'land';
+};
+const groundBiome = (lat, lng) => ({ land: 'park', water: 'water', closed: null })[stubGround(lat, lng)];
+
+function openLand() {
+  const rules = CONFIG.OPEN_LAND;
+  const seed = hashString(CONFIG.SPAWNS.WORLD_SEED);
+  const spots = { middle: [51.5, -0.1], nearEast: [51.5, -0.0985], shore: [51.49895, -0.1], land: [51.498, -0.1], closed: [51.5, -0.0975], unknown: [51.505, -0.1] };
+  const { spawns } = generateSpawns({
+    seed, lat: LAKE.lat, lng: LAKE.lng, radiusM: 250, timeMs: T0, ctx: { realm: 'palearctic', season: 'winter', daylight: 'day', weather: null }, catalog: CATALOG, biomeAt: groundBiome, rules: CONFIG.SPAWNS,
+  });
+  const roam = { r: 40, speed: 0.05, phase: 1 };
+  const lone = (r) => (lat, lng) => (haversineM(lat, lng, 51.5, -0.1) > r ? 'water' : 'land'); // an island
+  return {
+    spots: Object.entries(spots).map(([name, [lat, lng]]) => [name, openSpot({ lat, lng }, stubGround, rules) ?? null, openSpot({ lat, lng }, stubGround, rules, true) ?? null]),
+    waits: openSpot({ lat: 51.505, lng: -0.1 }, stubGround, rules) === undefined,
+    atSea: openSpot({ lat: 51.5, lng: -0.1 }, () => 'water', rules),
+    aroundTheLake: spawns.map((s) => [s.cell, s.biome, s.entry.id, stubGround(s.lat, s.lng)]),
+    habitats: ['park', 'water', null].map((b) => [b, habitatAt(seed, 1, 1, { lat: 51.5, lng: -0.1 }, () => b, CONFIG.SPAWNS.BANK)]),
+    islet: habitatAt(seed, 1, 1, LAKE, (lat, lng) => (haversineM(lat, lng, LAKE.lat, LAKE.lng) > 15 ? 'water' : 'park'), CONFIG.SPAWNS.BANK),
+    roam: [100, 30, 12, 1].map((r) => [r, roamOnLand(roam, LAKE, lone(r)).r]),
   };
 }
 
 function scenes() {
   const seed = hashString(CONFIG.SPAWNS.WORLD_SEED);
-  const rules = CONFIG.SCENES;
+  const rules = { ...CONFIG.SCENES, RADIUS_M: 700 };
   const base = { seed, lat: 51.5313, lng: -0.16, timeMs: T0, biomeAt: stubBiome, rules };
   const only = (biome) => () => biome; // the same land everywhere
   const kindsOn = (biome) => generateScenes({ ...base, biomeAt: only(biome) }).scenes.map((s) => [s.id, s.land, s.kind]);
@@ -237,7 +290,7 @@ function places() {
 function drawing() {
   const R = CONFIG.RENDER;
   const rand = mulberry32(5);
-  const items = Array.from({ length: 60 }, (_, i) => ({ id: `${i % 3 ? 'w' : 'p'}${i}`, d: Math.round(rand() * 1600), place: i % 3 === 0, landmark: i % 12 === 0, live: i === 7 }));
+  const items = Array.from({ length: 60 }, (_, i) => ({ id: `${i % 3 ? 'w' : 'p'}${i}`, d: Math.round(rand() * 3200), place: i % 3 === 0, landmark: i % 12 === 0, live: i === 7 }));
   const crowd = Array.from({ length: 40 }, (_, i) => ({ id: `c${i}`, d: 10 + i, place: i % 2 === 0, live: i === 39 }));
   const edge = (d) => [{ id: 'x', d, place: true }];
   const limits = { radiusM: CONFIG.POI.RENDER_RADIUS_M, landmarkM: CONFIG.POI.LANDMARK_RADIUS_M, max: 20 };
@@ -250,9 +303,10 @@ function drawing() {
     items: items.map((it) => [it.id, it.d, it.landmark]),
     budget: list(renderSet(items, limits, R)),
     mostlyPlaces: list(renderSet(items.filter((it) => it.place), limits, R)),
-    zoomedOut: list(renderSet(items, { ...limits, radiusM: 2500, max: 100 }, R)),
+    everything: list(renderSet(items, { ...limits, max: 100 }, R)),
+    sizes: [0, 130, 400, 1000, 2400, 5000].flatMap((d) => [1, 1.5, 3].map((zoom) => [d, zoom, sizeAt(d, zoom, R)])),
     fullCap: list(renderSet(crowd, { ...limits, max: 100 }, R)),
-    edges: [R.FULL_M, R.MODEL_M].flatMap((m) => [-30, -10, 10, 30].flatMap((dm) => ['full', 'model', 'pin'].map((was) => [m + dm, was, renderSet(edge(m + dm), { ...limits, radiusM: 5000 }, R, new Map([['x', was]])).get('x')]))),
+    edges: [R.FULL_M, R.MODEL_M].flatMap((m) => [-30, -10, 10, 30].flatMap((dm) => ['full', 'model', 'low'].map((was) => [m + dm, was, renderSet(edge(m + dm), { ...limits, radiusM: 5000 }, R, new Map([['x', was]])).get('x')]))),
   };
 }
 
@@ -662,7 +716,7 @@ function oldSaves() {
 
 /** Run every case. */
 export function runGolden() {
-  const cases = { hashes, geo, world, spawns, scenes, farms, places, drawing, groups, photo, photoSession, skins, progress, inventory, collection, movement, distance, clearing, rescue, buddy, positionFilter, proximity, passport, oldSaves };
+  const cases = { hashes, geo, world, spawns, openLand, scenes, farms, places, drawing, groups, photo, photoSession, skins, progress, inventory, collection, movement, distance, clearing, rescue, buddy, positionFilter, proximity, passport, oldSaves };
   const out = {};
   for (const [name, fn] of Object.entries(cases)) out[name] = canonical({ catalogVersion: CATALOG_VERSION, output: fn() });
   return out;

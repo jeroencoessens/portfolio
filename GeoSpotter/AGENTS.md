@@ -17,7 +17,7 @@ A browser location game (Pokémon GO meets a field guide) with a **pro-animal, n
 3D map around your GPS position, coloured by the real biome, season, climate, daylight and weather.
 
 - **Photograph wildlife** (seeded, the same for everyone) in a full-screen photo game and fill the **sticker book**.
-- **Visit stops** (parks, forests, water, wild places, sanctuaries, plant-based food, drinking water) for film, berries, seeds.
+- **Visit stops** (parks, forests, water, wild places, sanctuaries, vegan food, drinking water) for film, berries, seeds.
   Clearing the wildlife around a nature stop brings out roaming animals.
 - **Rescue animals** at zoos and other captive places, factory farms and symbolic scenes (press and hold); one a day at
   each sanctuary. They recover while you walk; then wild animals go back to the wild and farm animals to a sanctuary.
@@ -40,7 +40,8 @@ follows the same rules: see "Two apps" below.
   as public); small modules, no over-engineering.
 - **No runtime AI** (cost, setup, inconsistent art): curated lists plus context plus the seed. AI is fine *offline* to draft
   catalogue entries that a human checks.
-- **No real businesses, brands, buildings or monuments in the game** (owner, Dec 2026). Kinds of business (fast food, fur, pet
+- **No real businesses, brands, buildings or monuments in the game** (owner, Dec 2026), with one exception: **fully vegan places stay, with
+  their names** (owner, 22 Dec 2026: "only count fully vegan places, no Starbucks"): `diet:vegan=only`, never `yes`, no organic shops. Kinds of business (fast food, fur, pet
   trade…) exist only as **symbolic scenes**, which never claim anything about the spot they stand on. Real places that do
   harm to animals: only captive places, slaughterhouses, hunting stands and farm sheds from OpenStreetMap, and *verified* factory farms.
   Except for the captive ones they're shown by **what they are, never by a company's name** (`placeName`); no butcher shops.
@@ -54,7 +55,7 @@ This web version is the **reference**. A rule or design direction changes here f
 copies the data (`config`, `catalog`, `models`, the golden outputs, the farms file) and the C# port has to match the golden
 outputs. Native-only things (HealthKit, notifications) stay in the app.
 
-- **Golden outputs:** `tools/golden.html` runs every rule on fixed inputs and compares with `tools/golden/*.json` (24 cases).
+- **Golden outputs:** `tools/golden.html` runs every rule on fixed inputs and compares with `tools/golden/*.json` (25 cases).
 - **Models are data** (`js/data/models.js`): one recipe per animal, plant and place, drawn by both apps. Only constants
   (small helpers are fine, they run at export).
 
@@ -62,9 +63,10 @@ outputs. Native-only things (HealthKit, notifications) stay in the app.
 
 ```
 GpsProvider/SimProvider ─fix─► PositionFilter ─► GameState ─events─► map objects (3D), HUD
-  places: Overpass → Wikipedia · map tiles' poi layer · verified farms · symbolic scenes ─► mergePlaces ─► GameState
+  places: Overpass → Wikipedia · map tiles' poi layer · verified farms ─► mergePlaces ─► onOpenLand ─┬─► GameState
+                                                                          symbolic scenes, wildlife ─┘
   world.js context (season, daylight, zone, realm) + weather ─┐
-  BiomeMap (decoded z14 tiles) ─► SpawnService ─► core/spawns.js, core/scenes.js (seeded) ─┘
+  BiomeMap (decoded z14 tiles: biome, ground, places) ─► SpawnService ─► core/spawns.js, core/scenes.js (seeded) ─┘
   photo game (core/photo-session.js) ─► Collection · claims + photos ─► Passport ◄─ AreaNames (tile labels)
   distance walked ─► core/distance.js ─► Movement ─► markers, goals, buddy, care ─► moment cards, bubbles
 ```
@@ -85,7 +87,7 @@ has the file map; each file starts with what it does. Worth knowing:
   App modules import each other in cycles; that's fine because nothing runs at import time except registering event
   handlers. Don't add top-level code that *calls* another app module.
 - **`app/saves.js`**: the settings, the player seed and the save adapters. Anything that was saved differently before is
-  brought up to date here, once (`SETTINGS_VERSION` 5, `SAVES_VERSION` 2).
+  brought up to date here, once (`SETTINGS_VERSION` 6, `SAVES_VERSION` 2).
 - **`app/places.js`**: all sources → game state, what's drawn, each object's look. **`app/rescue-places.js`**: farms and scenes.
 - **`app/feedback-queue.js`**: `later(fn)` holds walking, buddy, care and stamp feedback until no overlay or action is busy.
 - **`ui/close-dock.js`**, **`ui/moment.js`** (queued cards), **`ui/bubbles.js`** (rewards), **`ui/motion.js`** (`replay`), **`ui/format.js`**.
@@ -113,6 +115,17 @@ this file, docs/HISTORY.md, and DECISIONS for the reasons.
 - **Stops** need an explicit **Visit**, then cool down for 10 min (`VISIT_COOLDOWN_MS`); never pay on arrival. Drops per kind in
   `POI_KINDS[k].drops`; better film only from its `minLevel` (below that it becomes plain film).
 - **Bad places** have one action, once (`act` holds its texts and icon). Never branch on a display label.
+
+### Open land (owner, build 16: "nothing in water or inaccessible areas")
+
+- **Nothing stands in water or on closed ground** (`core/open-land.js`, `CONFIG.OPEN_LAND`). `BiomeMap.groundAt` says land, water or closed; closed = polygons
+  (`CLOSED_LAND`, airfields, swimming pools), circles round what the tiles only have as a point (`CLOSED_AROUND_M`: police, prisons, government…) and
+  strips along motorways and railways (`CLOSED_BESIDE_M`; not trams).
+- **Places** go through `openSpot` (`SpawnService.onOpenLand`): in water → the nearest bank with room behind it; closed → not shown, except `ALWAYS_OPEN`
+  kinds (vegan, farm, captivity, sanctuary). `undefined` = the tile isn't loaded: left out until it is.
+- **Wildlife:** `habitatAt` in `core/spawns.js`: a point in water, on closed ground or on an islet has nothing; a point on the bank (water within `BANK.PROBE_M`)
+  is a `water` spot for `BANK.SHARE` of them, so ducks and fish are where you can get to. **Scenes** use the biome (closed = null). **Roamers:** `roamOnLand`.
+- New things on the map must go through one of these.
 
 ### Rescue (owner, Dec 2026: "more rescue facilities everywhere")
 
@@ -142,14 +155,16 @@ this file, docs/HISTORY.md, and DECISIONS for the reasons.
   `Math.random()` in `core/spawns.js`, `scenes.js`, `clearing.js`, `rescue.js` (for a place). Changing `WORLD_SEED` reshuffles
   everything: only on purpose.
 - **Salts** (`core/hash.js`; the result depends on how many values go in): spawns 0–6, skin 7, shiny 8, scenes 9 (phase), 10 + c and
-  20 + c (candidate c), 30 (kind). Rescue uses `hash32(hashString(placeId), 7)`.
+  20 + c (candidate c), 30 (kind), banks 31. Rescue uses `hash32(hashString(placeId), 7)`.
 - **Catalogue ids are permanent**; sort by id (plain code-unit order) before picking. Adding species changes the seeded picks where
   they fit. Catalogue v4 = 159 species (11 farm animals).
 - **`EMPTY_WEIGHT`** keeps rare-only pools mostly empty (without it the otter was at every pond on winter nights). **Weather** only *adds*
   bonus spawns. **Near a stop** (70 m) points spawn at least at 0.75.
-- **Biomes and those stops come from the z14 tiles at a fixed zoom** (`BiomeMap`), never from `queryRenderedFeatures` or Overpass: those
-  differ per phone. `null` = no wildlife (buildings, zoos); `undefined` = tile not loaded yet.
-- Wildlife is generated within 1,000 m, re-rolled every 30 min per point; about 6–8 around every stop, plants at night too.
+- **Biomes, closed ground and the map's places come from the z14 tiles at a fixed zoom** (`BiomeMap`), never from `queryRenderedFeatures` or Overpass: those
+  differ per phone. `null` = no wildlife (buildings, zoos, closed ground); `undefined` = tile not loaded yet.
+- Wildlife is generated within 2,000 m, re-rolled every 30 min per point; about 6–8 around every stop, plants at night too.
+- **Chunks** (`chunkSpawns`, `SPAWNS.CHUNK_CELLS`): both apps make the world in blocks of 8 × 8 cells. All chunks together must equal `generateSpawns` (golden case
+  `spawns.chunks`), so a chunk may only depend on its own cells and the stops near them, never on where you stand.
 
 ### Photo game (`core/photo.js` the rules, `core/photo-session.js` one encounter)
 
@@ -177,12 +192,19 @@ this file, docs/HISTORY.md, and DECISIONS for the reasons.
 - **Rewards are paid when they happen**; only their cards and bubbles wait. A double level up pays two gifts.
 - Levels: `xpForLevel(L) = 100·L·(L−1)`.
 
-### What's drawn (`core/render-set.js`, `CONFIG.RENDER`; owner, build 15: "as many real ones as possible")
+### What's drawn (`core/render-set.js`, `CONFIG.RENDER`; owner, builds 15 and 16: "as many real ones as possible", "a larger circle on the horizon")
 
-- Everything within 1,200 m is a **real model**: `full` (moving parts, effects) for what's in reach, what roams and the nearest within
-  130 m, up to 32; `model` (one piece, fewer triangles, still moving) for the rest; a `pin` only beyond, when you zoom out.
-- At most 800 things (places get at least half), plus every rescue place within 1,500 m on top.
+- Everything within 2,400 m is a **real model**, at any zoom: `full` (moving parts, effects) for what's in reach, what roams and the nearest within
+  130 m, up to 32; `model` (one piece, fewer triangles, still moving) up to 600 m; `low` beyond (the fewest triangles you
+  can recognise it by, no ring, shadow or gem). There are no pins.
+- **Size** (`sizeAt`): bigger with distance *or* with zooming out, whichever is more; never both.
+- At most 3,000 things (places get at least half), plus every rescue place within 2,400 m on top.
 - What you see is what is there: no dummy points of interest in the game (the debug panel's **decoys** are for performance tests only).
+
+### Start
+
+- **The loading card** (owner's idea; `worldReady` in `app/location.js`, `CONFIG.LOADING`): until the tiles around you are in, 7 s at most. The world is built
+  behind it, so the frame loop must keep running.
 
 ### HUD and art
 
@@ -241,6 +263,25 @@ this file, docs/HISTORY.md, and DECISIONS for the reasons.
 - **jsDelivr's `three.module.min.js` imports the full `three.core.js`:** an import-map entry redirects it to the minified core.
 - **Pale treetops read as snow:** the top of trees and plants uses the warm `sunlit` paint, not `light`.
 
+### Smooth loading (owner, build 16: "not super frequent and harsh")
+
+- **Never do the whole circle in one frame**, and never replace what didn't change. Long jobs `await breathe()` (`services/pace.js`: 4 ms a frame, 12 ms behind the
+  loading card); `SpawnService` makes the nearest chunk first and renews one every 150 ms.
+- `SpawnService` tells `'spawns'` (new chunks at most every 0.5 s, animals that come and go every 5 s) apart from `'places'` (new tiles, or 100 m further).
+  `settled` = everything around you is there; what comes and goes later doesn't count.
+- **An unchanged spawn stays the same object** (`wildlifePoi` keeps its place per spawn), so the renderer sees that nothing happened.
+- **`MapObjects`:** what's new grows (`changing`), what's gone shrinks (`leaving`), both drawn apart from the crowd, so that isn't rewritten each frame. The same
+  thing at the same spot takes over without a blink.
+
+### Map data
+
+- **What the tiles know about closed places** (checked in real tiles): `landuse` has military, railway, quarry, school, hospital… as polygons; most prisons and every
+  police station, court, ministry and embassy are only points in `poi` (`subclass`). Points are repeated up to a quarter tile over the edge, so a circle never
+  stops at one. `suburb`, `quarter` and `neighbourhood` in `landuse` are names, not land: leave them out.
+- **Point in polygon** is the slow part (a residential area has thousands of edges): `edgeBands` sorts them into 64 rows, 20 times faster. What lives at a spot
+  never changes, so `SpawnService` remembers it (`habitats`, `spots`).
+- **A big circle needs many tiles:** 2,600 m = up to 26. Four at a time, nearest first; kept until you're 0.6 tile past them, so walking to and fro loads nothing twice.
+
 ### Photo scene
 
 - Its own WebGL renderer on `#photo-canvas`; two passes (the sky scene, clear depth, the scene), or three.js draws the see-through clouds
@@ -285,7 +326,7 @@ this file, docs/HISTORY.md, and DECISIONS for the reasons.
 - **Preview:** start `portfolio-static` (`.claude/launch.json`, port 8123) and open
   `http://127.0.0.1:8123/GeoSpotter/?sim=1&debug=1&lat=51.5313&lng=-0.1600`. `?debug=1` exposes `window.geospotter`:
   `CONFIG, app, game, progress, poiService, filter, spawnService, collection, inventory, movement, passport, world, photoGame, playerSeed, map,
-  layer, tilePois` and the helpers `act(), select(id), openPlace(id), checkClears(), zoneStatus(stop), teleport(lat, lng), walk(m, {favourite}),
+  layer` and the helpers `act(), select(id), openPlace(id), checkClears(), zoneStatus(stop), teleport(lat, lng), walk(m, {favourite}),
   buddy(id), rescue(source), release(uid), forceLook({shiny} | {skin}), refreshBadges()`.
 - **Hidden preview pane:** frames drop to 3–4 a second and tiles load slowly (wait ~16 s after a page load). Keep scripts under ~40 s. Never
   `await act()` on wildlife: it resolves when the photo screen closes.
@@ -298,8 +339,10 @@ this file, docs/HISTORY.md, and DECISIONS for the reasons.
   (`calm = 1000` forces a startle, 0 prevents one); `photoGame.phase`; `photoGame.vf.memory`. `photoGame.open({entry, known, biomeLabel, calm, yawDeg,
   seed, photos, tint, shiny, env})` shows any species in any biome, season, weather and light.
 - **Places:** `openPlace(id)` takes the id; on `#place-disc` swipe ≥ 24 px (a stop) or hold ≥ 1.1 s (a rescue). In reach: `game.isNear(id)`.
-- **What's drawn:** `layer.objects.counts` (`full, model, pin`), `layer.objects.list`, `layer.objects.lit` (beams), `layer.gpuStats`.
-- **What stays behind:** teleport back and forth a few times; `layer.renderer.info.memory.geometries` (about 57) and the heap (about 50 MB in
+- **On open land?** `spawnService.groundAt(lat, lng)` for everything in `game.pois`: no `water`, and `closed` only for `ALWAYS_OPEN` kinds.
+- **What's drawn:** `layer.objects.counts` (`full, model, low`), `layer.objects.list`, `layer.objects.lit` (ids with a beam), `layer.objects.changing` and
+  `.leaving` (0 when it's quiet), `layer.gpuStats`.
+- **What stays behind:** teleport back and forth a few times; `layer.renderer.info.memory.geometries` (about 260) and the heap (70–80 MB in
   Chrome) must stay flat.
 - **Overrides:** the debug panel's World section (season, time of day, weather, temperature), or `#debug [data-override=…]` + a `change` event.
 - **Fake GPS:** before clicking "Use my location", replace `navigator.geolocation.watchPosition`/`clearWatch` with a `setInterval` that calls the success
@@ -311,9 +354,10 @@ this file, docs/HISTORY.md, and DECISIONS for the reasons.
 ## Open threads
 
 - **Not verified on a real phone** (since build 8): camera feel, the photo game's balance, beams, creature size, **frame rate and battery with
-  ~700 models**, walking rewards with real GPS drift, film and berry balance.
+  ~1,700 things**, how long the loading card stays on mobile data, walking rewards with real GPS drift, film and berry balance.
 - **100 m reach** (owner's call): watch whether everything is always "in reach" (GAME-STATE H1).
 - **Symbolic scenes:** are they understood as symbols, and is 3 within 500 m right?
+- **Closed ground** is as complete as OpenStreetMap: are there still things where you can't go?
 - **The iOS status bar** (above) and **Overpass reliability**.
 - **No use yet for pollen and seeds:** camera gear and a garden are the obvious sinks (ROOST.md), then daily notes and postcards from released animals.
 - **Content:** no snow-weather species, few at night, thin outside Europe; rarity is global. Facts were written from memory: spot-check them.

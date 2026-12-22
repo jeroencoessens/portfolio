@@ -8,9 +8,9 @@
 
 ## 1. The experience today, step by step
 
-1. **Intro:** a card with four lines of what the game is, "Use my location" or "Explore in demo mode", a privacy note and the data credits.
+1. **Intro:** a card with four lines of what the game is, "Use my location" or "Explore in demo mode", a privacy note and the data credits. Then a short loading card ("Waking up the wildlife…", 7 s at most).
 2. **The map:** a tilted, stylised 3D map around you, coloured by biome, season, weather and time of day. Pinch zooms along one curve, from the horizon to a bird's-eye view. Drag spins the world.
-3. **What's around:** everything within 1,200 m is its real low-poly model:
+3. **What's around:** everything within 2,400 m is its real low-poly model (simpler from 600 m on), on open land only: never in water, on military land, at a prison or police station…
    - animals and plants in natural areas, and a small crowd around every stop;
    - stops (trees, pines, ponds, peaks, hearts, sprouts, fountains);
    - rescue places with a **light beam**: zoos and enclosures, factory farms, symbolic scenes, sanctuaries (pink). About three symbolic scenes within 500 m, wherever you are.
@@ -32,7 +32,8 @@ Status: ✅ works in the browser · 🟡 works, needs tuning or a phone test · 
 | **Camera** | Pokémon GO-style rig: turntable drag with inertia, pinch on a zoom ↔ tilt curve, sensitivity sliders | `render/map-view.js` | 🟡 |
 | **Location** | GPS with a Kalman filter and display spring; demo mode; teleport and search; GPS log export | `app/location.js`, `core/position-filter.js` | 🟡 |
 | **World look** | Biome palettes × season × daylight × weather; snow and frost by temperature; 3D rain and snow; relief | `render/map-style.js`, `app/environment.js` | ✅ |
-| **Real models everywhere** | Full models close by, lighter copies up to 1,200 m, pins beyond; 30 or 60 frames a second by need | `core/render-set.js`, `render/map-objects.js` | 🟡 new: frame rate on a phone |
+| **Real models everywhere** | Full models close by, lighter copies up to 600 m, low-res ones up to 2,400 m; 30 or 60 frames a second by need | `core/render-set.js`, `render/map-objects.js` | 🟡 new: frame rate on a phone |
+| **Open land** | Nothing in water or on closed ground; stops and water life on the bank | `core/open-land.js`, `services/biome-map.js` | 🟡 new: as complete as OpenStreetMap |
 | **Places** | Nature and animal places from OpenStreetMap (Overpass), map tiles and Wikipedia; one id per place | `services/poi-*.js`, `core/places.js` | 🟡 Overpass is slow or down at times |
 | **Rescue places** | Captive places, verified factory farms, ten kinds of symbolic scenes, sanctuaries; beams; press and hold | `core/scenes.js`, `core/farms.js`, `core/rescue.js`, `app/rescue-places.js` | 🟡 new: density and how the symbols read |
 | **Wildlife** | Seeded spawns (same for everyone), five colour skins, shinies, roaming animals after clearing an area | `core/spawns.js`, `core/skins.js` | ✅ |
@@ -74,7 +75,7 @@ Status: ✅ works in the browser · 🟡 works, needs tuning or a phone test · 
 
 ### Places, items and rewards
 
-- **20 kinds of places:** 7 stops (sanctuary, plant-based, forest, park & garden, water, wild place, drinking water), captive places, bad places to bear witness at, factory farms (18,294 verified sites worldwide), and 10 symbolic scenes: snare, bird trap, ghost net, livestock shed, livestock truck, pet trade, fast food, fish counter, fur and leather, animal testing.
+- **20 kinds of places:** 7 stops (sanctuary, fully vegan food, forest, park & garden, water, wild place, drinking water), captive places, bad places to bear witness at, factory farms (18,294 verified sites worldwide), and 10 symbolic scenes: snare, bird trap, ghost net, livestock shed, livestock truck, pet trade, fast food, fish counter, fur and leather, animal testing.
 - **6 items:** 3 film types, berries, seed packets, pollen (currency).
 - **Shots:** 3 tiers × 3 bonuses (best photo score 1–6 per species).
 - **Movement:** 3 weekly goals, 5 lifetime and 9 biome badges, 4 buddy perks, 3 recovery distances.
@@ -94,7 +95,7 @@ Status: ✅ works in the browser · 🟡 works, needs tuning or a phone test · 
 
 ## 4. Gaps and risks (what an investigation should look at first)
 
-1. **Phone performance:** ~700 real models instead of ~110. Fast on a computer; on a phone, watch the frame rate, heat and battery first.
+1. **Phone performance:** ~1,700 things around you (most of them low-res), twice the map tiles and memory of build 15. Fast on a computer; on a phone, watch the frame rate, heat and battery first. Loading is spread over frames now (build 16); if it still stutters, reading the map tiles is the first suspect.
 2. **Do the symbolic scenes work?** Are they read as symbols (not as an accusation of the shop next door)? Is one every few minutes of walking welcome, or too heavy next to the wildlife? With about three within 500 m that change every three hours, are three care slots enough?
 3. **Reach is 100 m** (Pokémon GO is roughly 40 m for stops): the world feels generous, but many things are always "in reach", so the gold state loses meaning and you hardly need to walk.
 4. **No sinks** for pollen and seed packets: numbers grow without meaning.

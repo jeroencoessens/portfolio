@@ -4,14 +4,14 @@
 //   • Chosen: every landmark (rescue place) within `landmarkM`, plus at most `max` other things within
 //     `radiusM`, nearest first: places get at least half of that (you navigate by them), wildlife the rest.
 //   • Full models: whatever is in reach or roams, and the nearest within FULL_M up to FULL_MAX in all. The
-//     one-piece model up to MODEL_M. A pin beyond. Going back a level happens a little later than going
+//     one-piece model up to MODEL_M, its simplest version beyond. Going back a level happens a little later than going
 //     up (hysteresis).
 
 import { haversineM } from './geo.js';
 
 export const FULL = 'full';
 export const MODEL = 'model';
-export const PIN = 'pin';
+export const LOW = 'low';
 
 /**
  * @param {{id:string, d:number, place:boolean, landmark?:boolean, live?:boolean}[]} items
@@ -19,7 +19,7 @@ export const PIN = 'pin';
  * @param {{radiusM:number, landmarkM:number, max:number}} limits
  * @param {object} rules  CONFIG.RENDER
  * @param {Map<string, string>} [before]  the previous result
- * @returns {Map<string, string>} id → 'full' | 'model' | 'pin', nearest first
+ * @returns {Map<string, string>} id → 'full' | 'model' | 'low', nearest first
  */
 export function renderSet(items, { radiusM, landmarkM, max }, rules, before = new Map()) {
   const sorted = [...items].sort((a, b) => a.d - b.d); // nearest first; equal distances keep their order
@@ -39,10 +39,16 @@ export function renderSet(items, { radiusM, landmarkM, max }, rules, before = ne
     if (it.live || (full < rules.FULL_MAX && within(rules.FULL_M, rules.FULL_HYSTERESIS_M, was === FULL))) {
       full++;
       levels.set(it.id, FULL);
-    } else levels.set(it.id, within(rules.MODEL_M, rules.MODEL_HYSTERESIS_M, was === FULL || was === MODEL) ? MODEL : PIN);
+    } else levels.set(it.id, within(rules.MODEL_M, rules.MODEL_HYSTERESIS_M, was === FULL || was === MODEL) ? MODEL : LOW);
   }
   return levels;
 }
+
+/**
+ * How much bigger than life something is drawn, so you can still tell what it is: for its distance (`d` metres) or
+ * because the map is zoomed out (`zoomScale` ≥ 1), whichever is more. Never both, or far things would look bigger than near ones.
+ */
+export const sizeAt = (d, zoomScale, rules) => Math.max(zoomScale, Math.min(rules.MODEL_MAX_GROWTH, Math.max(1, (d / rules.FULL_M) ** rules.MODEL_GROWTH)));
 
 /**
  * Which rescue places get a light beam: one per `spacingM`, or a zoo with thirty enclosures would be a wall of

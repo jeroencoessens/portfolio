@@ -6,9 +6,10 @@ import { downloadJson } from '../ui/device.js';
 import { angleDelta, metersPerDegree, smoothDamp, smoothingFactor, wrap360 } from '../core/geo.js';
 import { GpsProvider, requestCompassPermission } from '../services/gps-provider.js';
 import { fetchOk } from '../services/http.js';
+import { hurry } from '../services/pace.js';
 import { SimProvider } from '../services/sim-provider.js';
 import { storage } from '../services/storage.js';
-import { app, debug, filter, game, hud, poiService, screens, urlStart, view } from './app.js';
+import { app, debug, filter, game, hud, poiService, screens, spawnService, urlStart, view } from './app.js';
 import { ensureMap } from './map.js';
 
 const OFFER_DEMO_MS = 6000; // this long without a fix: say so, and offer demo mode
@@ -61,6 +62,32 @@ function stopWaiting() {
   waiting = null;
 }
 
+const HURRY_MS = 12; // of a frame: behind the loading card the world is made faster
+let ready = null; // the first look at the map
+
+/**
+ * The loading card, once: until the map data around you is in and everything stands where it belongs (the frame loop
+ * already runs behind it), then all screens go. CONFIG.LOADING limits how long.
+ */
+function worldReady() {
+  ready ??= new Promise((done) => {
+    const { MIN_MS, MAX_MS } = CONFIG.LOADING;
+    const since = performance.now();
+    hurry(HURRY_MS);
+    const look = () => {
+      const ms = performance.now() - since;
+      const { loaded } = spawnService.biomes;
+      screens.showLoading(Math.max(loaded, ms / MAX_MS));
+      if (ms < MIN_MS || (ms < MAX_MS && (loaded < 1 || !spawnService.settled))) return setTimeout(look, 100);
+      console.info(`[start] the world was ready after ${(ms / 1000).toFixed(1)} s (${Math.round(loaded * 100)} % of the map data)`);
+      hurry();
+      done();
+    };
+    look();
+  });
+  return ready.then(() => screens.hideScreens());
+}
+
 export function startSim(start) {
   app.gps?.stop();
   stopWaiting();
@@ -80,12 +107,12 @@ export function startSim(start) {
   app.rawAccuracyM = NaN;
   view.snap = true;
 
-  ensureMap(from.lat, from.lng).then((ok) => {
+  ensureMap(from.lat, from.lng).then(async (ok) => {
     if (!ok) return;
-    screens.hideScreens();
+    app.sim.start();
+    await worldReady();
     hud.showHud('sim');
     if (!wasSim) hud.toast(matchMedia('(pointer: coarse)').matches ? 'Demo mode: tap the map to walk.' : 'Demo mode: click the map or use WASD to walk.');
-    app.sim.start();
   });
 }
 
@@ -161,9 +188,9 @@ function onGpsFix(fix) {
   if (waiting) {
     stopWaiting();
     view.snap = true; // jump there, also from a demo position
-    ensureMap(filter.lat, filter.lng).then((ok) => {
+    ensureMap(filter.lat, filter.lng).then(async (ok) => {
       if (!ok) return;
-      screens.hideScreens();
+      await worldReady();
       hud.showHud('gps');
       hud.toast('');
     });

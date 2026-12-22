@@ -12,7 +12,7 @@ const FARMS_EVERY_M = 200; // the farms around you are looked up again after thi
 export const farms = new FarmSource({ url: CONFIG.FARMS.DATA_URL });
 let farmsAt = null; // where they were last looked up
 
-/** Bring sources.farms up to date for this position. Returns true if it was redone. */
+/** Bring sources.farms up to date for this position. True when they changed (the list itself arrives a little later than the first look). */
 export function updateFarms(lat, lng) {
   if (farmsAt && haversineM(lat, lng, farmsAt.lat, farmsAt.lng) < FARMS_EVERY_M) return false;
   const found = farms.around(lat, lng, CONFIG.POI.KEEP_RADIUS_M);
@@ -24,6 +24,6 @@ export function updateFarms(lat, lng) {
 
 /** Bring sources.scenes up to date: which scenes are around this position now. */
 export function updateScenes(lat, lng, now = Date.now()) {
-  const { scenes } = generateScenes({ seed: spawnService.seed, lat, lng, timeMs: now, biomeAt: spawnService.pointBiome, rules: CONFIG.SCENES });
+  const { scenes } = generateScenes({ seed: spawnService.seed, lat, lng, timeMs: now, biomeAt: spawnService.biomeAt, rules: CONFIG.SCENES });
   sources.scenes = scenes.map(({ id, kind, lat: y, lng: x, expiresAt }) => ({ id, lat: y, lng: x, kind, name: CONFIG.POI_KINDS[kind].label, source: 'scene', expiresAt }));
 }

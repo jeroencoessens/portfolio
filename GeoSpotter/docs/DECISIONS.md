@@ -419,3 +419,29 @@ patients; about three rescue places within 500 m. Rules are shared with the Unit
 | The photo game | The encounter (ring, nerves, moments, berry, shots) is one core class with a golden case; the screen only draws it | It was the last big piece of rules inside a UI file |
 | Docs | The history moved to HISTORY.md; AGENTS.md went from 65 KB to 28 KB | Agents read it at every start; it has to be short enough to be read whole |
 
+---
+
+## Update 15 / build 16 (22 Dec 2026): open land only, a wider circle, smooth loading
+
+The owner's request: nothing in water or in inaccessible areas ("prisons, police, military, government areas etc."), a larger circle of
+low-res points of interest on the horizon, keep the vegan businesses, and a loading screen if it helps. Then: only fully vegan places ("no
+Starbucks"), and loading that isn't "super frequent and harsh" ("chunks or specific loading groups?").
+
+| Topic | Decision | Why |
+|---|---|---|
+| Where closed ground comes from | The z14 map tiles the game loads anyway: land polygons (military, prison, railway, quarry, landfill, dam, school, hospital), aeroway polygons, road and railway lines, and points of interest | No extra service, instant, and the same for everyone, which the seeded world needs. Checked in real tiles: a barracks is a polygon, but most prisons, and all police stations and government offices, are only a point |
+| Points become circles | Prison 200 m, court 50, police, town hall and government 40, embassy and fire station 30 | The tiles have no outline for them. Wide enough for the building and its yard; a wider circle would empty city centres |
+| Overpass for exact outlines | Not used | Its public servers are too slow and too often down to decide what may be shown |
+| Trams | Not closed | They run through streets and parks where everyone walks |
+| A place on closed ground | Not shown, except vegan places, farms, captive places and sanctuaries | A shop next to an embassy is open to everyone; a farm is freed from 250 m away and a zoo from its gate |
+| A place in water | Moves to the nearest bank with 50 m of land behind it, else 8 m | A lake's point is its middle. Without the 50 m, the Serpentine's stop landed on an islet |
+| Water life | Stands on the bank: a spawn point on land with water within 30 m is a water spot 65 % of the time (density 0.5, was 0.32) | Water points themselves are empty now; the numbers keep about as many ducks as before, where you can reach them |
+| Low-res models instead of pins | From 600 m: 30 % of the segments, parts under 16 % of the height left out | 36 animals stay recognisable at a fraction of the triangles; a pin says nothing |
+| Size far away | Grows with distance *or* with zooming out, whichever is more | Both together made the far things bigger than the near ones |
+| Loading card | Until the tiles around you are in: at least 0.7 s, at most 7 s | Making the spawns takes milliseconds; the wait is for downloads. The card hides things popping in one tile at a time. The limit keeps a slow connection from locking anyone out |
+| Vegan places | Only fully vegan ones (`diet:vegan=only`), with their names (owner) | They're the friendly side of the game: naming them does them good. `diet:vegan=yes` only means there's something vegan on the menu, which let in coffee chains; an organic shop can sell meat |
+| Loading | In chunks of 8 × 8 cells (280 m), nearest first, with a time limit per frame; a chunk is kept until you're 300 m past the edge | Everything was made again every 40 m or 15 s in one frame, and about 25 things came or went at once. Chunks of this size take well under a millisecond each and hold about ten animals |
+| Growing, shrinking, fading | 0.45 s, 0.3 s, about 0.3 s | Even one new animal on time looks like a glitch when it pops |
+| A web worker for the map tiles | Not now | It would have to copy the ground data back and forth, and pausing every 4 ms already removed every long frame. The next step if a phone still stutters |
+| Checked | 0 of about 1,600 things in water or on closed ground in Regent's Park, at Wellington Barracks and in Amsterdam; the same in Pentonville, Venice, Heathrow and Paris | |
+| Cost | Up to 26 map tiles around you (was 12); the page's memory 70–80 MB (was 50) | Not measured on a phone |

@@ -79,6 +79,24 @@ export function roamersFor({ stopId, clearedAt, as, catalog, groups, rules, rari
   return out;
 }
 
+const ROAM_STEPS = 24;
+const ROAM_SIZES = [1, 0.7, 0.5, 0.3, 0.15]; // of the seeded loop: the largest that stays on open land
+
+/** The same loop, made smaller where it would cross water or closed ground (core/open-land.js groundAt). */
+export function roamOnLand(roam, center, groundAt) {
+  const m = metersPerDegree(center.lat);
+  const dry = (r) => {
+    for (let i = 0; i < ROAM_STEPS; i++) {
+      const th = (i / ROAM_STEPS) * Math.PI * 2;
+      const ground = groundAt(center.lat + (r * 0.6 * Math.sin(2 * th)) / m.lat, center.lng + (r * Math.sin(th)) / m.lng);
+      if (ground === 'water' || ground === 'closed') return false;
+    }
+    return true;
+  };
+  const size = ROAM_SIZES.find((s) => dry(roam.r * s)) ?? ROAM_SIZES[ROAM_SIZES.length - 1];
+  return { ...roam, r: roam.r * size };
+}
+
 /** Where a roamer is at `now` (ms): on a squashed figure-eight around the stop. Heading: degrees clockwise from north. */
 export function roamerAt(roam, center, now) {
   const w = (roam.speed / roam.r) * roam.dir; // rad/s

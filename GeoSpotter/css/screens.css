@@ -138,3 +138,30 @@
 .privacy.credits a {
   color: inherit;
 }
+
+/* The world is loading. */
+.load-bar {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 12px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--track);
+}
+.load-bar[hidden] {
+  display: none;
+}
+.load-bar::-webkit-progress-bar {
+  background: var(--track);
+}
+.load-bar::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--green);
+  transition: inline-size 0.2s;
+}
+.load-bar::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--green);
+}

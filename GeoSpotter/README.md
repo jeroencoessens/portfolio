@@ -30,7 +30,7 @@ A location-based nature game prototype (Pokémon GO meets a field guide) about w
   - **Looks:** five colours per species (Classic, Golden, Dusky, and the rarer Ember and Frost), the same for everyone at a spot. Very rarely (1 in 256) an encounter is **shiny**, for you alone.
   - **Plants, trees and mushrooms are studied**: a calm version with no blur, nothing running off and no nerves.
   - **Film:** every Snap uses one. Fine-grain (level 3+) and Pro (level 6+) film widen the focus window.
-- **Visit stops.** Parks, forests, water, wild places, sanctuaries, plant-based and organic food, and drinking water. Tap one on the map and swipe across its disc, or use the quick **Visit** button. Film, berries, seeds and XP fly into your bag; the stop turns lavender and fades back over 10 minutes.
+- **Visit stops.** Parks, forests, water, wild places, sanctuaries, vegan food, and drinking water. Tap one on the map and swipe across its disc, or use the quick **Visit** button. Film, berries, seeds and XP fly into your bag; the stop turns lavender and fades back over 10 minutes.
 - **Clear an area.** Visit a nature stop and photograph everything within 50 m of it: 3–5 animals come out and roam there for 30 minutes.
 - **Rescue animals.** Open the place and **press and hold** (symbolic, in the game only). Where an animal waits, a beam of light stands on the map:
   - **captive places:** zoos, aquariums and enclosures from OpenStreetMap;
@@ -44,7 +44,7 @@ A location-based nature game prototype (Pokémon GO meets a field guide) about w
 - **Walks:** a signpost every km with a small reward, weekly goals at 5 / 25 / 50 km, a calendar with no streak to lose, distance badges.
 - **XP and levels:** every action gives XP; each level gives film, berries and pollen.
 
-Real businesses, brands, buildings and monuments are left out on purpose: the game is about nature and animals.
+Real businesses, brands, buildings and monuments are left out on purpose: the game is about nature and animals. The one exception: fully vegan places keep their names, as friendly stops.
 
 ### What you see
 
@@ -61,7 +61,8 @@ The main view is almost text-free. Things you can tap are raised, with a hard bo
 - **Three looks** for everything you can act on: its own colour (out of reach), gold with a bobbing chevron (ready), lavender or washed out (done).
 - **Closing:** every sheet, card and full-screen view has the same round white X at the bottom centre. Escape and tapping outside work too.
 - **The world looks like outside:** snow and ice follow the real weather, not the calendar; rain and snow fall in 3D; nights are dark and blue.
-- **What you see is what is there:** everything within 1,200 m is drawn as its real model. Only further away (when you zoom out) things become simple pins.
+- **What you see is what is there:** everything within 2,400 m is drawn as its own model, from about 600 m on in a simple low-res version, so there's something on the horizon in every direction.
+- **You can get there:** nothing stands in water or on closed ground (military land, prisons, police stations, government buildings, railways, airfields, schools…). Water birds and fish wait on the bank.
 
 ---
 
@@ -107,9 +108,10 @@ Commit and push `GeoSpotter/` **and** `data/geospotter-farms/` (the farms file);
 
 ### A. On your computer (10 minutes)
 
-Open the demo URL above. The debug panel's header should say **build 15**.
+Open the demo URL above. The debug panel's header should say **build 16**. A short **Waking up the wildlife…** card shows first, while the map around you loads.
 
-1. **Real models everywhere.** Look around, then scroll out and in: trees, animals and places are real models all the way out; only far away (zoomed out) you see pins. **Debug → Objects & performance** shows how many of each, and the draw calls (about 50).
+1. **Real models everywhere.** Look around, then scroll out and in: trees, animals and places stand all the way to the horizon, simpler from 600 m on. **Debug → Objects & performance** shows how many of each (full, model, low-res), and the draw calls (about 65).
+   - **Open land only:** look at the lake in Regent's Park or go to Hyde Park (`51.5057,-0.1650`): the water is empty, ducks stand on the banks. Wellington Barracks (`51.5003,-0.1370`) and Pentonville prison (`51.5450,-0.1160`) are empty too.
 2. **Rescue places.** From the start position you should see a few light beams. Click one with a symbolic scene (a truck, a snare, a shop front…): the card says **Symbolic scene** and what that means. Click **Walk there**, press and hold the disc: a rescued animal's card follows.
    - **Farms:** **Go to → Umbria · two factory farms**. The farm can be freed from 250 m away.
    - **Bag → Care:** your patients, and the nearest places where an animal waits.
@@ -120,17 +122,19 @@ Open the demo URL above. The debug panel's header should say **build 15**.
 6. **Weather and seasons.** **Debug → World**: temperature −5 °C (snow and ice), 3 °C (frost), weather rain, snow, fog or storm, time of day night. Observe something in each: the photo scene follows.
 7. **Walking.** Pick a buddy (**Profile → Buddy**), then **+1 km walked** five times: a signpost per km, hearts, and the weekly goal's card. Hold Shift while walking for 20 s: the pill says what still counts.
 8. **Performance.** Raise **Decoys** until the frame rate drops. **Save battery** draws 30 frames a second while nothing much moves.
-9. **Golden outputs:** http://localhost:8000/GeoSpotter/tools/golden.html: all **24** cases should say **pass**. After a deliberate rule change, check the first difference it shows, then **Save all as expected** and commit the changed files with the rule.
+9. **Golden outputs:** http://localhost:8000/GeoSpotter/tools/golden.html: all **25** cases should say **pass**. After a deliberate rule change, check the first difference it shows, then **Save all as expected** and commit the changed files with the rule.
 
 ### B. On your phone (after deploying)
 
 1. Open the portfolio → **Field tests** → **Play** → **Use my location**. Check the build number.
-2. **Is it smooth?** Pan and zoom in a busy park: about 700 models are drawn now. Note the FPS in the debug panel, and whether the phone gets hot. If it stutters: lower **Max drawn** or **Draw radius** and tell which value felt fine.
-3. **Rescue places:** is there nearly always a beam in view? Do the symbolic scenes read as symbols, not as an accusation of the shop next to them? Is about three within 500 m right?
-4. **Photos:** does the timing feel fair? Is a miss clear (a short blur)? Take ten in a row.
-5. **A real walk** of a kilometre: signpost, hearts, a patient recovering, stamps with the right neighbourhood names.
-6. **Home-screen app:** if there's still a coloured bar behind the clock, delete the icon, add it again, then **Debug → Log → Copy log** and paste it: its header says how iOS treats the bar.
-7. Anything odd: **Debug → Log → Copy log**. Movement feels off: **Debug → Tools → Export GPS log**.
+2. **The loading card:** how long does it stay on mobile data (7 s at most)? Does anything still pop in after it? **Debug → Log** has a line `[start] the world was ready after … s`.
+3. **Is it smooth?** Walk a few hundred metres: things should grow into view quietly, never flicker, and the screen shouldn't hang. Then pan and zoom in a busy park: about 1,700 things are drawn now, most of them low-res. Note the FPS in the debug panel, and whether the phone gets hot. If it stutters: lower **Max drawn** or **Draw radius** and tell which value felt fine.
+4. **Rescue places:** is there nearly always a beam in view? Do the symbolic scenes read as symbols, not as an accusation of the shop next to them? Is about three within 500 m right?
+5. **Photos:** does the timing feel fair? Is a miss clear (a short blur)? Take ten in a row.
+6. **A real walk** of a kilometre: signpost, hearts, a patient recovering, stamps with the right neighbourhood names.
+7. **Home-screen app:** if there's still a coloured bar behind the clock, delete the icon, add it again, then **Debug → Log → Copy log** and paste it: its header says how iOS treats the bar.
+8. **Can you get everywhere?** Tell where something stands in a place you can't or shouldn't go: the map data doesn't know every fence.
+9. Anything odd: **Debug → Log → Copy log**. Movement feels off: **Debug → Tools → Export GPS log**.
 
 ---
 
@@ -150,6 +154,7 @@ GeoSpotter/
 │   │   ├── world.js                              season, climate zone, realm, sun → day / twilight / night
 │   │   ├── spawns.js, scenes.js, farms.js        ★ seeded wildlife, symbolic rescue scenes, verified farms
 │   │   ├── places.js, game-state.js              one place from several sources; who's in reach
+│   │   ├── open-land.js                          ★ where things may stand: never in water or on closed ground
 │   │   ├── render-set.js                         what to draw, in how much detail; which places get a beam
 │   │   ├── photo.js, photo-session.js, skins.js  the photo game: rules, one encounter, looks and shinies
 │   │   ├── groups.js, inventory.js, progress.js  groups of life, the bag, XP and levels
@@ -162,7 +167,8 @@ GeoSpotter/
 │   │   ├── poi-service.js, poi-sources.js        OpenStreetMap (Overpass) and Wikipedia, cached per grid cell
 │   │   ├── tile-pois.js, farms.js                places from the map's own tiles; the farms file
 │   │   ├── vector-tiles.js, biome-map.js, area-names.js   tiles at a fixed zoom: biomes, stops, neighbourhood names
-│   │   ├── spawn-service.js, weather.js          keeps wildlife up to date; Open-Meteo
+│   │   ├── spawn-service.js, pace.js             wildlife in chunks; big jobs in small pieces
+│   │   ├── weather.js                            Open-Meteo
 │   │   └── http.js, storage.js, console-log.js   fetching with a time limit; localStorage; the copyable log
 │   ├── app/                 THE GLUE: one module per feature
 │   │   ├── app.js, saves.js                      creates everything once, shared state; what's kept on the device
@@ -202,10 +208,12 @@ Outside this folder: `../data/geospotter-farms/farms.json` (the verified farms) 
 
 ### The living world (no server)
 
-- **Wildlife** (`core/spawns.js`): the world is cut into ~35 m cells with one fixed spawn point each, hashed from a **world seed**. A point spawns with a chance set by the real **biome** under it (never inside buildings or zoos), more often near a stop. Every 30 minutes, staggered, it re-rolls *which* species is there, from the catalogue entries that fit the region, biome, season and time of day, weighted by rarity. Biomes and stops come from the OpenFreeMap tiles at a fixed zoom, so everyone gets the same answer.
+- **Wildlife** (`core/spawns.js`): the world is cut into ~35 m cells with one fixed spawn point each, hashed from a **world seed**. A point spawns with a chance set by the real **biome** under it (never inside buildings, zoos or closed ground; water life stands on the bank), more often near a stop. Every 30 minutes, staggered, it re-rolls *which* species is there, from the catalogue entries that fit the region, biome, season and time of day, weighted by rarity. Biomes and stops come from the OpenFreeMap tiles at a fixed zoom, so everyone gets the same answer.
+- **In chunks:** the wildlife is made in blocks of 280 m, nearest first, a few milliseconds per frame, and kept while you're near. So walking only adds what comes into view.
 - **Symbolic scenes** (`core/scenes.js`) work the same way, with 500 m cells and three-hour slots. The land decides what fits: a snare in a forest, a ghost net on a shore, a truck or a fur shop in town.
 - **Farms** (`core/farms.js`): 18,294 verified sites in one file (about 100 KB over the wire): a position and a type each, no names.
 - Same seed + catalogue version + map data + clock = the same world.
+- **Open land** (`core/open-land.js`, `OPEN_LAND`): a place whose point lies in water moves to the nearest bank; one on closed ground isn't shown, except vegan places, farms, captive places and sanctuaries. What's closed comes from the same map tiles, so it's only as complete as OpenStreetMap: a police station or ministry is usually just a point there, so a circle around it is kept free.
 
 ### Rescue and care
 
@@ -213,14 +221,17 @@ Which animal waits at a place is seeded by the place's id, so it's the same for 
 
 ### Drawing a lot of real things
 
-`core/render-set.js` picks what to draw and how: the nearest things and everything in reach as a full model with moving parts, everything else within 1,200 m as a lighter one-piece copy. All copies of one model are one draw call and move on the GPU, so around 700 models cost ~50 draw calls and hardly any work per frame. Ground marks (shadows, rings) and light beams are one draw call each. While nothing much moves, the game draws 30 frames a second instead of 60.
+`core/render-set.js` picks what to draw and how: the nearest things and everything in reach as a full model with moving parts, everything else within 600 m as a lighter one-piece copy, and the rest up to 2,400 m in a low-res version without marks on the ground. All copies of one model are one draw call and move on the GPU, so around 1,700 things cost ~65 draw calls and hardly any work per frame. Ground marks (shadows, rings) and light beams are one draw call each. While nothing much moves, the game draws 30 frames a second instead of 60.
 
-| Regent's Park, on a fast Mac at phone size | Build 14 | Build 15 |
-|---|---|---|
-| Real models / pins around you | 110 / 312 | 696 / 5 |
-| Draw calls, start view → zoomed out | 139 → 852 | 51 → 52 |
-| CPU per frame, zoomed out | 2.4 ms | 0.3 ms |
-| Whole frame with GPU, start view → zoomed out | 2.3 → 4.5 ms | 2.4 → 1.8 ms |
+| Regent's Park, on a fast Mac at phone size | Build 14 | Build 15 | Build 16 |
+|---|---|---|---|
+| Real models around you | 110 (+ 312 pins) | 696 (+ 5 pins) | 224 + 1,526 low-res |
+| Draw calls | 139 → 852 | 51 → 52 | 62 → 67 |
+| CPU per frame | up to 2.4 ms | 0.3 ms | 0.3 ms |
+| Whole frame with GPU | 2.3 → 4.5 ms | 1.6 → 2.4 ms | 2.8 → 3.0 ms |
+| Slowest frame while walking | – | 90 ms* | 6 ms |
+
+*Measured with build 16's circle, before the chunks.
 
 Not measured on a phone yet.
 
@@ -259,6 +270,7 @@ Everything lives in [js/config.js](js/config.js):
 | `MAP`, `CAMERA`, `TERRAIN`, `RENDER`, `PLAYER`, `COLORS` | zoom range and tilt curve, sensitivity, relief, level of detail and frame rate, colours |
 | `GEO`, `SIM` | GPS filter; demo mode and test spots |
 | `PROXIMITY`, `POI_KINDS`, `POI`, `GAME` | reach; every kind of place (XP, drops, colour, model, texts, who waits there); loading and drawing distances; cooldown |
+| `OPEN_LAND`, `LOADING` | which ground is closed and how far around it; how long the loading card may stay |
 | `SCENES`, `FARMS` | symbolic scenes (density, how often they change, what fits where); farm types and their animals |
 | `BIOMES`, `WORLD`, `GROUPS`, `RARITY`, `SPAWNS`, `SKINS` | labels, snow and frost temperatures, groups of life, spawn density and rarity, looks |
 | `SNAP`, `BERRY_EFFECT` | the photo game |
@@ -281,6 +293,8 @@ There's no (i) button on the map. The credits (`js/data/credits.js`) are on the 
 - **Movement** only counts with the game open and the screen on. Demo walking counts too (handy for testing, easy to farm).
 - **Real farms are rare for most players:** the verified list is dense in some countries and empty in others (about 100 within 30 km in parts of Iowa, none near most European cities). Symbolic scenes do the everyday work.
 - **Catalogue:** Western Europe is complete; other regions have gaps (mostly at night). Rarity is global. Facts were written from memory: spot-check them.
+- **Closed ground** is only as complete as OpenStreetMap: private land, building sites and fences that aren't mapped can still have things on them.
+- **Data:** the wider circle needs up to 26 map tiles around you (it was 12); they're kept by the browser, so a second visit loads much less.
 - **Biomes:** unmapped land and private gardens count as town.
 - **Overpass:** public servers are slow or down at times; a big park is one *place* point (wildlife spawns all over it).
 - **Economy:** numbers are first guesses; pollen and seeds have no use yet.

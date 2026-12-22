@@ -20,7 +20,7 @@ import { refreshWorld } from './app/environment.js';
 import { act } from './app/actions.js';
 import { refreshBadges, updateInteraction } from './app/hud.js';
 import { followAvatar, retry, startGps, startSim } from './app/location.js';
-import { applyDrawRadius, publishPlaces, refreshRenderSet, refreshVisualStates, updateLoader } from './app/places.js';
+import { applyDrawRadius, refreshRenderSet, refreshVisualStates, updateLoader } from './app/places.js';
 import { moveRoamers, refreshRoamers } from './app/clearing.js';
 import { trackMovement } from './app/walking.js';
 import { settings } from './app/saves.js';
@@ -66,7 +66,6 @@ let lastFrame = performance.now();
 let fps = 60;
 let hudAt = 0;
 let slowAt = 0;
-let tileScanAt = 0;
 let roamCheckAt = 0;
 
 /**
@@ -97,24 +96,13 @@ function loop(now) {
     layer.updatePlayer({ lat: view.lat, lng: view.lng, groundM: view.groundM, headingDeg: view.heading, moving: p.speedMps > 0.5, accuracyM: app.mode === 'gps' ? p.accuracyM : 0 });
     mapView.update(dt, { lat: view.lat, lng: view.lng, elevationM: view.elevation, headingDeg: settings.followHeading && heading !== null ? view.heading : null });
     layer.setObjectScale(mapView.objectScaleFor());
-    const zoomBucket = Math.floor(mapView.zoom * 2);
-    refreshRenderSet(zoomBucket !== view.zoomBucket);
-    view.zoomBucket = zoomBucket;
+    refreshRenderSet();
     if (sources.roamers.length) moveRoamers();
 
     // The living world: context, spawns, distance walked.
     refreshWorld();
-    if (world.ctx) spawnService.update(p.lat, p.lng, world.ctx);
+    if (world.ctx) spawnService.update(p.lat, p.lng, world.ctx, CONFIG.POI.RENDER_RADIUS_M);
     trackMovement(now);
-
-    // Pick up places from map tiles that finished loading.
-    if (app.tilePois && now - tileScanAt > 1500) {
-      tileScanAt = now;
-      if (app.tilePois.scan(p.lat, p.lng)) {
-        sources.tiles = app.tilePois.list;
-        publishPlaces();
-      }
-    }
   }
 
   layer.update(dt);

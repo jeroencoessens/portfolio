@@ -1,0 +1,263 @@
+{
+ "catalogVersion": 4,
+ "output": {
+  "aroundTheLake": [
+   [
+    "163793_-200",
+    "park",
+    "hawthorn",
+    "land"
+   ],
+   [
+    "163793_-199",
+    "park",
+    "chewing-gum-lichen",
+    "land"
+   ],
+   [
+    "163793_-197",
+    "park",
+    "common-orange-lichen",
+    "land"
+   ],
+   [
+    "163793_-196",
+    "park",
+    "european-robin",
+    "land"
+   ],
+   [
+    "163793_-195",
+    "park",
+    "canada-goose",
+    "land"
+   ],
+   [
+    "163794_-201",
+    "park",
+    "eurasian-blue-tit",
+    "land"
+   ],
+   [
+    "163794_-200",
+    "park",
+    "common-orange-lichen",
+    "land"
+   ],
+   [
+    "163794_-197",
+    "park",
+    "great-spotted-woodpecker",
+    "land"
+   ],
+   [
+    "163794_-194",
+    "park",
+    "london-plane",
+    "land"
+   ],
+   [
+    "163795_-201",
+    "park",
+    "great-tit",
+    "land"
+   ],
+   [
+    "163795_-196",
+    "park",
+    "eurasian-jay",
+    "land"
+   ],
+   [
+    "163795_-193",
+    "park",
+    "horse-chestnut",
+    "land"
+   ],
+   [
+    "163796_-204",
+    "park",
+    "eurasian-jay",
+    "land"
+   ],
+   [
+    "163796_-202",
+    "park",
+    "london-plane",
+    "land"
+   ],
+   [
+    "163797_-205",
+    "park",
+    "common-daisy",
+    "land"
+   ],
+   [
+    "163797_-204",
+    "park",
+    "european-goldfinch",
+    "land"
+   ],
+   [
+    "163797_-203",
+    "park",
+    "hawthorn",
+    "land"
+   ],
+   [
+    "163798_-203",
+    "park",
+    "european-goldfinch",
+    "land"
+   ],
+   [
+    "163799_-202",
+    "water",
+    "european-perch",
+    "land"
+   ],
+   [
+    "163800_-204",
+    "park",
+    "carrion-crow",
+    "land"
+   ],
+   [
+    "163800_-195",
+    "water",
+    "common-roach",
+    "land"
+   ],
+   [
+    "163802_-204",
+    "park",
+    "rowan",
+    "land"
+   ],
+   [
+    "163803_-202",
+    "park",
+    "european-goldfinch",
+    "land"
+   ],
+   [
+    "163803_-200",
+    "water",
+    "canada-goose",
+    "land"
+   ],
+   [
+    "163803_-196",
+    "park",
+    "great-spotted-woodpecker",
+    "land"
+   ],
+   [
+    "163804_-201",
+    "park",
+    "house-sparrow",
+    "land"
+   ],
+   [
+    "163805_-200",
+    "park",
+    "silver-birch",
+    "land"
+   ]
+  ],
+  "atSea": null,
+  "habitats": [
+   [
+    "park",
+    "park"
+   ],
+   [
+    "water",
+    null
+   ],
+   [
+    null,
+    null
+   ]
+  ],
+  "islet": null,
+  "roam": [
+   [
+    100,
+    40
+   ],
+   [
+    30,
+    28
+   ],
+   [
+    12,
+    6
+   ],
+   [
+    1,
+    6
+   ]
+  ],
+  "spots": [
+   [
+    "middle",
+    {
+     "lat": 51.501079184,
+     "lng": -0.1
+    },
+    {
+     "lat": 51.501079184,
+     "lng": -0.1
+    }
+   ],
+   [
+    "nearEast",
+    {
+     "lat": 51.500629524,
+     "lng": -0.0985
+    },
+    {
+     "lat": 51.500629524,
+     "lng": -0.0985
+    }
+   ],
+   [
+    "shore",
+    {
+     "lat": 51.498915584,
+     "lng": -0.099866534
+    },
+    {
+     "lat": 51.498915584,
+     "lng": -0.099866534
+    }
+   ],
+   [
+    "land",
+    {
+     "lat": 51.498,
+     "lng": -0.1
+    },
+    {
+     "lat": 51.498,
+     "lng": -0.1
+    }
+   ],
+   [
+    "closed",
+    null,
+    {
+     "lat": 51.5,
+     "lng": -0.0975
+    }
+   ],
+   [
+    "unknown",
+    null,
+    null
+   ]
+  ],
+  "waits": true
+ }
+}

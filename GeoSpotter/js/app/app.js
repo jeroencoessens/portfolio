@@ -55,6 +55,7 @@ export const weather = new WeatherService();
 export const spawnService = new SpawnService({
   rules: CONFIG.SPAWNS,
   skins: CONFIG.SKINS,
+  openLand: CONFIG.OPEN_LAND,
   tileJsonUrl: CONFIG.MAP.TILEJSON_URL,
   stopKinds: new Set(Object.entries(CONFIG.POI_KINDS).filter(([, k]) => k.stop).map(([id]) => id)),
 });
@@ -82,7 +83,6 @@ export const app = {
   sim: null, // SimProvider
   mapView: null, // MapView (created at the first known position)
   layer: null, // ThreeLayer
-  tilePois: null, // TilePoiSource
   catalog: [], // species, sorted as in catalog.js (loaded after the first paint)
   byId: new Map(), // species id → entry
   catalogVersion: null,
@@ -112,7 +112,6 @@ export const view = {
   elevation: 0, // …and smoothed, for the camera
   elevSnap: true,
   selected: null, // {id, at}: something the player tapped
-  zoomBucket: null, // the map zoom in half levels, last frame (a change redraws the render set)
   renderSetAt: null, // {lat, lng} where what's drawn was last chosen (app/places.js); null = choose again
   levels: new Map(), // …and the result: POI id → level of detail (core/render-set.js)
 };

@@ -13,8 +13,8 @@ const logarithmic = (min, max) => ({ to: (x) => nice(min * (max / min) ** (x / 1
 
 /** Sliders run 0–100: `to` a value and back `from` it; text = how it reads; late = applies on release (it's heavy). */
 export const SLIDERS = {
-  maxDrawn: { ...logarithmic(10, 3000), text: String, late: true },
-  drawRadiusM: { ...logarithmic(100, 3000), text: (v) => `${v} m`, late: true },
+  maxDrawn: { ...logarithmic(10, 4000), text: String, late: true },
+  drawRadiusM: { ...logarithmic(100, 2400), text: (v) => `${v} m`, late: true },
   decoys: { to: (x) => nice(3000 * (x / 100) ** 2), from: (v) => 100 * Math.sqrt(v / 3000), text: String, late: true }, // fine steps near zero
   radiusM: { ...linear(5, 150, 1), text: (v) => `${v} m` },
   dragSensitivity: { ...linear(0.2, 1.5, 0.05), text: (v) => v.toFixed(2) },

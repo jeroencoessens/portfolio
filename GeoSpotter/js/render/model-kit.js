@@ -1,7 +1,8 @@
 // Turns the models of js/data/models.js into three.js geometry, once each, shared by every copy.
 //   nearMeshes()  a model close by: one mesh for all that stays together, one per moving part
 //                 (and one more for see-through water), so 1–4 draw calls
-//   farGeometry() the same model in one piece with fewer triangles, for many copies in one draw call
+//   farGeometry() the same model in one piece with fewer triangles, for many copies in one draw call;
+//                 `low` = in as few as it takes to recognise it from far away
 // Every vertex carries its paint (attributes `paint` and `glow`, see render/toon.js), so a model
 // needs only one material however many colours it has.
 
@@ -20,8 +21,8 @@ const TAU = Math.PI * 2;
 
 const polygon = (points) => new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
 
-/** Fewer segments from far away (detail < 1), but never fewer than `min`, nor more than the shape has. */
-const seg = (n, detail, min) => Math.min(n, Math.max(min, Math.round(n * detail)));
+/** Fewer segments from far away (detail < 1), but never fewer than `min` (a bit less when it's very far), nor more than the shape has. */
+const seg = (n, detail, min) => Math.min(n, Math.max(detail < 0.5 ? Math.max(2, Math.ceil(min * 0.7)) : min, Math.round(n * detail)));
 
 function heart(size, detail) {
   const s = new THREE.Shape();
@@ -30,7 +31,7 @@ function heart(size, detail) {
   s.bezierCurveTo(-1.2, 0.95, -0.45, 1.15, 0, 0.6);
   s.bezierCurveTo(0.45, 1.15, 1.2, 0.95, 1.2, 0.35);
   s.bezierCurveTo(1.2, -0.25, 0.2, -0.75, 0, -1);
-  const round = detail < 1 ? { bevelSegments: 1, curveSegments: 4 } : { bevelSegments: 2, curveSegments: 10 };
+  const round = detail < 0.5 ? { bevelEnabled: false, curveSegments: 2 } : detail < 1 ? { bevelSegments: 1, curveSegments: 4 } : { bevelSegments: 2, curveSegments: 10 };
   return new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.15, ...round }).center().scale(size, size, size);
 }
 
@@ -155,14 +156,24 @@ export function nearMeshes(recipe, when) {
   });
 }
 
+/** How big a part is: its longest side. */
+function sizeOf({ g: [kind, ...sizes], s = [1, 1, 1] }) {
+  const g = SHAPES[kind](1, ...sizes).scale(...s.map(Math.abs));
+  g.computeBoundingBox();
+  const { min, max } = g.boundingBox;
+  g.dispose();
+  return Math.max(max.x - min.x, max.y - min.y, max.z - min.z);
+}
+
 /** The whole model as one geometry, for render/many.js. */
-export function farGeometry(recipe, when) {
-  return cached(recipe, `far ${variantOf(recipe, when)}`, () => {
+export function farGeometry(recipe, when, low = false) {
+  return cached(recipe, `${low ? 'low' : 'far'} ${variantOf(recipe, when)}`, () => {
+    const { MODEL_DETAIL, LOW_DETAIL, LOW_MIN_PART } = CONFIG.RENDER;
     const merger = new Merger();
     for (const part of recipe.parts) {
-      if (!shows(part, when)) continue;
+      if (!shows(part, when) || (low && sizeOf(part) < LOW_MIN_PART * recipe.h)) continue;
       const move = MOVES[floats(part) || (recipe.motion && !part.ground ? recipe.motion : 'still')];
-      merger.add(part, CONFIG.RENDER.MODEL_DETAIL, move, part.at);
+      merger.add(part, low ? LOW_DETAIL : MODEL_DETAIL, move, part.at);
     }
     return merger.geometry(true);
   });

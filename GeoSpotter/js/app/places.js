@@ -55,9 +55,11 @@ game.on('poi:exit', ({ poi }) => app.layer?.objects.setState(poi.id, { near: fal
  *   a seeded spawn (core/spawns.js) or an animal roaming a cleared area (core/clearing.js)
  */
 export function wildlifePoi(w) {
+  const before = made.get(w);
+  if (before?.spawn.known === collection.has(w.entry.id)) return before;
   const { entry, instance, lat, lng, skin } = w;
   const known = collection.has(entry.id);
-  return {
+  const poi = {
     id: `spawn:${instance}:${entry.id}:${known ? 1 : 0}`,
     lat,
     lng,
@@ -66,14 +68,21 @@ export function wildlifePoi(w) {
     source: 'spawn',
     spawn: { ...w, known, tint: skinTint(entry.tint, skin, false, CONFIG.SKINS) },
   };
+  made.set(w, poi);
+  return poi;
 }
+const made = new WeakMap(); // spawn → its object, so what didn't change isn't made again
 
+const ENOUGH_PLACES = 12;
 let realPlaces = []; // the lasting ones, one per place
 
-/** Overpass or Wikipedia, the map tiles or the farms changed: merge them again (the most trusted source first). */
+/**
+ * Overpass or Wikipedia, the map tiles or the farms changed: merge them again (the most trusted source first), each
+ * on open land: not in water, not on closed ground (core/open-land.js).
+ */
 export function publishPlaces() {
   const places = mergePlaces(sources.primary, settings.tilePois ? sources.tiles : []);
-  realPlaces = [...withoutFarmSheds(places, sources.farms, CONFIG.FARMS.SAME_SITE_M), ...sources.farms];
+  realPlaces = spawnService.onOpenLand([...withoutFarmSheds(places, sources.farms, CONFIG.FARMS.SAME_SITE_M), ...sources.farms]);
   publish();
 }
 
@@ -83,13 +92,21 @@ export function publish() {
   refreshRenderSet(true);
 }
 
-/** The seeded spawns (minus the ones this player already observed), and the rescue places around here. */
+/** The seeded spawns, minus the ones this player already observed. */
 spawnService.on('spawns', ({ spawns }) => {
   sources.spawns = spawns.filter((s) => !collection.isCollected(s.instance)).map(wildlifePoi);
-  const { lat, lng } = game.player;
-  updateScenes(lat, lng);
-  if (updateFarms(lat, lng)) publishPlaces();
+  updateScenes(game.player.lat, game.player.lng);
+  if (updateFarms(game.player.lat, game.player.lng)) publishPlaces();
   else publish();
+});
+
+/** New map data, or you walked on: the places it tells about, the farms and the scenes. */
+spawnService.on('places', () => {
+  const { lat, lng } = game.player;
+  sources.tiles = spawnService.biomes.placesAround(lat, lng, CONFIG.POI.KEEP_RADIUS_M);
+  updateFarms(lat, lng);
+  updateScenes(lat, lng);
+  publishPlaces();
 });
 
 poiService.on('pois', ({ pois }) => {
@@ -106,8 +123,12 @@ poiService.on('status', ({ state, message }) => {
   else if (state === 'ready' && message) hud.toast(message);
 });
 
-/** The small loader dot top-left while places load (details in its tooltip and the debug panel). */
+/**
+ * The small loader dot top-left while places load (details in its tooltip and the debug panel). Only while there's
+ * little around you yet: later it's topping up in the background, nothing you need to know about.
+ */
 export function updateLoader() {
+  if (realPlaces.length >= ENOUGH_PLACES) return hud.setLoader(null);
   const info = poiService.loadInfo;
   const o = info.overpass;
   const places = game.pois.size - sources.spawns.length;
@@ -150,21 +171,18 @@ export const refreshVisualState = (poi) => app.layer?.objects.setState(poi.id, v
 /**
  * Choose what to draw and in how much detail (core/render-set.js): the nearest `maxDrawn` things within
  * `drawRadiusM` (debug panel → Objects), plus every rescue place within POI.LANDMARK_RADIUS_M.
- * Runs every frame, but only does something when you moved a bit, zoomed, or were asked to (force).
+ * Runs every frame, but only does something when you moved a bit or were asked to (force).
  */
 export function refreshRenderSet(force = false) {
-  const { layer, mapView } = app;
+  const { layer } = app;
   if (!layer || !game.player.hasFix) return;
   const p = game.player;
   if (!force && view.renderSetAt && haversineM(p.lat, p.lng, view.renderSetAt.lat, view.renderSetAt.lng) < 20) return;
   view.renderSetAt = { lat: p.lat, lng: p.lng };
-  // Zoomed out, show places further away too (data is loaded up to ~1 km).
-  const z = mapView?.zoom ?? CONFIG.MAP.START_ZOOM;
-  const radiusM = Math.min(2500, settings.drawRadiusM * (z < 16 ? 2 ** (16 - z) : 1));
   const things = new Map();
   const add = (poi, d) => things.set(poi.id, { poi, id: poi.id, d, place: !poi.spawn, landmark: !poi.spawn && !!kindOf(poi).landmark, live: !!poi.moving || game.isNear(poi.id) });
   for (const poi of game.pois.values()) add(poi, game.distances.get(poi.id) ?? Infinity);
   for (const poi of sources.decoys) add(poi, haversineM(p.lat, p.lng, poi.lat, poi.lng));
-  view.levels = renderSet([...things.values()], { radiusM, landmarkM: CONFIG.POI.LANDMARK_RADIUS_M, max: settings.maxDrawn }, CONFIG.RENDER, view.levels);
+  view.levels = renderSet([...things.values()], { radiusM: settings.drawRadiusM, landmarkM: CONFIG.POI.LANDMARK_RADIUS_M, max: settings.maxDrawn }, CONFIG.RENDER, view.levels);
   layer.objects.sync([...view.levels].map(([id, level]) => ({ ...things.get(id), level })), visualState);
 }

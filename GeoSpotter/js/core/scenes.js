@@ -5,7 +5,7 @@
 //   1. The world is cut into cells of SCENES.CELL_M; each cell has one scene at a time and gets a
 //      new one every SLOT_MIN minutes (offset per cell, so they don't all change at once).
 //   2. A slot's spot is the first of TRIES seeded candidates on open land: not in a building or
-//      a zoo (biome null), not on water.
+//      a zoo or on closed ground (biome null), not on water.
 //   3. The land there decides which scenes fit: the biome's kind of land (SCENES.LAND), or a shore when
 //      there is water SHORE_PROBE_M to the north, east, south or west. Then a weighted seeded pick.
 //

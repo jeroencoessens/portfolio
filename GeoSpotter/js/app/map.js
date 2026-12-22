@@ -2,7 +2,6 @@
 // are imported lazily: if the CDN or WebGL fails, the intro and error screens still work.
 
 import { CONFIG } from '../config.js';
-import { TilePoiSource } from '../services/tile-pois.js';
 import { away } from '../ui/format.js';
 import { app, game, hud, screens } from './app.js';
 import { applyEnvironment, paletteNow, refreshWorld, setTopColor } from './environment.js';
@@ -46,8 +45,6 @@ async function create(lat, lng) {
   layer.setOrigin(lat, lng);
   app.mapView = mapView;
   app.layer = layer;
-  app.tilePois = new TilePoiSource(mapView.map, { keepRadiusM: CONFIG.POI.KEEP_RADIUS_M });
-  app.tilePois.setOptions({ enabled: settings.tilePois });
 
   // Add the 3D layer as soon as the style is parsed (don't wait for every tile).
   mapView.map.once('style.load', () => {

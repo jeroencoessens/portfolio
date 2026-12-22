@@ -7,7 +7,9 @@
 //      on every phone, forever (until the seed changes).
 //   3. The point is kept only if the real-world biome under it (from the map data:
 //      forest, park, water…) is natural enough: a dice roll from the same hash against
-//      DENSITY[biome]. Buildings and zoos never spawn wildlife.
+//      DENSITY[biome]. Buildings, zoos and closed ground (prisons, barracks, railways…) never spawn wildlife.
+//      Nothing stands in water either: ducks, fish and other water life are on the bank. A point on land with water
+//      BANK.PROBE_M to the north, east, south or west counts as 'water' for BANK.SHARE of them, and one with water on all four sides is an islet: nothing (habitatAt).
 //   4. Every SLOT_MIN minutes (offset per cell, so they don't all change at once) the
 //      point re-rolls *what* is there: hash(seed, cell, time slot) picks a species from
 //      the catalogue entries that fit here and now (realm, biome, season, daylight),
@@ -16,13 +18,13 @@
 //      instead of always showing the rarity.
 //   5. Weather only *adds* bonus spawns (snails and toads after rain) on top, so a
 //      player without weather data still sees the same base world.
-//   6. Stops (the "Pokéstops": nature places, drinking water, plant-based shops) draw a crowd:
+//   6. Stops (the "Pokéstops": nature places, drinking water, vegan places) draw a crowd:
 //      a point within NEAR_STOP.RADIUS_M of a stop spawns at least at NEAR_STOP.DENSITY, so
 //      every stop has several animals around it and going to nature pays off. The grid points
 //      themselves don't move; only their odds go up, so the result stays seeded.
 //
 //   7. Each spawn carries its seeded colour skin (core/skins.js skinOf, salt 7) when the skin
-//      rules are given, so everyone sees the same look at the same spot. Salts 0–6 stay as they are.
+//      rules are given, so everyone sees the same look at the same spot. Salts 0–6 and 31 (banks) are used here.
 //
 // Same inputs → same output on every device: seed, catalogue version, map data (OSM via
 // OpenFreeMap, refreshed weekly; the stops from OSM too) and the clock. Pure functions: port
@@ -30,6 +32,7 @@
 
 import { hash32, pickWeighted, unit } from './hash.js';
 import { skinOf } from './skins.js';
+import { metersPerDegree } from './geo.js';
 
 const RAD = Math.PI / 180;
 const M_PER_DEG_LAT = 111320;
@@ -68,6 +71,22 @@ export function spawnPoint(seed, iy, ix, cellM) {
 }
 
 /**
+ * What lives at a cell's spawn point: a biome id ('water' = on the bank), null = nothing (in water, on an islet, in a
+ * building, on closed ground), undefined = map data not loaded yet. It never changes, so callers may remember it.
+ */
+export function habitatAt(seed, iy, ix, { lat, lng }, biomeAt, { PROBE_M, SHARE }) {
+  const biome = biomeAt(lat, lng);
+  if (biome === undefined) return undefined;
+  if (biome === null || biome === 'water') return null;
+  const m = metersPerDegree(lat);
+  const around = [[PROBE_M, 0], [0, PROBE_M], [-PROBE_M, 0], [0, -PROBE_M]].map(([north, east]) => biomeAt(lat + north / m.lat, lng + east / m.lng));
+  const sides = around.filter((b) => b === 'water').length;
+  if (sides === 4) return null; // an islet: nobody can get there
+  if (around.includes(undefined)) return undefined;
+  return sides && unit(hash32(seed, iy, ix, 31)) < SHARE ? 'water' : biome;
+}
+
+/**
  * Grid cells whose spawn point lies within `radiusM` of a stop: "iy_ix" keys.
  * @param {{lat:number, lng:number}[]} stops
  */
@@ -97,6 +116,56 @@ export const fits = (entry, biome, ctx) => outNow(entry, ctx) && entry.biomes.in
 /** The catalogue sorted by id: every seeded pick uses this order, so adding entries elsewhere in the file changes nothing. */
 export const byId = (entries) => [...entries].sort((a, b) => (a.id < b.id ? -1 : 1));
 
+/** What can be picked in a biome, here and now: call it with a biome id. Made once per context, shared by many cells. */
+export function spawnPools({ catalog, ctx, rules }) {
+  // Sorted by id so the pick doesn't depend on the order entries were written in.
+  const entries = byId(catalog);
+  const pools = new Map();
+  const weigh = (items) => ({ items: [...items, null], weights: [...items.map((e) => rules.RARITY_WEIGHT[e.rarity] ?? 1), rules.EMPTY_WEIGHT ?? 0] });
+  return (biome) => {
+    if (!pools.has(biome)) {
+      const items = entries.filter((e) => fits(e, biome, ctx));
+      pools.set(biome, { usual: weigh(items), bonus: weigh(ctx.weather ? items.filter((e) => e.weather?.includes(ctx.weather)) : []) });
+    }
+    return pools.get(biome);
+  };
+}
+
+/** The highest density any cell can have now: a spawn point that rolls above it never has anything (a cheap early out). */
+const highestDensity = (rules, ctx, nearStop) =>
+  Math.max(...Object.values(rules.DENSITY), nearStop.size ? rules.NEAR_STOP.DENSITY : 0) + (ctx.weather ? rules.WEATHER_BONUS_DENSITY : 0);
+
+/**
+ * What's at one cell's spawn point `p` now.
+ * @returns {{spawn: object|null, until: number}|undefined|null}  until = when its time slot ends;
+ *   null = nothing ever; undefined = map data not loaded yet
+ */
+function spawnAt(iy, ix, p, { seed, timeMs, ctx, biomeAt, rules, skins, habitats, nearStop, poolFor }) {
+  const cell = `${iy}_${ix}`;
+  let biome = habitats.get(cell);
+  if (biome === undefined) {
+    biome = habitatAt(seed, iy, ix, p, biomeAt, rules.BANK);
+    if (biome === undefined) return undefined;
+    habitats.set(cell, biome);
+  }
+  if (biome === null) return null;
+  const busy = nearStop.has(cell);
+  const density = Math.max(rules.DENSITY[biome] ?? 0, busy ? rules.NEAR_STOP.DENSITY : 0);
+  const bonus = p.roll >= density;
+  if (bonus && (!ctx.weather || p.roll >= density + rules.WEATHER_BONUS_DENSITY)) return null;
+
+  // Which slot is this cell in right now? Offsetting by phase staggers the changes.
+  const slotMs = rules.SLOT_MIN * 60000;
+  const slot = Math.floor(timeMs / slotMs + p.phase);
+  const until = (slot + 1 - p.phase) * slotMs;
+  if (!bonus && unit(hash32(seed, iy, ix, slot, 4)) >= rules.ACTIVE_CHANCE) return { spawn: null, until }; // resting this slot
+  const pool = poolFor(biome)[bonus ? 'bonus' : 'usual'];
+  const entry = pickWeighted(pool.items, pool.weights, unit(hash32(seed, iy, ix, slot, bonus ? 6 : 5)));
+  if (!entry) return { spawn: null, until };
+  const instance = `${cell}:${slot}`; // what you collect; the next slot is a new encounter
+  return { until, spawn: { cell, instance, nearStop: busy, lat: p.lat, lng: p.lng, biome, entry, bonus, expiresAt: until, ...(skins && { skin: skinOf(seed, instance, skins) }) } };
+}
+
 /**
  * Generate the spawns around a position.
  * @param {object} o
@@ -112,75 +181,95 @@ export const byId = (entries) => [...entries].sort((a, b) => (a.id < b.id ? -1 :
  * @param {object} o.rules         CONFIG.SPAWNS
  * @param {{lat:number, lng:number}[]} [o.stops]  stops around (busier spawn points near them)
  * @param {object} [o.skins]       CONFIG.SKINS: each spawn gets its seeded `skin` id (left out without it)
+ * @param {Map<string, string|null>} [o.habitats]  what lives where (habitatAt) by cell, kept by the caller between runs
  * @returns {{spawns: object[], pending: number}}
  */
-export function generateSpawns({ seed, lat, lng, radiusM, timeMs, ctx, catalog, biomeAt, rules, stops = [], skins = null }) {
-  const slotMs = rules.SLOT_MIN * 60000;
+export function generateSpawns({ seed, lat, lng, radiusM, timeMs, ctx, catalog, biomeAt, rules, stops = [], skins = null, habitats = new Map() }) {
   const nearStop = cellsNearStops(seed, stops, rules.NEAR_STOP.RADIUS_M, rules.CELL_M);
-  const maxDensity = Math.max(...Object.values(rules.DENSITY), nearStop.size ? rules.NEAR_STOP.DENSITY : 0) + (ctx.weather ? rules.WEATHER_BONUS_DENSITY : 0);
-  // Sorted by id so the pick doesn't depend on the order entries were written in.
-  const entries = byId(catalog);
-  const byBiome = new Map(); // cache: biome → {items, weights, bonusItems, bonusWeights}
-  const poolFor = (biome) => {
-    if (byBiome.has(biome)) return byBiome.get(biome);
-    const items = entries.filter((e) => fits(e, biome, ctx));
-    const bonusItems = ctx.weather ? items.filter((e) => e.weather?.includes(ctx.weather)) : [];
-    const w = (e) => rules.RARITY_WEIGHT[e.rarity] ?? 1;
-    const empty = rules.EMPTY_WEIGHT ?? 0;
-    const pool = {
-      items: [...items, null],
-      weights: [...items.map(w), empty],
-      bonusItems: [...bonusItems, null],
-      bonusWeights: [...bonusItems.map(w), empty],
-    };
-    byBiome.set(biome, pool);
-    return pool;
-  };
-
+  const highest = highestDensity(rules, ctx, nearStop);
+  const o = { seed, timeMs, ctx, biomeAt, rules, skins, habitats, nearStop, poolFor: spawnPools({ catalog, ctx, rules }) };
   const spawns = [];
   let pending = 0;
   const cosLat = Math.cos(lat * RAD);
   for (const [iy, ix] of cellsAround(lat, lng, radiusM, rules.CELL_M)) {
     const p = spawnPoint(seed, iy, ix, rules.CELL_M);
-    if (p.roll >= maxDensity) continue; // cheap early out: this cell never spawns
+    if (p.roll >= highest) continue;
     const dy = (p.lat - lat) * M_PER_DEG_LAT;
     const dx = (p.lng - lng) * M_PER_DEG_LAT * cosLat;
     if (dx * dx + dy * dy > radiusM * radiusM) continue;
-
-    const biome = biomeAt(p.lat, p.lng);
-    if (biome === undefined) {
-      pending++;
-      continue;
-    }
-    if (biome === null) continue;
-    const cell = `${iy}_${ix}`;
-    const busy = nearStop.has(cell);
-    const density = Math.max(rules.DENSITY[biome] ?? 0, busy ? rules.NEAR_STOP.DENSITY : 0);
-    const bonus = p.roll >= density;
-    if (bonus && (!ctx.weather || p.roll >= density + rules.WEATHER_BONUS_DENSITY)) continue;
-
-    // Which slot is this cell in right now? Offsetting by phase staggers the changes.
-    const slot = Math.floor(timeMs / slotMs + p.phase);
-    if (!bonus && unit(hash32(seed, iy, ix, slot, 4)) >= rules.ACTIVE_CHANCE) continue; // resting this slot
-    const pool = poolFor(biome);
-    const entry = bonus
-      ? pickWeighted(pool.bonusItems, pool.bonusWeights, unit(hash32(seed, iy, ix, slot, 6)))
-      : pickWeighted(pool.items, pool.weights, unit(hash32(seed, iy, ix, slot, 5)));
-    if (!entry) continue;
-
-    const instance = `${cell}:${slot}`; // what you collect; the next slot is a new encounter
-    spawns.push({
-      cell,
-      instance,
-      nearStop: busy,
-      lat: p.lat,
-      lng: p.lng,
-      biome,
-      entry,
-      bonus,
-      expiresAt: (slot + 1 - p.phase) * slotMs,
-      ...(skins && { skin: skinOf(seed, instance, skins) }),
-    });
+    const here = spawnAt(iy, ix, p, o);
+    if (here === undefined) pending++;
+    else if (here?.spawn) spawns.push(here.spawn);
   }
   return { spawns, pending };
+}
+
+// --- the same world, chunk by chunk -------------------------------------------------------------
+//
+// Making everything around you at once takes too long for one frame, and doing it again every few steps replaces
+// things that didn't change. So the apps work in chunks: fixed blocks of CHUNK_CELLS × CHUNK_CELLS cells. A chunk is
+// made once, kept while you're near it, and made again only when one of its time slots ends or the context changes.
+// All chunks together give exactly what generateSpawns gives.
+
+/** Chunk geometry: its height and width in degrees. A chunk is `CHUNK_CELLS` rows high and as wide as that many cells of its first row. */
+function chunkSteps(cy, { CELL_M, CHUNK_CELLS }) {
+  const { dLat, dLng } = rowSteps(cy * CHUNK_CELLS, CELL_M);
+  return { dLat: dLat * CHUNK_CELLS, dLng: dLng * CHUNK_CELLS };
+}
+
+/** The chunk a point is in: its key "cy_cx". */
+export function chunkAt(lat, lng, rules) {
+  const cy = Math.floor(lat / chunkSteps(0, rules).dLat);
+  return `${cy}_${Math.floor(lng / chunkSteps(cy, rules).dLng)}`;
+}
+
+/**
+ * The chunks whose middle lies within `radiusM` of a position, nearest first.
+ * @returns {{key:string, cy:number, cx:number, d:number}[]}  d = metres to its middle
+ */
+export function chunksAround(lat, lng, radiusM, rules) {
+  const { dLat } = chunkSteps(0, rules);
+  const rLat = radiusM / M_PER_DEG_LAT;
+  const cosLat = Math.max(0.05, Math.cos(lat * RAD));
+  const out = [];
+  for (let cy = Math.floor((lat - rLat) / dLat); cy <= Math.floor((lat + rLat) / dLat); cy++) {
+    const { dLng } = chunkSteps(cy, rules);
+    for (let cx = Math.floor((lng - rLat / cosLat) / dLng); cx <= Math.floor((lng + rLat / cosLat) / dLng); cx++) {
+      const d = Math.hypot(((cy + 0.5) * dLat - lat) * M_PER_DEG_LAT, ((cx + 0.5) * dLng - lng) * M_PER_DEG_LAT * cosLat);
+      if (d <= radiusM) out.push({ key: `${cy}_${cx}`, cy, cx, d });
+    }
+  }
+  return out.sort((a, b) => a.d - b.d || a.cy - b.cy || a.cx - b.cx);
+}
+
+/**
+ * The spawns of one chunk.
+ * @param {{cy:number, cx:number}} chunk
+ * @param {object} o  as for generateSpawns (no position or radius), with `poolFor` = spawnPools(…) instead of the
+ *   catalogue; `stops` = at least those within NEAR_STOP.RADIUS_M of the chunk
+ * @returns {{spawns: object[], pending: number, until: number}}  until = when its first time slot ends
+ */
+export function chunkSpawns({ cy, cx }, { seed, timeMs, ctx, poolFor, biomeAt, rules, stops = [], skins = null, habitats = new Map() }) {
+  const nearStop = cellsNearStops(seed, stops, rules.NEAR_STOP.RADIUS_M, rules.CELL_M);
+  const highest = highestDensity(rules, ctx, nearStop);
+  const o = { seed, timeMs, ctx, biomeAt, rules, skins, habitats, nearStop, poolFor };
+  const { dLng } = chunkSteps(cy, rules);
+  const west = cx * dLng;
+  const east = (cx + 1) * dLng;
+  const spawns = [];
+  let pending = 0;
+  let until = Infinity;
+  for (let iy = cy * rules.CHUNK_CELLS; iy < (cy + 1) * rules.CHUNK_CELLS; iy++) {
+    const row = rowSteps(iy, rules.CELL_M);
+    for (let ix = Math.floor(west / row.dLng); ix <= Math.floor(east / row.dLng); ix++) {
+      const p = spawnPoint(seed, iy, ix, rules.CELL_M);
+      if (p.roll >= highest || p.lng < west || p.lng >= east) continue;
+      const here = spawnAt(iy, ix, p, o);
+      if (here === undefined) pending++;
+      if (!here) continue;
+      until = Math.min(until, here.until);
+      if (here.spawn) spawns.push(here.spawn);
+    }
+  }
+  return { spawns, pending, until };
 }

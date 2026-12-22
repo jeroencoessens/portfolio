@@ -50,7 +50,6 @@ export const PAINT = {
   heart: { color: '#ff6f91', glow: '#5a0a22' },
   // marks
   spark: { color: '#ffffff', glow: '#8f7dff' },
-  pin: { tint: 1, color: '#ffffff', glow: '#2a2a2a' },
 };
 
 const UP = -1.5708; // a flat circle or ring lying on the ground
@@ -773,7 +772,4 @@ export const MARKS = {
   chevron: { h: 1, parts: [{ g: ['cone', 0.55, 1, 4], m: 'gold', r: [3.1416, 0.7854, 0] }] },
   /** Your buddy senses it. */
   spark: { h: 0.5, parts: [{ g: ['octa', 0.28], m: 'spark' }] },
-  /** Too far away for a model: a round head for wildlife, a diamond for a place. */
-  spawnPin: { h: 1, parts: [{ g: ['cone', 0.16, 0.62, 6], m: 'pin', r: [3.1416, 0, 0], p: [0, 0.31, 0] }, { g: ['sphere', 0.26, 8, 6], m: 'pin', p: [0, 0.78, 0] }] },
-  placePin: { h: 1.1, parts: [{ g: ['cone', 0.16, 0.62, 6], m: 'pin', r: [3.1416, 0, 0], p: [0, 0.31, 0] }, { g: ['octa', 0.3], m: 'pin', s: [1, 1.25, 1], p: [0, 0.78, 0] }] },
 };

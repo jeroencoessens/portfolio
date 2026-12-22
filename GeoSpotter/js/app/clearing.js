@@ -6,7 +6,7 @@
 
 import { CONFIG } from '../config.js';
 import { haversineM } from '../core/geo.js';
-import { canClear, roamerAt, roamersFor, zoneStatus as zoneOf } from '../core/clearing.js';
+import { canClear, roamerAt, roamersFor, roamOnLand, zoneStatus as zoneOf } from '../core/clearing.js';
 import { rescueHappens } from '../core/rescue.js';
 import { app, collection, game, hud, inventory, progress, sources, spawnService, world } from './app.js';
 import { kindOf, publish, wildlifePoi } from './places.js';
@@ -57,7 +57,7 @@ export function refreshRoamers() {
   if (ctx && app.catalog.length) {
     for (const [stopId, clear] of progress.clears()) {
       if (now - clear.at > CONFIG.CLEAR.ROAM_MIN * 60000) continue;
-      const stop = game.pois.get(stopId) || sources.primary.find((x) => x.id === stopId) || sources.tiles.find((x) => x.id === stopId);
+      const stop = game.pois.get(stopId);
       if (!stop) continue;
       // Saves from before build 12 have no context: use today's.
       const as = clear.as || { biome: spawnService.biomeAt(stop.lat, stop.lng) ?? null, realm: ctx.realm, season: ctx.season, daylight: ctx.daylight };
@@ -68,7 +68,7 @@ export function refreshRoamers() {
       const center = { lat: stop.lat, lng: stop.lng };
       for (const { entry, instance, biome, skin, roam } of roamers) {
         if (collection.isCollected(instance)) continue;
-        list.push({ ...wildlifePoi({ entry, instance, biome, skin, ...center, roam: true, bonus: false }), moving: true, heading: 0, roam: { ...roam, center } });
+        list.push({ ...wildlifePoi({ entry, instance, biome, skin, ...center, roam: true, bonus: false }), moving: true, heading: 0, roam: { ...roamOnLand(roam, center, spawnService.groundAt), center } });
       }
     }
   }

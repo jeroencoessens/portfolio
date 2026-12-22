@@ -149,3 +149,26 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
      butterflies keep flying when they walk with you or are let go; in the far north (Tromsø, Svalbard) the map no longer
      loads the same tiles for ever; the action button always does what it says, also when something else has just come nearer.
    - **Golden:** 24 cases (new: scenes, farms, places, drawing, photoSession, passport, oldSaves).
+
+16. **Build 16: open land only, a horizon full of life, smooth loading (22 Dec 2026):**
+   - **Nothing in water or in places you can't go** (owner): the new rule `core/open-land.js` with `OPEN_LAND` in the config. Closed: military
+     land, prisons, airfields, railways and motorways, quarries, landfills, dams, schools and hospitals, and a circle around police and
+     fire stations, courts, town halls, ministries and embassies. A stop in a lake or a fountain's basin moves to the nearest bank; ducks, fish and
+     other water life stand on the bank (they had been on the water); roaming animals keep to a loop that stays dry.
+   - **A much wider circle** (owner): things are drawn to 2,400 m (was 1,200) and wildlife is generated to 2,000 m (was 1,000). From 600 m on they're
+     low-res models: the fewest triangles you can still recognise them by, no rings or shadows. They replace the pins, which are gone.
+     About 1,700 things around you in Regent's Park (was 700) in ~65 draw calls.
+   - **Fully vegan places stay, with their names** (owner): the one exception to "no real businesses". Only `diet:vegan=only` counts: a coffee chain with
+     oat milk (`diet:vegan=yes`) and organic shops are gone.
+   - **A loading card** (owner's idea) while the map around you loads: at least 0.7 s, 7 s at most.
+   - **Loading and reloading in small pieces** (owner: "not super frequent and harsh"):
+     - The wildlife is made in **chunks** of 280 m, nearest first, a few milliseconds per frame. A chunk is kept while you're near it. Before, everything was
+       made again every 40 m or 15 s, in one frame. Dusk or rain now spreads outward from you over about half a minute.
+     - **Nothing pops:** new things grow out of the ground, what leaves shrinks away, light beams fade.
+     - Map tiles come four at a time, nearest first, are read in pieces, and stay a while after you've left them.
+     - The loading dot only shows while there's little around you yet.
+     - Walking through Regent's Park the slowest frame took 6 ms (was 90 ms, when tiles arrived); on a fast Mac.
+   - **Places from the map's tiles** come from the same fixed-zoom tiles as the biomes now, not from what happens to be on screen, so everyone sees
+     the same ones. `TilePoiSource` is gone.
+   - **Performance:** looking up the ground is about 20 times faster (a polygon's edges are sorted into bands), and what lives at a spot is remembered.
+   - **Golden:** 25 cases (new: `openLand`; `spawns` and `drawing` changed on purpose).
