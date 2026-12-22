@@ -1,5 +1,5 @@
 {
- "catalogVersion": 3,
+ "catalogVersion": 4,
  "output": {
   "afterAct": [
    "done",
@@ -25,40 +25,33 @@
    "at": 1796644804000
   },
   "data": {
-   "cleared": {
-    "osm:node/1": 1796644804000
-   },
-   "clearedAs": {
-    "osm:node/1": {
-     "biome": "park",
-     "daylight": "day",
-     "realm": "palearctic",
-     "season": "winter"
-    }
-   },
+   "cleared": {},
+   "clearedAs": {},
    "done": {
     "osm:way/2": 1796644801000
    },
-   "points": 770,
+   "points": 800,
    "stats": {
-    "acted": 1,
+    "acted": 2,
     "cleared": 1,
     "observed": 1,
-    "released": 0,
+    "released": 1,
     "visited": 1
    },
-   "visits": {
-    "osm:node/1": 1796644800000
-   }
+   "visits": {}
   },
+  "dayLater": [
+   "open",
+   [
+    "osm:way/2"
+   ],
+   2
+  ],
   "events": [
    [
     "reward",
     {
-     "kind": "visit",
-     "label": "Park & garden visited",
      "poi": "osm:node/1",
-     "total": 20,
      "xp": 20
     }
    ],
@@ -74,10 +67,7 @@
    [
     "reward",
     {
-     "kind": "action",
-     "label": "Liberated",
      "poi": "osm:way/2",
-     "total": 70,
      "xp": 50
     }
    ],
@@ -93,10 +83,7 @@
    [
     "reward",
     {
-     "kind": "discovery",
-     "label": "test",
      "poi": "osm:node/1",
-     "total": 770,
      "xp": 700
     }
    ],
@@ -121,6 +108,38 @@
     {
      "level": 3,
      "poi": null
+    }
+   ],
+   [
+    "reward",
+    {
+     "poi": "scene:11473_-22:164000",
+     "xp": 30
+    }
+   ],
+   [
+    "total",
+    {
+     "level": 3,
+     "poi": null,
+     "progress": 0.333333333,
+     "total": 800
+    }
+   ],
+   [
+    "reward",
+    {
+     "poi": null,
+     "xp": 0
+    }
+   ],
+   [
+    "total",
+    {
+     "level": 3,
+     "poi": null,
+     "progress": 0.333333333,
+     "total": 800
     }
    ]
   ],
@@ -199,6 +218,18 @@
     12,
     13200
    ]
+  ],
+  "recentClears": [
+   1,
+   0
+  ],
+  "scene": [
+   "done",
+   [
+    "osm:way/2",
+    "scene:11473_-22:164000"
+   ],
+   2
   ]
  }
 }

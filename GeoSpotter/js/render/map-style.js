@@ -9,6 +9,8 @@
 //   buildMapStyle(…, P)   → initial style
 //   applyPalette(map, P)  → recolour a running map (season / daylight changes, debug overrides)
 
+import { DARKNESS, mixHex, NIGHT_INK, WET_INK } from './colour.js';
+
 // Nature colours. Vegetation follows the SEASON (fresh spring, autumn gold); snow, frost and
 // ice follow the real TEMPERATURE and WEATHER (see paletteFor).
 const SEASONAL = {
@@ -63,16 +65,6 @@ const WEATHER_SKY = {
   snow: { sky: '#c2d2e0', horizon: '#eef3f8', fog: '#f1f5f9' },
   fog: { sky: '#c3ccd2', horizon: '#dde2e5', fog: '#d8dde0' },
 };
-const NIGHT_INK = '#101c33';
-
-/** Mix two #rrggbb colours: t = 0 → a, 1 → b. */
-export function mix(a, b, t) {
-  const pa = parseInt(a.slice(1), 16);
-  const pb = parseInt(b.slice(1), 16);
-  const ch = (p, s) => (p >> s) & 255;
-  const c = (s) => Math.round(ch(pa, s) + (ch(pb, s) - ch(pa, s)) * t);
-  return `#${((1 << 24) | (c(16) << 16) | (c(8) << 8) | c(0)).toString(16).slice(1)}`;
-}
 
 /**
  * Pick the palette for a context (core/world.js contextAt). Snow and frost come from
@@ -95,15 +87,15 @@ export function paletteFor({ season = 'summer', zone = 'temperate', daylight = '
   }
   if (weather === 'rain' || weather === 'storm') {
     // Wet ground reads a little darker.
-    for (const k of ['land', 'forest', 'park', 'meadow', 'farmland', 'scrub', 'urban', 'roadMinor', 'roadMajor', 'path']) P[k] = mix(P[k], '#25323a', 0.12);
+    for (const k of ['land', 'forest', 'park', 'meadow', 'farmland', 'scrub', 'urban', 'roadMinor', 'roadMajor', 'path']) P[k] = mixHex(P[k], WET_INK, 0.12);
   }
   // Twilight and night: pull every colour toward a deep blue ink.
-  const dark = daylight === 'night' ? 0.45 : daylight === 'twilight' ? 0.2 : 0;
-  if (dark) for (const k of Object.keys(P)) if (typeof P[k] === 'string' && P[k][0] === '#') P[k] = mix(P[k], NIGHT_INK, dark);
+  const dark = DARKNESS[daylight];
+  if (dark) for (const k of Object.keys(P)) if (P[k][0] === '#') P[k] = mixHex(P[k], NIGHT_INK, dark);
   // Sky: the weather's by day, darkened at twilight and night.
   const base = WEATHER_SKY[weather];
   const sky = { ...(SKY[daylight] || SKY.day) };
-  if (base) for (const k of ['sky', 'horizon', 'fog']) sky[k] = daylight === 'day' ? base[k] : mix(base[k], sky[k], daylight === 'night' ? 0.75 : 0.5);
+  if (base) for (const k of ['sky', 'horizon', 'fog']) sky[k] = daylight === 'day' ? base[k] : mixHex(base[k], sky[k], daylight === 'night' ? 0.75 : 0.5);
   Object.assign(P, sky, { daylight, weather, fogGround: weather === 'fog' ? 0.12 : weather === 'rain' || weather === 'storm' || weather === 'snow' ? 0.45 : 0.7, fogHorizon: weather === 'fog' ? 1 : 0.6 });
   return P;
 }

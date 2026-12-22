@@ -2,8 +2,7 @@
 //   • WASD / arrow keys walk relative to the camera direction (Shift = run)
 //   • tap/click on the map walks the avatar to that point
 //
-// Emits the same 'fix' events as GpsProvider, so the rest of the game can't tell
-// the difference (except for `simulated: true`).
+// Emits the same 'fix' events as GpsProvider, so the rest of the game can't tell the difference.
 
 import { Emitter } from '../core/events.js';
 import { haversineM, bearingDeg, destinationPoint } from '../core/geo.js';
@@ -122,7 +121,6 @@ export class SimProvider extends Emitter {
       heading: this.heading,
       speed: this.speed,
       timestamp: Date.now(),
-      simulated: true,
     });
   }
 }

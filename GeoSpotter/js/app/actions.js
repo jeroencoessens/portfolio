@@ -22,9 +22,12 @@ async function exclusive(fn) {
   }
 }
 
-/** The bottom action button (or a tap on something in reach). */
-export function act() {
-  const poi = focusInteraction();
+/**
+ * The bottom action button (or a tap on something in reach).
+ * @param {string} [shown]  the id the button is about: it's redrawn a few times a second, so something else can be nearer by now
+ */
+export function act(shown) {
+  const poi = shown ? game.pois.get(shown) : focusInteraction();
   if (!poi || !game.isNear(poi.id)) return;
   return exclusive(() => (poi.spawn ? observe(poi) : claimQuick(poi)));
 }

@@ -1,13 +1,11 @@
 // Stamps: the field passport. Engine-agnostic like collection.js (the sticker book for species);
 // this is the same idea for places.
 //   • place stamps – every real place you visit, liberate or bear witness at gets a stamp (once;
-//                    later visits only count up)
+//                    later visits only count up); symbolic scenes don't
 //   • area stamps  – the first stamp or photo in a neighbourhood, village or town adds that
 //                    area's postmark; the area remembers the places stamped and species
 //                    photographed there ("documented")
-// Area names come from services/area-names.js. Persistence goes through a {load, save} adapter.
-//
-// Events: 'stamped' {place, first, newArea}, 'documented' {speciesId, area, newArea}, 'changed'
+// Area names come from services/area-names.js. Persistence goes through a {load, save} adapter. Event: 'changed'.
 
 import { Emitter } from './events.js';
 
@@ -36,12 +34,12 @@ export class Passport extends Emitter {
   }
 
   /**
-   * Stamp a place you just claimed.
+   * Stamp a place you just claimed. Its area may be named later (setArea): the name comes from map tiles.
    * @param {{id:string, name:string, kind:string}} place
-   * @param {{id:string, name:string, kind:string, city:string|null}|null} area
+   * @param {{id:string, name:string, kind:string, city:string|null}|null} [area]
    * @returns {{first:boolean, newArea:boolean, record:object}}
    */
-  stampPlace(place, area, now = Date.now()) {
+  stampPlace(place, area = null, now = Date.now()) {
     const prev = this.data.places[place.id];
     const record = prev
       ? { ...prev, count: prev.count + 1, lastAt: now, area: prev.area || area?.id || null }
@@ -49,9 +47,19 @@ export class Passport extends Emitter {
     this.data.places[place.id] = record;
     const newArea = this.#touchArea(area, now, (a) => !a.places.includes(place.id) && a.places.push(place.id));
     this.#save();
-    this.emit('stamped', { place: record, first: !prev, newArea });
     this.emit('changed', {});
     return { first: !prev, newArea, record };
+  }
+
+  /** File a stamped place under its area. Returns true if the area is new. */
+  setArea(placeId, area, now = Date.now()) {
+    const record = this.data.places[placeId];
+    if (!record || !area) return false;
+    record.area ||= area.id;
+    const newArea = this.#touchArea(area, now, (a) => !a.places.includes(placeId) && a.places.push(placeId));
+    this.#save();
+    this.emit('changed', {});
+    return newArea;
   }
 
   /** You photographed a species in this area. */
@@ -59,7 +67,6 @@ export class Passport extends Emitter {
     if (!area) return { newArea: false };
     const newArea = this.#touchArea(area, now, (a) => !a.species.includes(speciesId) && a.species.push(speciesId));
     this.#save();
-    this.emit('documented', { speciesId, area, newArea });
     this.emit('changed', {});
     return { newArea };
   }

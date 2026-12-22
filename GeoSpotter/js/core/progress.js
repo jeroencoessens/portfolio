@@ -13,13 +13,15 @@
 // Persistence goes through a {load(), save(data)} adapter (localStorage here, PlayerPrefs in Unity).
 //
 // Events:
-//   'reward'  {poi, xp, total, kind: 'visit' | 'action' | 'discovery' | 'clear' | 'release', label}  (poi is null for
-//             rewards that don't come from a place, like releasing a recovered animal)
-//   'level'   {level}        reached a new level
+//   'reward'  {poi, xp}      XP earned (poi is null for what doesn't come from a place, like releasing a recovered animal)
+//   'level'   {level}        reached a new level (one event per level crossed)
 //   'changed' {poi}
 //   'total'   {total, level, progress}
 
 import { Emitter } from './events.js';
+import { isScene } from './scenes.js';
+
+const DAY_MS = 24 * 3600 * 1000;
 
 /** Total XP needed to reach a level: L2 = 200, L3 = 600, L4 = 1200, L5 = 2000… */
 export const xpForLevel = (level) => 100 * level * (level - 1);
@@ -103,8 +105,8 @@ export class Progress extends Emitter {
     return last !== undefined ? Math.max(0, this.cooldownMs - (now - last)) : 0;
   }
 
-  canAct(poi) {
-    const s = this.stateOf(poi);
+  canAct(poi, now = Date.now()) {
+    const s = this.stateOf(poi, now);
     return s === 'open' || s === 'ready';
   }
 
@@ -114,7 +116,7 @@ export class Progress extends Emitter {
     if (!k.stop || this.stateOf(poi, now) !== 'ready') return 0;
     this.data.visits[poi.id] = now;
     this.data.stats.visited++;
-    this.#award(poi, k.xp || 0, 'visit', `${k.label || 'Place'} visited`, now);
+    this.#award(poi, k.xp || 0, now);
     return k.xp || 0;
   }
 
@@ -124,7 +126,7 @@ export class Progress extends Emitter {
     if (this.stateOf(poi, now) !== 'open') return 0;
     this.data.done[poi.id] = now;
     this.data.stats.acted++;
-    this.#award(poi, k.xp || 0, 'action', k.act?.past || k.action || 'Done', now);
+    this.#award(poi, k.xp || 0, now);
     return k.xp || 0;
   }
 
@@ -154,21 +156,23 @@ export class Progress extends Emitter {
     return Object.values(this.data.visits).filter((t) => now - t < this.cooldownMs).length;
   }
 
-  /** How many places you liberated or bore witness at. */
+  /** How many places you liberated or bore witness at (scenes too, which aren't remembered one by one). */
   get actedCount() {
-    return Object.keys(this.data.done).length;
+    return Math.max(this.data.stats.acted, Object.keys(this.data.done).length);
   }
 
-  /** How many areas were cleared recently (clears are kept for a day). */
-  get recentClearCount() {
-    return Object.keys(this.data.cleared).length;
+  /** How many areas were cleared in the last day. */
+  recentClearCount(now = Date.now()) {
+    return Object.values(this.data.cleared).filter((t) => now - t < DAY_MS).length;
   }
 
-  /** XP from somewhere else: observing wildlife ('discovery'), clearing an area ('clear'), releasing ('release'; poi null). */
-  grant(poi, xp, label, kind = 'discovery', now = Date.now()) {
-    if (kind === 'discovery') this.data.stats.observed++;
-    if (kind === 'release') this.data.stats.released++;
-    this.#award(poi, xp, kind, label, now);
+  /**
+   * XP from something else than visiting or liberating a place.
+   * @param {'observed'|'cleared'|'rescued'|'released'} what  observed and released are counted for the profile here
+   */
+  grant(poi, xp, what, now = Date.now()) {
+    if (what === 'observed' || what === 'released') this.data.stats[what]++;
+    this.#award(poi, xp, now);
   }
 
   /**
@@ -194,22 +198,23 @@ export class Progress extends Emitter {
     return { total: xp, level: levelFor(xp), progress: levelProgress(xp) };
   }
 
-  #award(poi, xp, kind, label, now) {
+  #award(poi, xp, now) {
     const before = this.level;
     this.data.points += xp;
     this.#save(now);
-    this.emit('reward', { poi, xp, total: this.data.points, kind, label });
+    this.emit('reward', { poi, xp });
     this.emit('changed', { poi });
     this.emit('total', this.#totals());
     const after = this.level;
-    for (let level = before + 1; level <= after; level++) this.emit('level', { level }); // one per level crossed
+    for (let level = before + 1; level <= after; level++) this.emit('level', { level });
   }
 
   #save(now = Date.now()) {
-    // Keep the save small: forget visits and clears whose effect ended long ago.
+    // Keep the save small: forget visits, clears and symbolic scenes whose effect ended long ago.
     const cutoff = now - this.cooldownMs * 4;
     for (const [id, t] of Object.entries(this.data.visits)) if (t < cutoff) delete this.data.visits[id];
-    for (const [id, t] of Object.entries(this.data.cleared)) if (t < now - 24 * 3600 * 1000) delete this.data.cleared[id];
+    for (const [id, t] of Object.entries(this.data.cleared)) if (t < now - DAY_MS) delete this.data.cleared[id];
+    for (const [id, t] of Object.entries(this.data.done)) if (isScene(id) && t < now - DAY_MS) delete this.data.done[id];
     for (const id of Object.keys(this.data.clearedAs)) if (!(id in this.data.cleared)) delete this.data.clearedAs[id];
     this.store?.save(this.data);
   }

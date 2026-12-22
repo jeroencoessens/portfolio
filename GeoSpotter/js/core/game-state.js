@@ -3,11 +3,10 @@
 // Inputs:   setPlayer(...)  – a position update (already smoothed)
 //           setPois(list)   – the POIs currently known around the player
 //           setProximityRadius(m)
+// A kind with its own `reachM` (a farm, from the public road) is in reach from further away.
 // Outputs (events):
 //   'poi:enter'  {poi, distance}     player came within range of a POI
 //   'poi:exit'   {poi, distance}     player left the range
-//   'pois'       {pois}              the POI set changed
-//   'nearest'    {poi, distance}     nearest POI (or null) — emitted on every evaluation
 //
 // This is the part to port 1:1 to C# (Unity) or GDScript (Godot).
 
@@ -16,20 +15,22 @@ import { haversineM } from './geo.js';
 
 /**
  * @typedef {Object} Poi
- * @property {string} id      stable id, e.g. "osm:node/123" or "wiki:en/456"
+ * @property {string} id      stable id, e.g. "osm:node/123", "wiki:en/456" or "spawn:…"
  * @property {number} lat
  * @property {number} lng
  * @property {string} name
  * @property {string} kind    key into CONFIG.POI_KINDS
- * @property {string} source  'overpass' | 'wikipedia'
+ * @property {string} source  'overpass' | 'wikipedia' | 'tiles' | 'atlas' (farms) | 'scene' | 'spawn' | 'decoy'
  * @property {Object} [tags]
  */
 
 export class GameState extends Emitter {
-  constructor({ proximityRadiusM = 100, hysteresisM = 4 } = {}) {
+  /** @param {{proximityRadiusM?:number, hysteresisM?:number, kinds?:Record<string, {reachM?:number}>}} o  kinds = CONFIG.POI_KINDS */
+  constructor({ proximityRadiusM = 100, hysteresisM = 4, kinds = {} } = {}) {
     super();
     this.radiusM = proximityRadiusM;
     this.hysteresisM = hysteresisM;
+    this.kinds = kinds;
 
     this.player = {
       hasFix: false,
@@ -69,7 +70,6 @@ export class GameState extends Emitter {
     }
     for (const id of this.distances.keys()) if (!next.has(id)) this.distances.delete(id);
     this.pois = next;
-    this.emit('pois', { pois: [...next.values()] });
     this.evaluate();
   }
 
@@ -82,12 +82,15 @@ export class GameState extends Emitter {
     return this.nearIds.has(id);
   }
 
+  /** How close you need to be to this POI (metres). */
+  reachOf(poi) {
+    return Math.max(this.radiusM, this.kinds[poi.kind]?.reachM || 0);
+  }
+
   /** The proximity rule: enter at R, leave beyond R + hysteresis. */
   evaluate() {
     if (!this.player.hasFix) return;
     const { lat, lng } = this.player;
-    const enterR = this.radiusM;
-    const exitR = this.radiusM + this.hysteresisM;
 
     let nearest = null;
     let nearestD = Infinity;
@@ -101,7 +104,7 @@ export class GameState extends Emitter {
       }
 
       const wasNear = this.nearIds.has(poi.id);
-      const isNear = wasNear ? d <= exitR : d <= enterR;
+      const isNear = d <= this.reachOf(poi) + (wasNear ? this.hysteresisM : 0);
       if (isNear && !wasNear) {
         this.nearIds.add(poi.id);
         this.emit('poi:enter', { poi, distance: d });
@@ -113,6 +116,5 @@ export class GameState extends Emitter {
 
     this.nearest = nearest;
     this.nearestDistanceM = nearestD;
-    this.emit('nearest', { poi: nearest, distance: nearestD });
   }
 }

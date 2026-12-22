@@ -2,7 +2,7 @@
 
 import { svgIcon } from '../../data/icons.js';
 import { bondLevel } from '../../core/movement.js';
-import { groupHas } from '../../core/groups.js';
+import { canBeBuddy } from '../../core/groups.js';
 import { esc, km, perkLabel } from '../format.js';
 import { ring } from './parts.js';
 
@@ -47,7 +47,7 @@ export function renderBuddy(el, { cfg, movement, collection, catalog, picking },
   }
   if (!entry || picking) {
     const eligible = catalog
-      .filter((e) => groupHas(cfg.GROUPS, e, 'buddy') && collection.has(e.id))
+      .filter((e) => canBeBuddy(cfg.GROUPS, e) && collection.has(e.id))
       .sort((a, b) => a.name.localeCompare(b.name));
     html += eligible.length
       ? `<h3>Choose a buddy</h3><ul class="tiles">${eligible

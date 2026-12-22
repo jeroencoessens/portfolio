@@ -1,23 +1,22 @@
-// The place card: tap a stop (or a captive place) on the map and it opens full screen, like a
-// Pokéstop. Claiming is physical:
+// The place card: tap a place on the map and it opens full screen, like a Pokéstop. Claiming is physical:
 //   • stops: swipe across the disc (any direction, a short flick is enough) and it spins and
 //     pays out, like a Pokéstop. No challenge here (owner, Dec 2026): a swipe always claims.
-//   • captive places: press and hold the disc to open the gate (Liberate / Bear witness).
+//   • places to rescue at: press and hold the disc to open the gate.
 // Out of reach or cooling down, the disc only wobbles and the card says why.
-// The bottom "quick" button on the HUD still claims stops in reach without opening this.
+// The bottom "quick" button on the HUD still claims places in reach without opening this.
 
 import { svgIcon } from '../data/icons.js';
 import { buzz } from './bubbles.js';
 import { dotsHtml, esc } from './format.js';
 import { closeDock } from './close-dock.js';
+import { reduceMotion } from './motion.js';
 import { wrapPi } from '../core/geo.js';
 
 const $ = (id) => document.getElementById(id);
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const SWIPE_PX = 24; // a finger moving this far over the disc is a swipe: the stop spins and pays out
 const HOLD_MS = 1100;
+const RING_LEN = 2 * Math.PI * 47; // the hold ring's circumference (its r, in the SVG)
 
 export class PlaceCard {
   constructor() {
@@ -34,12 +33,14 @@ export class PlaceCard {
       </div>
       <p class="place-status" id="place-status" aria-live="polite"></p>
       <div class="place-extra" id="place-extra"></div>
+      <p class="place-note" id="place-note"></p>
       ${closeDock('place-close')}`;
     this.disc = $('place-disc');
-    $('place-close').addEventListener('click', () => this.#finish('closed'));
+    $('place-hold-ring').style.strokeDasharray = String(RING_LEN);
+    $('place-close').addEventListener('click', () => this.close());
     this.el.addEventListener('keydown', (e) => {
       e.stopPropagation(); // don't walk the demo player
-      if (e.key === 'Escape') this.#finish('closed');
+      if (e.key === 'Escape') this.close();
       if ((e.key === 'Enter' || e.key === ' ') && document.activeElement === this.disc) {
         e.preventDefault();
         this.#claim(); // keyboard: no spinning needed
@@ -53,14 +54,14 @@ export class PlaceCard {
   }
 
   /**
-   * @param {{name:string, kind:object, mode:'spin'|'hold'|'idle', status:string, icon:string, tint?:string,
-   *          visited?:number, spent?:boolean, badges?:{icon:string, text:string}[], dots?:boolean[],
-   *          walkThere?:boolean, onClaim:() => ({items:object, xp:number}|null),
-   *          itemIcon:(id:string) => {icon:string, color:string}, onWalk?:() => void}} o
-   *   mode: spin = a stop you can visit; hold = a place to liberate; idle = nothing to do right now.
-   *   badges, dots, walkThere: what shows under the status (a rescue badge, "area cleared", the
-   *   area dots, a "Walk there" button in demo mode).
-   * @returns {Promise<'claimed'|'closed'>}
+   * @param {{name:string, label:string, note:string, icon:string, color:string, mode:'spin'|'hold'|'idle', status:string,
+   *          claimedText:string, visited:number, spent:boolean, badges:{icon:string, text:string}[], dots:boolean[],
+   *          onClaim:() => ({items:object, xp:number}|null), itemIcon:(id:string) => {icon:string, color:string},
+   *          onWalk:(() => void)|null}} o
+   *   mode: spin = a stop you can visit; hold = an animal to free; idle = nothing to do right now.
+   *   label: the chip above the name; note: small print at the bottom.
+   *   badges, dots, onWalk: what shows under the status (a rescue badge, the area dots, a "Walk there" button).
+   * @returns {Promise<void>} resolves when it closes (whatever was claimed went through onClaim)
    */
   open(o) {
     this.o = o;
@@ -68,21 +69,22 @@ export class PlaceCard {
     this.angle = 0;
     this.vel = 0;
     this.claimed = false;
-    const K = o.kind;
-    this.el.style.setProperty('--c', o.tint || K.color);
-    this.el.classList.toggle('visited', (o.visited || 0) > 0.02);
-    this.el.classList.toggle('spent', !!o.spent);
+    this.dragging = false;
+    this.el.style.setProperty('--c', o.color);
+    this.el.classList.toggle('visited', o.visited > 0.02);
+    this.el.classList.toggle('spent', o.spent);
     this.el.classList.toggle('idle', o.mode === 'idle');
-    $('place-kind').innerHTML = `${svgIcon(o.icon, { size: 16 })}<span>${esc(K.label)}</span>`;
+    $('place-kind').innerHTML = `${svgIcon(o.icon, { size: 16 })}<span>${esc(o.label)}</span>`;
     $('place-name').textContent = o.name;
     $('place-art').innerHTML = svgIcon(o.icon, { size: 92, color: '#fff', stroke: 1.6 });
     $('place-status').textContent = o.status;
+    $('place-note').textContent = o.note;
     $('place-extra').innerHTML = [
-      ...(o.badges || []).map((b) => `<span class="place-badge">${svgIcon(b.icon, { size: 16 })}${esc(b.text)}</span>`),
-      o.dots?.length ? `<span class="place-dots" title="Visit, then observe everything around to clear the area">${dotsHtml(o.dots)}</span>` : '',
-      o.walkThere ? '<button class="btn-quiet" type="button" data-walk>Walk there</button>' : '',
+      ...o.badges.map((b) => `<span class="place-badge">${svgIcon(b.icon, { size: 16 })}${esc(b.text)}</span>`),
+      o.dots.length ? `<span class="dots place-dots" title="Visit, then observe everything around to clear the area">${dotsHtml(o.dots)}</span>` : '',
+      o.onWalk ? '<button class="btn-quiet" type="button" data-walk>Walk there</button>' : '',
     ].join('');
-    $('place-extra').querySelector('[data-walk]')?.addEventListener('click', () => o.onWalk?.());
+    $('place-extra').querySelector('[data-walk]')?.addEventListener('click', () => o.onWalk());
     $('place-loot').innerHTML = '';
     this.#setHold(0);
     this.#draw();
@@ -92,28 +94,20 @@ export class PlaceCard {
   }
 
   close() {
-    if (this.isOpen) this.#finish('closed');
-  }
-
-  #finish(result) {
+    if (!this.isOpen) return;
     cancelAnimationFrame(this.raf);
-    clearTimeout(this.holdTimer);
+    clearTimeout(this.closing);
     this.el.hidden = true;
-    this.resolve?.(result);
-    this.resolve = null;
+    this.resolve();
   }
 
   // --- gestures ------------------------------------------------------------------------------
 
   #installGestures() {
     const d = this.disc;
-    const centre = () => {
-      const r = d.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    };
     const angleOf = (e) => {
-      const c = centre();
-      return Math.atan2(e.clientY - c.y, e.clientX - c.x);
+      const r = d.getBoundingClientRect();
+      return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2));
     };
     d.addEventListener('pointerdown', (e) => {
       if (this.claimed) return;
@@ -176,10 +170,7 @@ export class PlaceCard {
   }
 
   #setHold(f) {
-    const len = 2 * Math.PI * 47;
-    const ring = $('place-hold-ring');
-    ring.style.strokeDasharray = String(len);
-    ring.style.strokeDashoffset = String(len * (1 - f));
+    $('place-hold-ring').style.strokeDashoffset = String(RING_LEN * (1 - f));
   }
 
   #wobble() {
@@ -193,40 +184,43 @@ export class PlaceCard {
 
   // --- claiming ------------------------------------------------------------------------------
 
-  async #claim() {
+  #claim() {
     if (this.claimed || this.mode === 'idle') return;
     this.claimed = true;
     this.dragging = false;
     cancelAnimationFrame(this.raf);
     const res = this.o.onClaim();
-    if (!res) return this.#finish('closed');
-    buzz(this.mode === 'hold' ? [40, 40, 80] : [20, 30, 40]);
-    // The disc keeps spinning down while the loot pops out of it.
-    if (this.mode === 'spin' && !reduceMotion()) {
-      this.vel = Math.max(Math.abs(this.vel), 9) * Math.sign(this.vel || 1);
-      let last = performance.now();
-      const spinDown = (now) => {
-        const dt = Math.min(0.05, (now - last) / 1000);
-        last = now;
-        this.angle += this.vel * dt;
-        this.vel *= Math.exp(-2 * dt);
-        this.#draw();
-        if (Math.abs(this.vel) > 0.2) this.raf = requestAnimationFrame(spinDown);
-      };
-      this.raf = requestAnimationFrame(spinDown);
-    } else this.disc.style.transform = '';
-    this.el.classList.add(this.mode === 'hold' ? 'spent' : 'visited');
-    $('place-status').textContent = this.mode === 'hold' ? this.o.claimedText || 'Done.' : 'Visited!';
+    if (!res) return this.close();
+    const hold = this.mode === 'hold';
+    buzz(hold ? [40, 40, 80] : [20, 30, 40]);
+    if (hold || reduceMotion()) this.disc.style.transform = '';
+    else this.#spinDown();
+    this.el.classList.add(hold ? 'spent' : 'visited');
+    $('place-status').textContent = this.o.claimedText;
+    $('place-extra').innerHTML = ''; // its badges and dots tell how things were
     this.#loot(res);
-    await wait(reduceMotion() ? 500 : 1400);
-    this.#finish('claimed');
+    this.closing = setTimeout(() => this.close(), reduceMotion() ? 500 : 1400);
+  }
+
+  /** The disc keeps spinning down while the loot pops out of it. */
+  #spinDown() {
+    this.vel = Math.max(Math.abs(this.vel), 9) * Math.sign(this.vel || 1);
+    let last = performance.now();
+    const step = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      this.angle += this.vel * dt;
+      this.vel *= Math.exp(-2 * dt);
+      this.#draw();
+      if (Math.abs(this.vel) > 0.2) this.raf = requestAnimationFrame(step);
+    };
+    this.raf = requestAnimationFrame(step);
   }
 
   /** Item icons burst out of the disc (the real bubbles fly to the bag once the card closes). */
   #loot({ items, xp }) {
     const list = [...(xp ? [{ icon: 'ui:star', color: '#3ccf6b', n: xp }] : []), ...Object.entries(items).map(([id, n]) => ({ ...this.o.itemIcon(id), n }))];
-    const box = $('place-loot');
-    box.innerHTML = list
+    $('place-loot').innerHTML = list
       .map((it, i) => {
         const a = -Math.PI / 2 + (i - (list.length - 1) / 2) * 0.55;
         return `<span style="--x:${Math.cos(a) * 140}px;--y:${Math.sin(a) * 140}px;--d:${i * 70}ms;--c:${it.color}">${svgIcon(it.icon, { size: 24, color: it.color })}<b>+${it.n}</b></span>`;

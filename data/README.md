@@ -1,6 +1,6 @@
 # data/
 
-The farm datasets the portfolio's pages read, one folder per dataset. Pages load them with relative
+The farm datasets the portfolio's pages and games read, one folder per dataset. They load them with relative
 paths (`../../data/<dataset>/…`), so keep the folder names stable or update the pages listed below.
 
 Everything here is **public**: this repository is public and served by GitHub Pages. Only put data
@@ -11,9 +11,10 @@ data and the Farm Spotter game itself stay in their own private repositories.
 |---|---|---|---|
 | [`farm-spotter/`](farm-spotter/) | Farm Spotter's test deck: 13,508 sites in Southeast Asia and Brazil, with the model's prediction and, for 1,915 of them, a verified answer; 1,508 model patches; the Mission Map areas | [`farm-spotter/`](../farm-spotter/) (the arcade and its three games) | [`tools/build_farm_spotter.py`](../tools/build_farm_spotter.py) |
 | [`asia-farms/`](asia-farms/) | 15,487 Southeast Asia prediction points (GeoJSON) and their metadata | [`farm-map-game/asia-farms/`](../farm-map-game/asia-farms/) (2D map and globe) | [`farm-map-game/asia-farms/scripts/extract_data.py`](../farm-map-game/asia-farms/scripts/extract_data.py) |
+| [`geospotter-farms/`](geospotter-farms/) | The 18,294 *verified* farms of the newest public Atlas release, as rounded positions and a farm type only (no names, no predictions) | [`GeoSpotter/`](../GeoSpotter/) (its factory farms) and the GeoSpotter Unity app, which copies the file | [`tools/build_geospotter_farms.py`](../tools/build_geospotter_farms.py) |
 | [`vietnam-farms/`](vietnam-farms/) | The early Vietnam farm probabilities (the first prototypes' data) | [`farm-map-game/farm-map/`](../farm-map-game/farm-map/), [`farm-map-zones/`](../farm-map-game/farm-map-zones/), [`zone-quest-v2/`](../farm-map-game/zone-quest-v2/) | by hand, from an early model run |
 
-All three come from Atlas releases published earlier in this repository, under
+All of them come from Atlas releases published earlier in this repository, under
 [`farm-map-game/farm-mapping-web-main/public/data/`](../farm-map-game/farm-mapping-web-main/public/data/)
 (`registry.json` lists them). That folder is the source, not something pages read.
 
@@ -37,4 +38,15 @@ To rebuild it (after a newer public release, or to change the countries):
 
 ```bash
 python3 tools/build_farm_spotter.py
+```
+
+## geospotter-farms/
+
+One file, `farms.json`: `release` (which Atlas release), `count`, and `cells` (the farms per whole degree, so the game
+only looks around the player; the format is explained in the script). Built from the same release as `farm-spotter/`,
+with only the sites labelled as a farm (from official registers and permits, farm-transparency lists or a look at
+the satellite image): the model's own predictions stay out, so the game never points at a place that may not be one.
+
+```bash
+python3 tools/build_geospotter_farms.py
 ```

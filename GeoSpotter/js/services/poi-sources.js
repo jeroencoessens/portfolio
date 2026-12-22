@@ -1,11 +1,14 @@
-// POI data sources. Each returns normalised POIs: {id, lat, lng, name, kind, source, tags}.
+// POI data sources. Each returns normalised POIs: {id, lat, lng, name, kind, source, tags} (Overpass: and `shed`,
+// a shed that may belong to a known farm, core/places.js).
 //
-//  • Overpass (OpenStreetMap) — primary. Rich, game-friendly tags (zoos, butchers,
-//    animal shelters, parks, vegan cafés, artwork…), no key, CORS-enabled. Public
+//  • Overpass (OpenStreetMap) — primary. Rich, game-friendly tags (zoos, animal
+//    shelters, parks, vegan cafés…), no key, CORS-enabled. Public
 //    servers are shared and can be slow or overloaded, so we time out, try the next
 //    endpoint, and back off.
 //  • Wikipedia GeoSearch — fallback / interim. Fast and reliable, but only notable,
 //    geotagged articles (fewer, bigger landmarks).
+
+import { fetchOk, timeLimit } from './http.js';
 
 // --- Overpass ----------------------------------------------------------------
 
@@ -16,7 +19,6 @@ const OVERPASS_FILTERS = [
   // --- bad for animals ---
   'nwr[tourism~"^(zoo|aquarium)$"]',
   'nwr[attraction=animal]', // individual enclosures inside zoos
-  'nwr[shop=butcher]',
   'nwr[industrial=slaughterhouse]',
   'nwr[amenity=hunting_stand]',
   'nwr[building~"^(cowshed|sty)$"]',
@@ -52,7 +54,6 @@ export function classifyOsm(t) {
   // Bad for animals
   if (t.tourism === 'zoo' || t.tourism === 'aquarium' || t.attraction === 'animal') return 'captivity';
   if (
-    t.shop === 'butcher' ||
     t.industrial === 'slaughterhouse' ||
     t.amenity === 'hunting_stand' ||
     t.building === 'cowshed' ||
@@ -83,7 +84,6 @@ const NICE_NAMES = {
   cowshed: 'Cow shed',
   aquaculture: 'Fish farm',
   slaughterhouse: 'Slaughterhouse',
-  butcher: 'Butcher',
   hunting_stand: 'Hunting stand',
   animal: 'Animal enclosure',
   animal_shelter: 'Animal shelter',
@@ -102,17 +102,23 @@ const NICE_NAMES = {
   organic: 'Organic shop',
 };
 
-function fallbackName(t) {
+/**
+ * What the game calls a place: its own name, else what it is. Where animals are used or killed it's always what it is,
+ * never a company's name (owner: no real businesses).
+ */
+export const placeName = (kind, name, what) => (kind !== 'exploitation' && name) || what;
+
+function whatItIs(t) {
   if (t.attraction === 'animal') return t.animal ? `${pretty(t.animal)} enclosure` : NICE_NAMES.animal;
+  if (t.landuse === 'aquaculture') return NICE_NAMES.aquaculture; // its pond is often natural=water too
   const v = t.tourism || t.amenity || t.shop || t.industrial || t.leisure || t.boundary || t.natural || t.landuse || t.building;
   return NICE_NAMES[v] || pretty(v);
 }
 
 /** Wikipedia only gives a title, so guess the kind from it (used when Overpass is down). */
-export function classifyWikiTitle(title) {
+function classifyWikiTitle(title) {
   if (/\b(zoo|zoological|tierpark|dierentuin|dierenpark|aquarium|dolphinarium|safari park|bioparc|ménagerie|menagerie)\b/i.test(title))
     return 'captivity';
-  if (/\b(slaughterhouse|abattoir|stockyards?|fur farm)\b/i.test(title)) return 'exploitation';
   if (/\b(national park|nature reserve|wildlife (refuge|sanctuary|reserve)|animal sanctuary|bird sanctuary)\b/i.test(title))
     return 'sanctuary';
   if (/\b(forest|woods?|bos|wald|forêt)\b/i.test(title)) return 'forest';
@@ -122,7 +128,7 @@ export function classifyWikiTitle(title) {
   return null; // not a nature or animal place: skipped
 }
 
-export function buildOverpassQuery(b, serverTimeoutS, maxResults) {
+function overpassQuery(b, serverTimeoutS, maxResults) {
   const bbox = [b.south, b.west, b.north, b.east].map((n) => n.toFixed(6)).join(',');
   // [bbox:…] applies the bounding box to every statement in the union.
   return `[out:json][timeout:${serverTimeoutS}][bbox:${bbox}];(${OVERPASS_FILTERS.join(';')};);out tags center ${maxResults};`;
@@ -133,40 +139,29 @@ function overpassElementToPoi(el) {
   const lng = el.lon ?? el.center?.lon;
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   const tags = el.tags || {};
+  const kind = classifyOsm(tags);
   return {
     id: `osm:${el.type}/${el.id}`,
     lat,
     lng,
-    name: tags.name || fallbackName(tags),
-    kind: classifyOsm(tags),
+    name: placeName(kind, tags.name, whatItIs(tags)),
+    kind,
+    shed: kind === 'exploitation' && /^(cowshed|sty)$/.test(tags.building || ''),
     source: 'overpass',
     tags,
   };
 }
 
-export class SourceError extends Error {
-  constructor(message, { status = 0, retryAfterMs = 0 } = {}) {
+/** A place source failed; retryAfterMs = how long it asked us to stay away. */
+class SourceError extends Error {
+  constructor(message, retryAfterMs = 0) {
     super(message);
-    this.status = status;
     this.retryAfterMs = retryAfterMs;
   }
 }
 
-async function fetchWithTimeout(url, options, timeoutMs, outerSignal) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(new DOMException('Timed out', 'TimeoutError')), timeoutMs);
-  const onOuterAbort = () => ctrl.abort(outerSignal.reason);
-  outerSignal?.addEventListener('abort', onOuterAbort, { once: true });
-  try {
-    return await fetch(url, { ...options, signal: ctrl.signal });
-  } finally {
-    clearTimeout(timer);
-    outerSignal?.removeEventListener('abort', onOuterAbort);
-  }
-}
-
 /** Read a response body while reporting how many bytes have arrived. */
-async function readTextWithProgress(res, onBytes) {
+async function readText(res, onBytes) {
   if (!res.body?.getReader) return res.text();
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
@@ -182,71 +177,48 @@ async function readTextWithProgress(res, onBytes) {
   return text + decoder.decode();
 }
 
+/** One server's answer to a query, as Overpass elements. The error says what it did instead ("answered HTTP 504"). */
+async function askOverpass(url, body, { signal, onProgress }) {
+  onProgress({ phase: 'waiting', bytes: 0 });
+  // A form-encoded POST is a CORS "simple request": no preflight round-trip.
+  const res = await fetch(url, { method: 'POST', body, signal });
+  // 429 = too many requests from this IP, 504 = server busy or timed out, 502/503 = at capacity.
+  if (!res.ok) throw new SourceError(`answered HTTP ${res.status}`, (Number(res.headers.get('Retry-After')) || 0) * 1000);
+  const text = await readText(res, (bytes) => onProgress({ phase: 'downloading', bytes }));
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    // A busy or broken server sometimes answers 200 with an HTML error page instead of JSON.
+    throw new SourceError(`sent ${/^\s*</.test(text) ? 'a web page' : 'something unreadable'} instead of data`);
+  }
+  // It may also answer 200 with a "remark" when the query ran out of time or memory.
+  if (/error|timed out|out of memory/i.test(json.remark || '')) throw new SourceError(`said: ${json.remark}`);
+  return json.elements || [];
+}
+
 /**
  * Fetch POIs inside a bounding box from Overpass, trying each endpoint in turn.
- * Throws SourceError if every endpoint fails.
+ * Throws a SourceError if every endpoint fails.
  *
- * Overpass can't report how far along a query is, so progress is reported in phases:
- *   {phase:'waiting', host, attempt, attempts}   request sent; server is queueing/running it
- *   {phase:'downloading', host, bytes}           the answer is streaming in
+ * Overpass can't report how far along a query is, so onProgress gets phases:
+ *   {host, attempt, attempts, phase: 'waiting' | 'downloading', bytes}
  */
 export async function fetchOverpass(bbox, { endpoints, serverTimeoutS, clientTimeoutMs, maxResults, signal, onProgress, onSuccess }) {
-  const body = new URLSearchParams({ data: buildOverpassQuery(bbox, serverTimeoutS, maxResults) });
-  const failures = []; // one line per endpoint, so the log shows why each one failed
-  const fail = (err) => {
-    failures.push(err.message);
-    const all = new SourceError(failures.join(' · '), { status: err.status, retryAfterMs: err.retryAfterMs });
-    return all;
-  };
-  let lastError = new SourceError('No Overpass endpoints configured');
-
+  const body = new URLSearchParams({ data: overpassQuery(bbox, serverTimeoutS, maxResults) });
+  const failures = []; // one per endpoint, so the log shows why each one failed
   for (const [i, url] of endpoints.entries()) {
-    const host = new URL(url).host;
-    // One timeout covers waiting AND downloading, unlike fetchWithTimeout().
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(new DOMException('Timed out', 'TimeoutError')), clientTimeoutMs);
-    const onOuterAbort = () => ctrl.abort(signal.reason);
-    signal?.addEventListener('abort', onOuterAbort, { once: true });
+    const asked = { host: new URL(url).host, attempt: i + 1, attempts: endpoints.length };
     try {
-      onProgress?.({ phase: 'waiting', host, attempt: i + 1, attempts: endpoints.length });
-      // A form-encoded POST is a CORS "simple request": no preflight round-trip.
-      const res = await fetch(url, { method: 'POST', body, signal: ctrl.signal });
-      if (!res.ok) {
-        // 429 = too many requests from this IP, 504 = server busy/timeout, 502/503 = at capacity.
-        const retryAfterMs = (Number(res.headers.get('Retry-After')) || 0) * 1000;
-        lastError = fail(new SourceError(`${host} answered HTTP ${res.status}`, { status: res.status, retryAfterMs }));
-        continue;
-      }
-      onProgress?.({ phase: 'downloading', host, bytes: 0, attempt: i + 1, attempts: endpoints.length });
-      const text = await readTextWithProgress(res, (bytes) =>
-        onProgress?.({ phase: 'downloading', host, bytes, attempt: i + 1, attempts: endpoints.length })
-      );
-      // A busy or broken server sometimes answers 200 with an HTML error page instead of JSON.
-      let json;
-      try {
-        json = JSON.parse(text);
-      } catch {
-        const page = /^\s*</.test(text) ? 'a web page' : 'something unreadable';
-        lastError = fail(new SourceError(`${host} sent ${page} instead of data`));
-        continue;
-      }
-      // Overpass may answer 200 with a "remark" when the query ran out of time/memory.
-      if (json.remark && /error|timed out|out of memory/i.test(json.remark)) {
-        lastError = fail(new SourceError(`${host}: ${json.remark}`));
-        continue;
-      }
+      const elements = await askOverpass(url, body, { signal: timeLimit(clientTimeoutMs, signal), onProgress: (p) => onProgress?.({ ...asked, ...p }) });
       onSuccess?.(url);
-      return (json.elements || []).map(overpassElementToPoi).filter((p) => p && p.kind);
+      return elements.map(overpassElementToPoi).filter((p) => p?.kind);
     } catch (err) {
       if (signal?.aborted) throw err;
-      const timedOut = err.name === 'TimeoutError' || ctrl.signal.reason?.name === 'TimeoutError';
-      lastError = fail(new SourceError(`${host}: ${timedOut ? 'timed out' : err.message}`));
-    } finally {
-      clearTimeout(timer);
-      signal?.removeEventListener('abort', onOuterAbort);
+      failures.push({ text: `${asked.host}: ${err.message}`, retryAfterMs: err.retryAfterMs || 0 });
     }
   }
-  throw lastError;
+  throw new SourceError(failures.map((f) => f.text).join(' · ') || 'no Overpass endpoints configured', Math.max(0, ...failures.map((f) => f.retryAfterMs)));
 }
 
 // --- Wikipedia ---------------------------------------------------------------
@@ -268,13 +240,9 @@ export async function fetchWikipedia(lat, lng, radiusM, { lang = 'en', userAgent
     origin: '*',
   });
   const url = `https://${lang}.wikipedia.org/w/api.php?${params}`;
-  const res = await fetchWithTimeout(url, { headers: userAgent ? { 'Api-User-Agent': userAgent } : {} }, timeoutMs, signal);
-  if (!res.ok) {
-    const retryAfterMs = (Number(res.headers.get('Retry-After')) || 0) * 1000;
-    throw new SourceError(`Wikipedia answered HTTP ${res.status}`, { status: res.status, retryAfterMs });
-  }
+  const res = await fetchOk(url, { timeoutMs, signal, headers: userAgent ? { 'Api-User-Agent': userAgent } : {} });
   const json = await res.json();
-  if (json.error) throw new SourceError(`Wikipedia: ${json.error.info || json.error.code}`);
+  if (json.error) throw new SourceError(json.error.info || json.error.code);
   return (json.query?.geosearch || []).map((g) => ({
     id: `wiki:${lang}/${g.pageid}`,
     lat: g.lat,

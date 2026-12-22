@@ -1,31 +1,30 @@
 // GeoSpotter bootstrap: wires the HUD and screens to the features, and runs the frame loop.
 // Everything else lives in js/app/, one module per feature:
 //
-//   location (GPS / demo) ─► game state ─► places, clearing ─► the map and 3D layer (map)
+//   location (GPS / demo) ─► game state ─► places, rescue-places, clearing ─► the map and 3D layer (map)
 //   environment (season, daylight, weather) · hud (what's in reach, badges) · actions (the button)
 //   stops (place cards) · photo (the photo game) · rewards (bubbles, levels) · stamps
-//   walking · buddy · care (movement rewards) · feedback-queue · debug-hooks
+//   walking · buddy · care (movement rewards) · feedback-queue · saves · debug-hooks, decoys (testing)
 //
 // app/app.js creates every service once. core/ has no idea the DOM, MapLibre or three.js exist.
 
 import './services/console-log.js'; // first: records the console and errors for Debug › Log
-import { haversineM } from './core/geo.js';
+import { CONFIG } from './config.js';
 import { levelProgress } from './core/progress.js';
 import { GpsProvider } from './services/gps-provider.js';
 import { BUILD } from './version.js';
 import {
-  app, contextPopover, debug, game, hud, menus, movement, params, photoGame, placeCard, poiService, progress, screens, settings, sources, spawnService, view, world,
+  app, contextPopover, debug, game, hud, inventory, menus, movement, params, photoGame, placeCard, progress, screens, sources, spawnService, view, world,
 } from './app/app.js';
 import { refreshWorld } from './app/environment.js';
 import { act } from './app/actions.js';
 import { refreshBadges, updateInteraction } from './app/hud.js';
-import { filmTotal } from './app/rewards.js';
 import { followAvatar, retry, startGps, startSim } from './app/location.js';
-import { publishPois, refreshRenderSet, refreshVisualStates, spawnTestObjects, testObjects, updateLoader } from './app/places.js';
+import { applyDrawRadius, publishPlaces, refreshRenderSet, refreshVisualStates, updateLoader } from './app/places.js';
 import { moveRoamers, refreshRoamers } from './app/clearing.js';
 import { trackMovement } from './app/walking.js';
-import './app/stamps.js'; // registers the stamps tab's handlers
-import { loadRadiusFor, snapshot, toggleDebug, wireDebug } from './app/debug-hooks.js';
+import { settings } from './app/saves.js';
+import { snapshot, toggleDebug, wireDebug } from './app/debug-hooks.js';
 
 async function boot() {
   console.info(`GeoSpotter build ${BUILD.number} (${BUILD.date})`);
@@ -38,9 +37,9 @@ async function boot() {
     openContext: () => (contextPopover.isOpen ? contextPopover.close() : (menus.close(), contextPopover.open({ ctx: world.ctx, biome: world.biome }))),
   });
   hud.setXp(progress.level, levelProgress(progress.total));
-  hud.setFilm(filmTotal());
+  hud.setFilm(inventory.filmTotal);
   refreshBadges();
-  poiService.setLoadRadius(loadRadiusFor(settings.drawRadiusM));
+  applyDrawRadius();
   wireDebug();
 
   const secure = window.isSecureContext;
@@ -70,8 +69,15 @@ let slowAt = 0;
 let tileScanAt = 0;
 let roamCheckAt = 0;
 
+/**
+ * Frames per second worth drawing now: smooth while something on the map moves a lot (your finger, the
+ * camera, a bounce), half that while you just walk or stand, which saves the battery and keeps the phone cool.
+ */
+const frameCap = () => (settings.saveBattery && !app.mapView?.busy && !app.layer?.busy ? CONFIG.RENDER.CALM_FPS : CONFIG.RENDER.MAX_FPS);
+
 function loop(now) {
   requestAnimationFrame(loop);
+  if (now - lastFrame < 1000 / frameCap() - 4) return; // not yet (4 ms of slack: screens don't tick exactly)
   const dt = Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
   fps = fps * 0.95 + (dt > 0 ? 1 / dt : 60) * 0.05;
@@ -88,7 +94,7 @@ function loop(now) {
   const p = game.player;
   if (p.hasFix) {
     const heading = followAvatar(now, dt);
-    layer.updatePlayer(view.lat, view.lng, view.heading, p.speedMps > 0.5, app.mode === 'gps' ? p.accuracyM : 0);
+    layer.updatePlayer({ lat: view.lat, lng: view.lng, groundM: view.groundM, headingDeg: view.heading, moving: p.speedMps > 0.5, accuracyM: app.mode === 'gps' ? p.accuracyM : 0 });
     mapView.update(dt, { lat: view.lat, lng: view.lng, elevationM: view.elevation, headingDeg: settings.followHeading && heading !== null ? view.heading : null });
     layer.setObjectScale(mapView.objectScaleFor());
     const zoomBucket = Math.floor(mapView.zoom * 2);
@@ -96,22 +102,17 @@ function loop(now) {
     view.zoomBucket = zoomBucket;
     if (sources.roamers.length) moveRoamers();
 
-    // The living world: context, spawns, the biome you're in, distance walked.
+    // The living world: context, spawns, distance walked.
     refreshWorld();
     if (world.ctx) spawnService.update(p.lat, p.lng, world.ctx);
-    world.biome = spawnService.biomeAt(p.lat, p.lng);
     trackMovement(now);
 
-    // Test objects follow you once you leave their area (walked or teleported away).
-    if (testObjects.count && haversineM(p.lat, p.lng, testObjects.center.lat, testObjects.center.lng) > settings.drawRadiusM / 2) {
-      spawnTestObjects(testObjects.count);
-    }
-    // Pick up POIs from map tiles that finished loading.
+    // Pick up places from map tiles that finished loading.
     if (app.tilePois && now - tileScanAt > 1500) {
       tileScanAt = now;
       if (app.tilePois.scan(p.lat, p.lng)) {
         sources.tiles = app.tilePois.list;
-        publishPois();
+        publishPlaces();
       }
     }
   }
@@ -122,18 +123,21 @@ function loop(now) {
   // HUD text doesn't need 60 updates a second.
   if (now - hudAt > 250) {
     hudAt = now;
-    if (p.hasFix) updateInteraction();
+    if (p.hasFix) {
+      world.biome = spawnService.biomeAt(p.lat, p.lng);
+      updateInteraction();
+    }
     updateLoader();
     if (sources.roamers.length) game.evaluate(); // roamers moved: re-check who's in reach
-    debug.update(snapshot(fps));
+    if (debug.open) debug.update(snapshot(fps));
   }
   if (now - slowAt > 2000) {
     slowAt = now;
     refreshVisualStates();
     refreshBadges();
     movement.flush();
-    // Roaming animals leave when their time is up.
-    if (progress.recentClearCount && now - roamCheckAt > 10000) {
+    // Roaming animals come back after a reload, and leave when their time is up.
+    if (progress.recentClearCount() && now - roamCheckAt > 10000) {
       roamCheckAt = now;
       refreshRoamers();
     }

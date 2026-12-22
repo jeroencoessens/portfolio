@@ -67,7 +67,6 @@ export class Screens {
     this.#show('screen-intro');
   }
 
-
   showStatus(text, sub = '', { offerDemo = false } = {}) {
     $('status-text').textContent = text;
     $('status-sub').textContent = sub;

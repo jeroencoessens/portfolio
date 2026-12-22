@@ -1,0 +1,115 @@
+{
+ "catalogVersion": 4,
+ "output": {
+  "both": {
+   "passport": {
+    "areas": {
+     "quarter:51.541,-0.143": {
+      "city": "London",
+      "firstAt": 1796644805000,
+      "kind": "quarter",
+      "lastAt": 1796644820000,
+      "name": "Camden Town",
+      "places": [
+       "osm:way/102375226",
+       "osm:node/5"
+      ],
+      "species": [
+       "red-fox",
+       "european-robin"
+      ]
+     }
+    },
+    "places": {
+     "osm:way/102375226": {
+      "area": "quarter:51.541,-0.143",
+      "count": 3,
+      "firstAt": 1796644805000,
+      "kind": "captivity",
+      "lastAt": 1796644820000,
+      "name": "Zoo"
+     }
+    }
+   },
+   "progress": {
+    "cleared": {
+     "osm:way/102375226": 1796644806000
+    },
+    "clearedAs": {
+     "osm:way/102375226": {
+      "biome": "park"
+     }
+    },
+    "done": {
+     "osm:node/5": 1796644800000
+    },
+    "points": 120,
+    "stats": {
+     "visited": 3
+    },
+    "visits": {
+     "osm:way/102375226": 1796644805000,
+     "tile:77": 1796644802000.0002,
+     "wiki:en/1": 1796644803000
+    }
+   }
+  },
+  "nothing": {
+   "passport": null,
+   "progress": null
+  },
+  "twice": {
+   "passport": {
+    "areas": {
+     "quarter:51.541,-0.143": {
+      "city": "London",
+      "firstAt": 1796644805000,
+      "kind": "quarter",
+      "lastAt": 1796644820000,
+      "name": "Camden Town",
+      "places": [
+       "osm:way/102375226",
+       "osm:node/5"
+      ],
+      "species": [
+       "red-fox",
+       "european-robin"
+      ]
+     }
+    },
+    "places": {
+     "osm:way/102375226": {
+      "area": "quarter:51.541,-0.143",
+      "count": 3,
+      "firstAt": 1796644805000,
+      "kind": "captivity",
+      "lastAt": 1796644820000,
+      "name": "Zoo"
+     }
+    }
+   },
+   "progress": {
+    "cleared": {
+     "osm:way/102375226": 1796644806000
+    },
+    "clearedAs": {
+     "osm:way/102375226": {
+      "biome": "park"
+     }
+    },
+    "done": {
+     "osm:node/5": 1796644800000
+    },
+    "points": 120,
+    "stats": {
+     "visited": 3
+    },
+    "visits": {
+     "osm:way/102375226": 1796644805000,
+     "tile:77": 1796644802000.0002,
+     "wiki:en/1": 1796644803000
+    }
+   }
+  }
+ }
+}

@@ -1,10 +1,36 @@
 {
- "catalogVersion": 3,
+ "catalogVersion": 4,
  "output": {
   "calm": [
    1,
    0.8,
    1
+  ],
+  "farmAnimals": [
+   [
+    "pig",
+    "red-fox",
+    true,
+    0.8
+   ],
+   [
+    "pig",
+    "european-robin",
+    false,
+    1
+   ],
+   [
+    "laying-hen",
+    "red-fox",
+    false,
+    1
+   ],
+   [
+    "laying-hen",
+    "european-robin",
+    true,
+    0.8
+   ]
   ],
   "friends": [
    false,

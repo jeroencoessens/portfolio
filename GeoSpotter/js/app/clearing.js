@@ -7,9 +7,10 @@
 import { CONFIG } from '../config.js';
 import { haversineM } from '../core/geo.js';
 import { canClear, roamerAt, roamersFor, zoneStatus as zoneOf } from '../core/clearing.js';
+import { rescueHappens } from '../core/rescue.js';
 import { app, collection, game, hud, inventory, progress, sources, spawnService, world } from './app.js';
-import { kindOf, mapTint, publishPois, unknownName } from './places.js';
-import { maybeRescue } from './care.js';
+import { kindOf, publish, wildlifePoi } from './places.js';
+import { rescue, showRescue } from './care.js';
 import { dropsFor, rewardFlow, screenPointOf } from './rewards.js';
 
 /** A nature stop's area (core/clearing.js): was the stop visited, which wildlife around it is done, cleared? */
@@ -34,11 +35,12 @@ export function checkClears() {
     if (!canClear(zoneStatus(poi))) continue;
     const ctx = world.ctx || {};
     progress.markCleared(poi.id, { biome: spawnService.biomeAt(poi.lat, poi.lng) ?? null, realm: ctx.realm, season: ctx.season, daylight: ctx.daylight });
-    progress.grant(poi, CONFIG.CLEAR.XP, 'Area cleared', 'clear');
+    progress.grant(poi, CONFIG.CLEAR.XP, 'cleared');
     const items = inventory.add(dropsFor(CONFIG.CLEAR.DROPS));
+    const found = rescueHappens('cleared', CONFIG.MOVEMENT.CARE) ? rescue('cleared', poi) : null;
     refreshRoamers();
     hud.toast('Animals are coming out to play!', { icon: 'ui:paw-print', ms: 3500 });
-    rewardFlow(screenPointOf(poi.id), CONFIG.CLEAR.XP, items).then(() => maybeRescue('cleared', poi));
+    rewardFlow(screenPointOf(poi.id), CONFIG.CLEAR.XP, items).then(() => found && showRescue(found));
   }
 }
 
@@ -63,27 +65,18 @@ export function refreshRoamers() {
         stopId, clearedAt: clear.at, as, catalog: app.catalog, groups: CONFIG.GROUPS, rules: CONFIG.CLEAR, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT,
         worldSeed: spawnService.seed, skins: CONFIG.SKINS,
       });
+      const center = { lat: stop.lat, lng: stop.lng };
       for (const { entry, instance, biome, skin, roam } of roamers) {
         if (collection.isCollected(instance)) continue;
-        const known = collection.has(entry.id);
-        list.push({
-          id: `${instance}:${entry.id}:${known ? 1 : 0}`,
-          lat: stop.lat,
-          lng: stop.lng,
-          kind: 'spawn',
-          name: known ? entry.name : unknownName(entry),
-          source: 'spawn',
-          moving: true,
-          heading: 0,
-          spawn: { entry, instance, biome, skin, tint: mapTint(entry, skin), known, roam: true, bonus: false },
-          roam: { ...roam, center: { lat: stop.lat, lng: stop.lng } },
-        });
+        list.push({ ...wildlifePoi({ entry, instance, biome, skin, ...center, roam: true, bonus: false }), moving: true, heading: 0, roam: { ...roam, center } });
       }
     }
   }
+  const nobody = !list.length && !sources.roamers.length;
   sources.roamers = list;
+  if (nobody) return; // nobody came or left
   moveRoamers();
-  publishPois();
+  publish();
 }
 
 /** Move roamers along their loops. Every frame. */

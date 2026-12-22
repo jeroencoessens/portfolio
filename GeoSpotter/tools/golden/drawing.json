@@ -1,0 +1,591 @@
+{
+ "catalogVersion": 4,
+ "output": {
+  "beams": {
+   "none": [],
+   "reversed": [
+    "z3",
+    "z0",
+    "z6"
+   ],
+   "row": [
+    "farm",
+    "z3",
+    "z0",
+    "z6"
+   ]
+  },
+  "budget": [
+   "w49 full",
+   "w13 full",
+   "w59 full",
+   "p21 full",
+   "w29 model",
+   "w4 model",
+   "w25 model",
+   "w43 model",
+   "w55 model",
+   "w23 model",
+   "p36 model",
+   "w2 model",
+   "p9 model",
+   "p54 model",
+   "p24 model",
+   "p57 model",
+   "p15 model",
+   "p51 model",
+   "p45 model",
+   "p48 model",
+   "p3 model",
+   "p42 model",
+   "p12 model",
+   "p0 model",
+   "p6 model"
+  ],
+  "edges": [
+   [
+    100,
+    "full",
+    "full"
+   ],
+   [
+    100,
+    "model",
+    "full"
+   ],
+   [
+    100,
+    "pin",
+    "full"
+   ],
+   [
+    120,
+    "full",
+    "full"
+   ],
+   [
+    120,
+    "model",
+    "model"
+   ],
+   [
+    120,
+    "pin",
+    "model"
+   ],
+   [
+    140,
+    "full",
+    "full"
+   ],
+   [
+    140,
+    "model",
+    "model"
+   ],
+   [
+    140,
+    "pin",
+    "model"
+   ],
+   [
+    160,
+    "full",
+    "model"
+   ],
+   [
+    160,
+    "model",
+    "model"
+   ],
+   [
+    160,
+    "pin",
+    "model"
+   ],
+   [
+    1170,
+    "full",
+    "model"
+   ],
+   [
+    1170,
+    "model",
+    "model"
+   ],
+   [
+    1170,
+    "pin",
+    "model"
+   ],
+   [
+    1190,
+    "full",
+    "model"
+   ],
+   [
+    1190,
+    "model",
+    "model"
+   ],
+   [
+    1190,
+    "pin",
+    "pin"
+   ],
+   [
+    1210,
+    "full",
+    "model"
+   ],
+   [
+    1210,
+    "model",
+    "model"
+   ],
+   [
+    1210,
+    "pin",
+    "pin"
+   ],
+   [
+    1230,
+    "full",
+    "pin"
+   ],
+   [
+    1230,
+    "model",
+    "pin"
+   ],
+   [
+    1230,
+    "pin",
+    "pin"
+   ]
+  ],
+  "fullCap": [
+   "c0 full",
+   "c1 full",
+   "c2 full",
+   "c3 full",
+   "c4 full",
+   "c5 full",
+   "c6 full",
+   "c7 full",
+   "c8 full",
+   "c9 full",
+   "c10 full",
+   "c11 full",
+   "c12 full",
+   "c13 full",
+   "c14 full",
+   "c15 full",
+   "c16 full",
+   "c17 full",
+   "c18 full",
+   "c19 full",
+   "c20 full",
+   "c21 full",
+   "c22 full",
+   "c23 full",
+   "c24 full",
+   "c25 full",
+   "c26 full",
+   "c27 full",
+   "c28 full",
+   "c29 full",
+   "c30 full",
+   "c31 full",
+   "c32 model",
+   "c33 model",
+   "c34 model",
+   "c35 model",
+   "c36 model",
+   "c37 model",
+   "c38 model",
+   "c39 full"
+  ],
+  "items": [
+   [
+    "p0",
+    1104,
+    true
+   ],
+   [
+    "w1",
+    1236,
+    false
+   ],
+   [
+    "w2",
+    352,
+    false
+   ],
+   [
+    "p3",
+    997,
+    false
+   ],
+   [
+    "w4",
+    136,
+    false
+   ],
+   [
+    "w5",
+    947,
+    false
+   ],
+   [
+    "p6",
+    1152,
+    false
+   ],
+   [
+    "w7",
+    733,
+    false
+   ],
+   [
+    "w8",
+    1449,
+    false
+   ],
+   [
+    "p9",
+    367,
+    false
+   ],
+   [
+    "w10",
+    1248,
+    false
+   ],
+   [
+    "w11",
+    1185,
+    false
+   ],
+   [
+    "p12",
+    1057,
+    true
+   ],
+   [
+    "w13",
+    22,
+    false
+   ],
+   [
+    "w14",
+    745,
+    false
+   ],
+   [
+    "p15",
+    481,
+    false
+   ],
+   [
+    "w16",
+    1434,
+    false
+   ],
+   [
+    "w17",
+    461,
+    false
+   ],
+   [
+    "p18",
+    1208,
+    false
+   ],
+   [
+    "w19",
+    1158,
+    false
+   ],
+   [
+    "w20",
+    406,
+    false
+   ],
+   [
+    "p21",
+    30,
+    false
+   ],
+   [
+    "w22",
+    1270,
+    false
+   ],
+   [
+    "w23",
+    333,
+    false
+   ],
+   [
+    "p24",
+    436,
+    true
+   ],
+   [
+    "w25",
+    197,
+    false
+   ],
+   [
+    "w26",
+    752,
+    false
+   ],
+   [
+    "p27",
+    1587,
+    false
+   ],
+   [
+    "w28",
+    393,
+    false
+   ],
+   [
+    "w29",
+    130,
+    false
+   ],
+   [
+    "p30",
+    1358,
+    false
+   ],
+   [
+    "w31",
+    507,
+    false
+   ],
+   [
+    "w32",
+    652,
+    false
+   ],
+   [
+    "p33",
+    1577,
+    false
+   ],
+   [
+    "w34",
+    435,
+    false
+   ],
+   [
+    "w35",
+    618,
+    false
+   ],
+   [
+    "p36",
+    348,
+    true
+   ],
+   [
+    "w37",
+    1391,
+    false
+   ],
+   [
+    "w38",
+    1156,
+    false
+   ],
+   [
+    "p39",
+    1406,
+    false
+   ],
+   [
+    "w40",
+    818,
+    false
+   ],
+   [
+    "w41",
+    1288,
+    false
+   ],
+   [
+    "p42",
+    1039,
+    false
+   ],
+   [
+    "w43",
+    223,
+    false
+   ],
+   [
+    "w44",
+    1018,
+    false
+   ],
+   [
+    "p45",
+    924,
+    false
+   ],
+   [
+    "w46",
+    504,
+    false
+   ],
+   [
+    "w47",
+    1246,
+    false
+   ],
+   [
+    "p48",
+    975,
+    true
+   ],
+   [
+    "w49",
+    13,
+    false
+   ],
+   [
+    "w50",
+    1491,
+    false
+   ],
+   [
+    "p51",
+    546,
+    false
+   ],
+   [
+    "w52",
+    560,
+    false
+   ],
+   [
+    "w53",
+    1399,
+    false
+   ],
+   [
+    "p54",
+    399,
+    false
+   ],
+   [
+    "w55",
+    280,
+    false
+   ],
+   [
+    "w56",
+    1334,
+    false
+   ],
+   [
+    "p57",
+    446,
+    false
+   ],
+   [
+    "w58",
+    1597,
+    false
+   ],
+   [
+    "w59",
+    22,
+    false
+   ]
+  ],
+  "mostlyPlaces": [
+   "p21 full",
+   "p36 model",
+   "p9 model",
+   "p54 model",
+   "p24 model",
+   "p57 model",
+   "p15 model",
+   "p51 model",
+   "p45 model",
+   "p48 model",
+   "p3 model",
+   "p42 model",
+   "p12 model",
+   "p0 model",
+   "p6 model"
+  ],
+  "zoomedOut": [
+   "w49 full",
+   "w13 full",
+   "w59 full",
+   "p21 full",
+   "w29 model",
+   "w4 model",
+   "w25 model",
+   "w43 model",
+   "w55 model",
+   "w23 model",
+   "p36 model",
+   "w2 model",
+   "p9 model",
+   "w28 model",
+   "p54 model",
+   "w20 model",
+   "w34 model",
+   "p24 model",
+   "p57 model",
+   "w17 model",
+   "p15 model",
+   "w46 model",
+   "w31 model",
+   "p51 model",
+   "w52 model",
+   "w35 model",
+   "w32 model",
+   "w7 full",
+   "w14 model",
+   "w26 model",
+   "w40 model",
+   "p45 model",
+   "w5 model",
+   "p48 model",
+   "p3 model",
+   "w44 model",
+   "p42 model",
+   "p12 model",
+   "p0 model",
+   "p6 model",
+   "w38 model",
+   "w19 model",
+   "w11 pin",
+   "p18 pin",
+   "w1 pin",
+   "w47 pin",
+   "w10 pin",
+   "w22 pin",
+   "w41 pin",
+   "w56 pin",
+   "p30 pin",
+   "w37 pin",
+   "w53 pin",
+   "p39 pin",
+   "w16 pin",
+   "w8 pin",
+   "w50 pin",
+   "p33 pin",
+   "p27 pin",
+   "w58 pin"
+  ]
+ }
+}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <!-- theme-color and the page background follow the colour at the top of the map at runtime (app/environment.js):
+  <!-- theme-color and the page background follow the colour at the top of the map at runtime (ui/status-bar.js):
        iOS 26+ colours its bars from the page, and some builds draw an opaque status bar even with black-translucent.
        Where black-translucent works, the map runs under the status bar; the HUD keeps clear with env(safe-area-inset-*). -->
   <meta name="theme-color" content="#d4f2e2" />
@@ -19,7 +19,9 @@
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <!-- Pinned library versions. Bump deliberately and re-test (see README). -->
+  <!-- Pinned library versions (here and in the import map below). Bump deliberately and re-test (see README). -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.18.0/dist/maplibre-gl.css" />
   <!-- One stylesheet per feature (order matters only for shared base → controls → features). -->
   <link rel="stylesheet" href="css/base.css" />
@@ -34,19 +36,28 @@
   <link rel="stylesheet" href="css/stamps.css" />
   <link rel="stylesheet" href="css/place-card.css" />
   <link rel="stylesheet" href="css/photo-game.css" />
+  <link rel="stylesheet" href="css/photo-reveal.css" />
   <link rel="stylesheet" href="css/debug.css" />
 
+  <!-- jsDelivr's minified three.module.min.js still asks for the full three.core.js: the map's third line sends it to the small one. -->
   <script type="importmap">
     {
       "imports": {
         "maplibre-gl": "https://cdn.jsdelivr.net/npm/maplibre-gl@6.18.0/dist/maplibre-gl.mjs",
-        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+        "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js",
         "@mapbox/vector-tile": "https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@2.0.4/+esm",
         "pbf": "https://cdn.jsdelivr.net/npm/pbf@4.0.1/+esm"
       }
     }
   </script>
+  <!-- The map is loaded lazily (app/map.js); fetch its parts while the intro shows. -->
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.18.0/dist/maplibre-gl.mjs" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js" />
+  <link rel="modulepreload" href="js/render/map-view.js" />
+  <link rel="modulepreload" href="js/render/three-layer.js" />
+  <link rel="modulepreload" href="js/data/catalog.js" />
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -78,13 +89,16 @@
         <span id="profile-icon"></span>
         <span class="level-badge" id="level-badge">1</span>
         <span class="buddy-badge" id="buddy-badge" hidden></span>
-        <span class="week-pips" id="week-pips" aria-hidden="true"></span>
+        <span class="dots week-pips" id="week-pips" aria-hidden="true"></span>
       </button>
       <div class="interact" id="interact" hidden>
         <div class="target-pill" id="target-pill">
           <span class="target-art" id="target-art"></span>
-          <span class="target-name" id="target-name"></span>
-          <span class="target-dots" id="target-dots" aria-hidden="true"></span>
+          <span class="target-text">
+            <span class="target-label" id="target-label"></span>
+            <span class="target-name" id="target-name"></span>
+          </span>
+          <span class="dots" id="target-dots" aria-hidden="true"></span>
         </div>
         <button id="nearest-action" class="btn-game" type="button">
           <span id="action-icon"></span><span id="action-label">Observe</span><span id="action-cost" class="btn-points" hidden></span>
@@ -99,7 +113,7 @@
   </div>
 
   <!-- ===================== Overlays (built by js/ui/*.js) ===================== -->
-  <section id="photo-game" class="overlay" hidden role="dialog" aria-modal="true" aria-label="Photograph wildlife"></section>
+  <section id="photo-game" class="overlay" hidden role="dialog" aria-modal="true" aria-label="Photograph wildlife" tabindex="-1"></section>
   <section id="place" class="overlay place-card" hidden role="dialog" aria-modal="true" aria-label="Place"></section>
   <section id="sheet" class="overlay sheet" hidden></section>
   <section id="ctxpop" class="ctxpop" hidden></section>
@@ -123,7 +137,7 @@
       <ul class="legend">
         <li><span class="dot" style="background:#3fbf5f"></span>Parks, forests, water, shelters and plant-based spots: visit them for points.</li>
         <li><span class="dot" style="background:#2fa8ef"></span>Wildlife and plants appear in real nature, by season and time of day. Walk up, observe them and fill your field guide.</li>
-        <li><span class="dot" style="background:#e0483e"></span>Zoos, butchers, slaughterhouses: walk up and liberate them (in the game).</li>
+        <li><span class="dot" style="background:#e0483e"></span>Light beams mark zoos, factory farms and symbolic scenes: walk up and free an animal (in the game).</li>
         <li><span class="dot" style="background:#ff6f91"></span>Walk with a buddy: every km with the game open grows your bond and helps rescued animals recover.</li>
       </ul>
       <button id="btn-start-gps" class="btn btn-primary" type="button">Use my location</button>

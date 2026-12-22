@@ -38,8 +38,11 @@ export function weekKey(d = new Date()) {
 /** Bond level (0–4) for a number of hearts. */
 export const bondLevel = (hearts, levels) => levels.filter((h) => hearts >= h).length;
 
+/** The permanent care slots: 'home', 'home2', … */
+const homeSlots = (n) => Array.from({ length: n }, (_, i) => ({ id: i ? `home${i + 1}` : 'home', permanent: true }));
+
 /** An empty save. Trail markers continue from the km already walked. */
-function blank(totalM = 0, now = new Date()) {
+function blank(rules, totalM = 0, now = new Date()) {
   return {
     totalM, // credited lifetime metres
     biomes: {}, // credited metres per biome
@@ -49,7 +52,7 @@ function blank(totalM = 0, now = new Date()) {
     badges: [], // 'km10', 'biome:forest'…
     buddyId: null,
     bonds: {}, // speciesId → {hearts, progressM, km, giftAtM}
-    care: { slots: [{ id: 'home', permanent: true }], patients: [], released: 0, nextSlot: 1, daily: {} }, // daily: sanctuary id → day
+    care: { slots: homeSlots(rules.CARE.HOME_SLOTS), patients: [], released: 0, nextSlot: 1, daily: {} }, // daily: sanctuary id → day
   };
 }
 
@@ -66,26 +69,36 @@ export class Movement extends Emitter {
     const seeded = !s && !!seedBiomes && Object.keys(seedBiomes).length > 0;
     if (seeded) s = { biomes: { ...seedBiomes }, totalM: Object.values(seedBiomes).reduce((a, b) => a + b, 0) };
     s ||= {};
-    this.data = { ...blank(s.totalM || 0), ...s };
+    this.data = { ...blank(rules, s.totalM || 0), ...s };
+    this.#addHomeSlots();
     this.dirty = false;
     if (seeded) this.#save();
+  }
+
+  /** Saves from before there were HOME_SLOTS permanent care slots get the missing ones. */
+  #addHomeSlots() {
+    const C = this.data.care;
+    const missing = homeSlots(this.R.CARE.HOME_SLOTS).filter((h) => !C.slots.some((s) => s.id === h.id));
+    if (!missing.length) return;
+    C.slots = [...C.slots.filter((s) => s.permanent), ...missing, ...C.slots.filter((s) => !s.permanent)];
+    this.#fillSlots();
   }
 
   // --- read-outs ---------------------------------------------------------------------------
 
   /** Credited metres today (local day). */
-  get todayM() {
-    return this.data.days[dayKey()] || 0;
+  todayM(now = new Date()) {
+    return this.data.days[dayKey(now)] || 0;
   }
 
   /** Credited metres this week (since Monday 00:00 local). */
-  get weekM() {
-    return this.data.week.key === weekKey() ? this.data.week.m : 0;
+  weekM(now = new Date()) {
+    return this.data.week.key === weekKey(now) ? this.data.week.m : 0;
   }
 
   /** Weekly goals (km) already reached this week. */
-  get weekReached() {
-    return this.data.week.key === weekKey() ? this.data.week.claimed : [];
+  weekReached(now = new Date()) {
+    return this.data.week.key === weekKey(now) ? this.data.week.claimed : [];
   }
 
   // --- buddy -----------------------------------------------------------------------------
@@ -138,7 +151,8 @@ export class Movement extends Emitter {
   }
 
   /**
-   * Take in a rescued animal. Returns the patient, or null if care is full.
+   * Take in a rescued animal. Returns the patient, or null if care is full (a sanctuary takes it in
+   * instead, and the rescue pays CARE.FULL_XP: app/care.js).
    * @param {{id:string, rarity:number}} entry  catalogue entry
    */
   admit(entry, source, now = Date.now()) {
@@ -274,7 +288,7 @@ export class Movement extends Emitter {
   }
 
   reset(now = new Date()) {
-    this.data = blank(0, now);
+    this.data = blank(this.R, 0, now);
     this.#save(now);
     this.emit('changed', {});
   }

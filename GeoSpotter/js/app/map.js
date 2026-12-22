@@ -4,11 +4,12 @@
 import { CONFIG } from '../config.js';
 import { TilePoiSource } from '../services/tile-pois.js';
 import { away } from '../ui/format.js';
-import { app, game, hud, screens, settings } from './app.js';
+import { app, game, hud, screens } from './app.js';
 import { applyEnvironment, paletteNow, refreshWorld, setTopColor } from './environment.js';
 import { act, tapPlace } from './actions.js';
 import { select } from './hud.js';
 import { syncBuddy } from './buddy.js';
+import { settings } from './saves.js';
 
 let creating = null;
 
@@ -55,7 +56,7 @@ async function create(lat, lng) {
     mapView.setTransitVisible(settings.transit);
     applyEnvironment();
   });
-  layer.ready.then(syncBuddy); // the buddy needs the avatar
+  syncBuddy();
   mapView.map.on('error', (e) => console.warn('[map]', e.error?.message || e));
   mapView.on('topcolor', ({ css }) => setTopColor(css)); // the status bar follows the map's top edge
   mapView.on('tap', onTap);
@@ -67,9 +68,8 @@ async function create(lat, lng) {
  * reach says how far it is. Empty ground: walk there in demo mode.
  */
 function onTap({ x, y, lat, lng }) {
-  const el = app.mapView.map.getContainer();
-  const hit = app.layer.pick(x, y, el.clientWidth, el.clientHeight);
-  if (hit && !hit.id.startsWith('test:')) {
+  const hit = app.layer.objects.pick(x, y);
+  if (hit && hit.source !== 'decoy') {
     if (!hit.spawn) return tapPlace(hit);
     if (game.isNear(hit.id)) {
       select(hit.id);

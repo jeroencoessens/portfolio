@@ -12,5 +12,6 @@ export const CREDITS_HTML = [
   `terrain ${link('https://mapterhorn.com/attribution', '© Mapterhorn')}`,
   `places ${link('https://www.wikipedia.org', 'Wikipedia')} (CC BY-SA)`,
   `weather ${link('https://open-meteo.com', 'Open-Meteo')} (CC BY 4.0)`,
+  `factory farms from the Animal Farming Atlas (verified sites only)`,
   `icons Lucide (ISC) and Tabler (MIT)`,
 ].join(' · ');

@@ -23,7 +23,7 @@ import { fetchOverpass, fetchWikipedia } from './poi-sources.js';
 
 // Bump the version whenever the query or classification changes, so phones don't
 // keep week-old cells with the old kinds. Old versions are evicted as space is needed.
-const CELL_PREFIX = 'cell:v4:'; // v4: nature and animal places only (forest, green, water, fountain, wild)
+const CELL_PREFIX = 'cell:v5:'; // v5: no butcher shops, no company names
 
 export class PoiService extends Emitter {
   constructor(cfg) {
@@ -123,7 +123,6 @@ export class PoiService extends Emitter {
       wikipedia: this.wikiLoading,
       coverage: this.coverage,
       retryInMs: Math.max(0, this.retryAt - Date.now()),
-      failures: this.failures,
     };
   }
 

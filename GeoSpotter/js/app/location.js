@@ -2,15 +2,17 @@
 // teleports and search for testing, the exportable GPS log, and the screen wake lock.
 
 import { CONFIG } from '../config.js';
-import { downloadJson } from '../ui/debug-panel.js';
+import { downloadJson } from '../ui/device.js';
 import { angleDelta, metersPerDegree, smoothDamp, smoothingFactor, wrap360 } from '../core/geo.js';
 import { GpsProvider, requestCompassPermission } from '../services/gps-provider.js';
+import { fetchOk } from '../services/http.js';
 import { SimProvider } from '../services/sim-provider.js';
 import { storage } from '../services/storage.js';
 import { app, debug, filter, game, hud, poiService, screens, urlStart, view } from './app.js';
 import { ensureMap } from './map.js';
 
-let firstFixTimer = null;
+const OFFER_DEMO_MS = 6000; // this long without a fix: say so, and offer demo mode
+let waiting = null; // the timers, from startGps() until its first fix
 
 export function startGps() {
   // Must run synchronously inside the click handler: iOS only shows the compass
@@ -38,27 +40,30 @@ export function startGps() {
 
   if (!game.player.hasFix) {
     screens.showStatus('Finding your location…', 'Your browser may ask for permission first.');
-    waitForFirstFix();
-    setTimeout(() => {
-      if (app.mode === 'gps' && !filter.hasEstimate) screens.showStatus('Still looking for you…', 'Indoors this can take a while.', { offerDemo: true });
-    }, 6000);
   } else {
     hud.setMode('gps');
     hud.toast('Switched to GPS. Waiting for a fix…', { sticky: true });
   }
+  waitForFix();
   requestWakeLock();
 }
 
-function waitForFirstFix() {
-  clearTimeout(firstFixTimer);
-  firstFixTimer = setTimeout(() => {
-    if (app.mode === 'gps' && !filter.hasEstimate) screens.showError('nofix');
-  }, CONFIG.GEO.FIRST_FIX_GRACE_MS);
+function waitForFix() {
+  stopWaiting();
+  waiting = [
+    setTimeout(() => screens.showStatus('Still looking for you…', 'Indoors this can take a while.', { offerDemo: true }), OFFER_DEMO_MS),
+    setTimeout(() => screens.showError('nofix'), CONFIG.GEO.FIRST_FIX_GRACE_MS), // a fix can still come: the watch keeps running
+  ];
+}
+
+function stopWaiting() {
+  waiting?.forEach(clearTimeout);
+  waiting = null;
 }
 
 export function startSim(start) {
   app.gps?.stop();
-  clearTimeout(firstFixTimer);
+  stopWaiting();
   const from =
     start ||
     (game.player.hasFix ? { lat: game.player.lat, lng: game.player.lng } : null) ||
@@ -103,9 +108,7 @@ export async function search(q) {
   if (m) return goTo({ lat: Number(m[1]), lng: Number(m[2]), name: `${m[1]}, ${m[2]}` });
   try {
     const url = `${CONFIG.SIM.GEOCODER_URL}?${new URLSearchParams({ q, format: 'jsonv2', limit: '1' })}`;
-    const res = await fetch(url, { headers: { 'Accept-Language': navigator.language || 'en' } });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const [hit] = await res.json();
+    const [hit] = await (await fetchOk(url, { timeoutMs: 15000, headers: { 'Accept-Language': navigator.language || 'en' } })).json();
     if (!hit) return hud.toast(`No place found for “${q}”.`, { warn: true });
     goTo({ lat: Number(hit.lat), lng: Number(hit.lon), name: hit.display_name.split(',').slice(0, 2).join(',') });
   } catch (err) {
@@ -132,7 +135,7 @@ export function retry() {
   if (screens.errorKind === 'nofix' && app.mode === 'gps') {
     // Keep the existing watch running and just give it more time.
     screens.showStatus('Still looking for you…', '', { offerDemo: true });
-    return waitForFirstFix();
+    return waitForFix();
   }
   startGps();
 }
@@ -146,7 +149,6 @@ function onGpsFix(fix) {
   if (log.length > 5000) log.shift();
   if (!accepted) return; // rejected as too inaccurate
 
-  const firstFix = !game.player.hasFix || view.snap;
   const minCourse = CONFIG.GEO.MIN_SPEED_FOR_COURSE_MPS;
   const course = fix.heading !== null && (fix.speed ?? filter.speedMps) >= minCourse ? fix.heading : filter.speedMps >= minCourse ? filter.courseDeg : null;
 
@@ -156,8 +158,9 @@ function onGpsFix(fix) {
   saveLastPosition(filter.lat, filter.lng);
   hud.setMode('gps', fix.accuracy);
 
-  if (firstFix) {
-    clearTimeout(firstFixTimer);
+  if (waiting) {
+    stopWaiting();
+    view.snap = true; // jump there, also from a demo position
     ensureMap(filter.lat, filter.lng).then((ok) => {
       if (!ok) return;
       screens.hideScreens();
@@ -171,12 +174,12 @@ function onGpsError({ kind, fatal, message }) {
   if (app.mode !== 'gps') return;
   console.warn('[gps]', kind, message);
   if (fatal) {
-    clearTimeout(firstFixTimer);
+    stopWaiting();
     screens.showError(kind === 'denied' ? 'denied' : kind);
   } else if (game.player.hasFix) {
     hud.toast('GPS signal is weak…', { warn: true });
   }
-  // Non-fatal errors before the first fix: keep waiting; the grace timer decides.
+  // Not fatal, and no fix yet: keep waiting (waitForFix() gives up in the end).
 }
 
 function onSimFix(fix) {
@@ -252,7 +255,7 @@ export function followAvatar(now, dt) {
   }
   // Ground height under the avatar, smoothed; the camera orbits this height. A big jump means
   // elevation data just arrived (or we teleported): snap, or the camera would sit in a hill.
-  const ground = app.layer.elevationAt(view.lat, view.lng);
+  const ground = (view.groundM = app.layer.elevationAt(view.lat, view.lng));
   if (view.elevSnap || Math.abs(ground - view.elevation) > 15) view.elevation = ground;
   else view.elevation += (ground - view.elevation) * smoothingFactor(CONFIG.CAMERA.ELEVATION_SHARPNESS, dt);
   view.elevSnap = false;

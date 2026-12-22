@@ -9,12 +9,15 @@
 //            refer to them. If a species has to go, keep its id reserved forever.
 //   name     English common name, shown to players (double-quoted so apostrophes are easy).
 //   sci      Scientific name.
-//   group    bird | mammal | insect | spider | mollusc | amphibian | reptile | fish | plant | tree | fungus
-//            (lichens count as fungus; mosses and ferns as plant; shrubs that grow into trees as tree).
+//   group    bird | mammal | insect | spider | mollusc | amphibian | reptile | fish | farm | plant | tree | fungus
+//            (lichens count as fungus; mosses and ferns as plant; shrubs that grow into trees as tree;
+//            farm = domesticated and farmed animals of any kind: rescued only, never wild).
+//   kin      Farm animals only: the group their wild relatives are in (bird | mammal | fish). It decides
+//            whether one can be your buddy, and whose company it keeps (core/groups.js).
 //   art      Shared visual archetype (art is never per species), one of:
 //            songbird waterbird raptor rodent squirrel rabbit deer carnivore bat butterfly bug spider
 //            snail frog reptile fish shell flower tree conifer palm shrub berry nut leaf mushroom grass
-//            sprout cactus clover.
+//            sprout cactus clover hen turkey pig cow sheep goat.
 //            Conventions: owls → raptor; ducks, swans, herons, gulls, waders, penguins → waterbird;
 //            other birds (pigeons, parrots, kingfishers, crows, junglefowl) → songbird; hedgehog,
 //            badger, fox, otter, seal, cats, jackals, wolves → carnivore; horses → deer (hooves);
@@ -26,6 +29,7 @@
 //            pale or black.
 //   realms   palearctic | nearctic | neotropic | afrotropic | indomalayan | australasian, or ['*'] for
 //            near-global species. List a realm only where the species is native or well established.
+//            Farm animals have [] (nowhere): they never spawn, roam or appear as wild patients.
 //   biomes   forest | park | meadow | wetland | water | beach | farmland | mountain | urban
 //   seasons  spring | summer | autumn | winter: when an ordinary walker could see it at the spot, in
 //            LOCAL seasons (the game flips hemispheres itself). Migrants and hibernators are left out
@@ -45,7 +49,8 @@
 // v2: plants, trees and fungi are there at night too. v3 (build 13): species that match the Unity
 // prototype's animal models (wildcat, golden jackal, konik, red junglefowl, Bengal tiger, little
 // penguin, chimpanzee, grey wolf, European pond turtle). Adding species changes the seeded picks.
-export const CATALOG_VERSION = 3;
+// v4 (build 15): farm animals, met only by rescuing them, so the seeded picks stay as they were.
+export const CATALOG_VERSION = 4;
 
 export const CATALOG = [
   // ───────────────────────── Western Europe (palearctic): birds ─────────────────────────
@@ -815,4 +820,61 @@ export const CATALOG = [
     realms: ['australasian'], biomes: ['beach', 'water'], seasons: ['spring', 'summer', 'autumn', 'winter'],
     time: ['twilight', 'night'], weather: null, rarity: 3,
     fact: "Little penguins are the smallest penguins in the world. They waddle ashore in groups after sunset to reach their burrows." },
+
+  // ───────────────────────── Farm animals: met by rescuing one, never in the wild ─────────────────────────
+
+  { id: 'laying-hen', name: "Laying hen", sci: 'Gallus gallus domesticus', group: 'farm', kin: 'bird', art: 'hen', tint: '#a8562f',
+    realms: [], biomes: ['meadow', 'farmland'], seasons: ['spring', 'summer', 'autumn', 'winter'],
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
+    fact: "Hens cluck to their chicks before they hatch, and the chicks peep back from inside the egg." },
+
+  { id: 'broiler-chicken', name: "Broiler chicken", sci: 'Gallus gallus domesticus', group: 'farm', kin: 'bird', art: 'hen', tint: '#b3924f',
+    realms: [], biomes: ['farmland', 'meadow'], seasons: ['spring', 'summer', 'autumn', 'winter'],
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
+    fact: "Chickens love a dust bath: they roll in dry soil to keep their feathers clean." },
+
+  { id: 'domestic-turkey', name: "Domestic turkey", sci: 'Meleagris gallopavo domesticus', group: 'farm', kin: 'bird', art: 'turkey', tint: '#7a5240',
+    realms: [], biomes: ['forest', 'meadow'], seasons: ['spring', 'summer', 'autumn', 'winter'],
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 2,
+    fact: "A turkey's bare head changes colour with its mood: red, white or blue." },
+
+  { id: 'domestic-duck', name: "Domestic duck", sci: 'Anas platyrhynchos domesticus', group: 'farm', kin: 'bird', art: 'waterbird', tint: '#b59a4c',
+    realms: [], biomes: ['water', 'wetland'], seasons: ['spring', 'summer', 'autumn', 'winter'],
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 2,
+    fact: "Ducks need water deep enough to dip their whole head, to keep their eyes and feathers clean." },
+
+  { id: 'pig', name: "Pig", sci: 'Sus domesticus', group: 'farm', kin: 'mammal', art: 'pig', tint: '#d2808c',
+    realms: [], biomes: ['forest', 'farmland'], seasons: ['spring', 'summer', 'autumn', 'winter'],
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
+    fact: "Pigs are clever and curious. They learn their own names and come when you call." },
+
+  { id: 'dairy-cow', name: "Dairy cow", sci: 'Bos taurus', group: 'farm', kin: 'mammal', art: 'cow', tint: '#5b4c49',
+    realms: [], biomes: ['meadow', 'farmland'], seasons: ['spring', 'summer', 'autumn', 'winter'],
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 2,
+    fact: "Cows have best friends, and they are calmer when their friend is close by." },
+
+  { id: 'sheep', name: "Sheep", sci: 'Ovis aries', group: 'farm', kin: 'mammal', art: 'sheep', tint: '#a08f78',
+    realms: [], biomes: ['meadow', 'mountain'], seasons: ['spring', 'summer', 'autumn', 'winter'],
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
+    fact: "Sheep can remember the faces of fifty other sheep for two years." },
+
+  { id: 'goat', name: "Goat", sci: 'Capra hircus', group: 'farm', kin: 'mammal', art: 'goat', tint: '#8f6b49',
+    realms: [], biomes: ['mountain', 'meadow'], seasons: ['spring', 'summer', 'autumn', 'winter'],
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 2,
+    fact: "A goat's sideways pupils let it see almost all the way around without turning its head." },
+
+  { id: 'domestic-rabbit', name: "Domestic rabbit", sci: 'Oryctolagus cuniculus domesticus', group: 'farm', kin: 'mammal', art: 'rabbit', tint: '#8f8078',
+    realms: [], biomes: ['meadow', 'park'], seasons: ['spring', 'summer', 'autumn', 'winter'],
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
+    fact: "A happy rabbit leaps and twists in the air. That jump is called a binky." },
+
+  { id: 'farmed-mink', name: "American mink", sci: 'Neogale vison', group: 'farm', kin: 'mammal', art: 'carnivore', tint: '#62453a',
+    realms: [], biomes: ['wetland', 'water'], seasons: ['spring', 'summer', 'autumn', 'winter'],
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 2,
+    fact: "Mink are strong swimmers with partly webbed feet. On fur farms they have no water to swim in." },
+
+  { id: 'farmed-carp', name: "Common carp", sci: 'Cyprinus carpio', group: 'farm', kin: 'fish', art: 'fish', tint: '#a98338',
+    realms: [], biomes: ['water'], seasons: ['spring', 'summer', 'autumn', 'winter'],
+    time: ['day', 'twilight', 'night'], weather: null, rarity: 1,
+    fact: "Carp can live for more than twenty years. They taste with the whiskers beside their mouth." },
 ];

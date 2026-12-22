@@ -1,6 +1,6 @@
-/* Base: colours, the page, the full-screen map, overlays, shared animations. */
+/* Base: colours, the page, the full-screen map, overlays, shared animations. The map and 3D scene fill the
+   screen; everything else floats on top. */
 
-/* GeoSpotter — UI styles. The map and 3D scene fill the screen; everything else floats on top. */
 :root {
   --ink: #1f3b2c;
   --ink-soft: #4d6b5a;
@@ -9,10 +9,15 @@
   --primary-edge: #c2105a; /* the hard bottom edge that makes buttons look pressable */
   --primary-ink: #ffffff;
   --gold: #ffcf33; /* "in range": same gold as the 3D objects light up in */
+  --amber: #e7a800; /* stars and achievements */
+  --green: #3ccf6b; /* done, XP, the focus ring when it meets */
+  --violet: #6c63ff; /* stops and weekly goals */
+  --rose: #ff6f91; /* care: rescued animals and your buddy */
   --secondary: #e9f6ee;
   --accent: #2fb6ff;
+  --track: #e6eee8; /* the empty part of a bar or ring */
+  --edge: #c9d8cf; /* the hard bottom edge of a white button */
   --shadow: 0 6px 20px rgba(20, 60, 40, 0.18);
-  --radius: 18px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
@@ -33,7 +38,7 @@ body {
   overscroll-behavior: none; /* no pull-to-refresh while dragging the camera */
 }
 /* Only <body> is coloured (an <html> colour leaves a hairline on iOS). iOS 26+ also colours the status bar
-   from it, so app/environment.js keeps it at the colour of the map's top edge. */
+   from it, so ui/status-bar.js keeps it at the colour of the map's top edge. */
 body {
   background-color: #d4f2e2;
 }
@@ -58,7 +63,7 @@ body {
     transform: rotate(360deg);
   }
 }
-/* ---------- Overlays: observe, reveal, field guide ---------- */
+/* ---------- Overlays: the photo game, the place card, menus, moment cards ---------- */
 .overlay {
   position: fixed;
   inset: 0;
@@ -75,6 +80,23 @@ body {
   from {
     transform: perspective(600px) rotateY(80deg);
     opacity: 0;
+  }
+}
+
+/* Less motion (a device setting): nothing bounces, slides, pulses or flips. Spinners still turn, slowly. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  .spinner,
+  .mini-spinner {
+    animation-duration: 3s !important;
+    animation-iteration-count: infinite !important;
   }
 }
 

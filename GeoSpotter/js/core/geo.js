@@ -1,6 +1,6 @@
 // Pure geodesy helpers. No DOM, no rendering — safe to port to any engine.
 
-export const EARTH_RADIUS_M = 6371008.8; // mean Earth radius (IUGG)
+const EARTH_RADIUS_M = 6371008.8; // mean Earth radius (IUGG)
 
 const toRad = (deg) => (deg * Math.PI) / 180;
 const toDeg = (rad) => (rad * 180) / Math.PI;

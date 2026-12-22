@@ -120,6 +120,12 @@ export class MapView extends Emitter {
     return this.cam.zoom;
   }
 
+  /** A finger, a flick, a key or a zoom is moving the camera: worth a smooth frame rate. */
+  get busy() {
+    const c = this.cam;
+    return !!this.gesture || !!c.keyRotate || !!c.keyZoom || Math.abs(c.bearingVel) > 1 || Math.abs(c.zoomTarget - c.zoom) > 0.002;
+  }
+
   get terrainEnabled() {
     return !!this.map.getTerrain();
   }

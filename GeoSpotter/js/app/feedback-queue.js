@@ -4,8 +4,8 @@
 
 import { overlayOpen } from './app.js';
 import { isActing } from './actions.js';
+import { wait } from '../ui/motion.js';
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let chain = Promise.resolve();
 
 /** Run `fn` (async) after everything queued before it, once no overlay or action is open. */
@@ -17,5 +17,3 @@ export function later(fn) {
     })
     .catch((err) => console.error('[feedback]', err));
 }
-
-export { wait };

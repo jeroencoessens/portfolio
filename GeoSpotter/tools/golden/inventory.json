@@ -1,5 +1,5 @@
 {
- "catalogVersion": 3,
+ "catalogVersion": 4,
  "output": {
   "atLevel": [
    [
@@ -81,6 +81,12 @@
     "profilm": 0,
     "seed": 0
    },
+   "filmTotal": 59,
+   "films": [
+    "film",
+    "finefilm",
+    "profilm"
+   ],
    "used": [
     true,
     false

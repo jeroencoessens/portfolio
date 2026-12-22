@@ -29,7 +29,7 @@ export function renderMe(el, { progress, movement, collection, passport, catalog
       ${stat('ui:lock-open', s.acted || 0, 'liberated')}
       ${stat('ui:heart', s.released || 0, 'released')}
       ${stat('ui:footprints', km(movement.data.totalM), 'walked')}
-      ${stat('ui:route', km(movement.weekM), 'this week')}
+      ${stat('ui:route', km(movement.weekM()), 'this week')}
       ${stat('ui:medal', movement.data.badges.length, 'badges')}
       ${stat('ui:map', passport.areaCount, 'areas stamped')}
     </div>`;

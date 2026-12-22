@@ -12,12 +12,12 @@
   border-radius: 50%;
   background: #fff;
   color: var(--ink);
-  box-shadow: 0 4px 0 #c9d8cf, 0 8px 18px rgba(20, 60, 40, 0.2);
+  box-shadow: 0 4px 0 var(--edge), 0 8px 18px rgba(20, 60, 40, 0.2);
   cursor: pointer;
 }
 .btn-round:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 #c9d8cf, 0 3px 8px rgba(20, 60, 40, 0.2);
+  box-shadow: 0 1px 0 var(--edge), 0 3px 8px rgba(20, 60, 40, 0.2);
 }
 .btn-round[aria-expanded='true'] {
   background: var(--ink);
@@ -35,7 +35,7 @@
 .btn-xs {
   width: 36px;
   height: 36px;
-  box-shadow: 0 3px 0 #c9d8cf, 0 5px 12px rgba(20, 60, 40, 0.18);
+  box-shadow: 0 3px 0 var(--edge), 0 5px 12px rgba(20, 60, 40, 0.18);
   opacity: 0.85;
 }
 .btn-round.bump {
@@ -98,7 +98,7 @@
   animation: nudge 1.4s ease-in-out infinite;
 }
 .btn-game.stop {
-  background: #6c63ff;
+  background: var(--violet);
   box-shadow: 0 5px 0 #4038c9, 0 10px 24px rgba(64, 56, 201, 0.35);
 }
 .btn-game.observe {
@@ -136,6 +136,23 @@
 }
 .btn-game svg {
   flex: none;
+}
+/* A row of progress dots, filled by dotsHtml() (ui/format.js). Whoever shows them sets the size and colours. */
+.dots {
+  display: flex;
+  gap: var(--gap, 4px);
+}
+.dots:empty {
+  display: none;
+}
+.dots i {
+  width: var(--size, 8px);
+  height: var(--size, 8px);
+  border-radius: 50%;
+  background: var(--off, #d5ded8);
+}
+.dots i.on {
+  background: var(--on, var(--green));
 }
 /* Low-emphasis text button (still a button: underlined, pointer). */
 .btn-quiet {

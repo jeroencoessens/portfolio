@@ -6,12 +6,11 @@
 
 import { CONFIG } from '../config.js';
 import { isStill } from '../core/groups.js';
-import { app, filter, game, hud, movement, progress, view } from './app.js';
+import { app, filter, game, hud, inventory, movement, progress, view } from './app.js';
 import { actionable, kindOf } from './places.js';
 import { zoneStatus } from './clearing.js';
 import { buddyEntry, buddyMood } from './buddy.js';
 import { rescueWaiting } from './care.js';
-import { filmTotal } from './rewards.js';
 import { fastHint } from './walking.js';
 
 /**
@@ -63,7 +62,7 @@ export function updateInteraction() {
     // Animals are observed (the full photo game); plants, trees and fungi are studied (the calm mode).
     const plant = isStill(CONFIG.GROUPS, e);
     const action =
-      filmTotal() === 0
+      !inventory.filmTotal
         ? { icon: 'ui:film', label: 'No film', style: 'observe', dim: true }
         : tooFast()
           ? { icon: 'ui:footprints', label: 'Slow down', style: 'observe', dim: true }
@@ -93,6 +92,7 @@ export function updateInteraction() {
     art: k.icon || 'ui:map-pin',
     color: k.color,
     name: poi.name,
+    label: k.symbolic ? CONFIG.SCENES.LABEL : undefined,
     dots: dots || undefined,
     action,
   });
@@ -102,6 +102,6 @@ export function updateInteraction() {
 export function refreshBadges() {
   const e = buddyEntry();
   hud.setBuddyBadge(e ? { art: e.art, tint: e.tint, mood: buddyMood() } : null);
-  hud.setWeekPips(movement.weekReached.length, CONFIG.MOVEMENT.WEEKLY_KM.length);
+  hud.setWeekPips(movement.weekReached().length, CONFIG.MOVEMENT.WEEKLY_KM.length);
   hud.setCareBadge(movement.readyCount);
 }

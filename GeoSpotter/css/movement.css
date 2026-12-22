@@ -67,13 +67,13 @@
   height: 14px;
   margin: 6px 4px 4px;
   border-radius: 999px;
-  background: #e6eee8;
+  background: var(--track);
 }
 .week-track > i {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: 999px;
-  background: #6c63ff;
+  background: var(--violet);
 }
 .week-track > b {
   position: absolute;
@@ -86,8 +86,8 @@
   transform: translate(-50%, -50%);
 }
 .week-track > b.on {
-  border-color: #6c63ff;
-  background: #ffcf33;
+  border-color: var(--violet);
+  background: var(--gold);
 }
 .goals {
   display: grid;
@@ -152,7 +152,7 @@
   color: var(--ink);
 }
 .cal .d.l3 {
-  background: #3ccf6b;
+  background: var(--green);
   color: #fff;
   font-weight: 800;
 }
@@ -165,7 +165,7 @@
   right: -2px;
   font-style: normal;
   font-size: 0.75rem;
-  color: #e7a800;
+  color: var(--amber);
 }
 .badges {
   display: grid;
@@ -185,11 +185,6 @@
 .badge.on {
   color: #b07a00;
   background: #fff6d6;
-}
-.bars em {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
 }
 .patients {
   display: grid;
@@ -261,4 +256,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.rescue-places small {
+  color: var(--ink-soft);
 }

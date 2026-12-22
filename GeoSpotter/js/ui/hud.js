@@ -20,11 +20,11 @@ export class Hud {
     $('bag-icon').innerHTML = svgIcon('ui:backpack', { size: 28 });
     $('nearest-action').addEventListener('click', (e) => {
       e.stopPropagation();
-      this.handlers.act?.();
+      this.handlers.act?.(this.shown);
     });
   }
 
-  /** Register callbacks: toggleDebug, openProfile, openBag, openContext, act. */
+  /** Register callbacks: toggleDebug, openProfile, openBag, openContext, act(key of what's shown). */
   on(handlers) {
     Object.assign(this.handlers, handlers);
   }
@@ -59,19 +59,21 @@ export class Hud {
   /**
    * What's in reach, and the one action. Pass null when nothing is in reach: the bottom
    * centre then stays empty (exploring is the point).
-   * @param {{key:string, art:string, color:string, name:string, dots?:boolean[],
+   * @param {{key:string, art:string, color:string, name:string, label?:string, dots?:boolean[],
    *          action?:{icon:string, label:string, style:'observe'|'stop'|'bad', cost?:{icon?:string, text?:string}, dim?:boolean}}|null} it
    *   art: an icon id ('art:…' for wildlife, 'ui:…' for places); cost: what the action uses or a count (×3)
    */
   setInteraction(it) {
-    const key = it ? JSON.stringify([it.key, it.name, it.dots, it.action]) : '';
+    const key = it ? JSON.stringify([it.key, it.name, it.label, it.dots, it.action]) : '';
     if (key === this.interactKey) return;
     this.interactKey = key;
+    this.shown = it?.key;
     $('interact').hidden = !it;
     if (!it) return;
     $('target-art').style.setProperty('--tint', it.color);
     $('target-art').innerHTML = svgIcon(it.art, { size: it.art.startsWith('art:') ? 20 : 18, color: '#fff' });
     $('target-name').textContent = it.name;
+    $('target-label').textContent = it.label || '';
     $('target-dots').innerHTML = dotsHtml(it.dots);
     const btn = $('nearest-action');
     btn.hidden = !it.action;
@@ -82,7 +84,7 @@ export class Hud {
     const cost = it.action.cost;
     $('action-cost').hidden = !cost;
     $('action-cost').innerHTML = cost ? `${cost.icon ? svgIcon(cost.icon, { size: cost.text ? 14 : 16 }) : ''}${esc(cost.text || '')}` : '';
-    btn.setAttribute('aria-label', `${it.action.label} ${it.name}`);
+    btn.setAttribute('aria-label', [it.action.label, it.name, it.label].filter(Boolean).join(' '));
   }
 
   /** Level badge + XP ring around the profile button. */
@@ -113,7 +115,7 @@ export class Hud {
     const key = `${reached}/${total}`;
     if (key === this.pipsKey) return;
     this.pipsKey = key;
-    $('week-pips').innerHTML = Array.from({ length: total }, (_, i) => `<i class="${i < reached ? 'on' : ''}"></i>`).join('');
+    $('week-pips').innerHTML = dotsHtml(Array.from({ length: total }, (_, i) => i < reached));
   }
 
   /** Pink heart count on the bag: rescued animals ready to be released. */

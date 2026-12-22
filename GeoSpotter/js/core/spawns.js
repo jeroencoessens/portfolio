@@ -26,18 +26,16 @@
 //
 // Same inputs → same output on every device: seed, catalogue version, map data (OSM via
 // OpenFreeMap, refreshed weekly; the stops from OSM too) and the clock. Pure functions: port
-// 1:1 to C#/GDScript. The hashes and the weighted pick live in core/hash.js (re-exported here).
+// 1:1 to C#/GDScript.
 
-import { hash32, hashString, pickWeighted, unit } from './hash.js';
+import { hash32, pickWeighted, unit } from './hash.js';
 import { skinOf } from './skins.js';
-
-export { hash32, hashString, pickWeighted, unit };
 
 const RAD = Math.PI / 180;
 const M_PER_DEG_LAT = 111320;
 
 /** Grid geometry of row `iy`: cell height/width in degrees. */
-function rowSteps(iy, cellM) {
+export function rowSteps(iy, cellM) {
   const dLat = cellM / M_PER_DEG_LAT;
   const rowLat = (iy + 0.5) * dLat;
   const dLng = dLat / Math.max(0.05, Math.cos(rowLat * RAD));

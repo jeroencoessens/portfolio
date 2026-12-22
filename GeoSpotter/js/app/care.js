@@ -1,67 +1,68 @@
-// Rescue & recovery: animals that need care come from rescue places, recover with your km, and go
-// back to the wild in a release ceremony. The rules are in core/rescue.js (who, where, what it
-// pays) and core/movement.js (patients, slots, recovery); this shows it. Rescue places are
-// landmarks on the map (big, with a light beam while an animal waits).
+// Rescue & recovery: animals that need care come from rescue places, recover with your km, and then go
+// back to the wild, or to a sanctuary if they're farm animals. The rules are in core/rescue.js (who, where,
+// what it pays) and core/movement.js (patients, slots, recovery); this runs and shows it. Rescue places
+// are landmarks on the map (big, with a light beam while an animal waits).
 
 import { CONFIG } from '../config.js';
 import { bearingDeg, haversineM } from '../core/geo.js';
-import { patientFor, releaseRewards, rescueHappens, rescueWaiting as waitingAt } from '../core/rescue.js';
+import { groupHas } from '../core/groups.js';
+import { patientFor, releaseRewards, rescueWaiting as waitingAt, takeIn } from '../core/rescue.js';
+import { PATIENT_FROM } from '../data/world-labels.js';
 import { showMoment } from '../ui/moment.js';
 import { buzz } from '../ui/bubbles.js';
 import { km } from '../ui/format.js';
-import { app, bubbles, catalogReady, collection, game, hud, inventory, menus, movement, progress, world } from './app.js';
-import { refreshVisualStates } from './places.js';
+import { wait } from '../ui/motion.js';
+import { app, bubbles, collection, game, hud, inventory, menus, movement, progress, world } from './app.js';
+import { kindOf } from './places.js';
 import { refreshBadges } from './hud.js';
-import { later, wait } from './feedback-queue.js';
+import { later } from './feedback-queue.js';
 import { avatarPoint, rewardFlow, rewardIcons } from './rewards.js';
 
 const C = CONFIG.MOVEMENT.CARE;
-const RESCUE_KICKER = { liberated: 'Rescued', sanctuary: 'A patient from the sanctuary', cleared: 'Found hurt nearby', test: 'Test patient' };
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const xpIcon = (xp) => ({ icon: 'ui:star', color: '#3ccf6b', count: `+${xp} XP` });
+const isFarmed = (entry) => groupHas(CONFIG.GROUPS, entry, 'farmed');
 
-/** Is an animal waiting to be rescued here? (Captive places until liberated; sanctuaries once a day.) */
+/** Is an animal waiting to be rescued here? (Captive places, farms and scenes until you free it; sanctuaries once a day.) */
 export function rescueWaiting(poi) {
-  const kind = CONFIG.POI_KINDS[poi.kind];
-  if (!kind?.rescue) return false;
-  return waitingAt(kind, { done: progress.stateOf(poi) !== 'open', sanctuaryReady: movement.sanctuaryReady(poi.id) });
+  if (poi.spawn) return false;
+  const kind = kindOf(poi);
+  return waitingAt(kind, { done: progress.stateOf(poi) !== 'open', sanctuaryReady: kind.rescue === 'sanctuary' && movement.sanctuaryReady(poi.id) });
 }
 
-/** After a claim or a cleared area: take in a patient if this source has one. */
-export async function maybeRescue(source, poi) {
-  if (source === 'sanctuary') {
-    if (!movement.sanctuaryReady(poi.id)) return;
-    if (await rescue(source, poi)) movement.markSanctuary(poi.id);
-    refreshVisualStates(); // its beacon dims until tomorrow
-    return;
-  }
-  if (rescueHappens(source, C)) await rescue(source, poi);
-}
-
-/** Take in an animal from the region that needs a walk to recover. Returns the patient, or null. */
-export async function rescue(source, poi = null) {
-  await catalogReady;
-  const entry = patientFor({ catalog: app.catalog, realm: world.ctx?.realm, groups: CONFIG.GROUPS, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT, source, placeId: poi?.id });
+/**
+ * Take in the animal of a place (or, without one, any of the region): who it is, and where it goes.
+ * @param {'liberated'|'sanctuary'|'cleared'|'test'} source
+ * @returns {{source:string, entry:object, patient:object|null, xp:number}|null}  for showRescue(); null = nobody lives here
+ */
+export function rescue(source, poi = null) {
+  const from = poi ? CONFIG.FARMS.TYPES[poi.farm] || kindOf(poi) : undefined;
+  const entry = patientFor({ catalog: app.catalog, realm: world.ctx?.realm, groups: CONFIG.GROUPS, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT, source, from, placeId: poi?.id });
   if (!entry) return null;
-  const patient = movement.admit(entry, source);
-  if (!patient) {
-    hud.toast('Your care slots are full. Walk to help your patients recover first.', { icon: 'ui:hand-heart', warn: true });
-    return null;
-  }
-  later(async () => {
-    await showMoment({
-      art: `art:${entry.art}`,
-      tint: entry.tint,
-      kicker: RESCUE_KICKER[source] || 'Rescued',
-      title: entry.name,
-      sub: patient.slot ? `It needs ${km(patient.needM)} of walking with you to recover.` : 'It waits for a free care slot.',
-      button: 'Take care of it',
-    });
-    await bubbles.burst(avatarPoint(), [{ icon: 'ui:hand-heart', color: '#ff6f91', count: 1, target: 'bag' }]);
-  });
-  return patient;
+  const { patient, xp } = takeIn(movement, entry, { source, placeId: poi?.id, care: C });
+  if (xp) progress.grant(null, xp, 'rescued');
+  return { source, entry, patient, xp };
 }
 
-/** The release ceremony: rewards, a "released" mark in the sticker book, and off it runs. */
+/** Its card, when nothing else is going on. */
+export function showRescue({ source, entry: e, patient, xp }) {
+  later(async () => {
+    if (!patient && !xp) return hud.toast('Your care is full. This animal waits at the sanctuary until you have room.', { icon: 'ui:hand-heart', ms: 5000 });
+    await showMoment({
+      art: `art:${e.art}`,
+      tint: e.tint,
+      kicker: PATIENT_FROM[source],
+      title: e.name,
+      sub: !patient ? 'Your care is full, so a sanctuary takes it in.' : patient.slot ? `It needs ${km(patient.needM)} of walking with you to recover.` : 'It waits for a free care slot.',
+      rewards: xp ? [xpIcon(xp)] : [],
+      button: patient ? 'Take care of it' : 'Wave goodbye',
+    });
+    if (patient) await bubbles.burst(avatarPoint(), [{ icon: 'ui:hand-heart', color: '#ff6f91', count: 1, target: 'bag' }]);
+    else await rewardFlow(avatarPoint(), xp);
+  });
+}
+
+/** The goodbye: rewards, a mark in the sticker book, and off it goes. */
 export async function release(uid) {
   const patient = movement.release(uid);
   const e = patient && app.byId.get(patient.speciesId);
@@ -70,24 +71,24 @@ export async function release(uid) {
   const { xp, items: loot } = releaseRewards(e, C);
   const items = inventory.add(loot);
   collection.markReleased(e, world.biome || null, world.ctx || {});
-  progress.grant(null, xp, 'Released', 'release');
+  progress.grant(null, xp, 'released');
   await showMoment({
     art: `art:${e.art}`,
     tint: e.tint,
-    kicker: 'Back to the wild',
+    kicker: isFarmed(e) ? 'Off to a sanctuary' : 'Back to the wild',
     title: e.name,
     release: true,
-    rewards: [{ icon: 'ui:star', color: '#3ccf6b', count: `+${xp} XP` }, ...rewardIcons(items)],
-    button: 'Let it go',
+    rewards: [xpIcon(xp), ...rewardIcons(items)],
+    button: isFarmed(e) ? 'Say goodbye' : 'Let it go',
   });
-  app.layer?.releaseAnimal(e);
+  app.layer?.companions.release(e);
   await wait(900);
   await rewardFlow(avatarPoint(), xp, items);
   refreshBadges();
 }
 
 /** The nearest places with an animal waiting, for the Care tab ("640 m NE"). */
-function rescuePlaces(max = 5) {
+function rescuePlaces(max = 6) {
   const p = game.player;
   if (!p.hasFix) return [];
   return [...game.pois.values()]
@@ -100,7 +101,8 @@ function rescuePlaces(max = 5) {
 
 movement.on('recovered', ({ patient }) => {
   const e = app.byId.get(patient.speciesId);
-  hud.toast(`${e?.name || 'Your patient'} has recovered. Release it from your bag!`, { icon: 'ui:hand-heart', ms: 5000 });
+  const next = e && isFarmed(e) ? 'A sanctuary has room for it: open your bag.' : 'Let it go from your bag!';
+  hud.toast(`${e?.name || 'Your patient'} has recovered. ${next}`, { icon: 'ui:hand-heart', ms: 5000 });
   buzz([20, 30, 20]);
   refreshBadges();
 });

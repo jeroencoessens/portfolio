@@ -5,7 +5,7 @@
 // Sections (in order):
 //   1. Map, camera and 3D look   MAP, CAMERA, TERRAIN, RENDER, PLAYER, COLORS
 //   2. Location                  GEO, SIM
-//   3. Places                    PROXIMITY, POI_KINDS, POI, GAME
+//   3. Places                    PROXIMITY, POI_KINDS, SCENES, FARMS, POI, GAME
 //   4. The living world          BIOMES, WORLD, GROUPS, RARITY, SPAWNS, SKINS
 //   5. The photo game            SNAP, BERRY_EFFECT
 //   6. Items and levels          ITEMS, LEVEL_UP_GIFT
@@ -79,9 +79,10 @@ export const CONFIG = {
   TERRAIN: {
     ENABLED: true,
     DEM_TILEJSON_URL: 'https://tiles.mapterhorn.com/tilejson.json',
-    // Finest elevation tiles to fetch. Gentle relief doesn't need more than z14 (~5 m);
-    // Mapterhorn has z16 in most places. Higher = sharper slopes, more downloads.
-    DEM_MAX_ZOOM: 14,
+    // Finest elevation tiles to fetch. z12 (~12 m per pixel) is plenty for gentle relief and exists everywhere on
+    // land; finer ones only in some countries (elsewhere every request is a 404). One tile covers a whole
+    // neighbourhood, so the heights around you stay loaded.
+    DEM_MAX_ZOOM: 12,
     EXAGGERATION: 1.3, // 1 = real heights. Keep it low: this is texture, not a mountain sim
     HILLSHADE: true, // soft shading on slopes, visible even when heights are small
     HILLSHADE_EXAGGERATION: 0.25,
@@ -91,19 +92,33 @@ export const CONFIG = {
     // Location games exaggerate object size so things read from a tilted camera.
     // Multiplies every POI and the avatar (on top of their own `scale`).
     WORLD_SCALE: 2.4,
-    // Level of detail (render/far-pins.js): beyond FAR_M from you, wildlife and places are drawn as
-    // simple pins, two draw calls for all of them and no animation. Landmarks and roaming animals stay full.
-    FAR_M: 220,
-    FAR_HYSTERESIS_M: 25, // switch at FAR_M ± this, so nothing flickers at the edge
-    PIN_SIZE: { spawn: 7, place: 10 }, // pin height in metres at FAR_M (before zoom scaling)
-    PIN_GROWTH: 0.5, // pins grow with (distance / FAR_M)^this, so one a kilometre away still reads…
-    PIN_MAX_GROWTH: 2.4, // …up to this much
-    MAX_PINS: 800, // per kind (wildlife, places)
+    // Level of detail: core/render-set.js decides, both apps draw it the same way.
+    //   full  – everything in reach, roaming animals and the nearest things within FULL_M, up to FULL_MAX:
+    //           the whole model with its moving parts and effects (a few draw calls each)
+    //   model – everything else up to MODEL_M: the same model in one piece with fewer triangles, still
+    //           moving a little (one draw call for all of a kind), so what you see is what is there
+    //   pin   – only beyond that, when you zoom out: a simple pin (two draw calls for all of them)
+    FULL_M: 130,
+    FULL_MAX: 32,
+    FULL_HYSTERESIS_M: 15, // switch at ± this, so nothing flickers at the edge
+    MODEL_M: 1200,
+    MODEL_HYSTERESIS_M: 25,
+    MODEL_DETAIL: 0.55, // share of the full model's roundness (segments)
+    // Far models grow with (distance / FULL_M)^MODEL_GROWTH, up to MODEL_MAX_GROWTH, so you can still
+    // tell what they are; pins grow the same way from MODEL_M on.
+    MODEL_GROWTH: 0.3,
+    MODEL_MAX_GROWTH: 1.9,
+    PIN_SIZE: { spawn: 16, place: 23 }, // height in metres at MODEL_M (before zoom scaling)
+    PIN_GROWTH: 0.5,
+    PIN_MAX_GROWTH: 1.5,
+    BEAM_SPACING_M: 90, // rescue places closer together than this share one light beam
+    // Frames per second: smooth while the view moves or something happens, calmer otherwise (battery, heat).
+    MAX_FPS: 60,
+    CALM_FPS: 30,
   },
 
-  // Player avatar. Set `model` to a .glb to replace the procedural one.
+  // Player avatar.
   PLAYER: {
-    model: null,
     scale: 1.5, // relative to WORLD_SCALE; a bit larger than POIs so you never lose yourself
     bodyColor: '#ff5a5f',
     accentColor: '#ffffff',
@@ -157,6 +172,7 @@ export const CONFIG = {
       { name: 'Barcelona · Ciutadella & Zoo', lat: 41.3868, lng: 2.1891 },
       { name: 'New York · Central Park Zoo', lat: 40.7678, lng: -73.9718 },
       { name: 'San Diego · Balboa Park & Zoo', lat: 32.7353, lng: -117.149 },
+      { name: 'Umbria · two factory farms', lat: 43.0415, lng: 12.506 },
     ],
     // Place search in the debug panel (OSM Nominatim: no key; max 1 request/s,
     // search on submit only — never search-as-you-type).
@@ -183,30 +199,130 @@ export const CONFIG = {
   //   landmark            – a big structure with a light beacon, drawn from far away (POI.LANDMARK_RADIUS_M):
   //                         where animals can be rescued. Like gyms in Pokémon GO.
   //   rescue              – where a patient comes from: 'liberated' (until you liberate it) or 'sanctuary' (one a day)
+  //   animals, wildlife   – who waits there: farm animals by catalogue id, and/or wild animals of these shapes (`art`)
+  //                         and biomes. Neither = any wild animal of the region that can be a patient (core/rescue.js)
+  //   reachM              – reach from further away than PROXIMITY.RADIUS_M (a farm: from the public road)
+  //   symbolic            – a seeded scene that stands for a kind of place (SCENES below), not for anything at that
+  //                         spot: it says so, has an orange beam and never gets a passport stamp
   // Colour families: red/brown = exploitation, pink = animals, lime = plant-based,
   // greens = vegetation, blues = water, ochre = wild/geology.
-  // To use your own model, set `model` to a .glb path relative to index.html (assets/models/README.md).
   POI_KINDS: {
     // --- bad for animals: an action, once ---
-    // act: what the action is called and shows: the button's icon, the XP label, and the place card's texts
+    // act: what the action shows: the button's icon and the place card's texts
     // (open = before, done = after, claimed = the moment it happens).
     captivity: {
-      label: 'Captivity', icon: 'ui:lock', alignment: 'bad', action: 'Liberate', xp: 50, drops: { seed: [1, 2], berry: [1, 2] }, color: '#e0483e', asset: 'cage', model: null, scale: 1.5, landmark: true,
+      label: 'Captivity', icon: 'ui:lock', alignment: 'bad', action: 'Liberate', xp: 50, drops: { seed: [1, 2], berry: [1, 2] }, color: '#e0483e', asset: 'cage', scale: 1.5, landmark: true,
       rescue: 'liberated', // an animal waits here until you liberate it (the same one for everyone)
-      act: { icon: 'ui:lock-open', past: 'Liberated', open: 'Animals are held here. Press and hold to open the gate.', done: 'You opened the gate here. The animals are free (in the game).', claimed: 'The gate is open!' },
+      act: { icon: 'ui:lock-open', open: 'Animals are held here. Press and hold to open the gate.', done: 'You opened the gate here. The animals are free (in the game).', claimed: 'The gate is open!' },
     },
     exploitation: {
-      label: 'Exploitation', icon: 'ui:eye', alignment: 'bad', action: 'Bear witness', xp: 30, drops: { seed: [1, 1] }, color: '#8d6e63', asset: 'barn', model: null, scale: 1,
-      act: { icon: 'ui:eye', past: 'Bore witness', open: 'Animals suffer here. Press and hold to bear witness.', done: 'You bore witness here.', claimed: 'Seen and remembered.' },
+      label: 'Exploitation', icon: 'ui:eye', alignment: 'bad', action: 'Bear witness', xp: 30, drops: { seed: [1, 1] }, color: '#8d6e63', asset: 'barn', scale: 1,
+      act: { icon: 'ui:eye', open: 'Animals suffer here. Press and hold to bear witness.', done: 'You bore witness here.', claimed: 'Seen and remembered.' },
+    },
+    // Factory farms from the Animal Farming Atlas (FARMS below): real, verified sites, shown without a name. The
+    // animals who wait there follow from the farm's type. You reach one from the public road: nobody has to go in.
+    farm: {
+      label: 'Factory farm', icon: 'ui:farm', alignment: 'bad', action: 'Liberate', xp: 60, drops: { seed: [1, 2], berry: [1, 2] }, color: '#c93a30', asset: 'farm', scale: 1.5, landmark: true, reachM: 250,
+      rescue: 'liberated',
+      act: { icon: 'ui:lock-open', open: 'Many animals are kept indoors here. Stay on the public road; press and hold to free one (in the game).', done: 'You freed an animal here (in the game).', claimed: 'One of them is free!' },
+    },
+    // --- symbolic rescue scenes (SCENES below): kinds of places, never a real business or person ---
+    snare: {
+      label: 'Wire snare', icon: 'ui:snare', alignment: 'bad', action: 'Rescue', xp: 30, drops: { berry: [1, 2] }, color: '#f0743a', asset: 'snare', scale: 1.2, landmark: true, symbolic: true,
+      rescue: 'liberated', wildlife: { art: ['carnivore', 'deer', 'rabbit', 'rodent'], biomes: ['forest', 'mountain', 'meadow', 'farmland'] },
+      act: { icon: 'ui:lock-open', open: 'A wire loop, set to catch whoever walks through. Press and hold to open it.', done: 'You opened this snare.', claimed: 'The snare is open!' },
+    },
+    birdtrap: {
+      label: 'Bird trap', icon: 'ui:birdtrap', alignment: 'bad', action: 'Rescue', xp: 30, drops: { berry: [1, 2] }, color: '#f0743a', asset: 'birdtrap', scale: 1.2, landmark: true, symbolic: true,
+      rescue: 'liberated', wildlife: { art: ['songbird'], biomes: ['forest', 'park', 'meadow', 'farmland', 'mountain'] },
+      act: { icon: 'ui:lock-open', open: 'A trap for wild songbirds. Press and hold to open the door.', done: 'You opened this trap.', claimed: 'The door is open!' },
+    },
+    ghostnet: {
+      label: 'Ghost net', icon: 'ui:net', alignment: 'bad', action: 'Rescue', xp: 30, drops: { berry: [1, 2] }, color: '#f0743a', asset: 'ghostnet', scale: 1.2, landmark: true, symbolic: true,
+      rescue: 'liberated', wildlife: { art: ['carnivore', 'reptile', 'waterbird'], biomes: ['water', 'wetland', 'beach'] },
+      act: { icon: 'ui:lock-open', open: 'A lost fishing net that still catches animals. Press and hold to cut one loose.', done: 'You cleared this net.', claimed: 'Cut loose!' },
+    },
+    shed: {
+      label: 'Closed shed', icon: 'ui:farm', alignment: 'bad', action: 'Rescue', xp: 30, drops: { seed: [1, 1], berry: [0, 1] }, color: '#f0743a', asset: 'shed', scale: 1.2, landmark: true, symbolic: true,
+      rescue: 'liberated', animals: ['broiler-chicken', 'dairy-cow', 'domestic-duck', 'domestic-turkey', 'laying-hen', 'pig'],
+      act: { icon: 'ui:lock-open', open: 'A long shed without windows: nobody sees who lives inside. Press and hold to open the door.', done: 'You opened this shed.', claimed: 'The door is open!' },
+    },
+    truck: {
+      label: 'Livestock truck', icon: 'ui:truck', alignment: 'bad', action: 'Rescue', xp: 30, drops: { berry: [1, 2] }, color: '#f0743a', asset: 'truck', scale: 1.2, landmark: true, symbolic: true,
+      rescue: 'liberated', animals: ['broiler-chicken', 'dairy-cow', 'goat', 'laying-hen', 'pig', 'sheep'],
+      act: { icon: 'ui:lock-open', open: 'Animals on a long, crowded journey. Press and hold to stop the truck.', done: 'You stopped this truck.', claimed: 'The truck has stopped!' },
+    },
+    pettrade: {
+      label: 'Pet trade', icon: 'ui:birdtrap', alignment: 'bad', action: 'Rescue', xp: 30, drops: { berry: [1, 2] }, color: '#f0743a', asset: 'pettrade', scale: 1.2, landmark: true, symbolic: true,
+      rescue: 'liberated', animals: ['domestic-rabbit'], wildlife: { art: ['reptile', 'songbird'], biomes: ['forest', 'park', 'meadow', 'wetland'] },
+      act: { icon: 'ui:lock-open', open: 'Animals sold like things, in small cages. Press and hold to open one.', done: 'You opened a cage here.', claimed: 'The cage is open!' },
+    },
+    fastfood: {
+      label: 'Fast food', icon: 'ui:burger', alignment: 'bad', action: 'Rescue', xp: 30, drops: { seed: [1, 1], berry: [0, 1] }, color: '#f0743a', asset: 'fastfood', scale: 1.2, landmark: true, symbolic: true,
+      rescue: 'liberated', animals: ['broiler-chicken', 'dairy-cow', 'pig'],
+      act: { icon: 'ui:lock-open', open: 'Fast meals come from animals with short lives. Press and hold to take one off the menu.', done: 'You took one off the menu here.', claimed: 'Off the menu!' },
+    },
+    fishcounter: {
+      label: 'Fish counter', icon: 'art:fish', alignment: 'bad', action: 'Rescue', xp: 30, drops: { berry: [1, 2] }, color: '#f0743a', asset: 'fishcounter', scale: 1.2, landmark: true, symbolic: true,
+      rescue: 'liberated', animals: ['farmed-carp'],
+      act: { icon: 'ui:lock-open', open: 'Fish feel pain too. Press and hold to bring one back to the water.', done: 'You saved a fish here.', claimed: 'Back to the water!' },
+    },
+    fur: {
+      label: 'Fur and leather', icon: 'ui:coat', alignment: 'bad', action: 'Rescue', xp: 30, drops: { seed: [1, 1], berry: [0, 1] }, color: '#f0743a', asset: 'fur', scale: 1.2, landmark: true, symbolic: true,
+      rescue: 'liberated', animals: ['dairy-cow', 'domestic-rabbit', 'farmed-mink', 'sheep'],
+      act: { icon: 'ui:lock-open', open: 'This coat was someone. Press and hold to free the next one in line.', done: 'You freed an animal here.', claimed: 'Free!' },
+    },
+    lab: {
+      label: 'Animal testing', icon: 'ui:flask', alignment: 'bad', action: 'Rescue', xp: 30, drops: { seed: [1, 1], berry: [0, 1] }, color: '#f0743a', asset: 'lab', scale: 1.2, landmark: true, symbolic: true,
+      rescue: 'liberated', animals: ['domestic-rabbit'],
+      act: { icon: 'ui:lock-open', open: 'Animals wait in cages for the next test. Press and hold to open one.', done: 'You opened a cage here.', claimed: 'The cage is open!' },
     },
     // --- stops: tap Visit for XP + items, then they cool down (Pokéstop-style) ---
-    sanctuary: { label: 'Sanctuary', icon: 'ui:heart', alignment: 'good', stop: true, nature: true, xp: 40, drops: { film: [3, 5], finefilm: [0, 2], profilm: [0, 1], berry: [2, 3] }, color: '#ff6f91', asset: 'heart', model: null, scale: 1.4, landmark: true, rescue: 'sanctuary' }, // shelters, reserves, national parks, bird hides; rescue: one patient a day
-    vegan: { label: 'Plant-based', icon: 'ui:sprout', alignment: 'good', stop: true, xp: 20, drops: { berry: [2, 4], film: [1, 2] }, color: '#8bc34a', asset: 'sprout', model: null, scale: 1 }, // vegan food, organic shops
-    forest: { label: 'Forest', icon: 'art:conifer', alignment: 'good', stop: true, nature: true, xp: 25, drops: { film: [2, 4], finefilm: [0, 1], seed: [1, 2], berry: [0, 1] }, color: '#2e8b57', asset: 'pine', model: null, scale: 1 },
-    green: { label: 'Park & garden', icon: 'art:tree', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 4], finefilm: [0, 1], seed: [0, 2], berry: [0, 1] }, color: '#5ccf6e', asset: 'tree', model: null, scale: 1 }, // parks, gardens, allotments, dog parks, picnic spots
-    water: { label: 'Water', icon: 'ui:waves', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 3], berry: [0, 1] }, color: '#2fa8ef', asset: 'pond', model: null, scale: 1 }, // springs, waterfalls, named ponds and lakes
-    wild: { label: 'Wild place', icon: 'ui:mountain', alignment: 'good', stop: true, nature: true, xp: 30, drops: { film: [3, 5], finefilm: [0, 2], profilm: [0, 1], seed: [0, 1], berry: [0, 2] }, color: '#b08d57', asset: 'peak', model: null, scale: 1 }, // peaks, caves, beaches, cliffs, notable trees, viewpoints
-    fountain: { label: 'Drinking water', icon: 'ui:droplets', alignment: 'neutral', stop: true, xp: 5, drops: { film: [1, 2] }, color: '#5cc8ff', asset: 'fountain', model: null, scale: 0.8 },
+    sanctuary: { label: 'Sanctuary', icon: 'ui:heart', alignment: 'good', stop: true, nature: true, xp: 40, drops: { film: [3, 5], finefilm: [0, 2], profilm: [0, 1], berry: [2, 3] }, color: '#ff6f91', asset: 'heart', scale: 1.4, landmark: true, rescue: 'sanctuary' }, // shelters, reserves, national parks, bird hides; rescue: one patient a day
+    vegan: { label: 'Plant-based', icon: 'ui:sprout', alignment: 'good', stop: true, xp: 20, drops: { berry: [2, 4], film: [1, 2] }, color: '#8bc34a', asset: 'sprout', scale: 1 }, // vegan food, organic shops
+    forest: { label: 'Forest', icon: 'art:conifer', alignment: 'good', stop: true, nature: true, xp: 25, drops: { film: [2, 4], finefilm: [0, 1], seed: [1, 2], berry: [0, 1] }, color: '#2e8b57', asset: 'pine', scale: 1 },
+    green: { label: 'Park & garden', icon: 'art:tree', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 4], finefilm: [0, 1], seed: [0, 2], berry: [0, 1] }, color: '#5ccf6e', asset: 'tree', scale: 1 }, // parks, gardens, allotments, dog parks, picnic spots
+    water: { label: 'Water', icon: 'ui:waves', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 3], berry: [0, 1] }, color: '#2fa8ef', asset: 'pond', scale: 1 }, // springs, waterfalls, named ponds and lakes
+    wild: { label: 'Wild place', icon: 'ui:mountain', alignment: 'good', stop: true, nature: true, xp: 30, drops: { film: [3, 5], finefilm: [0, 2], profilm: [0, 1], seed: [0, 1], berry: [0, 2] }, color: '#b08d57', asset: 'peak', scale: 1 }, // peaks, caves, beaches, cliffs, notable trees, viewpoints
+    fountain: { label: 'Drinking water', icon: 'ui:droplets', alignment: 'neutral', stop: true, xp: 5, drops: { film: [1, 2] }, color: '#5cc8ff', asset: 'fountain', scale: 0.8 },
+  },
+
+  // Symbolic rescue scenes (core/scenes.js; owner, Dec 2026): animals need help everywhere, but real
+  // captive places are rare and real businesses stay out of the game. So every ~500 m there is a seeded scene
+  // that fits the land (a snare in the woods, a net by the water, a shed between the fields, a truck in
+  // town), the same for everyone, and a new one somewhere else in the same cell every few hours.
+  SCENES: {
+    LABEL: 'Symbolic scene',
+    NOTE: 'A symbol for places like this everywhere, not for anything at this spot.',
+    CELL_M: 500, // one scene per cell: about 3 within 500 m of you
+    SLOT_MIN: 180, // each cell gets a new scene every 3 hours (staggered per cell)
+    RADIUS_M: 700, // within the wildlife's radius (SPAWNS.RADIUS_M), so no extra map data is needed
+    TRIES: 6, // candidate spots per cell and slot: the first one on open land wins
+    SHORE_PROBE_M: 60, // water this close to a spot makes it a shore
+    // Biome under the spot → the kind of land → which scenes fit there, by weight. Not listed (water) = no scene.
+    LAND: { forest: 'wild', mountain: 'wild', park: 'green', meadow: 'green', farmland: 'farm', wetland: 'shore', beach: 'shore', urban: 'town' },
+    KINDS: {
+      wild: { snare: 3, birdtrap: 2 },
+      green: { birdtrap: 3, snare: 1, truck: 1 },
+      farm: { shed: 3, truck: 2, snare: 1 },
+      shore: { ghostnet: 4, birdtrap: 1 },
+      town: { truck: 3, fastfood: 3, pettrade: 2, fishcounter: 2, fur: 2, lab: 1 },
+    },
+  },
+
+  // Factory farms (core/farms.js): the verified sites of the Animal Farming Atlas, as positions and a type only
+  // (no names; built by tools/build_geospotter_farms.py in the portfolio). One animal per farm, once.
+  FARMS: {
+    DATA_URL: '../data/geospotter-farms/farms.json', // relative to index.html
+    SAME_SITE_M: 200, // an OpenStreetMap farm shed this close to one of these farms is the same site
+    TYPES: {
+      e: { name: 'Egg farm', animals: ['laying-hen'] },
+      c: { name: 'Chicken farm', animals: ['broiler-chicken'] },
+      p: { name: 'Poultry farm', animals: ['broiler-chicken', 'domestic-duck', 'domestic-turkey', 'laying-hen'] },
+      s: { name: 'Pig farm', animals: ['pig'] },
+      b: { name: 'Cattle farm', animals: ['dairy-cow'] },
+      u: { name: 'Livestock farm', animals: ['broiler-chicken', 'dairy-cow', 'laying-hen', 'pig'] },
+    },
   },
 
   POI: {
@@ -218,8 +334,7 @@ export const CONFIG = {
     // Defaults for the debug panel's "Objects" sliders (it remembers your changes):
     RENDER_RADIUS_M: 1200, // draw places and wildlife within this distance (more when zoomed out)…
     LANDMARK_RADIUS_M: 1500, // …but landmarks (rescue places) from this far, on top of the limit below
-    MAX_RENDERED: 360, // …and at most this many: places nearest first (at least half the budget), then wildlife.
-    //                    Near ones are full models (~3–5 draw calls), far ones pins (RENDER.FAR_M; nearly free).
+    MAX_RENDERED: 800, // …and at most this many: places nearest first (at least half the budget), then wildlife (RENDER has their level of detail)
     CACHE_TTL_MS: 7 * 24 * 3600 * 1000, // OSM data changes slowly
     FALLBACK_TTL_MS: 3600 * 1000, // Wikipedia-only cells are retried with Overpass after 1 h
     MAX_CACHED_CELLS: 80, // localStorage budget (≈30–60 KB per busy city cell)
@@ -288,7 +403,9 @@ export const CONFIG = {
   //   still   – plants, trees, fungi: studied in the calm photo mode, they stay where they are
   //   roams   – comes out to roam around a cleared area
   //   patient – can be rescued and cared for
-  //   buddy   – can walk with you
+  //   buddy   – can walk with you (a farm animal can what its wild kin can: a hen yes, a carp no)
+  //   farmed  – lives on farms: you only meet one by rescuing it, and once it has recovered it moves to a
+  //             sanctuary (a hen or a pig can't be released into the wild)
   GROUPS: {
     bird: { label: 'Birds', noun: 'bird', roams: true, patient: true, buddy: true },
     mammal: { label: 'Mammals', noun: 'mammal', roams: true, patient: true, buddy: true },
@@ -298,6 +415,7 @@ export const CONFIG = {
     amphibian: { label: 'Amphibians', noun: 'amphibian', roams: true, patient: true, buddy: true },
     reptile: { label: 'Reptiles', noun: 'reptile', roams: true, patient: true, buddy: true },
     fish: { label: 'Fish', noun: 'fish' },
+    farm: { label: 'Farm animals', noun: 'farm animal', patient: true, farmed: true },
     plant: { label: 'Plants', noun: 'plant', still: true },
     tree: { label: 'Trees', noun: 'tree', still: true },
     fungus: { label: 'Fungi', noun: 'mushroom', still: true },
@@ -309,7 +427,7 @@ export const CONFIG = {
     // Change the seed and the whole world reshuffles (a "season reset"). Keep it stable otherwise.
     WORLD_SEED: 'geospotter-world-1',
     CELL_M: 35, // one possible spawn point per ~35 × 35 m cell
-    RADIUS_M: 700, // generate spawns this far around the player (the far ones show as pins)
+    RADIUS_M: 1000, // generate spawns this far around the player
     SLOT_MIN: 30, // each spawn point re-rolls what's there every 30 minutes (staggered per point); unphotographed ones are replaced
     ACTIVE_CHANCE: 0.85, // share of spawn points occupied in a given slot
     // Chance a cell's point spawns wildlife, per biome under it (points inside buildings never do).
@@ -339,11 +457,11 @@ export const CONFIG = {
   // are a collection only (no extra XP for now). The Unity port uses these exact values.
   SKINS: {
     LIST: [
-      { id: 'classic', label: 'Classic', tier: 'common', weight: 50, color: null, mix: 0 },
-      { id: 'golden', label: 'Golden', tier: 'uncommon', weight: 20, color: '#e8b03a', mix: 0.5 },
-      { id: 'dusky', label: 'Dusky', tier: 'uncommon', weight: 20, color: '#2e3347', mix: 0.4 },
-      { id: 'ember', label: 'Ember', tier: 'rare', weight: 5, color: '#d9442b', mix: 0.55 },
-      { id: 'frost', label: 'Frost', tier: 'rare', weight: 5, color: '#d6eef8', mix: 0.55 },
+      { id: 'classic', label: 'Classic', weight: 50, color: null, mix: 0 },
+      { id: 'golden', label: 'Golden', weight: 20, color: '#e8b03a', mix: 0.5 },
+      { id: 'dusky', label: 'Dusky', weight: 20, color: '#2e3347', mix: 0.4 },
+      { id: 'ember', label: 'Ember', weight: 5, color: '#d9442b', mix: 0.55 },
+      { id: 'frost', label: 'Frost', weight: 5, color: '#d6eef8', mix: 0.55 },
     ],
     SHINY_CHANCE: 1 / 256,
   },
@@ -351,7 +469,7 @@ export const CONFIG = {
   // ---------------------------------------------------------------------------
   // The photo game (Observe)
   // ---------------------------------------------------------------------------
-  // Full screen with the real 3D animal (ui/photo-game.js + render/viewfinder.js; rules in
+  // Full screen with the real 3D animal (ui/photo/ + render/photo/; rules in
   // core/photo.js; flow in app/photo.js). Easy to start: tap anywhere when the rings meet. How
   // close they are decides the shot: the outer third of the window = Clear, middle = Sharp,
   // centre = Perfect. Depth to discover: three bonuses (below) and the animal's nervousness.
@@ -383,16 +501,34 @@ export const CONFIG = {
       GRACE_S: 0.06, // a tap counts the best ring of the last 60 ms you saw (screen and finger lag)
       MISS_COOLDOWN_MS: 380, // after a blurry shot, taps wait this long (a double tap never burns two films)
     },
-    MOMENT_EVERY_S: [4, 9], // a "moment" (it stands tall and alert: sparkles; it doesn't turn) comes every 4–9 s…
-    MOMENT_S: 1.2, // …and lasts this long (longer with a berry)
-    CLOSEUP_ZOOM: 0.7, // lens zoom 0 (wide) … 1 (close); from here on it's a close-up
-    LIGHT_ANGLE: 60, // good light: the sun within this many degrees of straight behind you (sun up)
+    MOMENT_FIRST_S: 2.5, // a "moment" (it stands tall and alert: sparkles; it doesn't turn): the first comes soon…
+    MOMENT_EVERY_S: [4, 9], // …the next ones every 4–9 s…
+    MOMENT_S: 1.2, // …and it lasts this long (longer with a berry)…
+    MOMENT_GRACE_S: 0.12, // …plus this for a tap that comes just too late
+    START_ZOOM: 0.35, // lens zoom 0 (wide) … 1 (close) when the screen opens
+    CLOSEUP_ZOOM: 0.7, // from here on it's a close-up
+    LIGHT_ANGLE: 60, // good light: the sun within this many degrees of straight behind you…
+    LIGHT_MIN_ALT: -4, // …and at least this high (degrees; just below the horizon still lights the sky)
+    STARTLE_S: 1.1, // after a startle, the next shot waits this long
     // Nervousness 0…1: rises while you're close, while you walk around it fast (orbit speed: `moving`
-    // 0…1, 1 at MOVE_FULL_DEG_S degrees per second or more) and with every blurry shot; it settles
-    // only while you're neither close nor moving. It scales the startle chance from ×0.6 (calm) to
-    // ×1.5 (nervous). A berry halves the rise from closeness and moving (and halves the nervousness
-    // when you offer it).
-    NERVOUS: { CLOSE_RATE: 0.16, MOVE_RATE: 0.3, MOVE_FULL_DEG_S: 120, MISS: 0.25, SETTLE_RATE: 0.1, ESCAPE_CALM: 0.6, ESCAPE_NERVOUS: 1.5 },
+    // 0…1) and with every blurry shot; it settles only while you're neither close nor moving. It scales
+    // the startle chance from ×0.6 (calm) to ×1.5 (nervous).
+    NERVOUS: {
+      START: 0.15,
+      CLOSE_FROM: 0.45, // zoom from which you're close…
+      CLOSE_RATE: 0.16, // …and what that adds per second at full zoom
+      MOVE_RATE: 0.3, // added per second at full orbit speed…
+      MOVE_FULL_DEG_S: 120, // …which is this many degrees per second…
+      MOVE_SMOOTH: 6, // …measured from the drag, smoothed this fast (per second)
+      MISS: 0.25, // a blurry shot
+      STARTLE: 0.1, // a startle
+      SETTLE_RATE: 0.1, // taken off per second while you hold back
+      BERRY: 0.5, // a berry halves it, and halves what closeness and moving add from then on
+      EDGY: 0.6, // from here on the screen warns you ("!")
+      NO_MOMENT: 0.75, // from here on it strikes no poses
+      ESCAPE_CALM: 0.6,
+      ESCAPE_NERVOUS: 1.5,
+    },
     // Plants, trees and fungi are studied, not stalked (owner, Dec 2026): a calm mode with focus
     // brackets that pull in and out slowly. Any tap is at least a Clear shot (no blur), nothing
     // startles, no nervousness, no moments, no berries. Timing still decides the tier, and the
@@ -406,7 +542,9 @@ export const CONFIG = {
     },
   },
 
-  BERRY_EFFECT: { WINDOW: 1.6, SPEED: 0.75, ESCAPE: 0.6 }, // focus window ×1.6, ring at 75 % speed, startle (escape) chance ×0.6
+  // What a berry does: focus window ×1.6, ring at 75 % speed, startle (escape) chance ×0.6, moments ×1.5 as long,
+  // the next one 1.5 s later (and SNAP.NERVOUS.BERRY).
+  BERRY_EFFECT: { WINDOW: 1.6, SPEED: 0.75, ESCAPE: 0.6, MOMENT: 1.5, MOMENT_IN_S: 1.5 },
 
   // ---------------------------------------------------------------------------
   // Items and levels
@@ -491,14 +629,16 @@ export const CONFIG = {
       SCALE: 0.85, // relative to a wild spawn's size
     },
     CARE: {
-      // Rescued animals recover with your distance, then you release them.
-      // Where patients come from: liberating a captive place (always, once), a sanctuary (one
-      // animal per sanctuary per day, on your first visit) and, now and then, a cleared area.
+      // Rescued animals recover with your distance, then you release them (farm animals move to a sanctuary).
+      // Where patients come from: liberating a captive place, a farm or a symbolic scene (always, once), a
+      // sanctuary (one animal per sanctuary per day, on your first visit) and, now and then, a cleared area.
       CLEAR_CHANCE: 0.3,
+      HOME_SLOTS: 3, // permanent care slots: this many animals recover at the same time
       NEED_M: { 1: 2000, 2: 5000, 3: 10000, 4: 10000 }, // by rarity
       FOSTER_USES: 3, // a foster slot is good for this many recoveries
       FOSTER_PER_LEVELS: 5, // a level up to a multiple of this gives a foster slot
-      MAX_PATIENTS: 8, // in slots plus waiting
+      MAX_PATIENTS: 8, // in slots plus waiting; when it's full, a sanctuary takes the next one in…
+      FULL_XP: 25, // …and you get this extra for the rescue
       RELEASE_XP: { 1: 100, 2: 250, 3: 500, 4: 500 },
       RELEASE_POLLEN: { 1: 100, 2: 200, 3: 400, 4: 600 },
       RELEASE_SEED_CHANCE: 0.5,

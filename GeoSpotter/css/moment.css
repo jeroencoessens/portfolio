@@ -1,6 +1,5 @@
 /* Moment cards (ui/moment.js): level up, weekly goal, rescue, release, bond level. */
 
-/* Moment cards (ui/moment.js): level up, weekly goal, rescue, release, bond level. */
 .moment {
   background: rgba(16, 32, 24, 0.4);
   outline: none;
@@ -66,20 +65,10 @@
   color: var(--ink-soft);
 }
 .moment-pips {
-  display: flex;
-  gap: 8px;
+  --size: 14px;
+  --gap: 8px;
+  --on: var(--violet);
   margin-top: 10px;
-}
-.moment-pips i,
-.week-pips i {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #e1e8e3;
-}
-.moment-pips i.on,
-.week-pips i.on {
-  background: #6c63ff;
 }
 .moment-card .btn-game {
   margin-top: 16px;
@@ -97,9 +86,4 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .moment-art.eager svg {
-    animation: none;
-  }
 }

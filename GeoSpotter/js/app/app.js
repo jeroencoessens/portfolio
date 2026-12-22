@@ -3,8 +3,8 @@
 // map, layer…) lives on `app`. Only js/app/* and main.js know about every module; core/ has no
 // idea the DOM, MapLibre or three.js exist.
 //
-// Feature modules (js/app/): location, map, environment, places, clearing, hud, actions, stops,
-// photo, rewards, walking, buddy, care, stamps, feedback-queue, debug-hooks.
+// Feature modules (js/app/): saves, location, map, environment, places, rescue-places, clearing, hud,
+// actions, stops, photo, rewards, walking, buddy, care, stamps, feedback-queue, debug-hooks.
 
 import { CONFIG } from '../config.js';
 import { GameState } from '../core/game-state.js';
@@ -18,15 +18,15 @@ import { PoiService } from '../services/poi-service.js';
 import { SpawnService } from '../services/spawn-service.js';
 import { WeatherService } from '../services/weather.js';
 import { AreaNames } from '../services/area-names.js';
-import { storage } from '../services/storage.js';
 import { Screens } from '../ui/screens.js';
 import { Hud } from '../ui/hud.js';
-import { DebugPanel } from '../ui/debug-panel.js';
-import { PhotoGame } from '../ui/photo-game.js';
+import { DebugPanel } from '../ui/debug/panel.js';
+import { PhotoGame } from '../ui/photo/photo-game.js';
 import { Menus } from '../ui/menus.js';
 import { ContextPopover } from '../ui/context-popover.js';
 import { RewardBubbles } from '../ui/bubbles.js';
 import { PlaceCard } from '../ui/place-card.js';
+import { savedIn, settings } from './saves.js';
 
 // Links pasted through chat apps sometimes arrive HTML-escaped (?sim=1&amp;debug=1).
 export const params = new URLSearchParams(location.search.replace(/&amp;/g, '&'));
@@ -36,61 +36,13 @@ export const urlStart = (() => {
   return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
 })();
 
-// Debug-panel settings survive reloads.
-export const settings = {
-  followHeading: CONFIG.CAMERA.ROTATE_WITH_HEADING,
-  terrain: CONFIG.TERRAIN.ENABLED,
-  tilePois: true,
-  transit: false,
-  reverseDrag: false,
-  dragSensitivity: CONFIG.CAMERA.DRAG_SENSITIVITY,
-  zoomSensitivity: CONFIG.CAMERA.ZOOM_SENSITIVITY,
-  maxDrawn: CONFIG.POI.MAX_RENDERED,
-  drawRadiusM: CONFIG.POI.RENDER_RADIUS_M,
-  ...(storage.get('settings')?.data || {}),
-};
-// Saved settings migrate once when a default changes on purpose:
-//   v2 (Dec 2026): the camera no longer turns with the phone by default.
-//   v3 (Dec 2026): drag and zoom sensitivity back to 1.
-//   v4 (Dec 2026, build 12): draw distance ×3 and more objects (far ones are pins now).
-const SETTINGS_VERSION = 4;
-const savedVersion = settings.v || 1;
-if (savedVersion < 2) settings.followHeading = CONFIG.CAMERA.ROTATE_WITH_HEADING;
-if (savedVersion < 3) {
-  settings.dragSensitivity = CONFIG.CAMERA.DRAG_SENSITIVITY;
-  settings.zoomSensitivity = CONFIG.CAMERA.ZOOM_SENSITIVITY;
-}
-if (savedVersion < 4) {
-  settings.drawRadiusM = CONFIG.POI.RENDER_RADIUS_M;
-  settings.maxDrawn = CONFIG.POI.MAX_RENDERED;
-}
-settings.v = SETTINGS_VERSION;
-export const saveSettings = () => storage.set('settings', settings);
-if (savedVersion < SETTINGS_VERSION && storage.get('settings')) saveSettings();
-
-/** A {load, save} adapter for a localStorage key (PlayerPrefs / a save file in Unity). */
-const saved = (key) => ({ load: () => storage.get(key)?.data, save: (d) => storage.set(key, d) });
-
-/**
- * This device's player seed: a random uint32 made once and saved (storage key 'player'). It decides
- * shinies (core/skins.js isShiny): stable for this player and encounter, unpredictable for anyone else.
- */
-export const playerSeed = (() => {
-  const have = storage.get('player')?.data?.seed;
-  if (Number.isInteger(have) && have >= 0 && have <= 0xffffffff) return have;
-  let seed;
-  try {
-    seed = crypto.getRandomValues(new Uint32Array(1))[0];
-  } catch {
-    seed = Math.floor(Math.random() * 4294967296) >>> 0;
-  }
-  storage.set('player', { seed });
-  return seed;
-})();
-
 // --- services ----------------------------------------------------------------------------------
 
-export const game = new GameState({ proximityRadiusM: CONFIG.PROXIMITY.RADIUS_M, hysteresisM: CONFIG.PROXIMITY.HYSTERESIS_M });
+/** Where a core/ class keeps its data; the player hears it (once) if this browser won't keep it. */
+const saved = (key) =>
+  savedIn(key, () => setTimeout(() => hud.toast("This browser isn't keeping your progress: its storage is full or blocked.", { warn: true, sticky: true })));
+
+export const game = new GameState({ proximityRadiusM: CONFIG.PROXIMITY.RADIUS_M, hysteresisM: CONFIG.PROXIMITY.HYSTERESIS_M, kinds: CONFIG.POI_KINDS });
 export const progress = new Progress({ kinds: CONFIG.POI_KINDS, cooldownMs: CONFIG.GAME.VISIT_COOLDOWN_MS, store: saved('progress') });
 export const filter = new PositionFilter({ accelNoiseMps2: CONFIG.GEO.ACCEL_NOISE_MPS2, maxAcceptedAccuracyM: CONFIG.GEO.MAX_ACCEPTED_ACCURACY_M });
 export const poiService = new PoiService(CONFIG.POI);
@@ -112,7 +64,7 @@ export const areaNames = new AreaNames({ tileJsonUrl: CONFIG.MAP.TILEJSON_URL })
 
 export const screens = new Screens(); // intro, status and error screens
 export const hud = new Hud(); // everything drawn over the map
-export const debug = new DebugPanel(document.getElementById('debug'), { ...settings, radiusM: CONFIG.PROXIMITY.RADIUS_M, presets: CONFIG.SIM.PRESETS });
+export const debug = new DebugPanel(document.getElementById('debug'), { ...settings, radiusM: CONFIG.PROXIMITY.RADIUS_M, decoys: 0, presets: CONFIG.SIM.PRESETS });
 export const photoGame = new PhotoGame(CONFIG, inventory);
 export const menus = new Menus({ cfg: CONFIG, collection, inventory, progress, movement, passport });
 export const contextPopover = new ContextPopover({ cfg: CONFIG });
@@ -142,8 +94,8 @@ export const app = {
 /** Where and when we are (season, daylight, realm, weather…); refreshed every few seconds. */
 export const world = { ctx: null, overrides: {}, biome: undefined, at: 0 };
 
-/** Places, wildlife and roaming animals around the player, by source. */
-export const sources = { primary: [], tiles: [], spawns: [], roamers: [] };
+/** Everything around the player, by source: places (Overpass or Wikipedia, map tiles, farms, symbolic scenes), animals, and test decoys. */
+export const sources = { primary: [], tiles: [], farms: [], scenes: [], spawns: [], roamers: [], decoys: [] };
 
 /** The displayed avatar and camera follow (smoothed; game logic uses the filtered fix). */
 export const view = {
@@ -156,12 +108,13 @@ export const view = {
   headingSource: 'none',
   compassHeading: null,
   compassAt: 0,
-  elevation: 0, // smoothed ground height under the avatar (m, exaggerated like the map)
+  groundM: 0, // ground height under the avatar (m, exaggerated like the map)…
+  elevation: 0, // …and smoothed, for the camera
   elevSnap: true,
   selected: null, // {id, at}: something the player tapped
   zoomBucket: null, // the map zoom in half levels, last frame (a change redraws the render set)
-  renderSetAt: null, // {lat, lng} where the render set was last chosen (app/places.js)
-  drawCandidates: 0, // how many objects were within draw range then (debug panel)
+  renderSetAt: null, // {lat, lng} where what's drawn was last chosen (app/places.js); null = choose again
+  levels: new Map(), // …and the result: POI id → level of detail (core/render-set.js)
 };
 
 // The catalogue is a big static list: load it after the first paint.

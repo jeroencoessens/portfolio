@@ -55,12 +55,8 @@ export const storage = {
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
         if (!k || !k.startsWith(PREFIX + sub)) continue;
-        let savedAt = 0;
-        try {
-          savedAt = JSON.parse(localStorage.getItem(k)).savedAt || 0;
-        } catch {
-          /* corrupt entry: treat as oldest */
-        }
+        // set() writes savedAt first, so the (big) rest needn't be parsed; unreadable = oldest.
+        const savedAt = Number(/^\{"savedAt":(\d+)/.exec(localStorage.getItem(k))?.[1] || 0);
         out.push({ key: k.slice(PREFIX.length), savedAt });
       }
     } catch {

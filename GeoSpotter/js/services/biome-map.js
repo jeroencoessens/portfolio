@@ -109,9 +109,14 @@ export class BiomeMap extends Emitter {
     const dLng = dLat / Math.max(0.05, Math.cos((lat * Math.PI) / 180));
     const a = tileXY(lat + dLat, lng - dLng);
     const b = tileXY(lat - dLat, lng + dLng);
-    for (let y = Math.floor(a.y); y <= Math.floor(b.y); y++)
-      for (let x = Math.floor(a.x); x <= Math.floor(b.x); x++) this.#load(x, y);
-    this.#evict(lat, lng);
+    const wanted = new Set();
+    for (let y = Math.floor(a.y); y <= Math.floor(b.y); y++) {
+      for (let x = Math.floor(a.x); x <= Math.floor(b.x); x++) {
+        wanted.add(`${x}/${y}`);
+        this.#load(x, y);
+      }
+    }
+    this.#evict(lat, lng, wanted);
   }
 
   async #load(x, y) {
@@ -140,11 +145,17 @@ export class BiomeMap extends Emitter {
     }
   }
 
-  #evict(lat, lng) {
-    if (this.tiles.size <= this.maxTiles) return;
+  /**
+   * Forget the farthest tiles, but none of the wanted ones: they would be loaded again at once, for ever. (Tiles get
+   * smaller towards the poles, so in the far north a circle needs more of them than `maxTiles`.)
+   */
+  #evict(lat, lng, wanted) {
+    const extra = this.tiles.size - this.maxTiles;
+    if (extra <= 0) return;
     const c = tileXY(lat, lng);
-    const far = [...this.tiles.values()].sort((a, b) => Math.hypot(b.x - c.x, b.y - c.y) - Math.hypot(a.x - c.x, a.y - c.y));
-    for (const t of far.slice(0, this.tiles.size - this.maxTiles)) this.tiles.delete(`${t.x}/${t.y}`);
+    const away = (t) => Math.hypot(t.x - c.x, t.y - c.y);
+    const far = [...this.tiles].filter(([key]) => !wanted.has(key)).sort(([, p], [, q]) => away(q) - away(p));
+    for (const [key] of far.slice(0, extra)) this.tiles.delete(key);
   }
 
   /**
@@ -189,16 +200,5 @@ export class BiomeMap extends Emitter {
       for (const p of t.places) if (haversineM(lat, lng, p.lat, p.lng) <= radiusM) out.push(p);
     }
     return out;
-  }
-
-  /** How many tiles are ready / loading (for the debug panel). */
-  get stats() {
-    let ready = 0;
-    let loading = 0;
-    for (const t of this.tiles.values()) {
-      if (t.status === 'ready') ready++;
-      else if (t.status === 'loading') loading++;
-    }
-    return { ready, loading };
   }
 }

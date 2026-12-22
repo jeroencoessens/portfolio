@@ -40,7 +40,7 @@ export function renderStamps(el, { cfg, passport, progress, nearby = [] }) {
       ${stat('ui:stamp', passport.placeCount, 'places stamped')}
       ${stat('ui:map', passport.areaCount, 'areas')}
       ${stat('ui:lock-open', progress.actedCount, 'places liberated')}
-      ${stat('ui:paw-print', progress.recentClearCount, 'areas cleared today')}
+      ${stat('ui:paw-print', progress.recentClearCount(), 'areas cleared today')}
       ${stat('ui:hourglass', coolingDown, 'stops cooling down')}
       ${stat('ui:sticker', postmarks.reduce((n, [, a]) => n + a.species.length, 0), 'species documented')}
     </div>

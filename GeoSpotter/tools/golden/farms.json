@@ -1,0 +1,36 @@
+{
+ "catalogVersion": 4,
+ "output": {
+  "acrossTheMeridian": [
+   {
+    "id": "farm:515313_12",
+    "lat": 51.5313,
+    "lng": 0.0012,
+    "type": "u"
+   }
+  ],
+  "london": [
+   {
+    "id": "farm:515310_-1600",
+    "lat": 51.531,
+    "lng": -0.16,
+    "type": "e"
+   },
+   {
+    "id": "farm:515313_-1595",
+    "lat": 51.5313,
+    "lng": -0.1595,
+    "type": "p"
+   }
+  ],
+  "nothing": [],
+  "south": [
+   {
+    "id": "farm:-338688_1512093",
+    "lat": -33.8688,
+    "lng": 151.2093,
+    "type": "b"
+   }
+  ]
+ }
+}

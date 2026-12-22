@@ -15,10 +15,17 @@ export class Inventory extends Emitter {
     const saved = store?.load();
     this.counts = {};
     for (const [id, def] of Object.entries(items)) this.counts[id] = saved?.counts?.[id] ?? def.start ?? 0;
+    /** The kinds of film, plain first. */
+    this.films = Object.keys(items).filter((id) => items[id].film);
   }
 
   count(id) {
     return this.counts[id] || 0;
+  }
+
+  /** Film of every kind together. */
+  get filmTotal() {
+    return this.films.reduce((n, id) => n + this.count(id), 0);
   }
 
   /** Space left for an item (0 when the bag is full of it). */

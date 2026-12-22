@@ -1,6 +1,5 @@
-/* The place card (ui/place-card.js): spin a stop, press and hold to liberate. */
+/* The place card (ui/place-card.js): spin a stop, press and hold to rescue. */
 
-/* ---------- Place card (ui/place-card.js): spin a stop, hold to liberate ---------- */
 .place-card {
   place-items: center;
   align-content: center;
@@ -155,23 +154,25 @@
   gap: 6px;
   padding: 6px 12px;
   border-radius: 999px;
-  background: #ff6f91;
+  background: var(--rose);
   font-size: 0.85rem;
   font-weight: 800;
 }
 .place-dots {
-  display: flex;
-  gap: 5px;
-}
-.place-dots i {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.3);
-}
-.place-dots i.on {
-  background: #3ccf6b;
+  --size: 11px;
+  --gap: 5px;
+  --off: rgba(255, 255, 255, 0.3);
 }
 .place-card .btn-quiet {
   color: #fff;
+}
+.place-note {
+  max-width: min(80vw, 320px);
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  opacity: 0.7;
+}
+.place-note:empty {
+  display: none;
 }

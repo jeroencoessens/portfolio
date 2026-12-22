@@ -11,8 +11,12 @@
 
 import { Emitter } from '../core/events.js';
 import { haversineM } from '../core/geo.js';
-import { generateSpawns, hashString } from '../core/spawns.js';
+import { hashString } from '../core/hash.js';
+import { generateSpawns } from '../core/spawns.js';
 import { BiomeMap } from './biome-map.js';
+
+const EVERY_M = 40; // look again after walking this far…
+const EVERY_MS = 15000; // …or this long (time slots roll over)
 
 export class SpawnService extends Emitter {
   /**
@@ -41,8 +45,8 @@ export class SpawnService extends Emitter {
     this.dirty = true;
   }
 
-  /** Biome of a spawn point, remembered once the map data has answered. */
-  #pointBiome(lat, lng) {
+  /** Biome of a fixed spot (a spawn point, a scene), remembered once the map data has answered. */
+  pointBiome = (lat, lng) => {
     const key = `${lat},${lng}`;
     if (this.biomeCache.has(key)) return this.biomeCache.get(key);
     const b = this.biomes.biomeAt(lat, lng);
@@ -51,13 +55,14 @@ export class SpawnService extends Emitter {
       this.biomeCache.set(key, b);
     }
     return b;
-  }
+  };
 
   setCatalog(catalog) {
     this.catalog = catalog;
     this.dirty = true;
   }
 
+  /** Biome where someone stands. */
   biomeAt(lat, lng) {
     return this.biomes.biomeAt(lat, lng);
   }
@@ -72,8 +77,8 @@ export class SpawnService extends Emitter {
     const ctxKey = `${ctx.realm}|${ctx.season}|${ctx.daylight}|${ctx.weather}`;
     const L = this.last;
     const moved = L ? haversineM(lat, lng, L.lat, L.lng) : Infinity;
-    const stale = !L || now - L.t > 15000 || ctxKey !== L.ctxKey;
-    if (!this.dirty && moved < 20 && !stale) return false;
+    const stale = !L || now - L.t > EVERY_MS || ctxKey !== L.ctxKey;
+    if (!this.dirty && moved < EVERY_M && !stale) return false;
     this.dirty = false;
     this.last = { lat, lng, t: now, ctxKey };
     const reach = this.rules.RADIUS_M + this.rules.NEAR_STOP.RADIUS_M;
@@ -87,7 +92,7 @@ export class SpawnService extends Emitter {
       timeMs: now,
       ctx,
       catalog: this.catalog,
-      biomeAt: (a, b) => this.#pointBiome(a, b),
+      biomeAt: this.pointBiome,
       rules: this.rules,
       stops: this.stops,
       skins: this.skins,

@@ -8,11 +8,12 @@ import { CONFIG } from '../config.js';
 import { DistanceTracker } from '../core/distance.js';
 import { showMoment } from '../ui/moment.js';
 import { buzz } from '../ui/bubbles.js';
+import { wait } from '../ui/motion.js';
 import { FOSTER_LOOK } from '../ui/format.js';
 import { app, filter, game, hud, inventory, menus, movement, world } from './app.js';
 import { buddyEntry, buddyInfo, updateMood } from './buddy.js';
 import { refreshBadges } from './hud.js';
-import { later, wait } from './feedback-queue.js';
+import { later } from './feedback-queue.js';
 import { avatarPoint, objectPoint, rewardFlow, rewardIcons } from './rewards.js';
 
 const M = CONFIG.MOVEMENT;
@@ -42,7 +43,7 @@ export function creditTest(metres, { favourite = false } = {}) {
 movement.on('marker', ({ km: k }) => {
   const items = inventory.add(M.MARKER_DROPS[(k - 1) % M.MARKER_DROPS.length]);
   later(async () => {
-    const post = app.layer?.popSignpost();
+    const post = app.layer?.companions.popSignpost();
     buzz(30);
     await wait(500); // let it pop up first
     await rewardFlow(objectPoint(post), 0, items);
@@ -59,7 +60,7 @@ movement.on('weekly', ({ km: k }) => {
       tint: '#6c63ff',
       kicker: 'Weekly goal',
       title: `${k} km this week`,
-      pips: M.WEEKLY_KM.map((g) => movement.weekReached.includes(g)),
+      pips: M.WEEKLY_KM.map((g) => movement.weekReached().includes(g)),
       rewards: [...rewardIcons(items), ...(foster ? [{ ...FOSTER_LOOK, count: '+1 care slot' }] : [])],
     });
     await rewardFlow(avatarPoint(), 0, items);

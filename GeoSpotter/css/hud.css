@@ -98,7 +98,7 @@
   stroke: rgba(255, 255, 255, 0.7);
 }
 .xp-fill {
-  stroke: #3ccf6b;
+  stroke: var(--green);
   stroke-linecap: round;
   stroke-dasharray: 182.2;
   stroke-dashoffset: 182.2;
@@ -118,7 +118,7 @@
 .btn-badge-care {
   left: auto;
   right: -6px;
-  background: #ff6f91;
+  background: var(--rose);
 }
 /* Profile button: your buddy (coloured by mood) and three weekly-goal pips. */
 .buddy-badge {
@@ -130,7 +130,7 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--tint, #ff6f91);
+  background: var(--tint, var(--rose));
   border: 2px solid #fff;
   box-shadow: 0 2px 6px rgba(20, 60, 40, 0.25);
 }
@@ -151,18 +151,16 @@
   }
 }
 .week-pips {
+  --size: 7px;
+  --off: rgba(255, 255, 255, 0.85);
+  --on: var(--violet);
   position: absolute;
   left: 50%;
   bottom: -14px;
   transform: translateX(-50%);
-  display: flex;
-  gap: 4px;
   pointer-events: none;
 }
 .week-pips i {
-  width: 7px;
-  height: 7px;
-  background: rgba(255, 255, 255, 0.85);
   box-shadow: 0 1px 2px rgba(20, 60, 40, 0.3);
 }
 /* Messages: short, above the bottom bar. */
@@ -238,6 +236,21 @@
   border-radius: 50%;
   background: var(--tint, #5ccf6e);
 }
+.target-text {
+  display: grid;
+  min-width: 0;
+}
+/* "Symbolic scene": it stands for a kind of place, not for what's at that spot. */
+.target-label {
+  color: #b4511a;
+  font-weight: 700;
+  font-size: 0.64rem;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+}
+.target-label:empty {
+  display: none;
+}
 .target-name {
   min-width: 0;
   overflow: hidden;
@@ -245,28 +258,6 @@
   white-space: nowrap;
   font-weight: 700;
   font-size: 0.9rem;
-}
-.target-dots {
-  display: flex;
-  gap: 3px;
-}
-.target-dots:empty {
-  display: none;
-}
-.target-dots i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #d5ded8;
-}
-.target-dots i.on {
-  background: #3ccf6b;
-}
-@media (prefers-reduced-motion: reduce) {
-  .btn-game,
-  .interact {
-    animation: none;
-  }
 }
 /* Reward bubbles flying into the bag / profile. */
 .fx {
@@ -287,7 +278,7 @@
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
 }
 .bubble-xp {
-  background: #3ccf6b;
+  background: var(--green);
   border-color: #fff;
   color: #fff;
   font-size: 0.85rem;

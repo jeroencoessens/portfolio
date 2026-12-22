@@ -1,0 +1,359 @@
+// Everything that stands somewhere on the map: places, wildlife, roaming animals. The app says what to
+// draw and in how much detail (core/render-set.js); this draws it:
+//   full   a Model with moving parts (render/model.js), plus what floats around it: a gem over a species you
+//          haven't met, a gold chevron and ripple when you can act on it, your buddy's shimmer
+//   model  one copy in a crowd of the same model (render/many.js)
+//   pin    a simple pin
+// Rescue places get a light beam at any distance (one per cluster, core/render-set.js). What looks alike is drawn together, so hundreds
+// of objects cost a few dozen draw calls.
+
+import * as THREE from 'three';
+import { hashString } from '../core/hash.js';
+import { beamsFor, FULL, PIN } from '../core/render-set.js';
+import { Beams, Decals, SHADOW } from './decals.js';
+import { ManyModels } from './many.js';
+import { Model } from './model.js';
+import { creatureRecipe, farGeometry, heightOf, MARKS, placeRecipe } from './model-kit.js';
+
+const FULL_HEIGHTS_EVERY_S = 0.5; // terrain tiles stream in, so ground heights are measured again now and then
+const FAR_HEIGHTS_EVERY_S = 0.25; // …for a part of the far objects at a time
+const FAR_PARTS = 8;
+const BLACK = new THREE.Color(0);
+const WHITE = new THREE.Color('#ffffff');
+const LAVENDER = new THREE.Color('#d9d0ff');
+const GREY = new THREE.Color('#b0b6ba'); // a place that's done looks washed out
+
+// Ground marks per sort of object, in the model's own units: shadow radius, ring radius, the ring's inner edge.
+const SPAWN_MARKS = { shadow: 1.2, ring: 1.42, inner: 0.81 };
+const PLACE_MARKS = { shadow: 3.5, ring: 3.5, inner: 0.857 };
+
+export class MapObjects {
+  /** @param {import('./three-layer.js').ThreeLayer} layer  coordinates, ground heights, the scene */
+  constructor(layer) {
+    this.layer = layer;
+    this.cfg = layer.cfg;
+    const C = this.cfg.COLORS;
+    this.colors = { gold: new THREE.Color(C.POI_NEAR), goldGlow: new THREE.Color(C.POI_NEAR_EMISSIVE), done: new THREE.Color(C.POI_DONE), visited: new THREE.Color(C.POI_VISITED) };
+    /** @type {Map<string, object>} everything drawn, by POI id (see #create) */
+    this.all = new Map();
+    this.list = []; // …the same, in drawing order
+    this.full = []; // the ones with a Model
+    this.lit = null; // the landmarks with a beam (null = choose again)
+
+    this.far = new ManyModels(layer.scene); // redrawn when something changes
+    this.farDecals = new Decals(layer.scene, -3);
+    this.marks = new ManyModels(layer.scene); // gems, chevrons, sparks over the full models: every frame
+    this.beams = new Beams(layer.scene);
+    this.geo = Object.fromEntries(Object.entries(MARKS).map(([name, recipe]) => [name, farGeometry(recipe, {})]));
+    this.farDirty = false;
+    this.farScale = 0; // the zoom scale they were last drawn at
+    this.fullTimer = 0;
+    this.farTimer = 0;
+    this.farPart = 0;
+    this.snowy = false;
+  }
+
+  // --- what to draw ------------------------------------------------------------------------------
+
+  /**
+   * Draw exactly these.
+   * @param {{poi:object, level:'full'|'model'|'pin', d:number}[]} wanted  d = metres from the player
+   * @param {(poi) => object} stateOf  how a new one looks (see setState)
+   */
+  sync(wanted, stateOf) {
+    const ids = new Set(wanted.map((w) => w.poi.id));
+    for (const [id, o] of this.all) {
+      if (ids.has(id)) continue;
+      o.model?.dispose();
+      this.all.delete(id);
+    }
+    const R = this.cfg.RENDER;
+    for (const { poi, level, d } of wanted) {
+      let o = this.all.get(poi.id);
+      if (o && o.poi.kind !== poi.kind) {
+        o.model?.dispose(); // OpenStreetMap knows better than the map's tiles what it is
+        o = null;
+      }
+      if (!o) this.all.set(poi.id, (o = this.#create(poi, stateOf(poi))));
+      const moved = o.poi.lat !== poi.lat || o.poi.lng !== poi.lng; // …or where it is
+      o.poi = poi; // the app rebuilds POI objects (roamers move the new one)
+      if (moved) this.#put(o);
+      o.level = level;
+      // A bit bigger with distance, so you can still tell what it is.
+      o.grow = level === PIN ? Math.min(R.PIN_MAX_GROWTH, Math.max(1, (d / R.MODEL_M) ** R.PIN_GROWTH)) : Math.min(R.MODEL_MAX_GROWTH, Math.max(1, (d / R.FULL_M) ** R.MODEL_GROWTH));
+      if (level === FULL && !o.model) {
+        o.model = new Model(o.recipe, { phase: o.phase, ...o.when });
+        this.layer.scene.add(o.model.root);
+        this.#look(o);
+      } else if (level !== FULL && o.model) {
+        o.model.dispose();
+        o.model = null;
+      }
+    }
+    this.list = [...this.all.values()];
+    this.full = this.list.filter((o) => o.model);
+    this.lit = null;
+    this.farDirty = true;
+  }
+
+  #create(poi, state) {
+    const { WORLD_SCALE } = this.cfg.RENDER;
+    const kind = this.cfg.POI_KINDS[poi.kind] || this.cfg.POI_KINDS.green;
+    const spawn = poi.spawn;
+    const seed = hashString(poi.id);
+    const recipe = spawn ? creatureRecipe(spawn.entry.art) : placeRecipe(kind.asset);
+    const own = new THREE.Color(spawn ? spawn.tint || spawn.entry.tint : kind.color); // its skin's or kind's colour
+    const o = {
+      poi,
+      recipe,
+      model: null,
+      level: null,
+      state,
+      x: 0,
+      y: 0, // the ground
+      z: 0,
+      yaw: spawn ? (seed % 628) / 100 : 0, // varied facing, the same every time
+      phase: (seed % 1000) / 159, // so they don't move in step
+      base: WORLD_SCALE * (spawn ? this.cfg.SPAWNS.SCALE : kind.scale),
+      grow: 1,
+      size: 1, // its scale in the last frame
+      lift: spawn ? 0.25 : 0, // feet stay out of a slope
+      height: heightOf(recipe),
+      marks: spawn ? SPAWN_MARKS : PLACE_MARKS,
+      own,
+      ownRing: spawn && spawn.entry.rarity >= 3 ? this.colors.gold : own,
+      color: new THREE.Color(),
+      ringColor: new THREE.Color(),
+      gem: !!spawn && !spawn.known,
+      landmark: !spawn && !!kind.landmark,
+      pop: 0, // a short bounce after a reward (1 → 0)
+      when: { snowy: this.snowy, freed: !!state.spent },
+      farGeometry: null,
+    };
+    this.#put(o);
+    this.#look(o);
+    return o;
+  }
+
+  /** Its spot in the scene. */
+  #put(o) {
+    const p = this.layer.toLocal(o.poi.lat, o.poi.lng);
+    o.x = p.x;
+    o.z = p.z;
+    o.y = this.layer.elevationAt(o.poi.lat, o.poi.lng);
+  }
+
+  /** The scene's origin moved: everything gets its new spot. */
+  replace() {
+    for (const o of this.list) this.#put(o);
+    this.farDirty = true;
+  }
+
+  // --- how it looks --------------------------------------------------------------------------------
+
+  /**
+   * Change part of an object's look: {near, spent, visited, sensed, rescue}.
+   *   near    in reach AND you can act on it (js/app decides): gold, a pulse, a chevron and a ripple
+   *   spent   liberated: washed out, the animals out of their cage
+   *   visited a stop: 1 right after a visit, fading to 0 when it's ready again
+   *   sensed  wildlife your buddy senses: a soft lavender shimmer
+   *   rescue  an animal waits here: the beam shines (dim otherwise, off once liberated)
+   */
+  setState(id, patch) {
+    const o = this.all.get(id);
+    if (!o) return;
+    const was = o.state;
+    const now = { ...was, ...patch };
+    const same = ['near', 'spent', 'sensed', 'rescue'].every((k) => !!was[k] === !!now[k]) && Math.abs((now.visited || 0) - (was.visited || 0)) < 0.02;
+    if (same) return;
+    o.state = now;
+    if (o.landmark) this.lit = null;
+    this.#look(o);
+  }
+
+  #look(o) {
+    const { near, spent, visited = 0 } = o.state;
+    const { gold, goldGlow, done } = this.colors;
+    const fade = Math.min(1, Math.max(0, visited));
+    // Wildlife keeps its own colour (its ring turns gold); a place takes the state's colour.
+    if (o.poi.spawn) o.color.copy(o.own);
+    else if (near) o.color.copy(gold);
+    else if (spent) o.color.copy(o.own).lerp(GREY, 0.6);
+    else o.color.copy(o.own).lerp(this.colors.visited, fade * 0.9);
+    if (near) o.ringColor.copy(gold);
+    else if (spent) o.ringColor.copy(done);
+    else o.ringColor.copy(o.ownRing).lerp(this.colors.visited, fade);
+    this.#setWhen(o, { freed: !!spent });
+    if (o.model) o.model.paint(o.color, near && !o.poi.spawn ? goldGlow : undefined);
+    else this.farDirty = true;
+  }
+
+  #setWhen(o, when) {
+    Object.assign(o.when, when);
+    o.farGeometry = null;
+    o.model?.setWhen(o.when);
+  }
+
+  /** Snow on the trees and ice on the ponds, or not. */
+  setSnowy(snowy) {
+    if (snowy === this.snowy) return;
+    this.snowy = snowy;
+    for (const o of this.list) this.#setWhen(o, { snowy });
+    this.farDirty = true;
+  }
+
+  /** A short bounce when you earn something here. */
+  celebrate(id) {
+    const o = this.all.get(id);
+    if (o) o.pop = 1;
+  }
+
+  // --- every frame -----------------------------------------------------------------------------------
+
+  /** @param {Decals} decals  this frame's ground marks (ThreeLayer clears and draws them) */
+  update(dt, t, decals) {
+    const zoom = this.layer.objectScale;
+    this.#refreshHeights(dt);
+    if (this.farDirty || this.farScale !== zoom) this.#drawFar(zoom);
+    this.marks.begin();
+    for (const o of this.full) this.#drawFull(o, dt, t, zoom, decals);
+    this.marks.end();
+    this.beams.begin();
+    this.lit ??= this.#chooseBeams();
+    for (const o of this.lit) this.#drawBeam(o, t, decals);
+    this.beams.end();
+  }
+
+  #drawFull(o, dt, t, zoom, decals) {
+    const { model, poi, state, marks } = o;
+    if (poi.moving) {
+      this.#put(o); // app/clearing.js moves roaming animals along their path
+      o.yaw = (-(poi.heading || 0) * Math.PI) / 180;
+    }
+    model.animate(t, dt, { walking: poi.moving, spin: state.near ? 2.5 : 0.6 });
+    let k = o.base * o.grow * zoom;
+    if (state.near) k *= 1.08 + Math.sin(t * 6) * 0.06;
+    if (o.pop > 0) {
+      k *= 1 + Math.sin(o.pop * Math.PI) * 0.35;
+      o.pop = Math.max(0, o.pop - dt * 1.8);
+    }
+    o.size = k;
+    model.root.position.set(o.x, o.y + o.lift, o.z);
+    model.root.rotation.y = o.yaw;
+    model.root.scale.setScalar(k);
+
+    decals.shadow(o.x, o.y, o.z, marks.shadow * k);
+    decals.add(o.x, o.y, o.z, marks.ring * k, o.ringColor, 0.85, marks.inner);
+    const top = o.y + o.lift + o.height * k;
+    if (o.gem) this.marks.add(this.geo.gem, o.x, top + 0.7 * k, o.z, 0, k, WHITE, o.phase);
+    if (state.near) {
+      const bounce = Math.abs(Math.sin(t * 3.2)) * 0.8;
+      this.marks.add(this.geo.chevron, o.x, top + (1.4 + bounce) * k, o.z, t * 1.5, k, WHITE);
+      const u = (t * 0.7 + o.phase) % 1;
+      decals.add(o.x, o.y, o.z, marks.ring * (1 + u * 1.3) * k, this.colors.gold, 0.75 * (1 - u), 0.92);
+    } else if (state.sensed) {
+      const w = Math.sin(t * 2.2 + o.phase);
+      decals.add(o.x, o.y, o.z, marks.ring * (1.6 + 0.28 * w) * k, LAVENDER, 0.45 + 0.25 * w, 0.92);
+      for (let i = 0; i < 3; i++) {
+        const a = t * 1.3 + o.phase + (i * Math.PI * 2) / 3;
+        this.marks.add(this.geo.spark, o.x + Math.cos(a) * 1.1 * k, top + (0.4 + Math.sin(t * 2 + i) * 0.3) * k, o.z + Math.sin(a) * 1.1 * k, a * 2, k, WHITE);
+      }
+    }
+  }
+
+  #chooseBeams() {
+    const open = this.list.filter((o) => o.landmark && !o.state.spent);
+    const ids = beamsFor(open.map(({ poi, state }) => ({ id: poi.id, lat: poi.lat, lng: poi.lng, waiting: !!state.rescue })), this.cfg.RENDER.BEAM_SPACING_M);
+    return open.filter((o) => ids.has(o.poi.id));
+  }
+
+  #drawBeam(o, t, decals) {
+    const level = o.state.rescue ? 1 : 0.22;
+    const k = o.level === PIN ? o.base * this.layer.objectScale : o.size;
+    const pulse = 0.78 + 0.22 * Math.sin(t * 2.4 + o.phase);
+    this.beams.add(o.x, o.y, o.z, k, o.own, level * pulse);
+    decals.add(o.x, o.y, o.z, 5.4 * (1 + 0.08 * Math.sin(t * 2.4 + o.phase)) * k, o.own, 0.65 * level * pulse, 0.78);
+  }
+
+  #drawFar(zoom) {
+    const { PIN_SIZE } = this.cfg.RENDER;
+    this.far.begin();
+    this.farDecals.begin();
+    for (const o of this.list) {
+      if (o.model) continue;
+      const spawn = !!o.poi.spawn;
+      if (o.level === PIN) {
+        o.size = (spawn ? PIN_SIZE.spawn : PIN_SIZE.place) * o.grow * zoom;
+        this.far.add(spawn ? this.geo.spawnPin : this.geo.placePin, o.x, o.y, o.z, 0, o.size, o.ringColor);
+        continue;
+      }
+      const k = (o.size = o.base * o.grow * zoom);
+      o.farGeometry ??= farGeometry(o.recipe, o.when);
+      this.far.add(o.farGeometry, o.x, o.y + o.lift, o.z, o.yaw, k, o.color, o.phase);
+      this.farDecals.add(o.x, o.y, o.z, o.marks.shadow * k, BLACK, 0.45, SHADOW);
+      this.farDecals.add(o.x, o.y, o.z, o.marks.ring * k, o.ringColor, 0.7, o.marks.inner);
+      if (o.gem) this.far.add(this.geo.gem, o.x, o.y + o.lift + (o.height + 0.7) * k, o.z, 0, k, WHITE, o.phase);
+    }
+    this.far.end();
+    this.farDecals.end();
+    this.farDirty = false;
+    this.farScale = zoom;
+  }
+
+  #refreshHeights(dt) {
+    if (!this.layer.hasTerrain) return;
+    const measure = (o) => {
+      const y = this.layer.elevationAt(o.poi.lat, o.poi.lng);
+      const moved = Math.abs(y - o.y) > 0.05;
+      if (moved) o.y = y;
+      return moved;
+    };
+    if ((this.fullTimer += dt) > FULL_HEIGHTS_EVERY_S) {
+      this.fullTimer = 0;
+      this.full.forEach(measure);
+    }
+    if ((this.farTimer += dt) > FAR_HEIGHTS_EVERY_S) {
+      this.farTimer = 0;
+      this.farPart = (this.farPart + 1) % FAR_PARTS;
+      for (let i = this.farPart; i < this.list.length; i += FAR_PARTS) if (!this.list[i].model && measure(this.list[i])) this.farDirty = true;
+    }
+  }
+
+  // --- where it is on screen ---------------------------------------------------------------------------
+
+  /** The POI drawn nearest to a point of the map container (CSS px), within `radiusPx`, or null. */
+  pick(x, y, radiusPx = 44) {
+    let best = null;
+    let bestD = radiusPx;
+    for (const o of this.list) {
+      for (const up of [0, 0.5, 1]) {
+        const p = this.layer.screenOf(o.x, o.y + up * this.#top(o), o.z);
+        const d = p ? Math.hypot(p.x - x, p.y - y) : Infinity;
+        if (d >= bestD) continue;
+        bestD = d;
+        best = o.poi;
+      }
+    }
+    return best;
+  }
+
+  /** Where an object is on screen (its upper half), or null if it isn't drawn or behind you. */
+  pointOf(id) {
+    const o = this.all.get(id);
+    return o ? this.layer.screenOf(o.x, o.y + 0.7 * this.#top(o), o.z) : null;
+  }
+
+  #top = (o) => (o.level === PIN ? 1 : o.height) * o.size;
+
+  /** Something is bouncing: worth a smooth frame rate. */
+  get busy() {
+    return this.full.some((o) => o.pop > 0);
+  }
+
+  /** How many are drawn, per level (debug panel). */
+  get counts() {
+    const n = { full: 0, model: 0, pin: 0 };
+    for (const o of this.list) n[o.level]++;
+    return n;
+  }
+}

@@ -3,7 +3,7 @@
 // words, the rewards as icons. Tap anywhere to continue. Moments queue up, one at a time.
 
 import { svgIcon } from '../data/icons.js';
-import { esc } from './format.js';
+import { dotsHtml, esc } from './format.js';
 
 let queue = Promise.resolve();
 
@@ -36,7 +36,7 @@ function open(o) {
       <p class="moment-kicker">${esc(o.kicker)}</p>
       <b class="moment-title${o.big ? ' big' : ''}">${esc(o.title)}</b>
       ${o.sub ? `<p class="moment-sub">${esc(o.sub)}</p>` : ''}
-      ${o.pips ? `<div class="moment-pips">${o.pips.map((on) => `<i class="${on ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+      ${o.pips ? `<div class="dots moment-pips">${dotsHtml(o.pips)}</div>` : ''}
       ${rewards ? `<div class="gift">${rewards}</div>` : ''}
       ${o.button ? `<button class="btn-game" type="button">${esc(o.button)}</button>` : ''}
     </div>`;

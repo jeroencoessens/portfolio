@@ -51,8 +51,8 @@ export class AreaNames {
         const cities = (await this.#labels(CITY_Z, Math.floor(c.x), Math.floor(c.y))).filter((l) => l.kind === 'city');
         city = nearest(cities, lat, lng, CITY_MAX_M)?.name || null;
       }
-      // The label's own position makes the id unique (many places share a name).
-      return { id: `${area.kind}:${area.name}:${area.lat.toFixed(3)},${area.lng.toFixed(3)}`, name: area.name, kind: area.kind, city: city === area.name ? null : city };
+      // The label's position is its id: many places share a name, and the name depends on the phone's language.
+      return { id: `${area.kind}:${area.lat.toFixed(3)},${area.lng.toFixed(3)}`, name: area.name, kind: area.kind, city: city === area.name ? null : city };
     } catch (err) {
       console.warn('[areas]', err.message);
       return null;

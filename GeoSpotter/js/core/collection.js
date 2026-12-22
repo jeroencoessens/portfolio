@@ -1,9 +1,7 @@
 // The field guide: which species you've observed, where and when, which colour skins and
 // shinies you've met (core/skins.js), and which ones you photographed with your buddy or
 // released after rescuing them. Engine-agnostic like progress.js; persistence goes through a
-// {load, save} adapter.
-//
-// Events: 'observed' {entry, record, first}, 'changed'
+// {load, save} adapter. Event: 'changed'.
 
 import { Emitter } from './events.js';
 
@@ -38,10 +36,6 @@ export class Collection extends Emitter {
   /** A species' record ({count, firstAt, best, …}), or null. */
   record(speciesId) {
     return this.data.species[speciesId] || null;
-  }
-
-  countOf(speciesId) {
-    return this.data.species[speciesId]?.count || 0;
   }
 
   isCollected(instanceId) {
@@ -89,7 +83,6 @@ export class Collection extends Emitter {
       this.data.shiny[entry.id] = now;
     }
     this.#save(now);
-    this.emit('observed', { entry, record, first: !prev });
     this.emit('changed', {});
     return record;
   }

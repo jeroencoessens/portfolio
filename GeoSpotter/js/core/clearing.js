@@ -11,7 +11,8 @@
 //     Each carries its seeded colour skin (core/skins.js) when the skin rules are given.
 
 import { metersPerDegree, haversineM } from './geo.js';
-import { byId, fits, hash32, hashString, pickWeighted, unit } from './spawns.js';
+import { hash32, hashString, pickWeighted, unit } from './hash.js';
+import { byId, fits } from './spawns.js';
 import { groupHas } from './groups.js';
 import { skinOf } from './skins.js';
 

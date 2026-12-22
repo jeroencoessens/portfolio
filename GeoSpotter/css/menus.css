@@ -78,7 +78,7 @@
   font: inherit;
   font-size: 0.85rem;
   font-weight: 700;
-  box-shadow: 0 3px 0 #c9d8cf;
+  box-shadow: 0 3px 0 var(--edge);
   cursor: pointer;
 }
 .sheet-tabs button[aria-selected='true'],
@@ -134,14 +134,14 @@
   height: 12px;
   margin: 8px 0 6px;
   border-radius: 999px;
-  background: #e6eee8;
+  background: var(--track);
   overflow: hidden;
 }
 .level-bar i {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: #3ccf6b;
+  background: var(--green);
 }
 .level-card p {
   margin: 0;
@@ -188,6 +188,9 @@
   border-radius: 999px;
 }
 .bars em {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-style: normal;
   color: var(--ink-soft);
 }
@@ -274,7 +277,7 @@
   stroke-width: 5;
 }
 .ring-track {
-  stroke: #e6eee8;
+  stroke: var(--track);
 }
 .ring-fill {
   stroke-linecap: round;

@@ -1,4 +1,4 @@
-/* The photo game, full screen (ui/photo-game.js + render/viewfinder.js), and its reveal card. */
+/* The photo game, full screen (ui/photo/ + render/photo/). The card after a photo: photo-reveal.css. */
 
 /* ---------- The photo game screen ---------- */
 .overlay.photo {
@@ -7,6 +7,7 @@
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   overflow: hidden;
+  outline: none; /* it takes the focus for its keys */
 }
 .photo-canvas {
   position: absolute;
@@ -16,10 +17,10 @@
   display: block;
 }
 /* Opening: the lens comes into focus. */
-.overlay.photo.opening .photo-canvas {
+.photo-canvas.opening {
   animation: lens-open 0.45s ease-out;
 }
-.overlay.photo.opening .photo-ui {
+.photo-ui.opening {
   animation: fade-in 0.4s ease-out;
 }
 @keyframes lens-open {
@@ -107,16 +108,13 @@
   top: calc(12px + var(--safe-top));
   left: calc(14px + var(--safe-left));
   right: calc(14px + var(--safe-right));
-  display: flex;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 42px; /* as wide on both sides, so the title stays centred */
   align-items: center;
   gap: 10px;
 }
-.photo-top-gap {
-  flex: none;
-  width: 42px; /* balances the light icon, so the kicker stays centred */
-}
 .photo-kicker {
-  flex: 1;
+  grid-column: 2;
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -142,15 +140,14 @@
   transition: background 0.3s, color 0.3s, box-shadow 0.3s, transform 0.3s;
 }
 .photo-light.on {
-  background: #ffcf33;
+  background: var(--gold);
   color: #6b4a00;
   box-shadow: 0 0 18px rgba(255, 207, 51, 0.7);
   transform: scale(1.06);
 }
 
-/* How nervous the animal is (ui/photo-game.js #drawNerves; the Unity app's meter): a slim bar under
-   the title, calm green → amber → red. Its heart beats faster as it rises and the bar shakes while
-   you walk round it fast, so the risk shows before the shot. Animals only (hidden for plants). */
+/* How nervous the animal is (ui/photo/overlay.js; the same in the Unity app): a slim bar under the title, calm
+   green → amber → red, so the risk shows before the shot. Animals only. */
 .photo-nerves {
   position: absolute;
   top: calc(62px + var(--safe-top));
@@ -224,7 +221,7 @@
   will-change: transform;
 }
 .photo-focus.sharp {
-  --ok: #3ccf6b;
+  --ok: var(--green);
 }
 .photo-focus.sharp .photo-target {
   border-style: solid;
@@ -234,7 +231,7 @@
   box-shadow: 0 0 22px rgba(60, 207, 107, 0.65);
 }
 .photo-focus.perfect {
-  --ok: #ffcf33;
+  --ok: var(--gold);
 }
 .photo-focus.perfect .photo-ring {
   box-shadow: 0 0 28px rgba(255, 207, 51, 0.9), inset 0 0 14px rgba(255, 207, 51, 0.45);
@@ -315,7 +312,7 @@
   background: #fff;
 }
 .photo-zoom.close i {
-  background: #ffcf33;
+  background: var(--gold);
 }
 
 /* ---------- The shot: shutter, flash, the word, the bonuses ---------- */
@@ -381,6 +378,20 @@
 }
 .photo-pop.show {
   animation: pop 1.15s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo-pop.show {
+    animation: pop-still 1.15s forwards !important; /* it still has to be read */
+  }
+}
+@keyframes pop-still {
+  0%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 @keyframes pop {
   0% {
@@ -473,7 +484,7 @@
   color: var(--c, #4f6b8a);
   font: inherit;
   cursor: pointer;
-  box-shadow: 0 3px 0 #c9d8cf;
+  box-shadow: 0 3px 0 var(--edge);
 }
 .film-pick svg {
   grid-row: 1 / 3;
@@ -542,8 +553,7 @@
 }
 
 /* ---------- Plants, trees and fungi: a calm study mode ----------
-   Focus brackets (a macro lens) instead of the round rings, no berry, no nervous "!"
-   (ui/photo-game.js, CONFIG.SNAP.PLANT). */
+   Focus brackets (a macro lens) instead of the round rings, no berry, no nervous "!" (CONFIG.SNAP.PLANT). */
 .overlay.photo.plant .photo-target,
 .overlay.photo.plant .photo-ring {
   border: none;
@@ -580,169 +590,4 @@
 .overlay.photo.plant .photo-alert,
 .overlay.photo.plant .photo-spark {
   display: none;
-}
-
-/* ---------- The reveal card ---------- */
-.reveal {
-  width: min(380px, 100%);
-  padding: 22px 20px 20px;
-  border-radius: 24px;
-  background: var(--card);
-  box-shadow: var(--shadow);
-  text-align: center;
-  animation: flip-in 0.45s ease-out;
-}
-.overlay.photo .reveal {
-  position: relative;
-  max-height: calc(100% - 24px - var(--safe-top) - var(--safe-bottom));
-  overflow: auto;
-}
-.overlay.photo:has(.reveal:not([hidden])) {
-  background: color-mix(in srgb, var(--sky, #0d1f16) 60%, #000);
-}
-.overlay.photo:has(.reveal:not([hidden])) .photo-canvas {
-  filter: blur(6px) brightness(0.6);
-  transition: filter 0.4s;
-}
-.reveal .btn-game {
-  animation: none;
-}
-/* Your photo, as a polaroid that drops in and develops. */
-.reveal-photo {
-  margin: -4px auto 10px;
-}
-.reveal-photo img {
-  display: block;
-  width: min(240px, 66vw);
-  aspect-ratio: 1;
-  object-fit: cover;
-  border: 8px solid #fff;
-  border-bottom-width: 22px;
-  border-radius: 4px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-  transform: rotate(-2deg);
-  margin: 0 auto;
-  animation: print-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards, develop 1.6s ease-out 0.15s backwards;
-}
-@keyframes print-in {
-  from {
-    opacity: 0;
-    transform: translateY(-26px) rotate(7deg) scale(1.12);
-  }
-}
-@keyframes develop {
-  from {
-    filter: brightness(1.9) saturate(0.15) contrast(0.7);
-  }
-}
-.reveal-art {
-  display: grid;
-  place-items: center;
-  width: 112px;
-  height: 112px;
-  margin: -2px auto 10px;
-  border-radius: 50%;
-  background: var(--tint, #5ccf6e);
-  box-shadow: 0 0 0 6px #fff, 0 0 0 8px color-mix(in srgb, var(--tint, #5ccf6e) 35%, transparent);
-}
-.reveal h2 {
-  margin: 6px 0 2px;
-  font-size: 1.5rem;
-}
-.reveal-sci {
-  margin: 0;
-  font-style: italic;
-  color: var(--ink-soft);
-}
-.reveal-meta {
-  margin: 8px 0;
-  font-size: 0.9rem;
-  color: var(--ink-soft);
-}
-.stars {
-  color: #e7a800;
-  letter-spacing: 1px;
-}
-.reveal-fact {
-  margin: 10px 0 12px;
-  font-size: 1rem;
-  line-height: 1.45;
-}
-.reveal-chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-}
-.reveal-rewards {
-  margin: 12px 0;
-  padding: 8px 12px;
-  border-radius: 14px;
-  background: #f3f8f4;
-  list-style: none;
-  text-align: left;
-}
-.reveal-rewards li {
-  display: grid;
-  grid-template-columns: 20px 1fr auto;
-  align-items: center;
-  gap: 8px;
-  padding: 3px 0;
-  font-size: 0.9rem;
-  animation: rise-in 0.3s ease-out backwards;
-}
-.reveal-rewards b {
-  color: var(--ink);
-}
-/* A species you've met before: a shorter card, quicker to tap through. */
-.reveal.compact .reveal-sci,
-.reveal.compact .reveal-fact,
-.reveal.compact .reveal-chips {
-  display: none;
-}
-.reveal.compact h2 {
-  margin-top: 4px;
-}
-.tag-shot {
-  background: var(--c);
-  color: #fff;
-  margin-right: 6px;
-}
-.tag-new {
-  background: var(--gold);
-  color: #4a3500;
-}
-.tag-seen {
-  background: var(--secondary);
-  color: var(--ink-soft);
-}
-/* Its look (core/skins.js): a new skin, a shiny, and the skin's name with a dot in its colour. */
-.tag-look,
-.tag-shiny {
-  margin-left: 6px;
-  background: var(--c);
-  color: #fff;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
-}
-.tag-shiny {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  box-shadow: 0 0 0 2px #fff3b0, 0 0 10px rgba(255, 216, 77, 0.8);
-  animation: twinkle-tag 0.9s ease-in-out infinite alternate;
-}
-@keyframes twinkle-tag {
-  to {
-    box-shadow: 0 0 0 2px #ffd84d, 0 0 16px rgba(255, 216, 77, 1);
-  }
-}
-.look-name::before {
-  content: '';
-  display: inline-block;
-  width: 0.7em;
-  height: 0.7em;
-  margin-right: 4px;
-  border-radius: 50%;
-  background: var(--c);
-  vertical-align: -0.05em;
 }

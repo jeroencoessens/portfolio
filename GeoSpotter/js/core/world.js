@@ -7,10 +7,8 @@
 //   • climate zone comes from latitude, with an alpine override from elevation
 //   • realms use a handful of boxes; swap in real polygons when it matters
 
-// The closed lists (catalogue entries use exactly these values).
+/** The closed list (catalogue entries use exactly these values). */
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
-export const DAYLIGHT = ['day', 'twilight', 'night'];
-export const REALMS = ['palearctic', 'nearctic', 'neotropic', 'afrotropic', 'indomalayan', 'australasian'];
 
 const RAD = Math.PI / 180;
 
@@ -77,7 +75,7 @@ export function sunPositionDeg(date, lat, lng) {
 }
 
 /** Sun altitude above the horizon in degrees (low-precision solar position, ±1°). */
-export const sunAltitudeDeg = (date, lat, lng) => sunPositionDeg(date, lat, lng).altitude;
+const sunAltitudeDeg = (date, lat, lng) => sunPositionDeg(date, lat, lng).altitude;
 
 /** 'day' above 4°, 'twilight' (dawn/dusk, golden hour) down to −8°, otherwise 'night'. */
 export function daylightAt(date, lat, lng) {

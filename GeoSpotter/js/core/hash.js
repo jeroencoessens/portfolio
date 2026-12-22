@@ -1,7 +1,6 @@
 // The seeded maths every seeded rule shares (spawns, roamers, rescue, skins): string and integer
 // hashes, a hash → [0, 1) mapping and a weighted pick. Pure; port 1:1 (docs/UNITY.md: uint/int with
-// unchecked multiplication, `>>>` as a shift on uint). core/spawns.js re-exports these, so older
-// imports from spawns.js keep working.
+// unchecked multiplication, `>>>` as a shift on uint).
 
 /** FNV-1a of a string (UTF-16 code units): turns the world seed and instance ids into numbers. */
 export function hashString(s) {

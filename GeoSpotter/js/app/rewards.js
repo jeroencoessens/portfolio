@@ -8,16 +8,11 @@ import { FOSTER_LOOK, itemLook } from '../ui/format.js';
 import { app, bubbles, hud, inventory, menus, movement, progress } from './app.js';
 import { refreshVisualState } from './places.js';
 
-const FILMS = Object.entries(CONFIG.ITEMS).filter(([, it]) => it.film).map(([id]) => id);
-
-/** Film of every kind together. */
-export const filmTotal = () => FILMS.reduce((n, id) => n + inventory.count(id), 0);
-
 // --- progress and items → HUD -------------------------------------------------------------------
 
 progress.on('reward', ({ poi }) => {
   if (poi) {
-    app.layer?.celebrate(poi.id);
+    app.layer?.objects.celebrate(poi.id);
     refreshVisualState(poi);
   }
   buzz([30, 40, 60]);
@@ -36,7 +31,7 @@ progress.on('level', ({ level }) => {
   levelCards.push({ level, gift, extra });
 });
 inventory.on('changed', () => {
-  hud.setFilm(filmTotal());
+  hud.setFilm(inventory.filmTotal);
   menus.refresh();
 });
 
@@ -56,17 +51,12 @@ function toViewport(p) {
   return { x: r.left + p.x, y: r.top + p.y };
 }
 
-const mapSize = () => {
-  const el = app.mapView?.map.getContainer();
-  return el ? [el.clientWidth, el.clientHeight] : [innerWidth, innerHeight];
-};
-
 /** Viewport position of a place or animal. */
-export const screenPointOf = (id) => toViewport(app.layer?.screenPoint(id, ...mapSize()));
+export const screenPointOf = (id) => toViewport(app.layer?.objects.pointOf(id));
 /** Viewport position of the buddy, of any 3D object we made (a signpost), or of the avatar. */
-export const buddyPoint = () => toViewport(app.layer?.buddyScreenPoint(...mapSize()));
-export const objectPoint = (obj) => toViewport(app.layer?.objectScreenPoint(obj, ...mapSize()));
-export const avatarPoint = () => toViewport(app.layer?.objectScreenPoint(app.layer?.player?.root, ...mapSize(), 3));
+export const buddyPoint = () => toViewport(app.layer?.companions.buddyPoint());
+export const objectPoint = (obj) => toViewport(app.layer?.screenOfObject(obj));
+export const avatarPoint = () => toViewport(app.layer?.screenOfObject(app.layer.player.root, 3));
 
 // --- the flow ----------------------------------------------------------------------------------------
 

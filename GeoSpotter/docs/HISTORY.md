@@ -1,0 +1,151 @@
+# GeoSpotter: history
+
+One entry per build, newest last. `BUILD.number` in `js/version.js` is the number in the debug panel's header. The reasons
+behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules and gotchas are in [AGENTS.md](../AGENTS.md)
+(older entries here may describe things that changed since).
+
+1. **Phase 1 research + MVP:**
+   - Overpass/Wikipedia POIs, MapLibre + three.js, Kalman GPS filter, sim mode, debug panel.
+2. **Pro-animal theme + field-test tooling:**
+   - Points/liberation, horizon fix, map-tile POIs, loading line, presets/search, terrain, GPS log, PWA.
+3. **First phone test → polish:**
+   - Jitter fix v1 (CV Kalman + spring, analytic look-ahead, camera height).
+   - Performance sliders, transit overlay, HUD redesign, DEM maxzoom, no-cache dev server.
+   - Data-source research, this file.
+4. **Living world (3 Dec 2026):**
+   - **Camera:** rebuilt Pokémon GO-style (own gestures, turntable drag reversed back, pinch with tilt, inertia),
+     plus adaptive standing-still smoothing.
+   - **World context:** biomes, seasons, climate zones and realms; seasonal and day/night palettes.
+   - **Nature-only places;** dense mode removed.
+   - **Seeded wildlife spawns** inside natural areas: a 139-species catalogue, observe mini-game, reveal card,
+     field guide and walking log per biome.
+   - **Open-Meteo weather.** Review of the "Photo Garden" and "Walk to Build" briefs (DECISIONS.md).
+5. **Pokéstop loop + 3D wildlife (4 Dec 2026):**
+   - **Camera:** a zoom ↔ tilt curve (horizon zoomed in, top-down bird's-eye zoomed out to z13.2), and objects scale up
+     when zoomed out.
+   - **Wildlife:** 30 procedural 3D archetypes replace the 2D badges, plus a two-pass decal render.
+   - **HUD:** profile, bag and context buttons, the debug button moved top-right, an in-reach-only interaction pill.
+   - **The loop:** stops with Visit → film, berries, seeds, XP, levels and reward bubbles. Film is used per Snap and
+     berries widen the focus window.
+   - **Clearing** a nature stop's area makes roaming animals appear.
+6. **Feel + feedback (4 Dec 2026):**
+   - **Camera:** an earlier tilt curve, softer controls with sensitivity sliders, no phone-heading camera by default.
+   - **Interactables:** three visual states (reach marker).
+   - **Photos:** Clear/Sharp/Perfect shots with escapes, three film tiers, and pollen.
+   - **Context menu:** redesigned (tiles + "what this means").
+   - **Environment:** winter snow and ice, 3D rain and snow, weather skies.
+   - **Movement-rewards design doc.**
+7. **Movement rewards + cleanup (4–5 Dec 2026):**
+   - **Weather-driven snow/ice** (temperature thresholds), brighter snow and ice palette with slate streets, reach +20 % (36 m).
+     Fixed palette changes being lost while tiles load.
+   - **Movement web phase:** buddy, trail markers, weekly goals, calendar, badges, rescue & recovery, speed bands, the
+     running/biking pill; Profile tabs (Me/Buddy/Walks), Bag → Care, moment cards, HUD buddy badge, weekly pips, care count.
+   - **Refactor:** main.js split into `js/app/*`; shared `ui/format.js`; removed unused place builders (obelisk, crystal,
+     tower, beacon), dead CSS and legacy fields; comprehensive README; docs/UNITY.md.
+8. **Feel, places, photos, landmarks (5–6 Dec 2026):**
+   - **Camera defaults:** reach 100 m, sensitivities 1.0, start zoom 25 % further back, tilt 25 % faster.
+   - **Place card:** stops open full screen; spin the disc to visit, press and hold to liberate; quick button kept (×N).
+   - **Photo game:** full screen with the 3D model, tap anywhere, Moment / Close-up / Good light bonuses, nervousness,
+     the real sun, the photo on the reveal card, best photo per species.
+   - **Rescue landmarks:** bigger captive places and sanctuaries with light beams from 1.5 km; one sanctuary patient per day.
+   - **Docs:** docs/ROOST.md (Roost analysis and recommendations), docs/GAME-STATE.md (inventory, gaps, UX plan).
+9. **Build 9: stamps, credits, a clean structure (6 Dec 2026):**
+   - **Build number** in the debug panel (`js/version.js`). From now on, every committed pass bumps it.
+   - **No (i) on the map:** credits on the intro screen, in the context popover and in the debug panel.
+   - **Stamps** (the field passport, from docs/ROOST.md): place stamps and area postmarks, area names from the tiles;
+     Bag → Places became Bag → Stamps (its stats kept).
+   - **Restructure, no feature changes:**
+     - `js/app/` split into one module per feature; `ui/ui.js` → `screens.js` + `hud.js`; menu tabs in `ui/tabs/`;
+       `observe.js` → `photo-game.js` (CSS `photo-*`); `rewards.js` → `bubbles.js`; `data/world-labels.js`.
+     - `services/vector-tiles.js` is shared by biomes and area names.
+     - `config.js` grouped by feature (values checked identical); `style.css` → one stylesheet per feature.
+     - Group nouns in one place (`CONFIG.GROUP_NOUNS`; fungi are "mushroom" everywhere now); place-kind icons in `POI_KINDS[k].icon`.
+10. **Build 10: plants, an easy spin, the PWA status bar (7 Dec 2026):**
+   - **Plants are studied:** a calm photo mode (brackets, no blur, no escape, no nervousness or berries; Good light
+     counts); the map button says "Study".
+   - **Stops:** any short swipe across the disc claims it.
+   - **Home-screen app:** no blue bar; the map runs under the status bar with a soft shade; theme-color follows the sky.
+   - Photo scene props stay beyond the camera, so nothing stands in front of the subject.
+11. **Build 11: the photo game polished, status bar, quiet Overpass, a copyable log (7 Dec 2026):**
+   - **Photo game:** drag direction reversed (owner); a dashed target ring and a ring that lingers as it meets it;
+     timing sampled at touch-down with a 60 ms grace; a miss cooldown (no double film); session-safe async (leaving
+     mid-shot); eye-level framing that fits each animal; a sky dome with the real sun's glare, clouds, stars, a shadow,
+     a dappled ground and biome scenery (instanced); shutter, blur on a miss, "Darted off!"; fading hints; out-of-film
+     state; a polaroid that develops; a shorter card for species you've met, with "Best photo yet".
+   - **Status bar:** the page background and theme-color follow the map's sampled top colour (iOS 26 colours its bars
+     from the page; some builds force an opaque bar).
+   - **Overpass:** HTML answers count as failures; overpass-api.de dropped (policy), VK Maps' new host; the endpoint that
+     worked goes first; no toast.
+   - **Debug › Log:** a silent console recorder with Copy log.
+
+12. **Build 12: a fuller map, more wildlife, a sturdier codebase (8 Dec 2026):**
+   - **Map:** draw distance ×3 (1200 m, 360 objects) with far pins as the low-poly level of detail; pins no longer
+     vanish when zooming in.
+   - **Spawns:** denser everywhere (towns ×4), ~6–8 around every stop (stops from the z14 tiles, the same for
+     everyone), plants at night too (catalogue v2), generated 700 m out; clearing radius 50 m, spots count once.
+   - **Fixes from a code review:** frozen roamers and stale species models, rewards lost when the app closed before
+     their card, double level ups paying one gift, tile fetches without a timeout, the buddy flying 1.5 km when the
+     scene re-centred.
+   - **Port contract:** every rule in core/ (new: clearing, rescue, distance, buddy, groups; drops by level in
+     inventory.js; texts and roles on POI_KINDS instead of label checks; one `CONFIG.GROUPS` table; clocks threaded
+     through movement), and `tools/golden.html` with 16 golden cases in `tools/golden/*.json`.
+   - **Structure:** photo rules → core/photo.js; snow/frost → core/world.js `groundCover`; app/ no longer draws
+     (status bar, HUD icons, place-card extras, downloads); duplicates removed (sun maths, realm checks, wrapPi,
+     helpers, decal code, item icons); dead code removed; numbers in text come from config; Overpass nearest-first.
+
+13. **Build 13: Unity-model species, a calmer photo screen, collectible skins (10 Dec 2026):**
+   - **Catalogue v3:** European wildcat, golden jackal, konik, red junglefowl, Bengal tiger, little penguin,
+     chimpanzee, grey wolf, European pond turtle (mute swan and roe deer were already there), so the Unity app's
+     prototype models show matching names (map in docs/UNITY.md). Changes the seeded spawns and rescue picks.
+   - **Photo game:** the animal stays put (keeps its heading; no turning, wandering or dashing); walking around it
+     fast makes it nervous (`moving`, `NERVOUS.MOVE_RATE` 0.3, `MOVE_FULL_DEG_S` 120); an escape is now "Startled!"
+     (a blurred shot, film used, nothing recorded, try again).
+   - **Skins:** five seeded colour skins per species (salt 7) and a local shiny per player (salt 8, 1/256); tints on
+     the map and in the photo, stars around a shiny, "Shiny!" / "New look!" / "Dusky look" on the reveal card, skin dots
+     and a shiny star in the sticker book; `collection.data.skins` / `.shiny`.
+   - **Golden:** `photo` gained a `moving` sequence and `orbitMoving`; new `skins` case (17 cases); `spawns` and `rescue`
+     changed with the catalogue; the page reports catalogue-version-only differences as "same output".
+     **Save the new expected files on tools/golden.html** (not done by the agent: it needs a browser).
+   - `core/hash.js` (the shared hashes, so skins.js and spawns.js don't import each other); build 13.
+
+14. **Build 14: one close button, the nervousness meter, a seasonal photo backdrop (11 Dec 2026):**
+   - **Bottom-centre X** (owner, Pokémon GO style, the same in the Unity app): `ui/close-dock.js` + `.btn-close-dock` for the
+     Profile/Bag sheet (the head lost its X; bodies scroll clear of it), the place card, the photo game (between the film
+     and the berry; the top row keeps the kicker centred and the light icon) and the context popover (which also closes
+     on Escape now). Escape and tap-outside unchanged.
+   - **Photo nervousness meter** (from the Unity app): under the title, green → amber → red, a beating heart, a shake while
+     orbiting fast; hidden for plants.
+   - **Layered seasonal photo backdrop** (from the Unity app's Rendering/Photo): ground, hills, mountains or a town edge,
+     pond / lake / sea, tree lines and low cover by biome; blossom, autumn colours, bare winter trees, snow and frost;
+     rain, snow, fog, storm flashes; twilight and night (stars, a moon, lit windows). Built once, re-tinted per open
+     (checked: 54 opens across every biome, season and weather kept `vf.memory` flat). Presentation only: golden 17/17 pass.
+   - **Fix:** the context popover threw on open since build 12 (a local `outNow` shadowed the imported function: TDZ), so
+     the "where and when" popover never showed.
+
+15. **Build 15: real models everywhere, rescue places everywhere, a full clean-up (22 Dec 2026):**
+   - **Real models instead of dots** (owner): every place, animal and plant up to 1,200 m is drawn as its own model
+     (`RENDER`, `core/render-set.js`): the whole model up close, a lighter copy that still moves a little further away, a
+     pin only beyond that when you zoom out. Up to 800 things plus rescue places; wildlife is generated to 1,000 m.
+     In Regent's Park about 700 models stand around you in ~50 draw calls (build 12–14: 110 models and ~310 pins in
+     70–850 calls).
+   - **Performance:** one mesh per model, copies drawn together and moved on the GPU, ground marks and beams in one draw
+     call each, 30 frames a second while nothing much moves, height tiles at z12 (no more 404s), minified three.js
+     (155 KB instead of 307 KB over the wire), farms loaded once as one small file.
+   - **Rescue places everywhere** (owner: "still a bit too rare"): **symbolic scenes** (ten kinds, seeded, about 3 within
+     500 m, a new set every 3 hours, always labelled as symbolic) and the **18,294 verified factory farms** of the Animal
+     Farming Atlas (freed from 250 m away). No real businesses or brands: butcher shops are gone from the map, and
+     slaughterhouses, fish farms and sheds show what they are instead of a company's name.
+   - **Farm animals:** 11 species (catalogue v4) with six new models; you only meet them as patients, and once
+     recovered they move to a sanctuary. Three permanent care slots, at most 8 patients (a sanctuary takes the rest, +25 XP).
+   - **One place = one id** (`osm:way/…`) whichever source it comes from; old saves are renamed once (`core/old-saves.js`).
+   - **Clean-up:** every model is data (`js/data/models.js`, drawn by both apps); the photo game's state moved to
+     `core/photo-session.js` and its files into `ui/photo/` and `render/photo/`; the debug panel into `ui/debug/`;
+     saves in `app/saves.js`; one `http.js` with time limits; dead code, unused events, icons and CSS removed; colours
+     named once in `css/base.css`; the optional `.glb` loading is gone.
+   - **Fixes:** the blur of a missed shot and the "Startled!" smear never played (build 14); weekly dots were twice too
+     big; fern and ivy leaves pointed into the ground; treetops were so pale they looked snowed on; hills no longer let
+     rings shine through; a shot counts with the film it used, also for the last one of its kind; the "A bit blurry" hint
+     no longer stays up during the next, good shot; the photo game takes the keyboard (arrows, Space, Escape); bats and
+     butterflies keep flying when they walk with you or are let go; in the far north (Tromsø, Svalbard) the map no longer
+     loads the same tiles for ever; the action button always does what it says, also when something else has just come nearer.
+   - **Golden:** 24 cases (new: scenes, farms, places, drawing, photoSession, passport, oldSaves).

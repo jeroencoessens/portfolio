@@ -113,6 +113,6 @@
   color: #c9d6cd;
 }
 .skin-shiny.got {
-  color: #e7a800;
+  color: var(--amber);
   text-shadow: 0 0 4px rgba(255, 216, 77, 0.9);
 }

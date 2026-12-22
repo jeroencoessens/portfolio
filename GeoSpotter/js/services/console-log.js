@@ -7,6 +7,7 @@
 
 const MAX = 600; // lines kept this session
 const SAVED = 300; // lines saved for the next session
+const SAVE_EVERY_MS = 1000; // at most: an error in the frame loop comes 60 times a second
 const KEY = 'geospotter:log:v1';
 const LEVELS = ['debug', 'log', 'info', 'warn', 'error'];
 
@@ -42,11 +43,12 @@ function record(level, args) {
   const text = args.map(show).join(' ');
   lines.push({ t: Date.now(), level, text: text.length > 2000 ? `${text.slice(0, 2000)}…` : text });
   if (lines.length > MAX) lines.splice(0, lines.length - MAX);
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(save, level === 'error' ? 0 : 3000);
+  saveTimer ||= setTimeout(save, SAVE_EVERY_MS);
 }
 
 function save() {
+  clearTimeout(saveTimer);
+  saveTimer = 0;
   try {
     localStorage.setItem(KEY, JSON.stringify({ startedAt, savedAt: Date.now(), lines: lines.slice(-SAVED) }));
   } catch {

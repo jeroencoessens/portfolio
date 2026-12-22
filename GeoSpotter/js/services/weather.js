@@ -1,17 +1,20 @@
 // Current weather from Open-Meteo (https://open-meteo.com): no key, CORS `*`,
 // free for non-commercial use (10k calls/day), data CC BY 4.0 (credited in data/credits.js).
 //
-// Privacy and caching: we only send a position rounded to 0.1° (~10 km), and keep each
+// Privacy and caching: we only send a position rounded to 0.1° (~10 km), and keep the
 // answer for 30 min in localStorage, so a walk costs a handful of calls at most.
-// Weather is optional: if it fails, the game simply runs without weather bonuses.
+// Weather is optional: without it the season decides how the map looks, and there are no weather bonuses.
 
+import { fetchOk } from './http.js';
 import { storage } from './storage.js';
 
 const URL = 'https://api.open-meteo.com/v1/forecast';
 const TTL_MS = 30 * 60 * 1000;
+const TIMEOUT_MS = 10000;
+const RETRY_MS = 60 * 1000; // after a failure
 
 /** WMO weather code → our coarse condition (what the spawn rules and HUD understand). */
-export function conditionFor(code) {
+function conditionFor(code) {
   if (code === 0 || code === 1) return 'clear';
   if (code === 2 || code === 3) return 'cloudy';
   if (code === 45 || code === 48) return 'fog';
@@ -23,35 +26,37 @@ export function conditionFor(code) {
 
 export class WeatherService {
   constructor() {
-    this.current = null; // {tempC, code, condition, isDay, cell}
+    this.current = null; // {tempC, condition, cell, at}
     this.inflight = null;
+    this.retryAt = 0;
   }
 
-  /** Get the weather around a position (cached). Never throws; resolves null on failure. */
+  /** The weather around a position (kept for half an hour). Never throws; null = not known right now. */
   async update(lat, lng) {
-    const la = Math.round(lat * 10) / 10;
-    const lo = Math.round(lng * 10) / 10;
-    const cell = `${la},${lo}`;
-    if (this.current?.cell === cell && Date.now() - this.current.at < TTL_MS) return this.current;
-    const cached = storage.get(`weather:${cell}`, TTL_MS);
-    if (cached) return (this.current = cached.data);
-    if (this.inflight) return this.inflight;
-    this.inflight = (async () => {
-      try {
-        const q = new URLSearchParams({ latitude: la, longitude: lo, current: 'temperature_2m,weather_code', timezone: 'UTC' });
-        const res = await fetch(`${URL}?${q}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const c = (await res.json()).current;
-        const w = { tempC: Math.round(c.temperature_2m), condition: conditionFor(c.weather_code), cell, at: Date.now() };
-        storage.set(`weather:${cell}`, w);
-        return (this.current = w);
-      } catch (err) {
-        console.warn('[weather]', err.message);
-        return null;
-      } finally {
-        this.inflight = null;
-      }
-    })();
+    const at = { latitude: Math.round(lat * 10) / 10, longitude: Math.round(lng * 10) / 10 };
+    const cell = `${at.latitude},${at.longitude}`;
+    const holds = (w) => w?.cell === cell && Date.now() - w.at < TTL_MS;
+    if (!holds(this.current)) {
+      const saved = storage.get('weather')?.data;
+      if (holds(saved)) this.current = saved;
+    }
+    if (holds(this.current)) return this.current;
+    if (Date.now() < this.retryAt) return null;
+    this.inflight ??= this.#fetch(at, cell).finally(() => (this.inflight = null));
     return this.inflight;
+  }
+
+  async #fetch(at, cell) {
+    try {
+      const q = new URLSearchParams({ ...at, current: 'temperature_2m,weather_code', timezone: 'UTC' });
+      const { current: c } = await (await fetchOk(`${URL}?${q}`, { timeoutMs: TIMEOUT_MS })).json();
+      this.current = { tempC: Math.round(c.temperature_2m), condition: conditionFor(c.weather_code), cell, at: Date.now() };
+      storage.set('weather', this.current);
+      return this.current;
+    } catch (err) {
+      this.retryAt = Date.now() + RETRY_MS;
+      console.warn('[weather]', err.message);
+      return null;
+    }
   }
 }

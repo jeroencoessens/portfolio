@@ -4,25 +4,26 @@
 import { CONFIG } from '../config.js';
 import { speedBand } from '../core/movement.js';
 import {
-  app, collection, debug, filter, game, hud, inventory, movement, params, passport, photoGame, playerSeed, poiService, progress, saveSettings, settings, sources, spawnService, view, world,
+  app, collection, debug, filter, game, hud, inventory, movement, params, passport, photoGame, poiService, progress, sources, spawnService, view, world,
 } from './app.js';
 import { lookOverride } from './photo.js';
 import { refreshWorld, topColorInfo } from './environment.js';
 import { consoleLog } from '../services/console-log.js';
 import { BUILD } from '../version.js';
-import { pageInfo } from '../ui/debug-panel.js';
+import { pageInfo } from '../ui/device.js';
 import { act, tapPlace } from './actions.js';
 import { exportGpsLog, goTo, search, startGps, startSim, walkFromRealPosition } from './location.js';
-import { publishPois, refreshRenderSet, refreshVisualStates, spawnTestObjects, testObjects } from './places.js';
+import { setDecoys } from './decoys.js';
+import { applyDrawRadius, publishPlaces, refreshRenderSet, refreshVisualStates } from './places.js';
 import { checkClears, refreshRoamers, zoneStatus } from './clearing.js';
 import { creditTest, fastHint } from './walking.js';
 import { buddyEntry, buddyMood, chooseBuddy, syncBuddy } from './buddy.js';
-import { release, rescue } from './care.js';
+import { release, rescue, showRescue } from './care.js';
+import { farms } from './rescue-places.js';
+import { playerSeed, saveSettings, settings } from './saves.js';
 import { refreshBadges, select } from './hud.js';
 
-// Draw further → load data further (within reason: big Overpass queries fail more).
-export const loadRadiusFor = (drawRadiusM) => Math.min(CONFIG.POI.MAX_LOAD_RADIUS_M, Math.max(CONFIG.POI.LOAD_RADIUS_M, drawRadiusM));
-
+/** A control that changes a saved setting (app/saves.js), and what that does right away. */
 const setting = (name, apply) => (v) => {
   settings[name] = v;
   saveSettings();
@@ -35,44 +36,44 @@ export function wireDebug() {
     goto: (p) => goTo(p),
     search,
     fromGps: walkFromRealPosition,
-    radius: (r) => {
+    radiusM: (r) => {
       game.setProximityRadius(r);
-      app.layer?.setProximityRadius(r);
+      if (app.layer) app.layer.player.rangeM = r;
     },
-    follow: setting('followHeading'),
+    followHeading: setting('followHeading'),
     reverseDrag: setting('reverseDrag', (v) => app.mapView && (app.mapView.dragRotateSign = (v ? -1 : 1) * CONFIG.CAMERA.DRAG_ROTATE_SIGN)),
     dragSensitivity: setting('dragSensitivity', (v) => app.mapView && (app.mapView.dragSensitivity = v)),
     zoomSensitivity: setting('zoomSensitivity', (v) => app.mapView && (app.mapView.zoomSensitivity = v)),
     terrain: setting('terrain', (v) => app.mapView?.setTerrainEnabled(v)),
     transit: setting('transit', (v) => app.mapView?.setTransitVisible(v)),
+    saveBattery: setting('saveBattery'),
     tilePois: setting('tilePois', (v) => {
       app.tilePois?.setOptions({ enabled: v });
       if (!v) sources.tiles = [];
-      publishPois();
+      publishPlaces();
     }),
     maxDrawn: setting('maxDrawn', () => refreshRenderSet(true)),
-    drawRadius: setting('drawRadiusM', (v) => {
-      poiService.setLoadRadius(loadRadiusFor(v));
-      if (testObjects.count) spawnTestObjects(testObjects.count); // fill the new radius
-      refreshRenderSet(true);
+    drawRadiusM: setting('drawRadiusM', () => {
+      applyDrawRadius();
+      setDecoys(sources.decoys.length); // fill the new radius
     }),
-    testObjects: (n) => spawnTestObjects(n),
+    decoys: setDecoys,
     objectsDefault: () => {
       settings.maxDrawn = CONFIG.POI.MAX_RENDERED;
       settings.drawRadiusM = CONFIG.POI.RENDER_RADIUS_M;
       saveSettings();
-      debug.setObjectSlider('maxDrawn', settings.maxDrawn);
-      debug.setObjectSlider('drawRadius', settings.drawRadiusM);
-      debug.setObjectSlider('testObjects', 0);
-      poiService.setLoadRadius(loadRadiusFor(settings.drawRadiusM));
-      spawnTestObjects(0);
+      debug.setSlider('maxDrawn', settings.maxDrawn);
+      debug.setSlider('drawRadiusM', settings.drawRadiusM);
+      debug.setSlider('decoys', 0);
+      applyDrawRadius();
+      setDecoys(0);
     },
     override: (name, value) => {
       world.overrides[name] = value;
       refreshWorld(true);
     },
     reload: () => poiService.reload(),
-    clear: () => poiService.clearCache(),
+    clearCache: () => poiService.clearCache(),
     reset: () => {
       progress.reset();
       inventory.reset();
@@ -89,10 +90,10 @@ export function wireDebug() {
       passport.reset();
       hud.toast('Stamps reset.');
     },
-    export: exportGpsLog,
+    exportGps: exportGpsLog,
     walk1k: () => creditTest(1000),
     walkFavourite: () => (buddyEntry() ? creditTest(1000, { favourite: true }) : hud.toast('Choose a buddy first (Profile › Buddy).')),
-    rescue: () => rescue('test'),
+    rescue: () => showRescue(rescue('test')),
     resetWalks: () => {
       movement.reset();
       syncBuddy();
@@ -134,14 +135,8 @@ export function toggleDebug() {
 /** A plain object with everything the panel shows (called a few times per second while open). */
 export function snapshot(fps = 0) {
   const p = game.player;
-  let poisOverpass = 0;
-  let poisWiki = 0;
-  let poisTiles = 0;
-  for (const poi of game.pois.values()) {
-    if (poi.source === 'overpass') poisOverpass++;
-    else if (poi.source === 'wikipedia') poisWiki++;
-    else if (poi.source === 'tiles') poisTiles++;
-  }
+  const around = {}; // things around you, by source
+  for (const { source } of game.pois.values()) around[source] = (around[source] || 0) + 1;
   const speedMps = (app.mode === 'gps' ? filter.speedMps : p.speedMps) || 0;
   const bond = movement.buddyBond;
   const care = movement.data.care;
@@ -158,15 +153,12 @@ export function snapshot(fps = 0) {
     nearestName: game.nearest?.name,
     nearestDistanceM: game.nearestDistanceM,
     inRange: game.nearIds.size,
-    poisLoaded: game.pois.size - sources.spawns.length,
-    poisOverpass,
-    poisWiki,
-    poisTiles,
-    poisRendered: app.layer?.renderedCount ?? 0,
-    drawCandidates: view.drawCandidates ?? 0,
+    around,
+    farmsKnown: farms.count,
+    drawn: app.layer?.objects.counts ?? { full: 0, model: 0, pin: 0 },
     drawRadiusM: settings.drawRadiusM,
     maxDrawn: settings.maxDrawn,
-    testObjects: testObjects.count,
+    decoys: sources.decoys.length,
     gpu: app.layer?.gpuStats ?? null,
     loadRadiusM: poiService.loadRadiusM,
     keepRadiusM: CONFIG.POI.KEEP_RADIUS_M,
@@ -183,8 +175,8 @@ export function snapshot(fps = 0) {
     walks: {
       band: speedBand(speedMps, CONFIG.MOVEMENT.BANDS),
       fast: fastHint(),
-      todayM: movement.todayM,
-      weekM: movement.weekM,
+      todayM: movement.todayM(),
+      weekM: movement.weekM(),
       totalM: movement.data.totalM,
       buddy: buddyEntry()?.name || null,
       hearts: bond?.hearts || 0,
@@ -248,7 +240,7 @@ function exposeConsoleHelpers() {
     /** Movement: walk(metres, {favourite}), buddy(speciesId), rescue(source), release(uid). */
     walk: creditTest,
     buddy: chooseBuddy,
-    rescue,
+    rescue: (source = 'test') => showRescue(rescue(source)),
     release,
     refreshBadges,
   };

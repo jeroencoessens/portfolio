@@ -1,5 +1,5 @@
 {
- "catalogVersion": 3,
+ "catalogVersion": 4,
  "output": {
   "bands": [
    [
@@ -89,11 +89,92 @@
      "osm:node/9": "2026-12-08"
     },
     "nextSlot": 2,
-    "patients": [],
+    "patients": [
+     {
+      "at": 1796731200000,
+      "doneM": 0,
+      "needM": 2000,
+      "slot": "home",
+      "source": "liberated",
+      "speciesId": "laying-hen",
+      "uid": "laying-hen:1796731200000"
+     },
+     {
+      "at": 1796731200001,
+      "doneM": 0,
+      "needM": 2000,
+      "slot": "home2",
+      "source": "liberated",
+      "speciesId": "laying-hen",
+      "uid": "laying-hen:1796731200001"
+     },
+     {
+      "at": 1796731200002,
+      "doneM": 0,
+      "needM": 2000,
+      "slot": "home3",
+      "source": "liberated",
+      "speciesId": "laying-hen",
+      "uid": "laying-hen:1796731200002"
+     },
+     {
+      "at": 1796731200003,
+      "doneM": 0,
+      "needM": 2000,
+      "slot": "foster1",
+      "source": "liberated",
+      "speciesId": "laying-hen",
+      "uid": "laying-hen:1796731200003"
+     },
+     {
+      "at": 1796731200004,
+      "doneM": 0,
+      "needM": 2000,
+      "slot": null,
+      "source": "liberated",
+      "speciesId": "laying-hen",
+      "uid": "laying-hen:1796731200004"
+     },
+     {
+      "at": 1796731200004.9998,
+      "doneM": 0,
+      "needM": 2000,
+      "slot": null,
+      "source": "liberated",
+      "speciesId": "laying-hen",
+      "uid": "laying-hen:1796731200005"
+     },
+     {
+      "at": 1796731200006,
+      "doneM": 0,
+      "needM": 2000,
+      "slot": null,
+      "source": "liberated",
+      "speciesId": "laying-hen",
+      "uid": "laying-hen:1796731200006"
+     },
+     {
+      "at": 1796731200007,
+      "doneM": 0,
+      "needM": 2000,
+      "slot": null,
+      "source": "liberated",
+      "speciesId": "laying-hen",
+      "uid": "laying-hen:1796731200007"
+     }
+    ],
     "released": 1,
     "slots": [
      {
       "id": "home",
+      "permanent": true
+     },
+     {
+      "id": "home2",
+      "permanent": true
+     },
+     {
+      "id": "home3",
       "permanent": true
      },
      {
@@ -546,6 +627,17 @@
     }
    ]
   ],
+  "full": [
+   "home",
+   "home2",
+   "home3",
+   "foster1",
+   "waiting",
+   "waiting",
+   "waiting",
+   "waiting",
+   "no room"
+  ],
   "keys": [
    [
     "2026-12-06T12:00:00.000Z",
@@ -564,6 +656,36 @@
    ]
   ],
   "level": 2,
+  "oldSlots": [
+   {
+    "id": "home",
+    "permanent": true
+   },
+   {
+    "id": "home2",
+    "permanent": true
+   },
+   {
+    "id": "home3",
+    "permanent": true
+   },
+   {
+    "id": "foster1",
+    "permanent": false,
+    "uses": 2
+   }
+  ],
+  "readouts": [
+   20000,
+   26500,
+   [
+    5,
+    25
+   ],
+   0,
+   0,
+   []
+  ],
   "released": "common-blackbird:1796558400000",
   "sanctuary": [
    false,

@@ -1,11 +1,14 @@
 // The walking buddy's perks and moods (the bond itself, hearts and gifts, is in core/movement.js).
 // Bond level N unlocks MOVEMENT.BUDDY.PERKS[N − 1]:
 //   1 gifts (movement.js) · 2 senses its kind nearby · 3 its kind stays calmer · 4 best friends
+// "Its kind" is its group of life, or its wild kin's for a farm animal (kinOf in core/groups.js).
 // Moods without text: happy in its favourite biome, sleepy after standing still. Pure; port 1:1.
 
-export const SENSE_LEVEL = 2;
-export const CALM_LEVEL = 3;
-export const FRIENDS_LEVEL = 4;
+import { kinOf } from './groups.js';
+
+const SENSE_LEVEL = 2;
+const CALM_LEVEL = 3;
+const FRIENDS_LEVEL = 4;
 const MOVING_MPS = 0.4; // slower than this counts as standing still
 
 /** What Movement.credit needs to grow the bond: the buddy's rarity and favourite biome (its first). */
@@ -13,10 +16,10 @@ export const buddyInfo = (entry) => (entry ? { rarity: entry.rarity, favourite: 
 
 /** Level 2: wildlife of the buddy's kind within SENSE_RADIUS_M shimmers, even out of reach. */
 export const senses = ({ level, buddy, entry, distanceM }, rules) =>
-  !!buddy && level >= SENSE_LEVEL && entry.group === buddy.group && distanceM <= rules.SENSE_RADIUS_M;
+  !!buddy && level >= SENSE_LEVEL && kinOf(entry) === kinOf(buddy) && distanceM <= rules.SENSE_RADIUS_M;
 
 /** Level 3: animals of the buddy's kind are less likely to startle (an escape multiplier). */
-export const calmFactor = ({ level, buddy, entry }, rules) => (buddy && level >= CALM_LEVEL && entry.group === buddy.group ? rules.ESCAPE_FACTOR : 1);
+export const calmFactor = ({ level, buddy, entry }, rules) => (buddy && level >= CALM_LEVEL && kinOf(entry) === kinOf(buddy) ? rules.ESCAPE_FACTOR : 1);
 
 /** Level 4: every species photographed together gets a heart frame in the sticker book. */
 export const bestFriends = (level, buddy) => !!buddy && level >= FRIENDS_LEVEL;

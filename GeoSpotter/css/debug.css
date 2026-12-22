@@ -1,6 +1,5 @@
-/* The debug panel (ui/debug-panel.js). */
+/* The debug panel (ui/debug/). */
 
-/* ---------- Debug panel ---------- */
 .debug {
   position: fixed;
   z-index: 20;

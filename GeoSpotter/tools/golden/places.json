@@ -1,0 +1,56 @@
+{
+ "catalogVersion": 4,
+ "output": {
+  "merged": [
+   "osm:way/1",
+   "osm:node/2",
+   "osm:way/3",
+   "osm:way/4",
+   "osm:way/10",
+   "osm:node/7",
+   "osm:node/8",
+   "osm:node/9",
+   "wiki:en/2"
+  ],
+  "osmIds": [
+   [
+    12345671,
+    "osm:node/1234567"
+   ],
+   [
+    12345672,
+    "osm:way/1234567"
+   ],
+   [
+    12345673,
+    "osm:relation/1234567"
+   ],
+   [
+    12345674,
+    null
+   ],
+   [
+    12345670,
+    null
+   ],
+   [
+    0,
+    null
+   ],
+   [
+    3,
+    null
+   ],
+   [
+    142703596011,
+    "osm:node/14270359601"
+   ]
+  ],
+  "withoutFarmSheds": [
+   "osm:way/1",
+   "osm:node/2",
+   "osm:way/4",
+   "osm:way/10"
+  ]
+ }
+}

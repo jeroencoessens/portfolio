@@ -344,7 +344,7 @@ From playtest feedback the owner passed on.
 | Stops for the boost | From the z14 tiles' `poi` layer (`BiomeMap.placesAround`), not from Overpass or the rendered map | Overpass answers and on-screen tiles differ per phone; the seeded world must not. Checked with two fresh tile loads |
 | Clearing | Radius 80 → 50 m; a spot counts once photographed after the visit, even if it re-rolled | Stops now draw ~9 spawns within 80 m that rotate while you work; 50 m keeps the effort at the old ~4 |
 | Code review | A fresh-eyes review (agent) found 25 issues; fixed: frozen roamers and stale models, rewards paid only when their card played, double level ups, tile fetches without timeout, the buddy jumping on re-centring, photo rules and the snow rule outside core/, drawing code in app/, duplicated helpers and dead code | The owner wants a clean codebase for the Unity port. Left for a follow-up: clearing, rescue, distance filter and buddy perks into core/, label-as-key checks, golden-output tests |
-| Unity | Not yet: validate the loop on real walks, finish the port contract (all rules in core/, golden tests), then start P0 while the web stays the sandbox (docs/UNITY.md §0) | The web is still the fastest way to find the fun; native wins on background distance, notifications, screen control and performance |
+| Unity | Not yet: validate the loop on real walks, finish the port contract (all rules in core/, golden tests), then start P0 while the web stays the sandbox | The web is still the fastest way to find the fun; native wins on background distance, notifications, screen control and performance |
 | Port contract | Every game rule now lives in core/: clearing and roamers (`core/clearing.js`, with the biome and context saved at clear time), rescue (`core/rescue.js`), the distance filter (`core/distance.js`), buddy perks and moods (`core/buddy.js`), groups (`core/groups.js` over one `CONFIG.GROUPS` table), drops by level (`core/inventory.js`); place kinds carry their action texts and rescue role; movement takes its clock everywhere. `tools/golden.html` runs 16 golden cases against `tools/golden/*.json` | The owner asked to do the follow-up from the review here. A C# port needs one place for the rules and something exact to diff against; the golden files are that reference, and they also catch accidental rule changes in refactors |
 
 
@@ -364,3 +364,58 @@ are in core/ with golden cases, and the Unity port follows them exactly (docs/UN
 | Collection | `observe()` records `data.skins[species]` (skin ids in first-seen order) and `data.shiny[species]` (first time); both absent until something is recorded. The reveal card names the look ("Dusky look", "New look!", "Shiny!"); the sticker book shows five skin dots and a shiny star per found species. No XP for skins yet | Old saves and the golden `collection` output stay valid; rewards for looks can come later once the collection proves fun |
 | Shared hashes | The hashes and the weighted pick moved to `core/hash.js` (spawns.js re-exports them) | spawns.js attaches the skin and skins.js needs the hashes; a shared module avoids the two importing each other |
 | Golden cases | `photo` gains a `moving` sequence and `orbitMoving`; a new `skins` case (skins of fixed ids, the counts over 10,000 ids, shinies for a fixed player seed and over 100,000 ids, the look tints, a collection with skins and a shiny). The golden page now compares the output before the catalogue version, so a catalogue bump shows "same output" for untouched rules | The Unity port must reproduce these numbers exactly; the catalogue bump would otherwise flag every case and hide the real differences |
+
+## Update 13 / build 14 (11 Dec 2026): one close button, a nervousness meter, a seasonal photo backdrop
+
+| Topic | Decision | Why |
+|---|---|---|
+| Closing | One round white X at the bottom centre for every sheet, card and full-screen view, in both apps | The owner's request (Pokémon GO style): one place for the thumb, one thing to learn |
+| Nervousness meter | A slim bar under the photo screen's title, green → amber → red, with a beating heart | The Unity app had it first, and it reads better than a "!" that appears too late |
+| Photo backdrop | The Unity app's layered landscape, ported: ground, hills or a town edge, water, tree lines, flowers by season, rain and snow. Built once, repainted per opening | A photo needs a background; the biome and the season should show in it |
+
+## Update 14 / build 15 (22 Dec 2026): real models everywhere, rescue places everywhere, a full clean-up
+
+The owner's request: clean the project up, improve the performance, show "as many real ones as possible rather than dummy
+points of interest", and make rescue places much less rare. The owner's choices on 22 Dec: no real businesses, only
+symbolic spots for kinds of business; symbolic scenes; the farms of their own Animal Farming Atlas; farm animals as
+patients; about three rescue places within 500 m. Rules are shared with the Unity app.
+
+### Drawing hundreds of real models
+
+| Topic | Decision | Why |
+|---|---|---|
+| Where the time went | Measured in Regent's Park at phone size: 110 full models + ~310 pins took 70 draw calls zoomed in and **852 zoomed out** (2.4 ms of CPU a frame) | Every model was a handful of meshes with its own materials, plus a shadow, a ring and a marker each. The dots were cheap; the models weren't |
+| One mesh per model | Every model is data; its parts are merged into one mesh, each vertex carrying its own paint. The object's own colour (tint, skin) is mixed in by the shader | One material for everything, so copies can be drawn together |
+| Three levels | Full (moving parts, effects) within 130 m or in reach, at most 32; a one-piece copy with about half the triangles up to 1,200 m; a pin beyond | You can only tell moving wings from a still pair up close. All copies of a kind are one draw call, and the GPU moves them (hop, sway, float), so they cost no work per frame |
+| Result | ~700 models in ~50 draw calls; 0.3 ms of CPU a frame zoomed out (was 2.4), the whole frame 1.8 ms (was 4.5). Zoomed in the frame costs the same as before with six times as many real models. 3,300 decoys still drew in 3.2 ms | Not measured on a phone. The debug panel has decoys and limits to find one's ceiling |
+| How many | At most 800 things within 1,200 m (places get at least half), wildlife generated to 1,000 m instead of 700 | In a park that's everything there is |
+| Beams | One per 90 m of rescue places | London Zoo's thirty enclosures were a wall of light |
+| Frame rate | 60 a second while you touch the map or something big moves, 30 otherwise | Most of a walk is standing or walking calmly; fewer frames save battery and heat |
+| Terrain | Height tiles at z12 | Finer ones exist only in some countries: elsewhere every request was a 404, again and again (42 requests → 16) |
+
+### More rescue places
+
+| Option | Verdict | Why |
+|---|---|---|
+| **Symbolic scenes** (seeded, like the wildlife) | **Built** | Works everywhere, for everyone the same, without data or a server. It's honest as long as it always says it's a symbol, so the card says so every time and the scenes look like props, not like the building next to them |
+| **Factory farms** from the owner's Animal Farming Atlas | **Built, verified sites only** | 18,294 sites with a label from official registers, permits, farm-transparency lists or a look at the satellite image. The model's own guesses stay out: pointing at an innocent farmer would be wrong. No names, only a position (~10 m) and a type; freed from 250 m, so nobody enters private land. They're clustered in a few countries, so they're a bonus, not the everyday source |
+| Real businesses (butchers, fast food, fur shops, pet shops) from OpenStreetMap | **No** (owner) | Kinds of business exist only as symbolic scenes; accusing a named shop is a legal and moral risk, and the game's direction is no businesses. Butcher shops, on the map since the first builds, were removed; slaughterhouses and farm sheds stay, without a name |
+| Animal testing, transport and slaughter statistics per area | Later | "The state of the area" could weight which scenes appear (more trucks near slaughterhouses, more nets by fishing ports). It needs a data set per region |
+
+- **Density:** one scene per 500 m cell gives about three within 500 m; a new set every three hours, staggered per cell so
+  they don't all change at once.
+- **Which animal:** decided by the place (a pig farm has a pig; a snare a fox, deer, hare or mouse that lives in this region).
+- **Farm animals** are their own group with six new models (hen, turkey, pig, cow, sheep, goat; ducks, rabbits, minks and carp
+  use existing ones). They never spawn as wildlife. They leave for a sanctuary, because a hen can't be released into a forest.
+- **Care** got three permanent slots (was one) and a ceiling of eight patients; beyond that a sanctuary takes the animal in and
+  you get 25 XP, so a rescue is never wasted and never blocked.
+
+### Clean-up
+
+| Topic | Decision | Why |
+|---|---|---|
+| Models as data | `js/data/models.js` replaces the building code in `creatures.js` and `assets.js`; the Unity app reads the same file | Two apps, one set of models: a new animal is made once. The optional `.glb` loading went with it (nobody used it) |
+| One id per place | The map tiles' feature ids turned out to be OSM ids × 10 + a type digit, so a place has the same id whichever source saw it first | Before, visiting a park known from the tiles didn't count once Overpass answered, and the animal waiting there could differ between two phones. Old saves are renamed once |
+| The photo game | The encounter (ring, nerves, moments, berry, shots) is one core class with a golden case; the screen only draws it | It was the last big piece of rules inside a UI file |
+| Docs | The history moved to HISTORY.md; AGENTS.md went from 65 KB to 28 KB | Agents read it at every start; it has to be short enough to be read whole |
+

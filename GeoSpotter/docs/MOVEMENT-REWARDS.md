@@ -131,7 +131,7 @@ Steps and distance come from the health stores on app open (and optionally hourl
   - A **cleared area** sometimes leaves an injured animal behind.
 - **Recovery:** each patient needs **2, 5 or 10 km**, by rarity or injury, shown as a ring on a care card in the bag.
 - **Care slots** (incubators):
-  - **1 permanent slot** (the "home burrow"), never used up.
+  - **3 permanent slots** (the "home burrow"), never used up. (1 until build 15; more rescue places need more room. With 8 patients a sanctuary takes the next one in.)
   - **Foster slots** from level-ups and weekly goals, each good for 3 recoveries.
   - No paid slots: no shop in this game.
 - **Release:** a small ceremony back at a matching biome (or anywhere, if that's not practical). The animal runs off into the map; you get a **"released" sticker variant**, XP, pollen and a chance at a seed packet.
@@ -261,10 +261,10 @@ There's no backend, so this keeps honest players honest rather than stopping det
 ## 10. Owner decisions (5 Dec 2026: "I agree with all your recommendations")
 
 1. **Buddy choice:** animals only (birds, mammals, insects, spiders, snails, amphibians, reptiles); no plants, fungi or fish.
-2. **Recovery source:** Liberate *always* gives a patient (the same animal for everyone at that place, seeded by the place id); a sanctuary visit 25 %; a cleared area 30 %.
+2. **Recovery source:** Liberate *always* gives a patient (the same animal for everyone at that place, seeded by the place id); a sanctuary has one patient a day, on your first visit (25 % at first; changed in build 8); a cleared area 30 %. Since build 15 factory farms and symbolic scenes count as places to liberate too.
 3. **Biking:** 50 % credit for buddy, recovery and milestones; no encounters above walking pace.
 4. **Weekly reset:** Monday 00:00 local time.
-5. **Native app:** still open; docs/UNITY.md lists what to build first.
+5. **Native app:** it exists since 8 Dec 2026 (docs/UNITY.md); reading health data is still to come.
 
 ### What the web build does differently from the proposal
 

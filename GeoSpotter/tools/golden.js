@@ -13,9 +13,15 @@ import { CONFIG } from '../js/config.js';
 import { CATALOG, CATALOG_VERSION } from '../js/data/catalog.js';
 import { angleDelta, bearingDeg, destinationPoint, haversineM, smoothDamp, wrap360, wrapPi } from '../js/core/geo.js';
 import { climateZone, contextAt, daylightAt, groundCover, realmAt, seasonAt, sunPositionDeg } from '../js/core/world.js';
-import { cellsNearStops, fits, generateSpawns, hash32, hashString, spawnPoint, unit } from '../js/core/spawns.js';
-import { groupHas, groupNoun, isStill } from '../js/core/groups.js';
-import { bonusesFor, escapeChance, nervousnessStep, orbitMoving, photoRewards, ringFor, ringScale, shotTier } from '../js/core/photo.js';
+import { hash32, hashString, unit } from '../js/core/hash.js';
+import { cellsNearStops, fits, generateSpawns, spawnPoint } from '../js/core/spawns.js';
+import { generateScenes, isScene, sceneSpot } from '../js/core/scenes.js';
+import { farmsAround } from '../js/core/farms.js';
+import { mergePlaces, osmIdOf, withoutFarmSheds } from '../js/core/places.js';
+import { beamsFor, renderSet } from '../js/core/render-set.js';
+import { canBeBuddy, groupHas, groupNoun, isStill, kinOf } from '../js/core/groups.js';
+import { bonusesFor, escapeChance, goodLight, nervousnessStep, orbitMoving, photoRewards, ringFor, ringScale, shotTier } from '../js/core/photo.js';
+import { PhotoSession } from '../js/core/photo-session.js';
 import { isShiny, skinOf, skinTint } from '../js/core/skins.js';
 import { Progress, levelFor, xpForLevel } from '../js/core/progress.js';
 import { Inventory, dropsAtLevel, rollDrops } from '../js/core/inventory.js';
@@ -23,10 +29,12 @@ import { Collection, shotScore } from '../js/core/collection.js';
 import { Movement, bondLevel, dayKey, speedBand, weekKey } from '../js/core/movement.js';
 import { DistanceTracker } from '../js/core/distance.js';
 import { canClear, roamerAt, roamersFor, spotDone, zoneStatus } from '../js/core/clearing.js';
-import { patientFor, releaseRewards, rescueHappens, rescueWaiting } from '../js/core/rescue.js';
+import { patientFor, patientPool, releaseRewards, rescueHappens, rescueWaiting, takeIn } from '../js/core/rescue.js';
 import { BuddyMood, bestFriends, buddyInfo, calmFactor, senses } from '../js/core/buddy.js';
 import { PositionFilter } from '../js/core/position-filter.js';
 import { GameState } from '../js/core/game-state.js';
+import { Passport } from '../js/core/passport.js';
+import { renameOldIds } from '../js/core/old-saves.js';
 
 // --- helpers -------------------------------------------------------------------------------------
 
@@ -168,9 +176,93 @@ function spawns() {
   };
 }
 
+function scenes() {
+  const seed = hashString(CONFIG.SPAWNS.WORLD_SEED);
+  const rules = CONFIG.SCENES;
+  const base = { seed, lat: 51.5313, lng: -0.16, timeMs: T0, biomeAt: stubBiome, rules };
+  const only = (biome) => () => biome; // the same land everywhere
+  const kindsOn = (biome) => generateScenes({ ...base, biomeAt: only(biome) }).scenes.map((s) => [s.id, s.land, s.kind]);
+  // Map data that stops at a meridian: cells that need the other side are pending, not guessed.
+  const half = (lat, lng) => (lng < -0.16 ? 'park' : undefined);
+  return {
+    now: generateScenes(base),
+    nextSlot: generateScenes({ ...base, timeMs: T0 + rules.SLOT_MIN * 60000 }),
+    south: generateScenes({ ...base, lat: -33.8688, lng: 151.2093 }),
+    land: ['forest', 'park', 'farmland', 'beach', 'urban', 'water', null].map((b) => [b, kindsOn(b)]),
+    halfLoaded: generateScenes({ ...base, biomeAt: half }),
+    spots: [[11473, -22], [11474, -23], [-7541, 27955]].map(([iy, ix]) => [iy, ix, sceneSpot({ seed, iy, ix, slot: 164000, biomeAt: stubBiome, rules })]),
+    isScene: ['scene:11473_-22:164000', 'osm:node/1', 'farm:515000_-1600'].map((id) => [id, isScene(id)]),
+  };
+}
+
+function farms() {
+  const cells = {
+    '51_-1': [5310, 8400, 'e', 5313, 8405, 'p', 9999, 9999, 's', 5400, 8000, 'c'],
+    '51_0': [5313, 12, 'u'],
+    '-34_151': [1312, 2093, 'b', 1300, 2100, 'c'],
+  };
+  return {
+    london: farmsAround(cells, 51.5313, -0.16, 2000),
+    acrossTheMeridian: farmsAround(cells, 51.5313, -0.0005, 300),
+    south: farmsAround(cells, -33.8688, 151.2093, 120),
+    nothing: farmsAround(cells, 10, 10, 2000),
+  };
+}
+
+function places() {
+  const at = (id, lat, lng, name, kind) => ({ id, lat, lng, name, kind });
+  const osm = [
+    at('osm:way/1', 51.5, -0.1, 'Regent’s Park', 'green'),
+    at('osm:node/2', 51.501, -0.1, 'Drinking water', 'fountain'),
+    { ...at('osm:way/3', 51.52, -0.12, 'Pig shed', 'exploitation'), shed: true }, // 111 m from the farm: the same site
+    { ...at('osm:way/4', 51.53, -0.12, 'Cow shed', 'exploitation'), shed: true },
+    at('osm:way/10', 51.5203, -0.12, 'Slaughterhouse', 'exploitation'), // near the farm too, but not a shed: kept
+  ];
+  const tiles = [
+    at('osm:way/1', 51.503, -0.104, 'Regents Park', 'green'), // the same id, elsewhere in the park
+    at('osm:node/5', 51.5003, -0.1002, 'REGENT’S PARK', 'wild'), // the same name, 36 m away
+    at('osm:node/6', 51.50108, -0.1, 'Tap', 'fountain'), // the same kind, 9 m away
+    at('osm:node/7', 51.5012, -0.1, 'Tap', 'fountain'), // the same kind, 22 m away: another one
+    at('osm:node/8', 51.5012, -0.1, 'Tap', 'fountain'), // the same spot, from the same source: kept
+    at('osm:node/9', 51.5006, -0.1, 'Regent’s Park', 'green'), // the same name, 67 m away: another one
+  ];
+  const farms = [{ id: 'farm:515210_-1200', lat: 51.521, lng: -0.12 }];
+  return {
+    osmIds: [12345671, 12345672, 12345673, 12345674, 12345670, 0, 3, 142703596011].map((id) => [id, osmIdOf(id)]),
+    merged: mergePlaces(osm, tiles, [at('wiki:en/1', 51.5001, -0.1, 'Regent’s Park', 'green'), at('wiki:en/2', 51.6, -0.1, 'Epping Forest', 'forest')]).map((p) => p.id),
+    withoutFarmSheds: withoutFarmSheds(osm, farms, CONFIG.FARMS.SAME_SITE_M).map((p) => p.id),
+  };
+}
+
+function drawing() {
+  const R = CONFIG.RENDER;
+  const rand = mulberry32(5);
+  const items = Array.from({ length: 60 }, (_, i) => ({ id: `${i % 3 ? 'w' : 'p'}${i}`, d: Math.round(rand() * 1600), place: i % 3 === 0, landmark: i % 12 === 0, live: i === 7 }));
+  const crowd = Array.from({ length: 40 }, (_, i) => ({ id: `c${i}`, d: 10 + i, place: i % 2 === 0, live: i === 39 }));
+  const edge = (d) => [{ id: 'x', d, place: true }];
+  const limits = { radiusM: CONFIG.POI.RENDER_RADIUS_M, landmarkM: CONFIG.POI.LANDMARK_RADIUS_M, max: 20 };
+  const list = (m) => [...m].map(([id, level]) => `${id} ${level}`);
+  // A zoo's enclosures 40 m apart in a row (the third one is the only one still waiting), and a farm further on.
+  const row = Array.from({ length: 8 }, (_, i) => ({ id: `z${i}`, lat: 51.5, lng: -0.1 + (i * 40) / 69300, waiting: i === 3 }));
+  const beams = (list) => [...beamsFor(list, R.BEAM_SPACING_M)];
+  return {
+    beams: { row: beams([...row, { id: 'farm', lat: 51.51, lng: -0.1, waiting: true }]), reversed: beams([...row].reverse()), none: beams([]) },
+    items: items.map((it) => [it.id, it.d, it.landmark]),
+    budget: list(renderSet(items, limits, R)),
+    mostlyPlaces: list(renderSet(items.filter((it) => it.place), limits, R)),
+    zoomedOut: list(renderSet(items, { ...limits, radiusM: 2500, max: 100 }, R)),
+    fullCap: list(renderSet(crowd, { ...limits, max: 100 }, R)),
+    edges: [R.FULL_M, R.MODEL_M].flatMap((m) => [-30, -10, 10, 30].flatMap((dm) => ['full', 'model', 'pin'].map((was) => [m + dm, was, renderSet(edge(m + dm), { ...limits, radiusM: 5000 }, R, new Map([['x', was]])).get('x')]))),
+  };
+}
+
 function groups() {
   const G = CONFIG.GROUPS;
-  return Object.keys(G).map((g) => [g, isStill(G, { group: g }), groupNoun(G, { group: g }), ['roams', 'patient', 'buddy'].filter((t) => groupHas(G, { group: g }, t))]);
+  return {
+    traits: Object.keys(G).map((g) => [g, isStill(G, { group: g }), groupNoun(G, { group: g }), ['roams', 'patient', 'buddy', 'farmed'].filter((t) => groupHas(G, { group: g }, t))]),
+    farmAnimals: CATALOG.filter((e) => e.group === 'farm').map((e) => [e.id, kinOf(e), canBeBuddy(G, e)]),
+    buddies: ['european-robin', 'red-fox', 'english-oak', 'fly-agaric'].map((id) => [id, kinOf(ENTRY(id)), canBeBuddy(G, ENTRY(id))]),
+  };
 }
 
 function photo() {
@@ -197,6 +289,7 @@ function photo() {
     nervous,
     nervousMoving,
     orbitMoving: [0, 30, 60, 119.9, 120, 240, -90].map((d) => [d, orbitMoving(d, S)]),
+    goodLight: [[40, 0], [40, 59], [40, 60], [-3.9, 10], [-4, 10]].map(([sunAltitude, sunBehindDeg]) => [sunAltitude, sunBehindDeg, goodLight({ sunAltitude, sunBehindDeg }, S)]),
     escape: [
       { rarity: 1, tier: 'clear', filmEscape: 1, berried: false, calm: 1, nervous: 0 },
       { rarity: 4, tier: 'perfect', filmEscape: 0.4, berried: true, calm: 0.8, nervous: 1 },
@@ -206,6 +299,50 @@ function photo() {
       { rarity: 1, first: true, tier: 'clear', bonuses: [] },
       { rarity: 3, first: false, tier: 'perfect', bonuses: ['moment', 'closeup', 'light'] },
     ].map((o) => [o, photoRewards(o, S, CONFIG.SPAWNS.POINTS[o.rarity])]),
+  };
+}
+
+/** Whole encounters at 30 frames a second, played from a script: {frame: [what, …]}. */
+function photoSession() {
+  const S = CONFIG.SNAP;
+  const play = (id, frames, script) => {
+    const entry = ENTRY(id);
+    const s = new PhotoSession({ rarity: entry.rarity, plant: isStill(CONFIG.GROUPS, entry), rules: S, berry: CONFIG.BERRY_EFFECT, rand: mulberry32(11) });
+    const log = [];
+    let settleAt = Infinity;
+    for (let i = 1; i <= frames; i++) {
+      if (s.update(1 / 30)) log.push([i, 'moment', s.nextMoment]);
+      if (s.t >= settleAt) {
+        s.settle();
+        settleAt = Infinity;
+        log.push([i, 'settled', s.nervous]);
+      }
+      for (const [what, arg, light = false] of script[i] || []) {
+        if (what === 'orbit') s.orbitBy(arg);
+        else if (what === 'zoom') log.push([i, what, s.zoomBy(arg), s.zoom]);
+        else if (what === 'berry') log.push([i, what, s.offerBerry(), s.nervous]);
+        else if (what === 'snap') {
+          const film = CONFIG.ITEMS[arg].film;
+          const aim = s.aim();
+          if (!s.ready) {
+            log.push([i, 'not ready']);
+            continue;
+          }
+          const shot = s.snap(aim, { film, light });
+          const startled = !!shot.tier && s.startles(shot.tier, film);
+          if (startled) settleAt = s.t + S.STARTLE_S;
+          log.push([i, what, aim, shot, startled, s.nervous]);
+        }
+      }
+      if (i % 15 === 0) log.push([i, 'now', { ring: s.ring, nervous: s.nervous, moving: s.moving, moment: s.moment, edgy: s.edgy, closeup: s.closeup, ready: s.ready, window: s.focusWindow(CONFIG.ITEMS.film.film) }]);
+    }
+    return log;
+  };
+  const walkRound = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [60 + i, [['orbit', i % 2 ? 5 : -5]]]));
+  return {
+    calm: play('european-robin', 240, { 24: [['snap', 'film', true]], 40: [['snap', 'film']], 44: [['snap', 'film']], 90: [['berry'], ['berry']], 150: [['snap', 'finefilm', true]], 200: [['zoom', 0.5], ['snap', 'profilm']] }),
+    hasty: play('grey-wolf', 345, { ...walkRound, 30: [['zoom', 0.6]], 52: [['snap', 'film']], 130: [['snap', 'film']], 135: [['snap', 'film']], 146: [['snap', 'film']], 177: [['snap', 'film']], 209: [['snap', 'film']], 240: [['snap', 'film', true]], 271: [['snap', 'profilm']], 302: [['snap', 'film']] }),
+    plant: play('english-oak', 120, { 5: [['snap', 'film']], 30: [['snap', 'film', true]], 60: [['berry'], ['snap', 'film', true]] }),
   };
 }
 
@@ -257,9 +394,16 @@ function progress() {
   out.afterVisit = [p.stateOf(stop, T0 + 60e3), p.visitedFraction(stop, T0 + 300e3), p.cooldownLeft(stop, T0 + 300e3), p.stateOf(stop, T0 + CONFIG.GAME.VISIT_COOLDOWN_MS + 1)];
   p.act(zoo, T0 + 1000);
   out.afterAct = [p.stateOf(zoo, T0 + 2000), p.isSpent(zoo, T0 + 2000)];
-  p.grant(stop, 700, 'test', 'discovery', T0 + 3000); // crosses two levels
+  p.grant(stop, 700, 'observed', T0 + 3000); // crosses two levels
   p.markCleared(stop.id, { biome: 'park', realm: 'palearctic', season: 'winter', daylight: 'day' }, T0 + 4000);
   out.clear = p.clearOf(stop.id);
+  out.recentClears = [p.recentClearCount(T0 + 5000), p.recentClearCount(T0 + 25 * 3600e3)];
+  // A symbolic scene: done like a real place, forgotten a day later (the counter keeps it).
+  const scene = { id: 'scene:11473_-22:164000', kind: 'truck' };
+  p.act(scene, T0 + 5000);
+  out.scene = [p.stateOf(scene, T0 + 6000), Object.keys(p.data.done).sort(), p.actedCount];
+  p.grant(null, 0, 'released', T0 + 25 * 3600e3);
+  out.dayLater = [p.stateOf(scene, T0 + 25 * 3600e3), Object.keys(p.data.done).sort(), p.actedCount];
   out.data = p.data;
   out.events = log;
   return out;
@@ -274,7 +418,7 @@ function inventory() {
   return {
     roll: Array.from({ length: 5 }, () => rollDrops(table, rand)),
     atLevel: [1, 3, 6].map((L) => [L, Array.from({ length: 4 }, () => dropsAtLevel(table, L, CONFIG.ITEMS, rand))]),
-    bag: { added, used, counts: inv.counts },
+    bag: { added, used, counts: inv.counts, films: inv.films, filmTotal: inv.filmTotal },
   };
 }
 
@@ -320,6 +464,11 @@ function movement() {
   m.markSanctuary('osm:node/9', tuesday);
   const sanctuary = [m.sanctuaryReady('osm:node/9', tuesday), m.sanctuaryReady('osm:node/9', noon(2026, 12, 9))];
   m.flush(tuesday);
+  // Care fills up: HOME_SLOTS + the foster slot recover, the rest waits, then there is no room (null).
+  const full = Array.from({ length: CONFIG.MOVEMENT.CARE.MAX_PATIENTS + 1 }, (_, i) => m.admit(ENTRY('laying-hen'), 'liberated', tuesday.getTime() + i)?.slot);
+  const readouts = [m.todayM(tuesday), m.weekM(tuesday), m.weekReached(tuesday), m.todayM(noon(2026, 12, 9)), m.weekM(noon(2026, 12, 15)), m.weekReached(noon(2026, 12, 15))];
+  // A save from before build 15 (one permanent slot) gets the others.
+  const old = new Movement({ rules: CONFIG.MOVEMENT, store: { load: () => ({ totalM: 0, care: { slots: [{ id: 'home', permanent: true }, { id: 'foster1', permanent: false, uses: 2 }], patients: [], released: 0, nextSlot: 2, daily: {} } }), save() {} } });
   return {
     bands: [0.5, 1.9, 2.1, 5.4, 6, 8.2, 9, 30].map((s) => [s, speedBand(s, CONFIG.MOVEMENT.BANDS)]),
     keys: [noon(2026, 12, 6), noon(2026, 12, 7), noon(2027, 1, 1)].map((d) => [d.toISOString(), dayKey(d), weekKey(d)]),
@@ -327,6 +476,9 @@ function movement() {
     steps,
     released: released?.uid ?? null,
     sanctuary,
+    full: full.map((slot) => (slot === undefined ? 'no room' : slot || 'waiting')),
+    readouts,
+    oldSlots: old.data.care.slots,
     level: m.buddyLevel,
     events: log,
     data: m.data,
@@ -396,6 +548,22 @@ function rescue() {
     liberated: ['osm:way/42', 'osm:way/43', 'osm:way/42'].map((id) => [id, pick({ realm: 'palearctic', source: 'liberated', placeId: id })]),
     surprise: ['palearctic', 'nearctic', 'australasian'].map((realm) => [realm, pick({ realm, source: 'sanctuary' })]),
     release: ['european-robin', 'red-fox'].map((id) => [id, releaseRewards(ENTRY(id), C, rand)]),
+    // Who waits where (build 15): farm animals by id, wildlife by shape and biome.
+    pools: Object.entries(K).filter(([, k]) => k.rescue).flatMap(([id, from]) => ['palearctic', 'neotropic'].map((realm) => [id, realm, patientPool({ catalog: CATALOG, groups: CONFIG.GROUPS, realm, from }).map((e) => e.id)])),
+    farmPools: Object.entries(CONFIG.FARMS.TYPES).map(([type, from]) => [type, patientPool({ catalog: CATALOG, groups: CONFIG.GROUPS, realm: 'palearctic', from }).map((e) => e.id)]),
+    atScenes: ['truck', 'snare', 'pettrade', 'ghostnet'].flatMap((kind) => [1, 2, 3].map((n) => [kind, n, pick({ realm: 'palearctic', source: 'liberated', placeId: `scene:${n}_0:5`, from: K[kind] })])),
+    // Into your care; when that's full, on to a sanctuary (a sanctuary's own patient waits there).
+    takeIn: (() => {
+      const m = new Movement({ rules: CONFIG.MOVEMENT, store: null });
+      m.reset(new Date(T0));
+      const hen = ENTRY('laying-hen');
+      const go = (source, i, placeId = `osm:node/${i}`) => {
+        const { patient, xp } = takeIn(m, hen, { source, placeId, care: C, now: T0 + i });
+        return [source, patient?.uid ?? null, xp, m.sanctuaryReady(placeId, new Date(T0))];
+      };
+      return ['sanctuary', ...Array(C.MAX_PATIENTS - 1).fill('liberated'), 'liberated', 'cleared', 'sanctuary'].map((source, i) => go(source, i));
+    })(),
+    nothingFits: pick({ realm: 'palearctic', source: 'liberated', placeId: 'osm:way/42', from: { wildlife: { art: ['fish'], biomes: ['water'] } } }),
   };
 }
 
@@ -410,6 +578,8 @@ function buddy() {
     info: buddyInfo(fox),
     senses: [[1, fox, 10], [2, fox, 10], [2, fox, 1000], [2, robin, 10]].map(([level, entry, d]) => senses({ level, buddy: fox, entry, distanceM: d }, B)),
     calm: [[2, fox], [3, fox], [3, robin]].map(([level, entry]) => calmFactor({ level, buddy: fox, entry }, B)),
+    // A farm animal keeps the company of its wild kin: a pig is a mammal, a hen a bird.
+    farmAnimals: ['pig', 'laying-hen'].flatMap((id) => [fox, robin].map((entry) => [id, entry.id, senses({ level: 2, buddy: ENTRY(id), entry, distanceM: 10 }, B), calmFactor({ level: 3, buddy: ENTRY(id), entry }, B)])),
     friends: [bestFriends(3, fox), bestFriends(4, fox), bestFriends(4, null)],
     moods,
   };
@@ -431,18 +601,68 @@ function positionFilter() {
 
 function proximity() {
   const g = new GameState({ proximityRadiusM: CONFIG.PROXIMITY.RADIUS_M, hysteresisM: CONFIG.PROXIMITY.HYSTERESIS_M });
-  const log = record(g, (e) => (e?.poi !== undefined ? { id: e.poi?.id ?? null, distance: e.distance } : e?.pois ? { pois: e.pois.length } : e));
+  const log = record(g, ({ poi, distance }) => ({ id: poi.id, distance }));
   g.setPois([
     { id: 'a', lat: 51.5, lng: -0.1 },
     { id: 'b', lat: 51.5015, lng: -0.1 },
   ]);
   for (const dM of [-200, -101, -99, 0, 102, 103, 105, 170, 260]) g.setPlayer({ lat: 51.5 + dM / 111320, lng: -0.1, timestamp: T0 });
-  return log.filter(([type]) => type !== 'nearest');
+  // A farm is in reach from further away (POI_KINDS.farm.reachM), with the same hysteresis.
+  const far = new GameState({ proximityRadiusM: CONFIG.PROXIMITY.RADIUS_M, hysteresisM: CONFIG.PROXIMITY.HYSTERESIS_M, kinds: CONFIG.POI_KINDS });
+  const farm = { id: 'farm', kind: 'farm', lat: 51.5, lng: -0.1 };
+  const park = { id: 'park', kind: 'green', lat: 51.5, lng: -0.1 };
+  far.setPois([farm, park]);
+  const reach = [260, 249, 253, 255, 120, 99, 103, 105].map((dM) => {
+    far.setPlayer({ lat: 51.5 + dM / 111320, lng: -0.1, timestamp: T0 });
+    return [dM, far.isNear('farm'), far.isNear('park')];
+  });
+  return { log, reach };
+}
+
+function passport() {
+  const p = new Passport({ store: null });
+  const camden = { id: 'quarter:Camden', name: 'Camden', kind: 'quarter', city: 'London' };
+  const steps = [
+    p.stampPlace({ id: 'osm:node/1', name: 'Regent’s Park', kind: 'green' }, null, T0), // the area's name comes later
+    p.setArea('osm:node/1', camden, T0 + 1000),
+    p.setArea('osm:node/1', camden, T0 + 2000),
+    p.setArea('osm:node/404', camden, T0 + 2000),
+    p.stampPlace({ id: 'osm:way/2', name: 'London Zoo', kind: 'captivity' }, camden, T0 + 3000),
+    p.stampPlace({ id: 'osm:node/1', name: 'Regent’s Park', kind: 'green' }, camden, T0 + 4000),
+    p.document('red-fox', camden, T0 + 5000),
+    p.document('red-fox', { id: 'village:Vic', name: 'Vic', kind: 'village', city: null }, T0 + 6000),
+    p.document('red-fox', null, T0 + 7000),
+  ].map((r) => (r?.record ? { ...r, record: { ...r.record } } : r));
+  return { steps, counts: [p.placeCount, p.areaCount], has: [p.hasPlace('osm:way/2'), p.hasPlace('osm:way/3')], data: p.data };
+}
+
+/** Saves from before build 15: every place and area gets its one id, and doubles are joined. */
+function oldSaves() {
+  const place = (area, firstS, lastS, count) => ({ name: 'Zoo', kind: 'captivity', area, firstAt: T0 + firstS * 1000, lastAt: T0 + lastS * 1000, count });
+  const area = (name, firstS, lastS, places, species) => ({ name, kind: 'quarter', city: 'London', firstAt: T0 + firstS * 1000, lastAt: T0 + lastS * 1000, places, species });
+  const both = renameOldIds({
+    progress: {
+      points: 120,
+      visits: { 'tile:1023752262': T0 + 1000, 'osm:way/102375226': T0 + 5000, 'tile:77': T0 + 2000, 'wiki:en/1': T0 + 3000 }, // 77: not an OSM id
+      done: { 'tile:51': T0 },
+      cleared: { 'tile:1023752262': T0 + 6000 },
+      clearedAs: { 'tile:1023752262': { biome: 'park' } },
+      stats: { visited: 3 },
+    },
+    passport: {
+      places: { 'tile:1023752262': place('quarter:Camden Town:51.541,-0.143', 10, 20, 2), 'osm:way/102375226': place(null, 5, 15, 1) },
+      areas: {
+        'quarter:Camden Town:51.541,-0.143': area('Camden Town', 10, 20, ['tile:1023752262'], ['red-fox']),
+        'quarter:Кэмден: Таун:51.541,-0.143': area('Кэмден', 5, 15, ['osm:way/102375226', 'osm:node/5'], ['red-fox', 'european-robin']),
+      },
+    },
+  });
+  return { both, nothing: renameOldIds({}), twice: renameOldIds(both) };
 }
 
 /** Run every case. */
 export function runGolden() {
-  const cases = { hashes, geo, world, spawns, groups, photo, skins, progress, inventory, collection, movement, distance, clearing, rescue, buddy, positionFilter, proximity };
+  const cases = { hashes, geo, world, spawns, scenes, farms, places, drawing, groups, photo, photoSession, skins, progress, inventory, collection, movement, distance, clearing, rescue, buddy, positionFilter, proximity, passport, oldSaves };
   const out = {};
   for (const [name, fn] of Object.entries(cases)) out[name] = canonical({ catalogVersion: CATALOG_VERSION, output: fn() });
   return out;

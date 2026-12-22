@@ -27,8 +27,8 @@ export const buddyMood = () => mood;
 
 /** Show the buddy (or nobody) on the map. Called when the map or the catalogue becomes ready. */
 export function syncBuddy() {
-  app.layer?.setBuddy(buddyEntry());
-  app.layer?.setBuddyMood(mood);
+  app.layer?.companions.setBuddy(buddyEntry());
+  app.layer?.companions.setMood(mood);
   refreshBadges();
 }
 
@@ -46,7 +46,7 @@ export function updateMood(now, speedMps, biome) {
   const next = moods.update(now, speedMps, biome, buddyEntry());
   if (next === mood) return;
   mood = next;
-  app.layer?.setBuddyMood(mood);
+  app.layer?.companions.setMood(mood);
   refreshBadges();
 }
 

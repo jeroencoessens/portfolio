@@ -10,8 +10,8 @@ export function renderWalks(el, { cfg, movement }) {
   const M = cfg.MOVEMENT;
   const D = movement.data;
   const goals = M.WEEKLY_KM;
-  const reached = movement.weekReached;
-  const weekM = movement.weekM;
+  const reached = movement.weekReached();
+  const weekM = movement.weekM();
   const maxM = goals[goals.length - 1] * 1000;
 
   // This month, Monday first. Shade = distance; a star = a long walk.
@@ -37,7 +37,7 @@ export function renderWalks(el, { cfg, movement }) {
 
   el.innerHTML = `
     <div class="stats">
-      ${stat('ui:footprints', km(movement.todayM), 'today')}
+      ${stat('ui:footprints', km(movement.todayM()), 'today')}
       ${stat('ui:route', km(weekM), 'this week')}
       ${stat('ui:medal', km(D.totalM), 'all time')}
     </div>

@@ -1,15 +1,18 @@
-// Everything on the map you can walk up to: places (OpenStreetMap, Wikipedia, map tiles),
-// seeded wildlife, and animals roaming around cleared areas (app/clearing.js). Merges the
-// sources into the game state, decides what gets drawn, and keeps each object's look current.
+// Everything on the map you can walk up to: places (OpenStreetMap, Wikipedia, map tiles, farms,
+// symbolic scenes), seeded wildlife, and animals roaming around cleared areas (app/clearing.js). Merges
+// the sources into the game state, decides what gets drawn, and keeps each object's look current.
 
 import { CONFIG } from '../config.js';
-import { destinationPoint, haversineM } from '../core/geo.js';
+import { haversineM } from '../core/geo.js';
 import { groupNoun } from '../core/groups.js';
+import { mergePlaces, withoutFarmSheds } from '../core/places.js';
+import { FULL, renderSet } from '../core/render-set.js';
 import { skinTint } from '../core/skins.js';
-import { mergePois } from '../services/tile-pois.js';
-import { app, collection, game, hud, poiService, progress, settings, sources, spawnService, view } from './app.js';
+import { app, collection, game, hud, poiService, progress, sources, spawnService, view } from './app.js';
 import { isSensed } from './buddy.js';
 import { rescueWaiting } from './care.js';
+import { updateFarms, updateScenes } from './rescue-places.js';
+import { settings } from './saves.js';
 
 export const kindOf = (poi) => CONFIG.POI_KINDS[poi.kind] || CONFIG.POI_KINDS.green;
 
@@ -33,50 +36,65 @@ const visualState = (poi) => ({
   rescue: rescueWaiting(poi),
 });
 
-game.on('poi:enter', ({ poi }) => app.layer?.setPoiState(poi.id, { near: actionable(poi) }));
-game.on('poi:exit', ({ poi }) => app.layer?.setPoiState(poi.id, { near: false }));
-
-/** Name of a species you haven't identified yet: "Unknown bird". */
-export const unknownName = (entry) => `Unknown ${groupNoun(CONFIG.GROUPS, entry)}`;
-
-/**
- * The colour a spawn or roamer shows on the map: its species tint in its seeded skin (core/skins.js).
- * A shiny shows only in the photo scene, for the player who rolled it (a surprise up close).
- */
-export const mapTint = (entry, skin) => skinTint(entry.tint, skin, false, CONFIG.SKINS);
+game.on('poi:enter', ({ poi }) => {
+  app.layer?.objects.setState(poi.id, { near: actionable(poi) });
+  if (view.levels.get(poi.id) !== FULL) view.renderSetAt = null; // in reach: a full model from the next frame on
+});
+game.on('poi:exit', ({ poi }) => app.layer?.objects.setState(poi.id, { near: false }));
 
 // --- sources → game state ---------------------------------------------------------------------
 
-/** Overpass/Wikipedia first; tile POIs only where they add something new; then wildlife. */
-export function publishPois() {
-  game.setPois([...mergePois(sources.primary, settings.tilePois ? sources.tiles : []), ...sources.spawns, ...sources.roamers]);
+/**
+ * An animal or plant as something on the map.
+ *   • Its name stays "Unknown bird" until you've identified the species.
+ *   • Its colour is the species' in its seeded skin (core/skins.js). A shiny shows only in the photo scene,
+ *     for the player who rolled it: a surprise up close.
+ *   • Its id changes with the time slot, the species (dusk can change the pick) and "known", so the model is
+ *     rebuilt whenever what it shows changes.
+ * @param {{instance:string, entry:object, lat:number, lng:number, skin:string, roam?:boolean}} w
+ *   a seeded spawn (core/spawns.js) or an animal roaming a cleared area (core/clearing.js)
+ */
+export function wildlifePoi(w) {
+  const { entry, instance, lat, lng, skin } = w;
+  const known = collection.has(entry.id);
+  return {
+    id: `spawn:${instance}:${entry.id}:${known ? 1 : 0}`,
+    lat,
+    lng,
+    kind: 'spawn',
+    name: known ? entry.name : `Unknown ${groupNoun(CONFIG.GROUPS, entry)}`,
+    source: 'spawn',
+    spawn: { ...w, known, tint: skinTint(entry.tint, skin, false, CONFIG.SKINS) },
+  };
+}
+
+let realPlaces = []; // the lasting ones, one per place
+
+/** Overpass or Wikipedia, the map tiles or the farms changed: merge them again (the most trusted source first). */
+export function publishPlaces() {
+  const places = mergePlaces(sources.primary, settings.tilePois ? sources.tiles : []);
+  realPlaces = [...withoutFarmSheds(places, sources.farms, CONFIG.FARMS.SAME_SITE_M), ...sources.farms];
+  publish();
+}
+
+/** Tell the game what's around: the places plus everything that comes and goes (scenes, wildlife, roaming animals). */
+export function publish() {
+  game.setPois([...realPlaces, ...sources.scenes, ...sources.spawns, ...sources.roamers]);
   refreshRenderSet(true);
 }
 
-/** Seeded spawns → POI objects (minus the ones this player already observed). */
+/** The seeded spawns (minus the ones this player already observed), and the rescue places around here. */
 spawnService.on('spawns', ({ spawns }) => {
-  sources.spawns = spawns
-    .filter((s) => !collection.isCollected(s.instance))
-    .map((s) => {
-      const known = collection.has(s.entry.id);
-      return {
-        // The id changes with the time slot, the species (dusk can change the pick) and "known",
-        // so the model is rebuilt whenever what it shows changes.
-        id: `spawn:${s.instance}:${s.entry.id}:${known ? 1 : 0}`,
-        lat: s.lat,
-        lng: s.lng,
-        kind: 'spawn',
-        name: known ? s.entry.name : unknownName(s.entry),
-        source: 'spawn',
-        spawn: { ...s, known, tint: mapTint(s.entry, s.skin) },
-      };
-    });
-  publishPois();
+  sources.spawns = spawns.filter((s) => !collection.isCollected(s.instance)).map(wildlifePoi);
+  const { lat, lng } = game.player;
+  updateScenes(lat, lng);
+  if (updateFarms(lat, lng)) publishPlaces();
+  else publish();
 });
 
 poiService.on('pois', ({ pois }) => {
   sources.primary = pois;
-  publishPois();
+  publishPlaces();
 });
 
 poiService.on('status', ({ state, message }) => {
@@ -84,7 +102,7 @@ poiService.on('status', ({ state, message }) => {
   // A busy OpenStreetMap server isn't one: the map's own places and Wikipedia fill in, the loader
   // says "Map data busy", and the details go to the log and the debug panel.
   if (state === 'fallback') console.info('[poi]', message);
-  else if (state === 'error') hud.toast(message, { warn: true, sticky: true });
+  else if (state === 'error') hud.toast(message, { warn: true, ms: 8000 });
   else if (state === 'ready' && message) hud.toast(message);
 });
 
@@ -117,18 +135,22 @@ export function updateLoader() {
 
 // --- what's drawn ---------------------------------------------------------------------------
 
+/** Drawing further also loads further (within reason: big Overpass queries fail more). */
+export const applyDrawRadius = () => poiService.setLoadRadius(Math.min(CONFIG.POI.MAX_LOAD_RADIUS_M, Math.max(CONFIG.POI.LOAD_RADIUS_M, settings.drawRadiusM)));
+
 /** Re-apply every drawn object's look: stops fade from "visited" back to their colour, etc. */
 export function refreshVisualStates() {
   if (!app.layer) return;
-  for (const { poi } of app.layer.poiObjects.values()) app.layer.setPoiState(poi.id, visualState(poi));
+  for (const { poi } of app.layer.objects.list) refreshVisualState(poi);
 }
 
 /** Re-apply one object's look (after it was claimed, liberated…). */
-export const refreshVisualState = (poi) => app.layer?.setPoiState(poi.id, visualState(poi));
+export const refreshVisualState = (poi) => app.layer?.objects.setState(poi.id, visualState(poi));
 
 /**
- * Choose which POIs to draw: the nearest `maxDrawn` within `drawRadiusM` (debug panel → Objects),
- * plus every landmark (rescue place) within POI.LANDMARK_RADIUS_M, so they show from far away.
+ * Choose what to draw and in how much detail (core/render-set.js): the nearest `maxDrawn` things within
+ * `drawRadiusM` (debug panel → Objects), plus every rescue place within POI.LANDMARK_RADIUS_M.
+ * Runs every frame, but only does something when you moved a bit, zoomed, or were asked to (force).
  */
 export function refreshRenderSet(force = false) {
   const { layer, mapView } = app;
@@ -138,48 +160,11 @@ export function refreshRenderSet(force = false) {
   view.renderSetAt = { lat: p.lat, lng: p.lng };
   // Zoomed out, show places further away too (data is loaded up to ~1 km).
   const z = mapView?.zoom ?? CONFIG.MAP.START_ZOOM;
-  const r = Math.min(2500, settings.drawRadiusM * (z < 16 ? 2 ** (16 - z) : 1));
-  const candidates = [];
-  const landmarks = [];
-  for (const poi of game.pois.values()) {
-    const d = game.distances.get(poi.id) ?? Infinity;
-    if (kindOf(poi).landmark && !poi.spawn && d <= Math.max(r, CONFIG.POI.LANDMARK_RADIUS_M)) landmarks.push(poi);
-    else if (d <= r) candidates.push({ poi, d });
-  }
-  for (const poi of testObjects.pois) {
-    const d = haversineM(p.lat, p.lng, poi.lat, poi.lng);
-    if (d <= r) candidates.push({ poi, d });
-  }
-  // Places first (they are what you navigate by; at least half the budget), then wildlife,
-  // each nearest first. Far ones become pins in the layer (RENDER.FAR_M).
-  candidates.sort((a, b) => a.d - b.d);
-  const places = candidates.filter((c) => !c.poi.spawn);
-  const wildlife = candidates.filter((c) => c.poi.spawn);
-  const max = settings.maxDrawn;
-  const placeBudget = Math.max(max - wildlife.length, Math.ceil(max / 2));
-  const drawnPlaces = places.slice(0, placeBudget);
-  const drawn = [...drawnPlaces, ...wildlife.slice(0, max - drawnPlaces.length)];
-  view.drawCandidates = candidates.length;
-  layer.syncPois([...landmarks, ...drawn.map((x) => x.poi)], visualState);
-}
-
-// Performance testing: random decoys around the player, drawn like places but not part of
-// the game (no proximity, no points). Not saved, so a reload always starts at zero.
-export const testObjects = { count: 0, pois: [], center: null };
-
-export function spawnTestObjects(count) {
-  testObjects.count = count;
-  testObjects.pois = [];
-  const p = game.player;
-  if (count && p.hasFix) {
-    const kinds = Object.keys(CONFIG.POI_KINDS);
-    const r = settings.drawRadiusM;
-    for (let i = 0; i < count; i++) {
-      // sqrt() spreads them evenly over the disc instead of bunching them in the middle.
-      const at = destinationPoint(p.lat, p.lng, Math.random() * 360, r * Math.sqrt(Math.random()));
-      testObjects.pois.push({ id: `test:${i}`, name: `Test object ${i + 1}`, kind: kinds[i % kinds.length], lat: at.lat, lng: at.lng, source: 'test' });
-    }
-    testObjects.center = { lat: p.lat, lng: p.lng };
-  }
-  refreshRenderSet(true);
+  const radiusM = Math.min(2500, settings.drawRadiusM * (z < 16 ? 2 ** (16 - z) : 1));
+  const things = new Map();
+  const add = (poi, d) => things.set(poi.id, { poi, id: poi.id, d, place: !poi.spawn, landmark: !poi.spawn && !!kindOf(poi).landmark, live: !!poi.moving || game.isNear(poi.id) });
+  for (const poi of game.pois.values()) add(poi, game.distances.get(poi.id) ?? Infinity);
+  for (const poi of sources.decoys) add(poi, haversineM(p.lat, p.lng, poi.lat, poi.lng));
+  view.levels = renderSet([...things.values()], { radiusM, landmarkM: CONFIG.POI.LANDMARK_RADIUS_M, max: settings.maxDrawn }, CONFIG.RENDER, view.levels);
+  layer.objects.sync([...view.levels].map(([id, level]) => ({ ...things.get(id), level })), visualState);
 }
