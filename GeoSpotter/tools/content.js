@@ -1,0 +1,184 @@
+// docs/CONTENT.md, written from the game's own data, so the list of what's in the game is never out of date:
+// tools/check.py says when it is, and tools/check.py --save writes it again.
+
+import { CONFIG } from '../js/config.js';
+import { CATALOG, CATALOG_VERSION } from '../js/data/catalog.js';
+import { CREATURES } from '../js/data/models.js';
+import { SPECIES_INFO } from '../js/data/species-info.js';
+import { REALM_NAMES } from '../js/data/world-labels.js';
+import { poolOf } from '../js/core/rolls.js';
+import { allLooks, lookOdds } from '../js/core/skins.js';
+
+const { BIOMES, GROUPS, ITEMS, MOVEMENT, POI_KINDS, RARITY, ROLLS, SCENES, SIZES, SKINS, SNAP } = CONFIG;
+const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+const TIMES = ['day', 'twilight', 'night'];
+
+const table = (heads, rows) => [`| ${heads.join(' | ')} |`, `|${heads.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n');
+const count = (test) => CATALOG.filter(test).length;
+const livesIn = (e, realm) => e.realms.includes(realm) || e.realms.includes('*');
+const name = (id) => CATALOG.find((e) => e.id === id).name;
+const range = ([from, to]) => (from === to ? from : `${from}–${to}`);
+const ONE = { berry: 'berry', seed: 'seed packet', roll: 'lost roll', foster: 'care slot' };
+const items = (drops = {}) =>
+  Object.entries(drops)
+    .map(([id, n]) => [id, Array.isArray(n) ? range(n) : n])
+    .map(([id, n]) => `${n} ${(n === 1 && ONE[id]) || ITEMS[id].label.toLowerCase()}`)
+    .join(', ') || '–';
+const byRarity = (numbers, unit = '') => Object.values(numbers).map((n) => `${n}${unit}`).join(' / ');
+/** "all year", or the ones it's about. */
+const which = (list, all, every) => (list.length === all.length ? every : list.join(', '));
+
+function speciesTables() {
+  const row = (e) => [
+    e.name,
+    RARITY[e.rarity].toLowerCase(),
+    e.realms.includes('*') ? 'everywhere' : e.realms.join(', ') || 'only in care',
+    e.biomes.join(', '),
+    which(e.seasons, SEASONS, 'all year'),
+    which(e.time, TIMES, 'always') + (e.weather ? ` (more in ${e.weather.join(', ')})` : ''),
+    `\`${e.art}\``,
+  ];
+  return Object.entries(GROUPS).map(([id, group]) => {
+    const own = CATALOG.filter((e) => e.group === id).sort((a, b) => a.rarity - b.rarity || (a.name < b.name ? -1 : 1));
+    return `### ${group.label} (${own.length})\n\n${table(['Species', 'Rarity', 'Lives in', 'Biomes (its favourite first)', 'Season', 'Time', 'Shape'], own.map(row))}`;
+  });
+}
+
+/** How many species there are to meet, per part of the world and moment: small numbers are where the game needs content. */
+function gaps() {
+  const wild = CATALOG.filter((e) => !GROUPS[e.group].farmed);
+  const moments = SEASONS.flatMap((season) => ['day', 'night'].map((time) => [season, time]));
+  const animals = (list) => list.filter((e) => !GROUPS[e.group].still).length;
+  const cell = (realm, season, time) => {
+    const own = wild.filter((e) => livesIn(e, realm) && e.seasons.includes(season) && e.time.includes(time));
+    return `${own.length} (${animals(own)})`;
+  };
+  return table(['Part of the world', ...moments.map(([s, t]) => `${s}, ${t}`)], Object.keys(REALM_NAMES).map((realm) => [REALM_NAMES[realm], ...moments.map(([s, t]) => cell(realm, s, t))]));
+}
+
+function places() {
+  const waits = (k) => {
+    if (!k.rescue) return '–';
+    if (k === POI_KINDS.farm) return 'an animal of that kind of farm (below)';
+    const some = [...(k.animals || []).map(name), ...(k.wildlife ? [`wild: ${k.wildlife.art.map((a) => `\`${a}\``).join(' ')}`] : [])];
+    return `${k.rescue === 'sanctuary' ? 'one a day: ' : ''}${some.join(', ') || 'any animal of the region that can be cared for'}`;
+  };
+  const row = ([id, k]) => [`${k.label} (\`${id}\`)`, k.stop ? 'Visit' : k.action, k.xp, items(k.drops), `${k.reachM || CONFIG.PROXIMITY.RADIUS_M} m`, waits(k)];
+  const heads = ['Place', 'What you do', 'XP', 'You get', 'Reach', 'Who waits there'];
+  const kinds = Object.entries(POI_KINDS);
+  const part = (test) => table(heads, kinds.filter(([, k]) => test(k)).map(row));
+  const scenes = Object.entries(SCENES.KINDS).map(([land, some]) => [land, Object.keys(SCENES.LAND).filter((b) => SCENES.LAND[b] === land).map((b) => BIOMES[b].label.toLowerCase()).join(', '), Object.entries(some).map(([k, w]) => `${POI_KINDS[k].label} ×${w}`).join(', ')]);
+  return `**Stops:** visit one, then it rests for ${CONFIG.GAME.VISIT_COOLDOWN_MS / 60000} minutes.
+
+${part((k) => k.stop)}
+
+**Real places that harm animals:** once each.
+
+${part((k) => !k.stop && !k.symbolic)}
+
+**Symbolic scenes:** one in every block of ${SCENES.CELL_M} m, a new one every ${SCENES.SLOT_MIN / 60} hours. They stand for places like that everywhere, never for anything at that spot.
+
+${part((k) => k.symbolic)}
+
+${table(['Land', 'Biomes', 'Which scenes, by weight'], scenes)}
+
+**Factory farms:** ${Object.values(CONFIG.FARMS.TYPES).map((t) => `${t.name} (${t.animals.map(name).join(', ')})`).join(' · ')}.`;
+}
+
+function rewards() {
+  const B = MOVEMENT.BUDDY;
+  const C = MOVEMENT.CARE;
+  const perk = (p) => p.label.replace('{gift}', `${B.GIFT_EVERY_M / 1000} km`).replace('{sense}', `${B.SENSE_RADIUS_M} m`);
+  return table(
+    ['What', 'How', 'What you get'],
+    [
+      ['Level up', '100 · L · (L − 1) XP', `${items(CONFIG.LEVEL_UP_GIFT)}; every ${C.FOSTER_PER_LEVELS}th level a care slot for ${C.FOSTER_USES} animals`],
+      ['Clearing an area', `photograph everything within ${CONFIG.CLEAR.RADIUS_M} m of a nature stop you visited`, `${CONFIG.CLEAR.XP} XP, ${items(CONFIG.CLEAR.DROPS)}; ${range(CONFIG.CLEAR.ROAMERS)} animals come out for ${CONFIG.CLEAR.ROAM_MIN} minutes`],
+      ['Signposts', `every km, ${MOVEMENT.MARKERS_PER_DAY} a day at most, in turns`, MOVEMENT.MARKER_DROPS.map(items).join(' → ')],
+      ...MOVEMENT.WEEKLY_KM.map((km) => [`Weekly goal ${km} km`, 'from Monday to Sunday', items(MOVEMENT.WEEKLY_REWARDS[km])]),
+      ['Distance badges', 'in your whole life', MOVEMENT.BADGES_KM.map((km) => `${km} km`).join(', ')],
+      ['Biome badges', `${MOVEMENT.BIOME_BADGE_KM} km in one biome`, Object.values(BIOMES).map((b) => b.label).join(', ')],
+      ['Buddy: a heart', `every ${byRarity(B.M_PER_HEART)} m by rarity, twice as fast in its favourite biome`, B.PERKS.map((p, i) => `${B.LEVELS[i]} hearts: ${perk(p)}`).join(' · ')],
+      ['Buddy: a gift', `every ${B.GIFT_EVERY_M / 1000} km`, items(B.GIFT_DROPS)],
+      ['Care', `${C.HOME_SLOTS} slots, ${C.MAX_PATIENTS} animals at most; they recover in ${byRarity(C.NEED_M)} m by rarity`, `${byRarity(C.RELEASE_XP)} XP and ${byRarity(C.RELEASE_POLLEN)} pollen by rarity, 1 in ${1 / C.RELEASE_SEED_CHANCE} a seed packet`],
+    ]
+  );
+}
+
+function rolls() {
+  const wild = (place, realm) => poolOf(place, CATALOG, GROUPS).filter((e) => !livesIn(e, realm)).length;
+  const row = (p) => [p.name, poolOf(p, CATALOG, GROUPS).length, wild(p, 'palearctic'), name(p.cover)];
+  return `${table(['Where it was lost', 'Species on them', 'Of those, not in Europe', 'On the pouch'], ROLLS.PLACES.map(row))}
+
+${table(['Finish', 'For', 'What it is'], ROLLS.FINISHES.map((f, i) => [f.name, RARITY[Object.keys(ROLLS.FINISH_OF).find((r) => ROLLS.FINISH_OF[r] === i)]?.toLowerCase() ?? 'every shiny', f.about]))}
+
+One better for 1 in ${1 / ROLLS.STEP_UP} frames, and for good for a species you once took a Perfect shot of. ${ROLLS.FRAMES} frames on a roll, 1 in ${Math.round(1 / ROLLS.SHINY_CHANCE)} a shiny, ${ROLLS.PRICE} pollen.`;
+}
+
+function shapes() {
+  const users = (art) => CATALOG.filter((e) => e.art === art);
+  return table(['Shape', 'Species'], Object.keys(CREATURES).map((art) => [`\`${art}\``, users(art).map((e) => e.name).join(', ') || '*none yet*']));
+}
+
+export function contentPage() {
+  const info = Object.values(SPECIES_INFO);
+  const wild = count((e) => !GROUPS[e.group].farmed);
+  const looks = allLooks(SKINS);
+  const kinds = Object.values(POI_KINDS);
+  const everywhere = (list, of) => list.map((x) => `${of(x)} ${x}`).join(', ');
+  return `# GeoSpotter: everything that's in it
+
+**Don't edit this page:** \`python3 GeoSpotter/tools/check.py --save\` writes it from the game's own data (\`js/config.js\`, \`js/data/\`), which both the
+web and the app use. What the game *does* with it all is in [FEATURES.md](FEATURES.md); where content is missing, and what to add first, is in
+[PROJECT.md](PROJECT.md).
+
+## In numbers
+
+- **${CATALOG.length} species** (catalogue version ${CATALOG_VERSION}): ${wild} wild ones and ${CATALOG.length - wild} farm animals, in ${Object.keys(CREATURES).length} shapes. ${count((e) => e.coat)} have a coat of their own colours.
+- **${wild * looks.length} photos to take:** every wild species in ${looks.length} looks (${looks.join(', ')}).
+- **By rarity:** ${Object.keys(RARITY).map((r) => `${count((e) => e.rarity === +r)} ${RARITY[r].toLowerCase()}`).join(', ')}.
+- **By part of the world:** ${Object.keys(REALM_NAMES).map((r) => `${REALM_NAMES[r]} ${count((e) => livesIn(e, r))}`).join(' · ')}. ${count((e) => e.realms.includes('*'))} of them live everywhere; ${wild - count((e) => livesIn(e, 'palearctic'))} never in or around Europe.
+- **By biome:** ${everywhere(Object.keys(BIOMES), (b) => count((e) => e.biomes.includes(b)))}. **By time:** ${everywhere(TIMES, (t) => count((e) => e.time.includes(t)))}. **More of them in** rain ${count((e) => e.weather?.includes('rain'))}, sun ${count((e) => e.weather?.includes('clear'))}, snow ${count((e) => e.weather?.includes('snow'))}.
+- **What the pages tell:** three facts, the size, the family and how to find it for all ${info.length}; what it eats for ${info.filter((i) => i.food).length}, how long it lives for ${info.filter((i) => i.life).length}, how it's doing for ${info.filter((i) => i.status).length}, its weight for ${info.filter((i) => i.weight).length}.
+- **${kinds.length} kinds of places:** ${kinds.filter((k) => k.stop).length} stops, ${kinds.filter((k) => !k.stop && !k.symbolic).length} real places that harm animals, ${kinds.filter((k) => k.symbolic).length} symbolic scenes. **${Object.keys(ITEMS).length} items.**
+
+## Where species are missing
+
+How many species you can meet, and how many of those are animals (in brackets), per part of the world and moment.
+
+${gaps()}
+
+## Species
+
+${speciesTables().join('\n\n')}
+
+## Looks, sizes and shots
+
+- **Looks:** ${SKINS.LIST.map((s) => `${s.label} (1 in ${lookOdds(s.id, SKINS)})`).join(', ')}, and a shiny only you can see (1 in ${lookOdds('shiny', SKINS)}).
+- **Sizes:** ${SIZES.CLASSES.map((c) => c.label).join(', ')}, seeded per encounter, between the smallest and the largest a grown one gets.
+- **Shots:** ${Object.values(SNAP.TIERS).map((t) => `${t.label} (${t.xp} XP)`).join(', ')}. **Bonuses:** ${Object.values(SNAP.BONUSES).map((b) => `${b.label} (${b.xp} XP)`).join(', ')}.
+- **A photo pays** ${byRarity(CONFIG.SPAWNS.POINTS)} XP by rarity, twice that for a new species, and ${byRarity(SNAP.POLLEN)} pollen, more for a better shot.
+
+## Places
+
+${places()}
+
+## Items
+
+${table(['Item', 'At the start', 'At most', 'From level', 'What for'], Object.values(ITEMS).map((i) => [i.label, i.start, i.max, i.minLevel || 1, i.about]))}
+
+## Rewards for walking and caring
+
+${rewards()}
+
+## Lost rolls of film
+
+${rolls()}
+
+## Shapes and who wears them
+
+One shape per kind of animal, drawn by both apps from \`js/data/models.js\`. The app has models of its own for some species (its ASSETS.md).
+
+${shapes()}
+`;
+}

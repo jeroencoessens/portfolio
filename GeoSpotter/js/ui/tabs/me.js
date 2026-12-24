@@ -3,6 +3,7 @@
 import { xpForLevel } from '../../core/progress.js';
 import { regionProgress } from '../../core/field-guide.js';
 import { km } from '../format.js';
+import { drawPage } from '../page.js';
 import { counted, headCard, stat } from './parts.js';
 
 /** @param {{cfg, progress, movement, collection, passport, catalog:object[], ctx:object}} d */
@@ -15,9 +16,9 @@ export function renderMe(el, { cfg, progress, movement, collection, passport, ca
   const [here] = regionProgress([ctx.realm], { catalog, groups: cfg.GROUPS, collection });
   const { photos, looks, shinies } = collection.totals;
   const group = (title, stats) => `<h3>${title}</h3><div class="stats">${stats.join('')}</div>`;
-  el.innerHTML = `
+  drawPage(el, `
     ${headCard({
-      color: '#3ccf6b',
+      color: 'var(--green)',
       share: got / need,
       mark: L,
       title: `Level ${L}`,
@@ -43,5 +44,5 @@ export function renderMe(el, { cfg, progress, movement, collection, passport, ca
       stat('ui:hand', s.visited || 0, 'stops visited'),
       stat('ui:stamp', passport.placeCount, 'places stamped'),
       stat('ui:map', passport.areaCount, 'areas stamped'),
-    ])}`;
+    ])}`);
 }

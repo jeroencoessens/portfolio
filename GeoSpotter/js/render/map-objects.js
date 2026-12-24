@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { hashString } from '../core/hash.js';
 import { beamsFor, FULL, LOW, sizeAt } from '../core/render-set.js';
-import { Beams, Decals, SHADOW } from './decals.js';
+import { Beams, Decals } from './decals.js';
 import { ManyModels } from './many.js';
 import { Model } from './model.js';
 import { creatureRecipe, farGeometry, heightOf, MARKS, placeRecipe } from './model-kit.js';
@@ -25,7 +25,6 @@ const GROW_S = 0.45;
 const SHRINK_S = 0.3;
 const GROW_SPREAD_S = 0.5; // things that arrive together don't start at the same moment
 const BEAM_FADE = 3; // per second
-const BLACK = new THREE.Color(0);
 const WHITE = new THREE.Color('#ffffff');
 const LAVENDER = new THREE.Color('#d9d0ff');
 const GREY = new THREE.Color('#b0b6ba'); // a place that's done looks washed out
@@ -58,7 +57,7 @@ export class MapObjects {
     this.moving = new ManyModels(layer.scene); // the growing and shrinking ones: every frame
     this.marks = new ManyModels(layer.scene); // gems, chevrons, sparks over the full models: every frame
     this.beams = new Beams(layer.scene);
-    this.geo = Object.fromEntries(Object.entries(MARKS).map(([name, recipe]) => [name, farGeometry(recipe, {})]));
+    this.geo = Object.fromEntries(['gem', 'chevron', 'spark'].map((name) => [name, farGeometry(MARKS[name], {})]));
     this.farDirty = false;
     this.farScale = 0; // the zoom scale they were last drawn at
     this.fullTimer = 0;
@@ -358,7 +357,7 @@ export class MapObjects {
     o.farGeometry ??= farGeometry(o.recipe, o.when, o.level === LOW);
     models.add(o.farGeometry, o.x, o.y + o.lift, o.z, o.yaw, k, o.color, o.phase);
     if (o.level === LOW) return;
-    decals.add(o.x, o.y, o.z, o.marks.shadow * k, BLACK, 0.45, SHADOW);
+    decals.shadow(o.x, o.y, o.z, o.marks.shadow * k);
     decals.add(o.x, o.y, o.z, o.marks.ring * k, o.ringColor, 0.7, o.marks.inner);
     if (o.gem) models.add(this.geo.gem, o.x, o.y + o.lift + (o.height + 0.7) * k, o.z, 0, k, WHITE, o.phase);
   }

@@ -1,19 +1,20 @@
 /* Opening a lost roll of film (ui/rolls/roll-view.js): a dark room that takes the colours of the frame you look at, until your
    frames lie on the light table. Also the card in the bag that leads here (ui/tabs/parts.js rollCard). */
 
+/* Only the glow itself changes colour, not everything that's drawn on it. */
 @property --room-a {
   syntax: '<color>';
-  inherits: true;
+  inherits: false;
   initial-value: #4a100c;
 }
 @property --room-b {
   syntax: '<color>';
-  inherits: true;
+  inherits: false;
   initial-value: #210908;
 }
 @property --room-c {
   syntax: '<color>';
-  inherits: true;
+  inherits: false;
   initial-value: #0b0706;
 }
 .overlay.rolls {
@@ -22,15 +23,13 @@
   padding: 0;
   overflow: hidden;
   outline: 0;
-  background: var(--room-c);
+  background: #0b0706;
   color: var(--on-room);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
   touch-action: none;
-  transition: --room-a 0.7s, --room-b 0.7s, --room-c 0.7s, color 0.7s;
+  transition: color 0.7s;
 }
 .rolls[data-step='table'] {
   --on-room: #221a16;
@@ -39,6 +38,7 @@
   position: absolute;
   inset: 0;
   background: radial-gradient(95% 62% at 50% 46%, var(--room-a), var(--room-b) 58%, var(--room-c));
+  transition: --room-a 0.7s, --room-b 0.7s, --room-c 0.7s;
 }
 /* The lamp behind the frame you look at. */
 .rolls-lamp {
@@ -163,7 +163,7 @@
   top: calc(var(--lamp-y, 45%) + var(--lamp-w, 300px) * 0.63 + 12px);
   bottom: auto;
 }
-.rolls[data-step='pull'] .rolls-hint {
+.rolls:is([data-step='pull'], [data-step='hold']) .rolls-hint {
   padding: 7px 15px;
   border-radius: 18px;
   background: rgba(0, 0, 0, 0.62);
@@ -213,7 +213,25 @@
     text-align: left;
   }
 }
-/* …and on a phone on its side there's no room below it either. */
+/* On a phone on its side what to do stands beside the X, so the pouches and the light table get the height… */
+@media (max-height: 520px) {
+  .rolls:is([data-step='choose'], [data-step='table']) .rolls-foot {
+    bottom: calc(28px + var(--safe-bottom));
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 100px;
+  }
+  .rolls:is([data-step='choose'], [data-step='table']) .rolls-hint {
+    justify-self: end;
+    max-width: calc(50vw - 150px);
+    text-align: right;
+  }
+  .rolls:is([data-step='choose'], [data-step='table']) .rolls-pills {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+/* …and beside the film, where there's no room below it either. */
 @media (min-aspect-ratio: 1/1) and (max-height: 520px) {
   .rolls:is([data-step='pull'], [data-step='hold']) .rolls-foot {
     inset: var(--lamp-y, 45%) calc(50% + var(--lamp-w, 300px) / 2 + 44px) auto 16px;
@@ -227,12 +245,15 @@
   max-width: min(430px, 92vw);
   max-height: 84vh;
   margin: auto;
-  padding: 22px;
+  padding: 0;
   border: 0;
   border-radius: 22px;
   background: #fff;
   color: var(--ink);
   overflow: auto;
+}
+.rolls-odds > div {
+  padding: 22px;
 }
 .rolls-odds::backdrop {
   background: rgba(0, 0, 0, 0.6);

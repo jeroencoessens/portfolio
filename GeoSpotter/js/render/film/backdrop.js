@@ -2,35 +2,18 @@
 // grows (or stands) there, the ground, and plants close to the lens. Each layer is a canvas of its own, so the frame can move
 // them apart when you tilt it, and put its foil between them.
 
-import { mixHex } from '../colour.js';
+import { DARK, DARKER, DAY, DEEP_SUN } from '../../data/film.js';
+import { mixHex } from '../../core/colour.js';
 import { seeded, TAU } from '../photo/noise.js';
 import { FRAME } from './layout.js';
 
 const LOW = FRAME.H + 6;
 
-// top and low: the sky; sun; far and mid: the hills and what stands on them; ground, shade; near: close to the lens.
-const DAY = {
-  forest: { top: '#0e5a58', low: '#a5dcae', sun: '#fff0b8', far: '#3a917c', mid: '#125049', ground: '#4b9a4f', shade: '#266b45', near: '#08302c' },
-  meadow: { top: '#2f9fd6', low: '#ffeeb9', sun: '#fffbe6', far: '#8fd0a0', mid: '#46a262', ground: '#a5d14e', shade: '#6bab3b', near: '#1f6a3a' },
-  park: { top: '#2ba6b8', low: '#e7f6c4', sun: '#fffde8', far: '#74c79b', mid: '#24815a', ground: '#86cf58', shade: '#4d9f45', near: '#125240' },
-  urban: { top: '#d9574c', low: '#ffd9a0', sun: '#fff5d8', far: '#c9706b', mid: '#6e3a56', ground: '#7fae5e', shade: '#4b7a4d', near: '#2e1d3a' },
-  farmland: { top: '#ee8f3f', low: '#ffeaa9', sun: '#fffbe2', far: '#d99a3e', mid: '#8a6a2a', ground: '#ecc24e', shade: '#c48d2f', near: '#573816' },
-  beach: { top: '#ff7a66', low: '#ffe0a6', sun: '#fff8dc', far: '#2fa9bd', mid: '#1f8aa6', ground: '#f6dc9c', shade: '#dcb56c', near: '#7a5434' },
-  water: { top: '#1d5fae', low: '#b6ecea', sun: '#fdfff0', far: '#4f97b4', mid: '#1d6a8e', ground: '#2fb1cf', shade: '#1b86ae', near: '#083b56' },
-  wetland: { top: '#d98f4e', low: '#dff0c0', sun: '#fff8d2', far: '#7cb7a0', mid: '#2f7a6d', ground: '#6bab6c', shade: '#3c7d63', near: '#123f3a' },
-  mountain: { top: '#3f6db4', low: '#f3dbe4', sun: '#ffffff', far: '#93a7d3', mid: '#4c639c', ground: '#93b57d', shade: '#5f8a69', near: '#22305a' },
-};
-const TWILIGHT = { top: '#3d2468', low: '#ff9e6d', sun: '#ffe08a', far: '#8b4a80', mid: '#472b5e', ground: '#6f5f78', shade: '#4a3d5e', near: '#1d1433' };
-const NIGHT = { top: '#070f2e', low: '#3a4c96', sun: '#fff6d4', far: '#26376f', mid: '#141f49', ground: '#27506f', shade: '#173450', near: '#050a20' };
-
-/** Behind a white animal the sun is a deep one, or you don't see where the animal ends. */
-const DEEP_SUN = { day: '#ff9a45', twilight: '#ff7f50', night: '#eba94a' };
-
 /** The colours of a biome at this time of day. */
 export function palette(biome, daylight = 'day') {
-  const day = DAY[biome] || DAY.park;
-  const other = { twilight: TWILIGHT, night: NIGHT }[daylight];
-  const c = other ? Object.fromEntries(Object.keys(day).map((k) => [k, mixHex(day[k], other[k], k === 'ground' || k === 'shade' ? 0.7 : 0.88)])) : day;
+  const day = DAY[biome];
+  const dark = DARK[daylight];
+  const c = dark ? Object.fromEntries(Object.keys(day).map((k) => [k, mixHex(day[k], dark[k], DARKER[k])])) : day;
   return { ...c, deep: DEEP_SUN[daylight] };
 }
 
@@ -156,12 +139,12 @@ const STANDS = {
 
 /**
  * The layers of a backdrop, far to near.
- * @param {{biome:string, daylight?:string, seed:number, foot:number, wide:number, flies?:boolean, white?:boolean}} o
+ * @param {{biome:string, daylight:string, seed:number, foot:number, wide:number, flies:boolean, white:boolean}} o
  *   foot: how low the animal stands; wide: how wide it is, for its shadow (frame units); flies: its shadow lies further down;
  *   white: it's a white one
  * @returns {{sky:HTMLCanvasElement, land:HTMLCanvasElement, near:HTMLCanvasElement}}
  */
-export function backdrop({ biome, daylight = 'day', seed, foot, wide, flies = false, white = false }) {
+export function backdrop({ biome, daylight, seed, foot, wide, flies, white }) {
   const colours = palette(biome, daylight);
   const c = { ...colours, sun: white ? colours.deep : colours.sun };
   const rnd = seeded(seed);
@@ -191,7 +174,7 @@ export function backdrop({ biome, daylight = 'day', seed, foot, wide, flies = fa
   const land = layer(FRAME.PX, (g) => {
     if (biome !== 'mountain' && biome !== 'beach') hills(g, c.far, 80, biome === 'urban' || biome === 'farmland' ? 8 : 18, rnd, 1.6);
     const at = biome === 'forest' || biome === 'park' ? hills(g, mixHex(c.far, c.mid, 0.5), 85, 9, rnd, 1.2) : () => 86;
-    (STANDS[biome] || STANDS.park)(g, c, at, rnd);
+    STANDS[biome](g, c, at, rnd);
     // The ground: a low rise the animal stands on, with its shadow.
     const feet = flies ? 97 : foot;
     const top = Math.min(feet - 7, 90);

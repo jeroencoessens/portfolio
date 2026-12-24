@@ -16,7 +16,7 @@
 export function ringScale(angle, plant, rules) {
   if (plant) {
     const phase = (angle / (2 * Math.PI)) % 1;
-    return 1 + 0.55 * (1 - 4 * Math.abs(phase - 0.5));
+    return 1 + rules.RING.AMPLITUDE * (1 - 4 * Math.abs(phase - 0.5));
   }
   const R = rules.RING;
   const s = Math.sin(angle);
@@ -27,7 +27,7 @@ export function ringScale(angle, plant, rules) {
 export function ringFor(entry, plant, rules) {
   return plant
     ? { speed: (2 * Math.PI) / rules.PLANT.FOCUS_PULL_S, window: rules.PLANT.WINDOW }
-    : { speed: rules.RING.SPEED[entry.rarity] || rules.RING.SPEED[2], window: rules.RING.WINDOW[entry.rarity] || rules.RING.WINDOW[2] };
+    : { speed: rules.RING.SPEED[entry.rarity], window: rules.RING.WINDOW[entry.rarity] };
 }
 
 /**
@@ -69,7 +69,7 @@ export const orbitMoving = (degPerS, rules) => Math.min(1, Math.abs(degPerS) / r
 export function nervousnessStep(nervous, { zoom, berried, moving = 0 }, dt, rules) {
   const N = rules.NERVOUS;
   const close = Math.max(0, (zoom - N.CLOSE_FROM) / (1 - N.CLOSE_FROM));
-  const move = Math.min(1, Math.max(0, moving || 0));
+  const move = Math.min(1, Math.max(0, moving));
   const calm = berried ? N.BERRY : 1;
   const next = nervous + (close * N.CLOSE_RATE * calm + move * N.MOVE_RATE * calm - N.SETTLE_RATE * (1 - close) * (1 - move)) * dt;
   return Math.min(1, Math.max(0, next));
@@ -103,8 +103,8 @@ export function escapeChance({ rarity, tier, filmEscape = 1, berried, calm = 1, 
  */
 export function photoRewards({ rarity, first, tier, bonuses }, rules, basePoints) {
   const T = rules.TIERS[tier];
-  const base = (basePoints || 10) * (first ? 2 : 1);
+  const base = basePoints * (first ? 2 : 1);
   const xp = base + T.xp + bonuses.reduce((n, b) => n + rules.BONUSES[b].xp, 0);
-  const pollen = Math.round((rules.POLLEN[rarity] || 25) * (T.pollen + bonuses.reduce((n, b) => n + rules.BONUSES[b].pollen, 0)));
+  const pollen = Math.round(rules.POLLEN[rarity] * (T.pollen + bonuses.reduce((n, b) => n + rules.BONUSES[b].pollen, 0)));
   return { base, xp, pollen };
 }

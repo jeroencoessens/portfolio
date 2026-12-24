@@ -12,8 +12,10 @@
 // anything: that's how a picture that's missing from the collection is taken again (app/album.js).
 
 import * as THREE from 'three';
+import { photoLight } from '../../core/atmosphere.js';
 import { smoothingFactor as damp, wrapPi } from '../../core/geo.js';
 import { coatOf } from '../../core/skins.js';
+import { ATMOSPHERE } from '../../data/atmosphere.js';
 import { creatureRecipe } from '../model-kit.js';
 import { Model } from '../model.js';
 import { Backdrop } from './backdrop.js';
@@ -37,7 +39,6 @@ const THUMB_MIN = 0.4; // …at least this much of the photo, or it gets blurry
 const HEADROOM = 0.05; // free space above its head, as a share of the photo
 const PHONE_SHAPE = 844 / 390; // the screen a developed photo is cut from
 const WINGS_UP_S = 0.17; // in the beat of what flies: a wing that's level hardly shows at eye level
-const NIGHT_EXPOSURE = 1.9; // a photo at night is exposed longer: it shows more than you saw through the viewfinder
 const UP = new THREE.Vector3(0, 1, 0);
 const tmp = new THREE.Vector3(); // no garbage per frame
 
@@ -95,10 +96,9 @@ export class Viewfinder {
   }
 
   /**
-   * @param {{entry:object, tint?:string, shiny?:boolean, yawDeg:number, zoom:number, seed:number, sunUp:boolean, night:boolean,
-   *          snowy:boolean, sun:{azimuth:number, altitude:number}}} o
-   *   …and the rest of the world now, for the backdrop (style.js backdropStyle): biome, season, zone, daylight, weather,
-   *   frosty, sky, horizon, water.
+   * @param {{entry:object, tint?:string, shiny?:boolean, yawDeg:number, zoom:number, seed:number, sunUp:boolean, biome:string,
+   *          sun:{azimuth:number, altitude:number}}} o
+   *   …and the world now (core/world.js contextAt): season, zone, daylight, weather, ground.
    *   tint: its coat in this look; yawDeg: the compass direction you look in; sunUp: false = moonlight
    */
   open(o) {
@@ -137,8 +137,8 @@ export class Viewfinder {
     this.#light(o);
   }
 
-  #placeAnimal({ entry, tint, shiny, snowy, seed, yawDeg }) {
-    this.animal = new Model(creatureRecipe(entry), { tint: tint || coatOf(entry), snowy, phase: (seed % 1000) / 159 });
+  #placeAnimal({ entry, tint, shiny, ground, seed, yawDeg }) {
+    this.animal = new Model(creatureRecipe(entry), { tint: tint || coatOf(entry), snowy: ground === 'snow', phase: (seed % 1000) / 159 });
     const { root, body, motion } = this.animal;
     const box = new THREE.Box3().setFromObject(motion ? body : root); // the animal itself, not the water or leaves it stands on (what never moves has no body)
     const size = box.getSize(tmp);
@@ -155,15 +155,16 @@ export class Viewfinder {
   }
 
   /** From the real sun, or a dim blue moonlight when it's down; softer under cloud. */
-  #light({ sun, sunUp, night }) {
-    this.sunAzimuth = sun.azimuth * RAD;
-    direction(sun.azimuth, Math.max(8, sun.altitude), this.sun.position);
-    this.sun.color.set(!sunUp ? '#9db4ff' : sun.altitude < 10 ? '#ffd2a0' : '#fff6e8');
-    this.sunlight = (sunUp ? 2.8 : 0.8) * this.style.sunStrength;
-    this.hemi.intensity = sunUp ? 1.1 : 0.55;
-    this.exposure = sunUp ? 1 : NIGHT_EXPOSURE;
-    this.hemi.color.set(night ? '#9fb3e0' : '#ffffff');
-    this.hemi.groundColor.set(night ? '#1d2a24' : '#55704f');
+  #light(o) {
+    const light = photoLight(o, ATMOSPHERE);
+    this.sunAzimuth = o.sun.azimuth * RAD;
+    direction(o.sun.azimuth, light.altitude, this.sun.position);
+    this.sun.color.set(light.sunColor);
+    this.sunlight = light.sun;
+    this.hemi.intensity = light.sky;
+    this.hemi.color.set(light.skyColor);
+    this.hemi.groundColor.set(light.grassColor);
+    this.exposure = light.exposure;
   }
 
   /** How far the camera stands: the animal fills 24 % (wide) to 66 % (close) of the screen's narrow side. */

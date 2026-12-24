@@ -17,6 +17,7 @@ const $ = (id) => document.getElementById(id);
 const SWIPE_PX = 24; // a finger moving this far over the disc is a swipe: the stop spins and pays out
 const HOLD_MS = 1100;
 const RING_LEN = 2 * Math.PI * 47; // the hold ring's circumference (its r, in the SVG)
+const DO = { spin: 'Visit', hold: 'Free the animal', idle: 'Nothing to do here now' }; // the disc, for who can't see it
 
 export class PlaceCard {
   constructor() {
@@ -28,7 +29,7 @@ export class PlaceCard {
       <h2 class="place-name" id="place-name"></h2>
       <div class="place-disc-wrap">
         <svg class="place-hold" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" id="place-hold-ring"/></svg>
-        <div class="place-disc" id="place-disc" role="button" tabindex="0"><span class="place-disc-art" id="place-art"></span></div>
+        <div class="place-disc" id="place-disc" role="button" aria-describedby="place-status" tabindex="0"><span class="place-disc-art" id="place-art"></span></div>
         <div class="place-loot" id="place-loot" aria-hidden="true"></div>
       </div>
       <p class="place-status" id="place-status" aria-live="polite"></p>
@@ -78,6 +79,7 @@ export class PlaceCard {
     $('place-name').textContent = o.name;
     $('place-art').innerHTML = svgIcon(o.icon, { size: 92, color: '#fff', stroke: 1.6 });
     $('place-status').textContent = o.status;
+    this.disc.setAttribute('aria-label', DO[o.mode]);
     $('place-note').textContent = o.note;
     $('place-extra').innerHTML = [
       ...o.badges.map((b) => `<span class="place-badge">${svgIcon(b.icon, { size: 16 })}${esc(b.text)}</span>`),
@@ -110,7 +112,7 @@ export class PlaceCard {
       return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2));
     };
     d.addEventListener('pointerdown', (e) => {
-      if (this.claimed) return;
+      if (this.claimed || e.button > 0) return;
       try {
         d.setPointerCapture(e.pointerId);
       } catch {
@@ -219,7 +221,7 @@ export class PlaceCard {
 
   /** Item icons burst out of the disc (the real bubbles fly to the bag once the card closes). */
   #loot({ items, xp }) {
-    const list = [...(xp ? [{ icon: 'ui:star', color: '#3ccf6b', n: xp }] : []), ...Object.entries(items).map(([id, n]) => ({ ...this.o.itemIcon(id), n }))];
+    const list = [...(xp ? [{ icon: 'ui:star', color: 'var(--green)', n: xp }] : []), ...Object.entries(items).map(([id, n]) => ({ ...this.o.itemIcon(id), n }))];
     $('place-loot').innerHTML = list
       .map((it, i) => {
         const a = -Math.PI / 2 + (i - (list.length - 1) / 2) * 0.55;

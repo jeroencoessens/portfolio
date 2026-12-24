@@ -2,21 +2,22 @@
 // (core/world.js + Open-Meteo), and how the map and 3D scene show it.
 
 import { CONFIG } from '../config.js';
+import { paletteFor } from '../core/atmosphere.js';
 import { contextAt } from '../core/world.js';
-import { paletteFor } from '../render/map-style.js';
+import { ATMOSPHERE } from '../data/atmosphere.js';
 import { SEASON_ICON, DAYLIGHT_ICON, WEATHER_ICON } from '../data/world-labels.js';
 import { paintStatusBar } from '../ui/status-bar.js';
 import { app, game, hud, weather, world } from './app.js';
 
 /** Map palette for here and now. Snow and frost follow the weather and temperature, not the calendar. */
-export const paletteNow = () => paletteFor(world.ctx);
+export const paletteNow = () => paletteFor(world.ctx, ATMOSPHERE);
 
 /** Map palette + 3D scene (light, rain/snow, snow caps and ice) for the current context. */
 export function applyEnvironment() {
   if (!world.ctx || !app.mapView) return;
   const P = paletteNow();
   app.mapView.setPalette(P);
-  app.layer?.setEnvironment({ daylight: world.ctx.daylight, weather: world.ctx.weather, snowy: world.ctx.ground === 'snow' });
+  app.layer?.setEnvironment(world.ctx);
   if (!top.map) setTopColor(P.fog); // until the first frame is sampled (sampleTopColor)
 }
 
@@ -66,14 +67,7 @@ export function refreshWorld(force = false, at = game.player.hasFix ? game.playe
   world.at = now;
   const { layer, mapView } = app;
   const elevationM = layer && mapView?.terrainEnabled ? layer.elevationAt(at.lat, at.lng) / CONFIG.TERRAIN.EXAGGERATION : 0;
-  world.ctx = contextAt({
-    lat: at.lat,
-    lng: at.lng,
-    elevationM,
-    weather: weather.current,
-    overrides: world.overrides,
-    cover: { snowBelowC: CONFIG.WORLD.SNOW_BELOW_C, frostBelowC: CONFIG.WORLD.FROST_BELOW_C },
-  });
+  world.ctx = contextAt({ lat: at.lat, lng: at.lng, elevationM, weather: weather.current, overrides: world.overrides }, CONFIG.WORLD);
   weather.update(at.lat, at.lng).then((w) => {
     if (w && !world.overrides.weather && world.ctx && world.ctx.weather !== w.condition) refreshWorld(true);
   });

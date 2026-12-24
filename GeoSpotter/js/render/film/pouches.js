@@ -2,16 +2,18 @@
 // the tear follows your finger. The pouch shows the place the roll was lost, never what's on it.
 
 import * as THREE from 'three';
-import { DISPLAY, FRAME } from './layout.js';
-import { calm, spring } from './stage.js';
+import { FRAME } from './layout.js';
+import { clamp, spring, still } from './spring.js';
+import { calm } from './stage.js';
+import { fitted } from './words.js';
 
 const W = 0.98;
 const H = 1.5;
 const PX = 560; // pixels per unit
 const LINE = 0.865; // where it tears (share of the height, from below)
-const APART = 1.06; // from one pouch to the next
+const APART = 1.06; // from one pouch to the next…
+const SEEN = 2.6; // …of which you see this many to each side
 const BIG = 0.92; // on a phone the ones beside it peek in, so you see there are more
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 const VERTEX = /* glsl */ `
 varying vec2 vUv;
@@ -62,7 +64,7 @@ void main() {
   float shine2 = exp(-pow(n.x * 0.5 - n.y * 0.4 - 0.75 + tilt.x * 1.1, 2.0) * 16.0);
   c = c * light + (vec3(1.0, 0.98, 0.94) * shine * 0.34 + vec3(0.8, 0.9, 1.0) * shine2 * 0.2);
   float seal = smoothstep(0.93, 0.945, vUv.y) + smoothstep(0.058, 0.045, vUv.y);
-  c *= 1.0 - seal * 0.24 * (0.5 + 0.5 * sin(vUv.y * 1400.0)) * step(0.0, seal);
+  c *= 1.0 - seal * 0.24 * (0.5 + 0.5 * sin(vUv.y * 1400.0));
   c += exp(-pow((vUv.x - glint) * 7.0, 2.0)) * smoothstep(0.05, 0.0, abs(vUv.y - line)); // “here”
   bool open = dir > 0.0 ? vUv.x < torn : vUv.x > 1.0 - torn;
   if (open && abs(vUv.y - line) < 0.009) c = vec3(0.93, 0.94, 0.96); // the torn edge: bare foil
@@ -98,20 +100,7 @@ function art(place, darkroom) {
   }
   g.fillStyle = '#ffffff';
   g.textAlign = 'center';
-  let size = 88;
-  let rows;
-  do {
-    g.font = `800 ${size}px ${DISPLAY}`;
-    const words = place.name.toUpperCase().split(' ');
-    rows = [''];
-    for (const word of words) {
-      const longer = `${rows.at(-1)} ${word}`.trim();
-      if (g.measureText(longer).width < w * 0.84 || !rows.at(-1)) rows[rows.length - 1] = longer;
-      else rows.push(word);
-    }
-    size -= 4;
-  } while ((rows.length > 2 || rows.some((r) => g.measureText(r).width > w * 0.84)) && size > 40);
-  size += 4;
+  const { size, rows } = fitted(g, place.name.toUpperCase(), { width: w * 0.84, size: 88, least: 44, step: 4 });
   rows.forEach((row, i) => g.fillText(row, w / 2, h * 0.895 - (rows.length - 1 - i) * size * 0.88));
   g.font = '700 21px system-ui, sans-serif';
   g.letterSpacing = '3px';
@@ -146,9 +135,9 @@ export class Pouches {
     this.locked = false; // you have no roll: you can look, not open
     this.group = new THREE.Group();
     this.sheet = new THREE.PlaneGeometry(W, H, 40, 48);
-    this.row = { x: 0, v: 0, to: 0 };
-    this.light = { x: 1, v: 0, to: 1 };
-    this.tilt = { x: { x: 0, v: 0, to: 0 }, y: { x: 0, v: 0, to: 0 } };
+    this.row = still();
+    this.light = still(1);
+    this.tilt = { x: still(), y: still() };
     this.darkroom = darkroom;
     this.bags = places.map((place) => ({ place, bag: null }));
     stage.scene.add(this.group);
@@ -159,7 +148,8 @@ export class Pouches {
   /** All of them whole again. */
   show() {
     this.group.visible = true;
-    this.fall = { x: 0, v: 0, to: 0 };
+    this.fall = still();
+    this.held = false;
     this.torn = 0;
     this.dir = 1;
     this.gone = 0;
@@ -211,7 +201,7 @@ export class Pouches {
     this.speed = 0;
     const line = H * (LINE - 0.5);
     const close = Math.abs(p.y - line) < 0.24 && Math.abs(p.x) < W / 2 + 0.12;
-    this.grip = !this.opening && !this.locked && (close || this.torn) ? { x: p.x, from: this.torn } : null;
+    this.grip = !this.opening && !this.locked && (close || this.torn) ? { x: p.x } : null;
   }
 
   move(dx, dy, dt, x, y) {
@@ -233,7 +223,8 @@ export class Pouches {
     this.tilt.x.to = clamp(this.tilt.x.to + dx / 160, -0.8, 0.8);
   }
 
-  up() {
+  /** rested: the finger lay still before it let go. */
+  up(rested) {
     if (!this.held) return;
     this.held = false;
     this.tilt.x.to = this.tilt.y.to = 0;
@@ -242,6 +233,7 @@ export class Pouches {
       this.grip = null;
       return;
     }
+    if (rested) this.speed = 0;
     this.row.v = this.speed;
     this.choose(Math.round(this.row.x + clamp(this.speed * 0.18, -1, 1)));
   }
@@ -283,7 +275,8 @@ export class Pouches {
 
   update(dt) {
     if (!this.group.visible) return false;
-    const missing = this.bags.map((b, i) => ({ b, d: Math.abs(i - this.row.x) })).filter(({ b }) => !b.bag).sort((a, b) => a.d - b.d)[0];
+    // One at a time, the nearest first.
+    const missing = this.bags.map((b, i) => ({ b, d: Math.abs(i - this.row.x) })).filter(({ b, d }) => !b.bag && d < SEEN).sort((a, b) => a.d - b.d)[0];
     if (missing) this.#make(missing.b);
     let moved = !!missing || this.held;
     if (!this.held) moved = spring(this.row, dt, 11, 0.9) || moved;
@@ -314,7 +307,7 @@ export class Pouches {
       const off = i - this.row.x;
       const near = Math.abs(off) < 0.5;
       const others = this.opening && !near ? this.gone : 0;
-      bag.visible = Math.abs(off) < 2.6 && others < 1;
+      bag.visible = Math.abs(off) < SEEN && others < 1;
       bag.position.set(off * APART + Math.sign(off) * others * 2, this.opening && near ? this.fall.x : 0, -Math.min(1.4, Math.abs(off)) * 0.55);
       bag.rotation.set(near ? -this.tilt.y.x * 0.2 : 0, clamp(-off * 0.36, -0.7, 0.7) + (near ? this.tilt.x.x * 0.35 : 0), 0);
       for (const { material } of bag.children) {

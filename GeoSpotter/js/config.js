@@ -5,7 +5,7 @@
 // Sections (in order):
 //   1. Map, camera and 3D look   MAP, CAMERA, TERRAIN, RENDER, PLAYER, COLORS
 //   2. Location                  GEO, SIM
-//   3. Places                    PROXIMITY, POI_KINDS, SCENES, FARMS, POI, GAME
+//   3. Places                    PROXIMITY, POI_KINDS, MAP_CLASSES, OPEN_LAND, AREAS, SCENES, FARMS, POI, WEATHER, GAME
 //   4. The living world          BIOMES, WORLD, GROUPS, RARITY, SPAWNS, SKINS, SIZES
 //   5. The photo game            SNAP, BERRY_EFFECT
 //   6. Items and levels          ITEMS, LEVEL_UP_GIFT
@@ -127,7 +127,6 @@ export const CONFIG = {
   PLAYER: {
     scale: 1.5, // relative to WORLD_SCALE; a bit larger than POIs so you never lose yourself
     bodyColor: '#ff5a5f',
-    accentColor: '#ffffff',
   },
 
   COLORS: {
@@ -201,7 +200,7 @@ export const CONFIG = {
 
   // Place "kinds": real nature and animal places from OpenStreetMap, each with its own
   // procedural 3D asset and colour family. Businesses, buildings and monuments are left
-  // out on purpose (the game is about nature); see classifyOsm() in services/poi-sources.js.
+  // out on purpose (the game is about nature). Which features of the map they are: MAP_CLASSES below.
   //   alignment 'bad'     – animals are exploited here; walk up and tap `action` for XP (once)
   //   alignment 'good'    – good for animals or nature; stop: true = an explicit Visit pays XP + drops, then a cooldown
   //   alignment 'neutral' – a small stop (drinking water: little XP, a film or two)
@@ -297,11 +296,76 @@ export const CONFIG = {
     fountain: { label: 'Drinking water', icon: 'ui:droplets', alignment: 'neutral', stop: true, xp: 5, drops: { film: [1, 2] }, color: '#5cc8ff', asset: 'fountain', scale: 0.8 },
   },
 
+  // What the map's own classes mean in the game (core/map-classes.js): OpenStreetMap's tags, and the classes of the
+  // OpenMapTiles vector tiles. The seeded world depends on them, so both apps read them here and nowhere else.
+  MAP_CLASSES: {
+    // Which features are places: [tag, its values, the kind of place, and what else it needs to be asked for (Overpass QL)].
+    // The first line that fits decides. No value is in two kinds. The tags about animals were checked on taginfo (Nov 2026).
+    TAGS: [
+      // bad for animals
+      ['attraction', ['animal'], 'captivity'], // an enclosure inside a zoo
+      ['tourism', ['zoo', 'aquarium'], 'captivity'],
+      ['industrial', ['slaughterhouse'], 'exploitation'],
+      ['amenity', ['hunting_stand'], 'exploitation'],
+      ['building', ['cowshed', 'sty'], 'exploitation'],
+      ['landuse', ['aquaculture'], 'exploitation'],
+      // good for animals
+      ['amenity', ['animal_shelter'], 'sanctuary'],
+      ['leisure', ['nature_reserve', 'bird_hide'], 'sanctuary'],
+      ['boundary', ['national_park'], 'sanctuary'],
+      ['diet:vegan', ['only'], 'vegan'], // fully vegan; "yes" only means there's something vegan on the menu
+      // nature
+      ['landuse', ['forest'], 'forest', '[name]'],
+      ['natural', ['wood'], 'forest', '[name]'],
+      ['leisure', ['park', 'garden'], 'green', '[name]'],
+      ['leisure', ['dog_park'], 'green'],
+      ['landuse', ['allotments'], 'green', '[name]'],
+      ['tourism', ['picnic_site'], 'green'],
+      ['natural', ['spring', 'waterfall'], 'water'],
+      ['natural', ['water'], 'water', '[water~"^(pond|lake|reflecting_pool|oxbow)$"][name]'],
+      ['amenity', ['fountain', 'drinking_water'], 'fountain'],
+      ['natural', ['peak', 'cave_entrance', 'beach', 'cliff', 'dune', 'rock', 'stone'], 'wild', '[name]'],
+      ['natural', ['tree'], 'wild', '[name]'],
+      ['natural', ['tree'], 'wild', '[denotation=natural_monument]'],
+      ['tourism', ['viewpoint'], 'wild'],
+    ],
+    // The `poi` layer of the map's tiles has a feature's value but not its tag. The ones that count there…
+    TILE_VALUES: [
+      'zoo', 'aquarium', 'slaughterhouse', 'hunting_stand', 'animal_shelter', 'nature_reserve', 'bird_hide', 'park', 'garden', 'dog_park', 'picnic_site',
+      'spring', 'waterfall', 'fountain', 'drinking_water', 'viewpoint', 'peak', 'cave_entrance', 'beach',
+    ],
+    // …and which of those only count when they have a name, or every back garden would be a place.
+    NEED_A_NAME: ['park', 'garden', 'nature_reserve', 'peak', 'beach'],
+    // What an unnamed place is called, where its value alone doesn't say it well ("drinking_water" → "Drinking water" does).
+    NAMES: { sty: 'Pig shed', cowshed: 'Cow shed', aquaculture: 'Fish farm', animal: 'Animal enclosure', only: 'Vegan place', wood: 'Woods', picnic_site: 'Picnic spot', cave_entrance: 'Cave' },
+    // Wikipedia only gives a title: which kind of place it is about, by what its name ends with (the first that fits).
+    TITLES: {
+      captivity: ['zoo', 'zoological garden', 'zoological gardens', 'zoological park', 'safari park', 'aquarium', 'dolphinarium', 'menagerie'],
+      sanctuary: ['national park', 'nature reserve', 'wildlife refuge', 'wildlife reserve', 'wildlife sanctuary', 'animal sanctuary', 'bird sanctuary'],
+      forest: ['forest', 'wood', 'woods'],
+      green: ['park', 'garden', 'gardens', 'heath', 'common', 'arboretum'],
+      water: ['lake', 'pond', 'lagoon', 'waterfall', 'falls', 'spring', 'springs', 'river', 'brook'],
+      wild: ['mountain', 'hill', 'hills', 'peak', 'cave', 'caves', 'beach', 'dune', 'dunes', 'cliff', 'cliffs', 'gorge', 'valley'],
+    },
+    // What covers the land (landcover class) → biome; grass is a park where its subclass is one of PARK_GRASS.
+    COVER: { wetland: 'wetland', wood: 'forest', sand: 'beach', rock: 'mountain', ice: 'mountain', farmland: 'farmland', grass: 'meadow' },
+    PARK_GRASS: ['park', 'garden', 'recreation_ground', 'village_green', 'golf_course', 'allotments', 'cemetery', 'grave_yard'],
+    // What it's used for (landuse class) → biome, where nothing covers it. Not here: a zoo (nothing lives wild there), and…
+    USE: {
+      cemetery: 'park', park: 'park', pitch: 'park', playground: 'park',
+      residential: 'urban', commercial: 'urban', industrial: 'urban', retail: 'urban', railway: 'urban', garages: 'urban', military: 'urban', school: 'urban',
+      university: 'urban', college: 'urban', kindergarten: 'urban', hospital: 'urban', library: 'urban', bus_station: 'urban', quarry: 'urban', stadium: 'urban',
+      theme_park: 'urban', construction: 'urban',
+    },
+    AREA_NAMES: ['suburb', 'quarter', 'neighbourhood'], // …these, which are names for an area, not what's there
+  },
+
   // Where nothing may stand (owner, Dec 2026): not in water, and not where you can't or shouldn't go. Read from the
-  // fixed z14 tiles by services/biome-map.js; the rules are core/open-land.js and core/spawns.js. Edit freely.
+  // fixed z14 tiles by core/tile-biomes.js; the rules are core/open-land.js and core/spawns.js. Edit freely.
   OPEN_LAND: {
     // Areas on the map (OpenMapTiles landuse classes; every airfield is closed too).
     CLOSED_LAND: ['military', 'prison', 'railway', 'quarry', 'landfill', 'dam', 'school', 'kindergarten', 'hospital'],
+    CLOSED_WATER: ['swimming_pool'], // water that isn't nature (water classes)
     // What the map only has as a point: this many metres around it.
     CLOSED_AROUND_M: { prison: 200, police: 40, courthouse: 50, townhall: 40, government: 40, diplomatic: 30, fire_station: 30 },
     // Lines above ground: this many metres on both sides.
@@ -312,6 +376,17 @@ export const CONFIG = {
     BANK_SEARCH_M: 400, // a place in water moves to the nearest bank this close (else it isn't shown)
     BANK_STEP_M: 10,
     BANK_ROOM_M: [50, 8], // land this far behind the bank too: first a wide one, then any
+  },
+
+  // Which neighbourhood, village or town a photo or a stamp is from (core/areas.js): the nearest label of these kinds on the
+  // map, and the nearest city around it.
+  AREAS: {
+    KINDS: ['city', 'town', 'village', 'suburb', 'quarter', 'hamlet'],
+    MAX_M: 6000,
+    CITY_MAX_M: 25000,
+    ZOOM: 12, // the tiles its labels are read from…
+    READ_M: 2000, // …as far as this around you
+    CITY_ZOOM: 10,
   },
 
   // Symbolic rescue scenes (core/scenes.js; owner, Dec 2026): animals need help everywhere, but real
@@ -393,6 +468,17 @@ export const CONFIG = {
     WIKIPEDIA_API_USER_AGENT: 'GeoSpotter/0.1 (browser game prototype)',
   },
 
+  // The weather now, from Open-Meteo (https://open-meteo.com): no key, free for non-commercial use (10,000 calls a day), data
+  // CC BY 4.0. Optional: without it the season decides how the map looks, and no animals come out for the rain or the sun.
+  WEATHER: {
+    URL: 'https://api.open-meteo.com/v1/forecast',
+    CELL_DEG: 0.1, // we only send a position this coarse (about 10 km)…
+    KEEP_MS: 30 * 60 * 1000, // …and keep the answer this long, so a walk costs a handful of calls at most
+    OLD_MS: 90 * 60 * 1000, // without a new answer, the last one still says something for so long
+    TIMEOUT_MS: 10000,
+    RETRY_MS: 60 * 1000, // after a failure
+  },
+
   GAME: {
     // A stop can be visited again after this long. It fades from VISITED back to its own colour meanwhile.
     VISIT_COOLDOWN_MS: 10 * 60 * 1000,
@@ -401,7 +487,7 @@ export const CONFIG = {
   // ---------------------------------------------------------------------------
   // The living world: biomes, weather look, species groups, seeded wildlife
   // ---------------------------------------------------------------------------
-  // Biomes come from the map data under each point (services/biome-map.js). Ids are a
+  // Biomes come from the map data under each point (MAP_CLASSES, core/tile-biomes.js). Ids are a
   // closed list shared with the species catalogue (js/data/catalog.js).
   BIOMES: {
     forest: { label: 'Forest', icon: 'ui:trees', color: '#2e8b57' },
@@ -432,6 +518,7 @@ export const CONFIG = {
   //   buddy   – can walk with you (a farm animal can what its wild kin can: a hen yes, a carp no)
   //   farmed  – lives on farms: you only meet one by rescuing it, and once it has recovered it moves to a
   //             sanctuary (a hen or a pig can't be released into the wild)
+  //   food    – what the food in data/species-info.js is for one that doesn't eat
   GROUPS: {
     bird: { label: 'Birds', noun: 'bird', icon: 'art:songbird', roams: true, patient: true, buddy: true },
     mammal: { label: 'Mammals', noun: 'mammal', icon: 'ui:paw-print', roams: true, patient: true, buddy: true },
@@ -442,9 +529,9 @@ export const CONFIG = {
     reptile: { label: 'Reptiles', noun: 'reptile', icon: 'art:reptile', roams: true, patient: true, buddy: true },
     fish: { label: 'Fish', noun: 'fish', icon: 'art:fish' },
     farm: { label: 'Farm animals', noun: 'farm animal', icon: 'art:pig', patient: true, farmed: true },
-    plant: { label: 'Plants', noun: 'plant', icon: 'art:flower', still: true },
-    tree: { label: 'Trees', noun: 'tree', icon: 'art:tree', still: true },
-    fungus: { label: 'Fungi', noun: 'mushroom', icon: 'art:mushroom', still: true },
+    plant: { label: 'Plants', noun: 'plant', icon: 'art:flower', still: true, food: 'Feeds' },
+    tree: { label: 'Trees', noun: 'tree', icon: 'art:tree', still: true, food: 'Feeds' },
+    fungus: { label: 'Fungi', noun: 'mushroom', icon: 'art:mushroom', still: true, food: 'Grows on' },
   },
   RARITY: { 1: 'Common', 2: 'Uncommon', 3: 'Rare', 4: 'Very rare' },
 
@@ -569,6 +656,7 @@ export const CONFIG = {
       SETTLE_RATE: 0.1, // taken off per second while you hold back
       BERRY: 0.5, // a berry halves it, and halves what closeness and moving add from then on
       EDGY: 0.6, // from here on the screen warns you ("!")
+      METER: [0.45, 0.85], // the meter goes from green to yellow, and to red
       NO_MOMENT: 0.75, // from here on it strikes no poses
       ESCAPE_CALM: 0.6,
       ESCAPE_NERVOUS: 1.5,
@@ -650,6 +738,7 @@ export const CONFIG = {
       25: { finefilm: 5, pollen: 300, foster: 1, roll: 1 },
       50: { profilm: 3, pollen: 800, roll: 2 },
     },
+    CALENDAR_KM: [1, 3], // a day in the calendar gets darker from here, and again from here
     LONG_WALK_KM: 5, // a day with this much gets a little badge in the calendar
     BADGES_KM: [10, 50, 100, 500, 1000], // lifetime distance badges
     BIOME_BADGE_KM: 100, // and one per biome
@@ -668,7 +757,7 @@ export const CONFIG = {
       ],
       GIFT_EVERY_M: 2000,
       GIFT_DROPS: { film: [1, 3], berry: [0, 2], seed: [0, 1] },
-      SENSE_RADIUS_M: 60,
+      SENSE_RADIUS_M: 160, // well past PROXIMITY.RADIUS_M: what's in reach is gold already
       ESCAPE_FACTOR: 0.8,
       SLEEPY_AFTER_S: 120, // curls up when you stand still this long
       SCALE: 0.85, // relative to a wild spawn's size

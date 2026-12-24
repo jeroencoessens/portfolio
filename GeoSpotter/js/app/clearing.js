@@ -5,7 +5,6 @@
 // found there too (app/care.js).
 
 import { CONFIG } from '../config.js';
-import { haversineM } from '../core/geo.js';
 import { canClear, roamerAt, roamersFor, roamOnLand, zoneStatus as zoneOf } from '../core/clearing.js';
 import { rescueHappens } from '../core/rescue.js';
 import { app, collection, game, hud, inventory, progress, sources, spawnService, world } from './app.js';
@@ -26,15 +25,16 @@ export function zoneStatus(stop) {
   });
 }
 
+/** What decides which animals come out (roamersFor): the land the stop is on, and the moment. */
+const asNow = ({ lat, lng }) => ({ biome: spawnService.biomeAt(lat, lng) ?? null, realm: world.ctx.realm, season: world.ctx.season, daylight: world.ctx.daylight });
+
 /** Clear every finished area around the player: XP, items, roaming animals, maybe a patient. */
 export function checkClears() {
-  const p = game.player;
+  const reachM = CONFIG.CLEAR.RADIUS_M + game.radiusM + game.hysteresisM; // you can finish it from outside
   for (const poi of game.pois.values()) {
-    if (!kindOf(poi).nature || poi.spawn) continue;
-    if (haversineM(p.lat, p.lng, poi.lat, poi.lng) > CONFIG.CLEAR.RADIUS_M + 40) continue;
+    if (poi.spawn || !kindOf(poi).nature || game.distances.get(poi.id) > reachM || progress.stateOf(poi) !== 'cooldown') continue;
     if (!canClear(zoneStatus(poi))) continue;
-    const ctx = world.ctx || {};
-    progress.markCleared(poi.id, { biome: spawnService.biomeAt(poi.lat, poi.lng) ?? null, realm: ctx.realm, season: ctx.season, daylight: ctx.daylight });
+    progress.markCleared(poi.id, asNow(poi));
     progress.grant(poi, CONFIG.CLEAR.XP, 'cleared');
     const items = inventory.add(dropsFor(CONFIG.CLEAR.DROPS));
     const found = rescueHappens('cleared', CONFIG.MOVEMENT.CARE) ? rescue('cleared', poi) : null;
@@ -53,16 +53,13 @@ export function checkClears() {
 export function refreshRoamers() {
   const now = Date.now();
   const list = [];
-  const ctx = world.ctx;
-  if (ctx && app.catalog.length) {
+  if (world.ctx && app.catalog.length) {
     for (const [stopId, clear] of progress.clears()) {
       if (now - clear.at > CONFIG.CLEAR.ROAM_MIN * 60000) continue;
       const stop = game.pois.get(stopId);
       if (!stop) continue;
-      // Saves from before build 12 have no context: use today's.
-      const as = clear.as || { biome: spawnService.biomeAt(stop.lat, stop.lng) ?? null, realm: ctx.realm, season: ctx.season, daylight: ctx.daylight };
       const roamers = roamersFor({
-        stopId, clearedAt: clear.at, as, catalog: app.catalog, groups: CONFIG.GROUPS, rules: CONFIG.CLEAR, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT,
+        stopId, clearedAt: clear.at, as: clear.as || asNow(stop), catalog: app.catalog, groups: CONFIG.GROUPS, rules: CONFIG.CLEAR, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT,
         worldSeed: spawnService.seed, skins: CONFIG.SKINS,
       });
       const center = { lat: stop.lat, lng: stop.lng };
@@ -72,9 +69,12 @@ export function refreshRoamers() {
       }
     }
   }
-  const nobody = !list.length && !sources.roamers.length;
+  const were = sources.roamers;
+  if (list.length === were.length && list.every(({ id }, i) => id === were[i].id)) {
+    list.forEach(({ roam }, i) => (were[i].roam = roam)); // nobody came or left; new map data may tell where they can walk
+    return;
+  }
   sources.roamers = list;
-  if (nobody) return; // nobody came or left
   moveRoamers();
   publish();
 }

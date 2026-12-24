@@ -1,6 +1,6 @@
 /* Film (ui/film.js): the collection as strips on a light table. Every column is one strip: its frames touch, and you see the
    table through the sprocket holes. Measured like the frames themselves (render/film/layout.js): one is 100 wide and 126 high,
-   with a picture of 78 × 120 in it that starts at 11, 3. */
+   with a picture of 78 × 120 in it that starts at 11, 3. The colour in --hole is --page (base.css). */
 
 .film {
   --hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10.8 18'%3E%3Crect x='2.8' y='5.3' width='5.2' height='7.4' rx='1.1' fill='%23f6fbf4'/%3E%3C/svg%3E");

@@ -246,3 +246,28 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
    - **Performance:** the film code loads the first time you open the bag (17 ms on a fast Mac), not at the start. The canvas you open a roll on exists only while that view is open; over twelve openings
      memory stayed flat.
    - **Golden:** 28 cases (new: `rolls`; `collection`, `fieldGuide`, `inventory` and `oldSaves` changed on purpose). The Unity app doesn't have this yet: [UNITY.md](UNITY.md).
+20. **Build 20: both apps in step, on a stronger base (24 Dec 2026):**
+   - **Owner:** a thorough check of both versions; the same structure and content in both; the web's rules as a solid base for what comes next; clean, fast, readable code; and documents that list everything.
+   - **Fixed: the empty frame of film** (found by the owner in build 19). On the page of a species of which you have two or more looks, picking another look left only the colour of its frame. That
+     look is on the page twice, large and in the strip of looks, and one `<img>` was used for both, but an element can only be in one place. `drawPage` (now `ui/page.js`) makes a copy when the picture
+     is already there. **`tools/ui-check.js`** opens every page and every look and reports a picture that's missing, text that falls out of its box and buttons under each other: clean at five window sizes.
+   - **What you may notice:**
+     - Wikipedia no longer puts hotels, stations, barracks and offices on the map as nature stops while OpenStreetMap is slow: only articles whose name is the park, wood or lake itself.
+     - Messages come one after the other, over open pages too, and stay clear of the photo game's hint. The hint while you pull the film is a dark pill, so it's readable on every frame.
+     - The pictures in the middle of the screen are made first; one that couldn't be made is asked for again.
+     - A picnic site or a cave without a name is called the same whichever source it came from. The names on your stamps are read within 2 km around you, instead of a quarter of a tile.
+     - Eleven facts were reworded: as the clue on a lost roll they gave the name away.
+     - You can finish an area from just outside it, and clearing it again takes new photos.
+   - **Smoother:** where a symbolic scene stands is worked out once, a few per frame, instead of all hundred whenever anything changes: after a jump that took 30 ms at once, and the longest step is under 7 ms now (on a fast Mac). A
+     film frame has one shader instead of one per finish. Drawing: 2.00 → 1.91 ms per frame, 115 → 110 draw calls.
+   - **Everything both apps share is data or a rule now;** only drawing and the network are written twice:
+     - new data: `data/atmosphere.js` (how the world looks by season, weather and light), `data/film.js` (backdrops, poses, studio), `world-labels.js` and `credits.js`, and you and the signpost as models in `models.js`;
+     - new rules in `core/`: `atmosphere.js`, `colour.js`, `map-classes.js`, `tile-math.js`, `tile-biomes.js`, `place-cells.js`, `areas.js`. What the map's features mean is `CONFIG.MAP_CLASSES`: a change there asks for all
+       places again by itself.
+   - **The contract with the app:** 31 golden cases. The three new ones carry their questions with them: `tables` (one rule, many inputs), `stories` (a rule object lived through step by step, 28 of them) and
+     `tile` (a whole map tile). A new row, story or step is checked in the app without writing any C#. `tools/mutate.py` changes the rules one bit at a time and lists what nobody would notice: 234 of
+     2,465 changes, 638 before.
+   - **`python3 tools/check.py`** checks everything that needs no browser in a second: imports, layers, unused code, whether species, models, icons and places fit together, the golden outputs, the documents.
+   - **Documents:** [FEATURES.md](FEATURES.md) lists every feature with its code in both apps (and is checked: no file without a place), [CONTENT.md](CONTENT.md) lists every species, place, item and reward, made from the data.
+   - **The app** has everything the web has now, except hills, a debug panel, buzzes and less motion: lost rolls, frames that shine, the place card, clearing, signposts and a buddy on the map, stamps for places, season and
+     weather, places from OpenStreetMap. See FEATURES.md, "What still differs".

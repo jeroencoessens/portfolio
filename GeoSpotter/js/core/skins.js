@@ -49,6 +49,9 @@ export function lookOdds(look, rules) {
 /** A skin's entry in SKINS.LIST (an unknown id is the first, Classic). */
 export const skinById = (id, rules) => rules.LIST.find((s) => s.id === id) || rules.LIST[0];
 
+/** What a look is called: Classic, Golden… Shiny. */
+export const lookName = (look, rules) => (look === SHINY ? 'Shiny' : skinById(look, rules).label);
+
 /** The colour an animal or plant wears by itself: its coat's, or its tint when it has none (data/catalog.js). */
 export const coatOf = (entry) => entry.coat?.main || entry.tint;
 

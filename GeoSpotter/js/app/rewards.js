@@ -3,6 +3,7 @@
 
 import { CONFIG } from '../config.js';
 import { dropsAtLevel } from '../core/inventory.js';
+import { fosterAtLevel } from '../core/movement.js';
 import { buzz } from '../ui/bubbles.js';
 import { FOSTER_LOOK, itemLook } from '../ui/format.js';
 import { app, bubbles, hud, inventory, menus, movement, progress } from './app.js';
@@ -24,7 +25,7 @@ const levelCards = [];
 progress.on('level', ({ level }) => {
   const gift = inventory.add(CONFIG.LEVEL_UP_GIFT);
   const extra = [];
-  if (level % CONFIG.MOVEMENT.CARE.FOSTER_PER_LEVELS === 0) {
+  if (fosterAtLevel(level, CONFIG.MOVEMENT.CARE)) {
     movement.addFosterSlot();
     extra.push({ ...FOSTER_LOOK, count: '+1 care slot' });
   }
@@ -63,7 +64,7 @@ export const avatarPoint = () => toViewport(app.layer?.screenOfObject(app.layer.
 /** XP flies into the profile, items into the bag; then a level-up card if one is due. */
 export async function rewardFlow(from, xp, items = {}) {
   const list = [];
-  if (xp) list.push({ kind: 'xp', count: xp, color: '#3ccf6b', target: 'profile' });
+  if (xp) list.push({ kind: 'xp', count: xp, color: 'var(--green)', target: 'profile' });
   for (const [id, n] of Object.entries(items)) list.push({ ...itemLook(CONFIG.ITEMS, id), count: n, target: 'bag' });
   await bubbles.burst(from, list);
   while (levelCards.length) {

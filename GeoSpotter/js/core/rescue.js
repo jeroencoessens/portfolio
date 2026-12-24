@@ -46,7 +46,7 @@ export function patientFor({ catalog, realm, groups, rarityWeight, source, from,
   const pool = patientPool({ catalog, realm, groups, from });
   if (!pool.length) return null;
   const u = source === 'liberated' && placeId ? unit(hash32(hashString(placeId), 7)) : rand();
-  return pickWeighted(pool, pool.map((e) => rarityWeight[e.rarity] || 1), u);
+  return pickWeighted(pool, pool.map((e) => rarityWeight[e.rarity]), u);
 }
 
 /**
@@ -63,7 +63,7 @@ export function takeIn(movement, entry, { source, placeId = null, care, now = Da
 
 /** What releasing a recovered animal pays: XP by rarity, pollen, and sometimes a seed packet. */
 export function releaseRewards(entry, care, rand = Math.random) {
-  const items = { pollen: care.RELEASE_POLLEN[entry.rarity] || 100 };
+  const items = { pollen: care.RELEASE_POLLEN[entry.rarity] };
   if (rand() < care.RELEASE_SEED_CHANCE) items.seed = 1;
-  return { xp: care.RELEASE_XP[entry.rarity] || 100, items };
+  return { xp: care.RELEASE_XP[entry.rarity], items };
 }

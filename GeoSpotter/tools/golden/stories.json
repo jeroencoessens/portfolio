@@ -1,0 +1,2092 @@
+{
+ "catalogVersion": 4,
+ "output": {
+  "A bad start: poor fixes are better than none": {
+   "of": "PositionFilter",
+   "save": null,
+   "saved": null,
+   "steps": [
+    ["new",[],null],
+    ["update",[51.5,-0.1,300,0,0],[true,{"accuracyM":300,"courseDeg":null,"lat":51.5,"lng":-0.1,"speedMps":0,"vE":0,"vN":0}]],
+    [
+     "update",
+     [51.500449661,-0.1,200,1000,1000],
+     [true,{"accuracyM":166.411205208,"courseDeg":null,"lat":51.500311308,"lng":-0.1,"speedMps":0.001555724,"vE":0,"vN":0.001555724}]
+    ],
+    [
+     "update",
+     [51.500179864,-0.1,20,2000,2000],
+     [true,{"accuracyM":19.857137448,"courseDeg":null,"lat":51.500181735,"lng":-0.1,"speedMps":0.001242711,"vE":0,"vN":-0.001242711}]
+    ],
+    [
+     "update",
+     [51.500809389,-0.1,200,3000,3000],
+     [false,{"accuracyM":19.857137448,"courseDeg":null,"lat":51.500181735,"lng":-0.1,"speedMps":0.001242711,"vE":0,"vN":-0.001242711}]
+    ]
+   ]
+  },
+  "A calendar of about a year": {
+   "of": "Movement",
+   "save": null,
+   "saved": {
+    "badges": [],
+    "biomes": {},
+    "bonds": {},
+    "buddyId": null,
+    "care": {
+     "daily": {},
+     "nextSlot": 1,
+     "patients": [],
+     "released": 0,
+     "slots": [{"id":"home","permanent":true},{"id":"home2","permanent":true},{"id":"home3","permanent":true}]
+    },
+    "days": {},
+    "markers": {"count":0,"day":"2026-12-07","nextAtM":1000},
+    "totalM": 0,
+    "week": {"claimed":[],"key":"2026-12-07","m":0}
+   },
+   "steps": [
+    ["new",[1796644800000],null],
+    [
+     "credit",
+     [20,"walk",null,null,1796644800000],
+     null,
+     {
+      "events": [
+       ["marker",{"km":1}],
+       ["marker",{"km":2}],
+       ["marker",{"km":3}],
+       ["marker",{"km":4}],
+       ["marker",{"km":5}],
+       ["marker",{"km":6}],
+       ["marker",{"km":7}],
+       ["marker",{"km":8}]
+      ],
+      "every": 86400000,
+      "times": 401
+     }
+    ],
+    ["calendar",[],[401,"2026-12-07","2028-01-11"]],
+    ["flush",[1831204800000],null,{"saves":1}],
+    ["calendar",[],[400,"2026-12-08","2028-01-11"]],
+    ["reset",[1796644800000],null,{"events":[["changed"]],"saves":1}]
+   ]
+  },
+  "A collection from when it still counted kilometres": {
+   "of": "Collection",
+   "save": {"instances":{},"looks":{},"species":{},"walked":{"forest":1500.5,"park":20}},
+   "saved": {"found":{},"instances":{},"looks":{},"rolls":0,"species":{}},
+   "steps": [
+    ["new",[],null],
+    ["legacyWalked",[],{"forest":1500.5,"park":20}],
+    ["reset",[1796644800000],null,{"events":[["changed"]],"saves":1}],
+    ["totals",[],{"looks":0,"photos":0,"seen":0,"shinies":0,"species":0}]
+   ]
+  },
+  "A fox that startles": {
+   "of": "PhotoSession",
+   "save": null,
+   "saved": null,
+   "steps": [
+    ["new",["red-fox",0.8,[0]],null],
+    ["startles",["perfect","profilm"],true],
+    ["ready",[],false],
+    ["update",[0.25],false,{"times":12}],
+    ["moment",[],false],
+    ["settle",[],null],
+    ["nervous",[],0.1],
+    ["ready",[],true],
+    ["update",[0.25],true],
+    ["moment",[],true],
+    ["update",[0.03125],false,{"times":4}],
+    ["ring",[],1.071784965],
+    ["snap",["film",true],{"bonuses":["moment","light"],"tier":"sharp"}],
+    ["update",[0.03125],false,{"times":4}],
+    ["ring",[],0.998324235],
+    ["snap",["film",true],{"bonuses":["moment","light"],"tier":"perfect"}],
+    ["update",[0.03125],false,{"times":4}],
+    ["ring",[],0.910669165],
+    ["snap",["film",true],{"bonuses":["moment","light"],"tier":"sharp"}],
+    ["update",[0.03125],false,{"times":4}],
+    ["ring",[],0.775070221],
+    ["snap",["film",true],{"bonuses":[],"tier":null}],
+    ["update",[0.03125],false,{"times":4}],
+    ["ring",[],0.634916179],
+    ["snap",["film",true],{"bonuses":[],"tier":null}],
+    ["update",[0.03125],false,{"times":4}],
+    ["ring",[],0.521663638],
+    ["snap",["film",true],{"bonuses":[],"tier":null}]
+   ]
+  },
+  "A fox: zoom, nerves, a miss, a moment and a berry": {
+   "of": "PhotoSession",
+   "save": null,
+   "saved": null,
+   "steps": [
+    ["new",["red-fox",1,[0.5]],null],
+    ["ready",[],true],
+    ["aim",[],{"d":0.55,"moment":false}],
+    ["zoomBy",[0.3],false],
+    ["zoomBy",[0.05],true],
+    ["zoomBy",[0.05],false],
+    ["zoomBy",[9],false],
+    ["zoom",[],1],
+    ["zoomBy",[-9],false],
+    ["zoom",[],0],
+    ["zoomBy",[0.5],false],
+    ["zoomBy",[0.5],true],
+    ["closeup",[],true],
+    ["orbitBy",[10],null],
+    ["orbitBy",[-10],null],
+    ["update",[0],false],
+    ["moving",[],0],
+    ["update",[0.125],false],
+    ["orbitSpeed",[],84.421351561],
+    ["moving",[],0.703511263],
+    ["nervous",[],0.196381672],
+    ["update",[0.125],false],
+    ["moving",[],0.33231519],
+    ["nervous",[],0.228843492],
+    ["snap",["film",false],{"bonuses":[],"tier":null}],
+    ["misses",[],1],
+    ["nervous",[],0.478843492],
+    ["ready",[],false],
+    ["update",[0.125],false,{"times":3}],
+    ["ready",[],false],
+    ["update",[0.125],false],
+    ["ready",[],true],
+    ["zoomBy",[-1],false],
+    ["update",[0.125],false,{"times":13}],
+    ["moment",[],false],
+    ["update",[0.125],true],
+    ["moment",[],true],
+    ["update",[0.125],false,{"times":9}],
+    ["moment",[],true],
+    ["update",[0.125],false],
+    ["moment",[],false],
+    ["aim",[],{"d":0.089330835,"moment":true}],
+    ["update",[0.125],false],
+    ["aim",[],{"d":0.224929779,"moment":false}],
+    ["nextMoment",[],9],
+    ["zoomBy",[1],true],
+    ["edgy",[],false],
+    ["orbitBy",[90],null],
+    ["update",[0.25],false],
+    ["orbitBy",[90],null],
+    ["update",[0.25],false],
+    ["orbitBy",[90],null],
+    ["update",[0.25],false],
+    ["orbitBy",[90],null],
+    ["update",[0.25],false],
+    ["orbitBy",[90],null],
+    ["update",[0.25],false],
+    ["nervous",[],0.83268515],
+    ["edgy",[],true],
+    ["restless",[],true],
+    ["update",[0.25],false,{"times":16}],
+    ["nervous",[],1],
+    ["restless",[],true],
+    ["moment",[],false],
+    ["nextMoment",[],15.625],
+    ["focusWindow",["film"],0.13],
+    ["offerBerry",[],true],
+    ["nervous",[],0.5],
+    ["focusWindow",["film"],0.208],
+    ["focusWindow",["profilm"],0.364],
+    ["offerBerry",[],false],
+    ["nextMoment",[],10.625],
+    ["zoomBy",[-1],false],
+    ["update",[0.25],true,{"times":6}],
+    ["moment",[],true],
+    ["update",[0.25],false,{"times":7}],
+    ["moment",[],true],
+    ["update",[0.25],false],
+    ["moment",[],false],
+    ["startles",["clear","film"],false],
+    ["ready",[],true]
+   ]
+  },
+  "A save from when there was one place to recover": {
+   "of": "Movement",
+   "save": {
+    "badges": [],
+    "biomes": {},
+    "bonds": {},
+    "buddyId": null,
+    "care": {
+     "daily": {},
+     "nextSlot": 2,
+     "patients": [
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"a"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"foster1","source":"liberated","speciesId":"european-robin","uid":"b"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"european-robin","uid":"c"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"european-robin","uid":"d"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"european-robin","uid":"e"}
+     ],
+     "released": 0,
+     "slots": [{"id":"home","permanent":true},{"id":"foster1","permanent":false,"uses":1}]
+    },
+    "days": {},
+    "markers": {"count":0,"day":"2026-12-07","nextAtM":1000},
+    "totalM": 0,
+    "week": {"claimed":[],"key":"2026-12-07","m":0}
+   },
+   "saved": {
+    "badges": [],
+    "biomes": {},
+    "bonds": {},
+    "buddyId": null,
+    "care": {
+     "daily": {},
+     "nextSlot": 3,
+     "patients": [
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"a"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"foster1","source":"liberated","speciesId":"european-robin","uid":"b"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home2","source":"liberated","speciesId":"european-robin","uid":"c"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home3","source":"liberated","speciesId":"european-robin","uid":"d"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"foster2","source":"liberated","speciesId":"european-robin","uid":"e"}
+     ],
+     "released": 0,
+     "slots": [
+      {"id":"home","permanent":true},
+      {"id":"home2","permanent":true},
+      {"id":"home3","permanent":true},
+      {"id":"foster1","permanent":false,"uses":1},
+      {"id":"foster2","permanent":false,"uses":3}
+     ]
+    },
+    "days": {},
+    "markers": {"count":0,"day":"2026-12-07","nextAtM":1000},
+    "totalM": 0,
+    "week": {"claimed":[],"key":"2026-12-07","m":0}
+   },
+   "steps": [
+    ["new",[1796644800000],null],
+    ["waiting",[],[{"at":1796644800000,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"european-robin","uid":"e"}]],
+    ["addFosterSlot",[1796644800000],null,{"events":[["changed"]],"saves":1}],
+    ["waiting",[],[]],
+    [
+     "inCare",
+     [],
+     [
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"a"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"foster1","source":"liberated","speciesId":"european-robin","uid":"b"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home2","source":"liberated","speciesId":"european-robin","uid":"c"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home3","source":"liberated","speciesId":"european-robin","uid":"d"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"foster2","source":"liberated","speciesId":"european-robin","uid":"e"}
+     ]
+    ]
+   ]
+  },
+  "A walk in fixes: rejected ones, a gap, and one from the past": {
+   "of": "PositionFilter",
+   "save": null,
+   "saved": null,
+   "steps": [
+    ["new",[],null],
+    ["hasEstimate",[],false],
+    ["predict",[0],null],
+    ["update",[51.5,-0.1,10,0,100],[true,{"accuracyM":10,"courseDeg":null,"lat":51.5,"lng":-0.1,"speedMps":0,"vE":0,"vN":0}]],
+    ["predict",[5000],{"lat":51.5,"lng":-0.1}],
+    [
+     "update",
+     [51.50001259,-0.09999,10,1000,1100],
+     [true,{"accuracyM":7.140560193,"courseDeg":null,"lat":51.500006419,"lng":-0.099994901,"speedMps":0.030962084,"vE":0.013723334,"vN":0.027754653}]
+    ],
+    [
+     "update",
+     [51.500025181,-0.09998,14,2000,2100],
+     [true,{"accuracyM":6.733839453,"courseDeg":null,"lat":51.500010952,"lng":-0.099991301,"speedMps":0.085330853,"vE":0.037820171,"vN":0.076491759}]
+    ],
+    [
+     "update",
+     [51.500037771,-0.09997,6,3000,3100],
+     [true,{"accuracyM":4.722504445,"courseDeg":null,"lat":51.500027828,"lng":-0.099977897,"speedMps":0.38142432,"vE":0.169054736,"vN":0.341913744}]
+    ],
+    [
+     "update",
+     [51.500050362,-0.09996,10,4000,4100],
+     [true,{"accuracyM":4.933333543,"courseDeg":null,"lat":51.500035639,"lng":-0.099971694,"speedMps":0.501794116,"vE":0.222403621,"vN":0.449815478}]
+    ],
+    [
+     "update",
+     [51.500062952,-0.09995,14,5000,5100],
+     [true,{"accuracyM":5.601685466,"courseDeg":null,"lat":51.500043409,"lng":-0.099965522,"speedMps":0.601364779,"vE":0.266535177,"vN":0.539071977}]
+    ],
+    [
+     "update",
+     [51.500075543,-0.09994,6,6000,6100],
+     [
+      true,
+      {"accuracyM":4.530763146,"courseDeg":26.309287486,"lat":51.500063816,"lng":-0.099949314,"speedMps":0.990795813,"vE":0.439135256,"vN":0.88816472}
+     ]
+    ],
+    [
+     "update",
+     [51.500088133,-0.09993,10,7000,7100],
+     [
+      true,
+      {"accuracyM":4.84376388,"courseDeg":26.309287486,"lat":51.500075635,"lng":-0.099939927,"speedMps":1.083804404,"vE":0.480358848,"vN":0.971538658}
+     ]
+    ],
+    [
+     "update",
+     [51.500100724,-0.09992,14,8000,8100],
+     [
+      true,
+      {
+       "accuracyM": 5.403052142,
+       "courseDeg": 26.309287486,
+       "lat": 51.500086807,
+       "lng": -0.099931053,
+       "speedMps": 1.138968183,
+       "vE": 0.504808025,
+       "vN": 1.020988433
+      }
+     ]
+    ],
+    [
+     "update",
+     [51.500113314,-0.09991,6,9000,9100],
+     [
+      true,
+      {"accuracyM":4.388887748,"courseDeg":26.309287486,"lat":51.500105259,"lng":-0.099916398,"speedMps":1.331076131,"vE":0.58995449,"vN":1.193196282}
+     ]
+    ],
+    [
+     "update",
+     [51.500125905,-0.0999,10,10000,10100],
+     [
+      true,
+      {"accuracyM":4.593710634,"courseDeg":26.309287486,"lat":51.500118082,"lng":-0.099906213,"speedMps":1.372614801,"vE":0.6083645,"vN":1.230432456}
+     ]
+    ],
+    [
+     "update",
+     [51.500138495,-0.09989,14,11000,11100],
+     [
+      true,
+      {"accuracyM":5.014804551,"courseDeg":26.30925701,"lat":51.500130347,"lng":-0.099896472,"speedMps":1.395228753,"vE":0.618387507,"vN":1.250703867}
+     ]
+    ],
+    [
+     "update",
+     [51.500151086,-0.09988,6,12000,12100],
+     [
+      true,
+      {"accuracyM":4.174960032,"courseDeg":26.30925701,"lat":51.50014619,"lng":-0.099883888,"speedMps":1.47679287,"vE":0.654536851,"vN":1.323819735}
+     ]
+    ],
+    ["predict",[12100],{"lat":51.50014619,"lng":-0.099883888}],
+    ["predict",[12600],{"lat":51.500152143,"lng":-0.09987916}],
+    ["predict",[14100],{"lat":51.500170001,"lng":-0.099864977}],
+    ["predict",[99000],{"lat":51.500170001,"lng":-0.099864977}],
+    ["predict",[0],{"lat":51.50014619,"lng":-0.099883888}],
+    [
+     "update",
+     [51.6,-0.1,121,13000,13100],
+     [
+      false,
+      {"accuracyM":4.174960032,"courseDeg":26.30925701,"lat":51.50014619,"lng":-0.099883888,"speedMps":1.47679287,"vE":0.654536851,"vN":1.323819735}
+     ]
+    ],
+    [
+     "update",
+     [51.500161878,-0.0999,120,13000,13100],
+     [
+      true,
+      {"accuracyM":4.809749862,"courseDeg":26.30925701,"lat":51.500158102,"lng":-0.099874474,"speedMps":1.476700802,"vE":0.654136644,"vN":1.323914842}
+     ]
+    ],
+    [
+     "update",
+     [51.500170871,-0.0999,null,14000,14100],
+     [
+      true,
+      {"accuracyM":5.488233235,"courseDeg":26.30925701,"lat":51.500170018,"lng":-0.099865445,"speedMps":1.475101849,"vE":0.650201432,"vN":1.32407083}
+     ]
+    ],
+    [
+     "update",
+     [51.500179864,-0.0999,0.2,15000,15100],
+     [
+      true,
+      {"accuracyM":0.987475303,"courseDeg":358.248874645,"lat":51.500179915,"lng":-0.099898906,"speedMps":1.3236173,"vE":0.271305103,"vN":1.295513912}
+     ]
+    ],
+    [
+     "update",
+     [51.500188857,-0.0999,5,15000,15200],
+     [
+      true,
+      {
+       "accuracyM": 0.96876306,
+       "courseDeg": 358.248874645,
+       "lat": 51.500180251,
+       "lng": -0.099898947,
+       "speedMps": 1.328209826,
+       "vE": 0.270941999,
+       "vN": 1.300281422
+      }
+     ]
+    ],
+    [
+     "update",
+     [51.500197851,-0.0999,5,14000,15300],
+     [
+      true,
+      {
+       "accuracyM": 0.951075798,
+       "courseDeg": 358.248874645,
+       "lat": 51.500180888,
+       "lng": -0.099898985,
+       "speedMps": 1.336997124,
+       "vE": 0.270605169,
+       "vN": 1.309325839
+      }
+     ]
+    ],
+    [
+     "update",
+     [51.500539593,-0.0999,5,45000,45100],
+     [
+      true,
+      {"accuracyM":4.946175617,"courseDeg":0.142759245,"lat":51.500539476,"lng":-0.099897467,"speedMps":1.33908478,"vE":-0.09015856,"vN":1.336046213}
+     ]
+    ],
+    [
+     "update",
+     [51.502697963,-0.0999,5,75001,75100],
+     [true,{"accuracyM":5,"courseDeg":0.142759245,"lat":51.502697963,"lng":-0.0999,"speedMps":0,"vE":0,"vN":0}]
+    ],
+    ["predict",[76000],{"lat":51.502697963,"lng":-0.0999}],
+    ["reset",[],{"accuracyM":"Infinity","courseDeg":null,"lat":0,"lng":0,"speedMps":0,"vE":0,"vN":0}],
+    ["hasEstimate",[],false]
+   ]
+  },
+  "A week of walking, with a fox": {
+   "of": "Movement",
+   "save": null,
+   "saved": {
+    "badges": ["km10","km50","km100","biome:forest"],
+    "biomes": {"forest":103000,"urban":5000},
+    "bonds": {"red-fox":{"giftAtM":25500,"hearts":15,"km":26500,"progressM":1500}},
+    "buddyId": null,
+    "care": {
+     "daily": {},
+     "nextSlot": 1,
+     "patients": [],
+     "released": 0,
+     "slots": [{"id":"home","permanent":true},{"id":"home2","permanent":true},{"id":"home3","permanent":true}]
+    },
+    "days": {"2026-12-07":26500,"2026-12-08":82000,"2026-12-14":10},
+    "markers": {"count":0,"day":"2026-12-14","nextAtM":109000},
+    "totalM": 108510,
+    "week": {"claimed":[],"key":"2026-12-14","m":10}
+   },
+   "steps": [
+    ["new",[1796644800000],null],
+    ["buddyLevel",[],0],
+    ["buddyBond",[],null],
+    ["setBuddy",["red-fox",1796644800000],null,{"events":[["changed"]],"saves":1}],
+    ["credit",[0,"walk","park","red-fox",1796644800000],null],
+    ["credit",[-5,"walk","park","red-fox",1796644800000],null],
+    ["credit",[100,"vehicle","park","red-fox",1796644800000],null],
+    ["dirty",[],false],
+    [
+     "credit",
+     [1000,"walk","urban","red-fox",1796644860000],
+     null,
+     {
+      "events": [
+       ["marker",{"km":1}],
+       ["heart",{"hearts":1,"level":0,"levelUp":false,"speciesId":"red-fox"}],
+       ["marker",{"km":2}],
+       ["heart",{"hearts":2,"level":0,"levelUp":false,"speciesId":"red-fox"}],
+       ["marker",{"km":3}],
+       ["heart",{"hearts":3,"level":0,"levelUp":false,"speciesId":"red-fox"}],
+       ["marker",{"km":4}],
+       ["heart",{"hearts":4,"level":0,"levelUp":false,"speciesId":"red-fox"}],
+       ["weekly",{"km":5}],
+       ["marker",{"km":5}],
+       ["heart",{"hearts":5,"level":1,"levelUp":true,"speciesId":"red-fox"}],
+       ["gift",{"speciesId":"red-fox"}]
+      ],
+      "every": 60000,
+      "times": 5
+     }
+    ],
+    ["dirty",[],true],
+    ["flush",[1796645340000],null,{"saves":1}],
+    ["dirty",[],false],
+    ["flush",[1796645340000],null],
+    ["credit",[1000,"bike",null,"red-fox",1796645400000],null],
+    ["credit",[1000,"run","forest",null,1796645400000],null,{"events":[["marker",{"km":6}]]}],
+    ["buddyBond",[],{"giftAtM":5000,"hearts":5,"km":5500,"progressM":500}],
+    ["buddyLevel",[],1],
+    ["todayM",[1796644800000],6500],
+    ["todayM",[1796731200000],0],
+    ["weekM",[1797163200000],6500],
+    ["weekReached",[1797163200000],[5]],
+    ["weekM",[1797249600000],0],
+    ["weekReached",[1797249600000],[]],
+    [
+     "credit",
+     [1000,"walk","forest","red-fox",1796645460000],
+     null,
+     {
+      "events": [
+       ["marker",{"km":7}],
+       ["marker",{"km":8}],
+       ["heart",{"hearts":6,"level":1,"levelUp":false,"speciesId":"red-fox"}],
+       ["gift",{"speciesId":"red-fox"}],
+       ["marker",{"km":9}],
+       ["marker",{"km":10}],
+       ["heart",{"hearts":7,"level":1,"levelUp":false,"speciesId":"red-fox"}],
+       ["gift",{"speciesId":"red-fox"}],
+       ["badge",{"id":"km10","km":10}],
+       ["marker",{"km":11}],
+       ["marker",{"km":12}],
+       ["heart",{"hearts":8,"level":1,"levelUp":false,"speciesId":"red-fox"}],
+       ["gift",{"speciesId":"red-fox"}],
+       ["marker",{"km":13}],
+       ["marker",{"km":14}],
+       ["heart",{"hearts":9,"level":1,"levelUp":false,"speciesId":"red-fox"}],
+       ["gift",{"speciesId":"red-fox"}],
+       ["marker",{"km":15}],
+       ["heart",{"hearts":10,"level":1,"levelUp":false,"speciesId":"red-fox"}],
+       ["gift",{"speciesId":"red-fox"}],
+       ["heart",{"hearts":11,"level":1,"levelUp":false,"speciesId":"red-fox"}],
+       ["gift",{"speciesId":"red-fox"}],
+       ["heart",{"hearts":12,"level":1,"levelUp":false,"speciesId":"red-fox"}],
+       ["gift",{"speciesId":"red-fox"}],
+       ["heart",{"hearts":13,"level":1,"levelUp":false,"speciesId":"red-fox"}],
+       ["gift",{"speciesId":"red-fox"}],
+       ["heart",{"hearts":14,"level":1,"levelUp":false,"speciesId":"red-fox"}],
+       ["gift",{"speciesId":"red-fox"}],
+       ["weekly",{"km":25}],
+       ["heart",{"hearts":15,"level":2,"levelUp":true,"speciesId":"red-fox"}],
+       ["gift",{"speciesId":"red-fox"}]
+      ],
+      "every": 60000,
+      "times": 20
+     }
+    ],
+    ["credit",[1000,"walk","forest","red-fox",1796731200000],null,{"events":[["marker",{"km":27}]]}],
+    ["buddyBond",[],{"giftAtM":25500,"hearts":15,"km":26500,"progressM":1500}],
+    ["buddyLevel",[],2],
+    ["setBuddy",[null,1796731200000],null,{"events":[["changed"]],"saves":1}],
+    ["buddyLevel",[],0],
+    [
+     "credit",
+     [80000,"walk","forest",null,1796731200000],
+     null,
+     {
+      "events": [
+       ["weekly",{"km":50}],
+       ["marker",{"km":28}],
+       ["marker",{"km":29}],
+       ["marker",{"km":30}],
+       ["marker",{"km":31}],
+       ["marker",{"km":32}],
+       ["marker",{"km":33}],
+       ["marker",{"km":34}],
+       ["marker",{"km":35}],
+       ["marker",{"km":36}],
+       ["marker",{"km":37}],
+       ["marker",{"km":38}],
+       ["marker",{"km":39}],
+       ["marker",{"km":40}],
+       ["marker",{"km":41}],
+       ["badge",{"id":"km50","km":50}],
+       ["badge",{"id":"km100","km":100}],
+       ["badge",{"biome":"forest","id":"biome:forest","km":100}]
+      ]
+     }
+    ],
+    ["credit",[1000,"walk","forest",null,1796731200000],null],
+    ["credit",[10,"walk",null,null,1797249600000],null],
+    ["weekM",[1797249600000],10],
+    ["weekReached",[1797249600000],[]],
+    ["calendar",[],[3,"2026-12-07","2026-12-14"]],
+    ["flush",[1797249600000],null,{"saves":1}]
+   ]
+  },
+  "An oak: nothing to be nervous about": {
+   "of": "PhotoSession",
+   "save": null,
+   "saved": null,
+   "steps": [
+    ["new",["english-oak",1,[0]],null],
+    ["ring",[],0.45],
+    ["distance",[],0.55],
+    ["snap",["film",true],{"bonuses":["light"],"tier":"clear"}],
+    ["zoomBy",[1],false],
+    ["closeup",[],false],
+    ["orbitBy",[200],null],
+    ["update",[0.1],false,{"times":30}],
+    ["nervous",[],0],
+    ["moment",[],false],
+    ["offerBerry",[],false],
+    ["startles",["clear","film"],false],
+    ["snap",["film",false],{"bonuses":[],"tier":"perfect"}],
+    ["misses",[],0],
+    ["update",[0.1],false,{"times":10}],
+    ["ring",[],0.45],
+    ["snap",["film",true],{"bonuses":["light"],"tier":"clear"}]
+   ]
+  },
+  "Care: slots, waiting, and a foster slot that is used up": {
+   "of": "Movement",
+   "save": {
+    "badges": [],
+    "biomes": {},
+    "bonds": {},
+    "buddyId": null,
+    "care": {
+     "daily": {"osm:way/9":"2026-12-06"},
+     "nextSlot": 2,
+     "patients": [
+      {"at":1796644800000,"doneM":1990,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"a"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home2","source":"liberated","speciesId":"european-robin","uid":"b"},
+      {"at":1796644800000,"doneM":100,"needM":5000,"slot":"home3","source":"liberated","speciesId":"european-robin","uid":"c"},
+      {"at":1796644800000,"doneM":2000,"needM":2000,"slot":"foster1","source":"liberated","speciesId":"european-robin","uid":"d"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"european-robin","uid":"e"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"european-robin","uid":"f"}
+     ],
+     "released": 4,
+     "slots": [{"id":"home","permanent":true},{"id":"home2","permanent":true},{"id":"home3","permanent":true},{"id":"foster1","permanent":false,"uses":2}]
+    },
+    "days": {},
+    "markers": {"count":0,"day":"2026-12-07","nextAtM":2000},
+    "totalM": 1200,
+    "week": {"claimed":[],"key":"2026-12-07","m":0}
+   },
+   "saved": {
+    "badges": [],
+    "biomes": {},
+    "bonds": {},
+    "buddyId": null,
+    "care": {
+     "daily": {"osm:way/8":"2026-12-08"},
+     "nextSlot": 3,
+     "patients": [
+      {"at":1796644800000,"doneM":2000,"needM":2000,"slot":"home2","source":"liberated","speciesId":"european-robin","uid":"b"},
+      {"at":1796644800000,"doneM":5000,"needM":5000,"slot":"home3","source":"liberated","speciesId":"european-robin","uid":"c"},
+      {"at":1796644800000,"doneM":2000,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"f"},
+      {
+       "at": 1796644800001,
+       "doneM": 0,
+       "needM": 10000,
+       "slot": "foster2",
+       "source": "cleared",
+       "speciesId": "eurasian-otter",
+       "uid": "eurasian-otter:1796644800001"
+      },
+      {"at":1796644800002,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800002"},
+      {"at":1796644800003,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800003"},
+      {"at":1796644800004,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800004"},
+      {"at":1796644800005,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800005"}
+     ],
+     "released": 7,
+     "slots": [{"id":"home","permanent":true},{"id":"home2","permanent":true},{"id":"home3","permanent":true},{"id":"foster2","permanent":false,"uses":3}]
+    },
+    "days": {"2026-12-07":5028.5},
+    "markers": {"count":5,"day":"2026-12-07","nextAtM":7000},
+    "totalM": 6228.5,
+    "week": {"claimed":[5],"key":"2026-12-07","m":5028.5}
+   },
+   "steps": [
+    ["new",[1796644800000],null],
+    ["readyCount",[],1],
+    [
+     "waiting",
+     [],
+     [
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"european-robin","uid":"e"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"european-robin","uid":"f"}
+     ]
+    ],
+    ["release",["a",1796644800000],null],
+    ["release",["e",1796644800000],null],
+    ["release",["z",1796644800000],null],
+    [
+     "release",
+     ["d",1796644800000],
+     {"at":1796644800000,"doneM":2000,"needM":2000,"slot":"foster1","source":"liberated","speciesId":"european-robin","uid":"d"},
+     {"events":[["changed"]],"saves":1}
+    ],
+    ["waiting",[],[{"at":1796644800000,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"european-robin","uid":"f"}]],
+    ["credit",[9.5,"walk",null,null,1796644800000],null],
+    ["readyCount",[],0],
+    ["credit",[9.5,"walk",null,null,1796644800000],null,{"events":[["recovered",{"patient":"a"}]]}],
+    ["credit",[9.5,"walk",null,null,1796644800000],null],
+    ["readyCount",[],1],
+    [
+     "release",
+     ["a",1796644800000],
+     {"at":1796644800000,"doneM":2000,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"a"},
+     {"events":[["changed"]],"saves":1}
+    ],
+    ["waiting",[],[]],
+    [
+     "inCare",
+     [],
+     [
+      {"at":1796644800000,"doneM":28.5,"needM":2000,"slot":"home2","source":"liberated","speciesId":"european-robin","uid":"b"},
+      {"at":1796644800000,"doneM":128.5,"needM":5000,"slot":"home3","source":"liberated","speciesId":"european-robin","uid":"c"},
+      {"at":1796644800000,"doneM":28.5,"needM":2000,"slot":"foster1","source":"liberated","speciesId":"european-robin","uid":"e"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"f"}
+     ]
+    ],
+    [
+     "credit",
+     [5000,"walk",null,null,1796644800000],
+     null,
+     {
+      "events": [
+       ["weekly",{"km":5}],
+       ["marker",{"km":2}],
+       ["marker",{"km":3}],
+       ["marker",{"km":4}],
+       ["marker",{"km":5}],
+       ["marker",{"km":6}],
+       ["recovered",{"patient":"b"}],
+       ["recovered",{"patient":"c"}],
+       ["recovered",{"patient":"e"}],
+       ["recovered",{"patient":"f"}]
+      ]
+     }
+    ],
+    ["readyCount",[],4],
+    [
+     "release",
+     ["e",1796644800000],
+     {"at":1796644800000,"doneM":2000,"needM":2000,"slot":"foster1","source":"liberated","speciesId":"european-robin","uid":"e"},
+     {"events":[["changed"]],"saves":1}
+    ],
+    ["addFosterSlot",[1796644800000],null,{"events":[["changed"]],"saves":1}],
+    [
+     "admit",
+     ["eurasian-otter","cleared",1796644800001],
+     {
+      "at": 1796644800001,
+      "doneM": 0,
+      "needM": 10000,
+      "slot": "foster2",
+      "source": "cleared",
+      "speciesId": "eurasian-otter",
+      "uid": "eurasian-otter:1796644800001"
+     },
+     {"events":[["changed"]],"saves":1}
+    ],
+    [
+     "admit",
+     ["eurasian-otter","cleared",1796644800002],
+     {"at":1796644800002,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800002"},
+     {"events":[["changed"]],"saves":1}
+    ],
+    [
+     "admit",
+     ["eurasian-otter","cleared",1796644800003],
+     {"at":1796644800003,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800003"},
+     {"events":[["changed"]],"saves":1}
+    ],
+    [
+     "admit",
+     ["eurasian-otter","cleared",1796644800004],
+     {"at":1796644800004,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800004"},
+     {"events":[["changed"]],"saves":1}
+    ],
+    [
+     "admit",
+     ["eurasian-otter","cleared",1796644800005],
+     {"at":1796644800005,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800005"},
+     {"events":[["changed"]],"saves":1}
+    ],
+    ["admit",["eurasian-otter","cleared",1796644800006],null],
+    [
+     "waiting",
+     [],
+     [
+      {"at":1796644800002,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800002"},
+      {"at":1796644800003,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800003"},
+      {"at":1796644800004,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800004"},
+      {"at":1796644800005,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800005"}
+     ]
+    ],
+    ["sanctuaryReady",["osm:way/9",1796644800000],true],
+    ["markSanctuary",["osm:way/9",1796644800000],null,{"saves":1}],
+    ["sanctuaryReady",["osm:way/9",1796644800000],false],
+    ["sanctuaryReady",["osm:way/9",1796731200000],true],
+    ["markSanctuary",["osm:way/8",1796731200000],null,{"saves":1}],
+    ["sanctuaryReady",["osm:way/9",1796644800000],true]
+   ]
+  },
+  "Cared for, seen, and met at last": {
+   "of": "Collection",
+   "save": {"rolls":2,"species":{}},
+   "saved": {
+    "found": {
+     "laying-hen": {
+      "firstAt": 1796644800002,
+      "looks": {"classic":{"at":1796644800002,"biome":"forest","build":0.25,"daylight":"day","finish":0,"place":"neotropic","seed":3,"size":0.5}},
+      "place": "neotropic"
+     },
+     "toco-toucan": {
+      "firstAt": 1796644800002,
+      "looks": {
+       "classic": {"at":1796644800002,"biome":"forest","build":0.25,"daylight":"day","finish":1,"place":"neotropic","seed":1,"size":0.5},
+       "dusky": {"at":1796644800003,"biome":"forest","build":0.25,"daylight":"day","finish":3,"place":"night","seed":5,"size":0.5},
+       "shiny": {"at":1796644800003,"biome":"forest","build":0.25,"daylight":"day","finish":4,"place":"night","seed":6,"size":0.5}
+      },
+      "place": "neotropic"
+     }
+    },
+    "instances": {"3_1:1":1796644800004},
+    "looks": {
+     "toco-toucan": {
+      "classic": {
+       "count": 1,
+       "firstAt": 1796644800004,
+       "photo": {
+        "at": 1796644800004,
+        "biome": "forest",
+        "bonuses": [],
+        "build": 0.5,
+        "daylight": "day",
+        "realm": "palearctic",
+        "season": "winter",
+        "size": 0.5,
+        "tempC": 3.5,
+        "tier": "clear"
+       }
+      }
+     }
+    },
+    "rolls": 5,
+    "species": {
+     "laying-hen": {"count":0,"firstAt":1796644800000,"firstBiome":"farmland","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644800000,"released":2},
+     "toco-toucan": {
+      "count": 1,
+      "firstAt": 1796644800004,
+      "firstBiome": "forest",
+      "firstRealm": "palearctic",
+      "firstSeason": "winter",
+      "largest": 0.5,
+      "lastAt": 1796644800004,
+      "smallest": 0.5
+     }
+    }
+   },
+   "steps": [
+    ["new",[],null],
+    ["knows",["laying-hen"],false],
+    [
+     "markReleased",
+     ["laying-hen","farmland",{"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},1796644800000],
+     null,
+     {"events":[["changed"]],"saves":1}
+    ],
+    [
+     "markReleased",
+     ["laying-hen","farmland",{"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},1796644800001],
+     null,
+     {"events":[["changed"]],"saves":1}
+    ],
+    ["has",["laying-hen"],true],
+    ["cover",["laying-hen"],null],
+    [
+     "addRoll",
+     [
+      [
+       {"biome":"forest","build":0.25,"daylight":"day","entry":"toco-toucan","finish":1,"look":"classic","seed":1,"size":0.5},
+       {"biome":"forest","build":0.25,"daylight":"day","entry":"toco-toucan","finish":2,"look":"dusky","seed":2,"size":0.5},
+       {"biome":"forest","build":0.25,"daylight":"day","entry":"laying-hen","finish":0,"look":"classic","seed":3,"size":0.5}
+      ],
+      "neotropic",
+      1796644800002
+     ],
+     [
+      {"biome":"forest","build":0.25,"daylight":"day","entry":"toco-toucan","finish":1,"look":"classic","news":"species","seed":1,"size":0.5},
+      {"biome":"forest","build":0.25,"daylight":"day","entry":"toco-toucan","finish":2,"look":"dusky","news":"look","seed":2,"size":0.5},
+      {"biome":"forest","build":0.25,"daylight":"day","entry":"laying-hen","finish":0,"look":"classic","news":"look","seed":3,"size":0.5}
+     ],
+     {"events":[["changed"]],"saves":1}
+    ],
+    ["has",["toco-toucan"],false],
+    ["knows",["toco-toucan"],true],
+    ["knownIds",[],["laying-hen","toco-toucan"]],
+    [
+     "cover",
+     ["toco-toucan"],
+     {"found":{"at":1796644800002,"biome":"forest","build":0.25,"daylight":"day","finish":2,"place":"neotropic","seed":2,"size":0.5},"look":"dusky"}
+    ],
+    ["foundOf",["mallard"],null],
+    ["totals",[],{"looks":0,"photos":0,"seen":1,"shinies":0,"species":1}],
+    [
+     "addRoll",
+     [
+      [
+       {"biome":"forest","build":0.25,"daylight":"day","entry":"toco-toucan","finish":1,"look":"classic","seed":4,"size":0.5},
+       {"biome":"forest","build":0.25,"daylight":"day","entry":"toco-toucan","finish":3,"look":"dusky","seed":5,"size":0.5},
+       {"biome":"forest","build":0.25,"daylight":"day","entry":"toco-toucan","finish":4,"look":"shiny","seed":6,"size":0.5}
+      ],
+      "night",
+      1796644800003
+     ],
+     [
+      {"biome":"forest","build":0.25,"daylight":"day","entry":"toco-toucan","finish":1,"look":"classic","news":"spare","seed":4,"size":0.5},
+      {"biome":"forest","build":0.25,"daylight":"day","entry":"toco-toucan","finish":3,"look":"dusky","news":"better","seed":5,"size":0.5},
+      {"biome":"forest","build":0.25,"daylight":"day","entry":"toco-toucan","finish":4,"look":"shiny","news":"look","seed":6,"size":0.5}
+     ],
+     {"events":[["changed"]],"saves":1}
+    ],
+    [
+     "cover",
+     ["toco-toucan"],
+     {"found":{"at":1796644800003,"biome":"forest","build":0.25,"daylight":"day","finish":4,"place":"night","seed":6,"size":0.5},"look":"shiny"}
+    ],
+    ["firstAt",["toco-toucan"],1796644800002],
+    ["firstAt",["laying-hen"],1796644800000],
+    ["firstAt",["mallard"],"Infinity"],
+    ["looksKnown",[],{"laying-hen":["classic"],"toco-toucan":["classic","dusky","shiny"]}],
+    [
+     "observe",
+     [
+      "toco-toucan",
+      {"biome":"forest","build":0.5,"instance":"3_1:1","size":0.5,"skin":"classic"},
+      {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+      {"bonuses":[],"tier":"clear"},
+      1796644800004
+     ],
+     {
+      "first": true,
+      "kept": true,
+      "look": "classic",
+      "newLook": true,
+      "record": {
+       "count": 1,
+       "firstAt": 1796644800004,
+       "firstBiome": "forest",
+       "firstRealm": "palearctic",
+       "firstSeason": "winter",
+       "largest": 0.5,
+       "lastAt": 1796644800004,
+       "smallest": 0.5
+      }
+     },
+     {"events":[["changed"]],"saves":1}
+    ],
+    [
+     "cover",
+     ["toco-toucan"],
+     {
+      "found": {"at":1796644800002,"biome":"forest","build":0.25,"daylight":"day","finish":1,"place":"neotropic","seed":1,"size":0.5},
+      "look": "classic",
+      "photo": {
+       "at": 1796644800004,
+       "biome": "forest",
+       "bonuses": [],
+       "build": 0.5,
+       "daylight": "day",
+       "realm": "palearctic",
+       "season": "winter",
+       "size": 0.5,
+       "tempC": 3.5,
+       "tier": "clear"
+      }
+     }
+    ],
+    [
+     "picturesOf",
+     ["toco-toucan","classic"],
+     {
+      "found": {"at":1796644800002,"biome":"forest","build":0.25,"daylight":"day","finish":1,"place":"neotropic","seed":1,"size":0.5},
+      "photo": {
+       "at": 1796644800004,
+       "biome": "forest",
+       "bonuses": [],
+       "build": 0.5,
+       "daylight": "day",
+       "realm": "palearctic",
+       "season": "winter",
+       "size": 0.5,
+       "tempC": 3.5,
+       "tier": "clear"
+      }
+     }
+    ],
+    ["firstAt",["toco-toucan"],1796644800002],
+    ["totals",[],{"looks":1,"photos":1,"seen":0,"shinies":0,"species":2}],
+    [
+     "addRoll",
+     [
+      [
+       {"biome":"forest","build":0.25,"daylight":"day","entry":"toco-toucan","finish":2,"look":"classic","seed":7,"size":0.5},
+       {"biome":"forest","build":0.25,"daylight":"day","entry":"toco-toucan","finish":2,"look":"classic","seed":8,"size":0.5}
+      ],
+      "neotropic",
+      1796644800005
+     ],
+     [
+      {"biome":"forest","build":0.25,"daylight":"day","entry":"toco-toucan","finish":2,"look":"classic","news":"spare","seed":7,"size":0.5},
+      {"biome":"forest","build":0.25,"daylight":"day","entry":"toco-toucan","finish":2,"look":"classic","news":"spare","seed":8,"size":0.5}
+     ],
+     {"events":[["changed"]],"saves":1}
+    ]
+   ]
+  },
+  "Fixes when they come: twice a second, or every few seconds": {
+   "of": "PositionFilter",
+   "save": null,
+   "saved": null,
+   "steps": [
+    ["new",[],null],
+    ["update",[51.5,-0.1,4,0,0],[true,{"accuracyM":4,"courseDeg":null,"lat":51.5,"lng":-0.1,"speedMps":0,"vE":0,"vN":0}]],
+    [
+     "update",
+     [51.500005846,-0.09999,4,500,500],
+     [true,{"accuracyM":2.871115756,"courseDeg":null,"lat":51.500003012,"lng":-0.099994848,"speedMps":0.057867668,"vE":0.042183043,"vN":0.039613859}]
+    ],
+    [
+     "update",
+     [51.500011691,-0.09998,4,1000,1000],
+     [true,{"accuracyM":2.496000065,"courseDeg":null,"lat":51.5000065,"lng":-0.09998888,"speedMps":0.213206161,"vE":0.155424368,"vN":0.14594565}]
+    ],
+    [
+     "update",
+     [51.500035074,-0.09994,4,3000,3000],
+     [true,{"accuracyM":3.195280826,"courseDeg":null,"lat":51.500025683,"lng":-0.099956064,"speedMps":1.095213733,"vE":0.798386014,"vN":0.749715209}]
+    ],
+    [
+     "update",
+     [51.500040919,-0.09993,4,3500,3500],
+     [
+      true,
+      {
+       "accuracyM": 2.734161538,
+       "courseDeg": 46.800902621,
+       "lat": 51.500034598,
+       "lng": -0.099940814,
+       "speedMps": 1.371118232,
+       "vE": 0.999518796,
+       "vN": 0.938577319
+      }
+     ]
+    ],
+    [
+     "update",
+     [51.500070147,-0.09988,4,6000,6000],
+     [
+      true,
+      {
+       "accuracyM": 3.182127428,
+       "courseDeg": 46.800902621,
+       "lat": 51.500064843,
+       "lng": -0.099889073,
+       "speedMps": 1.685887969,
+       "vE": 1.228981288,
+       "vN": 1.154046463
+      }
+     ]
+    ],
+    [
+     "update",
+     [51.500116912,-0.0998,4,10000,10000],
+     [
+      true,
+      {
+       "accuracyM": 3.395020849,
+       "courseDeg": 46.800939805,
+       "lat": 51.500113961,
+       "lng": -0.099805048,
+       "speedMps": 1.861698066,
+       "vE": 1.357141436,
+       "vN": 1.274396647
+      }
+     ]
+    ],
+    [
+     "update",
+     [51.500122757,-0.09979,4,10500,10500],
+     [
+      true,
+      {"accuracyM":2.69483823,"courseDeg":46.800939805,"lat":51.500121083,"lng":-0.099792865,"speedMps":1.894104622,"vE":1.38076694,"vN":1.296578179}
+     ]
+    ],
+    [
+     "update",
+     [51.500128603,-0.09978,4,11000,11000],
+     [
+      true,
+      {"accuracyM":2.34827365,"courseDeg":46.800939805,"lat":51.500127495,"lng":-0.099781895,"speedMps":1.908352896,"vE":1.391153176,"vN":1.306332124}
+     ]
+    ],
+    [
+     "update",
+     [51.500163676,-0.09972,4,14000,14000],
+     [
+      true,
+      {
+       "accuracyM": 2.781822531,
+       "courseDeg": 46.801180806,
+       "lat": 51.500163193,
+       "lng": -0.099720827,
+       "speedMps": 1.920439349,
+       "vE": 1.399965382,
+       "vN": 1.314604208
+      }
+     ]
+    ],
+    [
+     "update",
+     [51.500175368,-0.0997,4,15000,15000],
+     [
+      true,
+      {"accuracyM":2.538854776,"courseDeg":46.801180806,"lat":51.500175157,"lng":-0.09970036,"speedMps":1.924285495,"vE":1.402766446,"vN":1.317239905}
+     ]
+    ],
+    [
+     "update",
+     [51.50019875,-0.09966,4,17000,17000],
+     [
+      true,
+      {"accuracyM":2.666309546,"courseDeg":46.80071739,"lat":51.500198805,"lng":-0.099659905,"speedMps":1.923070499,"vE":1.401880223,"vN":1.316408746}
+     ]
+    ],
+    [
+     "update",
+     [51.500216287,-0.09963,4,18500,18500],
+     [
+      true,
+      {"accuracyM":2.610382305,"courseDeg":46.80071739,"lat":51.500216446,"lng":-0.099629728,"speedMps":1.919834306,"vE":1.399519775,"vN":1.314194872}
+     ]
+    ],
+    [
+     "update",
+     [51.500257206,-0.09956,4,22000,22000],
+     [
+      true,
+      {"accuracyM":3.03804012,"courseDeg":46.800784888,"lat":51.500257462,"lng":-0.099559562,"speedMps":1.911204751,"vE":1.393228659,"vN":1.308288006}
+     ]
+    ]
+   ]
+  },
+  "How the fox feels": {
+   "of": "BuddyMood",
+   "save": null,
+   "saved": null,
+   "steps": [
+    ["new",[],null],
+    ["update",[1000,0,"urban","red-fox"],"happy"],
+    ["update",[121000,0,"urban","red-fox"],"happy"],
+    ["update",[121001,0,"urban","red-fox"],"sleepy"],
+    ["update",[122000,0.4,"urban","red-fox"],"sleepy"],
+    ["update",[123000,0.41,"urban","red-fox"],"happy"],
+    ["update",[124000,0,"forest","red-fox"],"calm"],
+    ["update",[125000,0,"urban",null],"calm"],
+    ["update",[126000,0,null,"red-fox"],"calm"]
+   ]
+  },
+  "In reach, and out of it again": {
+   "of": "GameState",
+   "save": null,
+   "saved": null,
+   "steps": [
+    ["new",[],null],
+    [
+     "setPois",
+     [
+      [
+       {"id":"a","kind":"green","lat":51.500898422,"lng":-0.1},
+       {"id":"b","kind":"green","lat":51.50090022,"lng":-0.1},
+       {"id":"c","kind":"farm","lat":51.502239309,"lng":-0.1},
+       {"id":"d","kind":"fountain","lat":51.499730204,"lng":-0.1}
+      ]
+     ],
+     null
+    ],
+    ["nearIds",[],[]],
+    ["nearest",[],null],
+    ["nearestDistanceM",[],"Infinity"],
+    [
+     "setPlayer",
+     [51.5,-0.1],
+     null,
+     {
+      "events": [
+       ["poi:enter",{"distance":99.900106373,"poi":"a"}],
+       ["poi:enter",{"distance":249.000143922,"poi":"c"}],
+       ["poi:enter",{"distance":29.999987866,"poi":"d"}]
+      ]
+     }
+    ],
+    ["nearIds",[],["a","c","d"]],
+    ["nearest",[],"d"],
+    ["nearestDistanceM",[],29.999987866],
+    ["setPlayer",[51.499964027,-0.1],null],
+    ["setPlayer",[51.499962229,-0.1],null,{"events":[["poi:exit",{"distance":104.100055749,"poi":"a"}]]}],
+    ["setPlayer",[51.5,-0.1],null,{"events":[["poi:enter",{"distance":99.900106373,"poi":"a"}]]}],
+    ["isNear",["a"],true],
+    ["isNear",["b"],false],
+    ["reachOf",[{"id":"a","kind":"green","lat":51.5,"lng":-0.1}],100],
+    ["reachOf",[{"id":"c","kind":"farm","lat":51.5,"lng":-0.1}],250],
+    [
+     "setPois",
+     [
+      [
+       {"id":"b","kind":"green","lat":51.50090022,"lng":-0.1},
+       {"id":"c","kind":"farm","lat":51.502239309,"lng":-0.1},
+       {"id":"e","kind":"green","lat":51.500539593,"lng":-0.1}
+      ]
+     ],
+     null,
+     {
+      "events": [
+       ["poi:exit",{"distance":29.999987866,"poi":"d"}],
+       ["poi:exit",{"distance":99.900106373,"poi":"a"}],
+       ["poi:enter",{"distance":60.000086928,"poi":"e"}]
+      ]
+     }
+    ],
+    ["nearIds",[],["c","e"]],
+    ["distances",[],[["b",100.100035128],["c",249.000143922],["e",60.000086928]]],
+    ["nearest",[],"e"],
+    ["setProximityRadius",[50],null,{"events":[["poi:exit",{"distance":60.000086928,"poi":"e"}]]}],
+    ["setProximityRadius",[0],null],
+    ["reachOf",[{"id":"a","kind":"green","lat":51.5,"lng":-0.1}],1],
+    ["setPois",[[]],null,{"events":[["poi:exit",{"distance":249.000143922,"poi":"c"}]]}],
+    ["nearest",[],null],
+    ["nearestDistanceM",[],"Infinity"]
+   ]
+  },
+  "Kilometres from before walking had its own save": {
+   "of": "Movement",
+   "save": null,
+   "saved": {
+    "badges": [],
+    "biomes": {},
+    "bonds": {},
+    "buddyId": null,
+    "care": {
+     "daily": {},
+     "nextSlot": 1,
+     "patients": [],
+     "released": 0,
+     "slots": [{"id":"home","permanent":true},{"id":"home2","permanent":true},{"id":"home3","permanent":true}]
+    },
+    "days": {},
+    "markers": {"count":0,"day":"2026-12-08","nextAtM":1000},
+    "totalM": 0,
+    "week": {"claimed":[],"key":"2026-12-07","m":0}
+   },
+   "steps": [
+    ["new",[1796644800000,{"forest":1500,"park":700.5}],null,{"saves":1}],
+    ["credit",[800,"walk","park",null,1796644800000],null,{"events":[["marker",{"km":3}]]}],
+    ["calendar",[],[1,"2026-12-07","2026-12-07"]],
+    ["reset",[1796731200000],null,{"events":[["changed"]],"saves":1}]
+   ]
+  },
+  "Levels: one event for each one crossed": {
+   "of": "Progress",
+   "save": null,
+   "saved": {"cleared":{},"clearedAs":{},"done":{},"points":2000,"stats":{"acted":0,"cleared":0,"observed":1,"released":1,"visited":0},"visits":{}},
+   "steps": [
+    ["new",[],null],
+    [
+     "grant",
+     [null,199,"rescued",1796644800000],
+     null,
+     {"events":[["reward",{"poi":null,"xp":199}],["changed"],["total",{"level":1,"progress":0.995,"total":199}]],"saves":1}
+    ],
+    [
+     "grant",
+     [null,1,"cleared",1796644800000],
+     null,
+     {"events":[["reward",{"poi":null,"xp":1}],["changed"],["total",{"level":2,"progress":0,"total":200}],["level",{"level":2}]],"saves":1}
+    ],
+    [
+     "grant",
+     [{"id":"osm:way/1","kind":"green"},1800,"observed",1796644800000],
+     null,
+     {
+      "events": [
+       ["reward",{"poi":"osm:way/1","xp":1800}],
+       ["changed"],
+       ["total",{"level":5,"progress":0,"total":2000}],
+       ["level",{"level":3}],
+       ["level",{"level":4}],
+       ["level",{"level":5}]
+      ],
+      "saves": 1
+     }
+    ],
+    [
+     "grant",
+     [null,0,"released",1796644800000],
+     null,
+     {"events":[["reward",{"poi":null,"xp":0}],["changed"],["total",{"level":5,"progress":0,"total":2000}]],"saves":1}
+    ],
+    ["level",[],5],
+    ["stats",[],{"acted":0,"cleared":0,"observed":1,"released":1,"visited":0}]
+   ]
+  },
+  "One species, photographed again and again": {
+   "of": "Collection",
+   "save": null,
+   "saved": {
+    "found": {},
+    "instances": {"1_1:1":1796644800000,"1_2:1":1796644800002,"1_3:1":1796644800003,"1_4:1":1796644800004,"1_5:1":1796644800005,"1_6:1":1796644800006},
+    "looks": {
+     "red-fox": {
+      "golden": {
+       "count": 5,
+       "firstAt": 1796644800000,
+       "perfect": true,
+       "photo": {
+        "area": {"city":"London","kind":"suburb","name":"Camden"},
+        "at": 1796644800005,
+        "biome": "park",
+        "bonuses": ["moment","closeup","light"],
+        "daylight": "day",
+        "realm": "palearctic",
+        "season": "winter",
+        "tempC": 3.5,
+        "tier": "sharp"
+       }
+      },
+      "shiny": {
+       "count": 1,
+       "firstAt": 1796644800006,
+       "photo": {
+        "area": {"kind":"town","name":"Vic"},
+        "at": 1796644800006,
+        "biome": "park",
+        "bonuses": ["moment","closeup","light"],
+        "daylight": "day",
+        "realm": "palearctic",
+        "season": "winter",
+        "tempC": 3.5,
+        "tier": "sharp"
+       }
+      }
+     }
+    },
+    "rolls": 0,
+    "species": {
+     "red-fox": {
+      "count": 6,
+      "firstAt": 1796644800000,
+      "firstBiome": "park",
+      "firstRealm": "palearctic",
+      "firstSeason": "winter",
+      "largest": 0.9,
+      "lastAt": 1796644800006,
+      "smallest": 0.2,
+      "withBuddy": true
+     }
+    }
+   },
+   "steps": [
+    ["new",[],null],
+    [
+     "observe",
+     [
+      "red-fox",
+      {"biome":"park","build":0.5,"instance":"1_1:1","size":0.4,"skin":"golden"},
+      {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+      {"bonuses":[],"film":"film","lat":51.53134999,"lng":-0.16005,"tier":"clear"},
+      1796644800000
+     ],
+     {
+      "first": true,
+      "kept": true,
+      "look": "golden",
+      "newLook": true,
+      "record": {
+       "count": 1,
+       "firstAt": 1796644800000,
+       "firstBiome": "park",
+       "firstRealm": "palearctic",
+       "firstSeason": "winter",
+       "largest": 0.4,
+       "lastAt": 1796644800000,
+       "smallest": 0.4
+      }
+     },
+     {"events":[["changed"]],"saves":1}
+    ],
+    [
+     "observe",
+     [
+      "red-fox",
+      {"biome":"park","build":0.5,"instance":"1_1:1","size":0.4,"skin":"golden"},
+      {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+      {"bonuses":[],"tier":"perfect"},
+      1796644800001
+     ],
+     null
+    ],
+    [
+     "observe",
+     [
+      "red-fox",
+      {"biome":"forest","build":0.5,"instance":"1_2:1","size":0.2,"skin":"golden"},
+      {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+      {"bonuses":[],"buddy":"mallard","tier":"sharp"},
+      1796644800002
+     ],
+     {
+      "first": false,
+      "kept": true,
+      "look": "golden",
+      "newLook": false,
+      "record": {
+       "count": 2,
+       "firstAt": 1796644800000,
+       "firstBiome": "park",
+       "firstRealm": "palearctic",
+       "firstSeason": "winter",
+       "largest": 0.4,
+       "lastAt": 1796644800002,
+       "smallest": 0.2
+      }
+     },
+     {"events":[["changed"]],"saves":1}
+    ],
+    [
+     "observe",
+     [
+      "red-fox",
+      {"biome":"park","build":0.5,"instance":"1_3:1","size":0.9,"skin":"golden"},
+      {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+      {"bonuses":["light"],"tier":"clear"},
+      1796644800003
+     ],
+     {
+      "first": false,
+      "kept": false,
+      "look": "golden",
+      "newLook": false,
+      "record": {
+       "count": 3,
+       "firstAt": 1796644800000,
+       "firstBiome": "park",
+       "firstRealm": "palearctic",
+       "firstSeason": "winter",
+       "largest": 0.9,
+       "lastAt": 1796644800003,
+       "smallest": 0.2
+      }
+     },
+     {"events":[["changed"]],"saves":1}
+    ],
+    [
+     "observe",
+     [
+      "red-fox",
+      {"biome":"park","instance":"1_4:1","skin":"golden"},
+      {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+      {"bonuses":[],"tier":"perfect"},
+      1796644800004
+     ],
+     {
+      "first": false,
+      "kept": true,
+      "look": "golden",
+      "newLook": false,
+      "record": {
+       "count": 4,
+       "firstAt": 1796644800000,
+       "firstBiome": "park",
+       "firstRealm": "palearctic",
+       "firstSeason": "winter",
+       "largest": 0.9,
+       "lastAt": 1796644800004,
+       "smallest": 0.2
+      }
+     },
+     {"events":[["changed"]],"saves":1}
+    ],
+    [
+     "observe",
+     [
+      "red-fox",
+      {"biome":"park","instance":"1_5:1","skin":"golden"},
+      {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+      {"bonuses":["moment","closeup","light"],"tier":"sharp"},
+      1796644800005
+     ],
+     {
+      "first": false,
+      "kept": true,
+      "look": "golden",
+      "newLook": false,
+      "record": {
+       "count": 5,
+       "firstAt": 1796644800000,
+       "firstBiome": "park",
+       "firstRealm": "palearctic",
+       "firstSeason": "winter",
+       "largest": 0.9,
+       "lastAt": 1796644800005,
+       "smallest": 0.2
+      }
+     },
+     {"events":[["changed"]],"saves":1}
+    ],
+    [
+     "observe",
+     [
+      "red-fox",
+      {"biome":"park","instance":"1_6:1","shiny":true,"skin":"golden"},
+      {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+      {"bonuses":["moment","closeup","light"],"tier":"sharp"},
+      1796644800006
+     ],
+     {
+      "first": false,
+      "kept": true,
+      "look": "shiny",
+      "newLook": true,
+      "record": {
+       "count": 6,
+       "firstAt": 1796644800000,
+       "firstBiome": "park",
+       "firstRealm": "palearctic",
+       "firstSeason": "winter",
+       "largest": 0.9,
+       "lastAt": 1796644800006,
+       "smallest": 0.2
+      }
+     },
+     {"events":[["changed"]],"saves":1}
+    ],
+    [
+     "cover",
+     ["red-fox"],
+     {
+      "look": "shiny",
+      "photo": {
+       "at": 1796644800006,
+       "biome": "park",
+       "bonuses": ["moment","closeup","light"],
+       "daylight": "day",
+       "realm": "palearctic",
+       "season": "winter",
+       "tempC": 3.5,
+       "tier": "sharp"
+      }
+     }
+    ],
+    ["looksOf",["red-fox"],["golden","shiny"]],
+    [
+     "picturesOf",
+     ["red-fox","golden"],
+     {
+      "perfect": true,
+      "photo": {
+       "at": 1796644800005,
+       "biome": "park",
+       "bonuses": ["moment","closeup","light"],
+       "daylight": "day",
+       "realm": "palearctic",
+       "season": "winter",
+       "tempC": 3.5,
+       "tier": "sharp"
+      }
+     }
+    ],
+    ["totals",[],{"looks":2,"photos":6,"seen":0,"shinies":1,"species":1}],
+    ["firstAt",["red-fox"],1796644800000],
+    ["setArea",["red-fox","golden",1796644800004,{"city":"London","id":"suburb:Camden","kind":"suburb","name":"Camden"},1796644800008],false],
+    ["setArea",["red-fox","golden",1796644800005,null,1796644800008],false],
+    ["setArea",["mallard","golden",1796644800005,{"id":"town:Vic","kind":"town","name":"Vic"},1796644800008],false],
+    [
+     "setArea",
+     ["red-fox","golden",1796644800005,{"city":"London","id":"suburb:Camden","kind":"suburb","name":"Camden"},1796644800008],
+     true,
+     {"events":[["changed"]],"saves":1}
+    ],
+    ["setArea",["red-fox","golden",1796644800005,{"id":"town:Vic","kind":"town","name":"Vic"},1796644800009],false],
+    ["setArea",["red-fox","shiny",1796644800006,{"id":"town:Vic","kind":"town","name":"Vic"},1796644800009],true,{"events":[["changed"]],"saves":1}],
+    ["tagWithBuddy",["red-fox",1796644800010],null,{"events":[["changed"]],"saves":1}],
+    ["tagWithBuddy",["red-fox",1796644800011],null],
+    ["tagWithBuddy",["mallard",1796644800011],null],
+    ["collectedAtCellSince",["1_1",1796644800000],true],
+    ["collectedAtCellSince",["1_1",1796644800001],false],
+    ["collectedAtCellSince",["1",1796644800000],false],
+    ["isCollected",["1_1:1"],true],
+    ["isCollected",["1_1:2"],false]
+   ]
+  },
+  "Places from an older save": {
+   "of": "Progress",
+   "save": {
+    "cleared": {"osm:way/2":1796644800000},
+    "done": {"a":1,"b":2,"c":3},
+    "points": 650,
+    "stats": {"acted":1,"visited":4},
+    "visits": {"osm:way/1":1796644800000}
+   },
+   "saved": {
+    "cleared": {"osm:way/2":1796644800000},
+    "clearedAs": {},
+    "done": {"a":1,"b":2,"c":3,"osm:way/4":1796644800000},
+    "points": 700,
+    "stats": {"acted":2,"cleared":0,"observed":0,"released":0,"visited":4},
+    "visits": {"osm:way/1":1796644800000}
+   },
+   "steps": [
+    ["new",[],null],
+    ["total",[],650],
+    ["level",[],3],
+    ["stats",[],{"acted":1,"cleared":0,"observed":0,"released":0,"visited":4}],
+    ["actedCount",[],3],
+    ["visitedAt",["osm:way/1"],1796644800000],
+    ["clears",[],[["osm:way/2",{"as":null,"at":1796644800000}]]],
+    ["clearOf",["osm:way/1"],null],
+    [
+     "act",
+     [{"id":"osm:way/4","kind":"captivity"},1796644800000],
+     50,
+     {"events":[["reward",{"poi":"osm:way/4","xp":50}],["changed"],["total",{"level":3,"progress":0.166666667,"total":700}]],"saves":1}
+    ]
+   ]
+  },
+  "Stamps": {
+   "of": "Passport",
+   "save": null,
+   "saved": {"areas":{},"places":{}},
+   "steps": [
+    ["new",[],null],
+    ["hasPlace",["osm:way/7"],false],
+    ["setArea",["osm:way/7",{"city":"London","id":"suburb:Camden","kind":"suburb","name":"Camden"},1796644800000],false],
+    [
+     "stampPlace",
+     [{"id":"osm:way/7","kind":"green","lat":51.4787,"lng":-0.2956,"name":"Kew Gardens"},1796644800000],
+     true,
+     {"events":[["changed"]],"saves":1}
+    ],
+    ["setArea",["osm:way/7",null,1796644800000],false],
+    ["unnamed",[],[{"id":"osm:way/7","lat":51.4787,"lng":-0.2956}]],
+    [
+     "stampPlace",
+     [{"id":"osm:way/8","kind":"green","lat":41.93,"lng":2.2545,"name":"Vic park"},1796644800001],
+     true,
+     {"events":[["changed"]],"saves":1}
+    ],
+    [
+     "stampPlace",
+     [{"id":"osm:way/7","kind":"green","lat":51.4787,"lng":-0.2956,"name":"Kew Gardens"},1796644800001],
+     false,
+     {"events":[["changed"]],"saves":1}
+    ],
+    ["unnamed",[],[{"id":"osm:way/7","lat":51.4787,"lng":-0.2956},{"id":"osm:way/8","lat":41.93,"lng":2.2545}]],
+    [
+     "setArea",
+     ["osm:way/7",{"city":"London","id":"suburb:Camden","kind":"suburb","name":"Camden"},1796644800001],
+     true,
+     {"events":[["changed"]],"saves":1}
+    ],
+    [
+     "setArea",
+     ["osm:way/7",{"city":"London","id":"suburb:Camden","kind":"suburb","name":"Camden"},1796644800002],
+     false,
+     {"events":[["changed"]],"saves":1}
+    ],
+    ["unnamed",[],[{"id":"osm:way/8","lat":41.93,"lng":2.2545}]],
+    [
+     "stampPlace",
+     [{"id":"osm:way/7","kind":"green","lat":51.4787,"lng":-0.2956,"name":"Kew Gardens"},1796644800003],
+     false,
+     {"events":[["changed"]],"saves":1}
+    ],
+    ["setArea",["osm:way/7",{"id":"town:Vic","kind":"town","name":"Vic"},1796644800004],true,{"events":[["changed"]],"saves":1}],
+    ["hasPlace",["osm:way/7"],true],
+    ["document",["red-fox",null,1796644800000],false],
+    ["document",["red-fox",{"id":"town:Vic","kind":"town","name":"Vic"},1796644795000],false,{"events":[["changed"]],"saves":1}],
+    ["document",["red-fox",{"id":"town:Vic","kind":"town","name":"Vic"},1796644800001],false,{"events":[["changed"]],"saves":1}],
+    ["document",["red-fox",{"id":"hamlet:Kew","kind":"hamlet","name":"Kew"},1796644800009],true,{"events":[["changed"]],"saves":1}],
+    [
+     "areasWith",
+     ["red-fox"],
+     [
+      {
+       "city": null,
+       "firstAt": 1796644795000,
+       "id": "town:Vic",
+       "kind": "town",
+       "lastAt": 1796644800004,
+       "name": "Vic",
+       "places": ["osm:way/7"],
+       "species": ["red-fox"]
+      },
+      {"city":null,"firstAt":1796644800009,"id":"hamlet:Kew","kind":"hamlet","lastAt":1796644800009,"name":"Kew","places":[],"species":["red-fox"]}
+     ]
+    ],
+    ["areasWith",["mallard"],[]],
+    ["placeCount",[],2],
+    ["areaCount",[],3],
+    ["reset",[],null,{"events":[["changed"]],"saves":1}],
+    ["areaCount",[],0]
+   ]
+  },
+  "Stamps from a save without areas": {
+   "of": "Passport",
+   "save": {"places":{"osm:way/7":{"area":null,"count":1,"firstAt":1,"kind":"green","lastAt":1,"name":"Kew Gardens"}}},
+   "saved": {
+    "areas": {
+     "suburb:Camden": {"city":"London","firstAt":1796644800001,"kind":"suburb","lastAt":1796644800001,"name":"Camden","places":["osm:way/7"],"species":[]}
+    },
+    "places": {"osm:way/7":{"area":"suburb:Camden","count":2,"firstAt":1,"kind":"green","lastAt":1796644800000,"name":"Kew Gardens"}}
+   },
+   "steps": [
+    ["new",[],null],
+    ["placeCount",[],1],
+    ["areaCount",[],0],
+    ["unnamed",[],[]],
+    [
+     "stampPlace",
+     [{"id":"osm:way/7","kind":"green","lat":51.4787,"lng":-0.2956,"name":"Kew Gardens"},1796644800000],
+     false,
+     {"events":[["changed"]],"saves":1}
+    ],
+    ["unnamed",[],[{"id":"osm:way/7","lat":51.4787,"lng":-0.2956}]],
+    [
+     "setArea",
+     ["osm:way/7",{"city":"London","id":"suburb:Camden","kind":"suburb","name":"Camden"},1796644800001],
+     true,
+     {"events":[["changed"]],"saves":1}
+    ]
+   ]
+  },
+  "Steps from before the game was opened": {
+   "of": "Movement",
+   "save": null,
+   "saved": null,
+   "steps": [
+    ["new",[1796731200000],null],
+    [
+     "credit",
+     [5100,"walk","park",null,1796731200000],
+     null,
+     {"events":[["weekly",{"km":5}],["marker",{"km":1}],["marker",{"km":2}],["marker",{"km":3}],["marker",{"km":4}],["marker",{"km":5}]]}
+    ],
+    ["weekReached",[1796731200000],[5]],
+    [
+     "credit",
+     [4000,"walk","park",null,1796644800000],
+     null,
+     {"events":[["marker",{"km":6}],["marker",{"km":7}],["marker",{"km":8}],["marker",{"km":9}]]}
+    ],
+    ["weekM",[1796731200000],9100],
+    [
+     "credit",
+     [30000,"walk","park",null,1796558400000],
+     null,
+     {
+      "events": [
+       ["marker",{"km":10}],
+       ["marker",{"km":11}],
+       ["marker",{"km":12}],
+       ["marker",{"km":13}],
+       ["marker",{"km":14}],
+       ["marker",{"km":15}],
+       ["badge",{"id":"km10","km":10}]
+      ]
+     }
+    ],
+    ["weekM",[1796731200000],9100],
+    ["weekReached",[1796731200000],[5]],
+    ["todayM",[1796558400000],30000],
+    ["todayM",[1796644800000],4000],
+    ["todayM",[1796731200000],5100],
+    ["credit",[1000,"walk","park",null,1796731200000],null],
+    ["calendar",[],[3,"2026-12-06","2026-12-08"]]
+   ]
+  },
+  "The bag": {
+   "of": "Inventory",
+   "save": {"counts":{"berry":0,"compass":1,"film":58,"pollen":5}},
+   "saved": {"counts":{"berry":3,"film":15,"finefilm":0,"pollen":0,"profilm":0,"roll":1,"seed":0}},
+   "steps": [
+    ["new",[],null],
+    ["count",["film"],58],
+    ["count",["berry"],0],
+    ["count",["roll"],1],
+    ["count",["seed"],0],
+    ["count",["compass"],0],
+    ["filmTotal",[],58],
+    ["films",[],["film","finefilm","profilm"]],
+    ["room",["film"],2],
+    ["room",["compass"],"Infinity"],
+    ["add",[{"berry":0,"compass":3,"film":5,"seed":-1}],{"film":2},{"events":[["changed"]],"saves":1}],
+    ["add",[{"film":1}],{}],
+    ["add",[{"berry":40,"finefilm":2}],{"berry":30,"finefilm":2},{"events":[["changed"]],"saves":1}],
+    ["filmTotal",[],62],
+    ["use",["profilm"],false],
+    ["use",["film"],true,{"events":[["changed"]],"saves":1}],
+    ["use",["film",60],false],
+    ["use",["film",59],true,{"events":[["changed"]],"saves":1}],
+    ["use",["pollen",5],true,{"events":[["changed"]],"saves":1}],
+    ["reset",[],null,{"events":[["changed"]],"saves":1}]
+   ]
+  },
+  "The first step counts too": {
+   "of": "DistanceTracker",
+   "save": null,
+   "saved": null,
+   "steps": [
+    ["new",[],null],
+    ["update",[51.5,-0.1,1,3600000],null],
+    ["update",[51.500053959,-0.1,1,3604000],{"band":"walk","metres":5.999975334}],
+    ["update",[51.500107919,-0.1,1,3606000],{"band":"run","metres":6.00008653}]
+   ]
+  },
+  "The same fox, with a calming buddy and without": {
+   "of": "PhotoSession",
+   "save": null,
+   "saved": null,
+   "steps": [["new",["red-fox",0.8,[0.13]],null],["startles",["clear","film"],false],["new",["red-fox",1,[0.13]],null],["startles",["clear","film"],true]]
+  },
+  "What the save of the collection forgets": {
+   "of": "Collection",
+   "save": null,
+   "saved": {"found":{},"instances":{},"looks":{},"rolls":0,"species":{}},
+   "steps": [
+    ["new",[],null],
+    [
+     "observe",
+     [
+      "mallard",
+      {"biome":"water","instance":"2_0:1"},
+      {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+      {"bonuses":[],"tier":"clear"},
+      1796644800000
+     ],
+     {
+      "first": true,
+      "kept": true,
+      "look": "classic",
+      "newLook": true,
+      "record": {"count":1,"firstAt":1796644800000,"firstBiome":"water","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644800000}
+     },
+     {"events":[["changed"]],"saves":1}
+    ],
+    ["isCollected",["2_0:1"],true],
+    [
+     "observe",
+     [
+      "mallard",
+      {"biome":"water","instance":"2_1:1"},
+      {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+      {"bonuses":[],"tier":"clear"},
+      1796817600000
+     ],
+     {
+      "first": false,
+      "kept": false,
+      "look": "classic",
+      "newLook": false,
+      "record": {"count":2,"firstAt":1796644800000,"firstBiome":"water","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796817600000}
+     },
+     {"events":[["changed"]],"saves":1}
+    ],
+    ["isCollected",["2_0:1"],true],
+    [
+     "observe",
+     [
+      "mallard",
+      {"biome":"water","instance":"2_2:1"},
+      {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+      {"bonuses":[],"tier":"clear"},
+      1796817600001
+     ],
+     {
+      "first": false,
+      "kept": false,
+      "look": "classic",
+      "newLook": false,
+      "record": {"count":3,"firstAt":1796644800000,"firstBiome":"water","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796817600001}
+     },
+     {"events":[["changed"]],"saves":1}
+    ],
+    ["isCollected",["2_0:1"],false],
+    [
+     "record",
+     ["mallard"],
+     {"count":3,"firstAt":1796644800000,"firstBiome":"water","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796817600001}
+    ],
+    ["reset",[1796904000000],null,{"events":[["changed"]],"saves":1}],
+    ["totals",[],{"looks":0,"photos":0,"seen":0,"shinies":0,"species":0}]
+   ]
+  },
+  "What the save of the places forgets": {
+   "of": "Progress",
+   "save": null,
+   "saved": {"cleared":{},"clearedAs":{},"done":{},"points":0,"stats":{"acted":0,"cleared":0,"observed":0,"released":0,"visited":0},"visits":{}},
+   "steps": [
+    ["new",[],null],
+    [
+     "visit",
+     [{"id":"osm:way/1","kind":"green"},1796644800000],
+     20,
+     {"events":[["reward",{"poi":"osm:way/1","xp":20}],["changed"],["total",{"level":1,"progress":0.1,"total":20}]],"saves":1}
+    ],
+    [
+     "visit",
+     [{"id":"osm:way/2","kind":"water"},1796647200000],
+     20,
+     {"events":[["reward",{"poi":"osm:way/2","xp":20}],["changed"],["total",{"level":1,"progress":0.2,"total":40}]],"saves":1}
+    ],
+    ["visitedAt",["osm:way/1"],1796644800000],
+    [
+     "visit",
+     [{"id":"osm:way/3","kind":"forest"},1796647200001],
+     25,
+     {"events":[["reward",{"poi":"osm:way/3","xp":25}],["changed"],["total",{"level":1,"progress":0.325,"total":65}]],"saves":1}
+    ],
+    ["visitedAt",["osm:way/1"],null],
+    ["markCleared",["osm:way/1",{"biome":"park","daylight":"day","realm":"palearctic","season":"winter"},1796731200000],null,{"saves":1}],
+    ["markCleared",["osm:way/2",null,1796731200001],null,{"saves":1}],
+    [
+     "act",
+     [{"id":"scene:11473_-22:164000","kind":"truck"},1796731200000],
+     30,
+     {"events":[["reward",{"poi":"scene:11473_-22:164000","xp":30}],["changed"],["total",{"level":1,"progress":0.475,"total":95}]],"saves":1}
+    ],
+    [
+     "act",
+     [{"id":"osm:way/4","kind":"captivity"},1796731200000],
+     50,
+     {"events":[["reward",{"poi":"osm:way/4","xp":50}],["changed"],["total",{"level":1,"progress":0.725,"total":145}]],"saves":1}
+    ],
+    [
+     "clears",
+     [],
+     [
+      ["osm:way/1",{"as":{"biome":"park","daylight":"day","realm":"palearctic","season":"winter"},"at":1796731200000}],
+      ["osm:way/2",{"as":null,"at":1796731200001}]
+     ]
+    ],
+    ["recentClearCount",[1796817599999],2],
+    ["recentClearCount",[1796817600000],1],
+    ["recentClearCount",[1796817600001],0],
+    [
+     "grant",
+     [null,0,"rescued",1796817600000],
+     null,
+     {"events":[["reward",{"poi":null,"xp":0}],["changed"],["total",{"level":1,"progress":0.725,"total":145}]],"saves":1}
+    ],
+    ["clearOf",["osm:way/1"],{"as":{"biome":"park","daylight":"day","realm":"palearctic","season":"winter"},"at":1796731200000}],
+    ["isSpent",[{"id":"scene:11473_-22:164000","kind":"truck"},1796817600000],true],
+    [
+     "grant",
+     [null,0,"rescued",1796817600001],
+     null,
+     {"events":[["reward",{"poi":null,"xp":0}],["changed"],["total",{"level":1,"progress":0.725,"total":145}]],"saves":1}
+    ],
+    ["clearOf",["osm:way/1"],null],
+    ["clearOf",["osm:way/2"],{"as":null,"at":1796731200001}],
+    ["isSpent",[{"id":"scene:11473_-22:164000","kind":"truck"},1796817600001],false],
+    ["isSpent",[{"id":"osm:way/4","kind":"captivity"},1796817600001],true],
+    ["actedCount",[],2],
+    ["reset",[1796904000000],null,{"events":[["total",{"level":1,"progress":0,"total":0}]],"saves":1}],
+    ["total",[],0],
+    ["stats",[],{"acted":0,"cleared":0,"observed":0,"released":0,"visited":0}]
+   ]
+  },
+  "What you can do at a place, and when again": {
+   "of": "Progress",
+   "save": null,
+   "saved": {
+    "cleared": {},
+    "clearedAs": {},
+    "done": {"osm:way/4":1796644800000},
+    "points": 70,
+    "stats": {"acted":1,"cleared":0,"observed":0,"released":0,"visited":1},
+    "visits": {"osm:way/1":1796644800000}
+   },
+   "steps": [
+    ["new",[],null],
+    ["stateOf",[{"id":"11473_-22:3200","kind":"wildlife"},1796644800000],"neutral"],
+    ["canAct",[{"id":"11473_-22:3200","kind":"wildlife"},1796644800000],false],
+    ["visit",[{"id":"11473_-22:3200","kind":"wildlife"},1796644800000],0],
+    ["act",[{"id":"11473_-22:3200","kind":"wildlife"},1796644800000],0],
+    ["visitedFraction",[{"id":"11473_-22:3200","kind":"wildlife"},1796644800000],0],
+    ["cooldownLeft",[{"id":"11473_-22:3200","kind":"wildlife"},1796644800000],0],
+    ["canAct",[{"id":"osm:way/1","kind":"green"},1796644800000],true],
+    ["canAct",[{"id":"osm:way/4","kind":"captivity"},1796644800000],true],
+    ["visit",[{"id":"osm:way/4","kind":"captivity"},1796644800000],0],
+    ["act",[{"id":"osm:way/1","kind":"green"},1796644800000],0],
+    ["visitedFraction",[{"id":"osm:way/1","kind":"green"},1796644800000],0],
+    ["cooldownLeft",[{"id":"osm:way/1","kind":"green"},1796644800000],0],
+    ["visitedAt",["osm:way/1"],null],
+    [
+     "visit",
+     [{"id":"osm:way/1","kind":"green"},1796644800000],
+     20,
+     {"events":[["reward",{"poi":"osm:way/1","xp":20}],["changed"],["total",{"level":1,"progress":0.1,"total":20}]],"saves":1}
+    ],
+    ["visit",[{"id":"osm:way/1","kind":"green"},1796644800001],0],
+    ["visitedAt",["osm:way/1"],1796644800000],
+    ["canAct",[{"id":"osm:way/1","kind":"green"},1796645399999],false],
+    ["cooldownLeft",[{"id":"osm:way/1","kind":"green"},1796645399999],1],
+    ["visitedFraction",[{"id":"osm:way/1","kind":"green"},1796645399999],0.000001667],
+    ["coolingDownCount",[1796645399999],1],
+    ["canAct",[{"id":"osm:way/1","kind":"green"},1796645400000],true],
+    ["cooldownLeft",[{"id":"osm:way/1","kind":"green"},1796645400000],0],
+    ["visitedFraction",[{"id":"osm:way/1","kind":"green"},1796645400000],0],
+    ["coolingDownCount",[1796645400000],0],
+    ["canAct",[{"id":"osm:way/1","kind":"green"},1796645400005],true],
+    ["cooldownLeft",[{"id":"osm:way/1","kind":"green"},1796645400005],0],
+    ["visitedFraction",[{"id":"osm:way/1","kind":"green"},1796645400005],0],
+    ["coolingDownCount",[1796645400005],0],
+    [
+     "act",
+     [{"id":"osm:way/4","kind":"captivity"},1796644800000],
+     50,
+     {"events":[["reward",{"poi":"osm:way/4","xp":50}],["changed"],["total",{"level":1,"progress":0.35,"total":70}]],"saves":1}
+    ],
+    ["act",[{"id":"osm:way/4","kind":"captivity"},1796644800001],0],
+    ["canAct",[{"id":"osm:way/4","kind":"captivity"},1796644800001],false],
+    ["isSpent",[{"id":"osm:way/4","kind":"captivity"},1796644800001],true],
+    ["isSpent",[{"id":"osm:way/1","kind":"green"},1796644800001],false],
+    ["visitedFraction",[{"id":"osm:way/4","kind":"captivity"},1796644800001],0],
+    ["total",[],70],
+    ["level",[],1],
+    ["stats",[],{"acted":1,"cleared":0,"observed":0,"released":0,"visited":1}],
+    ["actedCount",[],1]
+   ]
+  },
+  "Which steps count": {
+   "of": "DistanceTracker",
+   "save": null,
+   "saved": null,
+   "steps": [
+    ["new",[],null],
+    ["fastHint",[0],null],
+    ["update",[51.5,-0.1,0,0],null],
+    ["update",[51.500044876,-0.1,1,4000],null],
+    ["update",[51.500045056,-0.1,1,5000],{"band":"walk","metres":5.010005535}],
+    ["update",[51.500584559,-0.1,1,25000],{"band":"run","metres":59.990079372}],
+    ["update",[51.501125051,-0.1,1,45000],null],
+    ["update",[51.501214983,-0.1,1,85500],null],
+    ["update",[51.501304915,-0.1,1,125000],{"band":"walk","metres":9.999995956}],
+    ["update",[51.501366968,-0.1,1,125000],{"band":"vehicle","metres":6.899988314}],
+    ["update",[51.501366968,-0.1,3,130000],null],
+    ["fastHint",[150000],null],
+    ["fastHint",[150001],"run"],
+    ["update",[51.501366968,-0.1,7,160000],null],
+    ["fastHint",[170000],null],
+    ["fastHint",[181000],"bike"],
+    ["update",[51.501366968,-0.1,7.5,185000],null],
+    ["fastHint",[186000],"bike"],
+    ["update",[51.501366968,-0.1,1,190000],null],
+    ["fastHint",[300000],null]
+   ]
+  }
+ }
+}

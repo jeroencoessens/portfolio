@@ -1,77 +1,11 @@
 {
  "catalogVersion": 4,
  "output": {
-  "calm": [
-   1,
-   0.8,
-   1
-  ],
-  "farmAnimals": [
-   [
-    "pig",
-    "red-fox",
-    true,
-    0.8
-   ],
-   [
-    "pig",
-    "european-robin",
-    false,
-    1
-   ],
-   [
-    "laying-hen",
-    "red-fox",
-    false,
-    1
-   ],
-   [
-    "laying-hen",
-    "european-robin",
-    true,
-    0.8
-   ]
-  ],
-  "friends": [
-   false,
-   true,
-   false
-  ],
-  "info": {
-   "favourite": "urban",
-   "rarity": 2
-  },
-  "moods": [
-   [
-    0,
-    "calm"
-   ],
-   [
-    10000,
-    "calm"
-   ],
-   [
-    60000,
-    "happy"
-   ],
-   [
-    130000,
-    "calm"
-   ],
-   [
-    400000,
-    "sleepy"
-   ],
-   [
-    401000,
-    "happy"
-   ]
-  ],
-  "senses": [
-   false,
-   true,
-   false,
-   false
-  ]
+  "calm": [1,0.8,1],
+  "farmAnimals": [["pig","red-fox",true,0.8],["pig","european-robin",false,1],["laying-hen","red-fox",false,1],["laying-hen","european-robin",true,0.8]],
+  "friends": [false,true,false],
+  "info": {"favourite":"urban","rarity":2},
+  "moods": [[0,"calm"],[10000,"calm"],[60000,"happy"],[130000,"calm"],[400000,"sleepy"],[401000,"happy"]],
+  "senses": [false,true,false,false]
  }
 }

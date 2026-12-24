@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { palette } from './backdrop.js';
 import { DISPLAY } from './layout.js';
-import { spring } from './stage.js';
+import { spring, still } from './spring.js';
 
 const W = 122; // of the picture, in hundredths of a frame
 const H = 76;
@@ -66,7 +66,7 @@ export class Canister {
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(W / 100, H / 100), new THREE.MeshBasicMaterial({ map: this.texture, transparent: true, depthTest: false }));
     this.mesh.renderOrder = 5; // the film comes out behind its lips
     this.mesh.position.z = 0.05;
-    this.y = { x: 0, v: 0, to: 0 };
+    this.y = still();
     stage.scene.add(this.mesh);
     stage.movers.add(this);
   }

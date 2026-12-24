@@ -14,8 +14,14 @@ export const canBeBuddy = (groups, entry) => !!groups[kinOf(entry)]?.buddy;
 /** Plants, trees and fungi: studied (the calm photo mode), not stalked. */
 export const isStill = (groups, entry) => groupHas(groups, entry, 'still');
 
+/** The biome to picture an entry in when nothing else is known: its favourite one, or the meadow of a sanctuary for a farm animal. */
+export const homeOf = (groups, entry) => (groupHas(groups, entry, 'farmed') ? 'meadow' : entry.biomes[0]);
+
 /** One word for an entry you haven't identified yet ("bird", "mushroom"). */
 export const groupNoun = (groups, entry) => groups[entry.group]?.noun || 'creature';
+
+/** What goes before the food of a species: "Eats" insects, "Feeds" bees, "Grows on" dead wood. */
+export const foodLabel = (groups, entry) => groups[entry.group].food || 'Eats';
 
 /** A group's name, for a section of the collection ("Birds"). */
 export const groupLabel = (groups, group) => groups[group]?.label || group;

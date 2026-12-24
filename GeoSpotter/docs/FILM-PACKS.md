@@ -1,6 +1,6 @@
 # Lost rolls of film: collecting that feels like opening a pack
 
-**Status:** in the web version since build 19 (24 Dec 2026), after a try-out next to the game in build 18. The Unity app doesn't have it yet. The rules are in
+**Status:** in the web version since build 19 and in the app since build 20 (24 Dec 2026), after a try-out next to the game in build 18. The rules are in
 [AGENTS.md](../AGENTS.md) ("Lost rolls of film"), the numbers in `CONFIG.ROLLS`; this page is the why. The owner asked how the two strengths of the trading card game LIFE TCG (great animal art with facts; the joy of opening a pack) could work here.
 Facts come from the public sources at the end; *(search only)* means seen in a search result, not on the page itself.
 
@@ -18,7 +18,7 @@ film out of its canister frame by frame, and watch five animals or plants appear
 
 **Try it:** Bag → Collection → **Open**; more rolls with Debug → Tools → **Open 3 lost rolls**. Every species as a frame: `tools/film.html`.
 
-**What's left:** what a roll should cost, more species from far away, a font, and the app: see [What's next](#whats-next).
+**What's left:** what a roll should cost, more species from far away, and a font: see [What's next](#whats-next).
 
 ---
 
@@ -214,7 +214,7 @@ S, M, L = how big it is.
 |---|---|
 | **Play it on a phone** | Is a roll a find or a wage? Is the opening too long, or over too soon? Then tune: the price, the pace, the sounds |
 | **More species** (M) | 20–30 from South America, Africa and Australia, each with a shape, a coat and facts that a person checks |
-| **The app** (L, in steps) | First the rule and *seen or met*: port them, sync the golden case. Then frames: the shader in URP, and the backdrops drawn once on the web and exported as pictures, like the models as data. Then the opening, with recorded sounds and vibration |
+| **Vibration** (S) | The tear, the clicks of the film and the pencil, on an iPhone too: the app needs a small plugin for it |
 | **Giving prints** (M) | A link and a QR code, see above; universal links in the app |
 
 ## Decisions

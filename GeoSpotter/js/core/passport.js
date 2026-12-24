@@ -9,7 +9,7 @@
 import { Emitter } from './events.js';
 
 const blank = () => ({
-  places: {}, // place id → {name, kind, area: areaId|null, firstAt, lastAt, count}
+  places: {}, // place id → {name, kind, area: areaId|null, firstAt, lastAt, count, lat?, lng?}: where it is only until its area is known
   areas: {}, // area id → {name, kind, city, firstAt, lastAt, places: [placeId], species: [speciesId]}
 });
 
@@ -33,21 +33,24 @@ export class Passport extends Emitter {
   }
 
   /**
-   * Stamp a place you just claimed. Its area may be named later (setArea): the name comes from map tiles.
-   * @param {{id:string, name:string, kind:string}} place
-   * @param {{id:string, name:string, kind:string, city:string|null}|null} [area]
-   * @returns {{first:boolean, newArea:boolean, record:object}}
+   * Stamp a place you just claimed. Its area follows (setArea): the name comes from the map's tiles, which may take a moment.
+   * @param {{id:string, name:string, kind:string, lat:number, lng:number}} place
+   * @returns {boolean} its first stamp?
    */
-  stampPlace(place, area = null, now = Date.now()) {
-    const prev = this.data.places[place.id];
-    const record = prev
-      ? { ...prev, count: prev.count + 1, lastAt: now, area: prev.area || area?.id || null }
-      : { name: place.name, kind: place.kind, area: area?.id || null, firstAt: now, lastAt: now, count: 1 };
-    this.data.places[place.id] = record;
-    const newArea = this.#touchArea(area, now, (a) => !a.places.includes(place.id) && a.places.push(place.id));
+  stampPlace({ id, name, kind, lat, lng }, now = Date.now()) {
+    const had = this.data.places[id];
+    const stamp = had ? { ...had, lastAt: now, count: had.count + 1 } : { name, kind, area: null, firstAt: now, lastAt: now, count: 1 };
+    this.data.places[id] = stamp.area ? stamp : { ...stamp, lat, lng };
     this.#save();
     this.emit('changed', {});
-    return { first: !prev, newArea, record };
+    return !had;
+  }
+
+  /** The stamps whose area isn't known yet, and where they are: [{id, lat, lng}]. */
+  get unnamed() {
+    return Object.entries(this.data.places)
+      .filter(([, p]) => !p.area && p.lat !== undefined)
+      .map(([id, { lat, lng }]) => ({ id, lat, lng }));
   }
 
   /** File a stamped place under its area. Returns true if the area is new. */
@@ -55,19 +58,21 @@ export class Passport extends Emitter {
     const record = this.data.places[placeId];
     if (!record || !area) return false;
     record.area ||= area.id;
+    delete record.lat;
+    delete record.lng;
     const newArea = this.#touchArea(area, now, (a) => !a.places.includes(placeId) && a.places.push(placeId));
     this.#save();
     this.emit('changed', {});
     return newArea;
   }
 
-  /** You photographed a species in this area. now: when that was; the area's name may come long after. */
+  /** You photographed a species in this area. now: when that was; the area's name may come long after. Returns true if the area is new. */
   document(speciesId, area, now = Date.now()) {
-    if (!area) return { newArea: false };
+    if (!area) return false;
     const newArea = this.#touchArea(area, now, (a) => !a.species.includes(speciesId) && a.species.push(speciesId));
     this.#save();
     this.emit('changed', {});
-    return { newArea };
+    return newArea;
   }
 
   /** The areas where you photographed a species, the first one first: [{id, name, kind, city, …}]. */
@@ -79,7 +84,6 @@ export class Passport extends Emitter {
 
   /** Create or update an area; returns true if it's new. */
   #touchArea(area, now, update) {
-    if (!area) return false;
     const isNew = !this.data.areas[area.id];
     const a = (this.data.areas[area.id] ??= { name: area.name, kind: area.kind, city: area.city || null, firstAt: now, lastAt: now, places: [], species: [] });
     a.firstAt = Math.min(a.firstAt, now);

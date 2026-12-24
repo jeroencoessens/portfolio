@@ -4,7 +4,6 @@
 
 import { CONFIG } from '../config.js';
 import { haversineM } from '../core/geo.js';
-import { generateScenes } from '../core/scenes.js';
 import { FarmSource } from '../services/farms.js';
 import { sources, spawnService } from './app.js';
 
@@ -24,6 +23,5 @@ export function updateFarms(lat, lng) {
 
 /** Bring sources.scenes up to date: which scenes are around this position now. */
 export function updateScenes(lat, lng, now = Date.now()) {
-  const { scenes } = generateScenes({ seed: spawnService.seed, lat, lng, timeMs: now, biomeAt: spawnService.biomeAt, rules: CONFIG.SCENES });
-  sources.scenes = scenes.map(({ id, kind, lat: y, lng: x, expiresAt }) => ({ id, lat: y, lng: x, kind, name: CONFIG.POI_KINDS[kind].label, source: 'scene', expiresAt }));
+  sources.scenes = spawnService.scenesAround(lat, lng, now).map(({ id, kind, lat: y, lng: x, expiresAt }) => ({ id, lat: y, lng: x, kind, name: CONFIG.POI_KINDS[kind].label, source: 'scene', expiresAt }));
 }

@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { toon } from '../toon.js';
-import { mix, mul, writeLinear } from '../colour.js';
+import { mix, mul, writeLinear } from '../../core/colour.js';
 import { perlin, smooth, TAU } from './noise.js';
 
 const ROWS = 24; // from the shore out
@@ -39,7 +39,7 @@ export class Water {
     return this.mesh.position.y;
   }
 
-  /** @param {object} s  the style (style.js)  @param {import('./layout.js').Layout} l */
+  /** @param {object} s  the style (core/atmosphere.js backdropFor)  @param {import('./layout.js').Layout} l */
   paint(s, l) {
     const m = this.mesh;
     m.visible = !!l.water;
@@ -61,7 +61,7 @@ export class Water {
         let x;
         let z;
         if (sea) {
-          const along = (v - 0.5) * 2 * SEA_HALF_M;
+          const along = (0.5 - v) * 2 * SEA_HALF_M; // this way round it faces up, like the lake: then it takes the same light
           const off = l.seaShore(along) + fromShore;
           x = -dz * along + dx * off;
           z = dx * along + dz * off;

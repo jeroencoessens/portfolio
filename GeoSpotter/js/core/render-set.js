@@ -10,7 +10,7 @@
 import { haversineM } from './geo.js';
 
 export const FULL = 'full';
-export const MODEL = 'model';
+const MODEL = 'model';
 export const LOW = 'low';
 
 /**

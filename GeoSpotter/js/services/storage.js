@@ -1,83 +1,66 @@
-// Tiny localStorage wrapper with timestamps, TTLs and "evict oldest" on quota errors.
-// Every access is wrapped in try/catch: private browsing, blocked storage or a full
-// quota must never break the game — the cache is an optimisation only.
+// What this browser keeps for us (localStorage), each with the moment it was saved. Every access is wrapped in try/catch:
+// private browsing, blocked storage or a full quota must never break the game. The places (`cell:…`) are only a cache: when
+// it's full, the oldest go.
 
 const PREFIX = 'geospotter:v1:';
 
-function rawGet(key) {
+/** Keys that start with `sub`, the oldest first. */
+function keysByAge(sub) {
+  const out = [];
   try {
-    return localStorage.getItem(PREFIX + key);
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key.startsWith(PREFIX + sub)) continue;
+      // set() writes savedAt first, so the (big) rest needn't be parsed; unreadable = oldest.
+      out.push({ key, savedAt: Number(/^\{"savedAt":(\d+)/.exec(localStorage.getItem(key))?.[1] || 0) });
+    }
   } catch {
-    return null;
+    /* no storage here */
+  }
+  return out.sort((a, b) => a.savedAt - b.savedAt).map(({ key }) => key);
+}
+
+function remove(keys) {
+  try {
+    for (const key of keys) localStorage.removeItem(key);
+  } catch {
+    /* no storage here */
   }
 }
 
 export const storage = {
-  /** Returns {data, savedAt} or null if missing / expired / unreadable. */
-  get(key, ttlMs = Infinity) {
-    const raw = rawGet(key);
-    if (!raw) return null;
+  /** @returns {{data:any, savedAt:number}|null}  null = it isn't there, or can't be read */
+  get(key) {
     try {
-      const entry = JSON.parse(raw);
-      if (Date.now() - entry.savedAt > ttlMs) return null;
-      return entry;
+      return JSON.parse(localStorage.getItem(PREFIX + key));
     } catch {
       return null;
     }
   },
 
-  set(key, data, extra = {}) {
-    const value = JSON.stringify({ savedAt: Date.now(), ...extra, data });
+  /** False when the browser won't keep it. */
+  set(key, data) {
+    const value = JSON.stringify({ savedAt: Date.now(), data });
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         localStorage.setItem(PREFIX + key, value);
         return true;
       } catch {
-        // Probably QuotaExceededError: free space by dropping the oldest half of the cells.
-        this.evictOldest('cell:', 0.5);
+        const cells = keysByAge('cell:'); // probably full: half of the places can go
+        remove(cells.slice(0, Math.ceil(cells.length / 2)));
       }
     }
     return false;
   },
 
-  remove(key) {
-    try {
-      localStorage.removeItem(PREFIX + key);
-    } catch {
-      /* ignore */
-    }
+  /** Throw away everything that starts with `sub`… */
+  clear(sub) {
+    remove(keysByAge(sub));
   },
 
-  /** Keys (without the global prefix) that start with `sub`, oldest first. */
-  keysByAge(sub) {
-    const out = [];
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (!k || !k.startsWith(PREFIX + sub)) continue;
-        // set() writes savedAt first, so the (big) rest needn't be parsed; unreadable = oldest.
-        const savedAt = Number(/^\{"savedAt":(\d+)/.exec(localStorage.getItem(k))?.[1] || 0);
-        out.push({ key: k.slice(PREFIX.length), savedAt });
-      }
-    } catch {
-      /* storage unavailable */
-    }
-    return out.sort((a, b) => a.savedAt - b.savedAt);
-  },
-
-  /** Keep at most `max` entries with this prefix. */
+  /** …or all but the newest `max`. */
   enforceLimit(sub, max) {
-    const keys = this.keysByAge(sub);
-    for (let i = 0; i < keys.length - max; i++) this.remove(keys[i].key);
-  },
-
-  evictOldest(sub, fraction) {
-    const keys = this.keysByAge(sub);
-    const n = Math.max(1, Math.floor(keys.length * fraction));
-    for (let i = 0; i < n && i < keys.length; i++) this.remove(keys[i].key);
-  },
-
-  clear(sub = '') {
-    for (const { key } of this.keysByAge(sub)) this.remove(key);
+    const keys = keysByAge(sub);
+    remove(keys.slice(0, Math.max(0, keys.length - max)));
   },
 };

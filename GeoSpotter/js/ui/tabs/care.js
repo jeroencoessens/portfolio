@@ -3,16 +3,17 @@
 import { groupHas } from '../../core/groups.js';
 import { svgIcon } from '../../data/icons.js';
 import { PATIENT_FROM } from '../../data/world-labels.js';
-import { coverPicture, drawPage } from '../film.js';
+import { coverPicture } from '../film.js';
 import { esc, km } from '../format.js';
+import { drawPage } from '../page.js';
 import { counted, headCard, ring } from './parts.js';
 
 /**
  * @param {{cfg, movement, collection, byId:Map<string, object>, places:{name:string, kind:string, distanceM:number, direction:string}[], picture:Function}} d
- *   places: the nearest rescue places with an animal waiting; picture: see drawPage in ui/film.js
+ *   places: the nearest rescue places with an animal waiting; picture: see drawPage in ui/page.js
  * @param {{release:(uid:string)=>void}} on
  */
-export function renderCare(el, { cfg, movement, collection, byId, places = [], picture }, on) {
+export function renderCare(el, { cfg, movement, collection, byId, places, picture }, on) {
   const C = movement.data.care;
   const R = cfg.MOVEMENT.CARE;
   const card = (p) => {
@@ -22,7 +23,7 @@ export function renderCare(el, { cfg, movement, collection, byId, places = [], p
     const farmed = groupHas(cfg.GROUPS, e, 'farmed'); // it moves to a sanctuary instead of into the wild
     const status = !p.slot ? 'Waiting for a free care slot' : !ready ? `${km(p.needM - p.doneM)} of walking to go` : farmed ? 'Recovered: a sanctuary has room' : 'Recovered: ready to go home';
     return `<li class="patient${ready ? ' ready' : ''}${p.slot ? '' : ' waiting'}" style="--tint:${e.tint}">
-      <div class="ring-wrap">${ring(p.doneM / p.needM, ready ? '#3ccf6b' : '#ff6f91', 62)}<span class="patient-art" data-picture="${esc(coverPicture(collection, e.id))}">${svgIcon(`art:${e.art}`, { size: 26, color: '#fff', stroke: 2 })}</span></div>
+      <div class="ring-wrap">${ring(p.doneM / p.needM, ready ? 'var(--green)' : 'var(--rose)', 62)}<span class="patient-art" data-picture="${esc(coverPicture(collection, e.id))}">${svgIcon(`art:${e.art}`, { size: 26, color: '#fff', stroke: 2 })}</span></div>
       <div class="patient-info"><b>${esc(e.name)}</b><span>${PATIENT_FROM[p.source] || ''}</span><span class="patient-status">${status}</span></div>
       ${ready ? `<button class="btn-game observe" type="button" data-release="${esc(p.uid)}">${svgIcon('ui:heart', { size: 20 })}<span>${farmed ? 'Rehome' : 'Release'}</span></button>` : ''}
     </li>`;
@@ -32,7 +33,7 @@ export function renderCare(el, { cfg, movement, collection, byId, places = [], p
   const uses = foster.reduce((sum, s) => sum + s.uses, 0);
   const html = `
     ${headCard({
-      color: '#ff6f91',
+      color: 'var(--rose)',
       share: movement.inCare.length / C.slots.length,
       mark: n,
       title: n ? `${n} ${n === 1 ? 'animal' : 'animals'} in your care` : 'Nobody in your care',
@@ -53,13 +54,15 @@ export function renderCare(el, { cfg, movement, collection, byId, places = [], p
       places.length
         ? `<ul class="rescue-places">${places
             .map((pl) => {
-              const K = cfg.POI_KINDS[pl.kind] || {};
+              const K = cfg.POI_KINDS[pl.kind];
               return `<li style="--c:${K.color}">${svgIcon(K.icon, { size: 18, color: K.color })}<span>${esc(pl.name)}${K.symbolic ? ` <small>${cfg.SCENES.LABEL}</small>` : ''}</span><b>${km(pl.distanceM)} ${pl.direction}</b></li>`;
             })
             .join('')}</ul>`
         : '<p class="muted">None loaded around you yet. Zoom out on the map to look for beams further away.</p>'
     }
     <p class="muted">More room: every ${R.FOSTER_PER_LEVELS} levels and the ${Object.keys(cfg.MOVEMENT.WEEKLY_REWARDS).find((k) => cfg.MOVEMENT.WEEKLY_REWARDS[k].foster)} km weekly goal (each foster place helps ${R.FOSTER_USES} animals).</p>`;
-  drawPage(el, html, picture);
-  el.querySelectorAll('[data-release]').forEach((b) => b.addEventListener('click', () => on.release(b.dataset.release)));
+  drawPage(el, html, picture)?.addEventListener('click', (e) => {
+    const patient = e.target.closest('[data-release]');
+    if (patient) on.release(patient.dataset.release);
+  });
 }

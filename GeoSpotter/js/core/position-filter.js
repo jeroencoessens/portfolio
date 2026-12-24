@@ -16,14 +16,16 @@
 
 import { haversineM, bearingDeg, metersPerDegree } from './geo.js';
 
+const STANDING_MPS = 0.5;
+
 export class PositionFilter {
   /**
    * @param {object} o
-   * @param {number} [o.accelNoiseMps2=1]  how hard we believe the player can speed up / turn (m/s²).
+   * @param {number} o.accelNoiseMps2  how hard we believe the player can speed up / turn (m/s²).
    *   Lower = smoother but slower to react to a turn.
-   * @param {number} [o.maxAcceptedAccuracyM=120]  fixes worse than this are ignored once we had a good one
+   * @param {number} o.maxAcceptedAccuracyM  fixes worse than this are ignored once we had a good one
    */
-  constructor({ accelNoiseMps2 = 1, maxAcceptedAccuracyM = 120 } = {}) {
+  constructor({ accelNoiseMps2, maxAcceptedAccuracyM }) {
     this.qa = accelNoiseMps2;
     this.maxAcceptedAccuracyM = maxAcceptedAccuracyM;
     this.reset();
@@ -125,12 +127,11 @@ export class PositionFilter {
   /**
    * Where the player probably is *now*, extrapolated from the last fix along the
    * estimated velocity (for drawing only; game logic uses the filtered fix).
-   * Below `minSpeedMps` the velocity is mostly noise, so we don't extrapolate.
+   * Slower than STANDING_MPS the velocity is mostly noise, so we don't extrapolate.
    */
-  predict(now = Date.now(), { maxAheadS = 2, minSpeedMps = 0.5 } = {}) {
+  predict(maxAheadS, now = Date.now()) {
     if (!this.hasEstimate) return null;
-    const speed = this.speedMps;
-    if (speed < minSpeedMps) return { lat: this.lat, lng: this.lng };
+    if (this.speedMps < STANDING_MPS) return { lat: this.lat, lng: this.lng };
     const dt = Math.min(maxAheadS, Math.max(0, (now - this.receivedAt) / 1000));
     const m = metersPerDegree(this.lat);
     return { lat: this.lat + (this.vN * dt) / m.lat, lng: this.lng + (this.vE * dt) / m.lng };

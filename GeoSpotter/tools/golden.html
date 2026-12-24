@@ -28,6 +28,7 @@
   </p>
   <table><thead><tr><th>Case</th><th>Result</th><th>First difference</th></tr></thead><tbody id="rows"></tbody></table>
   <script type="module">
+    import { printed, sameNumber } from './golden-kit.js';
     import { runGolden } from './golden.js';
 
     const $ = (id) => document.getElementById(id);
@@ -35,6 +36,7 @@
 
     /** The first path where two JSON values differ, or null. */
     function firstDiff(a, b, path = '') {
+      if (typeof a === 'number' && typeof b === 'number' && sameNumber(a, b)) return null;
       if (typeof a !== typeof b || Array.isArray(a) !== Array.isArray(b) || a === null || b === null || typeof a !== 'object') {
         return JSON.stringify(a) === JSON.stringify(b) ? null : { path: path || '(root)', expected: b, got: a };
       }
@@ -85,7 +87,7 @@
     // tools/serve.py accepts PUT for tools/golden/*.json (local only).
     $('save').addEventListener('click', async () => {
       for (const [name, got] of Object.entries(results)) {
-        const r = await fetch(`golden/${name}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(got, null, 1) + '\n' });
+        const r = await fetch(`golden/${name}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: `${printed(got)}\n` });
         if (!r.ok) return alert(`Saving ${name} failed (${r.status}). Use tools/serve.py, or download and copy the files.`);
       }
       location.reload();

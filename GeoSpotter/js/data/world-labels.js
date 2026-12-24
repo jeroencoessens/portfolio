@@ -1,6 +1,7 @@
 // Words and icons for the real-world context (core/world.js): seasons, time of day, weather,
-// climate zones and regions. Used by the HUD context button, its popover, the photo reveal and
-// the collection.
+// climate zones and regions. Used by the HUD context button, its popover, the photo reveal, the
+// collection and the frames of film. Both apps say the same: exported to the Unity app as
+// Data/labels.json, with the credits (credits.js), so only constants here.
 
 /** Biogeographic realms (core/world.js realmAt) → names players understand. */
 export const REALM_NAMES = {
@@ -13,7 +14,15 @@ export const REALM_NAMES = {
 };
 export const SEASON_ICON = { spring: 'ui:sprout', summer: 'ui:sun', autumn: 'ui:leaf', winter: 'ui:snowflake' };
 export const DAYLIGHT_ICON = { day: 'ui:sun', twilight: 'ui:sunset', night: 'ui:moon' };
+/** The times of day as names, in the order of a day. */
+export const DAYLIGHT_NAMES = { day: 'Day', twilight: 'Dawn & dusk', night: 'Night' };
+/** When a species is about… */
+export const WHEN_ABOUT = { day: 'by day', twilight: 'at dawn and dusk', night: 'at night' };
+/** …and when one photo was taken. */
+export const WHEN_TAKEN = { ...WHEN_ABOUT, twilight: 'at twilight' };
 export const WEATHER_ICON = { clear: 'ui:sun', cloudy: 'ui:cloud', fog: 'ui:cloud-fog', rain: 'ui:cloud-rain', snow: 'ui:cloud-snow', storm: 'ui:cloud-lightning' };
+/** What the weather that suits a species does (`weather` in the catalogue). */
+export const MORE_IN = { rain: 'More of them come out in the rain', snow: 'More of them come out in the snow', clear: 'More of them come out in the sunshine' };
 // One line each on what the world state means for the game (shown in the context menu).
 export const SEASON_NOTE = {
   spring: ['ui:sprout', 'Spring: birds sing and nest, flowers open, frogs gather at ponds.'],

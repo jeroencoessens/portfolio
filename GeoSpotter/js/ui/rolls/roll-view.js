@@ -5,17 +5,18 @@
 // a roll, and what it costs and gives, is decided (and saved) in app/rolls.js the moment the pouch is torn: closing this view
 // halfway loses nothing.
 
+import { clueOf } from '../../core/rolls.js';
 import { svgIcon } from '../../data/icons.js';
-import { mixHex } from '../../render/colour.js';
+import { mixHex } from '../../core/colour.js';
 import { closeDock } from '../close-dock.js';
 import { km } from '../format.js';
 import { replay } from '../motion.js';
 import { Sound } from '../sound.js';
 import { Gestures } from './gestures.js';
-import { NEWS, aboutPlace, clueOf, oddsHtml, summary } from './texts.js';
+import { NEWS, aboutPlace, oddsHtml, summary } from './texts.js';
 
 const $ = (id) => document.getElementById(id);
-const DARK = ['#4a100c', '#210908', '#0b0706']; // a darkroom's red lamp
+const DARK = ['#4a100c', '#210908', '#0b0706']; // a darkroom's red lamp (css/rolls.css starts with it)
 const TABLE = ['#ffffff', '#f7f3e8', '#e4dccb'];
 const FALL_MS = 620; // the pouch falls away before the canister drops
 const GATE = { pull: 0.15, hold: -0.05 }; // where the frame you look at is: this far above the middle, in frames
@@ -25,11 +26,10 @@ export class RollView {
   constructor(cfg, { sound }) {
     this.cfg = cfg;
     this.handlers = {};
-    this.info = {}; // data/species-info.js
     this.sound = new Sound(sound);
     this.el = $('rolls');
     this.el.innerHTML = `
-      <div class="rolls-glow"></div>
+      <div class="rolls-glow" id="rolls-glow"></div>
       <div class="rolls-lamp"></div>
       <div class="rolls-stage" id="rolls-stage"></div>
       <div class="rolls-say" id="rolls-say" aria-live="polite"><small></small><p></p></div>
@@ -65,6 +65,7 @@ export class RollView {
       act[b.dataset.do]();
       this.#keepFocus();
     });
+    $('rolls-odds').addEventListener('click', (e) => e.target === e.currentTarget && e.currentTarget.close()); // beside it
     $('rolls-close').addEventListener('click', () => this.#back());
     this.el.addEventListener('keydown', (e) => {
       e.stopPropagation(); // not for the menu below, or the player on the map
@@ -73,7 +74,7 @@ export class RollView {
     this.gestures = new Gestures($('rolls-stage'), {
       active: () => (this.step === 'choose' ? this.pouches : this.strip),
       touched: () => this.sound.wake(),
-      wheel: (way) => this.step !== 'choose' && this.strip.next(way),
+      wheel: (way) => this.step !== 'choose' && this.strip?.next(way),
       lean: (at) => this.strip && Object.assign(this.strip.lean, at),
     });
   }
@@ -89,17 +90,13 @@ export class RollView {
     Object.assign(this.handlers, handlers);
   }
 
-  setSpeciesInfo(info) {
-    this.info = info;
-  }
-
   get isOpen() {
     return !this.el.hidden;
   }
 
   /** Load what it draws with, so it opens at once. */
   prepare() {
-    this.loading ??= Promise.all(['stage', 'strip', 'pouches', 'canister', 'backdrop', 'darkroom'].map((part) => import(`../../render/film/${part}.js`)))
+    this.loading ??= Promise.all([import('../../data/species-info.js'), ...['stage', 'strip', 'pouches', 'canister', 'backdrop', 'darkroom'].map((part) => import(`../../render/film/${part}.js`))])
       .then((parts) => Object.assign({}, ...parts))
       .catch((err) => {
         this.loading = null; // try again next time
@@ -127,6 +124,7 @@ export class RollView {
 
   async #enter() {
     if (this.isOpen) return false;
+    const visit = (this.visit = {}); // another one when it's closed and opened again while this one is loading
     this.el.hidden = false;
     this.#go('wait');
     this.#light(DARK);
@@ -136,7 +134,7 @@ export class RollView {
     this.handlers.opened?.();
     try {
       this.film = await this.prepare();
-      if (!this.isOpen) return false; // closed while it was loading
+      if (visit !== this.visit) return false;
       const { Stage, Strip, darkroom } = this.film;
       const foot = innerHeight - $('rolls-close').getBoundingClientRect().top;
       this.stage = new Stage($('rolls-stage'), { foot, onFit: () => this.#fit() });
@@ -144,6 +142,7 @@ export class RollView {
       this.gestures.listen();
       return true;
     } catch (err) {
+      if (visit !== this.visit) return false;
       this.close();
       this.handlers.failed?.(err);
       return false;
@@ -157,7 +156,8 @@ export class RollView {
     this.gestures.deafen();
     this.strip?.clear();
     this.stage?.close();
-    this.stage = this.strip = this.pouches = this.roll = null;
+    this.sound.rest();
+    this.stage = this.strip = this.pouches = this.roll = this.visit = null;
     this.el.hidden = true;
     this.handlers.closed?.(seen);
   }
@@ -189,7 +189,7 @@ export class RollView {
   }
 
   #light([a, b, c]) {
-    for (const [name, colour] of Object.entries({ a, b, c })) this.el.style.setProperty(`--room-${name}`, colour);
+    for (const [name, colour] of Object.entries({ a, b, c })) $('rolls-glow').style.setProperty(`--room-${name}`, colour);
     this.handlers.light?.(c);
   }
 
@@ -215,7 +215,7 @@ export class RollView {
       trade: step === 'choose' && !offer.rolls && offer.pollen >= this.cfg.ROLLS.PRICE,
       again: step === 'table' && !picked && offer.rolls > 0,
       odds: step === 'choose',
-      all: step === 'pull',
+      all: step === 'pull' && this.strip.slots.length > 0, // the film is there
       sound: true,
     };
     for (const b of this.el.querySelectorAll('[data-do]')) b.hidden = !shown[b.dataset.do];
@@ -311,6 +311,7 @@ export class RollView {
       canister.drop();
       this.strip.load(roll.frames.map((f) => ({ ...f, keep: f.news !== 'spare' })), { canister, gate: GATE.pull });
       this.#lamp();
+      this.#dock();
       this.#hint('Pull the film up');
     }, FALL_MS);
   }
@@ -329,7 +330,7 @@ export class RollView {
     this.el.classList.add('lit');
     if (state !== 'negative') return this.#show(i);
     this.#light(DARK);
-    this.#say(`${i + 1} of ${this.strip.slots.length} · guess who`, clueOf(print.entry, this.info[print.entry.id]));
+    this.#say(`${i + 1} of ${this.strip.slots.length} · guess who`, this.#clue(print));
   }
 
   /** …and you can see what it is. */
@@ -343,7 +344,11 @@ export class RollView {
     const { print } = this.strip.slots[i];
     const spare = print.news === 'spare';
     this.#lightOf(print);
-    this.#say([`${i + 1} of ${this.strip.slots.length}`, NEWS[print.news], spare && `+${this.cfg.SNAP.POLLEN[print.entry.rarity]} pollen`].filter(Boolean).join(' · '), clueOf(print.entry, this.info[print.entry.id]), !spare);
+    this.#say([`${i + 1} of ${this.strip.slots.length}`, NEWS[print.news], spare && `+${this.cfg.SNAP.POLLEN[print.entry.rarity]} pollen`].filter(Boolean).join(' · '), this.#clue(print), !spare);
+  }
+
+  #clue({ entry }) {
+    return clueOf(entry, this.film.SPECIES_INFO[entry.id]);
   }
 
   // --- the light table --------------------------------------------------------------------------------------------------------

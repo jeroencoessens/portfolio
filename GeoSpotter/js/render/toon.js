@@ -1,14 +1,15 @@
 // The cel-shaded look every model shares: light in three flat steps, cheap on phones.
-//   toon(color)          one colour per material (the avatar, signposts, the photo scene's scenery)
+//   toon(color)          one colour per material (the avatar, the photo scene's scenery)
 //   paintMaterial()      a whole model in one mesh: every vertex carries its own paint (render/model-kit.js),
 //                        mixed with the material's colour where the model takes on its owner's colour
 //   manyMaterial         the same for many copies in one draw call: the colour comes with each copy, and
 //                        the copies move a little on the GPU, so far models cost no work per frame
 
 import * as THREE from 'three';
+import { ATMOSPHERE } from '../data/atmosphere.js';
 
 const gradientMap = (() => {
-  const tex = new THREE.DataTexture(new Uint8Array([110, 190, 255]), 3, 1, THREE.RedFormat);
+  const tex = new THREE.DataTexture(new Uint8Array(ATMOSPHERE.LIGHT.STEPS), 3, 1, THREE.RedFormat);
   tex.minFilter = THREE.NearestFilter;
   tex.magFilter = THREE.NearestFilter;
   tex.needsUpdate = true;
@@ -30,8 +31,8 @@ function painted(shader) {
 }
 
 /** For one model: `color` is its own colour, `emissive` lights up the parts that take it. */
-export function paintMaterial(extra = {}) {
-  const m = toon('#ffffff', extra);
+export function paintMaterial() {
+  const m = toon('#ffffff');
   m.onBeforeCompile = painted;
   return m;
 }

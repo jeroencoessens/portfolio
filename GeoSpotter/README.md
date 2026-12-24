@@ -10,11 +10,13 @@ A location-based nature game prototype (Pokémon GO meets a field guide) about w
 | Doc | What's in it |
 |---|---|
 | **[docs/PROJECT.md](docs/PROJECT.md)** | **the whole project on one page: vision, both apps, how the work goes, the plan, open decisions** |
+| **[docs/FEATURES.md](docs/FEATURES.md)** | **every feature, in the web version and the app, with its code on both sides** |
+| **[docs/CONTENT.md](docs/CONTENT.md)** | **every species, place, item and reward in the game**, made from the data |
 | This README | what the game does, how to run and test it, how the code is organised |
 | [AGENTS.md](AGENTS.md) | project memory for AI agents: rules that must not drift, gotchas, test tricks (CLAUDE.md imports it) |
 | [docs/HISTORY.md](docs/HISTORY.md) | what changed in each build |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | research and design reasoning, data-source comparison |
-| [docs/GAME-STATE.md](docs/GAME-STATE.md) | features, content numbers, economy, gaps, and how to investigate the UX |
+| [docs/GAME-STATE.md](docs/GAME-STATE.md) | how it plays: the experience step by step, the economy, gaps, and how to investigate the UX |
 | [docs/MOVEMENT-REWARDS.md](docs/MOVEMENT-REWARDS.md) | the design for rewarding walking, running and biking (web phase built, native phase planned) |
 | [docs/UNITY.md](docs/UNITY.md) | the native Unity app: what must stay the same, what native adds |
 | [docs/FILM-PACKS.md](docs/FILM-PACKS.md) | lost rolls of film: the research behind them, the design, the odds, what could come next |
@@ -116,9 +118,9 @@ Commit and push `GeoSpotter/` **and** `data/geospotter-farms/` (the farms file);
 
 ### A. On your computer (10 minutes)
 
-Open the demo URL above. The debug panel's header should say **build 19**. A short **Waking up the wildlife…** card shows first, while the map around you loads.
+Open the demo URL above. The debug panel's header should say **build 20**. A short **Waking up the wildlife…** card shows first, while the map around you loads.
 
-1. **Real models everywhere.** Look around, then scroll out and in: trees, animals and places stand all the way to the horizon, simpler from 600 m on. **Debug → Objects & performance** shows how many of each (full, model, low-res), and the draw calls (about 140).
+1. **Real models everywhere.** Look around, then scroll out and in: trees, animals and places stand all the way to the horizon, simpler from 600 m on. **Debug → Objects & performance** shows how many of each (full, model, low-res), and the draw calls (110 to 140).
    - **Open land only:** look at the lake in Regent's Park or go to Hyde Park (`51.5057,-0.1650`): the water is empty, ducks stand on the banks. Wellington Barracks (`51.5003,-0.1370`) and Pentonville prison (`51.5450,-0.1160`) are empty too.
 2. **Rescue places.** From the start position you should see a few light beams. Click one with a symbolic scene (a truck, a snare, a shop front…): the card says **Symbolic scene** and what that means. Click **Walk there**, press and hold the disc: a rescued animal's card follows.
    - **Farms:** **Go to → Umbria · two factory farms**. The farm can be freed from 250 m away.
@@ -132,6 +134,7 @@ Open the demo URL above. The debug panel's header should say **build 19**. A sho
 6. **The collection.** Open the **bag** (bottom right): it starts on **Collection**. With little in it yet, use **Debug → Tools → Add 60 test photos** first (**Reset collection** takes them out again, with your own).
    - **My film, Region, Here & now:** switch between them, pick a group, open the list of regions with the round arrow. Scroll: pictures develop as they come in, and light slides over the rarer films.
    - **A species:** tap a frame. Tap the looks on the film or swipe across the picture; read down the page; step through the others with the arrows (or the arrow keys). The X or Escape goes back to where you were.
+   - **Every look keeps its picture** (the bug of build 19): on a species with two or more looks, tap them one after the other: each time the frame on top shows the animal, never only a colour.
    - **Hold to the light** (on a species' page): tilt the frame with the mouse, turn it over with a click for the notes and your own photo on its back. Scroll for its other looks.
    - **Not met yet:** tap an undeveloped frame: no name, only where and when to look. A farm animal says where to rescue one.
    - Reload the page: your own photos are still there.
@@ -146,8 +149,15 @@ Open the demo URL above. The debug panel's header should say **build 19**. A sho
 8. **Weather and seasons.** **Debug → World**: temperature −5 °C (snow and ice), 3 °C (frost), weather rain, snow, fog or storm, time of day night. Observe something in each: the photo scene follows.
 9. **Walking.** Pick a buddy (**Profile → Buddy**), then **+1 km walked** five times: a signpost per km, hearts, and the weekly goal's card. The fifth signpost and the 5 km goal each give a roll of film. Hold Shift while walking for 20 s: the pill says what still counts.
 10. **Performance.** Raise **Decoys** until the frame rate drops. **Save battery** draws 30 frames a second while nothing much moves.
-11. **Golden outputs:** http://localhost:8000/GeoSpotter/tools/golden.html: all **28** cases should say **pass**. After a deliberate rule change, check the first difference it shows, then **Save all as expected** and commit the changed files with the rule.
+11. **Everything that needs no browser** (macOS, one second; all lines should say **ok**):
+    ```bash
+    python3 GeoSpotter/tools/check.py
+    ```
+    After a deliberate change to a rule or the data, look at the differences it names, then run it with `--save` and commit the changed files with the rule. The golden outputs alone are also on
+    http://localhost:8000/GeoSpotter/tools/golden.html: all **31** cases should say **pass**.
 12. **Shapes and film:** http://localhost:8000/GeoSpotter/tools/models.html: every animal and plant from all sides, with its icon and the species that share it. http://localhost:8000/GeoSpotter/tools/film.html: all 159 species as frames of film; pick a group, a look and a finish.
+13. **All pages at once:** with the game open, in the browser's console: `await geospotter.addSamplePhotos(60)`, then `await (await import('./tools/ui-check.js')).checkPages()`. After about half a minute it answers `[]`: no picture
+    missing, no text cut off, no button under another.
 
 ### B. On your phone (after deploying)
 
@@ -156,7 +166,7 @@ Open the demo URL above. The debug panel's header should say **build 19**. A sho
 3. **Is it smooth?** Walk a few hundred metres: things should grow into view quietly, never flicker, and the screen shouldn't hang. Then pan and zoom in a busy park: about 1,700 things are drawn now, most of them low-res. Note the FPS in the debug panel, and whether the phone gets hot. If it stutters: lower **Max drawn** or **Draw radius** and tell which value felt fine.
 4. **Rescue places:** is there nearly always a beam in view? Do the symbolic scenes read as symbols, not as an accusation of the shop next to them? Is about three within 500 m right?
 5. **Photos:** does the timing feel fair? Is a miss clear (a short blur)? Take ten in a row. Can you tell every animal by its shape, on the map and in your collection?
-   - **The collection:** your species from earlier builds should all be there, as frames of film (drawn the first time you see them). Does it scroll smoothly? Is your own photo on a species' page nice enough to look at again? Close the app, open it a day later: are they still there at once?
+   - **The collection:** your species from earlier builds should all be there, as frames of film (drawn the first time you see them). Does it scroll smoothly? Does every look of a species show its animal when you tap through them? Is your own photo on a species' page nice enough to look at again? Close the app, open it a day later: are they still there at once?
 6. **A real walk** of a kilometre: signpost, hearts, a patient recovering, stamps with the right neighbourhood names.
 7. **A lost roll** (there's one in your bag): does the tear follow your finger? Is pulling the film smooth? Does the light move when you lean the phone (on an iPhone only if you allowed the compass at the start)? How do the sounds feel? Does it take too long, or is it over too soon? After a week: is a roll a find, or a wage?
 8. **Home-screen app:** if there's still a coloured bar behind the clock, delete the icon, add it again, then **Debug → Log → Copy log** and paste it: its header says how iOS treats the bar.
@@ -166,6 +176,8 @@ Open the demo URL above. The debug panel's header should say **build 19**. A sho
 ---
 
 ## How the code is organised
+
+By feature, with the same list for the app: [docs/FEATURES.md](docs/FEATURES.md). By folder:
 
 ```
 GeoSpotter/
@@ -178,10 +190,12 @@ GeoSpotter/
 │   ├── core/                THE RULES: engine-agnostic (no DOM, map, three.js or network), ported 1:1 to Unity
 │   │   ├── hash.js, geo.js, events.js            seeded maths, distances, a tiny event emitter
 │   │   ├── position-filter.js                    GPS smoothing (Kalman)
-│   │   ├── world.js                              season, climate zone, realm, sun → day / twilight / night
+│   │   ├── world.js, atmosphere.js, colour.js    season, climate, realm, daylight; how that looks; mixing colours
+│   │   ├── tile-math.js, tile-biomes.js          what a map tile says about the ground: biome, closed, places
+│   │   ├── map-classes.js                        ★ what the map's features mean: which are places, which biome
 │   │   ├── spawns.js, scenes.js, farms.js        ★ seeded wildlife, symbolic rescue scenes, verified farms
-│   │   ├── places.js, game-state.js              one place from several sources; who's in reach
-│   │   ├── open-land.js                          ★ where things may stand: never in water or on closed ground
+│   │   ├── places.js, place-cells.js, areas.js   one place from several sources; what to ask for, in what order; neighbourhoods
+│   │   ├── game-state.js, open-land.js           who's in reach; ★ where things may stand: never in water or on closed ground
 │   │   ├── render-set.js                         what to draw, in how much detail; which places get a beam
 │   │   ├── photo.js, photo-session.js, skins.js  the photo game: rules, one encounter, looks and shinies
 │   │   ├── groups.js, inventory.js, progress.js  groups of life, the bag, XP and levels
@@ -194,10 +208,9 @@ GeoSpotter/
 │   ├── services/            THE OUTSIDE WORLD
 │   │   ├── gps-provider.js, sim-provider.js      real location and compass; demo walking
 │   │   ├── poi-service.js, poi-sources.js        OpenStreetMap (Overpass) and Wikipedia, cached per grid cell
-│   │   ├── tile-pois.js, farms.js                places from the map's own tiles; the farms file
-│   │   ├── vector-tiles.js, biome-map.js, area-names.js   tiles at a fixed zoom: biomes, stops, neighbourhood names
-│   │   ├── spawn-service.js, pace.js             wildlife in chunks; big jobs in small pieces
-│   │   ├── weather.js                            Open-Meteo
+│   │   ├── farms.js, weather.js                  the farms file; Open-Meteo
+│   │   ├── vector-tiles.js, biome-map.js, area-names.js   the map's tiles at a fixed zoom: ground, places, neighbourhoods
+│   │   ├── spawn-service.js, pace.js             what lives around you, a little at a time; big jobs in small pieces
 │   │   ├── photo-store.js                        your pictures (IndexedDB)
 │   │   └── http.js, storage.js, console-log.js   fetching with a time limit; localStorage; the copyable log
 │   ├── app/                 THE GLUE: one module per feature
@@ -211,30 +224,37 @@ GeoSpotter/
 │   │   ├── rewards.js, feedback-queue.js         bubbles and level ups; one piece of feedback at a time
 │   │   └── debug-hooks.js, decoys.js, sample-photos.js   the debug panel's knobs; test objects and photos
 │   ├── render/              DRAWING: the map and 3D
-│   │   ├── map-view.js, map-style.js             camera and gestures; palettes by biome, season, weather, light
+│   │   ├── map-view.js, map-style.js             camera and gestures; the map's layers and their colours
 │   │   ├── three-layer.js                        the 3D scene inside MapLibre
 │   │   ├── model-kit.js, model.js, many.js, toon.js   models from data: one close by, many far away; the cel look
-│   │   ├── map-objects.js, companions.js, player-marker.js, decals.js, weather-fx.js, colour.js
+│   │   ├── map-objects.js, companions.js, player-marker.js, decals.js, weather-fx.js
 │   │   ├── photo/                                the photo scene: viewfinder, sky, ground, landscape, water, scenery…
 │   │   └── film/                                 frames of film: portrait, backdrop, finishes; the strip, its canister, the pouches
 │   ├── ui/                  DRAWING: the DOM
-│   │   ├── menus.js, tabs/, film.js              the full-screen menus: collection, species, care…; film frames
+│   │   ├── menus.js, tabs/, film.js              the full-screen menus: collection, species, care…; strips of film
+│   │   ├── page.js                               draws a page, and again without a blink; its pictures, those you look at first
 │   │   ├── screens.js, hud.js, context-popover.js, place-card.js, moment.js, bubbles.js
 │   │   ├── photo/                                the photo game's screen: gestures, overlay, tips, reveal card
 │   │   ├── rolls/, sound.js                      opening a lost roll of film; its sounds, made in code
 │   │   ├── debug/                                the debug panel (template + behaviour)
 │   │   └── close-dock.js, motion.js, format.js, device.js, status-bar.js   small shared pieces
-│   └── data/
+│   └── data/                shared with the app
 │       ├── catalog.js       ★ 159 species: region, biomes, seasons, time of day, rarity, their own colours, a fact
 │       ├── species-info.js  ★ what the collection tells about them: size, weight, food, family, status…
-│       ├── models.js        ★ every 3D model as data (77 animals and plants, 20 places), drawn by both apps
-│       ├── icons.js         our own icons as paths (the app copies them), and those from icon sets
-│       └── world-labels.js, credits.js
+│       ├── models.js        ★ every 3D model as data: 77 animals and plants, 20 places, signposts, and you
+│       ├── atmosphere.js    ★ how the world looks by season, weather and time of day
+│       ├── film.js          how a frame of film looks: backdrops, poses, the studio, the finishes
+│       ├── icons.js         our own icons as paths, and those from icon sets
+│       └── world-labels.js, credits.js           words for season, weather and region; the data credits
 ├── assets/icons/            app icons and icon licences
 ├── docs/                    see the table at the top
 ├── tools/
 │   ├── serve.py             local server without caching
-│   ├── golden.html/.js, golden/   the rules' expected outputs
+│   ├── check.py (check.js, content.js)   everything that can be checked without a browser; writes docs/CONTENT.md
+│   ├── golden.js, golden-tables.js, golden-stories.js, golden-tile.js, golden/   ★ the rules' expected outputs, shared with the app
+│   ├── golden.html          the same in a browser
+│   ├── mutate.py            which changes to a rule would nobody notice?
+│   ├── ui-check.js          goes through every page of the menus, in the browser
 │   ├── models.html          every shape, from all sides
 │   └── film.html            every species on film, by group, look and finish
 ├── AGENTS.md                project memory for AI agents
@@ -262,7 +282,7 @@ Which animal waits at a place is seeded by the place's id, so it's the same for 
 
 ### Drawing a lot of real things
 
-`core/render-set.js` picks what to draw and how: the nearest things and everything in reach as a full model with moving parts, everything else within 600 m as a lighter one-piece copy, and the rest up to 2,400 m in a low-res version without marks on the ground. All copies of one model are one draw call and move on the GPU, so around 2,000 things cost about 140 draw calls and hardly any work per frame. Within 600 m every species has a model painted in its own colours (`coat` in the catalogue); on the horizon the plain shape in its main colour will do, so there it's one draw call per shape. Ground marks (shadows, rings) and light beams are one draw call each. While nothing much moves, the game draws 30 frames a second instead of 60.
+`core/render-set.js` picks what to draw and how: the nearest things and everything in reach as a full model with moving parts, everything else within 600 m as a lighter one-piece copy, and the rest up to 2,400 m in a low-res version without marks on the ground. All copies of one model are one draw call and move on the GPU, so around 2,000 things cost 110 to 140 draw calls and hardly any work per frame. Within 600 m every species has a model painted in its own colours (`coat` in the catalogue); on the horizon the plain shape in its main colour will do, so there it's one draw call per shape. Ground marks (shadows, rings) and light beams are one draw call each. While nothing much moves, the game draws 30 frames a second instead of 60.
 
 | Regent's Park, on a fast Mac at phone size (zoomed in → out) | Build 14 | Build 15 | Build 16 | Build 18* |
 |---|---|---|---|---|
@@ -273,6 +293,8 @@ Which animal waits at a place is seeded by the place's id, so it's the same for 
 | Slowest frame while walking | – | 90 ms** | 6 ms | – |
 
 *On a summer's day, when more plants are out: build 16 had 85 draw calls and 255,000 triangles there, build 18 has 420,000. **With build 16's circle, before the chunks.
+
+Build 20 against build 19, at the same spot and moment: 2.00 → 1.91 ms per frame, 115 → 110 draw calls, and the longest step after a jump to another part of town 30 → 7 ms.
 
 Not measured on a phone yet.
 
@@ -302,13 +324,14 @@ What a species' page tells comes from `js/data/species-info.js`: no network, the
 
 | Source | What | Speed | Notes |
 |---|---|---|---|
-| **OpenStreetMap via Overpass** | the nature and animal query in `OVERPASS_FILTERS` | 5–60 s, sometimes down | two public servers that welcome apps; the main one (overpass-api.de) is left out because its policy discourages apps |
+| **OpenStreetMap via Overpass** | the nature and animal places of `MAP_CLASSES` | 5–60 s, sometimes down | two public servers that welcome apps; the main one (overpass-api.de) is left out because its policy discourages apps |
 | **OpenStreetMap via map tiles** | the `poi` layer of the tiles the map loads anyway | instant | fewer details |
-| **Wikipedia GeoSearch** | articles whose title says nature or animals | < 1 s | fills in while Overpass is slow |
+| **Wikipedia GeoSearch** | articles whose title is a park, wood, lake or animal place itself, never a building with that in its name | < 1 s | fills in while Overpass is slow |
 | **Animal Farming Atlas** | verified factory farms | one small file | never a model's guess, no names |
 | **Symbolic scenes** | seeded, from the world seed and the biome | instant | not real places |
 
-The same place from two sources becomes one (`core/places.js`). To change which OSM features count, edit `OVERPASS_FILTERS` and `classifyOsm()` in `js/services/poi-sources.js`, then bump `CELL_PREFIX` in `poi-service.js`.
+The same place from two sources becomes one (`core/places.js`). To change which features of the map count, and as what, edit `MAP_CLASSES` in `js/config.js`: the question to Overpass, the map's own tiles, Wikipedia's titles and the biomes all follow from
+it (`core/map-classes.js`), and places kept from before are asked for again by themselves.
 
 ### Saves
 
@@ -325,15 +348,18 @@ Everything lives in [js/config.js](js/config.js):
 | `MAP`, `CAMERA`, `TERRAIN`, `RENDER`, `PLAYER`, `COLORS` | zoom range and tilt curve, sensitivity, relief, level of detail and frame rate, colours |
 | `GEO`, `SIM` | GPS filter; demo mode and test spots |
 | `PROXIMITY`, `POI_KINDS`, `POI`, `GAME` | reach; every kind of place (XP, drops, colour, model, texts, who waits there); loading and drawing distances; cooldown |
+| `MAP_CLASSES`, `AREAS` | what the map's features mean: places, biomes, closed ground; which names count as a neighbourhood |
 | `OPEN_LAND`, `LOADING` | which ground is closed and how far around it; how long the loading card may stay |
 | `SCENES`, `FARMS` | symbolic scenes (density, how often they change, what fits where); farm types and their animals |
-| `BIOMES`, `WORLD`, `GROUPS`, `RARITY`, `SPAWNS`, `SKINS`, `SIZES` | labels, snow and frost temperatures, groups of life, spawn density and rarity, looks, size classes |
+| `BIOMES`, `WORLD`, `WEATHER`, `GROUPS`, `RARITY`, `SPAWNS`, `SKINS`, `SIZES` | labels, snow and frost temperatures, how often the weather is asked, groups of life, spawn density and rarity, looks, size classes |
 | `SNAP`, `BERRY_EFFECT` | the photo game |
 | `ITEMS`, `LEVEL_UP_GIFT`, `CLEAR` | the bag, level gifts, clearing areas |
 | `MOVEMENT` | speed bands, markers, goals, badges, buddy, care |
 | `ROLLS` | lost rolls of film: their price, the places, how often a species comes up, the finishes |
 
-To add a species, append to [js/data/catalog.js](js/data/catalog.js) (its header explains the fields; ids are permanent) and its facts to [js/data/species-info.js](js/data/species-info.js). It uses one of the 77 shapes in [js/data/models.js](js/data/models.js) (see them all in `tools/models.html`), painted in its own colours when you give it a `coat`. Look at it in `tools/film.html`. A new shape needs an icon with the same name in `js/data/icons.js`.
+To add a species, append to [js/data/catalog.js](js/data/catalog.js) (its header explains the fields; ids are permanent) and its facts to [js/data/species-info.js](js/data/species-info.js). It uses one of the 77 shapes in [js/data/models.js](js/data/models.js) (see them all in `tools/models.html`), painted in its own colours when you give it a `coat`. Look at it in `tools/film.html`. A new shape needs an icon with the same name in `js/data/icons.js`. Then `python3 tools/check.py --save`: it says what doesn't fit yet, and writes the species into [docs/CONTENT.md](docs/CONTENT.md).
+
+Colours of the map, the sky and the light are in [js/data/atmosphere.js](js/data/atmosphere.js), those of film in [js/data/film.js](js/data/film.js).
 
 ## API keys on a static site
 

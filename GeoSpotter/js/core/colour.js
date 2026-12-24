@@ -1,11 +1,5 @@
-// Colour helpers for the painted scenes (the map's palette, the photo scene): sRGB triples 0…1, mixed the way
-// CSS mixes them, and written to the GPU as linear light.
-
-// Wet ground reads a little darker; twilight and night pull every colour toward a deep blue ink. The map and the
-// photo scene do the same, so they stay in step.
-export const WET_INK = '#25323a';
-export const NIGHT_INK = '#101c33';
-export const DARKNESS = { day: 0, twilight: 0.2, night: 0.45 };
+// Mixing colours, for everything that's painted (the map, photos, film): sRGB triples 0…1, mixed the way CSS mixes them,
+// and written to the GPU as linear light.
 
 const HEX = new Map();
 
@@ -23,8 +17,11 @@ export function hex(h) {
 /** Mix two colours: t = 0 → a, 1 → b. */
 export const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
-/** The same for '#rrggbb' strings. */
-export const mixHex = (a, b, t) => `#${mix(hex(a), hex(b), t).map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
+/** [r, g, b] → '#rrggbb'. */
+export const hexOf = (c) => `#${c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
+
+/** Mix two '#rrggbb' colours. */
+export const mixHex = (a, b, t) => hexOf(mix(hex(a), hex(b), t));
 
 /** Lighter (k > 1) or darker. */
 export const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];

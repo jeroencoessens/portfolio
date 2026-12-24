@@ -13,7 +13,7 @@ import { consoleLog } from '../services/console-log.js';
 import { BUILD } from '../version.js';
 import { pageInfo } from '../ui/device.js';
 import { act, tapPlace } from './actions.js';
-import { exportGpsLog, goTo, search, startGps, startSim, walkFromRealPosition } from './location.js';
+import { exportGpsLog, goTo, search, speedNow, startGps, startSim, walkFromRealPosition } from './location.js';
 import { setDecoys } from './decoys.js';
 import { applyDrawRadius, publishPlaces, refreshRenderSet, refreshVisualStates } from './places.js';
 import { checkClears, refreshRoamers, zoneStatus } from './clearing.js';
@@ -118,15 +118,15 @@ export function wireDebug() {
 /** The header of a copied log: build, device, screen, home-screen app or not, status bar colours, data sources. */
 function deviceInfo() {
   const top = topColorInfo();
-  const s = poiService.stats || {};
+  const s = poiService.stats;
   return {
     GeoSpotter: `build ${BUILD.number} (${BUILD.date})`,
     Copied: new Date().toString(),
     Device: navigator.userAgent,
     ...pageInfo(),
     'Top colour': `map ${top.map} · view ${top.view || '–'} · applied ${top.applied}`,
-    Mode: `${app.mode || '–'} · ${game.pois.size} things around · film ${inventory.count?.('film') ?? '?'}`,
-    Places: `${s.lastSource || '–'} · ${poiService.status?.state || ''}${s.lastError ? ` · last error: ${s.lastError}` : ''}`,
+    Mode: `${app.mode || '–'} · ${game.pois.size} things around · film ${inventory.filmTotal}`,
+    Places: `${s.lastSource || '–'} · ${poiService.status.state}${s.lastError ? ` · last error: ${s.lastError}` : ''}`,
   };
 }
 
@@ -141,7 +141,7 @@ export function snapshot(fps = 0) {
   const p = game.player;
   const around = {}; // things around you, by source
   for (const { source } of game.pois.values()) around[source] = (around[source] || 0) + 1;
-  const speedMps = (app.mode === 'gps' ? filter.speedMps : p.speedMps) || 0;
+  const speedMps = speedNow();
   const bond = movement.buddyBond;
   const care = movement.data.care;
   return {

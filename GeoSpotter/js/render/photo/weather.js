@@ -3,7 +3,7 @@
 // The Unity app's PhotoWeather.
 
 import * as THREE from 'three';
-import { mix } from '../colour.js';
+import { mix } from '../../core/colour.js';
 import { canvasTexture } from './textures.js';
 import { repeat, seeded, smooth } from './noise.js';
 
@@ -68,7 +68,7 @@ export class LensWeather {
     this.flash = 0; // a storm's lightning right now, 0…1
   }
 
-  /** @param {object} s  the style (style.js)  @param {number} scale  reference metres → scene metres */
+  /** @param {object} s  the style (core/atmosphere.js backdropFor)  @param {number} scale  reference metres → scene metres */
   paint(s, scale) {
     this.fall.visible = s.raining || s.snowing;
     this.scale = scale;

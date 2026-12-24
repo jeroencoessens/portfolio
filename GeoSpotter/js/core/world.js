@@ -5,7 +5,7 @@
 // Deliberately coarse and easy to refine later:
 //   • seasons are meteorological (whole months), flipped for the southern hemisphere
 //   • climate zone comes from latitude, with an alpine override from elevation
-//   • realms use a handful of boxes; swap in real polygons when it matters
+//   • realms use a handful of straight borders; swap in real polygons when it matters
 
 /** The closed list (catalogue entries use exactly these values). */
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
@@ -37,20 +37,24 @@ export function climateZone(lat, elevationM = 0) {
 }
 
 /**
- * Biogeographic realm (Wallace's regions, simplified to boxes). Decides which species
- * in the catalogue can live here.
+ * Biogeographic realm (Wallace's regions), as a handful of straight borders: good enough to know which wildlife a city
+ * has. Decides which species in the catalogue can live here.
  */
 export function realmAt(lat, lng) {
-  // Greenland belongs to the Nearctic even east of 30°W.
-  if (lat > 59 && lng > -75 && lng < -10) return 'nearctic';
-  // The Americas
-  if (lng <= -30 && lng >= -170) return lat >= 22 ? 'nearctic' : 'neotropic';
-  // Australia, New Guinea, New Zealand and the Pacific (east of the Wallace line)
-  if ((lat < 0 && lng >= 119) || (lat < -11 && lng >= 110) || lng < -170 || (lng > 160 && lat < 0)) return 'australasian';
-  // Sub-Saharan Africa and southern Arabia
-  if (lat < 18 && lng >= -20 && lng < 60) return 'afrotropic';
-  // South and Southeast Asia, south of the Himalaya / Yangtze
-  if (lng >= 66 && lng < 150 && lat > -11 && lat < (lng > 97 ? 30 : 28)) return 'indomalayan';
+  // Greenland is North American, also where it reaches east of Iceland; Iceland is European.
+  if (lat > 59 && lng > -75 && lng < (lat > 67.5 ? -10 : -25)) return 'nearctic';
+  // The Aleutian Islands reach further west than Alaska does; north of them Siberia reaches further east than 180°.
+  if (lat > 50 && lng < -169) return lat < 64 ? 'nearctic' : 'palearctic';
+  // The Pacific islands, Australia and New Guinea: everything east of Wallace's line (Bali | Lombok, Borneo | Sulawesi).
+  const wallace = lat > 0 ? 119.5 : lat > -7 ? 118 : lat > -11 ? 115.75 : 110;
+  if ((lat < 30 && lng < -125) || (lat < 4.5 && lng >= wallace) || (lat < 22 && lng >= 130)) return 'australasian';
+  // The Americas. The south begins in Mexico, but the Caribbean belongs to it as far north as Cuba and the Bahamas.
+  if (lng < (lat > 30 ? -35 : -30)) return lat < (lng > -79.7 ? 27.5 : lng > -85 ? 24 : 22) ? 'neotropic' : 'nearctic';
+  // Africa south of the Sahara, southern Arabia and the islands around them
+  if (lat < 18 && lng < 66) return 'afrotropic';
+  // South and Southeast Asia, as far north as the Himalaya (which slants) and the Yangtze
+  const mountains = lng < 70 ? 28.5 : lng < 88 ? 33 - (lng - 72) * 0.31 : lng < 97 ? 28.3 : 30;
+  if (lng >= 66 && lng < 150 && lat < mountains) return 'indomalayan';
   return 'palearctic';
 }
 
@@ -74,12 +78,9 @@ export function sunPositionDeg(date, lat, lng) {
   return { altitude: alt / RAD, azimuth: ((az / RAD) % 360 + 360) % 360 };
 }
 
-/** Sun altitude above the horizon in degrees (low-precision solar position, ±1°). */
-const sunAltitudeDeg = (date, lat, lng) => sunPositionDeg(date, lat, lng).altitude;
-
 /** 'day' above 4°, 'twilight' (dawn/dusk, golden hour) down to −8°, otherwise 'night'. */
 export function daylightAt(date, lat, lng) {
-  const alt = sunAltitudeDeg(date, lat, lng);
+  const alt = sunPositionDeg(date, lat, lng).altitude;
   if (alt > 4) return 'day';
   if (alt > -8) return 'twilight';
   return 'night';
@@ -87,9 +88,9 @@ export function daylightAt(date, lat, lng) {
 
 /**
  * Everything the spawn rules and the map palette need about here-and-now.
- * `overrides` (debug panel) can force season / daylight / weather for testing.
+ * `overrides` (debug panel) can force season / daylight / weather for testing; rules = CONFIG.WORLD.
  */
-export function contextAt({ lat, lng, date = new Date(), elevationM = 0, weather = null, overrides = {}, cover = {} }) {
+export function contextAt({ lat, lng, date = new Date(), elevationM = 0, weather = null, overrides = {} }, rules) {
   const ctx = {
     season: overrides.season || seasonAt(date, lat),
     daylight: overrides.daylight || daylightAt(date, lat, lng),
@@ -99,20 +100,28 @@ export function contextAt({ lat, lng, date = new Date(), elevationM = 0, weather
     tempC: overrides.tempC ?? weather?.tempC ?? null,
     hemisphere: lat < 0 ? 'south' : 'north',
   };
-  ctx.ground = groundCover(ctx, cover);
+  ctx.ground = groundCover(ctx, rules);
   return ctx;
 }
 
+/** The weather in a word, from the code weather services answer with (WMO 4677): 'clear' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'storm'. */
+export function weatherOf(code) {
+  if (code === 0 || code === 1) return 'clear';
+  if (code === 45 || code === 48) return 'fog';
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return 'rain';
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
+  return code >= 95 ? 'storm' : 'cloudy';
+}
+
 /**
- * Snow and frost follow the real weather, not the calendar: snowing, or at/below snowBelowC →
- * 'snow'; at/below frostBelowC → 'frost'; otherwise null (the season's greens). Never in the tropics.
+ * Snow and frost follow the real weather, not the calendar: snowing, or at/below SNOW_BELOW_C →
+ * 'snow'; at/below FROST_BELOW_C → 'frost'; otherwise null (the season's greens). Never in the tropics.
  * @param {{zone:string, weather:string|null, tempC:number|null}} ctx
- * @param {{snowBelowC?:number, frostBelowC?:number}} cover  CONFIG.WORLD thresholds
+ * @param {{SNOW_BELOW_C:number, FROST_BELOW_C:number}} rules  CONFIG.WORLD
  */
-export function groundCover({ zone, weather, tempC }, { snowBelowC = 0, frostBelowC = 5 } = {}) {
+export function groundCover({ zone, weather, tempC }, rules) {
   if (zone === 'tropical') return null;
-  const known = tempC !== null && tempC !== undefined;
-  if (weather === 'snow' || (known && tempC <= snowBelowC)) return 'snow';
-  if (known && tempC <= frostBelowC) return 'frost';
-  return null;
+  const known = tempC !== null;
+  if (weather === 'snow' || (known && tempC <= rules.SNOW_BELOW_C)) return 'snow';
+  return known && tempC <= rules.FROST_BELOW_C ? 'frost' : null;
 }

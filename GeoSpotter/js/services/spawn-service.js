@@ -6,7 +6,10 @@
 // What changed is told in one go, now and then, so the game and the map aren't rebuilt for every single animal.
 //
 // Spawn points near stops are busier; the stops come from the same fixed-zoom tiles as the biomes (BiomeMap), so
-// every phone gets the same spawns. What lives at a spot and where a place stands never change: looked up once.
+// every phone gets the same spawns. The symbolic scenes (core/scenes.js) are seeded on the same map.
+//
+// What lives at a spot, and where a place or a scene stands, doesn't change: looked up once, and when a new piece of
+// the map is in, a few at a time before anybody hears of it.
 //
 // Events: 'spawns' {spawns}   what lives around you changed
 //         'places'            the map's own places around you may have changed (placesAround)
@@ -15,6 +18,7 @@ import { Emitter } from '../core/events.js';
 import { haversineM } from '../core/geo.js';
 import { hashString } from '../core/hash.js';
 import { openSpot } from '../core/open-land.js';
+import { generateScenes, knownSpot, sceneCells } from '../core/scenes.js';
 import { chunkAt, chunksAround, chunkSpawns, spawnPools } from '../core/spawns.js';
 import { BiomeMap } from './biome-map.js';
 import { paceMs } from './pace.js';
@@ -29,18 +33,19 @@ const MAX_REMEMBERED = 60000; // spots; after a long walk it starts over
 
 export class SpawnService extends Emitter {
   /**
-   * @param {{rules: object, tileJsonUrl: string, catalog: object[], stopKinds: Set<string>, openLand: object, skins?: object}} o
-   *   rules = CONFIG.SPAWNS; openLand = CONFIG.OPEN_LAND; stopKinds = the place kinds that count as stops; skins = CONFIG.SKINS (each spawn gets its seeded skin)
+   * @param {{tileJsonUrl:string, rules:object, scenes:object, openLand:object, classes:object, skins:object, stopKinds:Set<string>}} o
+   *   CONFIG.SPAWNS, SCENES, OPEN_LAND, MAP_CLASSES and SKINS; stopKinds: the kinds of places that draw animals. The species: setCatalog
    */
-  constructor({ rules, tileJsonUrl, openLand, catalog = [], stopKinds = new Set(), skins = null }) {
+  constructor({ tileJsonUrl, rules, scenes, openLand, classes, skins, stopKinds }) {
     super();
     this.rules = rules;
+    this.scenes = scenes;
     this.skins = skins;
     this.stopKinds = stopKinds;
     this.seed = hashString(rules.WORLD_SEED);
-    this.catalog = catalog;
+    this.catalog = [];
     this.openLand = openLand;
-    this.biomes = new BiomeMap({ tileJsonUrl, openLand });
+    this.biomes = new BiomeMap({ tileJsonUrl, openLand, classes });
     this.biomes.on('tile', () => (this.newMap = true));
     /** @type {Map<string, {key, cy, cx, d, spawns: object[], pending: number, until: number, ctxKey: string, stops: string, made: boolean, waits: boolean, old: boolean}>} */
     this.chunks = new Map(); // waits = made without all its map data; old = the stops around it turned out to be others
@@ -48,6 +53,7 @@ export class SpawnService extends Emitter {
     this.lookedAt = null; // {lat, lng}
     this.placesAt = null; // {lat, lng}
     this.newMap = false; // a tile came in
+    this.looking = null; // the look-ups still to do before 'places' is told (#lookUp)
     this.renewedAt = 0;
     this.toldAt = -Infinity;
     this.tellAfterMs = Infinity; // since toldAt; Infinity = nothing to tell
@@ -55,6 +61,7 @@ export class SpawnService extends Emitter {
     this.poolFor = null;
     this.habitats = new Map(); // cell → what lives at its spawn point (core/spawns.js habitatAt)
     this.spots = new Map(); // place id → {lat, lng, spot}: where it goes (core/open-land.js openSpot)
+    this.sceneSpots = new Map(); // a cell's key → where its scene is (core/scenes.js knownSpot)
   }
 
   /** Everything that lives around the player. */
@@ -71,7 +78,7 @@ export class SpawnService extends Emitter {
 
   /** Everything around you is there (animals that come and go later don't count). */
   get settled() {
-    return !!this.lookedAt && !this.newMap && this.tellAfterMs > TELL_NEW_MS && ![...this.chunks.values()].some((c) => !c.made);
+    return !!this.lookedAt && !this.newMap && !this.looking && this.tellAfterMs > TELL_NEW_MS && ![...this.chunks.values()].some((c) => !c.made);
   }
 
   /** Tell again at the next update (e.g. after a photo, so the observed one disappears). */
@@ -91,18 +98,36 @@ export class SpawnService extends Emitter {
 
   /** These places where they can stand: on open land (core/open-land.js). Left out: what can't, and what the map data can't tell yet. */
   onOpenLand(places) {
-    if (this.spots.size > MAX_REMEMBERED) this.spots.clear();
     const out = [];
     for (const p of places) {
-      let known = this.spots.get(p.id);
-      if (!known || known.lat !== p.lat || known.lng !== p.lng) {
-        const spot = openSpot(p, this.groundAt, this.openLand, this.openLand.ALWAYS_OPEN.includes(p.kind));
-        if (spot === undefined) continue;
-        this.spots.set(p.id, (known = { lat: p.lat, lng: p.lng, spot }));
-      }
-      if (known.spot) out.push({ ...p, ...known.spot });
+      const spot = this.#spotOf(p);
+      if (spot) out.push({ ...p, ...spot });
     }
     return out;
+  }
+
+  /** Where a place can stand; null = nowhere, undefined = the map data can't tell yet. */
+  #spotOf(p) {
+    const known = this.spots.get(p.id);
+    if (known?.lat === p.lat && known.lng === p.lng) return known.spot;
+    const spot = openSpot(p, this.groundAt, this.openLand, this.openLand.ALWAYS_OPEN.includes(p.kind));
+    if (spot !== undefined) this.spots.set(p.id, { lat: p.lat, lng: p.lng, spot });
+    return spot;
+  }
+
+  /** The symbolic scenes around a position now (core/scenes.js). */
+  scenesAround = (lat, lng, now) => generateScenes(this.#sceneRules(lat, lng, now)).scenes;
+  #sceneRules = (lat, lng, timeMs) => ({ seed: this.seed, lat, lng, timeMs, biomeAt: this.biomeAt, rules: this.scenes, spots: this.sceneSpots });
+
+  /** Where everything around you can stand: one look-up per step. */
+  *#lookUp(lat, lng, radiusM, now) {
+    if (this.spots.size + this.sceneSpots.size > MAX_REMEMBERED) {
+      this.spots.clear();
+      this.sceneSpots.clear();
+    }
+    for (const p of this.biomes.placesAround(lat, lng, radiusM)) yield this.#spotOf(p);
+    const o = this.#sceneRules(lat, lng, now);
+    for (const cell of sceneCells(o)) yield knownSpot(cell, o);
   }
 
   /**
@@ -125,6 +150,11 @@ export class SpawnService extends Emitter {
       if (this.newMap) for (const c of this.chunks.values()) if (c.waits) c.made = false; // perhaps it's in now
       this.newMap = false;
       this.placesAt = { lat, lng };
+      this.looking = this.#lookUp(lat, lng, dataM, now);
+    }
+    if (this.looking) {
+      while (!this.looking.next().done) if (performance.now() - t >= paceMs()) return;
+      this.looking = null;
       this.#findStops(lat, lng);
       this.emit('places');
       return; // enough for this frame

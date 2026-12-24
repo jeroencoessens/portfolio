@@ -13,199 +13,64 @@
      "lat": 51.526435142,
      "lng": -0.16382637
     },
-    {
-     "biome": "park",
-     "expiresAt": 1796655003870.0586,
-     "id": "scene:11472_-23:166356",
-     "kind": "truck",
-     "land": "green",
-     "lat": 51.528055216,
-     "lng": -0.163717222
-    },
-    {
-     "biome": "park",
-     "expiresAt": 1796653566073.1675,
-     "id": "scene:11473_-23:166356",
-     "kind": "snare",
-     "land": "green",
-     "lat": 51.533173497,
-     "lng": -0.161610988
-    }
+    {"biome":"park","expiresAt":1796655003870.0586,"id":"scene:11472_-23:166356","kind":"truck","land":"green","lat":51.528055216,"lng":-0.163717222},
+    {"biome":"park","expiresAt":1796653566073.1675,"id":"scene:11473_-23:166356","kind":"snare","land":"green","lat":51.533173497,"lng":-0.161610988}
    ]
   },
-  "isScene": [
-   [
-    "scene:11473_-22:164000",
-    true
-   ],
-   [
-    "osm:node/1",
-    false
-   ],
-   [
-    "farm:515000_-1600",
-    false
-   ]
-  ],
+  "isScene": [["scene:11473_-22:164000",true],["osm:node/1",false],["farm:515000_-1600",false]],
   "land": [
    [
     "forest",
     [
-     [
-      "scene:11471_-23:166356",
-      "wild",
-      "snare"
-     ],
-     [
-      "scene:11472_-23:166356",
-      "wild",
-      "birdtrap"
-     ],
-     [
-      "scene:11472_-22:166356",
-      "wild",
-      "snare"
-     ],
-     [
-      "scene:11473_-23:166356",
-      "wild",
-      "birdtrap"
-     ],
-     [
-      "scene:11473_-22:166356",
-      "wild",
-      "snare"
-     ]
+     ["scene:11471_-23:166356","wild","snare"],
+     ["scene:11472_-23:166356","wild","birdtrap"],
+     ["scene:11472_-22:166356","wild","snare"],
+     ["scene:11473_-23:166356","wild","birdtrap"],
+     ["scene:11473_-22:166356","wild","snare"]
     ]
    ],
    [
     "park",
     [
-     [
-      "scene:11471_-23:166356",
-      "green",
-      "birdtrap"
-     ],
-     [
-      "scene:11472_-23:166356",
-      "green",
-      "truck"
-     ],
-     [
-      "scene:11472_-22:166356",
-      "green",
-      "birdtrap"
-     ],
-     [
-      "scene:11473_-23:166356",
-      "green",
-      "snare"
-     ],
-     [
-      "scene:11473_-22:166356",
-      "green",
-      "birdtrap"
-     ]
+     ["scene:11471_-23:166356","green","birdtrap"],
+     ["scene:11472_-23:166356","green","truck"],
+     ["scene:11472_-22:166356","green","birdtrap"],
+     ["scene:11473_-23:166356","green","snare"],
+     ["scene:11473_-22:166356","green","birdtrap"]
     ]
    ],
    [
     "farmland",
     [
-     [
-      "scene:11471_-23:166356",
-      "farm",
-      "shed"
-     ],
-     [
-      "scene:11472_-23:166356",
-      "farm",
-      "truck"
-     ],
-     [
-      "scene:11472_-22:166356",
-      "farm",
-      "shed"
-     ],
-     [
-      "scene:11473_-23:166356",
-      "farm",
-      "truck"
-     ],
-     [
-      "scene:11473_-22:166356",
-      "farm",
-      "shed"
-     ]
+     ["scene:11471_-23:166356","farm","shed"],
+     ["scene:11472_-23:166356","farm","truck"],
+     ["scene:11472_-22:166356","farm","shed"],
+     ["scene:11473_-23:166356","farm","truck"],
+     ["scene:11473_-22:166356","farm","shed"]
     ]
    ],
    [
     "beach",
     [
-     [
-      "scene:11471_-23:166356",
-      "shore",
-      "ghostnet"
-     ],
-     [
-      "scene:11472_-23:166356",
-      "shore",
-      "birdtrap"
-     ],
-     [
-      "scene:11472_-22:166356",
-      "shore",
-      "ghostnet"
-     ],
-     [
-      "scene:11473_-23:166356",
-      "shore",
-      "ghostnet"
-     ],
-     [
-      "scene:11473_-22:166356",
-      "shore",
-      "ghostnet"
-     ]
+     ["scene:11471_-23:166356","shore","ghostnet"],
+     ["scene:11472_-23:166356","shore","birdtrap"],
+     ["scene:11472_-22:166356","shore","ghostnet"],
+     ["scene:11473_-23:166356","shore","ghostnet"],
+     ["scene:11473_-22:166356","shore","ghostnet"]
     ]
    ],
    [
     "urban",
     [
-     [
-      "scene:11471_-23:166356",
-      "town",
-      "fastfood"
-     ],
-     [
-      "scene:11472_-23:166356",
-      "town",
-      "fur"
-     ],
-     [
-      "scene:11472_-22:166356",
-      "town",
-      "truck"
-     ],
-     [
-      "scene:11473_-23:166356",
-      "town",
-      "fishcounter"
-     ],
-     [
-      "scene:11473_-22:166356",
-      "town",
-      "fastfood"
-     ]
+     ["scene:11471_-23:166356","town","fastfood"],
+     ["scene:11472_-23:166356","town","fur"],
+     ["scene:11472_-22:166356","town","truck"],
+     ["scene:11473_-23:166356","town","fishcounter"],
+     ["scene:11473_-22:166356","town","fastfood"]
     ]
    ],
-   [
-    "water",
-    []
-   ],
-   [
-    null,
-    []
-   ]
+   ["water",[]],
+   [null,[]]
   ],
   "nextSlot": {
    "pending": 0,
@@ -219,24 +84,8 @@
      "lat": 51.529109597,
      "lng": -0.1613888
     },
-    {
-     "biome": "urban",
-     "expiresAt": 1796658897926.7356,
-     "id": "scene:11472_-22:166357",
-     "kind": "lab",
-     "land": "town",
-     "lat": 51.528143019,
-     "lng": -0.152994377
-    },
-    {
-     "biome": "park",
-     "expiresAt": 1796657458435.7632,
-     "id": "scene:11472_-21:166357",
-     "kind": "truck",
-     "land": "green",
-     "lat": 51.530009181,
-     "lng": -0.150160588
-    },
+    {"biome":"urban","expiresAt":1796658897926.7356,"id":"scene:11472_-22:166357","kind":"lab","land":"town","lat":51.528143019,"lng":-0.152994377},
+    {"biome":"park","expiresAt":1796657458435.7632,"id":"scene:11472_-21:166357","kind":"truck","land":"green","lat":51.530009181,"lng":-0.150160588},
     {
      "biome": "urban",
      "expiresAt": 1796664366073.1675,
@@ -246,15 +95,7 @@
      "lat": 51.53479548,
      "lng": -0.163190346
     },
-    {
-     "biome": "urban",
-     "expiresAt": 1796663766157.5647,
-     "id": "scene:11473_-22:166357",
-     "kind": "truck",
-     "land": "town",
-     "lat": 51.533617565,
-     "lng": -0.156415757
-    }
+    {"biome":"urban","expiresAt":1796663766157.5647,"id":"scene:11473_-22:166357","kind":"truck","land":"town","lat":51.533617565,"lng":-0.156415757}
    ]
   },
   "now": {
@@ -269,15 +110,7 @@
      "lat": 51.530448409,
      "lng": -0.162996122
     },
-    {
-     "biome": "forest",
-     "expiresAt": 1796648097926.7358,
-     "id": "scene:11472_-22:166356",
-     "kind": "snare",
-     "land": "wild",
-     "lat": 51.530762983,
-     "lng": -0.157563918
-    },
+    {"biome":"forest","expiresAt":1796648097926.7358,"id":"scene:11472_-22:166356","kind":"snare","land":"wild","lat":51.530762983,"lng":-0.157563918},
     {
      "biome": "urban",
      "expiresAt": 1796653566073.1675,
@@ -349,36 +182,9 @@
    ]
   },
   "spots": [
-   [
-    11473,
-    -22,
-    {
-     "biome": "urban",
-     "land": "shore",
-     "lat": 51.532329682,
-     "lng": -0.152772438
-    }
-   ],
-   [
-    11474,
-    -23,
-    {
-     "biome": "urban",
-     "land": "town",
-     "lat": 51.539462022,
-     "lng": -0.163378998
-    }
-   ],
-   [
-    -7541,
-    27955,
-    {
-     "biome": "meadow",
-     "land": "shore",
-     "lat": -33.867063406,
-     "lng": 151.222720379
-    }
-   ]
+   [11473,-22,{"biome":"urban","land":"shore","lat":51.532329682,"lng":-0.152772438}],
+   [11474,-23,{"biome":"urban","land":"town","lat":51.539462022,"lng":-0.163378998}],
+   [-7541,27955,{"biome":"meadow","land":"shore","lat":-33.867063406,"lng":151.222720379}]
   ]
  }
 }

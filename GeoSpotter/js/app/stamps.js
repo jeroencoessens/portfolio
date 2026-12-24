@@ -12,10 +12,18 @@ import { AREA_NAMES } from '../data/world-labels.js';
 /** Stamp a place you just claimed (a symbolic scene is no real place: no stamp). True for its first stamp. */
 export function stampPlace(poi) {
   if (kindOf(poi).symbolic) return false;
-  const { first } = passport.stampPlace({ id: poi.id, name: poi.name, kind: poi.kind });
-  areaNames.areaAt(poi.lat, poi.lng).then((area) => passport.setArea(poi.id, area) && announceArea(area));
+  const first = passport.stampPlace(poi);
+  fileStamp(poi);
   return first;
 }
+
+async function fileStamp({ id, lat, lng }) {
+  const area = await areaNames.areaAt(lat, lng);
+  if (area && passport.setArea(id, area)) announceArea(area);
+}
+
+/** Stamps whose area couldn't be named when you got them (no tiles, no network): asked again when you open your bag. */
+export const nameStamps = () => passport.unnamed.forEach(fileStamp);
 
 /** A new stamp flies into the bag. */
 export const showStamp = (poi) => bubbles.burst(screenPointOf(poi.id), [{ icon: 'ui:stamp', color: '#c0392b', count: 1, target: 'bag' }]);
@@ -28,7 +36,7 @@ export async function documentSpecies(entry, { lat, lng }, photo) {
   const area = await areaNames.areaAt(lat, lng);
   if (!area) return; // the map doesn't know (yet): asked again when its page opens
   if (photo) collection.setArea(entry.id, photo.look, photo.at, area);
-  if (passport.document(entry.id, area, photo?.at).newArea) announceArea(area);
+  if (passport.document(entry.id, area, photo?.at)) announceArea(area);
 }
 
 /** The areas of a species' photos that couldn't be named when they were taken (no tiles, no network). */

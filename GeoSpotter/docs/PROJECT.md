@@ -1,7 +1,7 @@
 # GeoSpotter: the whole project
 
 *Start here. What the game wants to be, what's there, how both apps are built, how the work goes, what comes next and what still has to be decided.
-Last updated: 24 Dec 2026, build 19. Update it with every build that changes the direction, the structure or the plan.*
+Last updated: 24 Dec 2026, build 20. Update it with every build that changes the direction, the structure or the plan.*
 
 [1. In one minute](#1-in-one-minute) · [2. The vision](#2-the-vision) · [3. The game](#3-the-game) · [4. Where it stands](#4-where-it-stands) ·
 [5. How it's built](#5-how-its-built) · [6. How the work goes](#6-how-the-work-goes) · [7. The plan](#7-the-plan) ·
@@ -18,9 +18,9 @@ live where they would in nature, by season, weather and time of day. You meet th
   heal while you walk, and then you let them go.
 - **Two apps, one world.** The **web version** is live and leads: every idea and rule starts there. The **Unity app** (iPhone first) follows the same
   rules. It exists because only an app can count your walks with the phone in your pocket.
-- **Status:** the web version can be played from start to end. The app plays the main loop, so far only on a Mac.
-- **Newest:** [lost rolls of film](FILM-PACKS.md), our answer to opening a pack of cards (web, build 19).
-- **Next:** play both on real phones, then bring the app up to the web.
+- **Status:** both can be played from start to end, with the same rules, content and look. The app has only run on a Mac so far.
+- **Newest:** the app has everything the web has, [lost rolls of film](FILM-PACKS.md) included (build 20). What still differs is a short list: [FEATURES.md](FEATURES.md#what-still-differs).
+- **Next:** play both on real phones. Then more species from far away, and walks that count while the app is closed.
 
 ## 2. The vision
 
@@ -65,32 +65,29 @@ Raised buttons for what you can touch, flat labels for the rest. Gold means "you
 **What the loop still misses:** a use for seeds, a reason to come back tomorrow, more species from far away (about 20 rolls and you've seen them all), and anything to do together.
 The [plan](#7-the-plan) has an answer to each.
 
-All features, numbers and gaps: [GAME-STATE.md](GAME-STATE.md).
+Every feature, with its code in both apps: [FEATURES.md](FEATURES.md). Every species, place, item and reward: [CONTENT.md](CONTENT.md). How it plays, and what to find out: [GAME-STATE.md](GAME-STATE.md).
 
 ## 4. Where it stands
 
 ✅ works · 🟡 partly · ⬜ not yet · — can't
 
-| | Web (build 19) | App |
+| | Web (build 20) | App |
 |---|---|---|
-| Map, camera, walking | ✅ | ✅ |
+| Map, camera, walking; season, weather and night | ✅ | ✅ |
 | Wildlife and places, to the horizon, on open land only | ✅ | ✅ |
 | Photo game | ✅ | ✅ |
-| Collection on film, a page per species | ✅ frames that shine, portraits | 🟡 your photos on film, as on the web in build 18 |
-| Rescue, care, letting go | ✅ | ✅ (letting go isn't shown on the map yet) |
-| Visiting a stop | ✅ swipe its disc, or the quick button | 🟡 only the button |
-| Clearing an area, roaming animals | ✅ | ⬜ the rules are there |
-| Walking rewards | ✅ | 🟡 they pay, but no signposts and no buddy on the map |
-| Stamps | ✅ places and areas | 🟡 areas only |
-| Season, weather and night on the map | ✅ | ⬜ only in the photo |
-| Details from OpenStreetMap, vegan places | ✅ | ⬜ only what's in the map tiles |
+| Collection on film, a page per species | ✅ | ✅ |
+| Lost rolls of film, *seen* or *met* | ✅ | ✅ |
+| Stops, clearing an area, stamps | ✅ | ✅ |
+| Rescue, care, letting go | ✅ | ✅ |
+| Signposts, weekly goals, a buddy beside you | ✅ | ✅ |
 | Hills | ✅ | ⬜ |
-| Debug panel | ✅ | ⬜ |
+| A debug panel on the phone | ✅ | ⬜ |
+| Short buzzes · less motion | 🟡 not on iPhones · ✅ | ⬜ · ⬜ both need a small native plugin |
 | Counting walks while closed | — | ⬜ the reason for the app |
-| Lost rolls of film, *seen* or *met* | ✅ | ⬜ |
-| **Played on a real phone** | 🟡 by the owner; builds 15 to 19 still to be judged | ⬜ never |
+| **Played on a real phone** | 🟡 by the owner; builds 15 to 20 still to be judged | ⬜ never |
 
-The app in detail: `Docs/ROADMAP.md` in its repository.
+Feature by feature: [FEATURES.md](FEATURES.md). What the app does next: `Docs/ROADMAP.md` in its repository.
 
 ## 5. How it's built
 
@@ -109,15 +106,18 @@ The app in detail: `Docs/ROADMAP.md` in its repository.
 ```
  WEB                                                      APP
  js/config.js   every number     ─┐
- js/data/       species, shapes,  ├─ Tools/sync-web.sh ─►  Data/*.json
-                icons, facts     ─┘
+ js/data/       species, facts,   ├─ Tools/sync-web.sh ─►  Data/*.json
+                3D models, icons, │
+                words, film, how  │
+                the world looks  ─┘
  js/core/       every rule       ─── ported by hand ────►  Code/Core/ (C#)
       │                                                          │
-      └─► tools/golden/*.json    ─── Tools/sync-web.sh ───►  must give exactly the same 28 results
+      └─► tools/golden/*.json    ─── Tools/sync-web.sh ───►  must give exactly the same 31 results
 ```
 
 A rule, a number or an animal is changed **on the web first**. The app copies the data, and its tests show what has to change in the C#. How to do it: [UNITY.md](UNITY.md).
-**Right now the web is ahead:** the app was last synced with build 18 and gives its 27 results; lost rolls still have to be ported.
+**Only drawing and the network are written twice.** Everything else both apps need is data or a rule: when something has to look or behave the same, it belongs there, not in two places.
+Both apps are at build 20.
 
 ### Four layers, the same in both
 
@@ -129,7 +129,7 @@ A rule, a number or an animal is changed **on the web first**. The app copies th
 | **app** | glue, one file per feature: what happens when | draws |
 
 The web has no build step and no server: plain JavaScript files, with MapLibre and three.js from a CDN. The app is Unity 6 with its own map renderer. In
-all about 28,000 lines for the web and 32,000 lines of C#, checks and tools included.
+all about 30,000 lines for the web and 41,000 lines of C#, checks and tools included. The app has more because MapLibre and three.js do for the web what it does by itself.
 
 ### How a world appears without a server
 
@@ -140,20 +140,20 @@ all about 28,000 lines for the web and 32,000 lines of C#, checks and tools incl
 
 ### What we get from others
 
-No keys and no accounts anywhere. Checked against their own pages in Nov and Dec 2026; check again before a release.
+No keys and no accounts anywhere; both apps ask the same services, except where the table says so. Checked against their own pages in Nov and Dec 2026; check again before a release.
 
 | Service | For | Terms | When it fails | When we'd earn money |
 |---|---|---|---|---|
 | **OpenFreeMap** | the map, and with it land, water, stops and names | no limits; commercial use allowed | no new areas: **everything depends on it** | fine; or host a copy |
 | **OpenStreetMap via Overpass** (two public servers) | names and details of places, vegan places | shared, often slow | fewer places | get our own extract |
-| **Mapterhorn** | hills | free, commercial use allowed | flat land | fine |
+| **Mapterhorn** (web only) | hills | free, commercial use allowed | flat land | fine |
 | **Open-Meteo** | weather | free for **non-commercial** use, 10,000 calls a day | no weather: the season decides how it looks | **needs their paid plan**, or another source |
 | **Wikipedia** | nature places while Overpass is slow | credit needed | fewer places | fine, with credit |
-| **Nominatim** | searching a place in the debug panel | one at a time, never automatic | no search | leave it out |
-| **jsDelivr** | the web version's libraries | free | the web version doesn't start | fine; or host them ourselves |
+| **Nominatim** (web only) | searching a place in the debug panel | one at a time, never automatic | no search | leave it out |
+| **jsDelivr** (web only) | the libraries | free | the web version doesn't start | fine; or host them ourselves |
 | **Animal Farming Atlas** | verified farms | the owner's own | the file is ours | fine |
 
-Credits are on the intro screen and in the context menu (`js/data/credits.js`): required by several of these.
+Credits are on the intro screen and in the context menu of both (`js/data/credits.js`): required by several of these.
 
 ### What's kept where
 
@@ -172,19 +172,21 @@ files and JPEGs. Both use the same field names, so a web player could move to th
 ### From an idea to both apps
 
 1. **Decide** and write down why ([DECISIONS.md](DECISIONS.md)). Big or unsure? Build it next to the game first, as with lost rolls (build 18 a try-out page, build 19 in the game).
-2. **Web:** the number in `config.js`, the rule in `core/` with a golden case, then the glue, the drawing and a debug button.
+2. **Web:** a line in [FEATURES.md](FEATURES.md), the number in `config.js`, the rule in `core/` with its golden rows, then the glue, the drawing and a debug button.
 3. **Check:** the table below.
 4. **Document:** the build number, an entry in [HISTORY.md](HISTORY.md), test steps in the README, what an agent must know in [AGENTS.md](../AGENTS.md), and this page.
 5. **The owner** commits, deploys and plays it outside. What comes back goes first.
-6. **App:** sync, port what the tests point out, play-mode check, pull request.
+6. **App:** sync, port what the tests point out, build the drawing, play-mode check, pull request. Soon after: the longer it waits, the more has to be ported at once.
 
 ### What must always pass
 
 | Check | Where | It proves |
 |---|---|---|
-| Golden outputs, 28 cases | web: `tools/golden.html` | no rule changed by accident |
-| Core tests | app: `Unity/Tools/run-core-tests.sh` | the app has the same rules as the web |
-| Play-mode check, some 140 things | app: *GeoSpotter › Checks › Play Mode Check* | the app can be played from start to end |
+| `python3 tools/check.py`, one second | web | the code holds together, species, models, icons and places fit, no rule changed by accident (31 golden cases), the documents are up to date |
+| Every page and every look | web, in the browser: `tools/ui-check.js` | no picture is missing, no text falls out of its box |
+| `Tools/sync-web.sh --check` | app | it has the web's latest data, and every C# file has its place in FEATURES.md |
+| Core tests | app: `Tools/run-core-tests.sh` | the app has the same rules as the web |
+| Play-mode check, some 180 things | app: *GeoSpotter › Checks › Play Mode Check* | the app can be played from start to end |
 | Performance check | app: *GeoSpotter › Checks › Performance Check* | frame time and memory stay flat |
 | Every shape | web: `tools/models.html`, `tools/film.html` | every species looks like itself |
 | The test steps | web README, A (computer) and B (phone) | what only a person can judge |
@@ -196,7 +198,9 @@ files and JPEGs. Both use the same field names, so a web player could move to th
 | **docs/PROJECT.md** | this page: vision, structure, plan, decisions |
 | [README.md](../README.md) | what the game does, running, testing, the file map |
 | [AGENTS.md](../AGENTS.md) | for AI agents: rules that must not drift, gotchas, how to test |
-| [docs/GAME-STATE.md](GAME-STATE.md) | every feature and its state, content and economy in numbers, how to test it with players |
+| **[docs/FEATURES.md](FEATURES.md)** | every feature, in both apps, with its code; what still differs |
+| **[docs/CONTENT.md](CONTENT.md)** | every species, shape, place, item and reward, and where content is missing (made from the data) |
+| [docs/GAME-STATE.md](GAME-STATE.md) | how it plays: the experience step by step, the economy, what may go wrong, how to test it with players |
 | [docs/HISTORY.md](HISTORY.md) · [docs/DECISIONS.md](DECISIONS.md) | what changed in each build · why, with the research |
 | [docs/UNITY.md](UNITY.md) | how web and app stay the same, what only an app can do |
 | [docs/MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md) · [docs/FILM-PACKS.md](FILM-PACKS.md) · [docs/ROOST.md](ROOST.md) | designs: walking (partly built) · lost rolls of film (built, with the research) · ideas from the app Roost |
@@ -204,16 +208,18 @@ files and JPEGs. Both use the same field names, so a web player could move to th
 | App (`GeoSpotter-Unity-v1/Docs/`) | |
 |---|---|
 | README · AGENTS | status, opening, testing · rules and gotchas for agents |
-| ARCHITECTURE · TESTING-AND-PARITY · ASSETS | the code · how it's kept equal to the web · models, art and licences |
+| ARCHITECTURE · TESTING-AND-PARITY · ASSETS | how the code works · how it's checked and kept equal to the web · models, art and licences |
 | ROADMAP · DECISIONS · SESSION-LOG | what's next in the app · choices · what each session did |
 
 ### When you change…
 
 | …this | …then also |
 |---|---|
-| a number or a rule | the golden outputs, "Rules that must not drift" in AGENTS.md, a sync to the app |
-| a species | its facts (`species-info.js`), its colours (`coat`), the numbers in GAME-STATE.md; a sync |
-| a shape | its icon, the lists of who waits where (`config.js`), a look at it in `models.html`; a sync |
+| anything that both apps have | `python3 tools/check.py --save` (it also writes CONTENT.md), a look at what changed, a sync to the app |
+| a rule | "Rules that must not drift" in AGENTS.md |
+| a species | its facts (`species-info.js`), its colours (`coat`) |
+| a shape | its icon, the lists of who waits where (`config.js`), a look at it in `models.html` |
+| a feature, a file | its line in FEATURES.md |
 | how a frame of film looks | `FILM` in `app/album.js` one up, so its pictures are made again; a look at `tools/film.html` |
 | an outside service | `credits.js`, the table in section 5, its gotchas in AGENTS.md |
 | what's saved | the save's version and the step that updates old saves (`core/old-saves.js`), in both apps |
@@ -227,23 +233,23 @@ In this order, with the reason. S, M, L = how big it is.
 
 | # | What | Why first |
 |---|---|---|
-| 1 | **Play build 19 on a phone** (README, testing B): smoothness, heat, the collection, opening a lost roll, the rescue places | Since build 15 the world is much fuller. Everything was only measured on a computer |
-| 2 | **The app on a real iPhone** (M; needs the Apple team) | It has never run on one. Whatever that brings up comes before new features |
+| 1 | **Play build 20 on a phone** (README, testing B): smoothness, heat, the collection, opening a lost roll, the rescue places | Since build 15 the world is much fuller. Everything was only measured on a computer |
+| 2 | **The app on a real iPhone** (M; needs the Apple team), with a small debug panel and a log to copy | It has never run on one, and now it has everything to play with. Whatever that brings up comes before new features |
 | 3 | **Check the facts** in `species-info.js` and the catalogue, a group at a time | They're drafts. A game that teaches must be right |
 
 ### Next: finish the loop
 
 | # | What | Why |
 |---|---|---|
-| 4 | **20–30 species** from South America, Africa and Australia, and for snow and night (M) | Of the 148 wild species, 106 live in or around Europe. Somebody who plays every week has seen the other 42 on lost rolls within a month |
-| 5 | **Lost rolls in the app** (L, in steps): first the rule and *seen or met*, then frames, then opening one | Until the rule is ported, nothing new from the web can be synced: the app's tests would fail |
-| 6 | **The app up to the web** (L): the place card, signposts and buddy on the map, clearing and stamps, season and weather, richer places | In this order in ROADMAP.md; each step can be played |
+| 4 | **20–30 species** from South America, Africa and Australia, and for snow and night (M) | Of the 148 wild species, 106 live in or around Europe. Somebody who plays every week has seen the other 42 on lost rolls within a month. Where the gaps are: [CONTENT.md](CONTENT.md#where-species-are-missing) |
+| 5 | **Walks with the app closed** (L): HealthKit, then Health Connect | The reason for the app, and its 1.0. The design is ready ([MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md)) |
+| 6 | **What only the web has** (S to M): short buzzes and "less motion" (one small plugin), then hills | The buzzes matter for how a photo and a tear feel; hills are for the eye |
 
 ### Later
 
 | # | What | Why |
 |---|---|---|
-| 7 | **Walks with the app closed** (L): HealthKit, then Health Connect | The reason for the app, and its 1.0. The design is ready ([MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md)) |
+| 7 | **An export of a save**, to a file and into the app | A lost phone is a lost collection, and a web player could move to the app |
 | 8 | **A garden for the seeds**, camera gear | Seeds get a purpose, pollen a second one ([ROOST.md](ROOST.md)) |
 | 9 | **Something for tomorrow:** field notes without a streak, postcards from animals you let go, seasonal expeditions | Reasons to come back that never punish |
 | 10 | **Giving a print to a friend**, first by link; swapping only with accounts | Social without a server first ([FILM-PACKS.md](FILM-PACKS.md)) |
@@ -265,12 +271,12 @@ In this order, with the reason. S, M, L = how big it is.
 |---|---|---|---|
 | 1 | **What should this become**, and for whom? A portfolio piece, a free app, or something that earns its keep? | Decide after the first phone tests, before accounts, money or notifications | privacy, licences, the whole of "Later" |
 | 2 | **What a lost roll costs:** 500 pollen now | 1,500. At 500 somebody who plays regularly opens nine a week and has seen everything from far away in three weeks; at 1,500 it's the five a week that were meant ([the numbers](FILM-PACKS.md#where-rolls-come-from)) | plan 1, 4 |
-| 3 | **An Apple developer team** | Needed to put the app on a phone | plan 2, 7, 11 |
-| 4 | **The 11 pack models in the app** (deer, wolf, swan…) | Drop them. They don't match the rest, some are the wrong animal (the jackal is a dog with a collar, the wildcat a black house cat), our own shapes are right now, and their licence still has to be checked | the look of the app |
+| 3 | **An Apple developer team** | Needed to put the app on a phone | plan 2, 5, 11 |
+| 4 | **The models from the animal pack in the app** | Five are left: hen, tiger, chimpanzee, wolf and swan. Six went in build 20, because they showed another animal or the wrong colours (the jackal was a dog with a collar). Drop these five too: they don't match the rest, our own shapes are right now, and their licence still has to be checked | the look of the app |
 | 5 | **A font for the words on film** | National Park or Barlow Condensed (open source; check the licence). Until then it's the phone's own narrow font, a little different per phone | the look of film in both apps |
 | 6 | **Reach of 100 m** (Pokémon GO: 80 m, and 40 m before 2020) | Keep it until the phone tests; then look at whether people still walk up to things | – |
-| 7 | **Biking counts half** | Keep it | plan 7 |
-| 8 | **Accounts and saves in the cloud** | Not before 1.0. Exporting a save to a file first | plan 10 |
+| 7 | **Biking counts half** | Keep it | plan 5 |
+| 8 | **Accounts and saves in the cloud** | Not before 1.0. Exporting a save to a file first (plan 7) | plan 10 |
 | 9 | **Notifications** | Not in 1.0. Then only "your patient is ready" and the weekly goal, off until you turn them on | – |
 | 10 | **Money** | None now, no shop. If ever: a price or a gift, never anything random | – |
 
@@ -279,7 +285,7 @@ In this order, with the reason. S, M, L = how big it is.
 | Risk | You notice it by | What we have, what we can do |
 |---|---|---|
 | **Too heavy for a phone** | heat, a stuttering map, an empty battery | Every limit is a number in `RENDER`; the debug panel shows which one helps. Decoys find the ceiling of a phone |
-| **The apps drift apart** | a failing golden case | Web first, sync, tests. Never fix a rule only in C# |
+| **The apps drift apart** | a failing golden case, a file without a place in FEATURES.md | Web first, sync, tests. Never fix a rule only in C#. Port soon after the web changes: what waits piles up |
 | **A free service stops** | an empty map | The table in section 5. OpenFreeMap is the one that matters: its tiles can be hosted elsewhere |
 | **The map is wrong** | an animal on a building site, behind a fence | `OPEN_LAND` closes what OpenStreetMap knows. Players' reports, later |
 | **A symbol is read as an accusation** | "why is there a fur shop at my bakery?" | Always labelled. Ask it in every test |

@@ -43,7 +43,7 @@ export function rollCard({ cfg, inventory, movement }) {
 }
 
 /** A progress ring (SVG) with content laid on top by CSS (.ring-wrap > span). */
-export function ring(fraction, color, size = 64) {
+export function ring(fraction, color, size) {
   const r = 26;
   const len = 2 * Math.PI * r;
   return `<svg class="ring" viewBox="0 0 60 60" width="${size}" height="${size}" aria-hidden="true">

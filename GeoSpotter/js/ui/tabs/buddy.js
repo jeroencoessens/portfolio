@@ -3,13 +3,14 @@
 import { svgIcon } from '../../data/icons.js';
 import { bondLevel } from '../../core/movement.js';
 import { canBeBuddy } from '../../core/groups.js';
-import { coverFrame, coverPicture, drawPage, filmFrame } from '../film.js';
+import { coverFrame, coverPicture, filmFrame } from '../film.js';
 import { esc, km, perkLabel } from '../format.js';
+import { drawPage } from '../page.js';
 import { headCard } from './parts.js';
 
 /**
  * @param {HTMLElement} el
- * @param {{cfg, movement, collection, catalog:object[], picking:boolean, picture:Function}} d  picture: see drawPage in ui/film.js
+ * @param {{cfg, movement, collection, catalog:object[], picking:boolean, picture:Function}} d  picture: see drawPage in ui/page.js
  * @param {{choose:(id:string)=>void, togglePicker:()=>void, about:(id:string)=>void}} on
  */
 export function renderBuddy(el, { cfg, movement, collection, catalog, picking, picture }, on) {
@@ -22,18 +23,18 @@ export function renderBuddy(el, { cfg, movement, collection, catalog, picking, p
     const L = bondLevel(bond.hearts, B.LEVELS);
     const from = L ? B.LEVELS[L - 1] : 0;
     const to = B.LEVELS[L];
-    const per = B.M_PER_HEART[entry.rarity] || 1000;
+    const per = B.M_PER_HEART[entry.rarity];
     const fav = cfg.BIOMES[entry.biomes[0]];
     const share = to ? (bond.hearts - from) / (to - from) : 1;
     html += `
       ${headCard({
-        color: '#ff6f91',
+        color: 'var(--rose)',
         share: bond.progressM / per,
         mark: svgIcon(`art:${entry.art}`, { size: 40, color: '#fff', stroke: 1.8 }),
         picture: coverPicture(collection, id),
         title: esc(entry.name),
         sub: `Bond level ${L} · ${to ? `${to - bond.hearts} ${to - bond.hearts === 1 ? 'heart' : 'hearts'} to level ${L + 1}` : 'best friends'}`,
-        extra: `<div class="level-bar"><i style="width:${Math.round(share * 100)}%;background:#ff6f91"></i></div>`,
+        extra: `<div class="level-bar"><i style="width:${Math.round(share * 100)}%;background:var(--rose)"></i></div>`,
         facts: [
           ['ui:heart', `next heart in ${km(per - bond.progressM)}`],
           ['ui:footprints', `${km(bond.km)} together`],
@@ -64,8 +65,10 @@ export function renderBuddy(el, { cfg, movement, collection, catalog, picking, p
           .join('')}</ul>`
       : '<p class="muted">Photograph an animal first: a bird, a mammal, an insect, a frog… (plants, fungi and fish stay where they are).</p>';
   }
-  drawPage(el, html, picture);
-  el.querySelector('[data-act="pick"]')?.addEventListener('click', () => on.togglePicker());
-  el.querySelector('[data-act="about"]')?.addEventListener('click', () => on.about(id));
-  el.querySelectorAll('[data-buddy]').forEach((b) => b.addEventListener('click', () => on.choose(b.dataset.buddy)));
+  drawPage(el, html, picture)?.addEventListener('click', (e) => {
+    const { act, buddy } = e.target.closest('button')?.dataset || {};
+    if (act === 'pick') on.togglePicker();
+    if (act === 'about') on.about(id);
+    if (buddy) on.choose(buddy);
+  });
 }

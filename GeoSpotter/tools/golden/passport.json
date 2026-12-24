@@ -10,13 +10,8 @@
      "kind": "quarter",
      "lastAt": 1796644805000,
      "name": "Camden",
-     "places": [
-      "osm:node/1",
-      "osm:way/2"
-     ],
-     "species": [
-      "red-fox"
-     ]
+     "places": ["osm:node/1"],
+     "species": ["red-fox"]
     },
     {
      "city": null,
@@ -26,122 +21,24 @@
      "lastAt": 1796644806000,
      "name": "Vic",
      "places": [],
-     "species": [
-      "red-fox",
-      "european-robin"
-     ]
+     "species": ["red-fox","european-robin"]
     }
    ],
    []
   ],
-  "counts": [
-   2,
-   2
-  ],
+  "counts": [2,2],
   "data": {
    "areas": {
-    "quarter:Camden": {
-     "city": "London",
-     "firstAt": 1796644801000,
-     "kind": "quarter",
-     "lastAt": 1796644805000,
-     "name": "Camden",
-     "places": [
-      "osm:node/1",
-      "osm:way/2"
-     ],
-     "species": [
-      "red-fox"
-     ]
-    },
-    "village:Vic": {
-     "city": null,
-     "firstAt": 1796644800500,
-     "kind": "village",
-     "lastAt": 1796644806000,
-     "name": "Vic",
-     "places": [],
-     "species": [
-      "red-fox",
-      "european-robin"
-     ]
-    }
+    "quarter:Camden": {"city":"London","firstAt":1796644801000,"kind":"quarter","lastAt":1796644805000,"name":"Camden","places":["osm:node/1"],"species":["red-fox"]},
+    "village:Vic": {"city":null,"firstAt":1796644800500,"kind":"village","lastAt":1796644806000,"name":"Vic","places":[],"species":["red-fox","european-robin"]}
    },
    "places": {
-    "osm:node/1": {
-     "area": "quarter:Camden",
-     "count": 2,
-     "firstAt": 1796644800000,
-     "kind": "green",
-     "lastAt": 1796644804000,
-     "name": "Regent’s Park"
-    },
-    "osm:way/2": {
-     "area": "quarter:Camden",
-     "count": 1,
-     "firstAt": 1796644803000,
-     "kind": "captivity",
-     "lastAt": 1796644803000,
-     "name": "London Zoo"
-    }
+    "osm:node/1": {"area":"quarter:Camden","count":2,"firstAt":1796644800000,"kind":"green","lastAt":1796644804000,"name":"Regent’s Park"},
+    "osm:way/2": {"area":null,"count":1,"firstAt":1796644803000,"kind":"captivity","lastAt":1796644803000,"lat":51.5353,"lng":-0.1534,"name":"London Zoo"}
    }
   },
-  "has": [
-   true,
-   false
-  ],
-  "steps": [
-   {
-    "first": true,
-    "newArea": false,
-    "record": {
-     "area": "quarter:Camden",
-     "count": 1,
-     "firstAt": 1796644800000,
-     "kind": "green",
-     "lastAt": 1796644800000,
-     "name": "Regent’s Park"
-    }
-   },
-   true,
-   false,
-   false,
-   {
-    "first": true,
-    "newArea": false,
-    "record": {
-     "area": "quarter:Camden",
-     "count": 1,
-     "firstAt": 1796644803000,
-     "kind": "captivity",
-     "lastAt": 1796644803000,
-     "name": "London Zoo"
-    }
-   },
-   {
-    "first": false,
-    "newArea": false,
-    "record": {
-     "area": "quarter:Camden",
-     "count": 2,
-     "firstAt": 1796644800000,
-     "kind": "green",
-     "lastAt": 1796644804000,
-     "name": "Regent’s Park"
-    }
-   },
-   {
-    "newArea": false
-   },
-   {
-    "newArea": true
-   },
-   {
-    "newArea": false
-   },
-   {
-    "newArea": false
-   }
-  ]
+  "has": [true,false],
+  "steps": [true,true,false,false,true,false,false,true,false,false],
+  "unnamed": [{"id":"osm:way/2","lat":51.5353,"lng":-0.1534}]
  }
 }

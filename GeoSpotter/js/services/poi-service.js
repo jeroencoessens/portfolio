@@ -6,29 +6,33 @@
 //
 // Flow on every (throttled) player update:
 //   1. List the cells within the load radius (LOAD_RADIUS_M, or setLoadRadius()) of the player.
-//   2. Load any of them that are cached (and still fresh) from localStorage.
-//   3. Fetch the rest from Overpass, nearest first, at most a 2 × 2 block of cells per request
+//   2. Load any of them that are cached from localStorage. Old ones too: they're shown until there's something newer.
+//   3. Fetch what's missing or old from Overpass, nearest first, at most a 2 × 2 block of cells per request
 //      (smaller queries fail less on busy public servers); the next block follows.
 //      If Overpass is slow (> INTERIM_AFTER_MS), show Wikipedia landmarks meanwhile.
 //      If Overpass fails on every endpoint, keep Wikipedia data and retry later
 //      with exponential back-off.
 //   4. Publish every POI within KEEP_RADIUS_M as a 'pois' event.
 //
-// Events: 'pois' {pois}, 'status' {state, message}
+// Events: 'pois' {pois}, 'status' {state: 'loading' | 'ready' | 'fallback' | 'error', message}
 
 import { Emitter } from '../core/events.js';
-import { bboxAround, haversineM } from '../core/geo.js';
+import { haversineM } from '../core/geo.js';
+import { hashString } from '../core/hash.js';
+import { blockOf, cellAt, cellDistanceM, cellsAround, nextCells } from '../core/place-cells.js';
 import { storage } from './storage.js';
 import { fetchOverpass, fetchWikipedia } from './poi-sources.js';
 
-// Bump the version whenever the query or classification changes, so phones don't
-// keep week-old cells with the old kinds. Old versions are evicted as space is needed.
-const CELL_PREFIX = 'cell:v6:'; // v6: only fully vegan places
+/** What a kept cell looks like. Count it on when that changes, or phones keep week-old cells of the old kind (they go when space is needed). */
+const FORMAT = 7;
 
 export class PoiService extends Emitter {
-  constructor(cfg) {
+  /** @param {object} cfg  CONFIG.POI @param {object} classes  CONFIG.MAP_CLASSES */
+  constructor(cfg, classes) {
     super();
     this.cfg = cfg;
+    this.classes = classes;
+    this.prefix = `cell:v${FORMAT}-${hashString(JSON.stringify(classes)).toString(36)}:`; // with other classes, every cell is asked again
     /** @type {Map<string, {pois: object[], source: string, savedAt: number}>} */
     this.cells = new Map();
     this.player = null;
@@ -39,41 +43,15 @@ export class PoiService extends Emitter {
     this.retryTimer = null;
     this.abort = null;
     this.wikiBusyUntil = 0;
-    this.stats = { requests: 0, lastSource: '—', lastError: '', lastDurationMs: 0 };
+    this.stats = { lastSource: '—', lastError: '', lastDurationMs: 0 };
     this.status = { state: 'idle', message: '' };
     /** Live info about the Overpass request in flight (null when idle), for the loading UI. */
     this.loading = null;
     this.wikiLoading = false;
+    this.complained = false; // that there's nothing to show: once, until something comes in
     /** How many of the cells around the player have full OSM data / only Wikipedia / nothing. */
     this.coverage = { needed: 0, overpass: 0, wikipedia: 0 };
     this.loadRadiusM = cfg.LOAD_RADIUS_M;
-  }
-
-  // --- grid helpers ---------------------------------------------------------
-  #idx(deg) {
-    return Math.floor(deg / this.cfg.CELL_SIZE_DEG);
-  }
-  #key(iy, ix) {
-    return `${iy}_${ix}`;
-  }
-  #keyFor(lat, lng) {
-    return this.#key(this.#idx(lat), this.#idx(lng));
-  }
-  #parse(key) {
-    const [iy, ix] = key.split('_').map(Number);
-    return { iy, ix };
-  }
-  #cellCenter(key) {
-    const { iy, ix } = this.#parse(key);
-    const c = this.cfg.CELL_SIZE_DEG;
-    return { lat: (iy + 0.5) * c, lng: (ix + 0.5) * c };
-  }
-  #cellsAround(lat, lng, radiusM) {
-    const b = bboxAround(lat, lng, radiusM);
-    const keys = [];
-    for (let iy = this.#idx(b.south); iy <= this.#idx(b.north); iy++)
-      for (let ix = this.#idx(b.west); ix <= this.#idx(b.east); ix++) keys.push(this.#key(iy, ix));
-    return keys;
   }
 
   // --- public API -----------------------------------------------------------
@@ -133,24 +111,22 @@ export class PoiService extends Emitter {
     this.emit('status', this.status);
   }
 
-  #ttlFor(source) {
-    return source === 'overpass' ? this.cfg.CACHE_TTL_MS : this.cfg.FALLBACK_TTL_MS;
-  }
+  /** Is there something newer (or better than Wikipedia) to get for this cell? */
+  #old = (cell) => cell.source !== 'overpass' || Date.now() - cell.savedAt > this.cfg.CACHE_TTL_MS;
 
   #tick() {
     if (!this.player) return;
     const { lat, lng } = this.player;
-    const needed = this.#cellsAround(lat, lng, this.loadRadiusM);
+    const needed = this.#needed();
 
     // 1) Pull cached cells into memory.
     let changed = false;
     for (const key of needed) {
       if (this.cells.has(key)) continue;
-      const entry = storage.get(`${CELL_PREFIX}${key}`);
-      if (entry && Date.now() - entry.savedAt < this.#ttlFor(entry.data.source)) {
-        this.cells.set(key, { pois: entry.data.pois, source: entry.data.source, savedAt: entry.savedAt });
-        changed = true;
-      }
+      const kept = storage.get(this.prefix + key);
+      if (!kept || (kept.data.source !== 'overpass' && Date.now() - kept.savedAt > this.cfg.FALLBACK_TTL_MS)) continue;
+      this.cells.set(key, { ...kept.data, savedAt: kept.savedAt });
+      changed = true;
     }
     // Republish after cache loads, or after a big move (e.g. a teleport) so POIs far
     // away are dropped even before the new area's data arrives.
@@ -158,13 +134,9 @@ export class PoiService extends Emitter {
     if (changed || sincePublish > 300) this.#publish();
     this.#updateCoverage(needed);
 
-    // 2) What still needs Overpass? Missing cells, and Wikipedia-only cells once the back-off allows.
+    // 2) What still needs Overpass? Missing cells, and the old ones once the back-off allows.
     const now = Date.now();
-    const missing = needed.filter((k) => {
-      const cell = this.cells.get(k);
-      if (!cell) return true;
-      return cell.source !== 'overpass' && now >= this.retryAt;
-    });
+    const missing = needed.filter((k) => !this.cells.has(k) || (now >= this.retryAt && this.#old(this.cells.get(k))));
 
     if (!missing.length) {
       if (this.status.state === 'loading') this.#setStatus('ready');
@@ -176,35 +148,17 @@ export class PoiService extends Emitter {
       // Backing off; make sure we come back.
       clearTimeout(this.retryTimer);
       this.retryTimer = setTimeout(() => this.#tick(), this.retryAt - now + 50);
-      // Cells with no data at all still deserve a Wikipedia fill-in.
-      const empty = missing.filter((k) => !this.cells.has(k));
-      if (empty.length) this.#fetchWikipediaInto(empty);
+      this.#fetchWikipediaInto(missing); // (only cells with nothing in them now)
       return;
     }
 
-    this.#fetch(this.#nearestBlock(missing));
+    this.#fetch(blockOf(nextCells(missing, lat, lng, this.cfg.CELL_SIZE_DEG), this.cfg.CELL_SIZE_DEG));
   }
 
-  /**
-   * The next Overpass request: the missing cell nearest the player plus its missing neighbours
-   * in the best 2 × 2 block. Smaller queries fail less on busy public servers, and the area you
-   * stand in arrives first; the rest follows request by request.
-   */
-  #nearestBlock(missing) {
-    const { lat, lng } = this.player;
-    const c = this.cfg.CELL_SIZE_DEG;
-    const cells = missing.map((k) => ({ k, ...this.#parse(k) }));
-    for (const m of cells) m.d = haversineM(lat, lng, (m.iy + 0.5) * c, (m.ix + 0.5) * c);
-    const first = cells.reduce((a, b) => (b.d < a.d ? b : a));
-    let best = [first.k];
-    for (const [dy, dx] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) {
-      const block = cells.filter((m) => m.iy - first.iy - dy >= 0 && m.iy - first.iy - dy <= 1 && m.ix - first.ix - dx >= 0 && m.ix - first.ix - dx <= 1);
-      if (block.length > best.length) best = block.map((m) => m.k);
-    }
-    return best;
-  }
+  /** The cells around the player. */
+  #needed = () => cellsAround(this.player.lat, this.player.lng, this.loadRadiusM, this.cfg.CELL_SIZE_DEG);
 
-  #updateCoverage(needed = this.#cellsAround(this.player.lat, this.player.lng, this.loadRadiusM)) {
+  #updateCoverage(needed = this.#needed()) {
     const c = { needed: needed.length, overpass: 0, wikipedia: 0 };
     for (const k of needed) {
       const src = this.cells.get(k)?.source;
@@ -214,54 +168,36 @@ export class PoiService extends Emitter {
     this.coverage = c;
   }
 
-  /** Expand a set of cells to the full rectangle that contains them. */
-  #rectangle(keys) {
-    const parsed = keys.map((k) => this.#parse(k));
-    const iy0 = Math.min(...parsed.map((p) => p.iy));
-    const iy1 = Math.max(...parsed.map((p) => p.iy));
-    const ix0 = Math.min(...parsed.map((p) => p.ix));
-    const ix1 = Math.max(...parsed.map((p) => p.ix));
-    const rectKeys = [];
-    for (let iy = iy0; iy <= iy1; iy++) for (let ix = ix0; ix <= ix1; ix++) rectKeys.push(this.#key(iy, ix));
-    const c = this.cfg.CELL_SIZE_DEG;
-    const bbox = { south: iy0 * c, west: ix0 * c, north: (iy1 + 1) * c, east: (ix1 + 1) * c };
-    const center = { lat: (bbox.south + bbox.north) / 2, lng: (bbox.west + bbox.east) / 2 };
-    const radiusM = haversineM(center.lat, center.lng, bbox.north, bbox.east); // half-diagonal
-    return { rectKeys, bbox, center, radiusM };
-  }
-
-  async #fetch(keys) {
-    const { rectKeys, bbox, center, radiusM } = this.#rectangle(keys);
+  /** @param {object} area  blockOf() some cells (core/place-cells.js) */
+  async #fetch(area) {
     this.inflight = true;
     this.abort = new AbortController();
     const signal = this.abort.signal;
     const started = performance.now();
-    this.loading = { startedAt: Date.now(), phase: 'waiting', host: '', attempt: 1, attempts: this.cfg.OVERPASS_ENDPOINTS.length, bytes: 0, cells: rectKeys.length };
+    this.loading = { startedAt: Date.now(), phase: 'waiting', attempt: 1, attempts: this.cfg.OVERPASS_ENDPOINTS.length, bytes: 0, cells: area.keys.length };
     this.#setStatus('loading', 'Finding places nearby…');
 
     let settled = false;
     // Public Overpass servers are often busy. Show Wikipedia landmarks meanwhile.
     const interimTimer = setTimeout(() => {
       if (settled) return;
-      const empty = rectKeys.filter((k) => !this.cells.has(k));
-      if (empty.length) this.#fetchWikipediaInto(empty, { center, radiusM, interim: true });
+      const empty = area.keys.filter((k) => !this.cells.has(k));
+      if (empty.length) this.#fetchWikipediaInto(empty, area, true);
       this.#setStatus('loading', 'OpenStreetMap is slow — showing Wikipedia landmarks meanwhile…');
     }, this.cfg.INTERIM_AFTER_MS);
 
     try {
-      this.stats.requests++;
-      const pois = await fetchOverpass(bbox, {
+      const pois = await fetchOverpass(area.box, {
+        classes: this.classes,
         endpoints: this.#endpoints(),
         onSuccess: (url) => storage.set('overpass:good', url),
         serverTimeoutS: this.cfg.OVERPASS_SERVER_TIMEOUT_S,
         clientTimeoutMs: this.cfg.OVERPASS_CLIENT_TIMEOUT_MS,
         // The cap guards against huge answers; scale it with the area so a big
         // rectangle isn't cut off arbitrarily (which would cache half-empty cells).
-        maxResults: Math.max(this.cfg.OVERPASS_MAX_RESULTS, this.cfg.OVERPASS_MAX_RESULTS_PER_CELL * rectKeys.length),
+        maxResults: Math.max(this.cfg.OVERPASS_MAX_RESULTS, this.cfg.OVERPASS_MAX_RESULTS_PER_CELL * area.keys.length),
         signal,
-        onProgress: (p) => {
-          if (this.loading) Object.assign(this.loading, p);
-        },
+        onProgress: (p) => Object.assign(this.loading || {}, p),
       });
       settled = true;
       this.failures = 0;
@@ -269,8 +205,8 @@ export class PoiService extends Emitter {
       this.stats.lastSource = 'overpass';
       this.stats.lastError = '';
       this.stats.lastDurationMs = Math.round(performance.now() - started);
-      this.#storeCells(rectKeys, pois, 'overpass');
-      this.#setStatus('ready', pois.length ? '' : 'No places found around here.');
+      this.#storeCells(area.keys, pois, 'overpass');
+      this.#setStatus('ready');
     } catch (err) {
       settled = true;
       if (signal.aborted) return;
@@ -281,8 +217,8 @@ export class PoiService extends Emitter {
       this.stats.lastDurationMs = Math.round(performance.now() - started);
       console.warn('[poi] Overpass failed:', err.message);
 
-      const empty = rectKeys.filter((k) => !this.cells.has(k));
-      if (empty.length) await this.#fetchWikipediaInto(empty, { center, radiusM });
+      const empty = area.keys.filter((k) => !this.cells.has(k));
+      if (empty.length) await this.#fetchWikipediaInto(empty, area);
       const secs = Math.round((this.retryAt - Date.now()) / 1000);
       this.#setStatus('fallback', `OpenStreetMap busy (${err.message}). Retrying in ${secs} s.`);
     } finally {
@@ -302,25 +238,28 @@ export class PoiService extends Emitter {
     return all.includes(good) ? [good, ...all.filter((u) => u !== good)] : all;
   }
 
-  async #fetchWikipediaInto(keys, rect = this.#rectangle(keys)) {
+  async #fetchWikipediaInto(keys, area = blockOf(keys, this.cfg.CELL_SIZE_DEG), interim = false) {
     if (performance.now() < this.wikiBusyUntil) return; // in flight, or recently failed
     this.wikiBusyUntil = performance.now() + 15000;
     this.wikiLoading = true;
     try {
-      const pois = await fetchWikipedia(rect.center.lat, rect.center.lng, rect.radiusM, {
+      const pois = await fetchWikipedia(area.lat, area.lng, area.radiusM, {
+        classes: this.classes,
         lang: this.cfg.WIKIPEDIA_LANG,
         userAgent: this.cfg.WIKIPEDIA_API_USER_AGENT,
       });
       // Overpass may have answered while we waited — never overwrite better data.
       const stillEmpty = keys.filter((k) => this.cells.get(k)?.source !== 'overpass');
-      if (stillEmpty.length) this.stats.lastSource = rect.interim ? 'wikipedia (interim)' : 'wikipedia';
+      if (stillEmpty.length) this.stats.lastSource = interim ? 'wikipedia (interim)' : 'wikipedia';
       this.#storeCells(stillEmpty, pois, 'wikipedia');
       this.wikiBusyUntil = 0;
     } catch (err) {
       this.wikiBusyUntil = performance.now() + 30000;
       console.warn('[poi] Wikipedia failed:', err.message);
       this.stats.lastError = `${this.stats.lastError} | ${err.message}`.replace(/^ \| /, '');
-      if (!this.cells.size) this.#setStatus('error', "Couldn't load places. Check your connection.");
+      if (this.cells.size || this.complained) return;
+      this.complained = true;
+      this.#setStatus('error', "Couldn't load places. Check your connection.");
     } finally {
       this.wikiLoading = false;
     }
@@ -332,15 +271,14 @@ export class PoiService extends Emitter {
     const wanted = new Set(keys);
     const buckets = new Map(keys.map((k) => [k, []]));
     for (const p of pois) {
-      const k = this.#keyFor(p.lat, p.lng);
+      const k = cellAt(p.lat, p.lng, this.cfg.CELL_SIZE_DEG);
       if (wanted.has(k)) buckets.get(k).push(p); // POIs outside the requested cells belong to other cells
     }
+    this.complained = false;
     const savedAt = Date.now();
     for (const [key, list] of buckets) {
       this.cells.set(key, { pois: list, source, savedAt });
-      // Drop bulky tags before caching; keep the few we might display.
-      const slim = list.map(({ tags, ...rest }) => ({ ...rest, tags: pickTags(tags) }));
-      storage.set(`${CELL_PREFIX}${key}`, { pois: slim, source });
+      storage.set(this.prefix + key, { pois: list, source });
     }
     storage.enforceLimit('cell:', this.cfg.MAX_CACHED_CELLS);
     if (this.player) this.#updateCoverage();
@@ -354,8 +292,7 @@ export class PoiService extends Emitter {
     const keepM = this.cfg.KEEP_RADIUS_M;
     const out = new Map();
     for (const [key, cell] of this.cells) {
-      const c = this.#cellCenter(key);
-      if (haversineM(lat, lng, c.lat, c.lng) > keepM + 1500) {
+      if (cellDistanceM(key, lat, lng, this.cfg.CELL_SIZE_DEG) > keepM + 1500) {
         this.cells.delete(key); // far away: free memory (it stays in localStorage)
         continue;
       }
@@ -365,14 +302,4 @@ export class PoiService extends Emitter {
     }
     this.emit('pois', { pois: [...out.values()] });
   }
-}
-
-function pickTags(tags = {}) {
-  const keep = [
-    'tourism', 'amenity', 'leisure', 'natural', 'shop', 'industrial', 'building',
-    'landuse', 'boundary', 'attraction', 'animal', 'diet:vegan', 'wikipedia', 'wikidata',
-  ];
-  const out = {};
-  for (const k of keep) if (tags[k]) out[k] = tags[k];
-  return out;
 }

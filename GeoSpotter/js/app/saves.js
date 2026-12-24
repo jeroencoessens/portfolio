@@ -25,7 +25,7 @@ export const settings = {
 export const saveSettings = () => storage.set('settings', settings);
 
 // When a default changes on purpose, the value saved before it goes back to the default once:
-//   v2 the camera no longer turns with the phone · v3 drag and zoom sensitivity 1 · v5 draw distance and object count (build 15)
+//   v2 the camera no longer turns with the phone · v3 drag and zoom sensitivity 1 · v6 draw distance and object count (build 16)
 const SETTINGS_VERSION = 6;
 const settingsWere = settings.v || 1;
 if (settingsWere < 2) settings.followHeading = CONFIG.CAMERA.ROTATE_WITH_HEADING;

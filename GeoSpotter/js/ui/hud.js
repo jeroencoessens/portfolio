@@ -11,23 +11,32 @@ export class Hud {
   constructor() {
     this.handlers = {};
     this.toastTimer = null;
-    $('btn-debug').addEventListener('click', () => this.handlers.toggleDebug?.());
-    $('btn-profile').addEventListener('click', () => this.handlers.openProfile?.());
-    $('btn-bag').addEventListener('click', () => this.handlers.openBag?.());
-    $('btn-context').addEventListener('click', () => this.handlers.openContext?.());
+    this.toastRead = null; // tells whoever showed the message on screen that it's gone
+    this.inBag = {}; // what waits in there, in words: {film, care, roll}
+    const buttons = { 'btn-debug': 'toggleDebug', 'btn-profile': 'openProfile', 'btn-bag': 'openBag', 'btn-context': 'openContext', 'nearest-action': 'act' };
+    for (const [id, handler] of Object.entries(buttons)) {
+      $(id).addEventListener('click', () => {
+        this.used = $(id);
+        this.handlers[handler]?.(this.shown);
+      });
+    }
     $('btn-debug').innerHTML = svgIcon('ui:bug', { size: 18 });
     $('profile-icon').innerHTML = svgIcon('ui:user-round', { size: 28 });
     $('bag-icon').innerHTML = svgIcon('ui:backpack', { size: 28 });
     $('roll-badge').innerHTML = svgIcon('ui:canister', { size: 15, stroke: 2.4 });
-    $('nearest-action').addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.handlers.act?.(this.shown);
-    });
   }
 
   /** Register callbacks: toggleDebug, openProfile, openBag, openContext, act(key of what's shown). */
   on(handlers) {
     Object.assign(this.handlers, handlers);
+  }
+
+  /** Something lies over the whole map: the keyboard stays out of here, and comes back to the button you used. */
+  set covered(on) {
+    const el = $('hud');
+    if (el.inert === on) return;
+    el.inert = on;
+    if (!on && document.activeElement === document.body) this.used?.focus({ preventScroll: true });
   }
 
   /** Show the HUD (after the first position) with the mode tag. */
@@ -121,13 +130,14 @@ export class Hud {
 
   /** Pink heart count on the bag: rescued animals ready to be released. */
   setCareBadge(n) {
-    const el = $('care-badge');
-    el.textContent = n ? String(n) : '';
+    $('care-badge').textContent = n ? String(n) : '';
+    this.#sayBag({ care: n && `${n} ${n === 1 ? 'animal' : 'animals'} ready to release` });
   }
 
   /** A little canister on the bag: a lost roll of film to open. */
   setRollBadge(shown) {
     $('roll-badge').hidden = !shown;
+    this.#sayBag({ roll: shown && 'a lost roll of film to open' });
   }
 
   /** Film count on the bag button (red when out). */
@@ -135,6 +145,13 @@ export class Hud {
     const b = $('bag-badge');
     b.textContent = String(n);
     b.classList.toggle('out', n === 0);
+    this.#sayBag({ film: n ? `${n} film` : 'no film left' });
+  }
+
+  /** The badges on the bag, for who can't see them. */
+  #sayBag(part) {
+    const { film, care, roll } = Object.assign(this.inBag, part);
+    $('btn-bag').setAttribute('aria-label', ['Bag', film, care, roll].filter(Boolean).join(', '));
   }
 
   /** Tiny spinner top-left while places load; details live in the debug panel. */
@@ -150,18 +167,24 @@ export class Hud {
     el.hidden = false;
   }
 
-  /** Small status pill. `sticky` keeps it until replaced or hidden. */
+  /**
+   * A short message; '' takes it away. `sticky` keeps it until then, or until the next one.
+   * @returns {Promise<void>} when it's gone, or the next one took its place
+   */
   toast(text, { warn = false, sticky = false, ms = 3500, icon = null } = {}) {
     const el = $('toast');
     clearTimeout(this.toastTimer);
+    this.toastRead?.();
+    this.toastRead = null;
     if (!text) {
       el.hidden = true;
-      return;
+      return Promise.resolve();
     }
     el.innerHTML = icon ? `${svgIcon(icon, { size: 18 })}<span></span>` : '<span></span>';
     el.querySelector('span').textContent = text;
     el.className = warn ? 'toast warn' : 'toast';
     el.hidden = false;
-    if (!sticky) this.toastTimer = setTimeout(() => (el.hidden = true), ms);
+    if (!sticky) this.toastTimer = setTimeout(() => this.toast(''), ms);
+    return new Promise((read) => (this.toastRead = read));
   }
 }

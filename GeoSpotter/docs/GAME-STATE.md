@@ -1,8 +1,12 @@
-# GeoSpotter: current state, content, and how to improve the experience
+# GeoSpotter: how it plays, and how to make it better
 
-**Snapshot:** 24 Dec 2026, build 19 (the build number is in the debug panel header), the web version: played in demo mode at a desk and in GPS mode outdoors. This document lists what exists today, how much content there is, where the gaps are, and a step-by-step way to investigate and improve the experience. The vision, the plan and the state of the app are in [PROJECT.md](PROJECT.md), how the code is organised in the [README](../README.md).
+**Snapshot:** 24 Dec 2026, build 20. The experience step by step, the economy, what may go wrong, and a way to investigate and improve it. It holds for both apps.
 
-**Verification:** everything below was checked in a desktop browser at phone size with simulated input. The owner plays each build on a phone; what isn't confirmed there yet is listed in AGENTS.md, "Open threads".
+What it has is listed elsewhere: every feature and its state in [FEATURES.md](FEATURES.md), every species, place, item and reward in [CONTENT.md](CONTENT.md). The vision and the plan are in
+[PROJECT.md](PROJECT.md).
+
+**Verification:** everything below was checked in a desktop browser at phone size, and in Unity's editor, with simulated input. The owner plays each web build on a phone; what isn't confirmed there yet is
+listed in [AGENTS.md](../AGENTS.md), "Open threads".
 
 ---
 
@@ -24,69 +28,7 @@
 
 ---
 
-## 2. Feature inventory
-
-Status: ✅ works in the browser · 🟡 works, needs tuning or a phone test · ⬜ designed, not built.
-
-| Area | What exists | Code | Status |
-|---|---|---|---|
-| **Camera** | Pokémon GO-style rig: turntable drag with inertia, pinch on a zoom ↔ tilt curve, sensitivity sliders | `render/map-view.js` | 🟡 |
-| **Location** | GPS with a Kalman filter and display spring; demo mode; teleport and search; GPS log export | `app/location.js`, `core/position-filter.js` | 🟡 |
-| **World look** | Biome palettes × season × daylight × weather; snow and frost by temperature; 3D rain and snow; relief | `render/map-style.js`, `app/environment.js` | ✅ |
-| **Real models everywhere** | Full models close by, lighter copies up to 600 m, low-res ones up to 2,400 m; 30 or 60 frames a second by need | `core/render-set.js`, `render/map-objects.js` | 🟡 frame rate on a phone |
-| **Animals that look like themselves** | 77 shapes with an icon each; 117 species have a coat of their own colours | `data/models.js`, `data/catalog.js` | ✅ |
-| **Open land** | Nothing in water or on closed ground; stops and water life on the bank | `core/open-land.js`, `services/biome-map.js` | 🟡 as complete as OpenStreetMap |
-| **Places** | Nature and animal places from OpenStreetMap (Overpass), map tiles and Wikipedia; one id per place | `services/poi-*.js`, `core/places.js` | 🟡 Overpass is slow or down at times |
-| **Rescue places** | Captive places, verified factory farms, ten kinds of symbolic scenes, sanctuaries; beams; press and hold | `core/scenes.js`, `core/farms.js`, `core/rescue.js`, `app/rescue-places.js` | 🟡 density, and how the symbols read |
-| **Wildlife** | Seeded spawns (same for everyone), five colour skins, shinies, roaming animals after clearing an area | `core/spawns.js`, `core/skins.js` | ✅ |
-| **Photo game** | Clear / Sharp / Perfect; Moment, Close-up, Good light; nervousness; startles; film types; berries; a seasonal diorama; plants are studied | `core/photo-session.js`, `ui/photo/`, `render/photo/` | 🟡 balance and feel on a phone |
-| **Collection** | Every species as a frame of film that says how rare it is: My film, Region (six, with progress), Here & now; group chips; hints for what you don't know | `core/field-guide.js`, `ui/tabs/collection.js`, `ui/film.js` | 🟡 feel and speed on a phone |
-| **Species pages** | The best photo of each of six looks, with its frame to hold to the light; where, when and how; size and weight; facts, status, how to find it; your history with it | `core/collection.js`, `core/size.js`, `data/species-info.js`, `ui/tabs/species.js` | 🟡 the facts need a spot check |
-| **Stops and clearing** | Swipe to visit; quick button; 10 min cooldown; clearing brings 3–5 roamers | `app/stops.js`, `app/clearing.js` | ✅ |
-| **Stamps** | One per real place, a postmark per neighbourhood, village or town | `core/passport.js`, `app/stamps.js` | ✅ |
-| **Care** | Patients from rescue places, sanctuaries (one a day each) and cleared areas (30 %); 3 slots + foster slots, 8 patients at most; recovery 2/5/10 km; farm animals go to a sanctuary | `core/movement.js`, `app/care.js` | 🟡 untested on a real walk |
-| **Buddy and walks** | Hearts per km, 4 bond levels with perks; markers, weekly goals, calendar, badges, speed bands | `core/movement.js`, `app/walking.js`, `app/buddy.js` | 🟡 |
-| **XP and levels** | XP for everything; `100·L·(L−1)`; level gifts; every 5th level a care slot | `core/progress.js` | ✅ |
-| **Debug** | World overrides, performance sliders and decoys, walk and care tools, a copyable log, GPS log | `ui/debug/`, `app/debug-hooks.js` | ✅ |
-| **Lost rolls of film** | Five frames of wildlife from another part of the world, *seen*, not *met*; negatives with a clue; five finishes; odds; sound | `core/rolls.js`, `app/rolls.js`, `ui/rolls/`, `render/film/` ([FILM-PACKS.md](FILM-PACKS.md)) | 🟡 feel on a phone, and what one should cost |
-| **Garden / home, seed use, daily notes, events, postcards, camera gear, giving prints** | — | — | ⬜ ([ROOST.md](ROOST.md)) |
-| **Closed-app movement** | — | — | ⬜ native only ([UNITY.md](UNITY.md)) |
-
----
-
-## 3. Content inventory
-
-### Species catalogue (`js/data/catalog.js`, version 4)
-
-**159 species** (148 wild, 11 farm animals) in 77 shapes, each in its own colours, with five colour skins and a shiny. 42 of the wild ones never live in or around Europe.
-
-| By group | | By rarity | | By region (realm) | |
-|---|---|---|---|---|---|
-| Birds | 47 | Common | 80 | Europe, N. Africa, N. Asia (palearctic) | 100 |
-| Mammals | 27 | Uncommon | 60 | North America | 29 |
-| Plants | 20 | Rare | 15 | South & SE Asia | 14 |
-| Trees | 17 | Very rare | 4 | Sub-Saharan Africa | 11 |
-| Insects | 14 | | | Australasia | 9 |
-| Farm animals | 11 | | | Central & South America | 8 |
-| Fungi | 9 | | | everywhere | 6 |
-| Reptiles | 5 | | | only in care (farm animals) | 11 |
-| Amphibians, fish | 3 each | | | | |
-| Snails, spiders | 2, 1 | | | | |
-
-- **Time of day:** 141 species are out by day, 98 at twilight, 82 at night (plants, trees and fungi included).
-- **Biomes:** park 100, forest 76, urban 67, meadow 66, farmland 53, water 34, wetland 33, mountain 18, beach 17.
-- **Weather bonus species:** rain 5, sun 5, **snow 0**.
-
-### Places, items and rewards
-
-- **20 kinds of places:** 7 stops (sanctuary, fully vegan food, forest, park & garden, water, wild place, drinking water), captive places, bad places to bear witness at, factory farms (18,294 verified sites worldwide), and 10 symbolic scenes: snare, bird trap, ghost net, livestock shed, livestock truck, pet trade, fast food, fish counter, fur and leather, animal testing.
-- **7 items:** 3 film types, berries, seed packets, lost rolls, pollen (currency).
-- **Shots:** 3 tiers × 3 bonuses (a photo scores 1–6; the best one of each look is kept).
-- **To collect:** 148 wild species × 6 looks = 888 photos, and 11 farm animals to rescue. On lost rolls: 78 species over six places for a player in Europe, 42 of which never live there. Sizes from Tiny (1 in 45) to Giant (1 in 45).
-- **Facts:** 3 per species, plus size, family and how to find it for all 159; weight for 94, life span for 149, status for 125.
-- **Movement:** 3 weekly goals, 5 lifetime and 9 biome badges, 4 buddy perks, 3 recovery distances.
-
-### Economy at a glance
+## 2. The economy
 
 | Resource | Comes from | Goes to | Note |
 |---|---|---|---|
@@ -100,9 +42,9 @@ Status: ✅ works in the browser · 🟡 works, needs tuning or a phone test · 
 
 ---
 
-## 4. Gaps and risks (what an investigation should look at first)
+## 3. Gaps and risks (what an investigation should look at first)
 
-1. **Phone performance:** about 2,000 things around you (most of them low-res) in 140 draw calls, twice the map tiles and memory of build 15. Fast on a computer; on a phone, watch the frame rate, heat and battery first. Loading is spread over frames now (build 16); if it still stutters, reading the map tiles is the first suspect.
+1. **Phone performance:** about 2,000 things around you (most of them low-res) in 110 to 140 draw calls, twice the map tiles and memory of build 15. Fast on a computer; on a phone, watch the frame rate, heat and battery first. Loading is spread over frames now (build 16); if it still stutters, reading the map tiles is the first suspect.
 2. **Do the symbolic scenes work?** Are they read as symbols (not as an accusation of the shop next door)? Is one every few minutes of walking welcome, or too heavy next to the wildlife? With about three within 500 m that change every three hours, are three care slots enough?
 3. **Reach is 100 m** (Pokémon GO: 80 m for stops since 2021, 40 m before 2020): the world feels generous, but many things are always "in reach", so the gold state loses meaning and you hardly need to walk.
 4. **No use for seed packets:** the number grows without meaning. Pollen buys lost rolls now, maybe too many (see the economy above).
@@ -110,11 +52,11 @@ Status: ✅ works in the browser · 🟡 works, needs tuning or a phone test · 
 6. **Learnability of the photo game:** do players find the bonuses? Does "tap anywhere" cause accidental snaps while dragging? Is nervousness readable?
 7. **Interruptions:** cards for rescues, weekly goals, bond levels and level ups can follow each other after a burst of walking.
 8. **Data reliability:** public Overpass servers fail often; map tiles and Wikipedia fill in.
-9. **Single device:** no accounts, so progress is lost with the browser data.
+9. **Single device:** no accounts, so progress is lost with the browser's data, or with the app.
 
 ---
 
-## 5. How to investigate and improve the experience
+## 4. How to investigate and improve the experience
 
 ### Step 1: define what "good" means (goals and questions)
 
@@ -147,7 +89,7 @@ Status: ✅ works in the browser · 🟡 works, needs tuning or a phone test · 
 2. **A one-week diary study (5 people):**
    - Play normally; a two-question note each day (what did you do, what made you open it).
    - Export the event and GPS logs at the end.
-3. **Expert review (heuristics), screen by screen** (§6 checklist): visibility of state, one-hand reach, glanceability while walking, safety (no reading needed when crossing roads), consistency of the three states, recovery from errors.
+3. **Expert review (heuristics), screen by screen** (§5): visibility of state, one-hand reach, glanceability while walking, safety (no reading needed when crossing roads), consistency of the three states, recovery from errors.
 
 ### Step 4: measure the funnel (first-session milestones)
 
@@ -173,7 +115,7 @@ Score each finding 1–5 on each axis and work top-down. Prefer changes that rem
 
 ---
 
-## 6. UX checklist per screen
+## 5. UX checklist per screen
 
 | Screen | Check |
 |---|---|
@@ -189,7 +131,7 @@ Score each finding 1–5 on each axis and work top-down. Prefer changes that rem
 
 ---
 
-## 7. What to do with it
+## 6. What to do with it
 
 The plan is in [PROJECT.md](PROJECT.md#7-the-plan): phone tests first. What the tests above say goes there, with the finding that decides it. One thing to have ready: **one summary card**
 after a burst of walking events, if H6 shows nagging.

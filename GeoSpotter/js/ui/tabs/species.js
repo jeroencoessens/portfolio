@@ -5,21 +5,19 @@
 
 import { bondLevel } from '../../core/movement.js';
 import { chanceNow, frameNumbers, nextSeason, rescuedFrom } from '../../core/field-guide.js';
-import { canBeBuddy, groupHas, groupLabel, groupNoun } from '../../core/groups.js';
+import { canBeBuddy, foodLabel, groupHas, groupLabel, groupNoun } from '../../core/groups.js';
 import { frameOf } from '../../core/rolls.js';
 import { lengthRange, lengthText, measure, sizeClass, weightRange, weightText } from '../../core/size.js';
-import { SHINY, allLooks, lookOdds, lookTint, skinById, usualLook } from '../../core/skins.js';
+import { SHINY, allLooks, lookName, lookOdds, lookTint, usualLook } from '../../core/skins.js';
 import { SEASONS } from '../../core/world.js';
 import { svgIcon } from '../../data/icons.js';
-import { DAYLIGHT_ICON, REALM_NAMES, SEASON_ICON, WEATHER_ICON } from '../../data/world-labels.js';
-import { drawPage, filmFrame, framePicture } from '../film.js';
-import { cap, day, esc, km } from '../format.js';
+import { DAYLIGHT_ICON, DAYLIGHT_NAMES, MORE_IN, REALM_NAMES, SEASON_ICON, WEATHER_ICON, WHEN_ABOUT, WHEN_TAKEN } from '../../data/world-labels.js';
+import { filmFrame, framePicture } from '../film.js';
+import { cap, day, esc, km, stars } from '../format.js';
 import { replay } from '../motion.js';
+import { drawPage } from '../page.js';
 import { stat } from './parts.js';
 
-const WHEN = { day: 'by day', twilight: 'at dawn and dusk', night: 'at night' };
-const EXTRA = { rain: ['ui:cloud-rain', 'More of them come out in the rain'], snow: ['ui:cloud-snow', 'More of them come out in the snow'], clear: ['ui:sun', 'More of them come out in the sunshine'] };
-const FEEDS = { plant: 'Feeds', tree: 'Feeds', fungus: 'Grows on' }; // what `food` means for what doesn't eat
 const SWIPE_PX = 36; // across the picture: the next look
 
 const or = (words) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}` : words[0] || '');
@@ -42,11 +40,11 @@ export class SpeciesPage {
    * @param {HTMLElement} el
    * @param {object} entry  the species
    * @param {{context:()=>object, info:object, byId:Map<string, object>, picture:Function, hold:(id:string, look:string|null)=>void, chooseBuddy:(id:string)=>void}} d
-   *   context: the world now; info: data/species-info.js, or {} while it isn't loaded; picture: see drawPage in ui/film.js;
+   *   context: the world now; info: data/species-info.js, or {} while it isn't loaded; picture: see drawPage in ui/page.js;
    *   hold: hold its film to the light
    */
   open(el, entry, d) {
-    Object.assign(this, { el, entry, d, html: '' });
+    Object.assign(this, { el, entry, d });
     this.look = this.#best;
     this.draw();
   }
@@ -63,10 +61,8 @@ export class SpeciesPage {
     this.known = this.collection.knows(entry.id); // …but you may have seen it on a lost roll
     this.info = d.info.SPECIES_INFO?.[entry.id];
     this.farmed = groupHas(this.cfg.GROUPS, entry, 'farmed');
-    const html = this.#html();
-    if (html === this.html) return;
-    this.html = html;
-    const page = drawPage(el, html, d.picture);
+    const page = drawPage(el, this.#html(), d.picture);
+    if (!page) return;
     page.addEventListener('click', (e) => this.#tap(e.target.closest('button')));
     this.#swipe(page.querySelector('.hero-picture'));
   }
@@ -115,7 +111,7 @@ export class SpeciesPage {
 
   // --- the picture on top -------------------------------------------------------------------------------
 
-  #lookName = (look) => (look === SHINY ? 'Shiny' : skinById(look, this.cfg.SKINS).label);
+  #lookName = (look) => lookName(look, this.cfg.SKINS);
   #lostIn = (found) => this.cfg.ROLLS.PLACES.find((p) => p.id === found.place)?.name || '';
   /** The finish of a look's frame. have: core/collection.js picturesOf */
   #finish = (look, have) => frameOf(this.entry, look || usualLook(this.cfg.SKINS), have, { rules: this.cfg.ROLLS, groups: this.cfg.GROUPS }).finish;
@@ -166,7 +162,7 @@ export class SpeciesPage {
     );
     const chips = [
       chip(GROUPS[e.group].icon, groupLabel(GROUPS, e.group)),
-      `<span class="chip"><i class="stars">${'★'.repeat(e.rarity)}${'☆'.repeat(4 - e.rarity)}</i>${RARITY[e.rarity]}</span>`,
+      `<span class="chip">${stars(e.rarity)}${RARITY[e.rarity]}</span>`,
       !farmed && chip('ui:camera', `${SPAWNS.POINTS[e.rarity]} XP a photo`),
       known && !record && chip('ui:eye', 'Seen on film, not met yet'),
     ].filter(Boolean);
@@ -205,19 +201,19 @@ export class SpeciesPage {
     const finish = this.#finish(look, have);
     const finer = this.#finish(look, { ...have, perfect: true });
     const buddy = p.buddy && d.byId.get(p.buddy);
-    const bonuses = (p.bonuses || []).map((b) => `<i>${svgIcon(SNAP.BONUSES[b].icon, { size: 14, color: '#e7a800' })}${SNAP.BONUSES[b].label}</i>`).join('');
+    const bonuses = (p.bonuses || []).map((b) => `<i>${svgIcon(SNAP.BONUSES[b].icon, { size: 14, color: 'var(--amber)' })}${SNAP.BONUSES[b].label}</i>`).join('');
     const weather = [p.weather && cap(p.weather), p.tempC !== undefined && degrees(p.tempC)].filter(Boolean);
     const tile = (icon, label, text, more = '', color = 'currentColor') => `<li>${svgIcon(icon, { size: 20, color })}<span>${label}</span><b>${text}</b>${more && `<small>${more}</small>`}</li>`;
     const tiles = [
       tile('ui:calendar', 'When', day(p.at, 'short'), time(p.at)),
       p.area && tile('ui:map-pin', 'Where', esc(p.area.name), esc(p.area.city || '')),
       p.biome && tile(BIOMES[p.biome]?.icon, 'Place', BIOMES[p.biome]?.label, p.realm && esc(REALM_NAMES[p.realm] || ''), BIOMES[p.biome]?.color),
-      p.season && tile(SEASON_ICON[p.season], 'Season', cap(p.season), WHEN[p.daylight] || ''),
+      p.season && tile(SEASON_ICON[p.season], 'Season', cap(p.season), WHEN_TAKEN[p.daylight] || ''),
       weather.length && tile(WEATHER_ICON[p.weather] || 'ui:thermometer', 'Weather', weather[0], weather[1] || ''),
       shot && tile('ui:camera', 'Shot', shot.label, bonuses, shot.color),
       ITEMS[p.film] && tile('ui:film', 'Film', ITEMS[p.film].label, '', ITEMS[p.film].color),
-      buddy && tile('ui:paw-print', 'With you', esc(buddy.name), 'your buddy', '#ff6f91'),
-      tile(look === SHINY ? 'ui:sparkles' : 'ui:photos', 'Look', this.#lookName(look), `1 in ${lookOdds(look, SKINS)} · met ${count === 1 ? 'once' : `${count} times`}`, look === SHINY ? '#e7a800' : lookTint(entry.tint, look, SKINS)),
+      buddy && tile('ui:paw-print', 'With you', esc(buddy.name), 'your buddy', 'var(--rose)'),
+      tile(look === SHINY ? 'ui:sparkles' : 'ui:photos', 'Look', this.#lookName(look), `1 in ${lookOdds(look, SKINS)} · met ${count === 1 ? 'once' : `${count} times`}`, look === SHINY ? 'var(--amber)' : lookTint(entry.tint, look, SKINS)),
       tile('ui:canister', 'Kept on', ROLLS.FINISHES[finish].name, finer > finish ? `a Perfect shot: ${ROLLS.FINISHES[finer].name}` : '', ITEMS.roll.color),
     ];
     const gauge = info && p.size !== undefined ? this.#gauge(p, SIZES) : '';
@@ -248,7 +244,7 @@ export class SpeciesPage {
       ${rows([
         ['ui:ruler', MEASURES[what], lengthRange(size)],
         i.weight && ['ui:weight', 'Weight', weightRange(i.weight)],
-        i.food && ['ui:apple', FEEDS[e.group] || 'Eats', esc(i.food)],
+        i.food && ['ui:apple', foodLabel(this.cfg.GROUPS, e), esc(i.food)],
         i.life && ['ui:hourglass', 'Lives', esc(i.life)],
         ['ui:family', 'Family', esc(i.family)],
         status && ['ui:shield', 'In the wild', status.label, status.colour],
@@ -270,7 +266,7 @@ export class SpeciesPage {
     const everywhere = e.realms.includes('*');
     const say = {
       now: ['ui:eye', 'Could be around you right now'],
-      time: ['ui:hourglass', `Not at this hour: look ${or(e.time.map((t) => WHEN[t]))}`],
+      time: ['ui:hourglass', `Not at this hour: look ${or(e.time.map((t) => WHEN_ABOUT[t]))}`],
       season: [SEASON_ICON[nextSeason(e, ctx.season)], `Not this season: back in ${nextSeason(e, ctx.season)}`],
       region: ['ui:globe', 'Lives in another part of the world'],
     }[chance];
@@ -278,9 +274,9 @@ export class SpeciesPage {
       <p class="chance ${chance}">${svgIcon(say[0], { size: 20 })}<span>${say[1]}</span></p>
       <div class="chip-line">${e.biomes.map((b) => chip(cfg.BIOMES[b].icon, cfg.BIOMES[b].label, cfg.BIOMES[b].color)).join('')}</div>
       ${steps(SEASONS.map((s) => ({ icon: SEASON_ICON[s], label: cap(s), on: e.seasons.includes(s), now: s === ctx.season })))}
-      ${steps(Object.keys(WHEN).map((t) => ({ icon: DAYLIGHT_ICON[t], label: { day: 'Day', twilight: 'Dawn & dusk', night: 'Night' }[t], on: e.time.includes(t), now: t === ctx.daylight })))}
+      ${steps(Object.entries(DAYLIGHT_NAMES).map(([t, label]) => ({ icon: DAYLIGHT_ICON[t], label, on: e.time.includes(t), now: t === ctx.daylight })))}
       ${rows([
-        ...(e.weather || []).map((w) => [EXTRA[w][0], 'Weather', EXTRA[w][1]]),
+        ...(e.weather || []).map((w) => [WEATHER_ICON[w], 'Weather', MORE_IN[w]]),
         ['ui:globe', 'Region', everywhere ? 'All over the world' : e.realms.map((r) => `${esc(REALM_NAMES[r])}${r === ctx.realm ? ' <em>(you are here)</em>' : ''}`).join('<br>')],
       ])}`);
   }
@@ -313,7 +309,7 @@ export class SpeciesPage {
     const { entry: e, cfg, movement } = this;
     const home = cfg.BIOMES[e.biomes[0]]?.label.toLowerCase();
     const mine = movement.data.buddyId === e.id;
-    return `<div class="species-buddy">${svgIcon('ui:paw-print', { size: 22, color: '#ff6f91' })}
+    return `<div class="species-buddy">${svgIcon('ui:paw-print', { size: 22, color: 'var(--rose)' })}
       <p><b>${mine ? 'Your buddy' : 'As your buddy'}</b>${mine ? 'It walks with you now. ' : ''}A heart for every ${km(B.M_PER_HEART[e.rarity])} together${home ? `, twice as fast in its favourite place: ${home}` : ''}.</p>
       ${mine ? '' : '<button type="button" class="btn-pill" data-act="buddy">Walk with it</button>'}</div>`;
   }

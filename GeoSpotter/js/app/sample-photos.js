@@ -8,6 +8,7 @@ import { groupHas } from '../core/groups.js';
 import { hashString } from '../core/hash.js';
 import { sizeOf } from '../core/size.js';
 import { SHINY, allLooks } from '../core/skins.js';
+import { kindSun } from './album.js';
 import { app, areaNames, collection, game, spawnService, world } from './app.js';
 
 const DAY_MS = 24 * 3600 * 1000;
@@ -39,7 +40,7 @@ export async function addSamplePhotos(count = 60, days = 60) {
         tier: pick(Object.keys(SNAP.TIERS)),
         bonuses: some(Object.keys(SNAP.BONUSES), 0.3),
         film: pick(Object.keys(ITEMS).filter((id) => ITEMS[id].film)),
-        view: viewOf({ facing, yaw, zoom: Math.random() * 0.8, seed: hashString(instance), zone: 'temperate', sun: { azimuth: (yaw + 205) % 360, altitude: SNAP.SUN_ALTITUDE[daylight] } }),
+        view: viewOf({ facing, yaw, zoom: Math.random() * 0.8, seed: hashString(instance), zone: 'temperate', sun: kindSun(yaw, daylight) }),
       },
       at
     );

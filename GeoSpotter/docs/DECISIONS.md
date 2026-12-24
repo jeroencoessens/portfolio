@@ -17,6 +17,7 @@ marked *(unverified)*. What's still to decide is in [PROJECT.md](PROJECT.md#8-de
 | Drawing and performance | updates 11, 14, 15, 17 |
 | Walking, stamps | updates 6, 8, and [MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md) |
 | Lost rolls, frames of film, seen or met | updates 17, 18, and [FILM-PACKS.md](FILM-PACKS.md) |
+| How web and app stay the same | update 19 |
 
 **Overtaken since:** the photo as an instant print and the film pack as a page of its own (build 19), pins for far things (models to the horizon, build 16), the sticker book (the collection, build 17), animals that run off (they startle and stay, build 13),
 butcher and organic shops (gone, builds 15 and 16), overpass-api.de (left out, build 11), `.glb` models (models are data, build 15).
@@ -554,3 +555,31 @@ decided while building.
 | The price | 500 pollen, as agreed | Counted with the real numbers it gives nearly nine rolls a week, not the five the design aimed at. The owner decides ([PROJECT.md](PROJECT.md#8-decisions-for-the-owner)) |
 
 Checked in a desktop browser at 375, 390, 844 (landscape) and 1,280 px wide, with mouse, touch events, keys and reduced motion; not on a phone.
+
+---
+
+## Update 19 / build 20 (24 Dec 2026): both apps in step
+
+The owner asked for a thorough check of both versions, with the web as the place where ideas start and the app following its rules. The app was two builds and a list of gaps behind. While closing those, the
+question was each time: how do we make sure this doesn't have to be found out again?
+
+| Topic | Decision | Why |
+|---|---|---|
+| What's written twice | Only drawing and the network. Every colour, shape, number, word, query and class of map feature is shared data, every choice a rule in `core/` | What isn't shared drifts: the app had its own icons, sky colours, texts and list of closed ground, each a little different |
+| Golden cases that carry their questions | `tables`, `stories` and `tile`: the inputs are in the files, next to the answers | The other cases have their inputs in code, twice. A row added on the web is now a test in the app without anybody writing C# |
+| Is a rule really guarded? | `tools/mutate.py` changes one operator or number in `core/` at a time and runs the golden cases | 638 of 2,465 such changes went unnoticed; now 234, many of them harmless |
+| One command | `python3 tools/check.py`, with macOS's own JavaScriptCore | There's no build step to catch a wrong import, an unused function or a species without an icon. No Node needed, one second |
+| What the map means | `CONFIG.MAP_CLASSES`: which tags are a park, a forest, a closed area; which articles are a place. Queries, tiles and biomes all read it | It was spread over several modules in both apps. The places a phone keeps are filed under a hash of the classes, so a change asks for them again by itself |
+| Articles from Wikipedia | Only when the title *is* the place ("Primrose Hill"), not when it contains its name ("Queen's Hotel, Primrose Hill") | No real businesses or buildings in the game (owner) |
+| How the world looks | Data (`atmosphere.js`) plus one rule that mixes it (`core/atmosphere.js`) | Season × weather × light × biome is a big table. 302,232 colours compared between the apps: none differs |
+| The photo scene | Stays drawing code, but the app's files mirror the web's one by one, with the same seeds in the same order | As data it would be a language of its own. Mirrored, the same spot gives the same trees, stones and clouds in both: 21 scenes compared |
+| Symbolic scenes | Where one stands is looked up once and remembered; what comes and goes is worked out from that | A look-up asks the map up to 30 times. Doing a hundred of them whenever a bird appeared was the longest frame after a jump, in both apps |
+| `drawPage` keeps pictures | …and copies one that's on the page twice | Moving an `<img>` empties the place it was in. That was the empty frame the owner saw |
+| Pictures of a page | The ones nearest to the middle of the screen first; not those off screen | A page of thirty frames shows what you look at first |
+| Looking at every page | A script that opens them all (`tools/ui-check.js`), not pictures to compare | It says *what* is wrong (no picture, text cut off, a button under another), and doesn't fail when a colour changes on purpose |
+| Lists of features and content | One page of features for both apps, checked against the files; one of content, written from the data | Lists kept by hand in five documents contradicted each other |
+| In the app | One object with every part of the game (`AppParts`), one class per feature with the web's names | Someone who knows one app finds their way in the other |
+| Letters in the app | The phone's own fonts | The web does the same; no licence, no download |
+| Light in the app | No lamps in the scene: every shader asks one function | The map, the photo and the film each have their own light, as on the web; a lamp would shine on all three |
+| Sharpness in the app | As many pixels as the web draws (`MAP.MAX_PIXEL_RATIO`), with 4× anti-aliasing | At 0.8 of the pixels without it, the app looked rougher than the web. With fewer draw calls it's still faster than before |
+| Models from the animal pack | Five stay, six are gone | Only where it's the right animal in its right colours: a black house cat isn't a wildcat |

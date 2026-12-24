@@ -1,15 +1,14 @@
 // Falling weather on the map: rain streaks (heavier in a storm) and drifting snowflakes, in a box that
-// follows you. The GPU moves them, so they cost one draw call and no work per frame. Fog, grey skies and
-// wet or snowy ground come from the map palette (map-style.js).
+// follows you (data/atmosphere.js FALLING). The GPU moves them, so they cost one draw call and no work per
+// frame. Fog, grey skies and wet or snowy ground come from the map's palette.
 
 import * as THREE from 'three';
+import { ATMOSPHERE } from '../data/atmosphere.js';
 
-const R = 75; // half the width of the box around you (m)
-const H = 55; // its height (m)
-
-// drops, their opacity, speed (m/s), sideways drift (m/s), streak length (m)
-const RAIN = { rain: { n: 1400, opacity: 0.5, speed: 19, drift: 2.5, streak: 1.3 }, storm: { n: 2400, opacity: 0.7, speed: 26, drift: 6, streak: 1.8 } };
-const FLAKES = 1800;
+const { WIDE, HIGH: H, COLOR, RAIN, SNOW } = ATMOSPHERE.FALLING;
+const R = WIDE / 2;
+/** A number as GLSL wants it: 55 → 55.0 */
+const glsl = (n) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 
 const rnd = () => Math.random() * 2 - 1;
 
@@ -40,7 +39,7 @@ export class WeatherFX {
     return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader, fragmentShader, uniforms: { uTime: this.time, ...uniforms } });
   }
 
-  #rain({ n, opacity, speed, drift, streak }) {
+  #rain({ DROPS: n, OPACITY, SPEED, DRIFT, STREAK }) {
     const position = new Float32Array(n * 6); // two ends per streak, starting at the same spot
     const end = new Float32Array(n * 2); // 0 = its head, 1 = its tail
     for (let i = 0; i < n; i++) {
@@ -57,8 +56,8 @@ uniform float uTime;
 uniform vec3 uFall; // speed, drift, streak length
 void main() {
   vec3 p = position;
-  p.x = mod(p.x + uFall.y * uTime + ${R}.0, ${2 * R}.0) - ${R}.0 - end * uFall.y * 0.06;
-  p.y = mod(p.y - uFall.x * uTime, ${H}.0) - end * uFall.z;
+  p.x = mod(p.x + uFall.y * uTime + ${glsl(R)}, ${glsl(WIDE)}) - ${glsl(R)} - end * uFall.y * 0.06;
+  p.y = mod(p.y - uFall.x * uTime, ${glsl(H)}) - end * uFall.z;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }`;
     const fragment = /* glsl */ `
@@ -67,12 +66,12 @@ void main() {
   gl_FragColor = uColor;
   #include <colorspace_fragment>
 }`;
-    const { r, g, b } = new THREE.Color('#cfe0ee');
-    return new THREE.LineSegments(geo, this.#material(vertex, fragment, { uFall: { value: new THREE.Vector3(speed, drift, streak) }, uColor: { value: new THREE.Vector4(r, g, b, opacity) } }));
+    const { r, g, b } = new THREE.Color(COLOR);
+    return new THREE.LineSegments(geo, this.#material(vertex, fragment, { uFall: { value: new THREE.Vector3(SPEED, DRIFT, STREAK) }, uColor: { value: new THREE.Vector4(r, g, b, OPACITY) } }));
   }
 
   #snow() {
-    const position = Float32Array.from({ length: FLAKES * 3 }, (_, i) => (i % 3 === 1 ? Math.random() * H : rnd() * R));
+    const position = Float32Array.from({ length: SNOW.FLAKES * 3 }, (_, i) => (i % 3 === 1 ? Math.random() * H : rnd() * R));
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(position, 3));
     const vertex = /* glsl */ `
@@ -81,8 +80,8 @@ uniform float uSize;
 void main() {
   vec3 p = position;
   float own = fract(p.x * 7.31 + p.z * 3.17); // each flake a little different
-  p.y = mod(p.y - uTime * (1.2 + own * 0.7), ${H}.0);
-  p.x += sin(uTime * 0.8 + own * 40.0) * 0.75;
+  p.y = mod(p.y - uTime * (${glsl(SNOW.SPEED)} + own * ${glsl(SNOW.SPEED_MORE)}), ${glsl(H)});
+  p.x += sin(uTime * 0.8 + own * 40.0) * ${glsl(SNOW.SWAY)};
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   gl_PointSize = uSize;
 }`;
@@ -90,7 +89,7 @@ void main() {
 void main() {
   gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0 - smoothstep(0.4, 1.0, length(gl_PointCoord - 0.5) * 2.0));
 }`;
-    return new THREE.Points(geo, this.#material(vertex, fragment, { uSize: { value: 4 * Math.min(window.devicePixelRatio || 1, 2) } }));
+    return new THREE.Points(geo, this.#material(vertex, fragment, { uSize: { value: SNOW.SIZE * Math.min(window.devicePixelRatio || 1, 2) } }));
   }
 
   /**

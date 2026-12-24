@@ -2,14 +2,11 @@
    items, rings, empty states. The collection has its own files: film.css, collection.css, species.css. */
 
 .overlay.menu {
-  --page: #f6fbf4;
   --pad: 14px; /* left and right of the page; film runs over it, to the edges of the screen */
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   place-items: stretch;
   padding: 0;
   background: var(--page);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
   overflow: hidden;
   outline: 0; /* it can have the focus, so the keys work after a tap on plain text */
 }
@@ -70,7 +67,7 @@
   inset: auto 0 0;
   z-index: 1;
   height: calc(104px + var(--safe-bottom));
-  background: linear-gradient(rgba(246, 251, 244, 0), var(--page) 72%);
+  background: linear-gradient(transparent, var(--page) 72%);
   pointer-events: none;
 }
 .menu-step {

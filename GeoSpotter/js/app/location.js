@@ -108,7 +108,7 @@ export function startSim(start) {
   view.snap = true;
 
   ensureMap(from.lat, from.lng).then(async (ok) => {
-    if (!ok) return;
+    if (!ok || app.mode !== 'sim') return; // or you chose your real location meanwhile
     app.sim.start();
     await worldReady();
     hud.showHud('sim');
@@ -167,6 +167,14 @@ export function retry() {
   startGps();
 }
 
+const STALE_MS = 10000; // a phone that lies still may not send fixes at all
+
+/** How fast you go now (m/s): with GPS what the filter makes of it, as long as fixes come in. */
+export function speedNow() {
+  if (app.mode !== 'gps') return game.player.speedMps;
+  return Date.now() - filter.receivedAt < STALE_MS ? filter.speedMps : 0;
+}
+
 function onGpsFix(fix) {
   if (app.mode !== 'gps') return;
   app.rawAccuracyM = fix.accuracy;
@@ -179,7 +187,7 @@ function onGpsFix(fix) {
   const minCourse = CONFIG.GEO.MIN_SPEED_FOR_COURSE_MPS;
   const course = fix.heading !== null && (fix.speed ?? filter.speedMps) >= minCourse ? fix.heading : filter.speedMps >= minCourse ? filter.courseDeg : null;
 
-  game.setPlayer({ lat: filter.lat, lng: filter.lng, accuracyM: fix.accuracy, headingDeg: course, speedMps: fix.speed ?? filter.speedMps, source: 'gps', timestamp: fix.timestamp });
+  game.setPlayer({ lat: filter.lat, lng: filter.lng, accuracyM: fix.accuracy, headingDeg: course, speedMps: fix.speed ?? filter.speedMps });
   app.lastGps = { lat: filter.lat, lng: filter.lng };
   poiService.update(filter.lat, filter.lng);
   saveLastPosition(filter.lat, filter.lng);
@@ -211,7 +219,7 @@ function onGpsError({ kind, fatal, message }) {
 
 function onSimFix(fix) {
   if (app.mode !== 'sim') return;
-  game.setPlayer({ lat: fix.lat, lng: fix.lng, accuracyM: 0, headingDeg: fix.heading, speedMps: fix.speed, source: 'sim', timestamp: fix.timestamp });
+  game.setPlayer({ lat: fix.lat, lng: fix.lng, accuracyM: 0, headingDeg: fix.heading, speedMps: fix.speed });
   poiService.update(fix.lat, fix.lng);
 }
 
@@ -267,7 +275,7 @@ export function followAvatar(now, dt) {
     view.vE = 0;
     view.snap = false;
   } else {
-    const aim = filter.predict(Date.now(), { maxAheadS: CONFIG.GEO.PREDICT_MAX_S }) || p;
+    const aim = filter.predict(CONFIG.GEO.PREDICT_MAX_S) || p;
     const m = metersPerDegree(view.lat);
     // Softer while standing still (GPS drift is pure noise then), tighter while walking.
     const C = CONFIG.CAMERA;

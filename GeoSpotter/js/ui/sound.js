@@ -25,12 +25,17 @@ export class Sound {
       const data = this.#noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     }
-    if (this.#ctx.state === 'suspended') this.#ctx.resume();
+    if (this.#ctx.state !== 'running') this.#ctx.resume().catch(() => {}); // suspended, or taken by a phone call
+  }
+
+  /** Nothing to hear for now: let the phone switch its speaker off. */
+  rest() {
+    this.#ctx?.suspend();
   }
 
   set muted(v) {
     this.on = !v;
-    if (v) this.#ctx?.suspend();
+    if (v) this.rest();
     else this.wake();
   }
 

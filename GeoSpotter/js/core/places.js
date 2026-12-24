@@ -17,6 +17,9 @@ export function osmIdOf(featureId) {
   return type && featureId > 10 ? `osm:${type}/${Math.floor(featureId / 10)}` : null;
 }
 
+/** The id of a place in the map's tiles: its OpenStreetMap id, or else its kind and where it is (about 1 m). */
+export const tilePlaceId = (featureId, kind, lat, lng) => osmIdOf(featureId) || `tile:${kind}:${lat.toFixed(5)},${lng.toFixed(5)}`;
+
 const SAME_NAME_M = 60;
 const SAME_KIND_M = 15;
 const plainName = (s) => (s || '').toLowerCase().replace(/[^a-z0-9À-ɏ]+/g, '');

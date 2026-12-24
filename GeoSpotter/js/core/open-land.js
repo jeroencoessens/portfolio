@@ -2,7 +2,7 @@
 // railway…; CONFIG.OPEN_LAND says which). Pure; port 1:1. Wildlife and scenes ask the biome for this
 // (core/spawns.js, core/scenes.js); places and roaming animals ask here.
 //
-// The ground at a point comes from the fixed z14 tiles (services/biome-map.js groundAt), the same for everyone:
+// The ground at a point comes from the map's tiles at a fixed zoom (core/tile-biomes.js), the same for everyone:
 // 'land' | 'water' | 'closed', or undefined while the map data isn't loaded yet.
 
 import { metersPerDegree } from './geo.js';

@@ -1,235 +1,36 @@
 {
  "catalogVersion": 4,
  "output": {
-  "afterAct": [
-   "done",
-   true
-  ],
-  "afterVisit": [
-   "cooldown",
-   0.5,
-   300000,
-   "ready"
-  ],
-  "before": [
-   "ready",
-   "open"
-  ],
-  "clear": {
-   "as": {
-    "biome": "park",
-    "daylight": "day",
-    "realm": "palearctic",
-    "season": "winter"
-   },
-   "at": 1796644804000
-  },
+  "afterAct": ["done",true],
+  "afterVisit": ["cooldown",0.5,300000,"ready"],
+  "before": ["ready","open"],
+  "clear": {"as":{"biome":"park","daylight":"day","realm":"palearctic","season":"winter"},"at":1796644804000},
   "data": {
    "cleared": {},
    "clearedAs": {},
-   "done": {
-    "osm:way/2": 1796644801000
-   },
+   "done": {"osm:way/2":1796644801000},
    "points": 800,
-   "stats": {
-    "acted": 2,
-    "cleared": 1,
-    "observed": 1,
-    "released": 1,
-    "visited": 1
-   },
+   "stats": {"acted":2,"cleared":1,"observed":1,"released":1,"visited":1},
    "visits": {}
   },
-  "dayLater": [
-   "open",
-   [
-    "osm:way/2"
-   ],
-   2
-  ],
+  "dayLater": ["open",["osm:way/2"],2],
   "events": [
-   [
-    "reward",
-    {
-     "poi": "osm:node/1",
-     "xp": 20
-    }
-   ],
-   [
-    "total",
-    {
-     "level": 1,
-     "poi": null,
-     "progress": 0.1,
-     "total": 20
-    }
-   ],
-   [
-    "reward",
-    {
-     "poi": "osm:way/2",
-     "xp": 50
-    }
-   ],
-   [
-    "total",
-    {
-     "level": 1,
-     "poi": null,
-     "progress": 0.35,
-     "total": 70
-    }
-   ],
-   [
-    "reward",
-    {
-     "poi": "osm:node/1",
-     "xp": 700
-    }
-   ],
-   [
-    "total",
-    {
-     "level": 3,
-     "poi": null,
-     "progress": 0.283333333,
-     "total": 770
-    }
-   ],
-   [
-    "level",
-    {
-     "level": 2,
-     "poi": null
-    }
-   ],
-   [
-    "level",
-    {
-     "level": 3,
-     "poi": null
-    }
-   ],
-   [
-    "reward",
-    {
-     "poi": "scene:11473_-22:164000",
-     "xp": 30
-    }
-   ],
-   [
-    "total",
-    {
-     "level": 3,
-     "poi": null,
-     "progress": 0.333333333,
-     "total": 800
-    }
-   ],
-   [
-    "reward",
-    {
-     "poi": null,
-     "xp": 0
-    }
-   ],
-   [
-    "total",
-    {
-     "level": 3,
-     "poi": null,
-     "progress": 0.333333333,
-     "total": 800
-    }
-   ]
+   ["reward",{"poi":"osm:node/1","xp":20}],
+   ["total",{"level":1,"poi":null,"progress":0.1,"total":20}],
+   ["reward",{"poi":"osm:way/2","xp":50}],
+   ["total",{"level":1,"poi":null,"progress":0.35,"total":70}],
+   ["reward",{"poi":"osm:node/1","xp":700}],
+   ["total",{"level":3,"poi":null,"progress":0.283333333,"total":770}],
+   ["level",{"level":2,"poi":null}],
+   ["level",{"level":3,"poi":null}],
+   ["reward",{"poi":"scene:11473_-22:164000","xp":30}],
+   ["total",{"level":3,"poi":null,"progress":0.333333333,"total":800}],
+   ["reward",{"poi":null,"xp":0}],
+   ["total",{"level":3,"poi":null,"progress":0.333333333,"total":800}]
   ],
-  "levelFor": [
-   [
-    0,
-    1
-   ],
-   [
-    99,
-    1
-   ],
-   [
-    100,
-    1
-   ],
-   [
-    599,
-    2
-   ],
-   [
-    600,
-    3
-   ],
-   [
-    5000,
-    7
-   ]
-  ],
-  "levels": [
-   [
-    1,
-    0
-   ],
-   [
-    2,
-    200
-   ],
-   [
-    3,
-    600
-   ],
-   [
-    4,
-    1200
-   ],
-   [
-    5,
-    2000
-   ],
-   [
-    6,
-    3000
-   ],
-   [
-    7,
-    4200
-   ],
-   [
-    8,
-    5600
-   ],
-   [
-    9,
-    7200
-   ],
-   [
-    10,
-    9000
-   ],
-   [
-    11,
-    11000
-   ],
-   [
-    12,
-    13200
-   ]
-  ],
-  "recentClears": [
-   1,
-   0
-  ],
-  "scene": [
-   "done",
-   [
-    "osm:way/2",
-    "scene:11473_-22:164000"
-   ],
-   2
-  ]
+  "levelFor": [[0,1],[99,1],[100,1],[599,2],[600,3],[5000,7]],
+  "levels": [[1,0],[2,200],[3,600],[4,1200],[5,2000],[6,3000],[7,4200],[8,5600],[9,7200],[10,9000],[11,11000],[12,13200]],
+  "recentClears": [1,0],
+  "scene": ["done",["osm:way/2","scene:11473_-22:164000"],2]
  }
 }

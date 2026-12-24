@@ -38,6 +38,15 @@ export function weekKey(d = new Date()) {
 /** What the signpost at a kilometre gives: the drops take turns. rules = CONFIG.MOVEMENT */
 export const markerDrops = (km, rules) => rules.MARKER_DROPS[(km - 1) % rules.MARKER_DROPS.length];
 
+/** What a weekly goal gives: its items, and maybe a foster care slot. rules = CONFIG.MOVEMENT */
+export function weeklyRewards(km, rules) {
+  const { foster = 0, ...items } = rules.WEEKLY_REWARDS[km];
+  return { items, foster: foster > 0 };
+}
+
+/** Does reaching this level give a foster care slot? rules = CONFIG.MOVEMENT.CARE */
+export const fosterAtLevel = (level, rules) => level % rules.FOSTER_PER_LEVELS === 0;
+
 /** Bond level (0–4) for a number of hearts. */
 export const bondLevel = (hearts, levels) => levels.filter((h) => hearts >= h).length;
 
@@ -45,7 +54,7 @@ export const bondLevel = (hearts, levels) => levels.filter((h) => hearts >= h).l
 const homeSlots = (n) => Array.from({ length: n }, (_, i) => ({ id: i ? `home${i + 1}` : 'home', permanent: true }));
 
 /** An empty save. Trail markers continue from the km already walked. */
-function blank(rules, totalM = 0, now = new Date()) {
+function blank(rules, totalM, now) {
   return {
     totalM, // credited lifetime metres
     biomes: {}, // credited metres per biome
@@ -54,17 +63,17 @@ function blank(rules, totalM = 0, now = new Date()) {
     markers: { nextAtM: Math.floor(totalM / 1000) * 1000 + 1000, day: dayKey(now), count: 0 },
     badges: [], // 'km10', 'biome:forest'…
     buddyId: null,
-    bonds: {}, // speciesId → {hearts, progressM, km, giftAtM}
+    bonds: {}, // speciesId → {hearts, progressM: metres since the last heart, km: metres together, giftAtM: those at the last gift}
     care: { slots: homeSlots(rules.CARE.HOME_SLOTS), patients: [], released: 0, nextSlot: 1, daily: {} }, // daily: sanctuary id → day
   };
 }
 
 export class Movement extends Emitter {
   /**
-   * @param {{rules: object, store?: {load:Function, save:Function}, seedBiomes?: Record<string, number>|null}} o
+   * @param {{rules: object, store?: {load:Function, save:Function}, seedBiomes?: Record<string, number>|null, now?: Date}} o
    *   rules = CONFIG.MOVEMENT; seedBiomes = metres per biome from an older save, used when there is no save yet
    */
-  constructor({ rules, store, seedBiomes = null }) {
+  constructor({ rules, store, seedBiomes = null, now = new Date() }) {
     super();
     this.R = rules;
     this.store = store;
@@ -72,10 +81,10 @@ export class Movement extends Emitter {
     const seeded = !s && !!seedBiomes && Object.keys(seedBiomes).length > 0;
     if (seeded) s = { biomes: { ...seedBiomes }, totalM: Object.values(seedBiomes).reduce((a, b) => a + b, 0) };
     s ||= {};
-    this.data = { ...blank(rules, s.totalM || 0), ...s };
+    this.data = { ...blank(rules, s.totalM || 0, now), ...s };
     this.#addHomeSlots();
     this.dirty = false;
-    if (seeded) this.#save();
+    if (seeded) this.#save(now);
   }
 
   /** Saves from before there were HOME_SLOTS permanent care slots get the missing ones. */
@@ -129,7 +138,7 @@ export class Movement extends Emitter {
 
   // --- care --------------------------------------------------------------------------------
 
-  /** Patients that are recovering (have a slot), in slot order. */
+  /** Patients that are recovering (have a slot), in the order they came in. */
   get inCare() {
     return this.data.care.patients.filter((p) => p.slot);
   }
@@ -161,7 +170,7 @@ export class Movement extends Emitter {
   admit(entry, source, now = Date.now()) {
     const C = this.data.care;
     if (C.patients.length >= this.R.CARE.MAX_PATIENTS) return null;
-    const p = { uid: `${entry.id}:${now}`, speciesId: entry.id, needM: this.R.CARE.NEED_M[entry.rarity] || 2000, doneM: 0, source, at: now, slot: null };
+    const p = { uid: `${entry.id}:${now}`, speciesId: entry.id, needM: this.R.CARE.NEED_M[entry.rarity], doneM: 0, source, at: now, slot: null };
     C.patients.push(p);
     this.#fillSlots();
     this.#save(new Date(now));
@@ -208,13 +217,15 @@ export class Movement extends Emitter {
   // --- crediting ------------------------------------------------------------------------------
 
   /**
-   * Credit a stretch of real movement.
+   * Credit a stretch of real movement: a few metres at a time while you play. A native app's health data counts the same: a
+   * lot at once (which brings one gift of the buddy, not a pile), and maybe from a while ago (then it's on that day's page of
+   * the calendar, but last week's walk doesn't count for this week's goals).
    * @param {number} metres
    * @param {{band:string, biome?:string|null, buddy?:{rarity:number, favourite:string}|null}} o
    */
   credit(metres, { band = 'walk', biome = null, buddy = null }, now = new Date()) {
     const R = this.R;
-    const m = metres * (R.BAND_CREDIT[band] ?? 0);
+    const m = metres * R.BAND_CREDIT[band];
     if (!(m > 0)) return;
     const D = this.data;
     const day = dayKey(now);
@@ -223,9 +234,9 @@ export class Movement extends Emitter {
     D.days[day] = (D.days[day] || 0) + m;
 
     // Weekly goals.
-    const wk = weekKey(now);
-    if (D.week.key !== wk) D.week = { key: wk, m: 0, claimed: [] };
-    D.week.m += m;
+    const week = weekKey(now);
+    if (week > D.week.key) D.week = { key: week, m: 0, claimed: [] };
+    if (week === D.week.key) D.week.m += m;
     for (const km of R.WEEKLY_KM) {
       if (D.week.m >= km * 1000 && !D.week.claimed.includes(km)) {
         D.week.claimed.push(km);
@@ -234,7 +245,7 @@ export class Movement extends Emitter {
     }
 
     // Trail markers: one per km of lifetime distance, at most MARKERS_PER_DAY a day.
-    if (D.markers.day !== day) D.markers = { ...D.markers, day, count: 0 };
+    if (day > D.markers.day) D.markers = { ...D.markers, day, count: 0 };
     while (D.totalM >= D.markers.nextAtM) {
       const km = Math.round(D.markers.nextAtM / 1000);
       D.markers.nextAtM += 1000;
@@ -247,13 +258,12 @@ export class Movement extends Emitter {
     // Buddy bond.
     if (D.buddyId && buddy) {
       const b = this.#bond(D.buddyId);
-      const before = bondLevel(b.hearts, R.BUDDY.LEVELS);
       b.km += m;
       b.progressM += m * (biome && biome === buddy.favourite ? R.BUDDY.FAVOURITE_MULTIPLIER : 1);
-      const per = R.BUDDY.M_PER_HEART[buddy.rarity] || 1000;
+      const per = R.BUDDY.M_PER_HEART[buddy.rarity];
       while (b.progressM >= per) {
         b.progressM -= per;
-        b.hearts++;
+        const before = bondLevel(b.hearts++, R.BUDDY.LEVELS);
         const level = bondLevel(b.hearts, R.BUDDY.LEVELS);
         this.emit('heart', { speciesId: D.buddyId, hearts: b.hearts, level, levelUp: level > before });
       }
@@ -297,7 +307,7 @@ export class Movement extends Emitter {
   }
 
   /** `now` decides which sanctuary visits are still "today" (tests and ports pass their own clock). */
-  #save(now = new Date()) {
+  #save(now) {
     // Keep about a year of calendar days, and only today's sanctuary visits.
     const keys = Object.keys(this.data.days).sort();
     for (const k of keys.slice(0, Math.max(0, keys.length - 400))) delete this.data.days[k];

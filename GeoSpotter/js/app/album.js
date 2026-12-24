@@ -9,37 +9,35 @@
 // Both are made again when the shape or the colours of the animal changed.
 
 import { CONFIG } from '../config.js';
+import { paletteFor } from '../core/atmosphere.js';
 import { frameNumbers } from '../core/field-guide.js';
-import { groupHas } from '../core/groups.js';
+import { homeOf } from '../core/groups.js';
 import { hashString } from '../core/hash.js';
 import { frameOf } from '../core/rolls.js';
 import { SHINY, coatOf, lookTint, usualLook } from '../core/skins.js';
+import { ATMOSPHERE } from '../data/atmosphere.js';
 import { CREATURES } from '../data/models.js';
-import { paletteFor } from '../render/map-style.js';
 import { PhotoStore } from '../services/photo-store.js';
 import { wait } from '../ui/motion.js';
 import { collection, menus, photoGame, rollView } from './app.js';
 
 const WIDE = { frame: 360, slide: 640 }; // of a picture of film, in pixels
 const PAGE = '#f6fbf4'; // css/base.css --page: what you see through the holes of film
-const FILM = 1; // the drawing in render/film/: count on when frames look different, so they're made again
+const FILM = 2; // the drawing in render/film/: count on when frames look different, so they're made again
 const USUAL = usualLook(CONFIG.SKINS); // of a portrait
 const store = new PhotoStore();
 const shown = new Map(); // "species/look/size" → {at, url: Promise<string|null>} of what the open page shows
-const asked = []; // pictures to make, the last one asked for first: that's the one on screen
+const asked = []; // pictures to make, the last one asked for first: that's the one on screen. onTop: for the film you hold, not for the page under it
 let busy = false;
 
 /** The world around an animal, as the photo scene wants it (render/photo/viewfinder.js open). */
 export function sceneWorld({ biome, season, zone, daylight, weather, ground, sun }) {
-  const { sky, horizon, water } = paletteFor({ season, zone, daylight, weather, ground });
-  return {
-    biome, season, zone, daylight, weather, sky, horizon, water, sun,
-    night: daylight === 'night',
-    snowy: ground === 'snow',
-    frosty: ground === 'frost',
-    sunUp: sun.altitude > CONFIG.SNAP.LIGHT_MIN_ALT,
-  };
+  const now = { season, zone, daylight, weather, ground };
+  return { ...now, biome, sun, sunUp: sun.altitude > CONFIG.SNAP.LIGHT_MIN_ALT, sky: paletteFor(now, ATMOSPHERE).sky };
 }
+
+/** The sun over your shoulder: good light for whoever looks this way. */
+export const kindSun = (yawDeg, daylight) => ({ azimuth: (yawDeg + 205) % 360, altitude: CONFIG.SNAP.SUN_ALTITUDE[daylight] });
 
 /** The scene of a photo. Without a photo, or for one from before there were views: always the same one, in good light. */
 function sceneOf(entry, look, photo) {
@@ -48,10 +46,9 @@ function sceneOf(entry, look, photo) {
   const daylight = photo?.daylight || ['day', 'twilight', 'night'].find((t) => entry.time.includes(t));
   const yaw = seed % 360;
   const cool = !entry.realms.length || entry.realms.some((r) => r === '*' || r === 'palearctic' || r === 'nearctic');
-  const view = photo?.view || { yaw, seed, zoom: SNAP.START_ZOOM, zone: cool ? 'temperate' : 'tropical', sun: { azimuth: yaw + 205, altitude: SNAP.SUN_ALTITUDE[daylight] } };
-  const home = groupHas(GROUPS, entry, 'farmed') ? 'meadow' : entry.biomes[0]; // farm animals: at the sanctuary
+  const view = photo?.view || { yaw, seed, zoom: SNAP.START_ZOOM, zone: cool ? 'temperate' : 'tropical', sun: kindSun(yaw, daylight) };
   return {
-    ...sceneWorld({ biome: photo?.biome || home, season: photo?.season || entry.seasons[0], daylight, weather: photo?.weather || null, ...view }),
+    ...sceneWorld({ biome: photo?.biome || homeOf(GROUPS, entry), season: photo?.season || entry.seasons[0], daylight, weather: photo?.weather || null, ...view }),
     entry,
     tint: lookTint(coatOf(entry), look, SKINS),
     shiny: look === SHINY,
@@ -116,15 +113,20 @@ function filmOf(entry, look, size) {
 /** Make a picture. One at a time, with a pause in between, and only while somebody is looking. */
 const queue = (make) =>
   new Promise((resolve) => {
-    asked.push({ make, resolve });
+    asked.push({ make, resolve, onTop: rollView.isOpen });
     if (!busy) makeAsked();
   });
 
 async function makeAsked() {
   busy = true;
   while (asked.length) {
-    const { make, resolve } = asked.pop();
     await wait(16);
+    const at = rollView.isOpen ? asked.findLastIndex((a) => a.onTop) : asked.length - 1;
+    if (at < 0) {
+      await wait(250); // the page can wait: a picture takes a few frames, and the film would stutter
+      continue;
+    }
+    const [{ make, resolve }] = asked.splice(at, 1);
     const looking = (menus.isOpen || rollView.isOpen) && !photoGame.isOpen;
     resolve(looking ? await make().catch((err) => (console.warn('[album]', err.message), null)) : null);
   }

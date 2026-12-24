@@ -74,10 +74,6 @@
   font-size: 0.9rem;
   color: var(--ink-soft);
 }
-.stars {
-  color: var(--amber);
-  letter-spacing: 1px;
-}
 /* How big this one was. */
 .reveal-size {
   display: flex;

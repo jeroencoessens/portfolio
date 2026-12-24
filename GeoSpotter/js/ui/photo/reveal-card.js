@@ -4,7 +4,7 @@
 import { groupLabel } from '../../core/groups.js';
 import { lengthText, weightText } from '../../core/size.js';
 import { svgIcon } from '../../data/icons.js';
-import { esc } from '../format.js';
+import { esc, stars } from '../format.js';
 
 const PARTS = ['photo', 'tags', 'name', 'sci', 'meta', 'size', 'fact', 'chips', 'rewards', 'done'];
 const RECORDS = ['tiny', 'giant']; // sizes worth a tag
@@ -56,17 +56,16 @@ export class RevealCard {
       size && RECORDS.includes(size.id) ? tag('size', `${size.label}!`) : '',
     ].join('');
     dom.name.textContent = entry.name;
-    dom.sci.textContent = entry.sci || '';
-    const rarity = esc(cfg.RARITY[entry.rarity]);
+    dom.sci.textContent = entry.sci;
     dom.meta.innerHTML = [
       esc(groupLabel(cfg.GROUPS, entry.group)),
-      `<span class="stars" aria-hidden="true">${'★'.repeat(entry.rarity)}${'☆'.repeat(4 - entry.rarity)}</span> ${rarity}`,
+      `${stars(entry.rarity)} ${esc(cfg.RARITY[entry.rarity])}`,
       look.name && `<span class="look-name" style="--c:${look.tint}">${esc(look.name)}</span>`,
     ].filter(Boolean).join(' · ');
     dom.size.innerHTML = size
       ? [['ui:ruler', lengthText(size.cm)], size.g !== null && ['ui:weight', weightText(size.g)]].filter(Boolean).map(([icon, text]) => `<span>${svgIcon(icon, { size: 16 })}${text}</span>`).join('')
       : '';
-    dom.fact.textContent = entry.fact || '';
+    dom.fact.textContent = entry.fact;
     dom.chips.innerHTML = chips.map((c) => `<span class="chip">${svgIcon(c.icon, { size: 14 })}${esc(c.label)}</span>`).join('');
     dom.rewards.innerHTML = rewards
       .map((w, i) => `<li style="animation-delay:${0.35 + i * 0.08}s">${svgIcon(w.icon, { size: 16, color: w.color })}<span>${esc(w.label)}</span><b>${esc(w.value)}</b></li>`)

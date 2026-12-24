@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { toon } from '../toon.js';
-import { mix, mul, writeLinear } from '../colour.js';
+import { mix, mul, writeLinear } from '../../core/colour.js';
 import { perlin, repeat, smooth, TAU } from './noise.js';
 
 const EDGE_M = 1100; // reference metres to its edge (the haze ends it before that)
@@ -56,7 +56,7 @@ export class Ground {
     root.add(this.mesh);
   }
 
-  /** @param {object} s  the style (style.js)  @param {import('./layout.js').Layout} l */
+  /** @param {object} s  the style (core/atmosphere.js backdropFor)  @param {import('./layout.js').Layout} l */
   paint(s, l) {
     const k = l.scale;
     this.mesh.scale.set(k, 1, k);

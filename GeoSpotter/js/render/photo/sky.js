@@ -76,10 +76,11 @@ export class PhotoSky {
   }
 
   /**
-   * @param {{sun:{azimuth:number, altitude:number}, night:boolean, weather?:string, seed:number}} o
-   * @param {object} style  the sky and horizon colours (style.js)
+   * @param {{sun:{azimuth:number, altitude:number}, weather?:string, seed:number}} o
+   * @param {object} style  the sky and horizon colours (core/atmosphere.js backdropFor)
    */
-  paint({ sun, night, weather, seed }, style) {
+  paint({ sun, weather, seed }, style) {
+    const { night } = style;
     this.#paintDome(style);
     this.brighten(0);
     const low = sun.altitude < LOW_SUN_DEG;
@@ -87,9 +88,8 @@ export class PhotoSky {
     direction(sun.azimuth, Math.max(1.5, sun.altitude), this.sun.position).multiplyScalar(R); // just above the horizon at the lowest
     this.sun.material.color.set(low ? '#ffc58a' : '#fff4d6');
     this.sun.scale.setScalar(low ? 58 : 44);
-    this.stars.visible = night;
-    // The moon: high, across the sky from where the sun went down (hidden by cloud, rain and fog).
-    this.moon.visible = night && !['fog', 'rain', 'storm'].includes(weather);
+    // Fog and rain hide the stars and the moon: high, across the sky from where the sun went down.
+    this.stars.visible = this.moon.visible = night && !['fog', 'rain', 'storm'].includes(weather);
     direction(sun.azimuth + 180, MOON_UP_DEG, this.moon.position).multiplyScalar(R);
     this.moon.lookAt(0, 0, 0);
     this.#paintClouds(night ? 0 : CLOUDS[weather] ?? 6, weather, seeded(seed + 17));

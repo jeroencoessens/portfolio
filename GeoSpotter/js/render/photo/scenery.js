@@ -1,12 +1,13 @@
 // Places the scenery around the subject for one encounter: grass and flowers close by (low, so they never hide
 // the animal), bushes, reeds, logs, hedges, a fence and a barn further out, a near tree line and a denser
 // far one. Which of it, and how much, is each biome's recipe at the bottom. Everything comes from the spawn's
-// seed, so an encounter always looks the same. The Unity app's PhotoScenery.
+// seed, so an encounter always looks the same, in both apps (Unity: PhotoScenery).
 //
-// The order in which luck is drawn is part of the picture: adding a call shifts everything after it.
+// The order in which luck is drawn is part of the picture: adding a call shifts everything after it, and the app has to follow.
 
 import * as THREE from 'three';
-import { hex, mix, mul, NIGHT_INK, writeLinear } from '../colour.js';
+import { hex, mix, mul, writeLinear } from '../../core/colour.js';
+import { ATMOSPHERE } from '../../data/atmosphere.js';
 import { KINDS, sceneryMaterial } from './scenery-kinds.js';
 import { seeded, TAU } from './noise.js';
 
@@ -31,12 +32,12 @@ export class Scenery {
   }
 
   /**
-   * @param {object} s  the style (style.js)
+   * @param {object} s  the style (core/atmosphere.js backdropFor)
    * @param {import('./layout.js').Layout} l
    * @param {string} [group]  the subject's group of life: no trees close by while you study a tree
    */
   paint(s, l, group) {
-    Object.assign(this, { s, l, R: seeded(l.seed || 1) });
+    Object.assign(this, { s, l, R: seeded(l.seed) });
     this.near = l.subjectRadius * 1.25;
     this.low = Math.min(1, Math.max(0.35, l.subjectHeight / TALL_M));
     this.clear = l.clearRadius; // nothing tall inside it, so nothing stands between the camera and the animal
@@ -143,7 +144,7 @@ export class Scenery {
     });
     this.onLand(mushrooms, from, to, 0.4, (p) => {
       let cap = hex(R() < 0.4 ? '#d8432f' : R() < 0.5 ? '#b07a45' : '#e8d2a8');
-      if (s.night) cap = mix(cap, hex(NIGHT_INK), 0.4);
+      if (s.night) cap = mix(cap, hex(ATMOSPHERE.DARK.INK), 0.4);
       const f = 0.8 + R() * 0.8;
       this.put('mushroom', p, this.turn(), [f, f, f], cap, this.byNight('#9a9488', '#f1e8d6'));
     });
@@ -222,7 +223,7 @@ export class Scenery {
         else this.put(kind('pine'), p, this.turn(), sc, this.vary(s.conifer, 0.12), s.trunk);
       } else if (s.bareTrees) this.put('bare', p, this.turn(), [size, size, size], s.trunk, this.vary(s.trunk, 0.1));
       else {
-        const crown = s.blossom && R() < 0.35 ? this.pick(s.blossom) : this.pick(s.crowns);
+        const crown = s.blossom.length && R() < 0.35 ? this.pick(s.blossom) : this.pick(s.crowns);
         const tall = R() < 0.2 ? 1.35 : 1;
         this.put(kind('tree'), p, this.turn(), [size, size * tall, size], this.vary(crown, 0.1), s.trunk);
       }
@@ -365,14 +366,14 @@ export class Scenery {
         if (this.inside(p, this.clear)) continue;
         if (s.bareTrees) this.put('bare', p, this.turn(), [1, 1, 1], s.trunk, s.trunk);
         else {
-          const crown = s.blossom && this.R() < 0.5 ? s.blossom[0] : this.pick(s.crowns);
+          const crown = s.blossom.length && this.R() < 0.5 ? s.blossom[0] : this.pick(s.crowns);
           this.put('tree', p, this.turn(), [0.9, 1.05, 0.9], this.vary(crown, 0.08), s.trunk);
         }
       }
   }
 }
 
-// --- the recipes, per biome (the Unity app's counts, a little lighter for phone WebGL) ----------------------
+// --- the recipes, per biome (the same numbers in the Unity app) -----------------------------------------------
 
 const RECIPES = {
   forest(g, s) {

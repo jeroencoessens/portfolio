@@ -24,7 +24,7 @@ export function photoGestures(el, on) {
 
   el.addEventListener('pointerdown', (e) => {
     if (e.isPrimary) fingers.clear(); // the first finger: any other left here lifted while the screen was closing
-    if (!on.ready()) return;
+    if (!on.ready() || e.button > 0) return;
     try {
       el.setPointerCapture(e.pointerId);
     } catch {

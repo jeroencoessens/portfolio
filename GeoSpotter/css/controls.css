@@ -46,6 +46,12 @@
     transform: scale(1.22);
   }
 }
+/* How rare a species is (ui/format.js stars). */
+.stars {
+  font-style: normal;
+  letter-spacing: 1px;
+  color: var(--amber);
+}
 /* Small flat labels (never tappable) */
 .tag {
   flex: none;

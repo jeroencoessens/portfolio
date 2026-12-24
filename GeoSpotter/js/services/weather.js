@@ -1,59 +1,44 @@
-// Current weather from Open-Meteo (https://open-meteo.com): no key, CORS `*`,
-// free for non-commercial use (10k calls/day), data CC BY 4.0 (credited in data/credits.js).
-//
-// Privacy and caching: we only send a position rounded to 0.1° (~10 km), and keep the
-// answer for 30 min in localStorage, so a walk costs a handful of calls at most.
-// Weather is optional: without it the season decides how the map looks, and there are no weather bonuses.
+// The weather now, from Open-Meteo. CONFIG.WEATHER says how coarse a position it gets and how long an answer is kept.
 
+import { weatherOf } from '../core/world.js';
 import { fetchOk } from './http.js';
 import { storage } from './storage.js';
 
-const URL = 'https://api.open-meteo.com/v1/forecast';
-const TTL_MS = 30 * 60 * 1000;
-const TIMEOUT_MS = 10000;
-const RETRY_MS = 60 * 1000; // after a failure
-
-/** WMO weather code → our coarse condition (what the spawn rules and HUD understand). */
-function conditionFor(code) {
-  if (code === 0 || code === 1) return 'clear';
-  if (code === 2 || code === 3) return 'cloudy';
-  if (code === 45 || code === 48) return 'fog';
-  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return 'rain';
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
-  if (code >= 95) return 'storm';
-  return 'cloudy';
-}
-
 export class WeatherService {
-  constructor() {
+  /** @param {object} rules  CONFIG.WEATHER */
+  constructor(rules) {
+    this.rules = rules;
     this.current = null; // {tempC, condition, cell, at}
     this.inflight = null;
     this.retryAt = 0;
   }
 
-  /** The weather around a position (kept for half an hour). Never throws; null = not known right now. */
+  /** The weather around a position. Never throws; null = not known right now. */
   async update(lat, lng) {
-    const at = { latitude: Math.round(lat * 10) / 10, longitude: Math.round(lng * 10) / 10 };
-    const cell = `${at.latitude},${at.longitude}`;
-    const holds = (w) => w?.cell === cell && Date.now() - w.at < TTL_MS;
+    const { CELL_DEG, KEEP_MS } = this.rules;
+    const [latitude, longitude] = [lat, lng].map((deg) => Number((Math.round(deg / CELL_DEG) * CELL_DEG).toFixed(4)));
+    const cell = `${latitude},${longitude}`;
+    const holds = (w) => w?.cell === cell && Date.now() - w.at < KEEP_MS;
     if (!holds(this.current)) {
       const saved = storage.get('weather')?.data;
       if (holds(saved)) this.current = saved;
     }
     if (holds(this.current)) return this.current;
     if (Date.now() < this.retryAt) return null;
-    this.inflight ??= this.#fetch(at, cell).finally(() => (this.inflight = null));
+    this.inflight ??= this.#fetch({ latitude, longitude }, cell).finally(() => (this.inflight = null));
     return this.inflight;
   }
 
   async #fetch(at, cell) {
+    const { URL, OLD_MS, TIMEOUT_MS, RETRY_MS } = this.rules;
     try {
       const q = new URLSearchParams({ ...at, current: 'temperature_2m,weather_code', timezone: 'UTC' });
       const { current: c } = await (await fetchOk(`${URL}?${q}`, { timeoutMs: TIMEOUT_MS })).json();
-      this.current = { tempC: Math.round(c.temperature_2m), condition: conditionFor(c.weather_code), cell, at: Date.now() };
+      this.current = { tempC: Math.round(c.temperature_2m), condition: weatherOf(c.weather_code), cell, at: Date.now() };
       storage.set('weather', this.current);
       return this.current;
     } catch (err) {
+      if (this.current?.cell !== cell || Date.now() - this.current.at > OLD_MS) this.current = null;
       this.retryAt = Date.now() + RETRY_MS;
       console.warn('[weather]', err.message);
       return null;

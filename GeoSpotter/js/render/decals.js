@@ -11,7 +11,7 @@ import { ManyMarks } from './many.js';
 export const DECAL_LAYER = 1;
 
 /** Shapes for add(): a soft shadow, a full disc, or a ring (the inner edge as a share of its size). */
-export const SHADOW = -1;
+const SHADOW = -1;
 export const DISC = 0;
 
 const VERTEX = /* glsl */ `
@@ -61,8 +61,8 @@ export class Decals extends ManyMarks {
     super(scene, new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), decalMaterial, { layer: DECAL_LAYER, order });
   }
 
-  shadow(x, y, z, radius, strength = 0.45) {
-    this.add(x, y, z, radius, BLACK, strength, SHADOW);
+  shadow(x, y, z, radius) {
+    this.add(x, y, z, radius, BLACK, 0.45, SHADOW);
   }
 }
 const BLACK = new THREE.Color(0);

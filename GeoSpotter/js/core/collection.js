@@ -99,8 +99,13 @@ export class Collection extends Emitter {
     return this.data.species[speciesId] || null;
   }
 
+  /** When you photographed this encounter (it's gone for you), or undefined. */
+  collectedAt(instanceId) {
+    return this.data.instances[instanceId];
+  }
+
   isCollected(instanceId) {
-    return this.data.instances[instanceId] !== undefined;
+    return this.collectedAt(instanceId) !== undefined;
   }
 
   /** The looks you've met of a species: look → {count, firstAt, photo, perfect?}. */
@@ -263,13 +268,13 @@ export class Collection extends Emitter {
     this.emit('changed', {});
   }
 
-  reset() {
+  reset(now = Date.now()) {
     this.data = blank();
-    this.#save();
+    this.#save(now);
     this.emit('changed', {});
   }
 
-  #save(now = Date.now()) {
+  #save(now) {
     for (const [id, t] of Object.entries(this.data.instances)) if (now - t > KEEP_INSTANCES_MS) delete this.data.instances[id];
     this.store?.save(this.data);
   }

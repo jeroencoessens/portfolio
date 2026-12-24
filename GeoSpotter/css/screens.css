@@ -150,9 +150,6 @@
   overflow: hidden;
   background: var(--track);
 }
-.load-bar[hidden] {
-  display: none;
-}
 .load-bar::-webkit-progress-bar {
   background: var(--track);
 }

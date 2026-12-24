@@ -14,7 +14,7 @@ import { levelProgress } from './core/progress.js';
 import { GpsProvider } from './services/gps-provider.js';
 import { BUILD } from './version.js';
 import {
-  app, contextPopover, debug, game, hud, inventory, menus, movement, params, photoGame, placeCard, progress, rollView, screens, sources, spawnService, view, world,
+  app, contextPopover, debug, game, hud, inventory, menus, movement, overlayOpen, params, photoGame, placeCard, progress, rollView, screens, sources, spawnService, view, world,
 } from './app/app.js';
 import { refreshWorld } from './app/environment.js';
 import { act } from './app/actions.js';
@@ -84,6 +84,7 @@ function loop(now) {
   fps = fps * 0.95 + (dt > 0 ? 1 / dt : 60) * 0.05;
   const { mapView, layer, sim } = app;
   if (!mapView) return;
+  hud.covered = overlayOpen();
   // The photo game and the place card cover the whole screen: let the map rest meanwhile. So do the menus, but you may
   // well be walking while you look at your collection: then everything goes on, it only isn't drawn.
   if (photoGame.isOpen || placeCard.isOpen) return;
@@ -100,7 +101,7 @@ function loop(now) {
     if (!covered) {
       layer.updatePlayer({ lat: view.lat, lng: view.lng, groundM: view.groundM, headingDeg: view.heading, moving: p.speedMps > 0.5, accuracyM: app.mode === 'gps' ? p.accuracyM : 0 });
       mapView.update(dt, { lat: view.lat, lng: view.lng, elevationM: view.elevation, headingDeg: settings.followHeading && heading !== null ? view.heading : null });
-      layer.setObjectScale(mapView.objectScaleFor());
+      layer.setObjectScale(mapView.objectScale);
       refreshRenderSet();
     }
     if (sources.roamers.length) moveRoamers();
@@ -131,6 +132,7 @@ function loop(now) {
     slowAt = now;
     refreshVisualStates();
     refreshBadges();
+    if (movement.dirty) menus.refresh(); // you walked on: the km on the page that's open
     movement.flush();
     // Roaming animals come back after a reload, and leave when their time is up.
     if (progress.recentClearCount() && now - roamCheckAt > 10000) {

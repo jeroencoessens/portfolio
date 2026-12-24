@@ -116,8 +116,8 @@ export class Progress extends Emitter {
     if (!k.stop || this.stateOf(poi, now) !== 'ready') return 0;
     this.data.visits[poi.id] = now;
     this.data.stats.visited++;
-    this.#award(poi, k.xp || 0, now);
-    return k.xp || 0;
+    this.#award(poi, k.xp, now);
+    return k.xp;
   }
 
   /** Perform a 'bad' place's action. The caller checks the player is in range. */
@@ -126,8 +126,8 @@ export class Progress extends Emitter {
     if (this.stateOf(poi, now) !== 'open') return 0;
     this.data.done[poi.id] = now;
     this.data.stats.acted++;
-    this.#award(poi, k.xp || 0, now);
-    return k.xp || 0;
+    this.#award(poi, k.xp, now);
+    return k.xp;
   }
 
   /** When this place was last visited (ms), or undefined. */
@@ -187,9 +187,9 @@ export class Progress extends Emitter {
     this.#save(now);
   }
 
-  reset() {
+  reset(now = Date.now()) {
     this.data = { points: 0, visits: {}, done: {}, cleared: {}, clearedAs: {}, stats: { visited: 0, acted: 0, observed: 0, cleared: 0, released: 0 } };
-    this.#save();
+    this.#save(now);
     this.emit('total', this.#totals());
   }
 
@@ -209,7 +209,7 @@ export class Progress extends Emitter {
     for (let level = before + 1; level <= after; level++) this.emit('level', { level });
   }
 
-  #save(now = Date.now()) {
+  #save(now) {
     // Keep the save small: forget visits, clears and symbolic scenes whose effect ended long ago.
     const cutoff = now - this.cooldownMs * 4;
     for (const [id, t] of Object.entries(this.data.visits)) if (t < cutoff) delete this.data.visits[id];

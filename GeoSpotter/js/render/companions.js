@@ -5,10 +5,12 @@ import * as THREE from 'three';
 import { smoothingFactor, wrapPi } from '../core/geo.js';
 import { coatOf } from '../core/skins.js';
 import { Model } from './model.js';
-import { creatureRecipe } from './model-kit.js';
-import { toon } from './toon.js';
+import { creatureRecipe, MARKS } from './model-kit.js';
 
 const LIFT = 0.25; // feet stay out of a slope
+const SIGN_S = 5.5; // how long a signpost stands
+const RUN_S = 5; // how long a released animal stays in view
+const fade = (left, over) => Math.min(1, Math.max(0, left / over));
 
 export class Companions {
   /** @param {import('./three-layer.js').ThreeLayer} layer */
@@ -17,7 +19,7 @@ export class Companions {
     this.animalScale = layer.cfg.RENDER.WORLD_SCALE * layer.cfg.SPAWNS.SCALE;
     this.buddy = null; // a Model
     this.mood = 'calm';
-    this.signs = []; // {root, age}
+    this.signs = []; // {model, age}
     this.runners = []; // {model, dir, age}
   }
 
@@ -73,13 +75,13 @@ export class Companions {
 
   /** A signpost pops up just ahead of you for a few seconds (a trail marker). Returns it, for bubbles to start from. */
   popSignpost() {
-    const root = signpost();
-    root.position.copy(this.#onScreen(-7, 9)); // up and to the left of you, never behind
-    root.rotation.y = -this.layer.bearing + 0.5;
-    root.scale.setScalar(0.001);
-    this.layer.scene.add(root);
-    this.signs.push({ root, age: 0 });
-    return root;
+    const model = new Model(MARKS.signpost);
+    model.root.position.copy(this.#onScreen(-7, 9)); // up and to the left of you, never behind
+    model.root.rotation.y = -this.layer.bearing + 0.5;
+    model.root.scale.setScalar(0.001);
+    this.layer.scene.add(model.root);
+    this.signs.push({ model, age: 0 });
+    return model.root;
   }
 
   /** A recovered animal runs off into the map, up the screen, and is gone. */
@@ -95,15 +97,16 @@ export class Companions {
   update(dt, t, zoom, decals) {
     if (this.buddy) this.#moveBuddy(dt, t, zoom, decals);
     for (const s of this.signs) {
+      const { root } = s.model;
       s.age += dt;
       // Pop in with an overshoot, stand, shrink away.
       const grow = Math.min(1, s.age / 0.45);
       const pop = grow < 1 ? Math.sin(grow * Math.PI * 0.75) / Math.sin(Math.PI * 0.75) : 1;
       const k = this.layer.cfg.RENDER.WORLD_SCALE * pop * fade(SIGN_S - s.age, 0.5) * zoom;
-      s.root.scale.setScalar(Math.max(0.001, k));
-      s.root.rotation.y += dt * 0.4;
-      decals.shadow(s.root.position.x, s.root.position.y, s.root.position.z, 1.5 * k);
-      if (s.age >= SIGN_S) s.root.removeFromParent();
+      root.scale.setScalar(Math.max(0.001, k));
+      root.rotation.y += dt * 0.4;
+      decals.shadow(root.position.x, root.position.y, root.position.z, 1.5 * k);
+      if (s.age >= SIGN_S) s.model.dispose();
     }
     this.signs = this.signs.filter((s) => s.age < SIGN_S);
     for (const r of this.runners) {
@@ -126,8 +129,8 @@ export class Companions {
 
   /** The scene's origin moved by (dx, dz): stay where you are on earth. */
   shift(dx, dz) {
-    for (const root of [this.buddy?.root, ...this.signs.map((s) => s.root), ...this.runners.map((r) => r.model.root)]) {
-      if (root) root.position.set(root.position.x - dx, root.position.y, root.position.z - dz);
+    for (const model of [this.buddy, ...this.signs.map((s) => s.model), ...this.runners.map((r) => r.model)]) {
+      if (model) model.root.position.set(model.root.position.x - dx, model.root.position.y, model.root.position.z - dz);
     }
   }
 
@@ -154,30 +157,4 @@ export class Companions {
     const b = this.layer.bearing;
     return new THREE.Vector3(p.x + (Math.sin(b) * up + Math.cos(b) * x) * k, p.y, p.z + (-Math.cos(b) * up + Math.sin(b) * x) * k);
   }
-}
-
-const SIGN_S = 5.5; // how long a signpost stands
-const RUN_S = 5; // how long a released animal stays in view
-const fade = (left, over) => Math.min(1, Math.max(0, left / over));
-
-let signParts = null;
-/** A little wooden signpost with two arms. */
-function signpost() {
-  signParts ??= {
-    post: new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 4.6, 7).translate(0, 2.3, 0), toon('#8a5a3c')),
-    board: new THREE.BoxGeometry(2.6, 0.7, 0.18).translate(1.1, 0, 0),
-    tip: new THREE.ConeGeometry(0.5, 0.6, 4).rotateZ(-Math.PI / 2).scale(1, 1, 0.26).translate(2.65, 0, 0),
-    paint: [toon('#ffcf33', { emissive: '#6b4a00' }), toon('#5ccf6e')],
-  };
-  const { post, board, tip, paint } = signParts;
-  const root = new THREE.Group();
-  root.add(post.clone());
-  for (const [y, turn, material] of [[4, 0.25, paint[0]], [3.1, -2.6, paint[1]]]) {
-    const arm = new THREE.Group();
-    arm.add(new THREE.Mesh(board, material), new THREE.Mesh(tip, material));
-    arm.position.y = y;
-    arm.rotation.y = turn;
-    root.add(arm);
-  }
-  return root;
 }

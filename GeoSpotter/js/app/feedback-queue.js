@@ -8,7 +8,7 @@ import { wait } from '../ui/motion.js';
 
 let chain = Promise.resolve();
 
-/** Run `fn` (async) after everything queued before it, once no overlay or action is open. */
+/** Run `fn` after everything queued before it, once no overlay or action is open. It returns a promise: the next one waits until it's been seen. */
 export function later(fn) {
   chain = chain
     .then(async () => {

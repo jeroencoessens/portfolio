@@ -1,52 +1,56 @@
 # The native app (Unity)
 
 **The app exists** (since 8 Dec 2026): repository `geospotter_unity`, project `GeoSpotter-Unity-v1`. It plays the same world with
-the same rules as this web version, which stays live and stays the reference. This page says how the two stay the same, what
-only a native app can do. The vision, the plan and the open decisions are the same for both: [PROJECT.md](PROJECT.md). How the app itself is
-built is in its own `Docs/` (start with `Docs/AGENTS.md`; `Docs/ROADMAP.md` has its status).
+the same rules as this web version, which stays live and stays the reference. This page says how the two stay the same, and what
+only a native app can do. The vision, the plan and the open decisions are the same for both: [PROJECT.md](PROJECT.md). Which feature is where, and what still differs:
+[FEATURES.md](FEATURES.md). How the app itself is built is in its own `Docs/` (start with `Docs/AGENTS.md`).
+
+**Both are at build 20.**
 
 ## 1. One set of rules
 
 | What | On the web | In the app |
 |---|---|---|
-| Every number | `js/config.js` | `Data/config.json` (copied) |
-| Species with their colours and facts, 3D models, our own icons, verified farms | `js/data/catalog.js`, `species-info.js`, `models.js`, `icons.js`, `../data/geospotter-farms/farms.json` | `Data/*.json` (copied) |
-| Every rule | `js/core/` | `Code/Core/` (C#, the same names) |
+| Every number, every kind of place, what the map's features mean | `js/config.js` | `Data/config.json` (copied) |
+| Species, facts, 3D models, our own icons, how the world looks, film, words and credits | `js/data/` | `Data/*.json` (copied) |
+| Verified farms | `../data/geospotter-farms/farms.json` | `Data/farms.json` (copied) |
+| Every rule | `js/core/` | `Code/Core/` and `Code/Tiles/` (C#, the same names) |
 | The proof that they agree | `tools/golden/*.json` | `Tests/Golden/` (copied); its tests must reproduce them exactly |
+| Which code does what | [FEATURES.md](FEATURES.md) | the same page: both check that none of their files is missing |
 
-**To change a rule:**
+**Only drawing, platform screens and the network are written twice.** If something must look or behave the same, it's data or a rule, not code in two places.
 
-1. Change it here: the number in `config.js` or the rule in `js/core/`, and "Rules that must not drift" in [AGENTS.md](../AGENTS.md).
-2. Open `tools/golden.html`, check that only the expected cases differ, and save them. Give the build its number and history entry.
+**To change a rule, a number, a species or a look:**
+
+1. Change it here: `config.js`, `js/data/` or `js/core/`, and "Rules that must not drift" in [AGENTS.md](../AGENTS.md).
+2. `python3 tools/check.py` names every golden output that changed. Only what you expected? Then `--save`. Give the build its number and history entry.
 3. In the Unity project: `Tools/sync-web.sh`, then `Tools/run-core-tests.sh`. The failing test names the first difference; port the change.
 
-Drawing, platform screens and health data belong to the app alone.
+**To add a check that holds for both,** pick the cheapest that covers it:
 
-**The web is ahead (build 19): lost rolls of film.** The app was last synced with build 18. The next sync brings `CONFIG.ROLLS`, the item `roll`, other drops at signposts and weekly goals, and golden
-outputs the C# can't give yet. To port, in this order; after the first two its tests pass again:
+| Golden case | For | In the app |
+|---|---|---|
+| a row in `tools/golden-tables.js` | one function: these inputs, those answers | nothing to write; a *new* table needs one line in `Harness/Rules.cs` |
+| a step or a story in `tools/golden-stories.js` | an object that lives through things: the collection, a session, a week of walking | nothing to write; a *new* method needs one line in `Harness/Stories.cs` |
+| a feature in `tools/golden-tile.js` | what a map tile means: biomes, closed ground, places, names | nothing to write |
+| a case in `tools/golden.js` | something bigger, like a stretch of the world | a test of its own |
 
-1. **The rule:** `core/rolls.js`, and `markerDrops` in `core/movement.js` (golden `rolls`, `inventory`). A roll's luck is `hash32(rollSeed, n)` with n counting every draw, so the *order* of the draws matters. For
-   each frame: the species, shiny or not, the look (not for a shiny), one finish better or not, and then the biome and the time of day, each only when the pouch's own doesn't fit. The last sort is by finish and must
-   be stable (LINQ's `OrderBy` is).
-2. **Seen or met:** `found`, `rolls` and `perfect` in the collection's save, `knows` next to `has`, `cover`, `addRoll`; the order, numbers and counts in the field guide (golden `collection`, `fieldGuide`,
-   `oldSaves`). Until the app can draw frames, a species you've only seen can show its portrait.
-3. **Frames of film:** the shader of `render/film/frame.js` in URP. The backdrops are drawn once on the web and exported as pictures, the way models are data.
-4. **Opening one:** the pouches, the strip and the light table, with recorded sounds and vibration.
+`tools/mutate.py` says which changes to the rules no case would notice.
 
 **What goes wrong easily in C#:**
 
 - The hashes use JavaScript's 32-bit integers: `uint` / `int` with `unchecked` multiplication, `>>>` as a shift on `uint`, and `v | 0`
   wraps timestamps. Cell numbers can be negative. The player seed is a random uint32, passed as its int32 bits.
-- Sort by id with ordinal comparison before picking, and keep sorts stable.
+- Sort by id with ordinal comparison before picking, and keep sorts stable (`List.Sort` isn't, `OrderBy` is).
 - `Math.round` rounds halves up; C#'s `Math.Round` doesn't.
-- Drop tables roll in the order of their keys.
+- Drop tables roll in the order of their keys. In general the *order* of the draws is part of the rule.
 - `null` (nothing lives here) and `undefined` (tile not loaded yet) are different answers for a biome.
 - Both must read the same weekly version of the map tiles, or their worlds differ until the next one.
+- three.js looks towards −z and winds triangles the other way round: the app mirrors z (`Parts.ThreePoint`, `ThreeEuler`).
+- three.js mixes some colours as they are on screen, Unity in linear light: the app's shaders say which they use.
 
-**Models of their own:** in the app, eleven species wear a model from an animal pack: `european-wildcat`, `golden-jackal`, `konik`,
-`red-junglefowl`, `bengal-tiger`, `little-penguin`, `chimpanzee`, `mute-swan`, `roe-deer`, `grey-wolf` and `european-pond-turtle`. Everything
-else, in both apps, is drawn from `js/data/models.js`. Since build 18 that file has the right animal and colours for these eleven too, so they can go
-(PROJECT.md, decision 4).
+**Models of their own:** in the app five species wear a model from an animal pack: `red-junglefowl`, `bengal-tiger`, `chimpanzee`, `grey-wolf` and `mute-swan`, close by only. Everything
+else, in both apps, is drawn from `js/data/models.js`, which has the right animal and colours for these five too, so they can go (PROJECT.md, decision 4).
 
 ## 2. What only native can do
 

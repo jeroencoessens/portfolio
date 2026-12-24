@@ -5,6 +5,7 @@
 
 import { svgIcon } from '../../data/icons.js';
 import { day, esc, km } from '../format.js';
+import { drawPage } from '../page.js';
 import { counted, headCard } from './parts.js';
 import { AREA_NAMES } from '../../data/world-labels.js';
 
@@ -12,10 +13,10 @@ import { AREA_NAMES } from '../../data/world-labels.js';
  * @param {{cfg, passport, progress, nearby:{name:string, kind:string, distanceM:number}[]}} d
  *   nearby: places loaded around you that have no stamp yet
  */
-export function renderStamps(el, { cfg, passport, progress, nearby = [] }) {
+export function renderStamps(el, { cfg, passport, progress, nearby }) {
   const { places, areas } = passport.data;
   const stamp = ([id, s]) => {
-    const K = cfg.POI_KINDS[s.kind] || {};
+    const K = cfg.POI_KINDS[s.kind] || {}; // a kind that was in the game once
     return `<li class="stamp" style="--c:${K.color || '#5ccf6e'}" title="${esc(K.label || '')}">
       <span class="stamp-art">${svgIcon(K.icon || 'ui:map-pin', { size: 26, color: '#fff', stroke: 1.8 })}</span>
       <b>${esc(s.name)}</b>
@@ -32,7 +33,7 @@ export function renderStamps(el, { cfg, passport, progress, nearby = [] }) {
   const groups = [...byArea.entries()].sort(([a], [b]) => (!a ? 1 : !b ? -1 : areas[b].lastAt - areas[a].lastAt));
   const postmarks = Object.entries(areas).sort((a, b) => b[1].firstAt - a[1].firstAt);
 
-  el.innerHTML = `
+  drawPage(el, `
     ${headCard({
       color: '#c0392b',
       mark: svgIcon('ui:stamp', { size: 30 }),
@@ -68,11 +69,11 @@ export function renderStamps(el, { cfg, passport, progress, nearby = [] }) {
       nearby.length
         ? `<h3>Not stamped yet nearby <span>${nearby.length}</span></h3><ul class="stamps">${nearby
             .map((n) => {
-              const K = cfg.POI_KINDS[n.kind] || {};
-              return `<li class="stamp blank"><span class="stamp-art">${svgIcon(K.icon || 'ui:map-pin', { size: 26, color: '#9aa8a0', stroke: 1.8 })}</span><b>${esc(n.name)}</b><small>${km(n.distanceM)} away</small></li>`;
+              const { icon } = cfg.POI_KINDS[n.kind];
+              return `<li class="stamp blank"><span class="stamp-art">${svgIcon(icon, { size: 26, color: '#9aa8a0', stroke: 1.8 })}</span><b>${esc(n.name)}</b><small>${km(n.distanceM)} away</small></li>`;
             })
             .join('')}</ul>`
         : ''
     }
-    <p class="muted">Visit a stop, then observe every animal and plant near it to clear the area: animals come out and roam there for a while.</p>`;
+    <p class="muted">Visit a stop, then observe every animal and plant near it to clear the area: animals come out and roam there for a while.</p>`);
 }

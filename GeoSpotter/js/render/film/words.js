@@ -16,7 +16,7 @@ function sheet(draw) {
   return canvas;
 }
 
-/** Words in lines that fit; at most `most` of them. */
+/** Words in lines that fit; at most `most` of them. In the font that's set now. */
 function lines(g, text, width, most = 9) {
   const out = [''];
   for (const word of text.split(' ')) {
@@ -25,6 +25,22 @@ function lines(g, text, width, most = 9) {
     else out.push(word);
   }
   return out.slice(0, most);
+}
+
+/**
+ * Big words, as big as fits on two lines: sets the font too.
+ * @param {{width:number, size:number, least:number, step:number, one?:number, tight?:number}} o
+ *   size, least, step: from this size down to that one; one: above this size they have to fit on one line; tight: how much closer
+ *   the letters stand, as a share of the size
+ * @returns {{size:number, rows:string[]}}
+ */
+export function fitted(g, text, { width, size, least, step, one = Infinity, tight = 0 }) {
+  for (; ; size -= step) {
+    g.font = `800 ${size}px ${DISPLAY}`;
+    g.letterSpacing = `${-size * tight}px`;
+    const rows = lines(g, text, width);
+    if (size <= least || (rows.length <= (size > one ? 1 : 2) && rows.every((r) => g.measureText(r).width <= width))) return { size, rows };
+  }
 }
 
 /** An icon of the game (its paths, on a grid of 24) as line art. */
@@ -95,29 +111,14 @@ export const front = (o) =>
       g.textAlign = 'left';
     }
 
-    // Its name, as big as fits.
-    const name = o.name.toUpperCase();
-    let size = 12;
-    let rows;
-    do {
-      g.font = `800 ${size}px ${DISPLAY}`;
-      g.letterSpacing = `${-size * 0.012}px`;
-      rows = lines(g, name, 69);
-      size -= 0.5;
-    } while ((rows.length > 2 || (rows.length === 2 && size > 10) || rows.some((r) => g.measureText(r).width > 69)) && size > 6);
-    size += 0.5;
     g.fillStyle = '#ffffff';
-    let y = 108.4 - (rows.length - 1) * size * 0.88;
+    const { size, rows } = fitted(g, o.name.toUpperCase(), { width: 69, size: 12, least: 6.5, step: 0.5, one: 10, tight: 0.012 });
+    const top = 108.4 - (rows.length - 1) * size * 0.88;
+    rows.forEach((row, i) => g.fillText(row, 15.4, top + i * size * 0.88));
     if (o.look) {
       g.font = `800 3.9px ${DISPLAY}`;
       g.letterSpacing = '0.6px';
-      g.fillText(o.look.toUpperCase(), 15.7, y - size * 0.86);
-      g.font = `800 ${size}px ${DISPLAY}`;
-      g.letterSpacing = `${-size * 0.012}px`;
-    }
-    for (const row of rows) {
-      g.fillText(row, 15.4, y);
-      y += size * 0.88;
+      g.fillText(o.look.toUpperCase(), 15.7, top - size * 0.86);
     }
     g.letterSpacing = '0px';
     g.font = `italic 500 3.6px ${TEXT}`;
@@ -136,8 +137,8 @@ export const front = (o) =>
   });
 
 /**
- * @param {{name:string, facts:string[], food?:string, spot:[string, string|undefined], finish:{name:string, about:string}, number:string,
- *          tint:string, photo?:CanvasImageSource}} o   spot: a title and what to look for; photo: the one you took; without it there's a place for it
+ * @param {{name:string, facts:string[], food:[string, string|undefined], spot:[string, string|undefined], finish:{name:string, about:string}, number:string,
+ *          tint:string, photo?:CanvasImageSource}} o   food, spot: a title and the words; photo: the one you took; without it there's a place for it
  */
 export const back = (o) =>
   sheet((g) => {
@@ -151,13 +152,7 @@ export const back = (o) =>
     g.fillRect(16, 9, 9, 1.6);
     g.fillStyle = '#2a241d';
     let y = 17.4;
-    let size = 7.9;
-    let rows;
-    do {
-      size -= 0.5;
-      g.font = `800 ${size}px ${DISPLAY}`;
-      rows = lines(g, o.name.toUpperCase(), 38);
-    } while ((rows.length > 2 || rows.some((r) => g.measureText(r).width > 38)) && size > 4);
+    const { size, rows } = fitted(g, o.name.toUpperCase(), { width: 38, size: 7.4, least: 4, step: 0.5 });
     for (const row of rows) {
       g.fillText(row, 16, y);
       y += size * 0.9;
@@ -192,7 +187,7 @@ export const back = (o) =>
 
     // As many notes as fit; the second fact is the first to go.
     g.font = `500 3.55px ${TEXT}`;
-    const notes = [['Did you know', o.facts[0]], ['And this', o.facts[1]], ['Eats', o.food], o.spot].filter(([, text]) => text).map(([title, text]) => ({ title, rows: lines(g, text, 68) }));
+    const notes = [['Did you know', o.facts[0]], ['And this', o.facts[1]], o.food, o.spot].filter(([, text]) => text).map(([title, text]) => ({ title, rows: lines(g, text, 68) }));
     const tall = () => notes.reduce((sum, n) => sum + n.rows.length * 4.9 + 6.6, -6.6);
     while (tall() > 57 && notes.length > 1) notes.splice(notes.length > 2 ? 1 : notes.length - 1, 1);
     y = 46;

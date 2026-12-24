@@ -14,6 +14,3 @@ export const HOLES = 7; // per frame, on each side
 
 /** The font of the big words on film, pouches and canisters: narrow, and already on every phone. */
 export const DISPLAY = '"Avenir Next Condensed", "Roboto Condensed", sans-serif-condensed, "Arial Narrow", sans-serif';
-
-/** The texture of the rare finishes comes from the animal itself: feathers, fur, facets, scales, veins, rings (frame.js). */
-export const TEXTURE_OF = { bird: 0, mammal: 1, farm: 1, insect: 2, spider: 2, fish: 3, reptile: 3, amphibian: 3, plant: 4, tree: 4, fungus: 5, mollusc: 5 };

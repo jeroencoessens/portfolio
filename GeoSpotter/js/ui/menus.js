@@ -270,6 +270,6 @@ export class Menus {
    */
   levelUp(level, gift, extra = []) {
     const rewards = Object.entries(gift).map(([id, n]) => ({ ...itemLook(this.cfg.ITEMS, id), count: n }));
-    return showMoment({ icon: 'ui:award', tint: '#e7a800', kicker: 'Level', title: String(level), big: true, rewards: [...rewards, ...extra], autoCloseMs: 3600 });
+    return showMoment({ icon: 'ui:award', tint: 'var(--amber)', kicker: 'Level', title: String(level), big: true, rewards: [...rewards, ...extra], autoCloseMs: 3600 });
   }
 }

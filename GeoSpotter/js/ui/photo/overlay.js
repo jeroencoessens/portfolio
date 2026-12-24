@@ -1,16 +1,18 @@
 // What lies over the photo scene and follows the encounter (core/photo-session.js): the focus ring on the animal,
 // its sparkle and "!", the light and zoom marks, and the nervousness meter. It only draws.
 
-import { mixHex } from '../../render/colour.js';
+import { CONFIG } from '../../config.js';
+import { mixHex } from '../../core/colour.js';
 
 const RING_MIN_PX = 96;
 const RING_MAX = 0.78; // × the screen's narrow side
 
-// The nervousness meter (the same in the Unity app): calm, uneasy at 0.45, on edge from 0.85.
+// The nervousness meter: from calm to uneasy to on edge.
 const CALM = '#5fd36f';
 const UNEASY = '#ffc43d';
 const ON_EDGE = '#ff5a3c';
-const moodColour = (n) => (n < 0.45 ? mixHex(CALM, UNEASY, n / 0.45) : mixHex(UNEASY, ON_EDGE, Math.min(1, (n - 0.45) / 0.4)));
+const [YELLOW_AT, RED_AT] = CONFIG.SNAP.NERVOUS.METER;
+const moodColour = (n) => (n < YELLOW_AT ? mixHex(CALM, UNEASY, n / YELLOW_AT) : mixHex(UNEASY, ON_EDGE, Math.min(1, (n - YELLOW_AT) / (RED_AT - YELLOW_AT))));
 
 export class PhotoOverlay {
   /** @param {Record<string, HTMLElement>} dom  the screen's parts, by name (photo-game.js) */

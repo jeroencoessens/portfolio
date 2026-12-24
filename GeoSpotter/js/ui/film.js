@@ -4,7 +4,7 @@
 // Style: css/film.css. The pictures: app/album.js; the same frames, to tilt and turn over: ui/rolls/roll-view.js.
 
 import { frameOf } from '../core/rolls.js';
-import { allLooks, lookTint, usualLook } from '../core/skins.js';
+import { SHINY, allLooks, lookTint, usualLook } from '../core/skins.js';
 import { svgIcon } from '../data/icons.js';
 import { esc } from './format.js';
 
@@ -59,56 +59,7 @@ export const coverPicture = (collection, id) => `${id}/${collection.cover(id)?.l
 export function lookDots(entry, have, skins) {
   const dots = allLooks(skins).map((look) => {
     const got = have.includes(look) ? 'got' : '';
-    return look === 'shiny' ? `<i class="look-star ${got}">★</i>` : `<i class="look-dot ${got}" style="--c:${lookTint(entry.tint, look, skins)}"></i>`;
+    return look === SHINY ? `<i class="look-star ${got}">★</i>` : `<i class="look-dot ${got}" style="--c:${lookTint(entry.tint, look, skins)}"></i>`;
   });
   return `<span class="look-dots" role="img" aria-label="${have.length} of ${dots.length} looks">${dots.join('')}</span>`;
-}
-
-/** Put the picture in one frame (or print). */
-async function develop(frame, load) {
-  const [id, look] = frame.dataset.picture.split('/');
-  const url = await load(id, look || null, frame.dataset.size);
-  if (!url || !frame.isConnected) return;
-  const img = Object.assign(new Image(), { src: url, alt: '' });
-  await img.decode().catch(() => {});
-  frame.replaceChildren(img);
-}
-
-const pictureKey = ({ dataset }) => `${dataset.picture}|${dataset.size || ''}|${dataset.finish || ''}`;
-
-/**
- * Draw a page with pictures. The ones that are there already stay, so nothing blinks when it's drawn again while you walk;
- * the others come in as they scroll into view.
- * @param {HTMLElement} el  what scrolls; gets the page as its only child
- * @param {string} html  pictures go in the elements with data-picture ('species/look') and data-size (app/album.js pictureOf)
- * @param {(speciesId:string, look:string|null, size?:string) => Promise<string|null>} load  gives a picture's URL
- * @returns {HTMLElement} the page, for its listeners
- */
-export function drawPage(el, html, load) {
-  const had = new Map([...el.querySelectorAll('[data-picture] > img')].map((img) => [pictureKey(img.parentElement), img]));
-  const focused = [...el.querySelectorAll('button')].indexOf(document.activeElement);
-  const page = document.createElement('div');
-  page.innerHTML = html;
-  const inView = new IntersectionObserver(
-    (entries) => {
-      for (const { isIntersecting, target } of entries) {
-        if (!isIntersecting) continue;
-        inView.unobserve(target);
-        develop(target, load);
-      }
-    },
-    { root: el, rootMargin: '240px 0px' }
-  );
-  for (const frame of page.querySelectorAll('[data-picture]')) {
-    const img = had.get(pictureKey(frame));
-    if (!img) {
-      inView.observe(frame);
-      continue;
-    }
-    img.className = 'still'; // it doesn't develop again
-    frame.replaceChildren(img);
-  }
-  el.replaceChildren(page);
-  el.querySelectorAll('button')[focused]?.focus({ preventScroll: true });
-  return page;
 }

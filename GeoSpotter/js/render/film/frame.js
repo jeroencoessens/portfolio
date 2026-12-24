@@ -3,6 +3,7 @@
 // The finishes follow `tilt` only, never the clock: a frame that lies still is still.
 
 import * as THREE from 'three';
+import { MIRROR } from '../../data/film.js';
 import { FRAME } from './layout.js';
 
 const { W, H, WINDOW } = FRAME;
@@ -27,7 +28,6 @@ uniform float dim;     // how much light falls through it
 uniform float cut;     // nothing of it shows below this height (it's still in its canister)
 uniform vec3 ink;      // the darkest colour of its backdrop
 uniform int finish, texture_;
-uniform bool turned;   // its back
 
 #define S(a, b, x) smoothstep(a, b, x)
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -51,7 +51,7 @@ vec2 fur(vec2 p) {
   p = turn(0.5 + 0.35 * sin(p.x * 0.35 + p.y * 0.25)) * p * vec2(2.3, 0.5);
   float row = floor(p.x);
   p.y += hash(vec2(row, 3.0)) * 7.0;
-  return vec2(clamp(abs(fract(p.x) - 0.5) * 2.0, 0.0, 1.0), hash(vec2(row, floor(p.y))));
+  return vec2(abs(fract(p.x) - 0.5) * 2.0, hash(vec2(row, floor(p.y))));
 }
 vec2 facets(vec2 p) { // an insect's eye
   vec2 s = vec2(1.0, 1.7320508);
@@ -157,7 +157,7 @@ void main() {
   float aa = fwidth(u.x) + 0.02;
   // The film: it goes on above and below; you look through its holes.
   float alpha = S(-aa, aa, box(vec2(abs(u.x - 50.0) - 44.6, mod(u.y, 18.0) - 9.0), vec2(2.6, 3.7), 1.1));
-  if (turned) {
+  if (!gl_FrontFacing) { // its back
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(texture2D(back, vec2(1.0 - vUv.x, vUv.y)).rgb * dim, alpha);
     return;
@@ -178,10 +178,10 @@ void main() {
   c = mix(film, c, inside);
 
   // The animal, a little nearer than its frame: a rare one comes out of it.
-  float free = finish >= 3 ? 1.0 : inside;
+  float free = finish >= ${MIRROR} ? 1.0 : inside;
   vec4 a = texture2D(animal, vUv - shift * 0.9);
   float shade = texture2D(animal, vUv - shift * 0.9 + vec2(-0.012, 0.012)).a * (1.0 - a.a) * free;
-  c *= 1.0 - shade * (finish >= 3 ? 0.28 : 0.16);
+  c *= 1.0 - shade * (finish >= ${MIRROR} ? 0.28 : 0.16);
   vec3 body = a.rgb / max(a.a, 0.001);
   if (finish == 4) body += (rainbow(bright(body) * 1.3 + (u.x + u.y) * 0.012 - tilt.x * 1.2 + tilt.y) - 0.35) * 0.2;
   c = mix(c, body, a.a * free);
@@ -254,7 +254,6 @@ export class Blank {
         g.roundRect(x - 2.6, y - 3.7, 5.2, 7.4, 1.1);
         g.fill();
       }
-    this.height = height;
     this.uniforms = { map: { value: texture(canvas) }, dim: { value: 1 }, cut: { value: -1e6 } };
     this.material = new THREE.ShaderMaterial({
       vertexShader: VERTEX,
@@ -298,11 +297,8 @@ export class Frame {
       finish: { value: o.finish },
       texture_: { value: o.texture },
     };
-    const side = (turned) =>
-      new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { ...this.uniforms, turned: { value: turned } }, transparent: true, side: turned ? THREE.BackSide : THREE.FrontSide });
-    this.group = new THREE.Group();
-    this.sides = [side(false), side(true)];
-    for (const material of this.sides) this.group.add(new THREE.Mesh(plane, material));
+    this.material = new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: this.uniforms, transparent: true, side: THREE.DoubleSide });
+    this.group = new THREE.Group().add(new THREE.Mesh(plane, this.material)); // a group, so what lies on it (a ring) goes along
   }
 
   set tilt([x, y]) {
@@ -333,7 +329,13 @@ export class Frame {
 
   dispose() {
     this.group.removeFromParent();
-    for (const m of this.sides) m.dispose();
+    this.material.dispose();
     for (const { value } of Object.values(this.uniforms)) if (value?.isTexture && value !== blank) value.dispose();
   }
+}
+
+/** All frames are gone: what they share leaves the graphics card too, or it would keep a stage that's closed in memory. */
+export function clearFrames() {
+  plane.dispose();
+  blank.dispose();
 }

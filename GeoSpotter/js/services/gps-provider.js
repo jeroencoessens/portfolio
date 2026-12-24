@@ -9,7 +9,7 @@ import { Emitter } from '../core/events.js';
 import { angleDelta, wrap360 } from '../core/geo.js';
 
 export class GpsProvider extends Emitter {
-  constructor({ highAccuracy = true, timeoutMs = 20000, maximumAgeMs = 3000 } = {}) {
+  constructor({ highAccuracy, timeoutMs, maximumAgeMs }) {
     super();
     this.options = { enableHighAccuracy: highAccuracy, timeout: timeoutMs, maximumAge: maximumAgeMs };
     this.watchId = null;
@@ -85,15 +85,7 @@ export class GpsProvider extends Emitter {
  * which MUST be called synchronously inside a user gesture (click/tap handler).
  * Call this first thing in the "Use my location" click handler.
  */
-export function requestCompassPermission() {
-  const DOE = window.DeviceOrientationEvent;
-  if (DOE && typeof DOE.requestPermission === 'function') {
-    return DOE.requestPermission()
-      .then((r) => r === 'granted')
-      .catch(() => false);
-  }
-  return Promise.resolve(true); // Android/desktop: no permission step
-}
+export const requestCompassPermission = () => window.DeviceOrientationEvent?.requestPermission?.().catch(() => {}); // Android and desktops don't ask
 
 /** Compass heading from device orientation, smoothed. */
 class Compass {

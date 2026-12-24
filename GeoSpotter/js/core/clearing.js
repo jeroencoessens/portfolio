@@ -2,9 +2,9 @@
 // Pure; port 1:1. app/clearing.js feeds it the spawns, the saves and the catalogue, and shows
 // the result.
 //
-//   • An area is the stop's base spawns within CLEAR.RADIUS_M. It is cleared once the stop was
-//     visited (it's cooling down) and every spot in it was photographed after that visit (a spot
-//     counts once, even if a new animal rolled in since).
+//   • An area is the stop's base spawns within CLEAR.RADIUS_M. It is cleared once the stop was visited (it's cooling
+//     down) and every spot in it was photographed: whoever stands there now, before or after that visit but not before
+//     the area was last cleared, or anyone who stood there since the visit. So clearing it again takes new photos.
 //   • Then CLEAR.ROAMERS animals roam on loops around the stop for CLEAR.ROAM_MIN minutes, picked
 //     from the groups that roam (GROUPS[g].roams), seeded by (stop, time cleared) and the biome and
 //     context saved at clear time, so they're the same after a reload. Rarer ones are boosted.
@@ -18,9 +18,9 @@ import { skinOf } from './skins.js';
 
 const FALLBACK_BIOMES = ['park', 'forest', 'meadow']; // when nothing roams in the stop's own biome
 
-/** Is this spawn done for clearing? This encounter photographed, or anything at its spot since the visit. */
-export const spotDone = (spawn, visitedAt, collection) =>
-  collection.isCollected(spawn.instance) || (visitedAt !== undefined && collection.collectedAtCellSince(spawn.cell, visitedAt));
+/** Is this spawn done for clearing? This encounter photographed since the last clear, or anything at its spot since the visit. */
+export const spotDone = (spawn, { visitedAt, clearedAt }, collection) =>
+  collection.collectedAt(spawn.instance) > (clearedAt ?? -Infinity) || (visitedAt !== undefined && collection.collectedAtCellSince(spawn.cell, visitedAt));
 
 /**
  * A stop's area right now.
@@ -33,7 +33,7 @@ export function zoneStatus({ stop, spawns, radiusM, visiting, visitedAt, cleared
   const zone = spawns.filter((s) => !s.bonus && haversineM(s.lat, s.lng, stop.lat, stop.lng) <= radiusM);
   return {
     visited: visiting,
-    spawns: zone.map((s) => spotDone(s, visitedAt, collection)),
+    spawns: zone.map((s) => spotDone(s, { visitedAt, clearedAt }, collection)),
     cleared: clearedAt !== undefined && visitedAt !== undefined && clearedAt >= visitedAt,
   };
 }
@@ -55,7 +55,7 @@ export function roamersFor({ stopId, clearedAt, as, catalog, groups, rules, rari
   let pool = animals.filter((e) => fits(e, biome, as));
   if (!pool.length) pool = animals.filter((e) => FALLBACK_BIOMES.some((b) => fits(e, b, as)));
   if (!pool.length) return [];
-  const weights = pool.map((e) => (rarityWeight[e.rarity] || 1) * (rules.RARITY_BOOST[e.rarity] || 1));
+  const weights = pool.map((e) => rarityWeight[e.rarity] * rules.RARITY_BOOST[e.rarity]);
   const h = hashString(`${stopId}:${clearedAt}`);
   const n = rules.ROAMERS[0] + (h % (rules.ROAMERS[1] - rules.ROAMERS[0] + 1));
   const [r0, r1] = rules.ROAM_RADIUS_M;

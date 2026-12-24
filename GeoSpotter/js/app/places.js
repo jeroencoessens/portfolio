@@ -22,7 +22,7 @@ export function nearestPlaces(wanted, max) {
   if (!player.hasFix) return [];
   return [...pois.values()]
     .filter(wanted)
-    .map((poi) => ({ poi, distanceM: distances.get(poi.id) ?? haversineM(player.lat, player.lng, poi.lat, poi.lng) }))
+    .map((poi) => ({ poi, distanceM: distances.get(poi.id) }))
     .sort((a, b) => a.distanceM - b.distanceM)
     .slice(0, max);
 }
@@ -132,7 +132,6 @@ poiService.on('status', ({ state, message }) => {
   // says "Map data busy", and the details go to the log and the debug panel.
   if (state === 'fallback') console.info('[poi]', message);
   else if (state === 'error') hud.toast(message, { warn: true, ms: 8000 });
-  else if (state === 'ready' && message) hud.toast(message);
 });
 
 /**
@@ -192,8 +191,9 @@ export function refreshRenderSet(force = false) {
   if (!force && view.renderSetAt && haversineM(p.lat, p.lng, view.renderSetAt.lat, view.renderSetAt.lng) < 20) return;
   view.renderSetAt = { lat: p.lat, lng: p.lng };
   const things = new Map();
-  const add = (poi, d) => things.set(poi.id, { poi, id: poi.id, d, place: !poi.spawn, landmark: !poi.spawn && !!kindOf(poi).landmark, live: !!poi.moving || game.isNear(poi.id) });
-  for (const poi of game.pois.values()) add(poi, game.distances.get(poi.id) ?? Infinity);
+  const add = (poi, d) =>
+    things.set(poi.id, { poi, id: poi.id, d, place: !poi.spawn, landmark: !poi.spawn && !!kindOf(poi).landmark, live: !!poi.moving || game.isNear(poi.id) || isSensed(poi) });
+  for (const poi of game.pois.values()) add(poi, game.distances.get(poi.id));
   for (const poi of sources.decoys) add(poi, haversineM(p.lat, p.lng, poi.lat, poi.lng));
   view.levels = renderSet([...things.values()], { radiusM: settings.drawRadiusM, landmarkM: CONFIG.POI.LANDMARK_RADIUS_M, max: settings.maxDrawn }, CONFIG.RENDER, view.levels);
   layer.objects.sync([...view.levels].map(([id, level]) => ({ ...things.get(id), level })), visualState);

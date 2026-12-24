@@ -104,7 +104,7 @@
   gap: 7px;
   margin: 4px calc(-1 * var(--pad)) 4px;
   padding: 10px var(--pad) 11px;
-  background: linear-gradient(var(--page) 86%, rgba(246, 251, 244, 0));
+  background: linear-gradient(var(--page) 86%, transparent);
   overflow-x: auto;
   scrollbar-width: none;
 }

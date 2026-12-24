@@ -61,9 +61,7 @@
   justify-items: center;
   gap: 3px;
   padding: 10px 6px 8px;
-  background:
-    radial-gradient(circle, transparent 3.5px, #fff 4px) -6px -6px / 12px 12px,
-    #fff;
+  background: #fff;
   -webkit-mask: radial-gradient(circle 4px, transparent 98%, #000) -6px -6px / 12px 12px, linear-gradient(#000 0 0) 6px 6px / calc(100% - 12px) calc(100% - 12px) no-repeat;
   mask: radial-gradient(circle 4px, transparent 98%, #000) -6px -6px / 12px 12px, linear-gradient(#000 0 0) 6px 6px / calc(100% - 12px) calc(100% - 12px) no-repeat;
   filter: drop-shadow(0 2px 3px rgba(20, 60, 40, 0.18));

@@ -45,6 +45,27 @@ export function sceneSpot({ seed, iy, ix, slot, biomeAt, rules }) {
   return null;
 }
 
+/** The cells around a position, each with the slot it's in now: {iy, ix, slot, key, expiresAt}[]. */
+export function sceneCells({ seed, lat, lng, timeMs, rules }) {
+  const slotMs = rules.SLOT_MIN * 60000;
+  return cellsAround(lat, lng, rules.RADIUS_M, rules.CELL_M).map(([iy, ix]) => {
+    const phase = unit(hash32(seed, iy, ix, 9));
+    const slot = Math.floor(timeMs / slotMs + phase);
+    return { iy, ix, slot, key: `${iy}_${ix}:${slot}`, expiresAt: (slot + 1 - phase) * slotMs };
+  });
+}
+
+/**
+ * sceneSpot, looked up once: it's the same until the cell gets its next scene.
+ * @param {{seed:number, biomeAt:Function, rules:object, spots?:Map<string, object|null>}} o  spots: where it's remembered, by the cell's key
+ */
+export function knownSpot(cell, { seed, biomeAt, rules, spots }) {
+  if (spots?.has(cell.key)) return spots.get(cell.key);
+  const spot = sceneSpot({ seed, ...cell, biomeAt, rules });
+  if (spot !== undefined) spots?.set(cell.key, spot);
+  return spot;
+}
+
 /**
  * The scenes around a position.
  * @param {object} o
@@ -52,28 +73,27 @@ export function sceneSpot({ seed, iy, ix, slot, biomeAt, rules }) {
  * @param {number} o.lat
  * @param {number} o.lng
  * @param {number} o.timeMs   Date.now()
- * @param {(lat:number, lng:number) => string|null|undefined} o.biomeAt  as in generateSpawns
+ * @param {(lat:number, lng:number) => string|null|undefined} o.biomeAt  as in chunkSpawns
  * @param {object} o.rules    CONFIG.SCENES
+ * @param {Map<string, object|null>} [o.spots]  the cells looked up before (knownSpot)
  * @returns {{scenes: {id:string, kind:string, lat:number, lng:number, biome:string, land:string, expiresAt:number}[], pending:number}}
  *   pending = cells whose map data isn't loaded yet
  */
-export function generateScenes({ seed, lat, lng, timeMs, biomeAt, rules }) {
-  const slotMs = rules.SLOT_MIN * 60000;
+export function generateScenes(o) {
+  const { seed, lat, lng, rules } = o;
   const here = metersPerDegree(lat);
   const scenes = [];
   let pending = 0;
-  for (const [iy, ix] of cellsAround(lat, lng, rules.RADIUS_M, rules.CELL_M)) {
-    const phase = unit(hash32(seed, iy, ix, 9));
-    const slot = Math.floor(timeMs / slotMs + phase);
-    const spot = sceneSpot({ seed, iy, ix, slot, biomeAt, rules });
+  for (const cell of sceneCells(o)) {
+    const spot = knownSpot(cell, o);
     if (spot === undefined) pending++;
     if (!spot) continue;
     const dy = (spot.lat - lat) * here.lat;
     const dx = (spot.lng - lng) * here.lng;
     if (dx * dx + dy * dy > rules.RADIUS_M * rules.RADIUS_M) continue;
     const kinds = rules.KINDS[spot.land];
-    const kind = pickWeighted(Object.keys(kinds), Object.values(kinds), unit(hash32(seed, iy, ix, slot, 30)));
-    scenes.push({ id: `${PREFIX}${iy}_${ix}:${slot}`, kind, ...spot, expiresAt: (slot + 1 - phase) * slotMs });
+    const kind = pickWeighted(Object.keys(kinds), Object.values(kinds), unit(hash32(seed, cell.iy, cell.ix, cell.slot, 30)));
+    scenes.push({ id: PREFIX + cell.key, kind, ...spot, expiresAt: cell.expiresAt });
   }
   return { scenes, pending };
 }

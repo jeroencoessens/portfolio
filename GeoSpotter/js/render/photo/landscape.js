@@ -4,7 +4,8 @@
 
 import * as THREE from 'three';
 import { toon } from '../toon.js';
-import { hex, mix, mul, NIGHT_INK, writeLinear } from '../colour.js';
+import { hex, mix, mul, writeLinear } from '../../core/colour.js';
+import { ATMOSPHERE } from '../../data/atmosphere.js';
 import { perlin, seeded, TAU } from './noise.js';
 
 // How far out they stand (reference metres).
@@ -35,13 +36,13 @@ export class Landscape {
     return m;
   }
 
-  /** @param {object} s  the style (style.js)  @param {import('./layout.js').Layout} l */
+  /** @param {object} s  the style (core/atmosphere.js backdropFor)  @param {import('./layout.js').Layout} l */
   paint(s, l) {
     const k = l.scale;
     const urban = s.biome === 'urban';
     const beach = s.biome === 'beach';
     const mountain = s.biome === 'mountain';
-    const H = s.horizonRgb;
+    const H = hex(s.horizon);
 
     // Hills: rolling, lower on a beach (dunes and a far coast), none in town (the skyline).
     this.hills.visible = !urban;
@@ -81,7 +82,7 @@ export class Landscape {
       const walls = s.buildings;
       const glass = mix(hex('#a9cbe0'), H, 0.3);
       const lit = [3.4, 0.78 * 3.4, 0.42 * 3.4];
-      const unlit = mix(s.buildings[0], hex(NIGHT_INK), 0.5);
+      const unlit = mix(s.buildings[0], hex(ATMOSPHERE.DARK.INK), 0.5);
       paintRing(this.skyline, (h, id, partId) => {
         if (partId > 1.5) {
           if (!s.night) return mix(glass, walls[Math.floor(id * 997) % walls.length], 0.25);

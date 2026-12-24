@@ -2,51 +2,13 @@
 // the colour of the backdrop's sun) on a transparent background, so the frame can put a sky behind it and grass in front.
 
 import * as THREE from 'three';
+import { POSES, STUDIO } from '../../data/film.js';
 import { creatureRecipe } from '../model-kit.js';
 import { Model } from '../model.js';
 import { FRAME, PITCH } from './layout.js';
 
-const FOV = 24;
+const { FOV, CAMERA_UP, WIDE, KEY, FILL, RIMS } = STUDIO;
 const RAD = Math.PI / 180;
-const CAMERA_UP = 9; // degrees: from a little above its feet it looks proud
-const MIDDLE = 57; // where its middle comes (frame units from the top)…
-const WIDE = 70; // …and the most room it gets
-const TALL = 60;
-const WHITE = 0.18; // from this share of white on, an animal is a white one
-
-// What sits on a stump or grows on a trunk: that runs out of the bottom of the picture, so the animal itself gets the room.
-const SITS = { tall: 80, middle: 65, foot: 93 };
-// How each shape is shown. What flies is seen from above, with its wings spread; t = the moment in its wing beat.
-const POSES = {
-  butterfly: { tilt: 52, turn: 152, t: 0.04 }, // its head up
-  dragonfly: { tilt: 46, turn: 40, t: 0 },
-  bee: { tilt: 20, turn: 48, t: 0.02 },
-  bat: { tilt: 4, turn: 14, t: 0.02 },
-  fish: { tilt: 0, turn: 74, t: 0 },
-  seal: { tilt: 0, turn: 46, t: 0 },
-  ladybird: { tilt: 26, turn: 40, t: 0 },
-  spider: { tilt: 30, turn: 30, t: 0 },
-  ant: { tilt: 14, turn: 60, t: 0 },
-  glowworm: { tilt: 10, turn: 66, t: 0 },
-  snail: { tilt: 0, turn: 70, t: 0 },
-  shell: { tilt: 8, turn: 62, t: 0 },
-  reptile: { tilt: 14, turn: 58, t: 0 },
-  turtle: { tilt: 6, turn: 44, t: 0 },
-  swallow: { tilt: 30, turn: 58, t: 0 },
-  goat: { tilt: 0, turn: 56, t: 0 },
-  heron: { tilt: 0, turn: 58, t: 0 },
-  wader: { tilt: 0, turn: 56, t: 0 },
-  kingfisher: { tilt: 0, turn: 52, t: 0, ...SITS },
-  toucan: { tilt: 0, turn: 50, t: 0, ...SITS },
-  parrot: { tilt: 0, turn: 36, t: 0, ...SITS },
-  cockatoo: { tilt: 0, turn: 36, t: 0, ...SITS },
-  owl: { tilt: 0, turn: 20, t: 0, ...SITS },
-  raptor: { tilt: 0, turn: 30, t: 0, ...SITS },
-  ivy: { tilt: 0, turn: 24, t: 0, ...SITS },
-  bracket: { tilt: 0, turn: 24, t: 0, ...SITS },
-};
-const STANDING = { tilt: 0, turn: 32, t: 0.17 };
-const FLYING = ['butterfly', 'dragonfly', 'bee', 'bat', 'swallow'];
 
 export class Studio {
   constructor() {
@@ -58,9 +20,9 @@ export class Studio {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(FOV, w / h, 0.1, 400);
     this.fill = new THREE.HemisphereLight();
-    this.key = new THREE.DirectionalLight('#ffffff', 2);
-    this.key.position.set(-0.7, 1.1, 1.5);
-    this.rims = [[1.6, 0.8, -1.3], [-1.7, 0.5, -1.5]].map((at) => {
+    this.key = new THREE.DirectionalLight('#ffffff');
+    this.key.position.set(...KEY.FROM);
+    this.rims = RIMS.FROM.map((at) => {
       const light = new THREE.DirectionalLight();
       light.position.set(...at);
       return light;
@@ -78,28 +40,32 @@ export class Studio {
   }
 
   /**
-   * @param {{entry:object, tint:string, left?:boolean, grow?:number, light:{sun:string, sky:string, ground:string, key:number}}} o
-   *   left: it looks to the left; grow: bigger than fits (its ears come out of the picture)
+   * @param {{entry:object, tint:string, left:boolean, mirror:boolean, night:boolean, sun:string, ground:string}} o
+   *   left: it looks to the left; mirror: it comes out of its frame; sun, ground: the colours around it
    * @returns {{canvas:HTMLCanvasElement, foot:number, wide:number, flies:boolean, white:boolean}}  foot: how low it stands (frame
    *   units); wide: how wide it is there
    */
-  picture({ entry, tint, left = false, grow = 1, light, pose = POSES[entry.art] || STANDING }) {
+  picture({ entry, tint, left, mirror, night, sun, ground }) {
     const { scene, camera, renderer } = this;
+    if (renderer.getContext().isContextLost()) throw new Error('The browser took the graphics card back'); // it returns later; an empty frame would be kept
+    const pose = POSES[entry.art] || POSES.standing;
     const model = new Model(creatureRecipe(entry), { tint });
     model.animate(pose.t, 0);
     model.rest();
     model.root.rotation.set(pose.tilt * RAD, Math.PI + (left ? -1 : 1) * pose.turn * RAD, 0, 'XYZ');
     scene.add(model.root);
 
-    this.fill.color.set(light.sky);
-    this.fill.groundColor.set(light.ground);
-    this.#shine(light.key, light.sun);
+    this.fill.color.set(night ? FILL.SKY_AT_NIGHT : FILL.SKY);
+    this.fill.groundColor.set(ground);
+    for (const r of this.rims) r.color.set(sun);
+    this.#shine(night);
 
     // Far enough to fit its room; then looked at again, because only the picture tells how big it really is.
     const box = new THREE.Box3().setFromObject(model.root);
     const at = box.getCenter(new THREE.Vector3());
     const towards = new THREE.Vector3(0, Math.sin(CAMERA_UP * RAD), Math.cos(CAMERA_UP * RAD));
-    const { tall = TALL, middle = MIDDLE } = pose;
+    const { tall = STUDIO.TALL, middle = STUDIO.MIDDLE } = pose;
+    const grow = mirror ? STUDIO.GROW_MIRROR : STUDIO.GROW;
     let far = box.getSize(new THREE.Vector3()).length() * 2.2;
     let white = false;
     let seen;
@@ -109,9 +75,9 @@ export class Studio {
       renderer.render(scene, camera);
       seen = this.#seen();
       if (i === 2) break;
-      if (!i && seen.white > WHITE) { // softer light, or it's one bright patch without a shape
+      if (!i && seen.white > STUDIO.WHITE) {
         white = true;
-        this.#shine(light.key, light.sun, 0.66);
+        this.#shine(night, STUDIO.SOFTER);
       }
       // Slide it to the middle of its place, and closer or further.
       const unit = (2 * far * Math.tan((FOV / 2) * RAD)) / FRAME.H; // metres per frame unit, at the animal
@@ -122,17 +88,13 @@ export class Studio {
       far *= k;
     }
     model.dispose();
-    return { canvas: renderer.domElement, foot: pose.foot ?? seen.y1, wide: seen.x1 - seen.x0, flies: FLYING.includes(entry.art), white };
+    return { canvas: renderer.domElement, foot: pose.foot ?? seen.y1, wide: seen.x1 - seen.x0, flies: !!pose.flies, white };
   }
 
-  /** The key light, the colour of the rim lights, and how strong it all is. */
-  #shine(key, rim, strong = 1) {
-    this.key.intensity = key * strong;
-    this.fill.intensity = 1.5 * strong;
-    for (const r of this.rims) {
-      r.color.set(rim);
-      r.intensity = 2.6 * strong;
-    }
+  #shine(night, strong = 1) {
+    this.key.intensity = (night ? KEY.AT_NIGHT : KEY.STRENGTH) * strong;
+    this.fill.intensity = FILL.STRENGTH * strong;
+    for (const r of this.rims) r.intensity = RIMS.STRENGTH * strong;
   }
 
   /** The part of the picture the animal covers, in frame units; white: how much of it is as good as white (a share). */

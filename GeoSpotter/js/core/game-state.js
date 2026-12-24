@@ -21,12 +21,11 @@ import { haversineM } from './geo.js';
  * @property {string} name
  * @property {string} kind    key into CONFIG.POI_KINDS
  * @property {string} source  'overpass' | 'wikipedia' | 'tiles' | 'atlas' (farms) | 'scene' | 'spawn' | 'decoy'
- * @property {Object} [tags]
  */
 
 export class GameState extends Emitter {
-  /** @param {{proximityRadiusM?:number, hysteresisM?:number, kinds?:Record<string, {reachM?:number}>}} o  kinds = CONFIG.POI_KINDS */
-  constructor({ proximityRadiusM = 100, hysteresisM = 4, kinds = {} } = {}) {
+  /** @param {{proximityRadiusM:number, hysteresisM:number, kinds:Record<string, {reachM?:number}>}} o  kinds = CONFIG.POI_KINDS */
+  constructor({ proximityRadiusM, hysteresisM, kinds }) {
     super();
     this.radiusM = proximityRadiusM;
     this.hysteresisM = hysteresisM;
@@ -39,8 +38,6 @@ export class GameState extends Emitter {
       accuracyM: Infinity,
       headingDeg: null,
       speedMps: 0,
-      source: 'none', // 'gps' | 'sim' | 'none'
-      timestamp: 0,
     };
 
     /** @type {Map<string, Poi>} */
@@ -53,8 +50,8 @@ export class GameState extends Emitter {
     this.nearestDistanceM = Infinity;
   }
 
-  setPlayer({ lat, lng, accuracyM = 0, headingDeg = null, speedMps = 0, source, timestamp = Date.now() }) {
-    Object.assign(this.player, { hasFix: true, lat, lng, accuracyM, headingDeg, speedMps, source, timestamp });
+  setPlayer({ lat, lng, accuracyM = 0, headingDeg = null, speedMps = 0 }) {
+    Object.assign(this.player, { hasFix: true, lat, lng, accuracyM, headingDeg, speedMps });
     this.evaluate();
   }
 

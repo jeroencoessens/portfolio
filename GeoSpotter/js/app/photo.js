@@ -7,7 +7,7 @@ import { viewOf } from '../core/collection.js';
 import { hashString } from '../core/hash.js';
 import { photoRewards } from '../core/photo.js';
 import { bestFinish } from '../core/rolls.js';
-import { coatOf, isShiny, lookOf, lookTint, skinById, usualLook } from '../core/skins.js';
+import { SHINY, coatOf, isShiny, lookName, lookOf, lookTint, usualLook } from '../core/skins.js';
 import { measure, sizeClass, sizeOf } from '../core/size.js';
 import { sunPositionDeg } from '../core/world.js';
 import { DAYLIGHT_ICON, SEASON_ICON } from '../data/world-labels.js';
@@ -48,7 +48,7 @@ function seenAs({ entry, skin: seeded, instance }) {
     shiny,
     coat: lookTint(coatOf(entry), look, S),
     tint: lookTint(entry.tint, look, S),
-    name: shiny || skin === usualLook(S) ? '' : `${skinById(skin, S).label} look`,
+    name: look === SHINY || look === usualLook(S) ? '' : `${lookName(look, S)} look`,
   };
 }
 
@@ -87,9 +87,9 @@ function keepPhoto(poi, look, scene, { tier, bonuses, photo, film, yaw, zoom }) 
     look: { ...look, isNew: newLook },
     size: info && { ...measure(info, own, SIZES), ...sizeClass(own.size, SIZES) },
     rewards: [
-      { icon: 'ui:star', label: first ? 'New species (×2)' : 'Observation', value: `+${base} XP`, color: '#3ccf6b' },
+      { icon: 'ui:star', label: first ? 'New species (×2)' : 'Observation', value: `+${base} XP`, color: 'var(--green)' },
       { icon: 'ui:camera', label: shot.label, value: `+${shot.xp} XP`, color: shot.color },
-      ...bonuses.map((b) => ({ icon: SNAP.BONUSES[b].icon, label: SNAP.BONUSES[b].label, value: `+${SNAP.BONUSES[b].xp} XP`, color: '#e7a800' })),
+      ...bonuses.map((b) => ({ icon: SNAP.BONUSES[b].icon, label: SNAP.BONUSES[b].label, value: `+${SNAP.BONUSES[b].xp} XP`, color: 'var(--amber)' })),
       { icon: ITEMS.pollen.icon, label: ITEMS.pollen.label, value: `+${pollen}`, color: ITEMS.pollen.color },
       finish > before && { icon: 'ui:canister', label: 'Kept on', value: ROLLS.FINISHES[finish].name, color: ITEMS.roll.color },
     ].filter(Boolean),

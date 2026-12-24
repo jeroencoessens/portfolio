@@ -4,8 +4,6 @@
 .overlay.photo {
   padding: 0;
   background: var(--sky, #0d1f16); /* the sky's colour (set when it opens): iOS 26+ takes the status bar's colour from it */
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
   overflow: hidden;
   outline: none; /* it takes the focus for its keys */
 }
@@ -83,25 +81,31 @@
   -webkit-user-select: none;
   color: #fff;
 }
-/* Viewfinder corners: a camera, not a map. */
-.photo-frame {
+/* Corners: those of a viewfinder (a camera, not a map), and the brackets of a macro lens round a plant. */
+.photo-frame,
+.overlay.photo.plant :is(.photo-target, .photo-ring) {
   --f: rgba(255, 255, 255, 0.5);
+  --long: 26px;
+  --thick: 2px;
+  --line: linear-gradient(var(--f), var(--f));
+  background:
+    var(--line) top left / var(--long) var(--thick),
+    var(--line) top left / var(--thick) var(--long),
+    var(--line) top right / var(--long) var(--thick),
+    var(--line) top right / var(--thick) var(--long),
+    var(--line) bottom left / var(--long) var(--thick),
+    var(--line) bottom left / var(--thick) var(--long),
+    var(--line) bottom right / var(--long) var(--thick),
+    var(--line) bottom right / var(--thick) var(--long);
+  background-repeat: no-repeat;
+}
+.photo-frame {
   position: absolute;
   top: calc(70px + var(--safe-top));
   bottom: calc(92px + var(--safe-bottom));
   left: calc(14px + var(--safe-left));
   right: calc(14px + var(--safe-right));
   pointer-events: none;
-  background:
-    linear-gradient(var(--f), var(--f)) top left / 26px 2px,
-    linear-gradient(var(--f), var(--f)) top left / 2px 26px,
-    linear-gradient(var(--f), var(--f)) top right / 26px 2px,
-    linear-gradient(var(--f), var(--f)) top right / 2px 26px,
-    linear-gradient(var(--f), var(--f)) bottom left / 26px 2px,
-    linear-gradient(var(--f), var(--f)) bottom left / 2px 26px,
-    linear-gradient(var(--f), var(--f)) bottom right / 26px 2px,
-    linear-gradient(var(--f), var(--f)) bottom right / 2px 26px;
-  background-repeat: no-repeat;
 }
 .photo-top {
   position: absolute;
@@ -554,25 +558,18 @@
 
 /* ---------- Plants, trees and fungi: a calm study mode ----------
    Focus brackets (a macro lens) instead of the round rings, no berry, no nervous "!" (CONFIG.SNAP.PLANT). */
-.overlay.photo.plant .photo-target,
-.overlay.photo.plant .photo-ring {
+.overlay.photo.plant :is(.photo-target, .photo-ring) {
+  --f: var(--ok);
+  --long: 30px;
+  --thick: 4px;
   border: none;
   border-radius: 10px;
   box-shadow: none;
-  background:
-    linear-gradient(var(--ok), var(--ok)) top left / 30px 4px,
-    linear-gradient(var(--ok), var(--ok)) top left / 4px 30px,
-    linear-gradient(var(--ok), var(--ok)) top right / 30px 4px,
-    linear-gradient(var(--ok), var(--ok)) top right / 4px 30px,
-    linear-gradient(var(--ok), var(--ok)) bottom left / 30px 4px,
-    linear-gradient(var(--ok), var(--ok)) bottom left / 4px 30px,
-    linear-gradient(var(--ok), var(--ok)) bottom right / 30px 4px,
-    linear-gradient(var(--ok), var(--ok)) bottom right / 4px 30px;
-  background-repeat: no-repeat;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
 }
 .overlay.photo.plant .photo-target {
-  background-size: 16px 2px, 2px 16px, 16px 2px, 2px 16px, 16px 2px, 2px 16px, 16px 2px, 2px 16px;
+  --long: 16px;
+  --thick: 2px;
 }
 .overlay.photo.plant .photo-focus.sharp {
   --ok: #7ed957;

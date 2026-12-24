@@ -14,7 +14,9 @@
 
 import * as THREE from 'three';
 import { MercatorCoordinate } from 'maplibre-gl';
+import { mapLight } from '../core/atmosphere.js';
 import { haversineM } from '../core/geo.js';
+import { ATMOSPHERE } from '../data/atmosphere.js';
 import { Companions } from './companions.js';
 import { DECAL_LAYER, Decals } from './decals.js';
 import { MapObjects } from './map-objects.js';
@@ -23,10 +25,6 @@ import { manyTime } from './toon.js';
 import { WeatherFX } from './weather-fx.js';
 
 const REBASE_DISTANCE_M = 1500;
-const WEATHER_MAX_SCALE = 1.8; // zoomed out further than this, falling rain or snow is hidden
-
-const LIGHT = { day: [2.2, 2.4, '#ffffff'], twilight: [1.7, 1.6, '#ffd2a8'], night: [1.1, 0.7, '#9db4ff'] }; // sky, sun, sun colour
-const DIM = { cloudy: 0.85, fog: 0.8, rain: 0.7, snow: 0.85, storm: 0.55 };
 
 export class ThreeLayer {
   constructor(cfg) {
@@ -46,9 +44,9 @@ export class ThreeLayer {
     this.snowy = false;
     this.gpuStats = null; // {calls, triangles} of the last frame, for the debug panel
 
-    this.hemi = new THREE.HemisphereLight('#ffffff', '#6fae7a', 2.2);
-    this.sun = new THREE.DirectionalLight('#ffffff', 2.4);
-    this.sun.position.set(-0.6, 1, 0.4); // from the north-west, like a classic map
+    this.hemi = new THREE.HemisphereLight();
+    this.sun = new THREE.DirectionalLight();
+    this.sun.position.set(...ATMOSPHERE.LIGHT.FROM);
     this.scene.add(this.hemi, this.sun);
 
     this.decals = new Decals(this.scene, -2); // the ground marks that change every frame
@@ -61,16 +59,17 @@ export class ThreeLayer {
   /**
    * Match the scene to the world: light by time of day and weather, falling rain or snow, snow caps on
    * trees and ice on ponds.
-   * @param {{daylight:string, weather:string|null, snowy:boolean}} env
+   * @param {object} ctx  core/world.js contextAt
    */
-  setEnvironment({ daylight, weather, snowy }) {
-    const [sky, sun, color] = LIGHT[daylight] || LIGHT.day;
-    const dim = DIM[weather] ?? 1;
-    this.hemi.intensity = sky * (0.6 + 0.4 * dim);
-    this.sun.intensity = sun * dim;
-    this.sun.color.set(snowy && daylight === 'day' ? '#eef4ff' : color);
-    this.weather.set(weather);
-    this.snowy = !!snowy;
+  setEnvironment(ctx) {
+    const light = mapLight(ctx, ATMOSPHERE);
+    this.sun.intensity = light.sun;
+    this.sun.color.set(light.sunColor);
+    this.hemi.intensity = light.sky;
+    this.hemi.color.set(light.skyColor);
+    this.hemi.groundColor.set(light.grassColor);
+    this.weather.set(ctx.weather);
+    this.snowy = ctx.ground === 'snow';
     this.objects.setSnowy(this.snowy);
     this.companions.setSnowy(this.snowy);
   }
@@ -183,7 +182,7 @@ export class ThreeLayer {
     this.companions.update(dt, this.time, this.objectScale, this.decals);
     this.player.update(this.time, this.objectScale, this.decals);
     this.decals.end();
-    this.weather.update(dt, this.player.root.position, this.objectScale < WEATHER_MAX_SCALE);
+    this.weather.update(dt, this.player.root.position, this.objectScale < ATMOSPHERE.FALLING.MAX_SCALE);
   }
 
   /** Something on the map moves that deserves a smooth frame rate (a bounce, a signpost, a release). */

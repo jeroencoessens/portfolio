@@ -170,11 +170,13 @@
 .week-pips i {
   box-shadow: 0 1px 2px rgba(20, 60, 40, 0.3);
 }
-/* Messages: short, above the bottom bar. */
+/* Messages: short, above the bottom bar, and above whatever page is open. */
 .toast {
-  position: absolute;
+  position: fixed;
+  z-index: 28;
+  pointer-events: none;
   left: 50%;
-  bottom: calc(160px + var(--safe-bottom));
+  bottom: calc(176px + var(--safe-bottom)); /* clear of two lines of hint in the photo game */
   transform: translateX(-50%);
   display: flex;
   align-items: center;

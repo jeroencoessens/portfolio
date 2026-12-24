@@ -2,6 +2,7 @@
 
 import { svgIcon } from '../../data/icons.js';
 import { esc } from '../format.js';
+import { drawPage } from '../page.js';
 import { headCard, rollCard } from './parts.js';
 
 /**
@@ -12,7 +13,7 @@ export function renderItems(el, { cfg, inventory, progress, movement }, on) {
   const currencies = Object.entries(cfg.ITEMS).filter(([, it]) => it.currency);
   const items = Object.entries(cfg.ITEMS).filter(([id, it]) => !it.currency && id !== 'roll'); // rolls have a card of their own
   const level = progress.level;
-  el.innerHTML = `${currencies
+  const html = `${currencies
     .map(([id, it]) => headCard({ color: it.color, mark: svgIcon(it.icon, { size: 30 }), title: `${inventory.count(id).toLocaleString()} ${esc(it.label.toLowerCase())}`, sub: esc(it.about) }))
     .join('')}
     ${rollCard({ cfg, inventory, movement })}
@@ -28,5 +29,5 @@ export function renderItems(el, { cfg, inventory, progress, movement }, on) {
         </li>`;
       })
       .join('')}</ul>`;
-  el.querySelector('[data-act="rolls"]').addEventListener('click', () => on.openRolls());
+  drawPage(el, html)?.querySelector('[data-act="rolls"]').addEventListener('click', () => on.openRolls());
 }

@@ -4,6 +4,7 @@ import { svgIcon } from '../../data/icons.js';
 import { dayKey } from '../../core/movement.js';
 import { metresToRoll } from '../../core/rolls.js';
 import { esc, km } from '../format.js';
+import { drawPage } from '../page.js';
 import { clamp01, headCard, rewardIcons } from './parts.js';
 
 /** @param {{cfg, movement}} d */
@@ -27,7 +28,7 @@ export function renderWalks(el, { cfg, movement }) {
   for (let d = 1; d <= daysIn; d++) {
     const m = D.days[dayKey(new Date(y, mo, d))] || 0;
     if (m > 0) out++;
-    const shade = m === 0 ? 0 : m < 1000 ? 1 : m < 3000 ? 2 : 3;
+    const shade = m && 1 + M.CALENDAR_KM.filter((k) => m >= k * 1000).length;
     const long = m >= M.LONG_WALK_KM * 1000;
     cells.push(`<span class="d l${shade}${d === now.getDate() ? ' today' : ''}" title="${m ? km(m) : ''}">${d}${long ? '<i>★</i>' : ''}</span>`);
   }
@@ -36,9 +37,9 @@ export function renderWalks(el, { cfg, movement }) {
   const biomes = Object.entries(D.biomes).sort((a, b) => b[1] - a[1]);
   const top = biomes[0]?.[1] || 1;
 
-  el.innerHTML = `
+  drawPage(el, `
     ${headCard({
-      color: '#6c63ff',
+      color: 'var(--violet)',
       share: weekM / maxM,
       mark: svgIcon('ui:footprints', { size: 28 }),
       title: `${km(weekM)} this week`,
@@ -65,12 +66,12 @@ export function renderWalks(el, { cfg, movement }) {
       biomes.length
         ? `<h3>Walked per biome <span>badge at ${M.BIOME_BADGE_KM} km</span></h3><ul class="bars">${biomes
             .map(([b, m]) => {
-              const B = cfg.BIOMES[b] || {};
+              const B = cfg.BIOMES[b];
               const badge = D.badges.includes(`biome:${b}`);
-              return `<li>${svgIcon(B.icon || 'ui:map-pin', { size: 16 })}<span>${esc(B.label || b)}</span><i style="width:${Math.max(4, (m / top) * 100)}%;background:${B.color || '#8aa094'}"></i><em>${badge ? svgIcon('ui:medal', { size: 14, color: '#e7a800' }) : ''}${km(m)}</em></li>`;
+              return `<li>${svgIcon(B.icon, { size: 16 })}<span>${esc(B.label)}</span><i style="width:${Math.max(4, (m / top) * 100)}%;background:${B.color}"></i><em>${badge ? svgIcon('ui:medal', { size: 14, color: 'var(--amber)' }) : ''}${km(m)}</em></li>`;
             })
             .join('')}</ul>`
         : ''
     }
-    <p class="muted">Distance counts while the game is open: walking and running fully, biking half, vehicles not at all. Counting with the game closed needs the phone app.</p>`;
+    <p class="muted">Distance counts while the game is open: walking and running fully, biking half, vehicles not at all. Counting with the game closed needs the phone app.</p>`);
 }

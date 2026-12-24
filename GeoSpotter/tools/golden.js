@@ -1,13 +1,18 @@
-// Golden outputs: every rule in js/core/ run on fixed inputs (a fixed clock, seed, catalogue, a stub
-// biome function and stub stops), as canonical JSON. tools/golden.html compares a run with the
-// checked-in files in tools/golden/; a port (C#) or a refactor must reproduce them exactly.
+// Golden outputs: every rule in js/core/ run on fixed inputs, as JSON in tools/golden/. A refactor or a port (C#) must
+// give exactly the same. tools/check.py compares (or tools/golden.html, in a browser).
 //
-// Rules for keeping this stable on any machine and in any language:
-//   • no Math.random and no wall clock: randomness comes from mulberry32 below, time from fixed dates
+// Three of the cases carry their questions with them, so a port reads those too:
+//   • tables   (golden-tables.js)   one rule per table, one question per row
+//   • stories  (golden-stories.js)  the classes that remember something, step by step
+//   • tile     (golden-tile.js)     a made-up tile of the map, and what's where on it
+// A new rule or an edge you found: add a row or a step there. That's the least work, here and in the port. The cases
+// below are for what doesn't fit on a row (a whole neighbourhood of wildlife, a collection, a roll of film): a port has
+// to write the same inputs again.
+//
+// To be the same on every machine and in every language:
+//   • no Math.random and no wall clock: luck comes from mulberry32 or a list, time from fixed dates
 //   • dates are at noon UTC, so the local calendar day is the same from UTC−11 to UTC+11
-//   • numbers are rounded to 9 decimals (sin/cos/atan2 may differ in the last bits between runtimes)
-//   • object keys are sorted
-// When a rule changes on purpose, open the page and save the new outputs (and say so in the commit).
+//   • numbers are rounded to 9 decimals (sin/cos/atan2 may differ in the last bits), keys are sorted
 
 import { CONFIG } from '../js/config.js';
 import { CATALOG, CATALOG_VERSION } from '../js/data/catalog.js';
@@ -15,7 +20,7 @@ import { angleDelta, bearingDeg, destinationPoint, haversineM, smoothDamp, wrap3
 import { climateZone, contextAt, daylightAt, groundCover, realmAt, seasonAt, sunPositionDeg } from '../js/core/world.js';
 import { hash32, hashString, unit } from '../js/core/hash.js';
 import { openSpot } from '../js/core/open-land.js';
-import { cellsNearStops, chunkAt, chunksAround, chunkSpawns, fits, generateSpawns, habitatAt, spawnPoint, spawnPools } from '../js/core/spawns.js';
+import { cellsNearStops, chunkAt, chunksAround, chunkSpawns, fits, habitatAt, spawnPoint, spawnPools } from '../js/core/spawns.js';
 import { generateScenes, isScene, sceneSpot } from '../js/core/scenes.js';
 import { farmsAround } from '../js/core/farms.js';
 import { mergePlaces, osmIdOf, withoutFarmSheds } from '../js/core/places.js';
@@ -39,41 +44,13 @@ import { PositionFilter } from '../js/core/position-filter.js';
 import { GameState } from '../js/core/game-state.js';
 import { Passport } from '../js/core/passport.js';
 import { looksFromSkins, renameOldIds } from '../js/core/old-saves.js';
+import { ENTRY, MIN, T0, canonical, mulberry32, noon, spawnsAround } from './golden-kit.js';
+import { stories } from './golden-stories.js';
+import { tables } from './golden-tables.js';
+import { tile } from './golden-tile.js';
 
 // --- helpers -------------------------------------------------------------------------------------
 
-/** Seeded randomness: mulberry32 (a C# port: uint arithmetic, unchecked). */
-export function mulberry32(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Sorted keys, numbers rounded to 9 decimals, -0 → 0, undefined dropped. */
-export function canonical(v) {
-  if (typeof v === 'number') {
-    if (!Number.isFinite(v)) return String(v);
-    const r = Math.round(v * 1e9) / 1e9;
-    return Object.is(r, -0) ? 0 : r;
-  }
-  if (Array.isArray(v)) return v.map(canonical);
-  if (v && typeof v === 'object') {
-    const out = {};
-    for (const k of Object.keys(v).sort()) if (v[k] !== undefined && typeof v[k] !== 'function') out[k] = canonical(v[k]);
-    return out;
-  }
-  return v;
-}
-
-const noon = (y, m, d, h = 12) => new Date(Date.UTC(y, m - 1, d, h, 0, 0));
-const T0 = noon(2026, 12, 7).getTime(); // a Monday
-const MIN = 60e3;
-const ENTRY = (id) => CATALOG.find((e) => e.id === id);
 const mod = (a, n) => ((a % n) + n) % n;
 
 /** The stub biome map every port must copy exactly: a pattern over ~55 m cells, with buildings (null). */
@@ -158,48 +135,33 @@ function world() {
       [{ zone: 'temperate', weather: 'rain', tempC: 9 }],
       [{ zone: 'tropical', weather: 'snow', tempC: -5 }],
       [{ zone: 'boreal', weather: null, tempC: null }],
-    ].map(([c]) => [c, groundCover(c, { snowBelowC: CONFIG.WORLD.SNOW_BELOW_C, frostBelowC: CONFIG.WORLD.FROST_BELOW_C })]),
-    context: contextAt({ lat: 51.5313, lng: -0.16, date: noon(2026, 12, 7), weather: { condition: 'rain', tempC: 2 }, cover: { snowBelowC: 0, frostBelowC: 5 } }),
+    ].map(([c]) => [c, groundCover(c, CONFIG.WORLD)]),
+    context: contextAt({ lat: 51.5313, lng: -0.16, date: noon(2026, 12, 7), weather: { condition: 'rain', tempC: 2 } }, CONFIG.WORLD),
   };
 }
 
 function spawns() {
   const seed = hashString(CONFIG.SPAWNS.WORLD_SEED);
-  const slim = (r) => ({
-    pending: r.pending,
-    spawns: r.spawns.map((s) => ({ cell: s.cell, instance: s.instance, id: s.entry.id, lat: s.lat, lng: s.lng, biome: s.biome, bonus: s.bonus, nearStop: s.nearStop, expiresAt: s.expiresAt })),
-  });
-  const base = { seed, lat: 51.5313, lng: -0.16, radiusM: 200, catalog: CATALOG, biomeAt: stubBiome, rules: CONFIG.SPAWNS };
+  const base = { seed, lat: 51.5313, lng: -0.16, radiusM: 200, biomeAt: stubBiome, rules: CONFIG.SPAWNS };
   return {
     stub: 'biome = STUB_BIOMES[mod(floor(lat*2000)*7 + floor(lng*2000)*13, 7)], STUB_BIOMES = ' + JSON.stringify(STUB_BIOMES),
     stops: STUB_STOPS,
     nearStopCells: [...cellsNearStops(seed, STUB_STOPS, CONFIG.SPAWNS.NEAR_STOP.RADIUS_M, CONFIG.SPAWNS.CELL_M)].sort(),
-    winterDayWithStops: slim(generateSpawns({ ...base, timeMs: T0, ctx: { realm: 'palearctic', season: 'winter', daylight: 'day', weather: null }, stops: STUB_STOPS })),
-    springNightRain: slim(generateSpawns({ ...base, timeMs: T0 + 3600e3 * 9, ctx: { realm: 'palearctic', season: 'spring', daylight: 'night', weather: 'rain' } })),
-    nextSlot: slim(generateSpawns({ ...base, timeMs: T0 + 1800e3, ctx: { realm: 'palearctic', season: 'winter', daylight: 'day', weather: null }, stops: STUB_STOPS })),
+    winterDayWithStops: spawnsAround({ ...base, timeMs: T0, ctx: { realm: 'palearctic', season: 'winter', daylight: 'day', weather: null }, stops: STUB_STOPS }),
+    springNightRain: spawnsAround({ ...base, timeMs: T0 + 3600e3 * 9, ctx: { realm: 'palearctic', season: 'spring', daylight: 'night', weather: 'rain' } }),
+    nextSlot: spawnsAround({ ...base, timeMs: T0 + 1800e3, ctx: { realm: 'palearctic', season: 'winter', daylight: 'day', weather: null }, stops: STUB_STOPS }),
     chunks: spawnChunks(base),
     fits: [['red-fox', 'urban'], ['english-oak', 'park'], ['english-oak', 'water']].map(([id, b]) => [id, b, fits(ENTRY(id), b, { realm: 'palearctic', season: 'winter', daylight: 'night' })]),
   };
 }
 
-/** The world made chunk by chunk is the same world: every spawn of the circle is in its chunk, and the other way round. */
-function spawnChunks(base) {
-  const { seed, rules } = base;
+function spawnChunks({ lat, lng, rules, ...base }) {
   const ctx = { realm: 'palearctic', season: 'spring', daylight: 'night', weather: 'rain' };
-  const at = { ...base, radiusM: 300, timeMs: T0, ctx, stops: STUB_STOPS };
-  const chunks = chunksAround(base.lat, base.lng, 700, rules);
-  const poolFor = spawnPools({ catalog: base.catalog, ctx, rules });
-  const made = chunks.map((c) => ({ ...c, ...chunkSpawns(c, { seed, timeMs: T0, ctx, poolFor, biomeAt: base.biomeAt, rules, stops: STUB_STOPS }) }));
-  const inCircle = made.flatMap((c) => c.spawns).filter((s) => { // the same flat distance as generateSpawns
-    const dy = (s.lat - base.lat) * 111320;
-    const dx = (s.lng - base.lng) * 111320 * Math.cos((base.lat * Math.PI) / 180);
-    return dx * dx + dy * dy <= 300 * 300;
-  });
-  const ids = (list) => list.map((s) => `${s.instance} ${s.entry.id}`).sort();
+  const poolFor = spawnPools({ catalog: CATALOG, ctx, rules });
+  const made = chunksAround(lat, lng, 700, rules).map((c) => ({ ...c, ...chunkSpawns(c, { ...base, timeMs: T0, ctx, poolFor, rules, stops: STUB_STOPS }) }));
   return {
-    same: JSON.stringify(ids(inCircle)) === JSON.stringify(ids(generateSpawns(at).spawns)),
     chunks: made.map((c) => [c.key, c.d, c.spawns.length, c.pending, c.until]),
-    first: ids(made[0].spawns),
+    first: made[0].spawns.map((s) => `${s.instance} ${s.entry.id}`).sort(),
     keys: [[51.5313, -0.16], [-33.86, 151.2], [0, 0], [69.65, 18.96]].map(([lat, lng]) => [lat, lng, chunkAt(lat, lng, rules), chunksAround(lat, lng, 400, rules).map((c) => c.key)]),
   };
 }
@@ -217,8 +179,8 @@ function openLand() {
   const rules = CONFIG.OPEN_LAND;
   const seed = hashString(CONFIG.SPAWNS.WORLD_SEED);
   const spots = { middle: [51.5, -0.1], nearEast: [51.5, -0.0985], shore: [51.49895, -0.1], land: [51.498, -0.1], closed: [51.5, -0.0975], unknown: [51.505, -0.1] };
-  const { spawns } = generateSpawns({
-    seed, lat: LAKE.lat, lng: LAKE.lng, radiusM: 250, timeMs: T0, ctx: { realm: 'palearctic', season: 'winter', daylight: 'day', weather: null }, catalog: CATALOG, biomeAt: groundBiome, rules: CONFIG.SPAWNS,
+  const spawns = spawnsAround({
+    seed, lat: LAKE.lat, lng: LAKE.lng, radiusM: 250, timeMs: T0, ctx: { realm: 'palearctic', season: 'winter', daylight: 'day', weather: null }, biomeAt: groundBiome, rules: CONFIG.SPAWNS,
   });
   const roam = { r: 40, speed: 0.05, phase: 1 };
   const lone = (r) => (lat, lng) => (haversineM(lat, lng, 51.5, -0.1) > r ? 'water' : 'land'); // an island
@@ -678,8 +640,7 @@ function clearing() {
   const as = { biome: 'park', realm: 'palearctic', season: 'spring', daylight: 'day' };
   const roamers = roamersFor({ stopId: 'osm:node/1', clearedAt: T0, as, catalog: CATALOG, groups: CONFIG.GROUPS, rules: C, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT });
   const center = { lat: 51.5313, lng: -0.16 };
-  const done = new Set(['1_1:5']);
-  const fake = { isCollected: (i) => done.has(i), collectedAtCellSince: (cell, since) => cell === '1_2' && since <= T0 };
+  const fake = { collectedAt: (instance) => (instance === '1_1:5' ? T0 : undefined), collectedAtCellSince: (cell, since) => cell === '1_2' && since <= T0 };
   const stop = { lat: 51.5313, lng: -0.16 };
   const spawnsAround = [
     { instance: '1_1:5', cell: '1_1', lat: 51.5314, lng: -0.16, bonus: false },
@@ -695,7 +656,7 @@ function clearing() {
     urbanFallsBackToPark: roamersFor({ stopId: 'x', clearedAt: T0, as: { ...as, biome: 'urban' }, catalog: CATALOG, groups: CONFIG.GROUPS, rules: C, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT }).map((r) => r.entry.id),
     zone: z,
     canClear: [canClear(z), canClear({ ...z, spawns: z.spawns.map(() => true) }), canClear({ visited: true, cleared: false, spawns: [] })],
-    spotDone: spawnsAround.map((s) => spotDone(s, T0, fake)),
+    spotDone: spawnsAround.map((s) => spotDone(s, { visitedAt: T0 }, fake)),
   };
 }
 
@@ -762,26 +723,27 @@ function positionFilter() {
     const trueLat = 51.5 + (1.4 * i) / 111320; // walking north at 1.4 m/s, one fix per second
     const noise = (rand() - 0.5) * 8 / 111320;
     const r = f.update({ lat: trueLat + noise, lng: -0.1 + (rand() - 0.5) * 8 / 69000, accuracy: 6 + rand() * 4, timestamp: t0 + i * 1000 }, t0 + i * 1000);
-    out.push({ accepted: r, lat: f.lat, lng: f.lng, speed: f.speedMps, predicted: f.predict(t0 + i * 1000 + 500, { maxAheadS: CONFIG.GEO.PREDICT_MAX_S }) });
+    out.push({ accepted: r, lat: f.lat, lng: f.lng, speed: f.speedMps, predicted: f.predict(CONFIG.GEO.PREDICT_MAX_S, t0 + i * 1000 + 500) });
   }
   return out;
 }
 
 function proximity() {
-  const g = new GameState({ proximityRadiusM: CONFIG.PROXIMITY.RADIUS_M, hysteresisM: CONFIG.PROXIMITY.HYSTERESIS_M });
+  const rules = { proximityRadiusM: CONFIG.PROXIMITY.RADIUS_M, hysteresisM: CONFIG.PROXIMITY.HYSTERESIS_M, kinds: CONFIG.POI_KINDS };
+  const g = new GameState(rules);
   const log = record(g, ({ poi, distance }) => ({ id: poi.id, distance }));
   g.setPois([
     { id: 'a', lat: 51.5, lng: -0.1 },
     { id: 'b', lat: 51.5015, lng: -0.1 },
   ]);
-  for (const dM of [-200, -101, -99, 0, 102, 103, 105, 170, 260]) g.setPlayer({ lat: 51.5 + dM / 111320, lng: -0.1, timestamp: T0 });
+  for (const dM of [-200, -101, -99, 0, 102, 103, 105, 170, 260]) g.setPlayer({ lat: 51.5 + dM / 111320, lng: -0.1 });
   // A farm is in reach from further away (POI_KINDS.farm.reachM), with the same hysteresis.
-  const far = new GameState({ proximityRadiusM: CONFIG.PROXIMITY.RADIUS_M, hysteresisM: CONFIG.PROXIMITY.HYSTERESIS_M, kinds: CONFIG.POI_KINDS });
+  const far = new GameState(rules);
   const farm = { id: 'farm', kind: 'farm', lat: 51.5, lng: -0.1 };
   const park = { id: 'park', kind: 'green', lat: 51.5, lng: -0.1 };
   far.setPois([farm, park]);
   const reach = [260, 249, 253, 255, 120, 99, 103, 105].map((dM) => {
-    far.setPlayer({ lat: 51.5 + dM / 111320, lng: -0.1, timestamp: T0 });
+    far.setPlayer({ lat: 51.5 + dM / 111320, lng: -0.1 });
     return [dM, far.isNear('farm'), far.isNear('park')];
   });
   return { log, reach };
@@ -790,19 +752,21 @@ function proximity() {
 function passport() {
   const p = new Passport({ store: null });
   const camden = { id: 'quarter:Camden', name: 'Camden', kind: 'quarter', city: 'London' };
+  const park = { id: 'osm:node/1', name: 'Regent’s Park', kind: 'green', lat: 51.5313, lng: -0.16 };
+  const zoo = { id: 'osm:way/2', name: 'London Zoo', kind: 'captivity', lat: 51.5353, lng: -0.1534 };
   const steps = [
-    p.stampPlace({ id: 'osm:node/1', name: 'Regent’s Park', kind: 'green' }, null, T0), // the area's name comes later
-    p.setArea('osm:node/1', camden, T0 + 1000),
-    p.setArea('osm:node/1', camden, T0 + 2000),
+    p.stampPlace(park, T0), // the area's name comes later
+    p.setArea(park.id, camden, T0 + 1000),
+    p.setArea(park.id, camden, T0 + 2000),
     p.setArea('osm:node/404', camden, T0 + 2000),
-    p.stampPlace({ id: 'osm:way/2', name: 'London Zoo', kind: 'captivity' }, camden, T0 + 3000),
-    p.stampPlace({ id: 'osm:node/1', name: 'Regent’s Park', kind: 'green' }, camden, T0 + 4000),
+    p.stampPlace(zoo, T0 + 3000), // …or not at all, yet
+    p.stampPlace(park, T0 + 4000),
     p.document('red-fox', camden, T0 + 5000),
     p.document('red-fox', { id: 'village:Vic', name: 'Vic', kind: 'village', city: null }, T0 + 6000),
     p.document('red-fox', null, T0 + 7000),
     p.document('european-robin', { id: 'village:Vic', name: 'Vic', kind: 'village', city: null }, T0 + 500), // its name came long after the photo
-  ].map((r) => (r?.record ? { ...r, record: { ...r.record } } : r));
-  return { steps, areasWith: [p.areasWith('red-fox'), p.areasWith('mallard')], counts: [p.placeCount, p.areaCount], has: [p.hasPlace('osm:way/2'), p.hasPlace('osm:way/3')], data: p.data };
+  ];
+  return { steps, unnamed: p.unnamed, areasWith: [p.areasWith('red-fox'), p.areasWith('mallard')], counts: [p.placeCount, p.areaCount], has: [p.hasPlace('osm:way/2'), p.hasPlace('osm:way/3')], data: p.data };
 }
 
 /** Older saves: one id per place and area (build 15), one photo per look (build 17). */
@@ -846,7 +810,7 @@ function oldSaves() {
 
 /** Run every case. */
 export function runGolden() {
-  const cases = { hashes, geo, world, spawns, openLand, scenes, farms, places, drawing, groups, photo, photoSession, skins, size, progress, inventory, collection, fieldGuide, rolls, movement, distance, clearing, rescue, buddy, positionFilter, proximity, passport, oldSaves };
+  const cases = { hashes, geo, world, spawns, openLand, scenes, farms, places, drawing, groups, photo, photoSession, skins, size, progress, inventory, collection, fieldGuide, rolls, movement, distance, clearing, rescue, buddy, positionFilter, proximity, passport, oldSaves, tables, stories, tile };
   const out = {};
   for (const [name, fn] of Object.entries(cases)) out[name] = canonical({ catalogVersion: CATALOG_VERSION, output: fn() });
   return out;

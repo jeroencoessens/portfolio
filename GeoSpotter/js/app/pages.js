@@ -4,7 +4,7 @@
 import { clearAlbum, closeAlbum, pictureOf } from './album.js';
 import { collection, inventory, menus, movement, photoGame, rollView, spawnService, world } from './app.js';
 import { setViewTopColor } from './environment.js';
-import { nameAreas } from './stamps.js';
+import { nameAreas, nameStamps } from './stamps.js';
 
 /** The colour of the bar with the tabs, for the phone's status bar. */
 export const MENU_TOP = '#ffffff';
@@ -15,6 +15,7 @@ export const openProfile = () => !photoGame.isOpen && menus.openProfile();
 export function openBag() {
   if (photoGame.isOpen) return;
   menus.openBag(movement.readyCount ? 'care' : null);
+  nameStamps();
   if (inventory.count('roll')) rollView.prepare().catch(() => {}); // so a lost roll opens at once; if it can't, you hear it then
 }
 

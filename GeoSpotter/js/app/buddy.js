@@ -65,10 +65,10 @@ export const bestFriends = () => friendsAt(movement.buddyLevel, buddyEntry());
 
 // --- bond feedback ---------------------------------------------------------------------------------
 
-movement.on('heart', ({ level, levelUp }) =>
+movement.on('heart', ({ speciesId, level, levelUp }) =>
   later(async () => {
-    await bubbles.burst(buddyPoint(), [{ icon: 'ui:heart', color: '#ff6f91', count: 1, target: 'profile' }]);
-    const e = buddyEntry();
+    await bubbles.burst(buddyPoint(), [{ icon: 'ui:heart', color: 'var(--rose)', count: 1, target: 'profile' }]);
+    const e = app.byId.get(speciesId); // you may have chosen another one by now
     if (levelUp && e) {
       await showMoment({ art: `art:${e.art}`, tint: e.tint, kicker: `Bond level ${level}`, title: e.name, sub: B.PERKS[level - 1] && perkLabel(B, B.PERKS[level - 1]) });
       refreshVisualStates();

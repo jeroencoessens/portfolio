@@ -7,11 +7,12 @@
 
 import { CONFIG } from '../config.js';
 import { isStill } from '../core/groups.js';
-import { app, filter, game, hud, inventory, movement, progress, view } from './app.js';
+import { app, game, hud, inventory, movement, progress, view } from './app.js';
 import { actionable, kindOf } from './places.js';
 import { zoneStatus } from './clearing.js';
 import { buddyEntry, buddyMood } from './buddy.js';
 import { rescueWaiting } from './care.js';
+import { speedNow } from './location.js';
 import { fastHint } from './walking.js';
 
 /**
@@ -26,8 +27,7 @@ export function focusInteraction() {
   let bestScore = Infinity;
   for (const id of game.nearIds) {
     const poi = game.pois.get(id);
-    if (!poi) continue;
-    const score = (game.distances.get(id) ?? Infinity) + (actionable(poi) ? 0 : 5000);
+    const score = game.distances.get(id) + (actionable(poi) ? 0 : 5000);
     if (score < bestScore) {
       best = poi;
       bestScore = score;
@@ -40,7 +40,7 @@ export function focusInteraction() {
 export const select = (id) => (view.selected = { id, at: performance.now() });
 
 /** Too fast to observe? (GPS only: bikes, cars and trains don't count as a nature walk.) */
-export const tooFast = () => app.mode === 'gps' && filter.speedMps > CONFIG.SPAWNS.MAX_OBSERVE_SPEED_MPS;
+export const tooFast = () => app.mode === 'gps' && speedNow() > CONFIG.SPAWNS.MAX_OBSERVE_SPEED_MPS;
 
 const FAST_PILL = {
   run: { icon: 'ui:footprints', color: '#1f9e6e', name: 'Running · your km count' },
@@ -74,27 +74,20 @@ export function updateInteraction() {
   const state = progress.stateOf(poi);
   const heart = rescueWaiting(poi) ? { icon: 'ui:hand-heart' } : undefined;
   let action = null;
-  if (state === 'open') action = { icon: k.act?.icon || 'ui:hand', label: k.action, style: 'bad', cost: heart || undefined };
+  if (state === 'open') action = { icon: k.act.icon || 'ui:hand', label: k.action, style: 'bad', cost: heart };
   else if (state === 'ready') {
     // Quick claim: one tap per stop. With several in reach, show how many are waiting.
-    const waiting = [...game.nearIds].filter((id) => {
-      const q = game.pois.get(id);
-      return q && !q.spawn && progress.stateOf(q) === 'ready';
-    }).length;
+    const waiting = [...game.nearIds].map((id) => game.pois.get(id)).filter((q) => !q.spawn && progress.stateOf(q) === 'ready').length;
     action = { icon: 'ui:hand', label: 'Visit', style: 'stop', cost: heart || (waiting > 1 ? { text: `×${waiting}` } : undefined) };
   } else if (state === 'cooldown') action = { icon: 'ui:hourglass', label: `${Math.ceil(progress.cooldownLeft(poi) / 60000)} min`, style: 'stop', dim: true };
-  let dots;
-  if (k.nature) {
-    const z = zoneStatus(poi);
-    dots = z.cleared ? null : [z.visited, ...z.spawns].slice(0, 9);
-  }
+  const zone = k.nature && zoneStatus(poi);
   hud.setInteraction({
     key: poi.id,
-    art: k.icon || 'ui:map-pin',
+    art: k.icon,
     color: k.color,
     name: poi.name,
     label: k.symbolic ? CONFIG.SCENES.LABEL : undefined,
-    dots: dots || undefined,
+    dots: zone && !zone.cleared ? [zone.visited, ...zone.spawns].slice(0, 9) : undefined,
     action,
   });
 }

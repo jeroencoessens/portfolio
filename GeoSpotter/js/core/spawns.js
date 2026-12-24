@@ -121,7 +121,7 @@ export function spawnPools({ catalog, ctx, rules }) {
   // Sorted by id so the pick doesn't depend on the order entries were written in.
   const entries = byId(catalog);
   const pools = new Map();
-  const weigh = (items) => ({ items: [...items, null], weights: [...items.map((e) => rules.RARITY_WEIGHT[e.rarity] ?? 1), rules.EMPTY_WEIGHT ?? 0] });
+  const weigh = (items) => ({ items: [...items, null], weights: [...items.map((e) => rules.RARITY_WEIGHT[e.rarity]), rules.EMPTY_WEIGHT] });
   return (biome) => {
     if (!pools.has(biome)) {
       const items = entries.filter((e) => fits(e, biome, ctx));
@@ -150,7 +150,7 @@ function spawnAt(iy, ix, p, { seed, timeMs, ctx, biomeAt, rules, skins, habitats
   }
   if (biome === null) return null;
   const busy = nearStop.has(cell);
-  const density = Math.max(rules.DENSITY[biome] ?? 0, busy ? rules.NEAR_STOP.DENSITY : 0);
+  const density = Math.max(rules.DENSITY[biome], busy ? rules.NEAR_STOP.DENSITY : 0);
   const bonus = p.roll >= density;
   if (bonus && (!ctx.weather || p.roll >= density + rules.WEATHER_BONUS_DENSITY)) return null;
 
@@ -166,50 +166,12 @@ function spawnAt(iy, ix, p, { seed, timeMs, ctx, biomeAt, rules, skins, habitats
   return { until, spawn: { cell, instance, nearStop: busy, lat: p.lat, lng: p.lng, biome, entry, bonus, expiresAt: until, ...(skins && { skin: skinOf(seed, instance, skins) }) } };
 }
 
-/**
- * Generate the spawns around a position.
- * @param {object} o
- * @param {number} o.seed          hashString(WORLD_SEED)
- * @param {number} o.lat
- * @param {number} o.lng
- * @param {number} o.radiusM
- * @param {number} o.timeMs        Date.now()
- * @param {object} o.ctx           contextAt(): {realm, season, daylight, weather}
- * @param {object[]} o.catalog     CATALOG entries
- * @param {(lat:number, lng:number) => string|null|undefined} o.biomeAt
- *        biome id; null = no spawn here (building, zoo…); undefined = map data not loaded yet
- * @param {object} o.rules         CONFIG.SPAWNS
- * @param {{lat:number, lng:number}[]} [o.stops]  stops around (busier spawn points near them)
- * @param {object} [o.skins]       CONFIG.SKINS: each spawn gets its seeded `skin` id (left out without it)
- * @param {Map<string, string|null>} [o.habitats]  what lives where (habitatAt) by cell, kept by the caller between runs
- * @returns {{spawns: object[], pending: number}}
- */
-export function generateSpawns({ seed, lat, lng, radiusM, timeMs, ctx, catalog, biomeAt, rules, stops = [], skins = null, habitats = new Map() }) {
-  const nearStop = cellsNearStops(seed, stops, rules.NEAR_STOP.RADIUS_M, rules.CELL_M);
-  const highest = highestDensity(rules, ctx, nearStop);
-  const o = { seed, timeMs, ctx, biomeAt, rules, skins, habitats, nearStop, poolFor: spawnPools({ catalog, ctx, rules }) };
-  const spawns = [];
-  let pending = 0;
-  const cosLat = Math.cos(lat * RAD);
-  for (const [iy, ix] of cellsAround(lat, lng, radiusM, rules.CELL_M)) {
-    const p = spawnPoint(seed, iy, ix, rules.CELL_M);
-    if (p.roll >= highest) continue;
-    const dy = (p.lat - lat) * M_PER_DEG_LAT;
-    const dx = (p.lng - lng) * M_PER_DEG_LAT * cosLat;
-    if (dx * dx + dy * dy > radiusM * radiusM) continue;
-    const here = spawnAt(iy, ix, p, o);
-    if (here === undefined) pending++;
-    else if (here?.spawn) spawns.push(here.spawn);
-  }
-  return { spawns, pending };
-}
-
-// --- the same world, chunk by chunk -------------------------------------------------------------
+// --- chunk by chunk ------------------------------------------------------------------------------
 //
 // Making everything around you at once takes too long for one frame, and doing it again every few steps replaces
-// things that didn't change. So the apps work in chunks: fixed blocks of CHUNK_CELLS × CHUNK_CELLS cells. A chunk is
+// things that didn't change. So the world is made in chunks: fixed blocks of CHUNK_CELLS × CHUNK_CELLS cells. A chunk is
 // made once, kept while you're near it, and made again only when one of its time slots ends or the context changes.
-// All chunks together give exactly what generateSpawns gives.
+// Every cell is in exactly one chunk, so what lives somewhere never depends on where you stand.
 
 /** Chunk geometry: its height and width in degrees. A chunk is `CHUNK_CELLS` rows high and as wide as that many cells of its first row. */
 function chunkSteps(cy, { CELL_M, CHUNK_CELLS }) {
@@ -245,9 +207,19 @@ export function chunksAround(lat, lng, radiusM, rules) {
 /**
  * The spawns of one chunk.
  * @param {{cy:number, cx:number}} chunk
- * @param {object} o  as for generateSpawns (no position or radius), with `poolFor` = spawnPools(…) instead of the
- *   catalogue; `stops` = at least those within NEAR_STOP.RADIUS_M of the chunk
- * @returns {{spawns: object[], pending: number, until: number}}  until = when its first time slot ends
+ * @param {object} o
+ * @param {number} o.seed          hashString(WORLD_SEED)
+ * @param {number} o.timeMs        the clock
+ * @param {object} o.ctx           contextAt(): {realm, season, daylight, weather}
+ * @param {Function} o.poolFor     spawnPools(…) of that context
+ * @param {(lat:number, lng:number) => string|null|undefined} o.biomeAt
+ *        biome id; null = no spawn here (building, zoo…); undefined = map data not loaded yet
+ * @param {object} o.rules         CONFIG.SPAWNS
+ * @param {{lat:number, lng:number}[]} [o.stops]  at least those within NEAR_STOP.RADIUS_M of the chunk
+ * @param {object} [o.skins]       CONFIG.SKINS: each spawn gets its seeded `skin` id (left out without it)
+ * @param {Map<string, string|null>} [o.habitats]  what lives where (habitatAt) by cell, kept by the caller between runs
+ * @returns {{spawns: object[], pending: number, until: number}}  pending = cells whose map data isn't there yet;
+ *   until = when its first time slot ends
  */
 export function chunkSpawns({ cy, cx }, { seed, timeMs, ctx, poolFor, biomeAt, rules, stops = [], skins = null, habitats = new Map() }) {
   const nearStop = cellsNearStops(seed, stops, rules.NEAR_STOP.RADIUS_M, rules.CELL_M);

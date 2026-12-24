@@ -5,24 +5,21 @@
 //   still(print)  a small flat picture of it, for the pages of the collection
 
 import { CONFIG } from '../../config.js';
-import { groupHas } from '../../core/groups.js';
+import { foodLabel, groupHas } from '../../core/groups.js';
 import { lengthText, measure, weightText } from '../../core/size.js';
-import { SHINY, coatOf, lookTint, skinById, usualLook } from '../../core/skins.js';
+import { coatOf, lookName, lookTint, usualLook } from '../../core/skins.js';
+import { MIRROR, TEXTURE_OF } from '../../data/film.js';
 import { svgIcon } from '../../data/icons.js';
 import { SPECIES_INFO } from '../../data/species-info.js';
-import { DAYLIGHT_ICON } from '../../data/world-labels.js';
+import { DAYLIGHT_ICON, WHEN_TAKEN } from '../../data/world-labels.js';
 import { backdrop, palette } from './backdrop.js';
 import { Frame, copyOf } from './frame.js';
-import { FRAME, TEXTURE_OF } from './layout.js';
+import { FRAME } from './layout.js';
 import { Studio } from './studio.js';
 import { back, front } from './words.js';
 
 const { FINISHES } = CONFIG.ROLLS;
 const USUAL = usualLook(CONFIG.SKINS);
-const WHEN = { day: 'By day', twilight: 'At dusk', night: 'At night' };
-const MIRROR = 3; // from this finish on, the animal comes out of its frame
-
-const lookName = (look) => (look === USUAL ? '' : look === SHINY ? 'Shiny' : skinById(look, CONFIG.SKINS).label);
 
 class Darkroom {
   #studio = new Studio();
@@ -30,16 +27,14 @@ class Darkroom {
   /** The animal of a print and what's around it, in layers, far to near. */
   layers({ entry, look, biome, daylight, finish, seed }) {
     const c = palette(biome, daylight);
-    const night = daylight === 'night';
     const pose = this.#studio.picture({
-      entry, tint: lookTint(coatOf(entry), look, CONFIG.SKINS), left: seed % 2 === 0, grow: finish >= MIRROR ? 1.18 : 1.04,
-      light: { sun: c.sun, sky: night ? '#aebdf5' : '#ffffff', ground: c.ground, key: night ? 1.3 : 2 },
+      entry, tint: lookTint(coatOf(entry), look, CONFIG.SKINS), left: seed % 2 === 0, mirror: finish >= MIRROR, night: daylight === 'night', sun: c.sun, ground: c.ground,
     });
     return { ...backdrop({ biome, daylight, seed, ...pose }), animal: copyOf(pose.canvas), ink: c.near };
   }
 
   #develop(print, words = {}) {
-    return new Frame({ ...this.layers(print), ...words, finish: print.finish, texture: TEXTURE_OF[print.entry.group] ?? 5 });
+    return new Frame({ ...this.layers(print), ...words, finish: print.finish, texture: TEXTURE_OF[print.entry.group] });
   }
 
   /**
@@ -48,18 +43,18 @@ class Darkroom {
    */
   frame(print) {
     const { entry, look, finish, daylight } = print;
-    const info = SPECIES_INFO[entry.id] || {};
-    const { cm, g } = info.size && print.size !== undefined ? measure(info, print, CONFIG.SIZES) : {};
+    const info = SPECIES_INFO[entry.id];
+    const { cm, g } = print.size === undefined ? {} : measure(info, print, CONFIG.SIZES);
     const facts = [
       cm && { svg: svgIcon('ui:ruler'), text: lengthText(cm) },
       g && { svg: svgIcon('ui:weight'), text: weightText(g) },
-      entry.time.length < 3 && { svg: svgIcon(DAYLIGHT_ICON[daylight]), text: WHEN[daylight] },
+      entry.time.length < 3 && { svg: svgIcon(DAYLIGHT_ICON[daylight]), text: WHEN_TAKEN[daylight] },
     ].filter(Boolean);
     const spot = [groupHas(CONFIG.GROUPS, entry, 'farmed') ? 'At a sanctuary' : 'Where to look', info.spot];
     const words = { name: entry.name, sci: entry.sci, number: String(print.number), finish: FINISHES[finish] };
     return this.#develop(print, {
-      words: front({ ...words, rarity: entry.rarity, plain: !finish, facts, look: lookName(look) }),
-      back: () => back({ ...words, tint: lookTint(entry.tint, look, CONFIG.SKINS), facts: [...(info.facts || []), entry.fact].filter(Boolean), food: info.food, spot, photo: print.photo }),
+      words: front({ ...words, rarity: entry.rarity, plain: !finish, facts, look: look === USUAL ? '' : lookName(look, CONFIG.SKINS) }),
+      back: () => back({ ...words, tint: lookTint(entry.tint, look, CONFIG.SKINS), facts: [...info.facts, entry.fact], food: [foodLabel(CONFIG.GROUPS, entry), info.food], spot, photo: print.photo }),
     });
   }
 

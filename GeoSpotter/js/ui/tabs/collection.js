@@ -10,8 +10,9 @@ import { groupHas, groupLabel } from '../../core/groups.js';
 import { SHINY } from '../../core/skins.js';
 import { svgIcon } from '../../data/icons.js';
 import { DAYLIGHT_ICON, REALM_NAMES, SEASON_ICON, WEATHER_ICON } from '../../data/world-labels.js';
-import { coverFrame, drawPage, filmFrame, lookDots } from '../film.js';
+import { coverFrame, filmFrame, lookDots } from '../film.js';
 import { cap, esc } from '../format.js';
+import { drawPage } from '../page.js';
 import { counted, headCard, rollCard } from './parts.js';
 
 const VIEWS = { mine: ['ui:photos', 'My film'], region: ['ui:globe', 'Region'], now: ['ui:eye', 'Here & now'] };
@@ -31,7 +32,6 @@ export class CollectionPage {
     this.realm = null; // the region to show; null = where you are
     this.choosing = false; // the list of regions is open
     this.ids = []; // the species on screen, in order: the species page steps through them
-    this.html = '';
   }
 
   /** Your film from the start: what you just found is on top. */
@@ -40,15 +40,13 @@ export class CollectionPage {
   }
 
   /**
-   * @param {HTMLElement} el  empty when another tab was open; otherwise nothing happens if nothing changed
+   * @param {HTMLElement} el
    * @param {{ctx:object, catalog:object[], picture:Function, open:(id:string)=>void, openRolls:Function}} d
    */
   render(el, d) {
     this.view ??= this.collection.knownIds.length ? 'mine' : 'now';
-    const html = this.#html(d);
-    if (html === this.html && el.childElementCount) return;
-    this.html = html;
-    const page = drawPage(el, html, d.picture);
+    const page = drawPage(el, this.#html(d), d.picture);
+    if (!page) return;
     page.addEventListener('click', (e) => this.#tap(e.target.closest('button'), el, d));
     const chip = page.querySelector('.group-chips [aria-selected="true"]');
     if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - (chip.parentElement.clientWidth - chip.offsetWidth) / 2;
@@ -109,7 +107,7 @@ export class CollectionPage {
     if (this.view === 'mine') {
       const { species, looks, shinies, photos } = collection.totals;
       return headCard({
-        color: '#3ccf6b',
+        color: 'var(--green)',
         share: species / (catalog.length || 1),
         mark: species,
         title: `${species} species met`,
@@ -120,7 +118,7 @@ export class CollectionPage {
     if (this.view === 'now') {
       const now = [[SEASON_ICON[ctx.season], ctx.season], [DAYLIGHT_ICON[ctx.daylight], ctx.daylight], [WEATHER_ICON[ctx.weather], ctx.weather]];
       return headCard({
-        color: '#2fb6ff',
+        color: 'var(--accent)',
         share: met / (total || 1),
         mark: met,
         title: `${total} could be out now`,
@@ -129,7 +127,7 @@ export class CollectionPage {
       });
     }
     const card = headCard({
-      color: '#6c63ff',
+      color: 'var(--violet)',
       share: met / (total || 1),
       mark: met,
       title: esc(REALM_NAMES[realm] || 'Your region'),

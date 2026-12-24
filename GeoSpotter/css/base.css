@@ -14,6 +14,7 @@
   --violet: #6c63ff; /* stops and weekly goals */
   --rose: #ff6f91; /* care: rescued animals and your buddy */
   --secondary: #e9f6ee;
+  --page: #f6fbf4; /* a page of the menus; app/album.js puts it behind the pictures of film */
   --display: 'Avenir Next Condensed', 'Roboto Condensed', sans-serif-condensed, 'Arial Narrow', sans-serif; /* on film; also in render/film/layout.js */
   --accent: #2fb6ff;
   --track: #e6eee8; /* the empty part of a bar or ring */
@@ -64,7 +65,7 @@ body {
     transform: rotate(360deg);
   }
 }
-/* ---------- Overlays: the photo game, the place card, menus, moment cards ---------- */
+/* ---------- Overlays: the photo game, the place card, menus, lost rolls, moment cards. Each has its own background ---------- */
 .overlay {
   position: fixed;
   inset: 0;
@@ -72,9 +73,6 @@ body {
   display: grid;
   place-items: center;
   padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
-  background: rgba(16, 32, 24, 0.55);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
   overflow: auto;
 }
 @keyframes flip-in {

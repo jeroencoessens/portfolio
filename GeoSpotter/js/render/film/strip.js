@@ -3,19 +3,18 @@
 // light table, where you pick one up and turn it over.
 
 import * as THREE from 'three';
-import { Blank } from './frame.js';
+import { Blank, clearFrames } from './frame.js';
 import { HOLES, PITCH } from './layout.js';
-import { calm, spring } from './stage.js';
+import { clamp, spring, still } from './spring.js';
+import { calm } from './stage.js';
 
 const LEADER = 0.95; // its length
 const TONGUE = 0.6; // of which this much is cut narrow
 const TAIL = 0.6;
 const LOOK_S = 0.7; // a negative waits this long before it develops by itself
 const DEVELOP_S = [0.95, 1.05, 1.3, 1.7, 2.2]; // per finish
-const KEEP = 3; // frames that exist on each side of the one you look at
-
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const still = (x = 0) => ({ x, v: 0, to: x });
+const KEEP = 2; // frames that exist on each side of the one you look at: you never see further
+const STEADY = 0.006; // a phone in your hand always trembles: less than this isn't leaning
 
 /** What a photographer does on a contact sheet: a red grease pencil around the ones to keep. */
 const mark = (() => {
@@ -59,17 +58,19 @@ export class Strip {
     stage.scene.add(this.pivot);
     stage.movers.add(this);
     this.tilt = { x: still(), y: still() };
-    this.lean = { x: 0, y: 0 }; // how the phone is held
+    this.lean = { x: 0, y: 0 }; // how the phone is held…
+    this.leant = { x: 0, y: 0 }; // …and how it was when this was last drawn for it
     this.clear();
   }
 
   clear() {
-    for (const s of this.slots || []) {
-      s.frame?.dispose();
-      s.ring?.material.dispose();
+    for (const { frame, ring } of this.slots || []) {
+      frame?.dispose();
+      for (const part of ring ? [ring.geometry, ring.material.map, ring.material] : []) part.dispose();
     }
     this.leader?.dispose();
     this.tail?.dispose();
+    clearFrames();
     this.leader = this.tail = this.can = null;
     this.slots = [];
     this.mode = 'strip';
@@ -130,11 +131,13 @@ export class Strip {
     this.speed += (step / Math.max(dt, 0.004) - this.speed) * 0.4;
   }
 
-  up() {
+  /** rested: the finger lay still before it let go. */
+  up(rested) {
     if (!this.held) return;
     this.held = false;
     this.tilt.x.to = this.tilt.y.to = 0;
     if (this.mode !== 'strip') return;
+    if (rested) this.speed = 0;
     const [lo, hi] = this.#ends();
     const far = this.run.x + this.speed * 0.16;
     this.run.v = this.speed;
@@ -254,10 +257,11 @@ export class Strip {
     const { w } = this.stage;
     const n = this.slots.length;
     const gap = 0.1;
+    const h = Math.max(0.4, top - bottom); // always some, on however small a screen
     let best = { s: 0 };
     for (let cols = 1; cols <= n; cols++) {
       const rows = Math.ceil(n / cols);
-      const s = Math.min((w * 0.9) / (cols + gap * (cols - 1)), (top - bottom) / (rows * PITCH + gap * (rows - 1)), 0.8);
+      const s = Math.min((w * 0.9) / (cols + gap * (cols - 1)), h / (rows * PITCH + gap * (rows - 1)), 0.8);
       if (s > best.s + 0.001) best = { s, cols, rows };
     }
     const { s: size, cols, rows } = best;
@@ -328,7 +332,11 @@ export class Strip {
       this.pivot.position.y = this.gate;
       this.pivot.rotation.set(-tilt[1] * 0.22, tilt[0] * 0.3, 0);
     }
-    return moved || this.lean.x !== this.leant?.x || this.lean.y !== this.leant?.y ? ((this.leant = { ...this.lean }), true) : false;
+    if (Math.hypot(this.lean.x - this.leant.x, this.lean.y - this.leant.y) > STEADY) {
+      Object.assign(this.leant, this.lean);
+      moved = true;
+    }
+    return moved;
   }
 
   /** Make one frame that's needed and isn't there yet; let go of what's far away. */

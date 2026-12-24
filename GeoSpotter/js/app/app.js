@@ -2,9 +2,6 @@
 // feature modules import what they need from this file. Mutable "where are we" state (mode,
 // map, layer…) lives on `app`. Only js/app/* and main.js know about every module; core/ has no
 // idea the DOM, MapLibre or three.js exist.
-//
-// Feature modules (js/app/): saves, location, map, environment, places, rescue-places, clearing, hud,
-// actions, stops, photo, album, rolls, pages, rewards, walking, buddy, care, stamps, feedback-queue, debug-hooks.
 
 import { CONFIG } from '../config.js';
 import { GameState } from '../core/game-state.js';
@@ -46,21 +43,23 @@ const saved = (key) =>
 export const game = new GameState({ proximityRadiusM: CONFIG.PROXIMITY.RADIUS_M, hysteresisM: CONFIG.PROXIMITY.HYSTERESIS_M, kinds: CONFIG.POI_KINDS });
 export const progress = new Progress({ kinds: CONFIG.POI_KINDS, cooldownMs: CONFIG.GAME.VISIT_COOLDOWN_MS, store: saved('progress') });
 export const filter = new PositionFilter({ accelNoiseMps2: CONFIG.GEO.ACCEL_NOISE_MPS2, maxAcceptedAccuracyM: CONFIG.GEO.MAX_ACCEPTED_ACCURACY_M });
-export const poiService = new PoiService(CONFIG.POI);
+export const poiService = new PoiService(CONFIG.POI, CONFIG.MAP_CLASSES);
 export const collection = new Collection({ store: saved('collection'), skins: CONFIG.SKINS, rolls: CONFIG.ROLLS });
 export const inventory = new Inventory({ items: CONFIG.ITEMS, store: saved('inventory') });
 // Distance per biome used to live in the collection's save (before Dec 2026): carried over once.
 export const movement = new Movement({ rules: CONFIG.MOVEMENT, store: saved('movement'), seedBiomes: collection.legacyWalked });
 export const passport = new Passport({ store: saved('passport') });
-export const weather = new WeatherService();
+export const weather = new WeatherService(CONFIG.WEATHER);
 export const spawnService = new SpawnService({
-  rules: CONFIG.SPAWNS,
-  skins: CONFIG.SKINS,
-  openLand: CONFIG.OPEN_LAND,
   tileJsonUrl: CONFIG.MAP.TILEJSON_URL,
+  rules: CONFIG.SPAWNS,
+  scenes: CONFIG.SCENES,
+  openLand: CONFIG.OPEN_LAND,
+  classes: CONFIG.MAP_CLASSES,
+  skins: CONFIG.SKINS,
   stopKinds: new Set(Object.entries(CONFIG.POI_KINDS).filter(([, k]) => k.stop).map(([id]) => id)),
 });
-export const areaNames = new AreaNames({ tileJsonUrl: CONFIG.MAP.TILEJSON_URL });
+export const areaNames = new AreaNames({ tileJsonUrl: CONFIG.MAP.TILEJSON_URL, rules: CONFIG.AREAS });
 
 // --- UI ------------------------------------------------------------------------------------------
 
@@ -137,6 +136,5 @@ catalogReady
   .then((info) => {
     app.info = info;
     menus.setSpeciesInfo(info);
-    rollView.setSpeciesInfo(info.SPECIES_INFO);
   })
   .catch((err) => console.error('[species info]', err));

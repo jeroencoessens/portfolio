@@ -76,9 +76,9 @@ export class MapView extends Emitter {
 
     // We set the camera's centre height ourselves (see update()).
     this.map.setCenterClampedToGround(false);
-    this.dragRotateSign = C.DRAG_ROTATE_SIGN ?? 1;
-    this.dragSensitivity = C.DRAG_SENSITIVITY ?? 1;
-    this.zoomSensitivity = C.ZOOM_SENSITIVITY ?? 1;
+    this.dragRotateSign = C.DRAG_ROTATE_SIGN;
+    this.dragSensitivity = C.DRAG_SENSITIVITY;
+    this.zoomSensitivity = C.ZOOM_SENSITIVITY;
 
     this.#installPointerHandling();
     this.#installWheelAndKeys();
@@ -151,8 +151,9 @@ export class MapView extends Emitter {
   }
 
   /** How much to enlarge 3D objects at this zoom so they stay visible from far away. */
-  objectScaleFor(zoom = this.cam.zoom) {
+  get objectScale() {
     const M = this.cfg.MAP;
+    const { zoom } = this.cam;
     if (zoom >= M.OBJECT_ZOOM_REF) return 1;
     return Math.min(M.OBJECT_ZOOM_MAX_SCALE, 2 ** ((M.OBJECT_ZOOM_REF - zoom) * M.OBJECT_ZOOM_GROWTH));
   }
@@ -165,7 +166,7 @@ export class MapView extends Emitter {
     if (this.map.getLayer('hillshade')) this.map.setLayoutProperty('hillshade', 'visibility', on ? 'visible' : 'none');
   }
 
-  /** Recolour the map for a new season / daylight (see paletteFor in map-style.js). */
+  /** Recolour the map for a new season / daylight (core/atmosphere.js paletteFor). */
   setPalette(palette) {
     const id = `${palette.key}|${palette.daylight}|${palette.weather}`;
     if (id === this.paletteId) return;
@@ -235,7 +236,7 @@ export class MapView extends Emitter {
    * Don't measure it with map.unproject(): with terrain on that reads back last frame's
    * depth buffer and feeds its noise into the camera.
    */
-  lookAheadM(lat, zoom = this.map.getZoom(), pitchDeg = this.map.getPitch()) {
+  lookAheadM(lat, zoom, pitchDeg) {
     const h = this.map.getContainer().clientHeight;
     const k = h * this.screenOffsetFor(pitchDeg); // px below the centre
     const fov = (this.map.getVerticalFieldOfView() * Math.PI) / 180;
@@ -375,6 +376,7 @@ export class MapView extends Emitter {
     );
     const keys = (down) => (e) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      if (down && (e.metaKey || e.ctrlKey || e.altKey)) return; // the browser's own shortcuts: its keyup may never come
       const k = e.key.toLowerCase();
       if (k === 'q') this.cam.keyRotate = down ? 1 : 0;
       else if (k === 'e') this.cam.keyRotate = down ? -1 : 0;

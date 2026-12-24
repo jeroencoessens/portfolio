@@ -47,7 +47,7 @@ export async function claimQuick(poi) {
 /** What the card says under the disc. */
 function statusOf(poi, state, inReach) {
   const k = kindOf(poi);
-  if (!inReach) return `Out of reach · ${km(game.distances.get(poi.id) ?? Infinity)} away. Walk closer.`;
+  if (!inReach) return `Out of reach · ${km(game.distances.get(poi.id))} away. Walk closer.`;
   if (state === 'cooldown') return `Visited. Ready again in ${Math.ceil(progress.cooldownLeft(poi) / 60000)} min.`;
   if (state === 'ready') return 'Swipe across the disc to visit';
   return k.act?.[state] || 'Nothing to collect here. A good spot for wildlife, though.';

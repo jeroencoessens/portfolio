@@ -2,151 +2,29 @@
  "catalogVersion": 4,
  "output": {
   "atScenes": [
-   [
-    "truck",
-    1,
-    "laying-hen"
-   ],
-   [
-    "truck",
-    2,
-    "pig"
-   ],
-   [
-    "truck",
-    3,
-    "pig"
-   ],
-   [
-    "snare",
-    1,
-    "european-rabbit"
-   ],
-   [
-    "snare",
-    2,
-    "konik"
-   ],
-   [
-    "snare",
-    3,
-    "golden-jackal"
-   ],
-   [
-    "pettrade",
-    1,
-    "eurasian-skylark"
-   ],
-   [
-    "pettrade",
-    2,
-    "great-tit"
-   ],
-   [
-    "pettrade",
-    3,
-    "european-robin"
-   ],
-   [
-    "ghostnet",
-    1,
-    "grey-heron"
-   ],
-   [
-    "ghostnet",
-    2,
-    "mute-swan"
-   ],
-   [
-    "ghostnet",
-    3,
-    "mallard"
-   ]
+   ["truck",1,"laying-hen"],
+   ["truck",2,"pig"],
+   ["truck",3,"pig"],
+   ["snare",1,"european-rabbit"],
+   ["snare",2,"konik"],
+   ["snare",3,"golden-jackal"],
+   ["pettrade",1,"eurasian-skylark"],
+   ["pettrade",2,"great-tit"],
+   ["pettrade",3,"european-robin"],
+   ["ghostnet",1,"grey-heron"],
+   ["ghostnet",2,"mute-swan"],
+   ["ghostnet",3,"mallard"]
   ],
   "farmPools": [
-   [
-    "e",
-    [
-     "laying-hen"
-    ]
-   ],
-   [
-    "c",
-    [
-     "broiler-chicken"
-    ]
-   ],
-   [
-    "p",
-    [
-     "broiler-chicken",
-     "domestic-duck",
-     "domestic-turkey",
-     "laying-hen"
-    ]
-   ],
-   [
-    "s",
-    [
-     "pig"
-    ]
-   ],
-   [
-    "b",
-    [
-     "dairy-cow"
-    ]
-   ],
-   [
-    "u",
-    [
-     "broiler-chicken",
-     "dairy-cow",
-     "laying-hen",
-     "pig"
-    ]
-   ]
+   ["e",["laying-hen"]],
+   ["c",["broiler-chicken"]],
+   ["p",["broiler-chicken","domestic-duck","domestic-turkey","laying-hen"]],
+   ["s",["pig"]],
+   ["b",["dairy-cow"]],
+   ["u",["broiler-chicken","dairy-cow","laying-hen","pig"]]
   ],
-  "happens": [
-   [
-    "liberated",
-    true
-   ],
-   [
-    "sanctuary",
-    true
-   ],
-   [
-    "cleared",
-    true
-   ],
-   [
-    "cleared",
-    true
-   ],
-   [
-    "cleared",
-    false
-   ],
-   [
-    "cleared",
-    false
-   ]
-  ],
-  "liberated": [
-   [
-    "osm:way/42",
-    "eurasian-skylark"
-   ],
-   [
-    "osm:way/43",
-    "eurasian-jay"
-   ],
-   [
-    "osm:way/42",
-    "eurasian-skylark"
-   ]
-  ],
+  "happens": [["liberated",true],["sanctuary",true],["cleared",true],["cleared",true],["cleared",false],["cleared",false]],
+  "liberated": [["osm:way/42","eurasian-skylark"],["osm:way/43","eurasian-jay"],["osm:way/42","eurasian-skylark"]],
   "nothingFits": "eurasian-skylark",
   "pools": [
    [
@@ -206,19 +84,7 @@
      "tawny-owl"
     ]
    ],
-   [
-    "captivity",
-    "neotropic",
-    [
-     "capybara",
-     "great-kiskadee",
-     "green-iguana",
-     "house-sparrow",
-     "rock-pigeon",
-     "rufous-hornero",
-     "toco-toucan"
-    ]
-   ],
+   ["captivity","neotropic",["capybara","great-kiskadee","green-iguana","house-sparrow","rock-pigeon","rufous-hornero","toco-toucan"]],
    [
     "farm",
     "palearctic",
@@ -276,19 +142,7 @@
      "tawny-owl"
     ]
    ],
-   [
-    "farm",
-    "neotropic",
-    [
-     "capybara",
-     "great-kiskadee",
-     "green-iguana",
-     "house-sparrow",
-     "rock-pigeon",
-     "rufous-hornero",
-     "toco-toucan"
-    ]
-   ],
+   ["farm","neotropic",["capybara","great-kiskadee","green-iguana","house-sparrow","rock-pigeon","rufous-hornero","toco-toucan"]],
    [
     "snare",
     "palearctic",
@@ -307,13 +161,7 @@
      "roe-deer"
     ]
    ],
-   [
-    "snare",
-    "neotropic",
-    [
-     "capybara"
-    ]
-   ],
+   ["snare","neotropic",["capybara"]],
    [
     "birdtrap",
     "palearctic",
@@ -338,17 +186,7 @@
      "rose-ringed-parakeet"
     ]
    ],
-   [
-    "birdtrap",
-    "neotropic",
-    [
-     "great-kiskadee",
-     "house-sparrow",
-     "rock-pigeon",
-     "rufous-hornero",
-     "toco-toucan"
-    ]
-   ],
+   ["birdtrap","neotropic",["great-kiskadee","house-sparrow","rock-pigeon","rufous-hornero","toco-toucan"]],
    [
     "ghostnet",
     "palearctic",
@@ -369,61 +207,11 @@
      "smooth-newt"
     ]
    ],
-   [
-    "ghostnet",
-    "neotropic",
-    [
-     "green-iguana"
-    ]
-   ],
-   [
-    "shed",
-    "palearctic",
-    [
-     "broiler-chicken",
-     "dairy-cow",
-     "domestic-duck",
-     "domestic-turkey",
-     "laying-hen",
-     "pig"
-    ]
-   ],
-   [
-    "shed",
-    "neotropic",
-    [
-     "broiler-chicken",
-     "dairy-cow",
-     "domestic-duck",
-     "domestic-turkey",
-     "laying-hen",
-     "pig"
-    ]
-   ],
-   [
-    "truck",
-    "palearctic",
-    [
-     "broiler-chicken",
-     "dairy-cow",
-     "goat",
-     "laying-hen",
-     "pig",
-     "sheep"
-    ]
-   ],
-   [
-    "truck",
-    "neotropic",
-    [
-     "broiler-chicken",
-     "dairy-cow",
-     "goat",
-     "laying-hen",
-     "pig",
-     "sheep"
-    ]
-   ],
+   ["ghostnet","neotropic",["green-iguana"]],
+   ["shed","palearctic",["broiler-chicken","dairy-cow","domestic-duck","domestic-turkey","laying-hen","pig"]],
+   ["shed","neotropic",["broiler-chicken","dairy-cow","domestic-duck","domestic-turkey","laying-hen","pig"]],
+   ["truck","palearctic",["broiler-chicken","dairy-cow","goat","laying-hen","pig","sheep"]],
+   ["truck","neotropic",["broiler-chicken","dairy-cow","goat","laying-hen","pig","sheep"]],
    [
     "pettrade",
     "palearctic",
@@ -451,85 +239,15 @@
      "smooth-newt"
     ]
    ],
-   [
-    "pettrade",
-    "neotropic",
-    [
-     "domestic-rabbit",
-     "great-kiskadee",
-     "green-iguana",
-     "house-sparrow",
-     "rock-pigeon",
-     "rufous-hornero",
-     "toco-toucan"
-    ]
-   ],
-   [
-    "fastfood",
-    "palearctic",
-    [
-     "broiler-chicken",
-     "dairy-cow",
-     "pig"
-    ]
-   ],
-   [
-    "fastfood",
-    "neotropic",
-    [
-     "broiler-chicken",
-     "dairy-cow",
-     "pig"
-    ]
-   ],
-   [
-    "fishcounter",
-    "palearctic",
-    [
-     "farmed-carp"
-    ]
-   ],
-   [
-    "fishcounter",
-    "neotropic",
-    [
-     "farmed-carp"
-    ]
-   ],
-   [
-    "fur",
-    "palearctic",
-    [
-     "dairy-cow",
-     "domestic-rabbit",
-     "farmed-mink",
-     "sheep"
-    ]
-   ],
-   [
-    "fur",
-    "neotropic",
-    [
-     "dairy-cow",
-     "domestic-rabbit",
-     "farmed-mink",
-     "sheep"
-    ]
-   ],
-   [
-    "lab",
-    "palearctic",
-    [
-     "domestic-rabbit"
-    ]
-   ],
-   [
-    "lab",
-    "neotropic",
-    [
-     "domestic-rabbit"
-    ]
-   ],
+   ["pettrade","neotropic",["domestic-rabbit","great-kiskadee","green-iguana","house-sparrow","rock-pigeon","rufous-hornero","toco-toucan"]],
+   ["fastfood","palearctic",["broiler-chicken","dairy-cow","pig"]],
+   ["fastfood","neotropic",["broiler-chicken","dairy-cow","pig"]],
+   ["fishcounter","palearctic",["farmed-carp"]],
+   ["fishcounter","neotropic",["farmed-carp"]],
+   ["fur","palearctic",["dairy-cow","domestic-rabbit","farmed-mink","sheep"]],
+   ["fur","neotropic",["dairy-cow","domestic-rabbit","farmed-mink","sheep"]],
+   ["lab","palearctic",["domestic-rabbit"]],
+   ["lab","neotropic",["domestic-rabbit"]],
    [
     "sanctuary",
     "palearctic",
@@ -587,129 +305,23 @@
      "tawny-owl"
     ]
    ],
-   [
-    "sanctuary",
-    "neotropic",
-    [
-     "capybara",
-     "great-kiskadee",
-     "green-iguana",
-     "house-sparrow",
-     "rock-pigeon",
-     "rufous-hornero",
-     "toco-toucan"
-    ]
-   ]
+   ["sanctuary","neotropic",["capybara","great-kiskadee","green-iguana","house-sparrow","rock-pigeon","rufous-hornero","toco-toucan"]]
   ],
-  "release": [
-   [
-    "european-robin",
-    {
-     "items": {
-      "pollen": 100,
-      "seed": 1
-     },
-     "xp": 100
-    }
-   ],
-   [
-    "red-fox",
-    {
-     "items": {
-      "pollen": 200
-     },
-     "xp": 250
-    }
-   ]
-  ],
-  "surprise": [
-   [
-    "palearctic",
-    "european-goldfinch"
-   ],
-   [
-    "nearctic",
-    "eastern-grey-squirrel"
-   ],
-   [
-    "australasian",
-    "laughing-kookaburra"
-   ]
-  ],
+  "release": [["european-robin",{"items":{"pollen":100,"seed":1},"xp":100}],["red-fox",{"items":{"pollen":200},"xp":250}]],
+  "surprise": [["palearctic","european-goldfinch"],["nearctic","eastern-grey-squirrel"],["australasian","laughing-kookaburra"]],
   "takeIn": [
-   [
-    "sanctuary",
-    "laying-hen:1796644800000",
-    0,
-    false
-   ],
-   [
-    "liberated",
-    "laying-hen:1796644800001",
-    0,
-    true
-   ],
-   [
-    "liberated",
-    "laying-hen:1796644800002",
-    0,
-    true
-   ],
-   [
-    "liberated",
-    "laying-hen:1796644800003",
-    0,
-    true
-   ],
-   [
-    "liberated",
-    "laying-hen:1796644800004",
-    0,
-    true
-   ],
-   [
-    "liberated",
-    "laying-hen:1796644800005",
-    0,
-    true
-   ],
-   [
-    "liberated",
-    "laying-hen:1796644800006",
-    0,
-    true
-   ],
-   [
-    "liberated",
-    "laying-hen:1796644800007",
-    0,
-    true
-   ],
-   [
-    "liberated",
-    null,
-    25,
-    true
-   ],
-   [
-    "cleared",
-    null,
-    25,
-    true
-   ],
-   [
-    "sanctuary",
-    null,
-    0,
-    true
-   ]
+   ["sanctuary","laying-hen:1796644800000",0,false],
+   ["liberated","laying-hen:1796644800001",0,true],
+   ["liberated","laying-hen:1796644800002",0,true],
+   ["liberated","laying-hen:1796644800003",0,true],
+   ["liberated","laying-hen:1796644800004",0,true],
+   ["liberated","laying-hen:1796644800005",0,true],
+   ["liberated","laying-hen:1796644800006",0,true],
+   ["liberated","laying-hen:1796644800007",0,true],
+   ["liberated",null,25,true],
+   ["cleared",null,25,true],
+   ["sanctuary",null,0,true]
   ],
-  "waiting": [
-   true,
-   false,
-   false,
-   true,
-   false
-  ]
+  "waiting": [true,false,false,true,false]
  }
 }

@@ -80,7 +80,7 @@ export class Stage {
     return this.holder.clientHeight / 2 - y * this.px;
   }
 
-  /** Let go of the graphics card. What's shared between stages (a plane, the grease pencil) is made ready for the next one. */
+  /** Let go of the graphics card. */
   close() {
     cancelAnimationFrame(this.next);
     removeEventListener('resize', this.#fitAgain);
@@ -95,20 +95,4 @@ export class Stage {
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
   }
-}
-
-/** A value that follows another one like a weight on a spring. stiff: how fast; damp: 1 = without swinging. */
-export function spring(s, dt, stiff, damp) {
-  for (let left = dt; left > 0; left -= 1 / 120) {
-    const t = Math.min(left, 1 / 120);
-    s.v += ((s.to - s.x) * stiff * stiff - 2 * damp * stiff * s.v) * t;
-    s.x += s.v * t;
-  }
-  if (Math.abs(s.to - s.x) < 1e-4 && Math.abs(s.v) < 1e-3) {
-    const moved = s.x !== s.to;
-    s.x = s.to;
-    s.v = 0;
-    return moved;
-  }
-  return true;
 }

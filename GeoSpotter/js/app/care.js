@@ -20,7 +20,7 @@ import { avatarPoint, rewardFlow, rewardIcons } from './rewards.js';
 
 const C = CONFIG.MOVEMENT.CARE;
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-const xpIcon = (xp) => ({ icon: 'ui:star', color: '#3ccf6b', count: `+${xp} XP` });
+const xpIcon = (xp) => ({ icon: 'ui:star', color: 'var(--green)', count: `+${xp} XP` });
 const isFarmed = (entry) => groupHas(CONFIG.GROUPS, entry, 'farmed');
 
 /** Is an animal waiting to be rescued here? (Captive places, farms and scenes until you free it; sanctuaries once a day.) */
@@ -57,7 +57,7 @@ export function showRescue({ source, entry: e, patient, xp }) {
       rewards: xp ? [xpIcon(xp)] : [],
       button: patient ? 'Take care of it' : 'Wave goodbye',
     });
-    if (patient) await bubbles.burst(avatarPoint(), [{ icon: 'ui:hand-heart', color: '#ff6f91', count: 1, target: 'bag' }]);
+    if (patient) await bubbles.burst(avatarPoint(), [{ icon: 'ui:hand-heart', color: 'var(--rose)', count: 1, target: 'bag' }]);
     else await rewardFlow(avatarPoint(), xp);
   });
 }
@@ -97,9 +97,11 @@ function rescuePlaces() {
 movement.on('recovered', ({ patient }) => {
   const e = app.byId.get(patient.speciesId);
   const next = e && isFarmed(e) ? 'A sanctuary has room for it: open your bag.' : 'Let it go from your bag!';
-  hud.toast(`${e?.name || 'Your patient'} has recovered. ${next}`, { icon: 'ui:hand-heart', ms: 5000 });
-  buzz([20, 30, 20]);
   refreshBadges();
+  later(() => {
+    buzz([20, 30, 20]);
+    return hud.toast(`${e?.name || 'Your patient'} has recovered. ${next}`, { icon: 'ui:hand-heart', ms: 5000 });
+  });
 });
 
 menus.on({ release, rescuePlaces });

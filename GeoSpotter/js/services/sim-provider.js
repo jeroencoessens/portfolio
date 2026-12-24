@@ -15,7 +15,7 @@ const KEY_DIRS = {
 };
 
 export class SimProvider extends Emitter {
-  constructor({ start, walkSpeedMps = 1.4, runSpeedMps = 6 }) {
+  constructor({ start, walkSpeedMps, runSpeedMps }) {
     super();
     this.lat = start.lat;
     this.lng = start.lng;
@@ -56,6 +56,7 @@ export class SimProvider extends Emitter {
 
   stop() {
     this.running = false;
+    this.speed = 0;
     this.keys.clear();
     this.target = null;
     window.removeEventListener('keydown', this.onKeyDown);
@@ -64,6 +65,7 @@ export class SimProvider extends Emitter {
   }
 
   teleport(lat, lng) {
+    this.speed = 0;
     this.lat = lat;
     this.lng = lng;
     this.target = null;
@@ -103,8 +105,9 @@ export class SimProvider extends Emitter {
       }
     }
 
+    const was = this.speed;
     this.speed = moved ? speed : 0;
-    if (moved) this.#emitFix();
+    if (moved || was) this.#emitFix(); // also when you stop
   }
 
   #step(distanceM) {

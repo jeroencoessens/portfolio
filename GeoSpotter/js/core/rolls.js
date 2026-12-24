@@ -9,7 +9,7 @@
 //
 // What you see on a roll you haven't met: the collection keeps the two apart (core/collection.js addRoll).
 
-import { groupHas } from './groups.js';
+import { groupHas, homeOf } from './groups.js';
 import { hash32, hashString, pickWeighted, unit } from './hash.js';
 import { markerDrops } from './movement.js';
 import { sizeOf } from './size.js';
@@ -97,17 +97,29 @@ export const bestFinish = (entry, look, { photo, perfect, found }, rules) =>
 export function frameOf(entry, look, have, { rules, groups }) {
   const { photo, found } = have;
   const shown = photo || found || {};
-  const home = groupHas(groups, entry, 'farmed') ? 'meadow' : entry.biomes[0]; // farm animals: at the sanctuary
   return {
     entry,
     look,
     finish: photo || found ? bestFinish(entry, look, have, rules) : finishOf(entry, look, false, rules),
-    biome: shown.biome || home,
+    biome: shown.biome || homeOf(groups, entry),
     daylight: shown.daylight || entry.time[0],
     size: shown.size,
     build: shown.build,
     seed: photo?.view?.seed ?? found?.seed ?? hashString(`${entry.id}/${look}`),
   };
+}
+
+const wordsOf = (text) => text.toLowerCase().split(/[^a-z]+/);
+
+/**
+ * What you guess by while a frame is still a negative: the shortest fact about the species that doesn't give its name away
+ * ("wolves" would, for a wolf). Every species that can be on a roll has one (tools/check.py).
+ * @param {{facts:string[]}} info  of the species, from data/species-info.js
+ */
+export function clueOf(entry, info) {
+  const stems = wordsOf(entry.name).filter((w) => w.length > 2).map((w) => w.slice(0, Math.max(3, w.length - 1)));
+  const facts = [...info.facts, entry.fact].filter((fact) => !wordsOf(fact).some((w) => stems.some((stem) => w.startsWith(stem))));
+  return facts.sort((a, b) => a.length - b.length)[0];
 }
 
 /** What the spares of a roll give back: as much pollen as a photo of that species. pollen: CONFIG.SNAP.POLLEN. */

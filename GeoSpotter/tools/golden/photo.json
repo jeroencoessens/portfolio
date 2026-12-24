@@ -2,235 +2,33 @@
  "catalogVersion": 4,
  "output": {
   "bonuses": [
-   [
-    {
-     "light": true,
-     "moment": true,
-     "zoom": 0.8
-    },
-    false,
-    [
-     "moment",
-     "closeup",
-     "light"
-    ]
-   ],
-   [
-    {
-     "light": true,
-     "moment": true,
-     "zoom": 0.8
-    },
-    true,
-    [
-     "light"
-    ]
-   ],
-   [
-    {
-     "light": false,
-     "moment": false,
-     "zoom": 0.5
-    },
-    false,
-    []
-   ]
+   [{"light":true,"moment":true,"zoom":0.8},false,["moment","closeup","light"]],
+   [{"light":true,"moment":true,"zoom":0.8},true,["light"]],
+   [{"light":false,"moment":false,"zoom":0.5},false,[]]
   ],
   "escape": [
-   [
-    {
-     "berried": false,
-     "calm": 1,
-     "filmEscape": 1,
-     "nervous": 0,
-     "rarity": 1,
-     "tier": "clear"
-    },
-    0.072
-   ],
-   [
-    {
-     "berried": true,
-     "calm": 0.8,
-     "filmEscape": 0.4,
-     "nervous": 1,
-     "rarity": 4,
-     "tier": "perfect"
-    },
-    0.03456
-   ],
-   [
-    {
-     "berried": false,
-     "calm": 1,
-     "filmEscape": 0.65,
-     "nervous": 0.5,
-     "plant": true,
-     "rarity": 2,
-     "tier": "sharp"
-    },
-    0
-   ]
+   [{"berried":false,"calm":1,"filmEscape":1,"nervous":0,"rarity":1,"tier":"clear"},0.072],
+   [{"berried":true,"calm":0.8,"filmEscape":0.4,"nervous":1,"rarity":4,"tier":"perfect"},0.03456],
+   [{"berried":false,"calm":1,"filmEscape":0.65,"nervous":0.5,"plant":true,"rarity":2,"tier":"sharp"},0]
   ],
-  "goodLight": [
-   [
-    40,
-    0,
-    true
-   ],
-   [
-    40,
-    59,
-    true
-   ],
-   [
-    40,
-    60,
-    false
-   ],
-   [
-    -3.9,
-    10,
-    true
-   ],
-   [
-    -4,
-    10,
-    false
-   ]
-  ],
-  "nervous": [
-   0.1,
-   0.132727273,
-   0.165454545,
-   0.198181818,
-   0.278181818,
-   0.228181818,
-   0.178181818
-  ],
+  "goodLight": [[40,0,true],[40,59,true],[40,60,false],[-3.9,10,true],[-4,10,false]],
+  "nervous": [0.1,0.132727273,0.165454545,0.198181818,0.278181818,0.228181818,0.178181818],
   "nervousMoving": [
-   [
-    0.35,
-    0,
-    false,
-    0.1
-   ],
-   [
-    0.35,
-    0.5,
-    false,
-    0.15
-   ],
-   [
-    0.35,
-    1,
-    false,
-    0.3
-   ],
-   [
-    0.35,
-    1,
-    true,
-    0.375
-   ],
-   [
-    0.8,
-    1,
-    false,
-    0.575909091
-   ],
-   [
-    0.8,
-    0.5,
-    true,
-    0.629772727
-   ],
-   [
-    0.35,
-    0.25,
-    false,
-    0.629772727
-   ],
-   [
-    0.35,
-    0.1,
-    false,
-    0.599772727
-   ],
-   [
-    0.2,
-    0,
-    false,
-    0.549772727
-   ],
-   [
-    0.35,
-    0,
-    false,
-    0.499772727
-   ]
+   [0.35,0,false,0.1],
+   [0.35,0.5,false,0.15],
+   [0.35,1,false,0.3],
+   [0.35,1,true,0.375],
+   [0.8,1,false,0.575909091],
+   [0.8,0.5,true,0.629772727],
+   [0.35,0.25,false,0.629772727],
+   [0.35,0.1,false,0.599772727],
+   [0.2,0,false,0.549772727],
+   [0.35,0,false,0.499772727]
   ],
-  "orbitMoving": [
-   [
-    0,
-    0
-   ],
-   [
-    30,
-    0.25
-   ],
-   [
-    60,
-    0.5
-   ],
-   [
-    119.9,
-    0.999166667
-   ],
-   [
-    120,
-    1
-   ],
-   [
-    240,
-    1
-   ],
-   [
-    -90,
-    0.75
-   ]
-  ],
+  "orbitMoving": [[0,0],[30,0.25],[60,0.5],[119.9,0.999166667],[120,1],[240,1],[-90,0.75]],
   "rewards": [
-   [
-    {
-     "bonuses": [],
-     "first": true,
-     "rarity": 1,
-     "tier": "clear"
-    },
-    {
-     "base": 20,
-     "pollen": 25,
-     "xp": 25
-    }
-   ],
-   [
-    {
-     "bonuses": [
-      "moment",
-      "closeup",
-      "light"
-     ],
-     "first": false,
-     "rarity": 3,
-     "tier": "perfect"
-    },
-    {
-     "base": 40,
-     "pollen": 240,
-     "xp": 145
-    }
-   ]
+   [{"bonuses":[],"first":true,"rarity":1,"tier":"clear"},{"base":20,"pollen":25,"xp":25}],
+   [{"bonuses":["moment","closeup","light"],"first":false,"rarity":3,"tier":"perfect"},{"base":40,"pollen":240,"xp":145}]
   ],
   "ring": {
    "animal": [
@@ -252,148 +50,30 @@
     0.869796643,
     1
    ],
-   "plant": [
-    0.45,
-    0.5875,
-    0.725,
-    0.8625,
-    1,
-    1.1375,
-    1.275,
-    1.4125,
-    1.55,
-    1.4125,
-    1.275,
-    1.1375,
-    1,
-    0.8625,
-    0.725,
-    0.5875,
-    0.45
-   ]
+   "plant": [0.45,0.5875,0.725,0.8625,1,1.1375,1.275,1.4125,1.55,1.4125,1.275,1.1375,1,0.8625,0.725,0.5875,0.45]
   },
   "ringFor": [
-   [
-    1,
-    {
-     "speed": 1.9,
-     "window": 0.16
-    }
-   ],
-   [
-    2,
-    {
-     "speed": 2.25,
-     "window": 0.13
-    }
-   ],
-   [
-    3,
-    {
-     "speed": 2.6,
-     "window": 0.1
-    }
-   ],
-   [
-    4,
-    {
-     "speed": 3,
-     "window": 0.08
-    }
-   ],
-   [
-    1,
-    {
-     "speed": 1.570796327,
-     "window": 0.2
-    }
-   ]
+   [1,{"speed":1.9,"window":0.16}],
+   [2,{"speed":2.25,"window":0.13}],
+   [3,{"speed":2.6,"window":0.1}],
+   [4,{"speed":3,"window":0.08}],
+   [1,{"speed":1.570796327,"window":0.2}]
   ],
   "tiers": [
-   [
-    0,
-    0.16,
-    false,
-    "perfect"
-   ],
-   [
-    0,
-    0.16,
-    true,
-    "perfect"
-   ],
-   [
-    0.03,
-    0.16,
-    false,
-    "perfect"
-   ],
-   [
-    0.03,
-    0.16,
-    true,
-    "perfect"
-   ],
-   [
-    0.06,
-    0.16,
-    false,
-    "sharp"
-   ],
-   [
-    0.06,
-    0.16,
-    true,
-    "sharp"
-   ],
-   [
-    0.1,
-    0.16,
-    false,
-    "sharp"
-   ],
-   [
-    0.1,
-    0.16,
-    true,
-    "sharp"
-   ],
-   [
-    0.15,
-    0.16,
-    false,
-    "clear"
-   ],
-   [
-    0.15,
-    0.16,
-    true,
-    "clear"
-   ],
-   [
-    0.2,
-    0.16,
-    false,
-    null
-   ],
-   [
-    0.2,
-    0.16,
-    true,
-    "clear"
-   ],
-   [
-    0.3,
-    0.16,
-    false,
-    null
-   ],
-   [
-    0.3,
-    0.16,
-    true,
-    "clear"
-   ]
+   [0,0.16,false,"perfect"],
+   [0,0.16,true,"perfect"],
+   [0.03,0.16,false,"perfect"],
+   [0.03,0.16,true,"perfect"],
+   [0.06,0.16,false,"sharp"],
+   [0.06,0.16,true,"sharp"],
+   [0.1,0.16,false,"sharp"],
+   [0.1,0.16,true,"sharp"],
+   [0.15,0.16,false,"clear"],
+   [0.15,0.16,true,"clear"],
+   [0.2,0.16,false,null],
+   [0.2,0.16,true,"clear"],
+   [0.3,0.16,false,null],
+   [0.3,0.16,true,"clear"]
   ]
  }
 }

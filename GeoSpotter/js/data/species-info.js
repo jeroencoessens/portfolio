@@ -45,7 +45,7 @@ export const SPECIES_INFO = {
     life: "Often only 1 or 2 years, a few pass 10", food: "Insects, worms, spiders and berries",
     spot: "Low in hedges, or close to someone who is digging: robins wait for the worms.",
     facts: ["Young robins are speckled brown and don't have a red breast yet.",
-      "Under a street lamp a robin may sing in the middle of the night, as if it were dawn."] },
+      "Under a street lamp it may sing in the middle of the night, as if it were dawn."] },
 
   'common-blackbird': { size: ['length', 23.5, 29], weight: [80, 125], family: 'Thrushes (Turdidae)', status: 'LC',
     life: "About 3 years, a few pass 15", food: "Earthworms, insects, berries and fallen fruit",
@@ -182,7 +182,7 @@ export const SPECIES_INFO = {
   'common-raven': { size: ['length', 54, 67], weight: [800, 1800], family: 'Crows and jays (Corvidae)', status: 'LC',
     life: "About 10 to 15 years, some pass 20", food: "Carrion, insects, grain, fruit and small animals",
     spot: "Listen for a deep 'cronk' and look for a wedge-shaped tail, high above hills and forests.",
-    facts: ["Ravens play: they slide down snowy slopes and roll over in mid-air.",
+    facts: ["They like to play: they slide down snowy slopes and roll over in mid-air.",
       "In tests, ravens kept a tool for the next day instead of taking a small treat now."] },
 
   'common-kingfisher': { size: ['length', 16, 17], weight: [34, 46], family: 'Kingfishers (Alcedinidae)', status: 'LC',
@@ -203,7 +203,7 @@ export const SPECIES_INFO = {
     life: "Up to about 14 years", food: "Worms above all, beetles, fruit, nuts and bulbs",
     spot: "Sit downwind of a sett at dusk and keep quiet. Fresh heaps of earth mean someone is home.",
     facts: ["Badgers are tidy: they air their bedding and drag in fresh grass, walking backwards.",
-      "One badger can find more than a hundred worms in a night."] },
+      "One of them can find more than a hundred worms in a night."] },
 
   'european-hedgehog': { size: ['body', 20, 30], weight: [450, 1200], family: 'Hedgehogs (Erinaceidae)', status: 'NT',
     life: "Often 2 or 3 years. One in Denmark reached 16", food: "Beetles, caterpillars, worms and slugs",
@@ -226,7 +226,7 @@ export const SPECIES_INFO = {
   'european-hare': { size: ['body', 55, 70], weight: [3000, 5000], family: 'Rabbits and hares (Leporidae)', status: 'LC',
     life: "About 3 or 4 years, up to 12", food: "Grass, herbs and crops, in winter buds and bark",
     spot: "A brown lump in an open field that turns out to have long ears with black tips.",
-    facts: ["A hare can run at about 70 km an hour and swerve at full speed.",
+    facts: ["It can run at about 70 km an hour and swerve at full speed.",
       "Baby hares are born above the ground with fur and open eyes, unlike baby rabbits."] },
 
   'roe-deer': { size: ['shoulder', 60, 75], weight: [17000, 30000], family: 'Deer (Cervidae)', status: 'LC',
@@ -438,7 +438,7 @@ export const SPECIES_INFO = {
   'common-bluebell': { size: ['height', 15, 50], family: 'Asparagus family (Asparagaceae)',
     life: "Many years. From seed to first flower takes about five", food: "Bees, hoverflies and butterflies",
     spot: "April and May in old woods, just before the trees are in leaf.",
-    facts: ["A large part of all the wild bluebells in the world grows in Britain.",
+    facts: ["A large part of all the wild ones in the world grows in Britain.",
       "Its flowers hang to one side of a drooping stem. The Spanish bluebell stands up straight."] },
 
   'wood-anemone': { size: ['height', 5, 15], family: 'Buttercup family (Ranunculaceae)',
@@ -560,7 +560,7 @@ export const SPECIES_INFO = {
   'white-willow': { size: ['height', 1000, 2500], family: 'Willow family (Salicaceae)', status: 'LC',
     life: "About 100 years", food: "Early bees and hundreds of other insects",
     spot: "Beside water, with silvery leaves that shimmer in the wind.",
-    facts: ["Push a fresh willow twig into wet soil and it grows into a tree.",
+    facts: ["Push a fresh twig into wet soil and it grows into a tree.",
       "Willows that are cut back again and again get hollow heads, where owls and ducks nest."] },
 
   'london-plane': { size: ['height', 1800, 3500], family: 'Plane family (Platanaceae)',
@@ -578,7 +578,7 @@ export const SPECIES_INFO = {
   'norway-spruce': { size: ['height', 2000, 5000], family: 'Pine family (Pinaceae)', status: 'LC',
     life: "Often 200 to 300 years", food: "Crossbills, woodpeckers and squirrels",
     spot: "Single, spiky needles all around the twig, and long cones.",
-    facts: ["In Sweden, one small spruce grows from roots that are over 9,000 years old.",
+    facts: ["In Sweden, a small one grows from roots that are over 9,000 years old.",
       "Violins are often made of slow-grown spruce from the mountains."] },
 
   'rowan': { size: ['height', 400, 1500], family: 'Rose family (Rosaceae)', status: 'LC',
@@ -679,7 +679,7 @@ export const SPECIES_INFO = {
     life: "One reed bed can live for centuries", food: "It shelters bitterns, reed warblers and harvest mice",
     spot: "Along ditches and lakes. Close your eyes and listen to it rustle.",
     facts: ["Reeds clean water, and some villages let a reed bed clean theirs.",
-      "A thatched roof made of reed can last for decades."] },
+      "A roof thatched with it can last for decades."] },
 
   // ───────────────────────── Nearctic ─────────────────────────
 
@@ -772,7 +772,7 @@ export const SPECIES_INFO = {
   'leafcutter-ant': { size: ['body', 0.2, 1.4], family: 'Ants (Formicidae)',
     life: "Workers some months, the queen 10 years or more", food: "The fungus they grow",
     spot: "A line of little green sails, marching across the path.",
-    facts: ["An ant carries a piece of leaf many times its own weight.",
+    facts: ["Each one can carry a piece of leaf many times its own weight.",
       "A nest can hold millions of ants, and each size has a job of its own."] },
 
   'jacaranda': { size: ['height', 500, 1800], family: 'Trumpet vine family (Bignoniaceae)', status: 'VU',
@@ -798,7 +798,7 @@ export const SPECIES_INFO = {
   'african-fish-eagle': { size: ['length', 63, 75], weight: [2000, 3600], family: 'Hawks and eagles (Accipitridae)', status: 'LC',
     life: "About 12 to 24 years", food: "Fish, and sometimes water birds",
     spot: "In tall trees by lakes and rivers: a white head and a chestnut belly.",
-    facts: ["Rough pads under its toes help it hold on to slippery fish.",
+    facts: ["Rough pads under its toes help it hold on to a slippery catch.",
       "A fish that's too heavy to lift gets rowed to the shore, with the wings as oars."] },
 
   'spotted-eagle-owl': { size: ['length', 43, 50], weight: [480, 850], family: 'True owls (Strigidae)', status: 'LC',
@@ -917,7 +917,7 @@ export const SPECIES_INFO = {
     life: "20 to 40 years, over 70 in care", food: "Seeds, nuts, roots and fruit",
     spot: "You can't miss it: white, loud and in a gang.",
     facts: ["The yellow crest goes up when it's excited, or wants to look big.",
-      "A cockatoo called Snowball danced in time to music, with 14 different moves."] },
+      "One called Snowball danced in time to music, with 14 different moves."] },
 
   'common-brushtail-possum': { size: ['body', 35, 55], weight: [1200, 4500], family: 'Brushtails and cuscuses (Phalangeridae)', status: 'LC',
     life: "Up to about 13 years", food: "Leaves, flowers and fruit",

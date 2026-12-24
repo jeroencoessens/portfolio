@@ -17,7 +17,7 @@ import { MOVES } from './toon.js';
  */
 export function creatureRecipe({ id, art, coat }) {
   if (!painted.has(id)) {
-    const shape = CREATURES[art] || CREATURES.sprout;
+    const shape = CREATURES[art];
     const paint = {};
     for (const key of new Set([...Object.keys(coat || {}), ...Object.keys(PAINT_LIKE)])) {
       const color = coat?.[key] || coat?.[PAINT_LIKE[key]];
@@ -29,7 +29,7 @@ export function creatureRecipe({ id, art, coat }) {
 }
 const painted = new Map(); // species id → its recipe, always the same object, so what's built from it is kept
 
-export const placeRecipe = (asset) => PLACES[asset] || PLACES.tree;
+export const placeRecipe = (asset) => PLACES[asset];
 export { MARKS };
 
 const TAU = Math.PI * 2;

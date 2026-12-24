@@ -3,153 +3,27 @@
  "output": {
   "chunks": {
    "chunks": [
-    [
-     "20487_-40",
-     41.056900679,
-     22,
-     0,
-     1796644865289.668
-    ],
-    [
-     "20486_-40",
-     245.209739559,
-     17,
-     0,
-     1796644847722.3086
-    ],
-    [
-     "20487_-41",
-     262.129717468,
-     10,
-     0,
-     1796644892203.882
-    ],
-    [
-     "20487_-39",
-     302.413586425,
-     18,
-     0,
-     1796645098115.795
-    ],
-    [
-     "20488_-40",
-     316.29774735,
-     20,
-     0,
-     1796644962785.6133
-    ],
-    [
-     "20486_-41",
-     356.095438931,
-     19,
-     0,
-     1796644817060.7324
-    ],
-    [
-     "20486_-39",
-     387.593827241,
-     15,
-     0,
-     1796644875340.8726
-    ],
-    [
-     "20488_-41",
-     409.170927979,
-     16,
-     0,
-     1796644833116.9438
-    ],
-    [
-     "20488_-39",
-     435.292587842,
-     20,
-     0,
-     1796644867637.5237
-    ],
-    [
-     "20485_-40",
-     524.757759826,
-     24,
-     0,
-     1796644825950.3835
-    ],
-    [
-     "20487_-42",
-     540.863140096,
-     20,
-     0,
-     1796644811915.2727
-    ],
-    [
-     "20487_-38",
-     581.392219816,
-     17,
-     0,
-     1796644837873.956
-    ],
-    [
-     "20485_-41",
-     584.54834402,
-     16,
-     0,
-     1796644845501.6165
-    ],
-    [
-     "20486_-42",
-     591.825490052,
-     19,
-     0,
-     1796644866162.6907
-    ],
-    [
-     "20489_-40",
-     595.989600879,
-     20,
-     0,
-     1796644903403.403
-    ],
-    [
-     "20485_-39",
-     604.817848376,
-     15,
-     0,
-     1796644801545.4473
-    ],
-    [
-     "20488_-42",
-     625.787014092,
-     15,
-     0,
-     1796644875579.912
-    ],
-    [
-     "20486_-38",
-     630.164611232,
-     13,
-     0,
-     1796644852879.348
-    ],
-    [
-     "20489_-41",
-     650.33110071,
-     15,
-     0,
-     1796644900887.8904
-    ],
-    [
-     "20488_-38",
-     660.096178189,
-     14,
-     0,
-     1796644830379.5427
-    ],
-    [
-     "20489_-39",
-     666.562791149,
-     16,
-     0,
-     1796644980935.3203
-    ]
+    ["20487_-40",41.056900679,22,0,1796644865289.668],
+    ["20486_-40",245.209739559,17,0,1796644847722.3086],
+    ["20487_-41",262.129717468,10,0,1796644892203.882],
+    ["20487_-39",302.413586425,18,0,1796645098115.795],
+    ["20488_-40",316.29774735,20,0,1796644962785.6133],
+    ["20486_-41",356.095438931,19,0,1796644817060.7324],
+    ["20486_-39",387.593827241,15,0,1796644875340.8726],
+    ["20488_-41",409.170927979,16,0,1796644833116.9438],
+    ["20488_-39",435.292587842,20,0,1796644867637.5237],
+    ["20485_-40",524.757759826,24,0,1796644825950.3835],
+    ["20487_-42",540.863140096,20,0,1796644811915.2727],
+    ["20487_-38",581.392219816,17,0,1796644837873.956],
+    ["20485_-41",584.54834402,16,0,1796644845501.6165],
+    ["20486_-42",591.825490052,19,0,1796644866162.6907],
+    ["20489_-40",595.989600879,20,0,1796644903403.403],
+    ["20485_-39",604.817848376,15,0,1796644801545.4473],
+    ["20488_-42",625.787014092,15,0,1796644875579.912],
+    ["20486_-38",630.164611232,13,0,1796644852879.348],
+    ["20489_-41",650.33110071,15,0,1796644900887.8904],
+    ["20488_-38",660.096178189,14,0,1796644830379.5427],
+    ["20489_-39",666.562791149,16,0,1796644980935.3203]
    ],
    "first": [
     "163896_-313:998136 jelly-ear",
@@ -176,79 +50,13 @@
     "163903_-319:998136 turkey-tail"
    ],
    "keys": [
-    [
-     51.5313,
-     -0.16,
-     "20487_-40",
-     [
-      "20487_-40",
-      "20486_-40",
-      "20487_-41",
-      "20487_-39",
-      "20488_-40",
-      "20486_-41",
-      "20486_-39"
-     ]
-    ],
-    [
-     -33.86,
-     151.2,
-     "-13462_49917",
-     [
-      "-13462_49917",
-      "-13463_49916",
-      "-13463_49915",
-      "-13462_49918",
-      "-13462_49916",
-      "-13461_49918",
-      "-13461_49919"
-     ]
-    ],
-    [
-     0,
-     0,
-     "0_0",
-     [
-      "0_-1",
-      "0_0",
-      "-1_-1",
-      "-1_0"
-     ]
-    ],
-    [
-     69.65,
-     18.96,
-     "27690_2621",
-     [
-      "27690_2621",
-      "27691_2621",
-      "27690_2622",
-      "27691_2620",
-      "27690_2620",
-      "27691_2622",
-      "27689_2621"
-     ]
-    ]
-   ],
-   "same": true
-  },
-  "fits": [
-   [
-    "red-fox",
-    "urban",
-    true
-   ],
-   [
-    "english-oak",
-    "park",
-    true
-   ],
-   [
-    "english-oak",
-    "water",
-    false
+    [51.5313,-0.16,"20487_-40",["20487_-40","20486_-40","20487_-41","20487_-39","20488_-40","20486_-41","20486_-39"]],
+    [-33.86,151.2,"-13462_49917",["-13462_49917","-13463_49916","-13463_49915","-13462_49918","-13462_49916","-13461_49918","-13461_49919"]],
+    [0,0,"0_0",["0_-1","0_0","-1_-1","-1_0"]],
+    [69.65,18.96,"27690_2621",["27690_2621","27691_2621","27690_2622","27691_2620","27690_2620","27691_2622","27689_2621"]]
    ]
-  ],
+  },
+  "fits": [["red-fox","urban",true],["english-oak","park",true],["english-oak","water",false]],
   "nearStopCells": [
    "163894_-314",
    "163894_-315",
@@ -292,926 +100,904 @@
    "163903_-313",
    "163903_-314"
   ],
-  "nextSlot": {
-   "pending": 0,
-   "spawns": [
-    {
-     "biome": "park",
-     "bonus": false,
-     "cell": "163893_-319",
-     "expiresAt": 1796647335223.816,
-     "id": "hawthorn",
-     "instance": "163893_-319:998137",
-     "lat": 51.529635123,
-     "lng": -0.160864077,
-     "nearStop": false
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163893_-316",
-     "expiresAt": 1796647148238.8186,
-     "id": "common-kingfisher",
-     "instance": "163893_-316:998137",
-     "lat": 51.529577576,
-     "lng": -0.159357987,
-     "nearStop": false
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163894_-319",
-     "expiresAt": 1796646908975.6035,
-     "id": "hawthorn",
-     "instance": "163894_-319:998137",
-     "lat": 51.529853539,
-     "lng": -0.161049947,
-     "nearStop": false
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163894_-316",
-     "expiresAt": 1796647199134.6223,
-     "id": "canada-goose",
-     "instance": "163894_-316:998137",
-     "lat": 51.529939243,
-     "lng": -0.159312459,
-     "nearStop": true
-    },
-    {
-     "biome": "park",
-     "bonus": false,
-     "cell": "163895_-318",
-     "expiresAt": 1796648016201.0676,
-     "id": "mute-swan",
-     "instance": "163895_-318:998137",
-     "lat": 51.530259805,
-     "lng": -0.160618848,
-     "nearStop": false
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163895_-313",
-     "expiresAt": 1796647758065.389,
-     "id": "red-squirrel",
-     "instance": "163895_-313:998137",
-     "lat": 51.530187221,
-     "lng": -0.15793723,
-     "nearStop": true
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163896_-319",
-     "expiresAt": 1796647886165.4072,
-     "id": "hawthorn",
-     "instance": "163896_-319:998137",
-     "lat": 51.530503885,
-     "lng": -0.161020528,
-     "nearStop": false
-    },
-    {
-     "biome": "urban",
-     "bonus": false,
-     "cell": "163896_-317",
-     "expiresAt": 1796647597568.7324,
-     "id": "common-blackbird",
-     "instance": "163896_-317:998137",
-     "lat": 51.530515626,
-     "lng": -0.159809111,
-     "nearStop": true
-    },
-    {
-     "biome": "urban",
-     "bonus": false,
-     "cell": "163896_-314",
-     "expiresAt": 1796647243490.4814,
-     "id": "chewing-gum-lichen",
-     "instance": "163896_-314:998137",
-     "lat": 51.530528882,
-     "lng": -0.158329335,
-     "nearStop": true
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163896_-313",
-     "expiresAt": 1796646981056.512,
-     "id": "rowan",
-     "instance": "163896_-313:998137",
-     "lat": 51.530549569,
-     "lng": -0.15781517,
-     "nearStop": false
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163897_-316",
-     "expiresAt": 1796646734024.9692,
-     "id": "white-willow",
-     "instance": "163897_-316:998137",
-     "lat": 51.530774141,
-     "lng": -0.159304214,
-     "nearStop": true
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163897_-313",
-     "expiresAt": 1796647961299.2632,
-     "id": "great-spotted-woodpecker",
-     "instance": "163897_-313:998137",
-     "lat": 51.530807453,
-     "lng": -0.157830621,
-     "nearStop": false
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163898_-323",
-     "expiresAt": 1796646692203.882,
-     "id": "mallard",
-     "instance": "163898_-323:998137",
-     "lat": 51.531202057,
-     "lng": -0.162870475,
-     "nearStop": false
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163898_-322",
-     "expiresAt": 1796647622903.7666,
-     "id": "common-roach",
-     "instance": "163898_-322:998137",
-     "lat": 51.531091399,
-     "lng": -0.162505943,
-     "nearStop": false
-    },
-    {
-     "biome": "park",
-     "bonus": false,
-     "cell": "163898_-318",
-     "expiresAt": 1796647489238.519,
-     "id": "chewing-gum-lichen",
-     "instance": "163898_-318:998137",
-     "lat": 51.531054756,
-     "lng": -0.160640213,
-     "nearStop": true
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163898_-313",
-     "expiresAt": 1796646993674.0957,
-     "id": "european-robin",
-     "instance": "163898_-313:998137",
-     "lat": 51.531253297,
-     "lng": -0.157846423,
-     "nearStop": false
-    },
-    {
-     "biome": "park",
-     "bonus": false,
-     "cell": "163898_-312",
-     "expiresAt": 1796648077220.0105,
-     "id": "ivy",
-     "instance": "163898_-312:998137",
-     "lat": 51.531120581,
-     "lng": -0.157271164,
-     "nearStop": false
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163899_-322",
-     "expiresAt": 1796647914702.4634,
-     "id": "three-spined-stickleback",
-     "instance": "163899_-322:998137",
-     "lat": 51.531458567,
-     "lng": -0.162553026,
-     "nearStop": false
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163899_-319",
-     "expiresAt": 1796647772901.279,
-     "id": "great-tit",
-     "instance": "163899_-319:998137",
-     "lat": 51.531471401,
-     "lng": -0.161110297,
-     "nearStop": true
-    },
-    {
-     "biome": "urban",
-     "bonus": false,
-     "cell": "163899_-317",
-     "expiresAt": 1796646849762.3682,
-     "id": "common-kestrel",
-     "instance": "163899_-317:998137",
-     "lat": 51.531440507,
-     "lng": -0.159865527,
-     "nearStop": true
-    },
-    {
-     "biome": "meadow",
-     "bonus": false,
-     "cell": "163899_-316",
-     "expiresAt": 1796647660295.1106,
-     "id": "roe-deer",
-     "instance": "163899_-316:998137",
-     "lat": 51.531508246,
-     "lng": -0.159499674,
-     "nearStop": true
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163900_-319",
-     "expiresAt": 1796647137914.2258,
-     "id": "ivy",
-     "instance": "163900_-319:998137",
-     "lat": 51.531727454,
-     "lng": -0.161097035,
-     "nearStop": true
-    },
-    {
-     "biome": "urban",
-     "bonus": false,
-     "cell": "163900_-317",
-     "expiresAt": 1796647035199.9814,
-     "id": "common-orange-lichen",
-     "instance": "163900_-317:998137",
-     "lat": 51.53171675,
-     "lng": -0.159930286,
-     "nearStop": true
-    },
-    {
-     "biome": "urban",
-     "bonus": false,
-     "cell": "163900_-313",
-     "expiresAt": 1796647034135.5723,
-     "id": "mallard",
-     "instance": "163900_-313:998137",
-     "lat": 51.531770547,
-     "lng": -0.158094793,
-     "nearStop": true
-    },
-    {
-     "biome": "urban",
-     "bonus": false,
-     "cell": "163901_-317",
-     "expiresAt": 1796646853342.7732,
-     "id": "common-daisy",
-     "instance": "163901_-317:998137",
-     "lat": 51.532067243,
-     "lng": -0.159915946,
-     "nearStop": true
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163901_-314",
-     "expiresAt": 1796646746479.207,
-     "id": "mute-swan",
-     "instance": "163901_-314:998137",
-     "lat": 51.532094547,
-     "lng": -0.158441065,
-     "nearStop": true
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163901_-313",
-     "expiresAt": 1796647506121.7217,
-     "id": "scots-pine",
-     "instance": "163901_-313:998137",
-     "lat": 51.532053473,
-     "lng": -0.157973199,
-     "nearStop": true
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163902_-320",
-     "expiresAt": 1796647853392.7234,
-     "id": "mallard",
-     "instance": "163902_-320:998137",
-     "lat": 51.532321895,
-     "lng": -0.161644562,
-     "nearStop": false
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163902_-313",
-     "expiresAt": 1796647714257.356,
-     "id": "roe-deer",
-     "instance": "163902_-313:998137",
-     "lat": 51.532471017,
-     "lng": -0.157854751,
-     "nearStop": true
-    },
-    {
-     "biome": "urban",
-     "bonus": false,
-     "cell": "163903_-314",
-     "expiresAt": 1796647659295.009,
-     "id": "common-blackbird",
-     "instance": "163903_-314:998137",
-     "lat": 51.532640785,
-     "lng": -0.15827754,
-     "nearStop": true
-    }
-   ]
-  },
-  "springNightRain": {
-   "pending": 0,
-   "spawns": [
-    {
-     "biome": "park",
-     "bonus": false,
-     "cell": "163893_-319",
-     "expiresAt": 1796677935223.816,
-     "id": "stinging-nettle",
-     "instance": "163893_-319:998154",
-     "lat": 51.529635123,
-     "lng": -0.160864077,
-     "nearStop": false
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163893_-316",
-     "expiresAt": 1796677748238.8184,
-     "id": "common-reed",
-     "instance": "163893_-316:998154",
-     "lat": 51.529577576,
-     "lng": -0.159357987,
-     "nearStop": false
-    },
-    {
-     "biome": "forest",
-     "bonus": true,
-     "cell": "163894_-320",
-     "expiresAt": 1796678087635.9626,
-     "id": "common-frog",
-     "instance": "163894_-320:998154",
-     "lat": 51.529899894,
-     "lng": -0.161415506,
-     "nearStop": false
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163894_-319",
-     "expiresAt": 1796677508975.6035,
-     "id": "common-pipistrelle",
-     "instance": "163894_-319:998154",
-     "lat": 51.529853539,
-     "lng": -0.161049947,
-     "nearStop": false
-    },
-    {
-     "biome": "park",
-     "bonus": true,
-     "cell": "163895_-319",
-     "expiresAt": 1796677673195.4597,
-     "id": "garden-snail",
-     "instance": "163895_-319:998154",
-     "lat": 51.530294382,
-     "lng": -0.160811609,
-     "nearStop": false
-    },
-    {
-     "biome": "park",
-     "bonus": false,
-     "cell": "163895_-318",
-     "expiresAt": 1796678616201.0679,
-     "id": "horse-chestnut",
-     "instance": "163895_-318:998154",
-     "lat": 51.530259805,
-     "lng": -0.160618848,
-     "nearStop": false
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163896_-319",
-     "expiresAt": 1796678486165.4072,
-     "id": "tawny-owl",
-     "instance": "163896_-319:998154",
-     "lat": 51.530503885,
-     "lng": -0.161020528,
-     "nearStop": false
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163896_-313",
-     "expiresAt": 1796677581056.5117,
-     "id": "hawthorn",
-     "instance": "163896_-313:998154",
-     "lat": 51.530549569,
-     "lng": -0.15781517,
-     "nearStop": false
-    },
-    {
-     "biome": "forest",
-     "bonus": true,
-     "cell": "163897_-320",
-     "expiresAt": 1796677265289.668,
-     "id": "common-toad",
-     "instance": "163897_-320:998154",
-     "lat": 51.530763205,
-     "lng": -0.161452105,
-     "nearStop": false
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163897_-316",
-     "expiresAt": 1796677334024.9692,
-     "id": "common-frog",
-     "instance": "163897_-316:998154",
-     "lat": 51.530774141,
-     "lng": -0.159304214,
-     "nearStop": false
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163897_-313",
-     "expiresAt": 1796678561299.2632,
-     "id": "birch-polypore",
-     "instance": "163897_-313:998154",
-     "lat": 51.530807453,
-     "lng": -0.157830621,
-     "nearStop": false
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163898_-323",
-     "expiresAt": 1796677292203.882,
-     "id": "common-pipistrelle",
-     "instance": "163898_-323:998154",
-     "lat": 51.531202057,
-     "lng": -0.162870475,
-     "nearStop": false
-    },
-    {
-     "biome": "park",
-     "bonus": false,
-     "cell": "163898_-318",
-     "expiresAt": 1796678089238.519,
-     "id": "common-frog",
-     "instance": "163898_-318:998154",
-     "lat": 51.531054756,
-     "lng": -0.160640213,
-     "nearStop": false
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163898_-313",
-     "expiresAt": 1796677593674.096,
-     "id": "common-bluebell",
-     "instance": "163898_-313:998154",
-     "lat": 51.531253297,
-     "lng": -0.157846423,
-     "nearStop": false
-    },
-    {
-     "biome": "park",
-     "bonus": false,
-     "cell": "163898_-312",
-     "expiresAt": 1796678677220.0105,
-     "id": "horse-chestnut",
-     "instance": "163898_-312:998154",
-     "lat": 51.531120581,
-     "lng": -0.157271164,
-     "nearStop": false
-    },
-    {
-     "biome": "forest",
-     "bonus": true,
-     "cell": "163899_-320",
-     "expiresAt": 1796677833291.146,
-     "id": "garden-snail",
-     "instance": "163899_-320:998154",
-     "lat": 51.53155611,
-     "lng": -0.161444959,
-     "nearStop": false
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163900_-319",
-     "expiresAt": 1796677737914.2258,
-     "id": "stinging-nettle",
-     "instance": "163900_-319:998154",
-     "lat": 51.531727454,
-     "lng": -0.161097035,
-     "nearStop": false
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163901_-314",
-     "expiresAt": 1796677346479.207,
-     "id": "smooth-newt",
-     "instance": "163901_-314:998154",
-     "lat": 51.532094547,
-     "lng": -0.158441065,
-     "nearStop": false
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163901_-313",
-     "expiresAt": 1796678106121.7217,
-     "id": "english-oak",
-     "instance": "163901_-313:998154",
-     "lat": 51.532053473,
-     "lng": -0.157973199,
-     "nearStop": false
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163902_-320",
-     "expiresAt": 1796678453392.7234,
-     "id": "white-willow",
-     "instance": "163902_-320:998154",
-     "lat": 51.532321895,
-     "lng": -0.161644562,
-     "nearStop": false
-    },
-    {
-     "biome": "park",
-     "bonus": true,
-     "cell": "163902_-318",
-     "expiresAt": 1796678469712.9766,
-     "id": "common-frog",
-     "instance": "163902_-318:998154",
-     "lat": 51.5324782,
-     "lng": -0.160508434,
-     "nearStop": false
-    }
-   ]
-  },
-  "stops": [
+  "nextSlot": [
    {
-    "lat": 51.5316,
-    "lng": -0.1604
+    "biome": "park",
+    "bonus": false,
+    "cell": "163893_-319",
+    "entry": "hawthorn",
+    "expiresAt": 1796647335223.816,
+    "instance": "163893_-319:998137",
+    "lat": 51.529635123,
+    "lng": -0.160864077,
+    "nearStop": false
    },
    {
-    "lat": 51.5303,
-    "lng": -0.1589
+    "biome": "water",
+    "bonus": false,
+    "cell": "163893_-316",
+    "entry": "common-kingfisher",
+    "expiresAt": 1796647148238.8186,
+    "instance": "163893_-316:998137",
+    "lat": 51.529577576,
+    "lng": -0.159357987,
+    "nearStop": false
    },
    {
-    "lat": 51.5322,
-    "lng": -0.1581
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163894_-319",
+    "entry": "hawthorn",
+    "expiresAt": 1796646908975.6035,
+    "instance": "163894_-319:998137",
+    "lat": 51.529853539,
+    "lng": -0.161049947,
+    "nearStop": false
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163894_-316",
+    "entry": "canada-goose",
+    "expiresAt": 1796647199134.6223,
+    "instance": "163894_-316:998137",
+    "lat": 51.529939243,
+    "lng": -0.159312459,
+    "nearStop": true
+   },
+   {
+    "biome": "park",
+    "bonus": false,
+    "cell": "163895_-318",
+    "entry": "mute-swan",
+    "expiresAt": 1796648016201.0676,
+    "instance": "163895_-318:998137",
+    "lat": 51.530259805,
+    "lng": -0.160618848,
+    "nearStop": false
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163895_-313",
+    "entry": "red-squirrel",
+    "expiresAt": 1796647758065.389,
+    "instance": "163895_-313:998137",
+    "lat": 51.530187221,
+    "lng": -0.15793723,
+    "nearStop": true
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163896_-319",
+    "entry": "hawthorn",
+    "expiresAt": 1796647886165.4072,
+    "instance": "163896_-319:998137",
+    "lat": 51.530503885,
+    "lng": -0.161020528,
+    "nearStop": false
+   },
+   {
+    "biome": "urban",
+    "bonus": false,
+    "cell": "163896_-317",
+    "entry": "common-blackbird",
+    "expiresAt": 1796647597568.7324,
+    "instance": "163896_-317:998137",
+    "lat": 51.530515626,
+    "lng": -0.159809111,
+    "nearStop": true
+   },
+   {
+    "biome": "urban",
+    "bonus": false,
+    "cell": "163896_-314",
+    "entry": "chewing-gum-lichen",
+    "expiresAt": 1796647243490.4814,
+    "instance": "163896_-314:998137",
+    "lat": 51.530528882,
+    "lng": -0.158329335,
+    "nearStop": true
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163896_-313",
+    "entry": "rowan",
+    "expiresAt": 1796646981056.512,
+    "instance": "163896_-313:998137",
+    "lat": 51.530549569,
+    "lng": -0.15781517,
+    "nearStop": false
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163897_-316",
+    "entry": "white-willow",
+    "expiresAt": 1796646734024.9692,
+    "instance": "163897_-316:998137",
+    "lat": 51.530774141,
+    "lng": -0.159304214,
+    "nearStop": true
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163897_-313",
+    "entry": "great-spotted-woodpecker",
+    "expiresAt": 1796647961299.2632,
+    "instance": "163897_-313:998137",
+    "lat": 51.530807453,
+    "lng": -0.157830621,
+    "nearStop": false
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163898_-323",
+    "entry": "mallard",
+    "expiresAt": 1796646692203.882,
+    "instance": "163898_-323:998137",
+    "lat": 51.531202057,
+    "lng": -0.162870475,
+    "nearStop": false
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163898_-322",
+    "entry": "common-roach",
+    "expiresAt": 1796647622903.7666,
+    "instance": "163898_-322:998137",
+    "lat": 51.531091399,
+    "lng": -0.162505943,
+    "nearStop": false
+   },
+   {
+    "biome": "park",
+    "bonus": false,
+    "cell": "163898_-318",
+    "entry": "chewing-gum-lichen",
+    "expiresAt": 1796647489238.519,
+    "instance": "163898_-318:998137",
+    "lat": 51.531054756,
+    "lng": -0.160640213,
+    "nearStop": true
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163898_-313",
+    "entry": "european-robin",
+    "expiresAt": 1796646993674.0957,
+    "instance": "163898_-313:998137",
+    "lat": 51.531253297,
+    "lng": -0.157846423,
+    "nearStop": false
+   },
+   {
+    "biome": "park",
+    "bonus": false,
+    "cell": "163898_-312",
+    "entry": "ivy",
+    "expiresAt": 1796648077220.0105,
+    "instance": "163898_-312:998137",
+    "lat": 51.531120581,
+    "lng": -0.157271164,
+    "nearStop": false
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163899_-322",
+    "entry": "three-spined-stickleback",
+    "expiresAt": 1796647914702.4634,
+    "instance": "163899_-322:998137",
+    "lat": 51.531458567,
+    "lng": -0.162553026,
+    "nearStop": false
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163899_-319",
+    "entry": "great-tit",
+    "expiresAt": 1796647772901.279,
+    "instance": "163899_-319:998137",
+    "lat": 51.531471401,
+    "lng": -0.161110297,
+    "nearStop": true
+   },
+   {
+    "biome": "urban",
+    "bonus": false,
+    "cell": "163899_-317",
+    "entry": "common-kestrel",
+    "expiresAt": 1796646849762.3682,
+    "instance": "163899_-317:998137",
+    "lat": 51.531440507,
+    "lng": -0.159865527,
+    "nearStop": true
+   },
+   {
+    "biome": "meadow",
+    "bonus": false,
+    "cell": "163899_-316",
+    "entry": "roe-deer",
+    "expiresAt": 1796647660295.1106,
+    "instance": "163899_-316:998137",
+    "lat": 51.531508246,
+    "lng": -0.159499674,
+    "nearStop": true
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163900_-319",
+    "entry": "ivy",
+    "expiresAt": 1796647137914.2258,
+    "instance": "163900_-319:998137",
+    "lat": 51.531727454,
+    "lng": -0.161097035,
+    "nearStop": true
+   },
+   {
+    "biome": "urban",
+    "bonus": false,
+    "cell": "163900_-317",
+    "entry": "common-orange-lichen",
+    "expiresAt": 1796647035199.9814,
+    "instance": "163900_-317:998137",
+    "lat": 51.53171675,
+    "lng": -0.159930286,
+    "nearStop": true
+   },
+   {
+    "biome": "urban",
+    "bonus": false,
+    "cell": "163900_-313",
+    "entry": "mallard",
+    "expiresAt": 1796647034135.5723,
+    "instance": "163900_-313:998137",
+    "lat": 51.531770547,
+    "lng": -0.158094793,
+    "nearStop": true
+   },
+   {
+    "biome": "urban",
+    "bonus": false,
+    "cell": "163901_-317",
+    "entry": "common-daisy",
+    "expiresAt": 1796646853342.7732,
+    "instance": "163901_-317:998137",
+    "lat": 51.532067243,
+    "lng": -0.159915946,
+    "nearStop": true
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163901_-314",
+    "entry": "mute-swan",
+    "expiresAt": 1796646746479.207,
+    "instance": "163901_-314:998137",
+    "lat": 51.532094547,
+    "lng": -0.158441065,
+    "nearStop": true
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163901_-313",
+    "entry": "scots-pine",
+    "expiresAt": 1796647506121.7217,
+    "instance": "163901_-313:998137",
+    "lat": 51.532053473,
+    "lng": -0.157973199,
+    "nearStop": true
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163902_-320",
+    "entry": "mallard",
+    "expiresAt": 1796647853392.7234,
+    "instance": "163902_-320:998137",
+    "lat": 51.532321895,
+    "lng": -0.161644562,
+    "nearStop": false
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163902_-313",
+    "entry": "roe-deer",
+    "expiresAt": 1796647714257.356,
+    "instance": "163902_-313:998137",
+    "lat": 51.532471017,
+    "lng": -0.157854751,
+    "nearStop": true
+   },
+   {
+    "biome": "urban",
+    "bonus": false,
+    "cell": "163903_-314",
+    "entry": "common-blackbird",
+    "expiresAt": 1796647659295.009,
+    "instance": "163903_-314:998137",
+    "lat": 51.532640785,
+    "lng": -0.15827754,
+    "nearStop": true
    }
   ],
+  "springNightRain": [
+   {
+    "biome": "park",
+    "bonus": false,
+    "cell": "163893_-319",
+    "entry": "stinging-nettle",
+    "expiresAt": 1796677935223.816,
+    "instance": "163893_-319:998154",
+    "lat": 51.529635123,
+    "lng": -0.160864077,
+    "nearStop": false
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163893_-316",
+    "entry": "common-reed",
+    "expiresAt": 1796677748238.8184,
+    "instance": "163893_-316:998154",
+    "lat": 51.529577576,
+    "lng": -0.159357987,
+    "nearStop": false
+   },
+   {
+    "biome": "forest",
+    "bonus": true,
+    "cell": "163894_-320",
+    "entry": "common-frog",
+    "expiresAt": 1796678087635.9626,
+    "instance": "163894_-320:998154",
+    "lat": 51.529899894,
+    "lng": -0.161415506,
+    "nearStop": false
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163894_-319",
+    "entry": "common-pipistrelle",
+    "expiresAt": 1796677508975.6035,
+    "instance": "163894_-319:998154",
+    "lat": 51.529853539,
+    "lng": -0.161049947,
+    "nearStop": false
+   },
+   {
+    "biome": "park",
+    "bonus": true,
+    "cell": "163895_-319",
+    "entry": "garden-snail",
+    "expiresAt": 1796677673195.4597,
+    "instance": "163895_-319:998154",
+    "lat": 51.530294382,
+    "lng": -0.160811609,
+    "nearStop": false
+   },
+   {
+    "biome": "park",
+    "bonus": false,
+    "cell": "163895_-318",
+    "entry": "horse-chestnut",
+    "expiresAt": 1796678616201.0679,
+    "instance": "163895_-318:998154",
+    "lat": 51.530259805,
+    "lng": -0.160618848,
+    "nearStop": false
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163896_-319",
+    "entry": "tawny-owl",
+    "expiresAt": 1796678486165.4072,
+    "instance": "163896_-319:998154",
+    "lat": 51.530503885,
+    "lng": -0.161020528,
+    "nearStop": false
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163896_-313",
+    "entry": "hawthorn",
+    "expiresAt": 1796677581056.5117,
+    "instance": "163896_-313:998154",
+    "lat": 51.530549569,
+    "lng": -0.15781517,
+    "nearStop": false
+   },
+   {
+    "biome": "forest",
+    "bonus": true,
+    "cell": "163897_-320",
+    "entry": "common-toad",
+    "expiresAt": 1796677265289.668,
+    "instance": "163897_-320:998154",
+    "lat": 51.530763205,
+    "lng": -0.161452105,
+    "nearStop": false
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163897_-316",
+    "entry": "common-frog",
+    "expiresAt": 1796677334024.9692,
+    "instance": "163897_-316:998154",
+    "lat": 51.530774141,
+    "lng": -0.159304214,
+    "nearStop": false
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163897_-313",
+    "entry": "birch-polypore",
+    "expiresAt": 1796678561299.2632,
+    "instance": "163897_-313:998154",
+    "lat": 51.530807453,
+    "lng": -0.157830621,
+    "nearStop": false
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163898_-323",
+    "entry": "common-pipistrelle",
+    "expiresAt": 1796677292203.882,
+    "instance": "163898_-323:998154",
+    "lat": 51.531202057,
+    "lng": -0.162870475,
+    "nearStop": false
+   },
+   {
+    "biome": "park",
+    "bonus": false,
+    "cell": "163898_-318",
+    "entry": "common-frog",
+    "expiresAt": 1796678089238.519,
+    "instance": "163898_-318:998154",
+    "lat": 51.531054756,
+    "lng": -0.160640213,
+    "nearStop": false
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163898_-313",
+    "entry": "common-bluebell",
+    "expiresAt": 1796677593674.096,
+    "instance": "163898_-313:998154",
+    "lat": 51.531253297,
+    "lng": -0.157846423,
+    "nearStop": false
+   },
+   {
+    "biome": "park",
+    "bonus": false,
+    "cell": "163898_-312",
+    "entry": "horse-chestnut",
+    "expiresAt": 1796678677220.0105,
+    "instance": "163898_-312:998154",
+    "lat": 51.531120581,
+    "lng": -0.157271164,
+    "nearStop": false
+   },
+   {
+    "biome": "forest",
+    "bonus": true,
+    "cell": "163899_-320",
+    "entry": "garden-snail",
+    "expiresAt": 1796677833291.146,
+    "instance": "163899_-320:998154",
+    "lat": 51.53155611,
+    "lng": -0.161444959,
+    "nearStop": false
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163900_-319",
+    "entry": "stinging-nettle",
+    "expiresAt": 1796677737914.2258,
+    "instance": "163900_-319:998154",
+    "lat": 51.531727454,
+    "lng": -0.161097035,
+    "nearStop": false
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163901_-314",
+    "entry": "smooth-newt",
+    "expiresAt": 1796677346479.207,
+    "instance": "163901_-314:998154",
+    "lat": 51.532094547,
+    "lng": -0.158441065,
+    "nearStop": false
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163901_-313",
+    "entry": "english-oak",
+    "expiresAt": 1796678106121.7217,
+    "instance": "163901_-313:998154",
+    "lat": 51.532053473,
+    "lng": -0.157973199,
+    "nearStop": false
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163902_-320",
+    "entry": "white-willow",
+    "expiresAt": 1796678453392.7234,
+    "instance": "163902_-320:998154",
+    "lat": 51.532321895,
+    "lng": -0.161644562,
+    "nearStop": false
+   },
+   {
+    "biome": "park",
+    "bonus": true,
+    "cell": "163902_-318",
+    "entry": "common-frog",
+    "expiresAt": 1796678469712.9766,
+    "instance": "163902_-318:998154",
+    "lat": 51.5324782,
+    "lng": -0.160508434,
+    "nearStop": false
+   }
+  ],
+  "stops": [{"lat":51.5316,"lng":-0.1604},{"lat":51.5303,"lng":-0.1589},{"lat":51.5322,"lng":-0.1581}],
   "stub": "biome = STUB_BIOMES[mod(floor(lat*2000)*7 + floor(lng*2000)*13, 7)], STUB_BIOMES = [\"park\",\"forest\",\"urban\",\"water\",\"meadow\",\"urban\",null]",
-  "winterDayWithStops": {
-   "pending": 0,
-   "spawns": [
-    {
-     "biome": "park",
-     "bonus": false,
-     "cell": "163893_-319",
-     "expiresAt": 1796645535223.816,
-     "id": "horse-chestnut",
-     "instance": "163893_-319:998136",
-     "lat": 51.529635123,
-     "lng": -0.160864077,
-     "nearStop": false
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163893_-316",
-     "expiresAt": 1796645348238.8186,
-     "id": "black-headed-gull",
-     "instance": "163893_-316:998136",
-     "lat": 51.529577576,
-     "lng": -0.159357987,
-     "nearStop": false
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163894_-319",
-     "expiresAt": 1796645108975.6035,
-     "id": "grey-wolf",
-     "instance": "163894_-319:998136",
-     "lat": 51.529853539,
-     "lng": -0.161049947,
-     "nearStop": false
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163894_-316",
-     "expiresAt": 1796645399134.622,
-     "id": "white-willow",
-     "instance": "163894_-316:998136",
-     "lat": 51.529939243,
-     "lng": -0.159312459,
-     "nearStop": true
-    },
-    {
-     "biome": "park",
-     "bonus": false,
-     "cell": "163895_-318",
-     "expiresAt": 1796646216201.0676,
-     "id": "european-robin",
-     "instance": "163895_-318:998136",
-     "lat": 51.530259805,
-     "lng": -0.160618848,
-     "nearStop": false
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163895_-313",
-     "expiresAt": 1796645958065.3892,
-     "id": "silver-birch",
-     "instance": "163895_-313:998136",
-     "lat": 51.530187221,
-     "lng": -0.15793723,
-     "nearStop": true
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163896_-319",
-     "expiresAt": 1796646086165.4072,
-     "id": "ivy",
-     "instance": "163896_-319:998136",
-     "lat": 51.530503885,
-     "lng": -0.161020528,
-     "nearStop": false
-    },
-    {
-     "biome": "urban",
-     "bonus": false,
-     "cell": "163896_-317",
-     "expiresAt": 1796645797568.7324,
-     "id": "rock-pigeon",
-     "instance": "163896_-317:998136",
-     "lat": 51.530515626,
-     "lng": -0.159809111,
-     "nearStop": true
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163896_-316",
-     "expiresAt": 1796645139492.4702,
-     "id": "mute-swan",
-     "instance": "163896_-316:998136",
-     "lat": 51.530612764,
-     "lng": -0.159349329,
-     "nearStop": true
-    },
-    {
-     "biome": "urban",
-     "bonus": false,
-     "cell": "163896_-314",
-     "expiresAt": 1796645443490.4814,
-     "id": "common-daisy",
-     "instance": "163896_-314:998136",
-     "lat": 51.530528882,
-     "lng": -0.158329335,
-     "nearStop": true
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163896_-313",
-     "expiresAt": 1796645181056.512,
-     "id": "ivy",
-     "instance": "163896_-313:998136",
-     "lat": 51.530549569,
-     "lng": -0.15781517,
-     "nearStop": false
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163897_-316",
-     "expiresAt": 1796644934024.9692,
-     "id": "three-spined-stickleback",
-     "instance": "163897_-316:998136",
-     "lat": 51.530774141,
-     "lng": -0.159304214,
-     "nearStop": true
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163897_-313",
-     "expiresAt": 1796646161299.2632,
-     "id": "silver-birch",
-     "instance": "163897_-313:998136",
-     "lat": 51.530807453,
-     "lng": -0.157830621,
-     "nearStop": false
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163898_-323",
-     "expiresAt": 1796644892203.882,
-     "id": "mallard",
-     "instance": "163898_-323:998136",
-     "lat": 51.531202057,
-     "lng": -0.162870475,
-     "nearStop": false
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163898_-322",
-     "expiresAt": 1796645822903.7666,
-     "id": "mute-swan",
-     "instance": "163898_-322:998136",
-     "lat": 51.531091399,
-     "lng": -0.162505943,
-     "nearStop": false
-    },
-    {
-     "biome": "park",
-     "bonus": false,
-     "cell": "163898_-318",
-     "expiresAt": 1796645689238.519,
-     "id": "common-orange-lichen",
-     "instance": "163898_-318:998136",
-     "lat": 51.531054756,
-     "lng": -0.160640213,
-     "nearStop": true
-    },
-    {
-     "biome": "park",
-     "bonus": false,
-     "cell": "163898_-312",
-     "expiresAt": 1796646277220.0105,
-     "id": "mallard",
-     "instance": "163898_-312:998136",
-     "lat": 51.531120581,
-     "lng": -0.157271164,
-     "nearStop": false
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163899_-322",
-     "expiresAt": 1796646114702.4634,
-     "id": "canada-goose",
-     "instance": "163899_-322:998136",
-     "lat": 51.531458567,
-     "lng": -0.162553026,
-     "nearStop": false
-    },
-    {
-     "biome": "urban",
-     "bonus": false,
-     "cell": "163899_-317",
-     "expiresAt": 1796645049762.3682,
-     "id": "house-sparrow",
-     "instance": "163899_-317:998136",
-     "lat": 51.531440507,
-     "lng": -0.159865527,
-     "nearStop": true
-    },
-    {
-     "biome": "meadow",
-     "bonus": false,
-     "cell": "163899_-316",
-     "expiresAt": 1796645860295.1106,
-     "id": "english-oak",
-     "instance": "163899_-316:998136",
-     "lat": 51.531508246,
-     "lng": -0.159499674,
-     "nearStop": true
-    },
-    {
-     "biome": "urban",
-     "bonus": false,
-     "cell": "163900_-317",
-     "expiresAt": 1796645235199.9814,
-     "id": "rowan",
-     "instance": "163900_-317:998136",
-     "lat": 51.53171675,
-     "lng": -0.159930286,
-     "nearStop": true
-    },
-    {
-     "biome": "urban",
-     "bonus": false,
-     "cell": "163900_-313",
-     "expiresAt": 1796645234135.5723,
-     "id": "silvery-thread-moss",
-     "instance": "163900_-313:998136",
-     "lat": 51.531770547,
-     "lng": -0.158094793,
-     "nearStop": true
-    },
-    {
-     "biome": "urban",
-     "bonus": false,
-     "cell": "163901_-317",
-     "expiresAt": 1796645053342.7732,
-     "id": "european-herring-gull",
-     "instance": "163901_-317:998136",
-     "lat": 51.532067243,
-     "lng": -0.159915946,
-     "nearStop": true
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163901_-314",
-     "expiresAt": 1796644946479.2073,
-     "id": "mallard",
-     "instance": "163901_-314:998136",
-     "lat": 51.532094547,
-     "lng": -0.158441065,
-     "nearStop": true
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163901_-313",
-     "expiresAt": 1796645706121.7217,
-     "id": "european-beech",
-     "instance": "163901_-313:998136",
-     "lat": 51.532053473,
-     "lng": -0.157973199,
-     "nearStop": true
-    },
-    {
-     "biome": "water",
-     "bonus": false,
-     "cell": "163902_-320",
-     "expiresAt": 1796646053392.7234,
-     "id": "grey-heron",
-     "instance": "163902_-320:998136",
-     "lat": 51.532321895,
-     "lng": -0.161644562,
-     "nearStop": false
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163902_-313",
-     "expiresAt": 1796645914257.356,
-     "id": "english-oak",
-     "instance": "163902_-313:998136",
-     "lat": 51.532471017,
-     "lng": -0.157854751,
-     "nearStop": true
-    },
-    {
-     "biome": "forest",
-     "bonus": false,
-     "cell": "163903_-319",
-     "expiresAt": 1796645742895.5403,
-     "id": "sulphur-tuft",
-     "instance": "163903_-319:998136",
-     "lat": 51.532745617,
-     "lng": -0.161103805,
-     "nearStop": false
-    },
-    {
-     "biome": "meadow",
-     "bonus": false,
-     "cell": "163903_-316",
-     "expiresAt": 1796645669767.2686,
-     "id": "common-kestrel",
-     "instance": "163903_-316:998136",
-     "lat": 51.532794639,
-     "lng": -0.159451921,
-     "nearStop": false
-    },
-    {
-     "biome": "urban",
-     "bonus": false,
-     "cell": "163903_-314",
-     "expiresAt": 1796645859295.009,
-     "id": "rock-pigeon",
-     "instance": "163903_-314:998136",
-     "lat": 51.532640785,
-     "lng": -0.15827754,
-     "nearStop": true
-    }
-   ]
-  }
+  "winterDayWithStops": [
+   {
+    "biome": "park",
+    "bonus": false,
+    "cell": "163893_-319",
+    "entry": "horse-chestnut",
+    "expiresAt": 1796645535223.816,
+    "instance": "163893_-319:998136",
+    "lat": 51.529635123,
+    "lng": -0.160864077,
+    "nearStop": false
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163893_-316",
+    "entry": "black-headed-gull",
+    "expiresAt": 1796645348238.8186,
+    "instance": "163893_-316:998136",
+    "lat": 51.529577576,
+    "lng": -0.159357987,
+    "nearStop": false
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163894_-319",
+    "entry": "grey-wolf",
+    "expiresAt": 1796645108975.6035,
+    "instance": "163894_-319:998136",
+    "lat": 51.529853539,
+    "lng": -0.161049947,
+    "nearStop": false
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163894_-316",
+    "entry": "white-willow",
+    "expiresAt": 1796645399134.622,
+    "instance": "163894_-316:998136",
+    "lat": 51.529939243,
+    "lng": -0.159312459,
+    "nearStop": true
+   },
+   {
+    "biome": "park",
+    "bonus": false,
+    "cell": "163895_-318",
+    "entry": "european-robin",
+    "expiresAt": 1796646216201.0676,
+    "instance": "163895_-318:998136",
+    "lat": 51.530259805,
+    "lng": -0.160618848,
+    "nearStop": false
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163895_-313",
+    "entry": "silver-birch",
+    "expiresAt": 1796645958065.3892,
+    "instance": "163895_-313:998136",
+    "lat": 51.530187221,
+    "lng": -0.15793723,
+    "nearStop": true
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163896_-319",
+    "entry": "ivy",
+    "expiresAt": 1796646086165.4072,
+    "instance": "163896_-319:998136",
+    "lat": 51.530503885,
+    "lng": -0.161020528,
+    "nearStop": false
+   },
+   {
+    "biome": "urban",
+    "bonus": false,
+    "cell": "163896_-317",
+    "entry": "rock-pigeon",
+    "expiresAt": 1796645797568.7324,
+    "instance": "163896_-317:998136",
+    "lat": 51.530515626,
+    "lng": -0.159809111,
+    "nearStop": true
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163896_-316",
+    "entry": "mute-swan",
+    "expiresAt": 1796645139492.4702,
+    "instance": "163896_-316:998136",
+    "lat": 51.530612764,
+    "lng": -0.159349329,
+    "nearStop": true
+   },
+   {
+    "biome": "urban",
+    "bonus": false,
+    "cell": "163896_-314",
+    "entry": "common-daisy",
+    "expiresAt": 1796645443490.4814,
+    "instance": "163896_-314:998136",
+    "lat": 51.530528882,
+    "lng": -0.158329335,
+    "nearStop": true
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163896_-313",
+    "entry": "ivy",
+    "expiresAt": 1796645181056.512,
+    "instance": "163896_-313:998136",
+    "lat": 51.530549569,
+    "lng": -0.15781517,
+    "nearStop": false
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163897_-316",
+    "entry": "three-spined-stickleback",
+    "expiresAt": 1796644934024.9692,
+    "instance": "163897_-316:998136",
+    "lat": 51.530774141,
+    "lng": -0.159304214,
+    "nearStop": true
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163897_-313",
+    "entry": "silver-birch",
+    "expiresAt": 1796646161299.2632,
+    "instance": "163897_-313:998136",
+    "lat": 51.530807453,
+    "lng": -0.157830621,
+    "nearStop": false
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163898_-323",
+    "entry": "mallard",
+    "expiresAt": 1796644892203.882,
+    "instance": "163898_-323:998136",
+    "lat": 51.531202057,
+    "lng": -0.162870475,
+    "nearStop": false
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163898_-322",
+    "entry": "mute-swan",
+    "expiresAt": 1796645822903.7666,
+    "instance": "163898_-322:998136",
+    "lat": 51.531091399,
+    "lng": -0.162505943,
+    "nearStop": false
+   },
+   {
+    "biome": "park",
+    "bonus": false,
+    "cell": "163898_-318",
+    "entry": "common-orange-lichen",
+    "expiresAt": 1796645689238.519,
+    "instance": "163898_-318:998136",
+    "lat": 51.531054756,
+    "lng": -0.160640213,
+    "nearStop": true
+   },
+   {
+    "biome": "park",
+    "bonus": false,
+    "cell": "163898_-312",
+    "entry": "mallard",
+    "expiresAt": 1796646277220.0105,
+    "instance": "163898_-312:998136",
+    "lat": 51.531120581,
+    "lng": -0.157271164,
+    "nearStop": false
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163899_-322",
+    "entry": "canada-goose",
+    "expiresAt": 1796646114702.4634,
+    "instance": "163899_-322:998136",
+    "lat": 51.531458567,
+    "lng": -0.162553026,
+    "nearStop": false
+   },
+   {
+    "biome": "urban",
+    "bonus": false,
+    "cell": "163899_-317",
+    "entry": "house-sparrow",
+    "expiresAt": 1796645049762.3682,
+    "instance": "163899_-317:998136",
+    "lat": 51.531440507,
+    "lng": -0.159865527,
+    "nearStop": true
+   },
+   {
+    "biome": "meadow",
+    "bonus": false,
+    "cell": "163899_-316",
+    "entry": "english-oak",
+    "expiresAt": 1796645860295.1106,
+    "instance": "163899_-316:998136",
+    "lat": 51.531508246,
+    "lng": -0.159499674,
+    "nearStop": true
+   },
+   {
+    "biome": "urban",
+    "bonus": false,
+    "cell": "163900_-317",
+    "entry": "rowan",
+    "expiresAt": 1796645235199.9814,
+    "instance": "163900_-317:998136",
+    "lat": 51.53171675,
+    "lng": -0.159930286,
+    "nearStop": true
+   },
+   {
+    "biome": "urban",
+    "bonus": false,
+    "cell": "163900_-313",
+    "entry": "silvery-thread-moss",
+    "expiresAt": 1796645234135.5723,
+    "instance": "163900_-313:998136",
+    "lat": 51.531770547,
+    "lng": -0.158094793,
+    "nearStop": true
+   },
+   {
+    "biome": "urban",
+    "bonus": false,
+    "cell": "163901_-317",
+    "entry": "european-herring-gull",
+    "expiresAt": 1796645053342.7732,
+    "instance": "163901_-317:998136",
+    "lat": 51.532067243,
+    "lng": -0.159915946,
+    "nearStop": true
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163901_-314",
+    "entry": "mallard",
+    "expiresAt": 1796644946479.2073,
+    "instance": "163901_-314:998136",
+    "lat": 51.532094547,
+    "lng": -0.158441065,
+    "nearStop": true
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163901_-313",
+    "entry": "european-beech",
+    "expiresAt": 1796645706121.7217,
+    "instance": "163901_-313:998136",
+    "lat": 51.532053473,
+    "lng": -0.157973199,
+    "nearStop": true
+   },
+   {
+    "biome": "water",
+    "bonus": false,
+    "cell": "163902_-320",
+    "entry": "grey-heron",
+    "expiresAt": 1796646053392.7234,
+    "instance": "163902_-320:998136",
+    "lat": 51.532321895,
+    "lng": -0.161644562,
+    "nearStop": false
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163902_-313",
+    "entry": "english-oak",
+    "expiresAt": 1796645914257.356,
+    "instance": "163902_-313:998136",
+    "lat": 51.532471017,
+    "lng": -0.157854751,
+    "nearStop": true
+   },
+   {
+    "biome": "forest",
+    "bonus": false,
+    "cell": "163903_-319",
+    "entry": "sulphur-tuft",
+    "expiresAt": 1796645742895.5403,
+    "instance": "163903_-319:998136",
+    "lat": 51.532745617,
+    "lng": -0.161103805,
+    "nearStop": false
+   },
+   {
+    "biome": "meadow",
+    "bonus": false,
+    "cell": "163903_-316",
+    "entry": "common-kestrel",
+    "expiresAt": 1796645669767.2686,
+    "instance": "163903_-316:998136",
+    "lat": 51.532794639,
+    "lng": -0.159451921,
+    "nearStop": false
+   },
+   {
+    "biome": "urban",
+    "bonus": false,
+    "cell": "163903_-314",
+    "entry": "rock-pigeon",
+    "expiresAt": 1796645859295.009,
+    "instance": "163903_-314:998136",
+    "lat": 51.532640785,
+    "lng": -0.15827754,
+    "nearStop": true
+   }
+  ]
  }
 }

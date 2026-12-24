@@ -9,22 +9,6 @@ import { fetchOk } from './http.js';
 
 const templates = new Map(); // TileJSON URL → Promise<tile URL template>
 
-/** Fractional tile coordinates of a point at zoom z. */
-export function tileXY(lat, lng, z) {
-  const n = 2 ** z;
-  const s = Math.sin((lat * Math.PI) / 180);
-  return { x: ((lng + 180) / 360) * n, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n };
-}
-
-/** A point inside tile (z, x, y) at pixel (px, py) of `extent` → {lat, lng}. */
-export function tilePixelToLatLng(z, x, y, px, py, extent) {
-  const n = 2 ** z;
-  const fx = (x + px / extent) / n;
-  const fy = (y + py / extent) / n;
-  const lat = (Math.atan(Math.sinh(Math.PI * (1 - 2 * fy))) * 180) / Math.PI;
-  return { lat, lng: fx * 360 - 180 };
-}
-
 const TIMEOUT_MS = 8000; // a stalled phone connection must not hold up a claim or a photo
 const get = (url) => fetchOk(url, { timeoutMs: TIMEOUT_MS });
 

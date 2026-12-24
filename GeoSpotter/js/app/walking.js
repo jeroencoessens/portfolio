@@ -6,15 +6,16 @@
 
 import { CONFIG } from '../config.js';
 import { DistanceTracker } from '../core/distance.js';
-import { markerDrops } from '../core/movement.js';
+import { markerDrops, weeklyRewards } from '../core/movement.js';
 import { showMoment } from '../ui/moment.js';
 import { buzz } from '../ui/bubbles.js';
 import { wait } from '../ui/motion.js';
 import { FOSTER_LOOK } from '../ui/format.js';
-import { app, filter, game, hud, inventory, menus, movement, world } from './app.js';
+import { app, game, hud, inventory, menus, movement, world } from './app.js';
 import { buddyEntry, buddyInfo, updateMood } from './buddy.js';
 import { refreshBadges } from './hud.js';
 import { later } from './feedback-queue.js';
+import { speedNow } from './location.js';
 import { avatarPoint, objectPoint, rewardFlow, rewardIcons } from './rewards.js';
 
 const M = CONFIG.MOVEMENT;
@@ -23,7 +24,7 @@ const tracker = new DistanceTracker(M);
 /** Every frame (now = the frame's performance.now()): credit what counts as walked, update the buddy's mood. */
 export function trackMovement(now) {
   const p = game.player;
-  const speed = app.mode === 'gps' ? filter.speedMps : p.speedMps || 0;
+  const speed = speedNow();
   updateMood(now, speed, world.biome);
   const step = tracker.update(p.lat, p.lng, speed, now);
   if (step) movement.credit(step.metres, { band: step.band, biome: world.biome || null, buddy: buddyInfo() });
@@ -53,13 +54,13 @@ movement.on('marker', ({ km: k }) => {
 });
 
 movement.on('weekly', ({ km: k }) => {
-  const { foster, ...rest } = M.WEEKLY_REWARDS[k] || {};
-  const items = inventory.add(rest);
+  const { foster, items: gift } = weeklyRewards(k, M);
+  const items = inventory.add(gift);
   if (foster) movement.addFosterSlot();
   later(async () => {
     await showMoment({
       icon: 'ui:route',
-      tint: '#6c63ff',
+      tint: 'var(--violet)',
       kicker: 'Weekly goal',
       title: `${k} km this week`,
       pips: M.WEEKLY_KM.map((g) => movement.weekReached().includes(g)),
@@ -70,8 +71,8 @@ movement.on('weekly', ({ km: k }) => {
 });
 
 movement.on('badge', ({ km: k, biome }) => {
-  const where = biome ? ` in ${(CONFIG.BIOMES[biome]?.label || biome).toLowerCase()}` : '';
-  hud.toast(`${k} km walked${where}: new badge!`, { icon: 'ui:medal', ms: 4500 });
+  const where = biome ? ` in ${CONFIG.BIOMES[biome].label.toLowerCase()}` : '';
+  later(() => hud.toast(`${k} km walked${where}: new badge!`, { icon: 'ui:medal', ms: 4500 }));
 });
 
 movement.on('changed', () => {

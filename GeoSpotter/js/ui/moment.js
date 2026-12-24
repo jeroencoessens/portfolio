@@ -23,7 +23,7 @@ export function showMoment(o) {
 
 function open(o) {
   const el = document.getElementById('moment');
-  const tint = o.tint || '#e7a800';
+  const tint = o.tint || 'var(--amber)';
   const badge = o.art
     ? `<span class="moment-art${o.release ? ' eager' : ''}" style="--tint:${tint}">${svgIcon(o.art, { size: 52, color: '#fff', stroke: 1.8 })}</span>`
     : `<span class="moment-icon">${svgIcon(o.icon || 'ui:award', { size: 46, color: tint })}</span>`;
