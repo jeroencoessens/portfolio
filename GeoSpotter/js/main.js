@@ -3,7 +3,7 @@
 //
 //   location (GPS / demo) ─► game state ─► places, rescue-places, clearing ─► the map and 3D layer (map)
 //   environment (season, daylight, weather) · hud (what's in reach, badges) · actions (the button)
-//   stops (place cards) · photo (the photo game) · rewards (bubbles, levels) · stamps
+//   stops (place cards) · photo (the photo game) · pages, album (the collection) · rolls (lost film) · rewards (bubbles, levels) · stamps
 //   walking · buddy · care (movement rewards) · feedback-queue · saves · debug-hooks, decoys (testing)
 //
 // app/app.js creates every service once. core/ has no idea the DOM, MapLibre or three.js exist.
@@ -14,7 +14,7 @@ import { levelProgress } from './core/progress.js';
 import { GpsProvider } from './services/gps-provider.js';
 import { BUILD } from './version.js';
 import {
-  app, contextPopover, debug, game, hud, inventory, menus, movement, params, photoGame, placeCard, progress, screens, sources, spawnService, view, world,
+  app, contextPopover, debug, game, hud, inventory, menus, movement, params, photoGame, placeCard, progress, rollView, screens, sources, spawnService, view, world,
 } from './app/app.js';
 import { refreshWorld } from './app/environment.js';
 import { act } from './app/actions.js';
@@ -22,6 +22,8 @@ import { refreshBadges, updateInteraction } from './app/hud.js';
 import { followAvatar, retry, startGps, startSim } from './app/location.js';
 import { applyDrawRadius, refreshRenderSet, refreshVisualStates, updateLoader } from './app/places.js';
 import { moveRoamers, refreshRoamers } from './app/clearing.js';
+import { openBag, openProfile } from './app/pages.js';
+import './app/rolls.js';
 import { trackMovement } from './app/walking.js';
 import { settings } from './app/saves.js';
 import { snapshot, toggleDebug, wireDebug } from './app/debug-hooks.js';
@@ -32,8 +34,8 @@ async function boot() {
   hud.on({
     toggleDebug,
     act,
-    openProfile: () => !photoGame.isOpen && menus.openProfile({ ctx: world.ctx }),
-    openBag: () => !photoGame.isOpen && menus.openBag(movement.readyCount ? 'care' : 'items', world.ctx || {}),
+    openProfile,
+    openBag,
     openContext: () => (contextPopover.isOpen ? contextPopover.close() : (menus.close(), contextPopover.open({ ctx: world.ctx, biome: world.biome }))),
   });
   hud.setXp(progress.level, levelProgress(progress.total));
@@ -82,8 +84,10 @@ function loop(now) {
   fps = fps * 0.95 + (dt > 0 ? 1 / dt : 60) * 0.05;
   const { mapView, layer, sim } = app;
   if (!mapView) return;
-  // The photo game and the place card cover the whole screen: let the map rest meanwhile.
+  // The photo game and the place card cover the whole screen: let the map rest meanwhile. So do the menus, but you may
+  // well be walking while you look at your collection: then everything goes on, it only isn't drawn.
   if (photoGame.isOpen || placeCard.isOpen) return;
+  const covered = menus.isOpen || rollView.isOpen;
 
   if (app.mode === 'sim' && sim) {
     sim.cameraBearing = mapView.bearing; // WASD is relative to the camera
@@ -93,10 +97,12 @@ function loop(now) {
   const p = game.player;
   if (p.hasFix) {
     const heading = followAvatar(now, dt);
-    layer.updatePlayer({ lat: view.lat, lng: view.lng, groundM: view.groundM, headingDeg: view.heading, moving: p.speedMps > 0.5, accuracyM: app.mode === 'gps' ? p.accuracyM : 0 });
-    mapView.update(dt, { lat: view.lat, lng: view.lng, elevationM: view.elevation, headingDeg: settings.followHeading && heading !== null ? view.heading : null });
-    layer.setObjectScale(mapView.objectScaleFor());
-    refreshRenderSet();
+    if (!covered) {
+      layer.updatePlayer({ lat: view.lat, lng: view.lng, groundM: view.groundM, headingDeg: view.heading, moving: p.speedMps > 0.5, accuracyM: app.mode === 'gps' ? p.accuracyM : 0 });
+      mapView.update(dt, { lat: view.lat, lng: view.lng, elevationM: view.elevation, headingDeg: settings.followHeading && heading !== null ? view.heading : null });
+      layer.setObjectScale(mapView.objectScaleFor());
+      refreshRenderSet();
+    }
     if (sources.roamers.length) moveRoamers();
 
     // The living world: context, spawns, distance walked.
@@ -105,8 +111,10 @@ function loop(now) {
     trackMovement(now);
   }
 
-  layer.update(dt);
-  mapView.map.triggerRepaint();
+  if (!covered) {
+    layer.update(dt);
+    mapView.map.triggerRepaint();
+  }
 
   // HUD text doesn't need 60 updates a second.
   if (now - hudAt > 250) {

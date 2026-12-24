@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { smoothingFactor, wrapPi } from '../core/geo.js';
+import { coatOf } from '../core/skins.js';
 import { Model } from './model.js';
 import { creatureRecipe } from './model-kit.js';
 import { toon } from './toon.js';
@@ -27,7 +28,7 @@ export class Companions {
     this.buddy?.dispose();
     this.buddy = null;
     if (!entry) return;
-    this.buddy = new Model(creatureRecipe(entry.art), { tint: entry.tint, snowy: this.layer.snowy, phase: 1 });
+    this.buddy = new Model(creatureRecipe(entry), { tint: coatOf(entry), snowy: this.layer.snowy, phase: 1 });
     this.buddy.root.position.copy(this.layer.player.root.position);
     this.layer.scene.add(this.buddy.root);
   }
@@ -83,7 +84,7 @@ export class Companions {
 
   /** A recovered animal runs off into the map, up the screen, and is gone. */
   release(entry) {
-    const model = new Model(creatureRecipe(entry.art), { tint: entry.tint, snowy: this.layer.snowy });
+    const model = new Model(creatureRecipe(entry), { tint: coatOf(entry), snowy: this.layer.snowy });
     const b = this.layer.bearing;
     model.root.position.copy(this.#onScreen(8, 5));
     model.root.rotation.y = -b;

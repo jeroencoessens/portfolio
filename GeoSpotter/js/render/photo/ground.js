@@ -60,6 +60,7 @@ export class Ground {
   paint(s, l) {
     const k = l.scale;
     this.mesh.scale.set(k, 1, k);
+    this.mesh.position.y = -0.02 * k; // a hair lower than what lies flat on it: the puddle under a duck came out striped
     const pos = this.mesh.geometry.attributes.position.array;
     const colAttr = this.mesh.geometry.attributes.color;
     const col = colAttr.array;
@@ -107,7 +108,8 @@ export class Ground {
         }
         case 'meadow':
           toward(s.grassDry, smooth(0.5, 0.8, ny) * 0.5);
-          if (flowers.length && nz > 1 - 0.09 * s.flowerDensity && r > 3) toward(flowers[Math.floor(ny * 97) % flowers.length], 0.85);
+          // Specks of flowers further off; close by they'd be stains, and real flowers stand there.
+          if (flowers.length && nz > 1 - 0.09 * s.flowerDensity && r > 20) toward(flowers[Math.floor(ny * 97) % flowers.length], 0.85);
           break;
         case 'farmland':
           if (r > 20) {

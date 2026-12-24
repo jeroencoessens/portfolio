@@ -1,26 +1,28 @@
-// The menu sheet behind the profile and bag buttons (a bottom sheet on phones, a centred card on
-// wide screens). The main view stays nearly text-free; reading happens here. Each tab is its own
-// module in ui/tabs/; this file only frames them and routes between them.
+// The full-screen pages behind the profile and bag buttons. The main view stays nearly text-free; reading happens here.
+// Each tab is its own module in ui/tabs/; this file only frames them and leads from one to the other.
 //   • Profile (bottom-left): Me · Buddy · Walks
-//   • Bag (bottom-right): Items · Care · Stickers · Stamps
+//   • Bag (bottom-right): Collection (and from there each species' own page) · Items · Care · Stamps
+// The tabs are on top; the round X at the bottom goes one step back: from a species to the collection, then to the map.
 // Plus the level-up card (a moment, ui/moment.js).
 //
-// Data comes in as services (read-only here); actions go out through handlers registered with
-// on(): chooseBuddy(id), release(uid), rescuePlaces() → [...], unstampedNearby() → [...].
+// Data comes in as services (read-only here); actions go out through handlers registered with on().
 
 import { svgIcon } from '../data/icons.js';
 import { showMoment } from './moment.js';
-import { esc, itemLook } from './format.js';
+import { itemLook } from './format.js';
 import { closeDock } from './close-dock.js';
+import { replay } from './motion.js';
 import { renderMe } from './tabs/me.js';
 import { renderBuddy } from './tabs/buddy.js';
 import { renderWalks } from './tabs/walks.js';
 import { renderItems } from './tabs/items.js';
 import { renderCare } from './tabs/care.js';
 import { renderStamps } from './tabs/stamps.js';
-import { StickerBook } from './tabs/stickers.js';
+import { CollectionPage } from './tabs/collection.js';
+import { SpeciesPage } from './tabs/species.js';
 
 const $ = (id) => document.getElementById(id);
+const TURNS = ['from-left', 'from-right']; // how a species page comes in
 
 export class Menus {
   /** @param {{cfg, collection, inventory, progress, movement, passport}} services */
@@ -29,53 +31,57 @@ export class Menus {
     this.cfg = services.cfg;
     this.catalog = [];
     this.byId = new Map();
+    this.info = {}; // data/species-info.js, once it's loaded
     this.handlers = {};
-    this.ctx = {};
     this.picking = false; // Buddy tab: showing the picker
-    this.sheet = $('sheet');
-    this.sheet.innerHTML = `
-      <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-        <div class="sheet-head">
-          <h2 id="sheet-title"></h2>
-        </div>
-        <div class="sheet-tabs" id="sheet-tabs" role="tablist"></div>
-        <div class="sheet-body" id="sheet-body"></div>
-        <div class="sheet-guide" id="sheet-guide" hidden></div>
-      </div>
-      ${closeDock('sheet-close')}`;
-    this.stickers = new StickerBook({ cfg: this.cfg, collection: services.collection, container: $('sheet-guide') });
-    $('sheet-close').addEventListener('click', () => this.close());
-    this.sheet.addEventListener('click', (e) => e.target === this.sheet && this.close());
-    this.sheet.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') this.close();
-      e.stopPropagation();
+    this.last = {}; // the tab each menu had open last
+    this.el = $('menu');
+    this.el.innerHTML = `
+      <div class="menu-tabs" id="menu-tabs" role="tablist"></div>
+      <div class="menu-body" id="menu-body"></div>
+      <div class="menu-body menu-species" id="menu-species" hidden></div>
+      <button class="btn-round btn-sm menu-step menu-prev" id="menu-prev" type="button" aria-label="Previous species" hidden>${svgIcon('ui:chevron-left', { size: 24 })}</button>
+      ${closeDock('menu-close')}
+      <button class="btn-round btn-sm menu-step menu-next" id="menu-next" type="button" aria-label="Next species" hidden>${svgIcon('ui:chevron-right', { size: 24 })}</button>`;
+    this.collection = new CollectionPage(services);
+    this.species = new SpeciesPage(services);
+    this.body = $('menu-body');
+    this.page = $('menu-species');
+    $('menu-close').addEventListener('click', () => this.#back());
+    $('menu-prev').addEventListener('click', () => this.#step(-1));
+    $('menu-next').addEventListener('click', () => this.#step(1));
+    this.el.addEventListener('keydown', (e) => {
+      e.stopPropagation(); // don't walk the demo player while this is open
+      if (e.key === 'Escape') this.#back();
+      if (this.page.hidden) return;
+      if (e.key === 'ArrowLeft') this.#step(-1);
+      if (e.key === 'ArrowRight') this.#step(1);
     });
 
-    // id → [icon, label, render(bodyElement)]. The sticker book has its own container.
+    // id → [icon, label, render(bodyElement)]
+    const picture = (id, look, size) => this.handlers.picture?.(this.byId.get(id), look, size);
+    this.picture = picture;
+    const openRolls = () => this.handlers.openRolls?.();
     this.menus = {
       profile: {
-        title: 'Profile',
-        icon: 'ui:user-round',
-        tabs: {
-          me: ['ui:user-round', 'Me', (el) => renderMe(el, { ...this.s, catalog: this.catalog, ctx: this.ctx })],
-          buddy: ['ui:paw-print', 'Buddy', (el) => this.#renderBuddy(el)],
-          walks: ['ui:footprints', 'Walks', (el) => renderWalks(el, { cfg: this.cfg, movement: this.s.movement })],
-        },
+        me: ['ui:user-round', 'Me', (el) => renderMe(el, { ...this.s, catalog: this.catalog, ctx: this.ctx })],
+        buddy: ['ui:paw-print', 'Buddy', (el) => this.#renderBuddy(el)],
+        walks: ['ui:footprints', 'Walks', (el) => renderWalks(el, this.s)],
       },
       bag: {
-        title: 'Bag',
-        icon: 'ui:backpack',
-        tabs: {
-          items: ['ui:package', 'Items', (el) => renderItems(el, this.s)],
-          care: ['ui:hand-heart', 'Care', (el) => renderCare(el, { cfg: this.cfg, movement: this.s.movement, byId: this.byId, places: this.handlers.rescuePlaces?.() || [] }, { release: (uid) => this.handlers.release?.(uid) })],
-          stickers: ['ui:sticker', 'Stickers', null],
-          stamps: ['ui:stamp', 'Stamps', (el) => renderStamps(el, { cfg: this.cfg, passport: this.s.passport, progress: this.s.progress, nearby: this.handlers.unstampedNearby?.() || [] })],
-        },
+        collection: ['ui:photos', 'Collection', (el) => this.collection.render(el, { ctx: this.ctx, catalog: this.catalog, picture, open: (id) => this.openSpecies(id), openRolls })],
+        items: ['ui:package', 'Items', (el) => renderItems(el, this.s, { openRolls })],
+        care: ['ui:hand-heart', 'Care', (el) => renderCare(el, { ...this.s, byId: this.byId, picture, places: this.handlers.rescuePlaces?.() || [] }, { release: (uid) => this.handlers.release?.(uid) })],
+        stamps: ['ui:stamp', 'Stamps', (el) => renderStamps(el, { ...this.s, nearby: this.handlers.unstampedNearby?.() || [] })],
       },
     };
   }
 
-  /** Register callbacks: chooseBuddy(id), release(uid), rescuePlaces(), unstampedNearby(). */
+  /**
+   * Register callbacks: context() → the world now, chooseBuddy(id), release(uid), rescuePlaces() → [...], openRolls(),
+   * holdFrames(id, look), unstampedNearby() → [...], picture(entry, look, size) → Promise<url|null>, opened(), closed(),
+   * speciesOpened(entry).
+   */
   on(handlers) {
     Object.assign(this.handlers, handlers);
   }
@@ -83,76 +89,176 @@ export class Menus {
   setCatalog(catalog) {
     this.catalog = catalog;
     this.byId = new Map(catalog.map((e) => [e.id, e]));
-    this.stickers.setCatalog(catalog);
+  }
+
+  /** @param {object} info  data/species-info.js: loaded in the background, long before you can open a page */
+  setSpeciesInfo(info) {
+    this.info = info;
   }
 
   get isOpen() {
-    return !this.sheet.hidden;
+    return !this.el.hidden;
   }
 
-  /** @param {{ctx:object, tab?:string}} o */
-  openProfile({ ctx, tab = 'me' }) {
-    this.#open('profile', tab, ctx);
+  /** Season, time of day, weather and region: they may change while a page is open. */
+  get ctx() {
+    return this.handlers.context?.() || {};
   }
 
-  openBag(tab = 'items', ctx = {}) {
-    this.#open('bag', tab, ctx);
+  /** @param {string|null} [tab]  null = the one that was open last */
+  openProfile(tab = null) {
+    this.#open('profile', tab);
+  }
+
+  openBag(tab = null) {
+    this.#open('bag', tab);
   }
 
   close() {
-    this.sheet.hidden = true;
-    this.current = null;
+    if (!this.isOpen) return;
+    this.el.hidden = true;
+    this.#leaveSpecies();
+    this.body.replaceChildren(); // its pictures go too
+    this.handlers.closed?.();
   }
 
-  /** Re-render the open tab (after items change, a level up, a km walked…). */
+  /** A lost roll of film is opened on top of this: the page waits, and is drawn again when you're back. */
+  set covered(on) {
+    this.el.inert = on;
+    if (on || !this.isOpen) return;
+    this.refresh();
+    this.el.focus({ preventScroll: true });
+  }
+
+  /** There are new frames in the collection: when you look, they're on top. */
+  toNewest() {
+    this.collection.toNewest();
+    if (this.tab === 'collection') this.body.scrollTop = 0;
+  }
+
+  /** Render what's open again (after items change, a level up, a km walked…). */
   refresh() {
-    if (!this.sheet.hidden && this.current) this.#render();
+    if (!this.isOpen || this.el.inert) return;
+    this.#render();
+    if (!this.page.hidden) this.species.draw();
+    this.#keepFocus();
   }
 
-  #open(menu, tab, ctx) {
-    const M = this.menus[menu];
-    this.current = menu;
-    this.tab = M.tabs[tab] ? tab : Object.keys(M.tabs)[0];
-    this.ctx = ctx || {};
-    this.picking = false;
-    $('sheet-title').innerHTML = `${svgIcon(M.icon, { size: 22 })}<span>${esc(M.title)}</span>`;
-    const tabs = $('sheet-tabs');
-    tabs.innerHTML = Object.entries(M.tabs)
-      .map(([id, [icon, label]]) => `<button type="button" role="tab" data-tab="${id}">${svgIcon(icon, { size: 16 })}${label}</button>`)
+  /** The keyboard stays in here, also when what had the focus is gone. */
+  #keepFocus() {
+    if (document.activeElement === document.body) this.el.focus({ preventScroll: true });
+  }
+
+  /** A species' own page, over whatever is open. Its arrows step through the list on screen. */
+  openSpecies(id, turn = 'from-right') {
+    if (!this.byId.has(id)) return;
+    this.speciesId = id;
+    if (this.page.hidden) $('menu-close').focus({ preventScroll: true });
+    this.page.hidden = false;
+    this.body.inert = true; // it's still there, under this page
+    this.page.replaceChildren();
+    this.page.scrollTop = 0;
+    this.species.open(this.page, this.byId.get(id), {
+      context: () => this.ctx,
+      info: this.info,
+      byId: this.byId,
+      picture: this.picture,
+      hold: (species, look) => this.handlers.holdFrames?.(species, look),
+      chooseBuddy: (buddy) => {
+        this.handlers.chooseBuddy?.(buddy);
+        this.refresh();
+      },
+    });
+    replay(this.page, turn, TURNS);
+    this.#drawDock();
+    this.#keepFocus();
+    this.handlers.speciesOpened?.(this.byId.get(id));
+  }
+
+  /** The species the arrows step through: the collection's list when you came from there, otherwise everything you know. */
+  get #list() {
+    const { ids } = this.collection;
+    if (this.tab === 'collection' && ids.includes(this.speciesId)) return ids;
+    return this.catalog.filter((e) => this.s.collection.knows(e.id)).map((e) => e.id);
+  }
+
+  #step(by) {
+    const list = this.#list;
+    if (list.length < 2) return;
+    this.openSpecies(list[(list.indexOf(this.speciesId) + by + list.length) % list.length], by < 0 ? 'from-left' : 'from-right');
+  }
+
+  /** One step back: from a species to the list, where you were looking last; from the list to the map. */
+  #back() {
+    if (this.page.hidden) return this.close();
+    this.#leaveSpecies();
+    this.#drawDock();
+    const frame = this.body.querySelector(`[data-species="${this.speciesId}"]`);
+    frame?.scrollIntoView({ block: 'nearest' }); // you may have stepped a long way
+    frame?.focus({ preventScroll: true });
+    this.#keepFocus();
+  }
+
+  #leaveSpecies() {
+    this.page.hidden = true;
+    this.page.replaceChildren();
+    this.body.inert = false;
+  }
+
+  #drawDock() {
+    const alone = this.page.hidden || this.#list.length < 2;
+    $('menu-prev').hidden = alone;
+    $('menu-next').hidden = alone;
+    $('menu-close').setAttribute('aria-label', this.page.hidden ? 'Close' : 'Back');
+  }
+
+  #open(menu, tab) {
+    const tabs = this.menus[menu];
+    this.menu = menu;
+    this.el.hidden = false;
+    this.#leaveSpecies();
+    this.el.setAttribute('aria-label', menu === 'bag' ? 'Bag' : 'Profile');
+    $('menu-tabs').innerHTML = Object.entries(tabs)
+      .map(([id, [icon, label]]) => `<button type="button" role="tab" data-tab="${id}">${svgIcon(icon, { size: 20 })}${label}</button>`)
       .join('');
-    tabs.querySelectorAll('[data-tab]').forEach((b) =>
-      b.addEventListener('click', () => {
-        this.tab = b.dataset.tab;
-        this.picking = false;
-        this.#render();
-      })
-    );
-    this.sheet.hidden = false;
-    $('sheet-close').focus({ preventScroll: true });
+    $('menu-tabs').querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => this.#show(b.dataset.tab)));
+    this.#drawDock();
+    $('menu-close').focus({ preventScroll: true });
+    this.handlers.opened?.();
+    this.#show(tab || this.last[menu] || Object.keys(tabs)[0]);
+    replay(this.el, 'open');
+  }
+
+  #show(tab) {
+    this.#leaveSpecies();
+    this.#drawDock();
+    this.tab = tab;
+    this.last[this.menu] = tab;
+    this.picking = false;
+    this.body.replaceChildren();
     this.#render();
+    this.body.scrollTop = 0;
   }
 
   #render() {
-    $('sheet-tabs').querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === this.tab)));
-    const render = this.menus[this.current].tabs[this.tab][2];
-    const body = $('sheet-body');
-    $('sheet-guide').hidden = !!render;
-    body.hidden = !render;
-    if (render) render(body);
-    else this.stickers.render(this.ctx);
+    $('menu-tabs').querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === this.tab)));
+    this.menus[this.menu][this.tab][2](this.body);
+    this.#keepFocus();
   }
 
   #renderBuddy(el) {
-    renderBuddy(el, { cfg: this.cfg, movement: this.s.movement, collection: this.s.collection, catalog: this.catalog, picking: this.picking }, {
+    renderBuddy(el, { ...this.s, catalog: this.catalog, picking: this.picking, picture: this.picture }, {
       choose: (id) => {
         this.picking = false;
         this.handlers.chooseBuddy?.(id);
         this.#render();
+        el.scrollTop = 0;
       },
       togglePicker: () => {
         this.picking = !this.picking;
         this.#render();
       },
+      about: (id) => this.openSpecies(id),
     });
   }
 

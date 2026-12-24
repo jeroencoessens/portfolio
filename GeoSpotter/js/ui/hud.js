@@ -18,6 +18,7 @@ export class Hud {
     $('btn-debug').innerHTML = svgIcon('ui:bug', { size: 18 });
     $('profile-icon').innerHTML = svgIcon('ui:user-round', { size: 28 });
     $('bag-icon').innerHTML = svgIcon('ui:backpack', { size: 28 });
+    $('roll-badge').innerHTML = svgIcon('ui:canister', { size: 15, stroke: 2.4 });
     $('nearest-action').addEventListener('click', (e) => {
       e.stopPropagation();
       this.handlers.act?.(this.shown);
@@ -122,6 +123,11 @@ export class Hud {
   setCareBadge(n) {
     const el = $('care-badge');
     el.textContent = n ? String(n) : '';
+  }
+
+  /** A little canister on the bag: a lost roll of film to open. */
+  setRollBadge(shown) {
+    $('roll-badge').hidden = !shown;
   }
 
   /** Film count on the bag button (red when out). */

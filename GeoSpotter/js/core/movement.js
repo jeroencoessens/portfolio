@@ -35,6 +35,9 @@ export function weekKey(d = new Date()) {
   return dayKey(m);
 }
 
+/** What the signpost at a kilometre gives: the drops take turns. rules = CONFIG.MOVEMENT */
+export const markerDrops = (km, rules) => rules.MARKER_DROPS[(km - 1) % rules.MARKER_DROPS.length];
+
 /** Bond level (0–4) for a number of hearts. */
 export const bondLevel = (hearts, levels) => levels.filter((h) => hearts >= h).length;
 

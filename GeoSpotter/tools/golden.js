@@ -23,11 +23,14 @@ import { beamsFor, renderSet, sizeAt } from '../js/core/render-set.js';
 import { canBeBuddy, groupHas, groupNoun, isStill, kinOf } from '../js/core/groups.js';
 import { bonusesFor, escapeChance, goodLight, nervousnessStep, orbitMoving, photoRewards, ringFor, ringScale, shotTier } from '../js/core/photo.js';
 import { PhotoSession } from '../js/core/photo-session.js';
-import { isShiny, skinOf, skinTint } from '../js/core/skins.js';
+import { allLooks, coatOf, isShiny, lookOdds, lookOf, lookTint, skinOf, skinTint } from '../js/core/skins.js';
+import { lengthRange, lengthText, measure, sizeClass, sizeOf, weightRange, weightText } from '../js/core/size.js';
 import { Progress, levelFor, xpForLevel } from '../js/core/progress.js';
 import { Inventory, dropsAtLevel, rollDrops } from '../js/core/inventory.js';
-import { Collection, shotScore } from '../js/core/collection.js';
-import { Movement, bondLevel, dayKey, speedBand, weekKey } from '../js/core/movement.js';
+import { Collection, shotScore, viewOf } from '../js/core/collection.js';
+import { SCOPES, chanceNow, frameNumbers, guideEntries, guideSections, howFar, inRegion, nextSeason, regionProgress, rescuedFrom } from '../js/core/field-guide.js';
+import { Movement, bondLevel, dayKey, markerDrops, speedBand, weekKey } from '../js/core/movement.js';
+import { bestFinish, finishOf, frameOf, metresToRoll, placesFor, poolOf, rollOdds, rollSeed, sparePollen, whatsOnIt } from '../js/core/rolls.js';
 import { DistanceTracker } from '../js/core/distance.js';
 import { canClear, roamerAt, roamersFor, roamOnLand, spotDone, zoneStatus } from '../js/core/clearing.js';
 import { patientFor, patientPool, releaseRewards, rescueHappens, rescueWaiting, takeIn } from '../js/core/rescue.js';
@@ -35,7 +38,7 @@ import { BuddyMood, bestFriends, buddyInfo, calmFactor, senses } from '../js/cor
 import { PositionFilter } from '../js/core/position-filter.js';
 import { GameState } from '../js/core/game-state.js';
 import { Passport } from '../js/core/passport.js';
-import { renameOldIds } from '../js/core/old-saves.js';
+import { looksFromSkins, renameOldIds } from '../js/core/old-saves.js';
 
 // --- helpers -------------------------------------------------------------------------------------
 
@@ -69,6 +72,7 @@ export function canonical(v) {
 
 const noon = (y, m, d, h = 12) => new Date(Date.UTC(y, m - 1, d, h, 0, 0));
 const T0 = noon(2026, 12, 7).getTime(); // a Monday
+const MIN = 60e3;
 const ENTRY = (id) => CATALOG.find((e) => e.id === id);
 const mod = (a, n) => ((a % n) + n) % n;
 
@@ -416,24 +420,34 @@ function skins() {
     shinies++;
     if (shinyIds.length < 5) shinyIds.push(gen(i));
   }
-  // The collection records skins in first-seen order and the first shiny's time.
-  const c = new Collection({ store: null });
-  const ctx = { season: 'winter', realm: 'palearctic' };
-  const fox = ENTRY('red-fox');
-  const recorded = [
-    c.observe(fox, { instance: '10_20:5', cell: '10_20', biome: 'park', skin: 'dusky' }, ctx, { tier: 'clear', bonuses: [] }, T0),
-    c.observe(fox, { instance: '10_21:5', cell: '10_21', biome: 'park', skin: 'classic' }, ctx, { tier: 'sharp', bonuses: [] }, T0 + 1),
-    c.observe(fox, { instance: '10_22:5', cell: '10_22', biome: 'park', skin: 'dusky', shiny: true }, ctx, { tier: 'clear', bonuses: [] }, T0 + 2),
-    c.observe(fox, { instance: '10_23:5', cell: '10_23', biome: 'park', skin: 'ember', shiny: true }, ctx, { tier: 'clear', bonuses: [] }, T0 + 3),
-    c.observe(ENTRY('english-oak'), { instance: '10_24:5', cell: '10_24', biome: 'park', skin: 'frost' }, ctx, { tier: 'perfect', bonuses: [] }, T0 + 4),
-    c.observe(ENTRY('european-robin'), { instance: '10_25:5', cell: '10_25', biome: 'park' }, ctx, { tier: 'clear', bonuses: [] }, T0 + 6), // no skin given: nothing recorded (T0 + 5 would print as …004.9998 after canonical's rounding)
-  ].map((r) => r.count);
   return {
     skinOf: ids.map((id) => [id, skinOf(seed, id, K)]),
     counts,
     isShiny: { playerSeed, ids: ids.map((id) => [id, isShiny(playerSeed, id, K)]), first: shinyIds, of100000: shinies },
+    coats: CATALOG.filter((e) => ['european-robin', 'mute-swan', 'red-fox', 'daisy', 'grey-wolf'].includes(e.id)).map((e) => [e.id, e.tint, coatOf(e), lookTint(coatOf(e), 'shiny', K)]),
     tints: ['#c96226', '#3b80c2', '#678834', '#525a6e'].map((t) => [t, K.LIST.map((s) => skinTint(t, s.id, false, K)), skinTint(t, 'classic', true, K)]),
-    collection: { recorded, skinsOf: [c.skinsOf('red-fox'), c.skinsOf('english-oak'), c.skinsOf('european-robin')], shinyOf: [c.shinyOf('red-fox'), c.shinyOf('english-oak')], data: c.data },
+    looks: allLooks(K).map((look) => [look, lookTint('#c96226', look, K), lookOdds(look, K)]),
+    lookOf: [lookOf('dusky', false, K), lookOf('dusky', true, K), lookOf(undefined, false, K)],
+  };
+}
+
+/** How big each one is: the same for everyone, mostly average, and what the tape measure and the scales say. */
+function size() {
+  const R = CONFIG.SIZES;
+  const seed = hashString(CONFIG.SPAWNS.WORLD_SEED);
+  const ids = ['163898_-314:998139', '163898_-315:998139', '0_0:0', '-5_7:1234', `roam:osm:node/1:${T0}:0`];
+  const counts = Object.fromEntries(R.CLASSES.map((c) => [c.id, 0]));
+  for (let i = 0; i < 10000; i++) counts[sizeClass(sizeOf(seed, `${163800 + (i % 200)}_${-400 + Math.floor(i / 200)}:${998100 + (i % 7)}`).size, R).id]++;
+  const robin = { size: ['length', 12.5, 14], weight: [14, 21] };
+  const oak = { size: ['height', 1500, 3500] };
+  return {
+    sizeOf: ids.map((id) => [id, sizeOf(seed, id)]),
+    counts,
+    classes: [0, 0.17, 0.171, 0.32, 0.5, 0.68, 0.83, 0.84, 1].map((s) => [s, sizeClass(s, R).label]),
+    measure: [[0, 0], [1, 1], [0.5, 0], [0.5, 1], [0.123, 0.9]].map(([s, build]) => [s, build, measure(robin, { size: s, build }, R), measure(oak, { size: s, build }, R)]),
+    lengths: [0.2, 0.64, 1.96, 2, 13.44, 13.45, 19.94, 25.5, 99.4, 142, 999, 1000, 2150].map((cm) => [cm, lengthText(cm)]),
+    weights: [3.5, 17.25, 99.94, 100, 640, 999.4, 1000, 4321, 9999, 10000, 38560, 100000, 372499].map((g) => [g, weightText(g)]),
+    ranges: [lengthRange([12.5, 14]), lengthRange([0.5, 0.8]), lengthRange([30, 2000]), lengthRange([125, 165]), weightRange([3.5, 8.5]), weightRange([750, 1500]), weightRange([100000, 230000])],
   };
 }
 
@@ -476,20 +490,120 @@ function inventory() {
   };
 }
 
+/** One photo per look: a better one takes its place, everything else only counts up. */
 function collection() {
-  const c = new Collection({ store: null });
-  const ctx = { season: 'winter', realm: 'palearctic' };
-  const spawnA = { instance: '10_20:5', cell: '10_20', biome: 'park' };
-  const out = {
-    first: c.observe(ENTRY('european-robin'), spawnA, ctx, { tier: 'clear', bonuses: [] }, T0),
-    again: c.observe(ENTRY('european-robin'), spawnA, ctx, { tier: 'perfect', bonuses: ['moment'] }, T0 + 1),
-    second: c.observe(ENTRY('european-robin'), { instance: '10_21:5', cell: '10_21', biome: 'park' }, ctx, { tier: 'sharp', bonuses: ['light', 'closeup'] }, T0 + 2),
-    worse: c.observe(ENTRY('european-robin'), { instance: '10_22:5', cell: '10_22', biome: 'park' }, ctx, { tier: 'clear', bonuses: [] }, T0 + 3),
-    scores: [{ tier: 'clear', bonuses: [] }, { tier: 'perfect', bonuses: ['a', 'b', 'c'] }].map((s) => shotScore(s)),
-    cellSince: [c.collectedAtCellSince('10_20', T0 - 1), c.collectedAtCellSince('10_20', T0 + 5), c.collectedAtCellSince('99_99', 0)],
+  const c = new Collection({ store: null, skins: CONFIG.SKINS, rolls: CONFIG.ROLLS });
+  const robin = ENTRY('european-robin');
+  const ctx = { season: 'winter', realm: 'palearctic', daylight: 'day', weather: 'snow', tempC: -1.5 };
+  const night = { season: 'winter', realm: 'palearctic', daylight: 'night', weather: null, tempC: null }; // no weather known
+  const at = (n) => ({ instance: `10_${n}:5`, cell: `10_${n}`, biome: 'park' });
+  const view = { yaw: 12.5, zoom: 0.4, seed: 77 };
+  const copy = (o) => JSON.parse(JSON.stringify(o)); // as it was then: records are changed later
+  const steps = [
+    ['first', robin, { ...at(20), skin: 'dusky', size: 0.512, build: 0.25 }, ctx, { tier: 'clear', bonuses: [], film: 'film', lat: 51.531349, lng: -0.16, view }],
+    ['same one again', robin, at(20), ctx, { tier: 'perfect', bonuses: ['moment'] }],
+    ['better photo', robin, { ...at(21), skin: 'dusky', size: 0.1, build: 0.9 }, night, { tier: 'sharp', bonuses: ['light', 'closeup'], film: 'finefilm', buddy: 'red-fox', lat: 51.53126, lng: -0.16005, view }],
+    ['worse photo', robin, { ...at(22), skin: 'dusky', size: 0.9, build: 0.5 }, ctx, { tier: 'clear', bonuses: [] }],
+    ['equal photo', robin, { ...at(23), skin: 'dusky' }, ctx, { tier: 'perfect', bonuses: ['moment'] }],
+    ['another look', robin, { ...at(24), skin: 'ember', size: 0.4, build: 0 }, ctx, { tier: 'perfect', bonuses: ['moment'] }],
+    ['a shiny hides its skin', robin, { ...at(25), skin: 'frost', shiny: true, size: 0.4, build: 0 }, ctx, { tier: 'clear', bonuses: [] }],
+    ['no skin given', ENTRY('english-oak'), { instance: '11_1:5', cell: '11_1', biome: 'forest' }, ctx, { tier: 'clear', bonuses: [] }],
+  ].map(([what, entry, spawn, now, shot], i) => [what, copy(c.observe(entry, spawn, now, shot, T0 + i * MIN)), c.cover(entry.id)?.look]);
+  c.tagWithBuddy('european-robin', T0 + 8 * MIN);
+  c.markReleased(ENTRY('red-fox'), 'forest', ctx, T0 + 9 * MIN);
+  const camden = { id: 'quarter:51.541,-0.143', name: 'Camden Town', kind: 'quarter', city: 'London' };
+  return {
+    steps,
+    areas: [
+      ['european-robin', 'dusky', T0 + 2 * MIN, camden],
+      ['european-robin', 'dusky', T0 + 2 * MIN, { ...camden, name: 'Somewhere else' }], // it has a name
+      ['european-robin', 'ember', T0, camden], // that photo has been replaced
+      ['european-robin', 'golden', T0, camden], // never met
+      ['english-oak', 'classic', T0 + 7 * MIN, { name: 'Vic', kind: 'village', city: null }],
+      ['european-robin', 'shiny', T0 + 6 * MIN, null], // the map doesn't know
+    ].map((a) => c.setArea(...a, T0 + 10 * MIN)),
+    covers: ['european-robin', 'english-oak', 'red-fox', 'mallard'].map((id) => [id, c.cover(id)?.look ?? null]),
+    totals: c.totals,
+    has: [c.has('red-fox'), c.has('mallard'), c.isCollected('10_20:5'), c.isCollected('10_99:5')],
+    scores: [{ tier: 'clear', bonuses: [] }, { tier: 'perfect', bonuses: ['a', 'b', 'c'] }, {}].map((s) => shotScore(s)),
+    cellSince: [c.collectedAtCellSince('10_20', T0 - MIN), c.collectedAtCellSince('10_20', T0 + MIN), c.collectedAtCellSince('99_99', 0)],
+    // What it takes to take a photo again: whole degrees, and nothing that isn't known.
+    views: [
+      { facing: 359.6, yaw: -12.4, zoom: 0.456, seed: 77, zone: 'temperate', ground: 'frost', sun: { azimuth: 205.5, altitude: -3.5 } },
+      { facing: -360, yaw: 725.5, zoom: 1, seed: 4000000000, zone: 'tropical', ground: null, sun: { azimuth: 12.2, altitude: 61.5 } },
+    ].map(viewOf),
+    data: c.data,
   };
-  out.data = c.data;
-  return out;
+}
+
+/** What each view of the collection lists, in what order, and whether a species could be about now. */
+function fieldGuide() {
+  const c = new Collection({ store: null, skins: CONFIG.SKINS, rolls: CONFIG.ROLLS });
+  const here = { season: 'winter', realm: 'palearctic', daylight: 'night' };
+  const summer = { season: 'summer', realm: 'palearctic', daylight: 'day' };
+  ['european-robin', 'red-fox', 'capybara', 'english-oak'].forEach((id, i) => c.observe(ENTRY(id), { instance: `1_${i}:5`, biome: 'park' }, here, { tier: 'clear', bonuses: [] }, T0 + i * MIN));
+  c.markReleased(ENTRY('laying-hen'), null, here, T0 + MIN / 2);
+  // Seen on a lost roll: the tiger only there, the capybara before it was met.
+  c.addRoll(['bengal-tiger', 'capybara'].map((id) => ({ entry: ENTRY(id), look: 'classic', finish: 1 })), { id: 'neotropic' }, T0 + MIN * 1.5);
+  const base = { catalog: CATALOG, groups: CONFIG.GROUPS, collection: c };
+  const list = (scope, ctx, realm = ctx.realm) => guideEntries({ ...base, scope, ctx, realm });
+  const sections = (entries) => guideSections(entries, c, CONFIG.GROUPS).map((s) => ({ ...s, entries: s.entries.map((e) => e.id) }));
+  const realms = ['palearctic', 'nearctic', 'neotropic', 'afrotropic', 'indomalayan', 'australasian'];
+  const about = ['european-robin', 'common-swift', 'tawny-owl', 'laying-hen', 'capybara', 'peacock-butterfly', 'rock-pigeon'];
+  return {
+    scopes: SCOPES,
+    mine: list('mine', here).map((e) => e.id),
+    frames: frameNumbers(c),
+    mineSections: sections(list('mine', here)),
+    region: sections(list('region', here, 'neotropic')),
+    now: [here, summer].map((ctx) => sections(list('now', ctx))),
+    howFar: [howFar(list('region', here), c), howFar([], c)],
+    regions: regionProgress(realms, base),
+    inRegion: about.map((id) => [id, realms.filter((r) => inRegion(ENTRY(id), r, CONFIG.GROUPS))]),
+    chance: about.map((id) => [id, chanceNow(ENTRY(id), here, CONFIG.GROUPS), chanceNow(ENTRY(id), summer, CONFIG.GROUPS)]),
+    nextSeason: about.map((id) => [id, nextSeason(ENTRY(id), 'winter'), nextSeason(ENTRY(id), 'summer')]),
+    rescuedFrom: CATALOG.filter((e) => groupHas(CONFIG.GROUPS, e, 'farmed')).map((e) => [e.id, rescuedFrom(e, CONFIG.POI_KINDS, CONFIG.FARMS.TYPES)]),
+  };
+}
+
+/** Lost rolls of film: what's on them, what it is to you, and the frames of the collection. */
+function rolls() {
+  const { ROLLS, SKINS, GROUPS, SNAP, MOVEMENT } = CONFIG;
+  const realms = ['palearctic', 'nearctic', 'neotropic', 'afrotropic', 'indomalayan', 'australasian'];
+  const rules = { catalog: CATALOG, groups: GROUPS, skins: SKINS, rules: ROLLS };
+  const place = (id) => ROLLS.PLACES.find((p) => p.id === id);
+  const shown = (frames) => frames.map((f) => ({ ...f, entry: f.entry.id }));
+  const roll = (where, opened, known = {}, realm = 'palearctic') => whatsOnIt({ ...rules, place: place(where), realm, known, seed: rollSeed(3141592653, opened) });
+
+  // Fifteen rolls after each other from one small place: something new on each, as long as there is.
+  const c = new Collection({ store: null, skins: SKINS, rolls: ROLLS });
+  c.observe(ENTRY('sulphur-crested-cockatoo'), { instance: '1_1:5', biome: 'park', skin: 'classic' }, { season: 'summer', realm: 'australasian' }, { tier: 'perfect', bonuses: [] }, T0);
+  const album = Array.from({ length: 15 }, (_, i) => {
+    const frames = c.addRoll(roll('australasian', c.data.rolls, c.looksKnown()), place('australasian'), T0 + (i + 1) * MIN);
+    return [frames.map((f) => `${f.entry.id}/${f.look}/${f.finish}: ${f.news}`), sparePollen(frames, SNAP.POLLEN)];
+  });
+  // When you know every look but one, that's the one.
+  const all = Object.fromEntries(CATALOG.map((e) => [e.id, allLooks(SKINS)]));
+  const allBut = { ...all, 'laughing-kookaburra': ['classic', 'golden', 'dusky', 'frost'] };
+
+  const photo = { at: T0, tier: 'sharp', biome: 'park', daylight: 'night', size: 0.4, build: 0.6, view: { seed: 77 } };
+  const found = { at: T0, finish: 3, biome: 'forest', daylight: 'twilight', size: 0.1, build: 0.2, seed: 99 };
+  const frame = (id, look, have) => ({ ...frameOf(ENTRY(id), look, have, { rules: ROLLS, groups: GROUPS }), entry: id });
+  return {
+    places: realms.map((realm) => [realm, placesFor(realm, ROLLS).map((p) => p.id)]),
+    pools: ROLLS.PLACES.map((p) => [p.id, poolOf(p, CATALOG, GROUPS).map((e) => e.id)]),
+    seeds: [[1, 0], [1, 1], [3141592653, 0], [3141592653, 1000]].map(([player, opened]) => [player, opened, rollSeed(player, opened)]),
+    rolls: [shown(roll('indomalayan', 0)), shown(roll('night', 1, { 'tawny-owl': ['classic'] })), shown(roll('palearctic', 2, {}, 'nearctic')), shown(roll('australasian', 3, all))],
+    missing: Array.from({ length: 5 }, (_, i) => roll('australasian', i, allBut).filter((f) => f.entry.id === 'laughing-kookaburra').map((f) => f.look)),
+    album,
+    collection: { data: c.data, totals: c.totals, known: c.looksKnown(), covers: c.knownIds.map((id) => [id, c.cover(id).look]) },
+    finishes: [['european-robin', 'classic'], ['european-robin', 'shiny'], ['eurasian-otter', 'frost'], ['bengal-tiger', 'classic']].map(([id, look]) => [id, look, finishOf(ENTRY(id), look, false, ROLLS), finishOf(ENTRY(id), look, true, ROLLS)]),
+    best: [{}, { photo }, { photo, perfect: true }, { found }, { photo, perfect: true, found }].map((have) => bestFinish(ENTRY('european-robin'), 'classic', have, ROLLS)),
+    frames: [frame('european-robin', 'dusky', { photo, perfect: true }), frame('european-robin', 'dusky', { photo, found }), frame('european-robin', 'dusky', { found }), frame('bengal-tiger', 'classic', { photo: { at: T0 } }), frame('laying-hen', 'classic', {})],
+    odds: [['indomalayan', {}], ['night', {}], ['australasian', all]].map(([where, known]) => [where, rollOdds({ ...rules, place: place(where), realm: 'palearctic', known }, 200)]),
+    signposts: Array.from({ length: 11 }, (_, i) => markerDrops(i + 1, MOVEMENT)),
+    toRoll: [[0, 1000], [4200, 5000], [5000, 6000], [9999.5, 10000]].map(([totalM, nextAtM]) => metresToRoll({ totalM, markers: { nextAtM } }, MOVEMENT)),
+  };
 }
 
 function movement() {
@@ -686,11 +800,12 @@ function passport() {
     p.document('red-fox', camden, T0 + 5000),
     p.document('red-fox', { id: 'village:Vic', name: 'Vic', kind: 'village', city: null }, T0 + 6000),
     p.document('red-fox', null, T0 + 7000),
+    p.document('european-robin', { id: 'village:Vic', name: 'Vic', kind: 'village', city: null }, T0 + 500), // its name came long after the photo
   ].map((r) => (r?.record ? { ...r, record: { ...r.record } } : r));
-  return { steps, counts: [p.placeCount, p.areaCount], has: [p.hasPlace('osm:way/2'), p.hasPlace('osm:way/3')], data: p.data };
+  return { steps, areasWith: [p.areasWith('red-fox'), p.areasWith('mallard')], counts: [p.placeCount, p.areaCount], has: [p.hasPlace('osm:way/2'), p.hasPlace('osm:way/3')], data: p.data };
 }
 
-/** Saves from before build 15: every place and area gets its one id, and doubles are joined. */
+/** Older saves: one id per place and area (build 15), one photo per look (build 17). */
 function oldSaves() {
   const place = (area, firstS, lastS, count) => ({ name: 'Zoo', kind: 'captivity', area, firstAt: T0 + firstS * 1000, lastAt: T0 + lastS * 1000, count });
   const area = (name, firstS, lastS, places, species) => ({ name, kind: 'quarter', city: 'London', firstAt: T0 + firstS * 1000, lastAt: T0 + lastS * 1000, places, species });
@@ -711,12 +826,27 @@ function oldSaves() {
       },
     },
   });
-  return { both, nothing: renameOldIds({}), twice: renameOldIds(both) };
+  // The sticker book of build 16 and before: the best shot per species, and the names of the skins.
+  const met = (count, firstS, lastS, more) => ({ count, firstAt: T0 + firstS * 1000, lastAt: T0 + lastS * 1000, firstBiome: 'park', firstSeason: 'winter', firstRealm: 'palearctic', ...more });
+  const stickers = looksFromSkins({
+    species: {
+      'red-fox': met(7, 0, 60, { best: { tier: 'perfect', bonuses: ['moment'], score: 4 }, withBuddy: true }),
+      'european-robin': met(1, 5, 5, { best: { tier: 'clear', bonuses: [], score: 1 } }),
+      'mallard': met(2, 6, 9), // from before there were photos and skins
+      'laying-hen': met(0, 7, 7, { released: 2 }),
+      'eurasian-otter': met(1, 8, 8), // a shiny and its skin, in one meeting
+    },
+    instances: { '1_1:5': T0 },
+    skins: { 'red-fox': ['dusky', 'classic', 'ember'], 'european-robin': ['golden'], 'eurasian-otter': ['frost'] },
+    shiny: { 'red-fox': T0 + 30000, 'eurasian-otter': T0 + 8000 },
+    walked: { total: 1200 },
+  });
+  return { both, nothing: renameOldIds({}), twice: renameOldIds(both), stickers, noStickers: looksFromSkins(null), stickersTwice: looksFromSkins(stickers) };
 }
 
 /** Run every case. */
 export function runGolden() {
-  const cases = { hashes, geo, world, spawns, openLand, scenes, farms, places, drawing, groups, photo, photoSession, skins, progress, inventory, collection, movement, distance, clearing, rescue, buddy, positionFilter, proximity, passport, oldSaves };
+  const cases = { hashes, geo, world, spawns, openLand, scenes, farms, places, drawing, groups, photo, photoSession, skins, size, progress, inventory, collection, fieldGuide, rolls, movement, distance, clearing, rescue, buddy, positionFilter, proximity, passport, oldSaves };
   const out = {};
   for (const [name, fn] of Object.entries(cases)) out[name] = canonical({ catalogVersion: CATALOG_VERSION, output: fn() });
   return out;

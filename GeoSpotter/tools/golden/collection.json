@@ -1,85 +1,362 @@
 {
  "catalogVersion": 4,
  "output": {
-  "again": null,
+  "areas": [
+   true,
+   false,
+   false,
+   false,
+   true,
+   false
+  ],
   "cellSince": [
    true,
    false,
    false
   ],
+  "covers": [
+   [
+    "european-robin",
+    "ember"
+   ],
+   [
+    "english-oak",
+    "classic"
+   ],
+   [
+    "red-fox",
+    null
+   ],
+   [
+    "mallard",
+    null
+   ]
+  ],
   "data": {
+   "found": {},
    "instances": {
     "10_20:5": 1796644800000,
-    "10_21:5": 1796644800002,
-    "10_22:5": 1796644800003
+    "10_21:5": 1796644920000,
+    "10_22:5": 1796644980000,
+    "10_23:5": 1796645040000,
+    "10_24:5": 1796645100000,
+    "10_25:5": 1796645160000,
+    "11_1:5": 1796645220000
    },
-   "species": {
+   "looks": {
+    "english-oak": {
+     "classic": {
+      "count": 1,
+      "firstAt": 1796645220000,
+      "photo": {
+       "area": {
+        "kind": "village",
+        "name": "Vic"
+       },
+       "at": 1796645220000,
+       "biome": "forest",
+       "bonuses": [],
+       "daylight": "day",
+       "realm": "palearctic",
+       "season": "winter",
+       "tempC": -1.5,
+       "tier": "clear",
+       "weather": "snow"
+      }
+     }
+    },
     "european-robin": {
-     "best": {
-      "bonuses": [
-       "light",
-       "closeup"
-      ],
-      "score": 4,
-      "tier": "sharp"
+     "dusky": {
+      "count": 4,
+      "firstAt": 1796644800000,
+      "perfect": true,
+      "photo": {
+       "area": {
+        "city": "London",
+        "kind": "quarter",
+        "name": "Camden Town"
+       },
+       "at": 1796644920000,
+       "biome": "park",
+       "bonuses": [
+        "light",
+        "closeup"
+       ],
+       "buddy": "red-fox",
+       "build": 0.9,
+       "daylight": "night",
+       "film": "finefilm",
+       "lat": 51.5313,
+       "lng": -0.16,
+       "realm": "palearctic",
+       "season": "winter",
+       "size": 0.1,
+       "tier": "sharp",
+       "view": {
+        "seed": 77,
+        "yaw": 12.5,
+        "zoom": 0.4
+       }
+      }
      },
-     "count": 3,
+     "ember": {
+      "count": 1,
+      "firstAt": 1796645100000,
+      "perfect": true,
+      "photo": {
+       "at": 1796645100000,
+       "biome": "park",
+       "bonuses": [
+        "moment"
+       ],
+       "build": 0,
+       "daylight": "day",
+       "realm": "palearctic",
+       "season": "winter",
+       "size": 0.4,
+       "tempC": -1.5,
+       "tier": "perfect",
+       "weather": "snow"
+      }
+     },
+     "shiny": {
+      "count": 1,
+      "firstAt": 1796645160000,
+      "photo": {
+       "at": 1796645160000,
+       "biome": "park",
+       "bonuses": [],
+       "build": 0,
+       "daylight": "day",
+       "realm": "palearctic",
+       "season": "winter",
+       "size": 0.4,
+       "tempC": -1.5,
+       "tier": "clear",
+       "weather": "snow"
+      }
+     }
+    }
+   },
+   "rolls": 0,
+   "species": {
+    "english-oak": {
+     "count": 1,
+     "firstAt": 1796645220000,
+     "firstBiome": "forest",
+     "firstRealm": "palearctic",
+     "firstSeason": "winter",
+     "lastAt": 1796645220000
+    },
+    "european-robin": {
+     "count": 6,
      "firstAt": 1796644800000,
      "firstBiome": "park",
      "firstRealm": "palearctic",
      "firstSeason": "winter",
-     "lastAt": 1796644800003
+     "largest": 0.9,
+     "lastAt": 1796645160000,
+     "smallest": 0.1,
+     "withBuddy": true
+    },
+    "red-fox": {
+     "count": 0,
+     "firstAt": 1796645340000,
+     "firstBiome": "forest",
+     "firstRealm": "palearctic",
+     "firstSeason": "winter",
+     "lastAt": 1796645340000,
+     "released": 1
     }
    }
   },
-  "first": {
-   "best": {
-    "bonuses": [],
-    "score": 1,
-    "tier": "clear"
-   },
-   "count": 1,
-   "firstAt": 1796644800000,
-   "firstBiome": "park",
-   "firstRealm": "palearctic",
-   "firstSeason": "winter",
-   "lastAt": 1796644800000
-  },
+  "has": [
+   true,
+   false,
+   true,
+   false
+  ],
   "scores": [
    1,
-   6
+   6,
+   0
   ],
-  "second": {
-   "best": {
-    "bonuses": [
-     "light",
-     "closeup"
-    ],
-    "score": 4,
-    "tier": "sharp"
-   },
-   "count": 2,
-   "firstAt": 1796644800000,
-   "firstBiome": "park",
-   "firstRealm": "palearctic",
-   "firstSeason": "winter",
-   "lastAt": 1796644800002
+  "steps": [
+   [
+    "first",
+    {
+     "first": true,
+     "kept": true,
+     "look": "dusky",
+     "newLook": true,
+     "record": {
+      "count": 1,
+      "firstAt": 1796644800000,
+      "firstBiome": "park",
+      "firstRealm": "palearctic",
+      "firstSeason": "winter",
+      "largest": 0.512,
+      "lastAt": 1796644800000,
+      "smallest": 0.512
+     }
+    },
+    "dusky"
+   ],
+   [
+    "same one again",
+    null,
+    "dusky"
+   ],
+   [
+    "better photo",
+    {
+     "first": false,
+     "kept": true,
+     "look": "dusky",
+     "newLook": false,
+     "record": {
+      "count": 2,
+      "firstAt": 1796644800000,
+      "firstBiome": "park",
+      "firstRealm": "palearctic",
+      "firstSeason": "winter",
+      "largest": 0.512,
+      "lastAt": 1796644920000,
+      "smallest": 0.1
+     }
+    },
+    "dusky"
+   ],
+   [
+    "worse photo",
+    {
+     "first": false,
+     "kept": false,
+     "look": "dusky",
+     "newLook": false,
+     "record": {
+      "count": 3,
+      "firstAt": 1796644800000,
+      "firstBiome": "park",
+      "firstRealm": "palearctic",
+      "firstSeason": "winter",
+      "largest": 0.9,
+      "lastAt": 1796644980000,
+      "smallest": 0.1
+     }
+    },
+    "dusky"
+   ],
+   [
+    "equal photo",
+    {
+     "first": false,
+     "kept": false,
+     "look": "dusky",
+     "newLook": false,
+     "record": {
+      "count": 4,
+      "firstAt": 1796644800000,
+      "firstBiome": "park",
+      "firstRealm": "palearctic",
+      "firstSeason": "winter",
+      "largest": 0.9,
+      "lastAt": 1796645040000,
+      "smallest": 0.1
+     }
+    },
+    "dusky"
+   ],
+   [
+    "another look",
+    {
+     "first": false,
+     "kept": true,
+     "look": "ember",
+     "newLook": true,
+     "record": {
+      "count": 5,
+      "firstAt": 1796644800000,
+      "firstBiome": "park",
+      "firstRealm": "palearctic",
+      "firstSeason": "winter",
+      "largest": 0.9,
+      "lastAt": 1796645100000,
+      "smallest": 0.1
+     }
+    },
+    "ember"
+   ],
+   [
+    "a shiny hides its skin",
+    {
+     "first": false,
+     "kept": true,
+     "look": "shiny",
+     "newLook": true,
+     "record": {
+      "count": 6,
+      "firstAt": 1796644800000,
+      "firstBiome": "park",
+      "firstRealm": "palearctic",
+      "firstSeason": "winter",
+      "largest": 0.9,
+      "lastAt": 1796645160000,
+      "smallest": 0.1
+     }
+    },
+    "ember"
+   ],
+   [
+    "no skin given",
+    {
+     "first": true,
+     "kept": true,
+     "look": "classic",
+     "newLook": true,
+     "record": {
+      "count": 1,
+      "firstAt": 1796645220000,
+      "firstBiome": "forest",
+      "firstRealm": "palearctic",
+      "firstSeason": "winter",
+      "lastAt": 1796645220000
+     }
+    },
+    "classic"
+   ]
+  ],
+  "totals": {
+   "looks": 4,
+   "photos": 7,
+   "seen": 0,
+   "shinies": 1,
+   "species": 3
   },
-  "worse": {
-   "best": {
-    "bonuses": [
-     "light",
-     "closeup"
-    ],
-    "score": 4,
-    "tier": "sharp"
+  "views": [
+   {
+    "facing": 0,
+    "ground": "frost",
+    "seed": 77,
+    "sun": {
+     "altitude": -3,
+     "azimuth": 206
+    },
+    "yaw": 348,
+    "zone": "temperate",
+    "zoom": 0.46
    },
-   "count": 3,
-   "firstAt": 1796644800000,
-   "firstBiome": "park",
-   "firstRealm": "palearctic",
-   "firstSeason": "winter",
-   "lastAt": 1796644800003
-  }
+   {
+    "facing": 0,
+    "seed": 4000000000,
+    "sun": {
+     "altitude": 62,
+     "azimuth": 12
+    },
+    "yaw": 6,
+    "zone": "tropical",
+    "zoom": 1
+   }
+  ]
  }
 }

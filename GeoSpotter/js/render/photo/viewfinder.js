@@ -4,14 +4,16 @@
 //     animal's size, so a robin and a deer fill the frame alike
 //   • the animal, which stays put: it keeps the heading it opened with and idles in place; in a "moment" it
 //     stands tall, and a nervous one fidgets. It never turns, wanders or runs: a startle is shown by the game
-//   • its look: the skin's tint (core/skins.js), and twinkling stars around a shiny
+//   • its look: its coat in that skin (core/skins.js), and twinkling stars around a shiny
 //   • light from the real sun: put it behind you and the animal's face is lit ("Good light")
 //   • the sky (sky.js) and everything around it (backdrop.js), with a haze toward the horizon
 // It has its own WebGL renderer on its own canvas, made on first use. Every geometry, material and texture is made
-// once and reused, so opening it a thousand times costs nothing extra.
+// once and reused, so opening it a thousand times costs nothing extra. develop() takes one photo without showing
+// anything: that's how a picture that's missing from the collection is taken again (app/album.js).
 
 import * as THREE from 'three';
 import { smoothingFactor as damp, wrapPi } from '../../core/geo.js';
+import { coatOf } from '../../core/skins.js';
 import { creatureRecipe } from '../model-kit.js';
 import { Model } from '../model.js';
 import { Backdrop } from './backdrop.js';
@@ -27,16 +29,31 @@ const REF_DIST = 12; // the backdrop's reference metres: the camera stands this 
 const FOG_START = 10; // the haze starts this far (reference metres) behind the animal
 const HOVER_M = 2.6; // bats and butterflies fly
 const STARS = 7; // around a shiny
-const PRINT_PX = 560; // the photo you take
+const PRINT_PX = 640; // the photo you take: a square…
+const CROP = 0.82; // …this much of the screen's narrow side: tighter than the screen, so the animal reads bigger
+const THUMB_PX = 320; // the small one for the film: cut closer around the animal…
+const THUMB_ROOM = 3.1; // …this many times the radius of its focus ring wide, but…
+const THUMB_MIN = 0.4; // …at least this much of the photo, or it gets blurry
+const HEADROOM = 0.05; // free space above its head, as a share of the photo
+const PHONE_SHAPE = 844 / 390; // the screen a developed photo is cut from
+const WINGS_UP_S = 0.17; // in the beat of what flies: a wing that's level hardly shows at eye level
+const NIGHT_EXPOSURE = 1.9; // a photo at night is exposed longer: it shows more than you saw through the viewfinder
 const UP = new THREE.Vector3(0, 1, 0);
 const tmp = new THREE.Vector3(); // no garbage per frame
+
+
+/** A square with this side around the animal, inside the area. One that's too tall for it (an owl, close by) keeps its head. */
+function squareIn(area, { x, y, tall }, side) {
+  const top = y - tall / 2 - side * HEADROOM;
+  const from = (at, start, length) => Math.min(start + length - side, Math.max(start, at));
+  return { x: from(x - side / 2, area.x, area.w), y: from(Math.min(y - side / 2, top), area.y, area.h), w: side, h: side };
+}
 
 export class Viewfinder {
   /** @param {HTMLCanvasElement} canvas */
   constructor(canvas) {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.autoClear = false; // two passes: the sky, then the scene over it (#render)
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog('#dfe6ea', 20, 80);
@@ -82,15 +99,20 @@ export class Viewfinder {
    *          snowy:boolean, sun:{azimuth:number, altitude:number}}} o
    *   …and the rest of the world now, for the backdrop (style.js backdropStyle): biome, season, zone, daylight, weather,
    *   frosty, sky, horizon, water.
-   *   tint: its skin's colour; yawDeg: the compass direction you look in; sunUp: false = moonlight
+   *   tint: its coat in this look; yawDeg: the compass direction you look in; sunUp: false = moonlight
    */
   open(o) {
+    this.resize();
+    this.#stage(o);
+  }
+
+  /** Put the animal in its surroundings and the camera in front of it, for the screen's shape now. */
+  #stage(o) {
     this.clear();
     this.t = 0;
     this.yaw = o.yawDeg * RAD;
     this.zoom = o.zoom;
     this.#placeAnimal(o);
-    this.resize();
     this.dist = this.#fitDistance(o.zoom);
     this.look.set(0, this.middle, 0);
 
@@ -101,8 +123,9 @@ export class Viewfinder {
       seed: o.seed,
       scale: this.scale,
       subjectRadius: this.w * 0.5,
+      subjectHeight: this.h,
       clearRadius: this.#fitDistance(0) / this.scale + 3,
-      aquatic: swimmer || o.entry.art === 'waterbird',
+      aquatic: this.animal.recipe.parts.some((p) => p.m === 'water'), // it brings its own water: it floats
       swimmer,
       group: o.entry.group,
     });
@@ -115,9 +138,9 @@ export class Viewfinder {
   }
 
   #placeAnimal({ entry, tint, shiny, snowy, seed, yawDeg }) {
-    this.animal = new Model(creatureRecipe(entry.art), { tint: tint || entry.tint, snowy, phase: (seed % 1000) / 159 });
+    this.animal = new Model(creatureRecipe(entry), { tint: tint || coatOf(entry), snowy, phase: (seed % 1000) / 159 });
     const { root, body, motion } = this.animal;
-    const box = new THREE.Box3().setFromObject(body); // the animal itself, not the water or leaves it stands on
+    const box = new THREE.Box3().setFromObject(motion ? body : root); // the animal itself, not the water or leaves it stands on (what never moves has no body)
     const size = box.getSize(tmp);
     this.h = Math.max(0.3, box.max.y);
     this.w = Math.max(0.3, size.x, size.z);
@@ -138,6 +161,7 @@ export class Viewfinder {
     this.sun.color.set(!sunUp ? '#9db4ff' : sun.altitude < 10 ? '#ffd2a0' : '#fff6e8');
     this.sunlight = (sunUp ? 2.8 : 0.8) * this.style.sunStrength;
     this.hemi.intensity = sunUp ? 1.1 : 0.55;
+    this.exposure = sunUp ? 1 : NIGHT_EXPOSURE;
     this.hemi.color.set(night ? '#9fb3e0' : '#ffffff');
     this.hemi.groundColor.set(night ? '#1d2a24' : '#55704f');
   }
@@ -162,7 +186,7 @@ export class Viewfinder {
   resize() {
     const w = this.canvas.clientWidth || innerWidth;
     const h = this.canvas.clientHeight || innerHeight;
-    this.renderer.setSize(w, h, false);
+    this.renderer.setDrawingBufferSize(w, h, Math.min(window.devicePixelRatio || 1, 2));
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -248,32 +272,92 @@ export class Viewfinder {
     this.renderer.render(this.scene, this.camera);
   }
 
-  /** Where the animal is on screen and how big (CSS px), for the focus ring. */
+  /** Where the animal is on screen and how big (CSS px): r for the focus ring, tall is its height. */
   subjectOnScreen() {
-    if (!this.animal) return null;
+    return this.animal && this.#subjectOn(this.canvas.clientWidth, this.canvas.clientHeight);
+  }
+
+  /** The same on a screen of this size. */
+  #subjectOn(w, h) {
     const p = this.animal.body.getWorldPosition(tmp);
     p.y += this.h * 0.5;
     const d = p.distanceTo(this.camera.position);
-    const { clientWidth: w, clientHeight: h } = this.canvas;
     p.project(this.camera);
-    return { x: ((p.x + 1) / 2) * w, y: ((1 - p.y) / 2) * h, r: ((0.5 * Math.max(this.h, this.w * 0.8)) / (d * TAN)) * (h / 2) };
+    const px = h / 2 / (d * TAN); // px per metre, that far away
+    return { x: ((p.x + 1) / 2) * w, y: ((1 - p.y) / 2) * h, r: 0.5 * Math.max(this.h, this.w * 0.8) * px, tall: this.h * px };
   }
 
-  /** The photo you just took: a square around the animal, as a small JPEG (a data URL), or null. */
-  capture() {
+  /** Take the photo. */
+  #expose() {
+    const lights = [this.sun, this.hemi];
+    for (const light of lights) light.intensity *= this.exposure;
     this.#render();
-    const { canvas } = this;
-    const side = Math.round(Math.min(canvas.width, canvas.height) * 0.82); // tighter than the screen: the animal reads bigger on the card
-    const sub = this.subjectOnScreen();
-    const k = canvas.width / (canvas.clientWidth || canvas.width);
-    const from = (middle, length) => Math.min(length - side, Math.max(0, middle * k - side / 2));
-    this.print ??= Object.assign(document.createElement('canvas'), { width: PRINT_PX, height: PRINT_PX });
+    for (const light of lights) light.intensity /= this.exposure;
+  }
+
+  /** The photo you just took: {print, thumb}, two squares around the animal as JPEGs (data URLs), or null. */
+  capture() {
+    this.#expose();
+    const { width, height } = this.canvas;
+    const subject = this.#subjectOn(width, height);
+    return this.#prints(squareIn({ x: 0, y: 0, w: width, h: height }, subject, Math.min(width, height) * CROP), subject);
+  }
+
+  /** Cut both out of what's on the canvas. null: this browser won't let us, or took the canvas away (the card then shows an icon). */
+  #prints(square, subject) {
+    if (this.renderer.getContext().isContextLost()) return null; // it would be a black picture
+    const close = squareIn(square, subject, Math.min(square.w, Math.max(square.w * THUMB_MIN, subject.r * THUMB_ROOM)));
     try {
-      this.print.getContext('2d').drawImage(canvas, from(sub.x, canvas.width), from(sub.y, canvas.height), side, side, 0, 0, PRINT_PX, PRINT_PX);
-      return this.print.toDataURL('image/jpeg', 0.86);
+      return { print: this.#jpeg(square, PRINT_PX), thumb: this.#jpeg(close, THUMB_PX) };
     } catch {
-      return null; // the card shows its icon instead
+      return null;
     }
+  }
+
+  #jpeg({ x, y, w }, px) {
+    this.paper ??= document.createElement('canvas');
+    Object.assign(this.paper, { width: px, height: px });
+    const g = this.paper.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(this.canvas, x, y, w, w, 0, 0, px, px);
+    return this.paper.toDataURL('image/jpeg', 0.86);
+  }
+
+  /**
+   * Take one photo of a scene without showing it (this canvas may be hidden), framed like one taken on a phone.
+   * @param {object} o  as open(): the scene as you met it; at: {yawDeg, zoom} where you stood when you took the photo
+   *   (setView); moment: it poses
+   * @returns {{print:string, thumb:string}|null}  as capture()
+   */
+  develop(o) {
+    const w = PRINT_PX / CROP;
+    const h = w * PHONE_SHAPE;
+    const { camera } = this;
+    this.renderer.setDrawingBufferSize(PRINT_PX, PRINT_PX, 1);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    this.#stage(o);
+    this.setView(o.at.yawDeg, o.at.zoom);
+    this.dist = this.#fitDistance(o.at.zoom);
+    if (this.animal.motion === 'float') {
+      this.animal.phase = 0;
+      this.t = WINGS_UP_S;
+    }
+    this.#pose(0, { moment: !!o.moment, restless: false });
+    this.#aimCamera(0);
+    this.sky.update(0, camera);
+    this.backdrop.weather.update(0, camera);
+    this.sun.intensity = this.sunlight;
+    this.scene.updateMatrixWorld();
+    camera.updateMatrixWorld();
+    const subject = this.#subjectOn(w, h);
+    const { x, y } = squareIn({ x: 0, y: 0, w, h }, subject, PRINT_PX);
+    camera.setViewOffset(w, h, x, y, PRINT_PX, PRINT_PX); // only the part that ends up on the print
+    this.#expose();
+    camera.clearViewOffset();
+    const photo = this.#prints({ x: 0, y: 0, w: PRINT_PX, h: PRINT_PX }, { ...subject, x: subject.x - x, y: subject.y - y });
+    this.clear();
+    return photo;
   }
 
   /** Remove the animal. */

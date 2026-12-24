@@ -1,11 +1,11 @@
-// What this device keeps (localStorage): the debug panel's settings, the player's seed and the game's saves.
+// What this device keeps (localStorage): the settings, the player's seed and the game's saves.
 // Everything that was once saved differently is brought up to date here, before the game reads it.
 
 import { CONFIG } from '../config.js';
 import { renameOldIds } from '../core/old-saves.js';
 import { storage } from '../services/storage.js';
 
-// --- settings (the debug panel's) ---------------------------------------------------------------------
+// --- settings (the debug panel's, and the sound) ---------------------------------------------------------------------
 
 export const settings = {
   followHeading: CONFIG.CAMERA.ROTATE_WITH_HEADING,
@@ -18,6 +18,7 @@ export const settings = {
   maxDrawn: CONFIG.POI.MAX_RENDERED,
   drawRadiusM: CONFIG.POI.RENDER_RADIUS_M,
   saveBattery: true, // fewer frames while nothing much moves (main.js)
+  sound: true, // of lost rolls of film (ui/sound.js)
   ...(storage.get('settings')?.data || {}),
 };
 
@@ -41,14 +42,18 @@ if (settingsWere < SETTINGS_VERSION && storage.get('settings')) saveSettings();
 
 // --- the game's saves -----------------------------------------------------------------------------------
 
-const SAVES_VERSION = 2; // v2 (build 15): one id per place and per area (core/old-saves.js)
-if ((storage.get('saves')?.data?.v || 1) < SAVES_VERSION) {
+// What changed in the saves (core/old-saves.js), once each:
+//   v2 (build 15) one id per place and per area
+// The collection brings itself up to date whenever it's loaded (build 17: a photo for every look of a species).
+const SAVES_VERSION = 2;
+const savesWere = storage.get('saves')?.data?.v || 1;
+if (savesWere < 2) {
   const { progress, passport } = renameOldIds({ progress: storage.get('progress')?.data, passport: storage.get('passport')?.data });
   if (progress) storage.set('progress', progress);
   if (passport) storage.set('passport', passport);
   storage.clear('weather:'); // the weather was kept per area, for ever
-  storage.set('saves', { v: SAVES_VERSION });
 }
+if (savesWere < SAVES_VERSION) storage.set('saves', { v: SAVES_VERSION });
 
 let warned = false;
 

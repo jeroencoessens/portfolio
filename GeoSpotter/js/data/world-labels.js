@@ -1,6 +1,6 @@
 // Words and icons for the real-world context (core/world.js): seasons, time of day, weather,
 // climate zones and regions. Used by the HUD context button, its popover, the photo reveal and
-// the sticker book.
+// the collection.
 
 /** Biogeographic realms (core/world.js realmAt) → names players understand. */
 export const REALM_NAMES = {

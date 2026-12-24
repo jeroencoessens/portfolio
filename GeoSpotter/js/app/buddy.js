@@ -1,4 +1,4 @@
-// Your walking buddy: an animal from the sticker book that follows the avatar (ThreeLayer), grows
+// Your walking buddy: an animal from your collection that follows the avatar (ThreeLayer), grows
 // its bond with every km (core/movement.js), and brings perks per bond level (core/buddy.js):
 //   1 gifts · 2 senses its kind nearby · 3 its kind stays calmer · 4 best friends (CONFIG.MOVEMENT.BUDDY)
 // Moods without text: happy (hops) in its favourite biome, sleepy after standing still.
@@ -60,7 +60,7 @@ export function isSensed(poi) {
 /** Bond level 3: animals of the buddy's kind are less likely to startle. */
 export const calmFactor = (entry) => calmAt({ level: movement.buddyLevel, buddy: buddyEntry(), entry }, B);
 
-/** Bond level 4: every species you photograph together gets a heart frame in the sticker book. */
+/** Bond level 4: every species you photograph together gets a heart in the collection. */
 export const bestFriends = () => friendsAt(movement.buddyLevel, buddyEntry());
 
 // --- bond feedback ---------------------------------------------------------------------------------

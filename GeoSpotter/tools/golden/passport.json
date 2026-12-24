@@ -1,6 +1,39 @@
 {
  "catalogVersion": 4,
  "output": {
+  "areasWith": [
+   [
+    {
+     "city": "London",
+     "firstAt": 1796644801000,
+     "id": "quarter:Camden",
+     "kind": "quarter",
+     "lastAt": 1796644805000,
+     "name": "Camden",
+     "places": [
+      "osm:node/1",
+      "osm:way/2"
+     ],
+     "species": [
+      "red-fox"
+     ]
+    },
+    {
+     "city": null,
+     "firstAt": 1796644800500,
+     "id": "village:Vic",
+     "kind": "village",
+     "lastAt": 1796644806000,
+     "name": "Vic",
+     "places": [],
+     "species": [
+      "red-fox",
+      "european-robin"
+     ]
+    }
+   ],
+   []
+  ],
   "counts": [
    2,
    2
@@ -23,13 +56,14 @@
     },
     "village:Vic": {
      "city": null,
-     "firstAt": 1796644806000,
+     "firstAt": 1796644800500,
      "kind": "village",
      "lastAt": 1796644806000,
      "name": "Vic",
      "places": [],
      "species": [
-      "red-fox"
+      "red-fox",
+      "european-robin"
      ]
     }
    },
@@ -101,6 +135,9 @@
    },
    {
     "newArea": true
+   },
+   {
+    "newArea": false
    },
    {
     "newArea": false

@@ -1,5 +1,4 @@
-// Stamps: the field passport. Engine-agnostic like collection.js (the sticker book for species);
-// this is the same idea for places.
+// Stamps: the field passport. Engine-agnostic like collection.js; this is the same idea for places.
 //   • place stamps – every real place you visit, liberate or bear witness at gets a stamp (once;
 //                    later visits only count up); symbolic scenes don't
 //   • area stamps  – the first stamp or photo in a neighbourhood, village or town adds that
@@ -62,7 +61,7 @@ export class Passport extends Emitter {
     return newArea;
   }
 
-  /** You photographed a species in this area. */
+  /** You photographed a species in this area. now: when that was; the area's name may come long after. */
   document(speciesId, area, now = Date.now()) {
     if (!area) return { newArea: false };
     const newArea = this.#touchArea(area, now, (a) => !a.species.includes(speciesId) && a.species.push(speciesId));
@@ -71,12 +70,20 @@ export class Passport extends Emitter {
     return { newArea };
   }
 
+  /** The areas where you photographed a species, the first one first: [{id, name, kind, city, …}]. */
+  areasWith(speciesId) {
+    return Object.entries(this.data.areas)
+      .filter(([, a]) => a.species.includes(speciesId))
+      .map(([id, a]) => ({ id, ...a }));
+  }
+
   /** Create or update an area; returns true if it's new. */
   #touchArea(area, now, update) {
     if (!area) return false;
     const isNew = !this.data.areas[area.id];
     const a = (this.data.areas[area.id] ??= { name: area.name, kind: area.kind, city: area.city || null, firstAt: now, lastAt: now, places: [], species: [] });
-    a.lastAt = now;
+    a.firstAt = Math.min(a.firstAt, now);
+    a.lastAt = Math.max(a.lastAt, now);
     update(a);
     return isNew;
   }

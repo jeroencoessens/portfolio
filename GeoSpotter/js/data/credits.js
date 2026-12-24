@@ -13,5 +13,6 @@ export const CREDITS_HTML = [
   `places ${link('https://www.wikipedia.org', 'Wikipedia')} (CC BY-SA)`,
   `weather ${link('https://open-meteo.com', 'Open-Meteo')} (CC BY 4.0)`,
   `factory farms from the Animal Farming Atlas (verified sites only)`,
+  `conservation status after the ${link('https://www.iucnredlist.org', 'IUCN Red List')}`,
   `icons Lucide (ISC) and Tabler (MIT)`,
 ].join(' · ');

@@ -1,7 +1,8 @@
 # Movement rewards: design exploration
 
-**Status:** the web phase (§9 step 1) is **built** (5 Dec 2026): walking buddy, trail markers, weekly goals, walking calendar, distance badges, rescue & recovery from in-game distance, speed bands and the running/biking pill. The rules live in `js/core/movement.js`, the glue in `js/app/walking.js`, `buddy.js` and `care.js`, the screens in `js/ui/tabs/` (`buddy.js`, `walks.js`, `care.js`), every number in `CONFIG.MOVEMENT`. The native phase (closed-app distance, steps, "while you were away") waits for the Unity app: see [UNITY.md](UNITY.md).
+**Status:** the web phase (§9 step 1) is **built** (5 Dec 2026): walking buddy, trail markers, weekly goals, walking calendar, distance badges, rescue & recovery from in-game distance, speed bands and the running/biking pill. The rules live in `js/core/movement.js`, the glue in `js/app/walking.js`, `buddy.js` and `care.js`, the screens in `js/ui/tabs/` (`buddy.js`, `walks.js`, `care.js`), every number in `CONFIG.MOVEMENT`. The native phase (closed-app distance, steps, "while you were away") is the 1.0 of the Unity app: see [PROJECT.md](PROJECT.md#7-the-plan) and [UNITY.md](UNITY.md).
 **Question:** how should walking, running and biking be rewarded, both with the game open and with it closed?
+**Reading tip:** this is the proposal of 4 Dec 2026. Where it says stickers, the game has a collection on film since build 17. Since build 19 every 5th signpost and the weekly goals also give lost rolls of film ([FILM-PACKS.md](FILM-PACKS.md)).
 
 ---
 
@@ -9,7 +10,7 @@
 
 | Situation | Recommendation | Where it can run |
 |---|---|---|
-| **Walking with the game open** | A **walking buddy**: an animal from your sticker book walks beside you. Its bond grows with every kilometre, faster in its favourite biome. At bond levels it brings gifts and helps you spot rare wildlife. | Web prototype **now**, using our filtered GPS distance |
+| **Walking with the game open** | A **walking buddy**: an animal from your collection walks beside you. Its bond grows with every kilometre, faster in its favourite biome. At bond levels it brings gifts and helps you spot rare wildlife. | Web prototype **now**, using our filtered GPS distance |
 | **Moving with the game closed** (walking, running, biking) | **Rescue & recovery**, our pro-animal take on eggs. Liberating a captive animal or helping at a sanctuary gives you a rescued animal that needs 2, 5 or 10 km of your movement to recover. Then you **release it into the wild**, which earns a special sticker and rewards. Distance comes from the phone's health data. | **Native only** (Unity + HealthKit / Health Connect) |
 | **Everyone, in or out of the game** | **Trail milestones**: a small reward every 1 km and every 1,000 steps, weekly goals (5 / 25 / 50 km), and a no-pressure walking calendar (no streak loss). | km milestones on the web now; steps and weekly goals native |
 | **Running and biking** | Encourage a closed app: it's safer, and it counts anyway. Running gives full credit toward recovery and milestones; biking gives half credit by distance; vehicles give nothing. Wildlife and stops stay a walking activity. | Native |
@@ -17,7 +18,7 @@
 **Why:**
 - **It fits the theme.** Rescue → recovery → release replaces "hatch eggs to collect monsters" with something the pro-animal story can stand behind.
 - **It fits the platforms.** A browser cannot count anything while closed, so the open-app reward (the buddy) has to work on its own, and the closed-app rewards wait for native.
-- **It fits the existing loops.** The buddy feeds the sticker book and Observe. Recovery is fed by Liberate and sanctuary stops. Milestones pay in film, berries and pollen, which we already have.
+- **It fits the existing loops.** The buddy feeds the collection and Observe. Recovery is fed by Liberate and sanctuary stops. Milestones pay in film, berries and pollen, which we already have.
 
 ---
 
@@ -95,7 +96,7 @@ Sources are listed at the end.
 
 ### A1. Walking buddy (recommended)
 
-You pick any species from your sticker book as your buddy. It appears **next to your avatar on the map** as its 3D model (the same archetype models), trotting, hopping or fluttering along.
+You pick any species from your collection as your buddy. It appears **next to your avatar on the map** as its 3D model (the same archetype models), trotting, hopping or fluttering along.
 
 - **Bond:** every km walked with the game open fills its bond ring. The distance per heart depends on rarity: common 1 km, uncommon 2 km, rare 3 km, very rare 5 km (Pokémon GO's 1/3/5/20 km, softened).
 - **Favourite biome:** each buddy has one (its first `biomes` entry from the catalogue). Walking there doubles bond progress. This sends people to forests, water and meadows, and it's a natural use of the biome system we already have.
@@ -273,7 +274,7 @@ There's no backend, so this keeps honest players honest rather than stopping det
 - **No step milestones** (no step API in browsers) and **no "while you were away" card** (nothing to count while closed).
 - **Rarity 4 patients need 10 km** like rarity 3 (the proposal had 2 / 5 / 10 km for three tiers).
 - **Foster slots** come from every fifth level and the 25 km weekly goal; each is good for 3 recoveries.
-- **The "rare-sticker frame" of the 50 km goal** isn't built yet (the goal gives pro film and pollen).
+- **Instead of a "rare-sticker frame"** the 50 km goal gives two lost rolls of film, next to pro film and pollen (build 19); the 5 and 25 km goals give one each, and so does every 5th signpost.
 - **Recovery has no 25 km/day cap** yet (in-game distance only, so it's not needed until native).
 
 ---

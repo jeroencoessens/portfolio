@@ -2,8 +2,9 @@
 
 import { svgIcon } from '../../data/icons.js';
 import { dayKey } from '../../core/movement.js';
+import { metresToRoll } from '../../core/rolls.js';
 import { esc, km } from '../format.js';
-import { clamp01, rewardIcons, stat } from './parts.js';
+import { clamp01, headCard, rewardIcons } from './parts.js';
 
 /** @param {{cfg, movement}} d */
 export function renderWalks(el, { cfg, movement }) {
@@ -36,11 +37,17 @@ export function renderWalks(el, { cfg, movement }) {
   const top = biomes[0]?.[1] || 1;
 
   el.innerHTML = `
-    <div class="stats">
-      ${stat('ui:footprints', km(movement.todayM()), 'today')}
-      ${stat('ui:route', km(weekM), 'this week')}
-      ${stat('ui:medal', km(D.totalM), 'all time')}
-    </div>
+    ${headCard({
+      color: '#6c63ff',
+      share: weekM / maxM,
+      mark: svgIcon('ui:footprints', { size: 28 }),
+      title: `${km(weekM)} this week`,
+      sub: `${km(movement.todayM())} today`,
+      facts: [
+        ['ui:route', `${km(D.totalM)} in all`],
+        ['ui:canister', `a lost roll of film in ${km(metresToRoll(D, M))}`],
+      ],
+    })}
     <h3>Weekly goals <span>Monday to Sunday</span></h3>
     <div class="week-track"><i style="width:${(clamp01(weekM / maxM) * 100).toFixed(1)}%"></i>${goals
       .map((g) => `<b class="${reached.includes(g) ? 'on' : ''}" style="left:${((g * 1000) / maxM) * 100}%"></b>`)

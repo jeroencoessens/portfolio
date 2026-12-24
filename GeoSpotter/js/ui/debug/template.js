@@ -123,7 +123,9 @@ export function debugTemplate(o) {
         ${button('reload', 'Reload places')}
         ${button('clearCache', 'Clear cache')}
         ${button('reset', 'Reset points')}
-        ${button('resetGuide', 'Reset field guide')}
+        ${button('fillCollection', 'Add 60 test photos')}
+        ${button('addRolls', 'Open 3 lost rolls')}
+        ${button('resetCollection', 'Reset collection')}
         ${button('resetStamps', 'Reset stamps')}
         ${button('exportGps', 'Export GPS log')}
       </div>

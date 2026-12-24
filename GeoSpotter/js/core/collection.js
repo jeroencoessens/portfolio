@@ -1,39 +1,100 @@
-// The field guide: which species you've observed, where and when, which colour skins and
-// shinies you've met (core/skins.js), and which ones you photographed with your buddy or
-// released after rescuing them. Engine-agnostic like progress.js; persistence goes through a
-// {load, save} adapter. Event: 'changed'.
+// The collection: which species you've met, and the best photo you took of each of its looks (core/skins.js), with where,
+// when and how it was taken. "No duplicates" is its whole idea: meeting the same look again only adds to its count, unless
+// the new photo is better. Engine-agnostic like progress.js; persistence goes through a {load, save} adapter. Event: 'changed'.
+//
+// Next to that: the frames you found on lost rolls (core/rolls.js). Those you've SEEN, not met: you know the animal's name,
+// but it counts as met, and can be your buddy, only when you photograph (or care for) one yourself. knows() = met or seen.
+//
+// The pictures themselves are kept elsewhere (services/photo-store.js), under the species and look; what's here is enough
+// to take the same picture again.
 
 import { Emitter } from './events.js';
+import { looksFromSkins } from './old-saves.js';
+import { bestFinish } from './rolls.js';
+import { SHINY, lookOf } from './skins.js';
 
 const KEEP_INSTANCES_MS = 2 * 24 * 3600 * 1000; // forget collected spawn instances after 2 days
 const TIER_SCORE = { clear: 1, sharp: 2, perfect: 3 };
 
-/** How good a photo is: the tier (1–3) plus one per bonus (moment, close-up, good light): 1–6. */
-export const shotScore = (shot) => (TIER_SCORE[shot.tier] || 0) + (shot.bonuses?.length || 0);
+/** How good a photo is: the tier (1–3) plus one per bonus (moment, close-up, good light): 1–6. 0 = no photo. */
+export const shotScore = (shot) => (TIER_SCORE[shot?.tier] || 0) + (shot?.bonuses?.length || 0);
+
+/** Only what's known: a save holds no empty fields. */
+const known = (fields) => Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined && v !== null));
+
+/** About 11 m: enough to know the corner of the park, and small to save. */
+const nearby = (degrees) => (Number.isFinite(degrees) ? Math.floor(degrees * 1e4 + 0.5) / 1e4 : null);
+
+const direction = (degrees) => ((Math.round(degrees) % 360) + 360) % 360;
+
+/**
+ * What it takes to take a photo again (`view`), rounded because it goes in the save.
+ * @param {{facing:number, yaw:number, zoom:number, seed:number, zone:string, ground:string|null, sun:{azimuth:number, altitude:number}}} o
+ *   facing: the direction you looked in when you met it: it decides how the animal stands; yaw, zoom: where you had
+ *   walked to around it and how close you were, when you took the photo; seed: of everything around it
+ */
+export const viewOf = ({ facing, yaw, zoom, seed, zone, ground, sun }) =>
+  known({
+    facing: direction(facing),
+    yaw: direction(yaw),
+    zoom: Math.round(zoom * 100) / 100,
+    seed,
+    zone,
+    ground,
+    sun: { azimuth: Math.round(sun.azimuth), altitude: Math.round(sun.altitude) },
+  });
+
+const blank = () => ({
+  // species id → {count, firstAt, firstBiome, firstSeason, firstRealm, lastAt, smallest?, largest?, withBuddy?, released?}
+  //   count: photos taken (0 = only met in care) · smallest, largest: sizes 0–1 (core/size.js)
+  species: {},
+  // species id → look → {count, firstAt, photo, perfect?}
+  //   photo: {at, tier, bonuses, film, buddy, size, build, biome, realm, season, daylight, weather, tempC, lat, lng, area, view}
+  //   tier is missing only for looks from before build 17, area until its name is known; view: how to take it again (viewOf)
+  //   perfect: you once took a Perfect shot of it, also when another photo scored higher: its frame is a finish better for good
+  looks: {},
+  instances: {}, // spawn instance id → time collected (that encounter is gone for you)
+  // species id → {firstAt, place, looks}: what you know of it from lost rolls (place: where the first one was lost)
+  //   looks: look → {at, place, finish, biome, daylight, size, build, seed}: the best frame of it (core/rolls.js)
+  found: {},
+  rolls: 0, // opened so far
+});
 
 export class Collection extends Emitter {
-  constructor({ store }) {
+  /** @param {{store: {load():object, save(data:object):void}|null, skins: object, rolls: object}} o  CONFIG.SKINS and CONFIG.ROLLS */
+  constructor({ store, skins, rolls }) {
     super();
     this.store = store;
-    const saved = store?.load() || {};
-    this.data = {
-      // id → {count, firstAt, firstBiome, firstSeason, firstRealm, lastAt, best?: {tier, bonuses, score}, withBuddy?, released?}
-      species: saved.species || {},
-      instances: saved.instances || {}, // spawn instance id → time collected (that encounter is gone for you)
-    };
-    // Looks (build 13), only present once something was recorded (older saves stay as they are):
-    //   skins: species id → skin ids in first-seen order;  shiny: species id → time of the first shiny
-    if (saved.skins) this.data.skins = saved.skins;
-    if (saved.shiny) this.data.shiny = saved.shiny;
+    this.skins = skins;
+    this.rolls = rolls;
+    const saved = looksFromSkins(store?.load()) || {}; // here, so whatever was saved last is never read without its looks
+    const { species, looks, instances, found } = saved;
+    this.data = { ...blank(), ...known({ species, looks, instances, found, rolls: saved.rolls }) };
     // Distance per biome used to be saved here; core/movement.js owns it now (read once to migrate).
     this.legacyWalked = saved.walked || null;
   }
 
+  /** Have you met it: photographed one, or cared for one? */
   has(speciesId) {
     return !!this.data.species[speciesId];
   }
 
-  /** A species' record ({count, firstAt, best, …}), or null. */
+  /** Do you know what it looks like: have you met it, or seen it on a lost roll? */
+  knows(speciesId) {
+    return this.has(speciesId) || !!this.data.found[speciesId];
+  }
+
+  /** When you first met or saw it. */
+  firstAt(speciesId) {
+    return Math.min(this.data.species[speciesId]?.firstAt ?? Infinity, this.data.found[speciesId]?.firstAt ?? Infinity);
+  }
+
+  /** Every species you know. */
+  get knownIds() {
+    return Object.keys({ ...this.data.species, ...this.data.found });
+  }
+
+  /** A species' record ({count, firstAt, …}), or null. */
   record(speciesId) {
     return this.data.species[speciesId] || null;
   }
@@ -42,49 +103,136 @@ export class Collection extends Emitter {
     return this.data.instances[instanceId] !== undefined;
   }
 
+  /** The looks you've met of a species: look → {count, firstAt, photo, perfect?}. */
+  looks(speciesId) {
+    return this.data.looks[speciesId] || {};
+  }
+
+  /** What you know of a species from lost rolls: {firstAt, place, looks}, or null. */
+  foundOf(speciesId) {
+    return this.data.found[speciesId] || null;
+  }
+
+  /** The pictures you have of a look: {photo?, perfect?, found?}: your own, and the frame from a lost roll. */
+  picturesOf(speciesId, look) {
+    const { photo, perfect } = this.looks(speciesId)[look] || {};
+    return known({ photo, perfect, found: this.foundOf(speciesId)?.looks[look] });
+  }
+
+  /** The looks of a species you have a picture of. */
+  looksOf(speciesId) {
+    return Object.keys({ ...this.looks(speciesId), ...this.foundOf(speciesId)?.looks });
+  }
+
+  /** The same for every species you know: species id → looks. */
+  looksKnown() {
+    return Object.fromEntries(this.knownIds.map((id) => [id, this.looksOf(id)]));
+  }
+
+  /**
+   * The look that stands for a species: your best photo of it, or the finest frame you found as long as you have no photo;
+   * the newest of equals. {look, photo?, perfect?, found?}, or null (no picture: you only cared for one, or don't know it).
+   */
+  cover(speciesId) {
+    const best = (looks, score) => {
+      const [first] = Object.entries(looks).sort(([, a], [, b]) => score(b) - score(a) || b.at - a.at);
+      return first ? { look: first[0], ...this.picturesOf(speciesId, first[0]) } : null;
+    };
+    const photos = Object.fromEntries(Object.entries(this.looks(speciesId)).map(([look, l]) => [look, l.photo]));
+    return best(photos, shotScore) || best(this.foundOf(speciesId)?.looks || {}, (f) => f.finish);
+  }
+
   get speciesCount() {
     return Object.keys(this.data.species).length;
   }
 
-  /** The skin ids you've met for a species, in first-seen order. */
-  skinsOf(speciesId) {
-    return this.data.skins?.[speciesId] || [];
-  }
-
-  /** When you first met a shiny of this species, or null. */
-  shinyOf(speciesId) {
-    return this.data.shiny?.[speciesId] ?? null;
+  /** What you have altogether: {species, seen, looks, shinies, photos}. seen: species you know from lost rolls, but haven't met. */
+  get totals() {
+    const looks = Object.values(this.data.looks);
+    return {
+      species: this.speciesCount,
+      seen: this.knownIds.length - this.speciesCount,
+      looks: looks.reduce((n, l) => n + Object.keys(l).length, 0),
+      shinies: looks.filter((l) => l[SHINY]).length,
+      photos: Object.values(this.data.species).reduce((n, s) => n + s.count, 0),
+    };
   }
 
   /**
-   * Record an observation of a spawn.
+   * Record a photo of a spawn.
    * @param {object} entry  catalogue entry
-   * @param {{instance:string, biome:string, skin?:string, shiny?:boolean}} spawn
-   *   skin: the encounter's seeded skin id; shiny: this player's shiny roll. Both recorded when given.
-   * @param {{season:string, realm:string}} ctx
-   * @param {{tier:string, bonuses:string[]}|null} shot  the photo; the best one per species is kept
+   * @param {{instance:string, biome:string, skin?:string, shiny?:boolean, size?:number, build?:number}} spawn
+   *   skin: the encounter's seeded skin; shiny: this player's own roll; size, build: core/size.js
+   * @param {object} ctx  the world then (core/world.js contextAt)
+   * @param {{tier:string, bonuses:string[], film?:string, buddy?:string, lat?:number, lng?:number, view?:object}} shot
+   *   film: the kind of film; buddy: the species that walked with you
+   * @returns {{record:object, look:string, first:boolean, newLook:boolean, kept:boolean}|null}  null: you already have this one.
+   *   first: a new species · newLook: a look you hadn't met · kept: this photo is now the look's photo
    */
-  observe(entry, spawn, ctx, shot = null, now = Date.now()) {
+  observe(entry, spawn, ctx, shot, now = Date.now()) {
     if (this.isCollected(spawn.instance)) return null;
     this.data.instances[spawn.instance] = now;
-    const prev = this.data.species[entry.id];
-    const record = prev
-      ? { ...prev, count: prev.count + 1, lastAt: now }
+
+    const before = this.data.species[entry.id];
+    const record = before
+      ? { ...before, count: before.count + 1, lastAt: now }
       : { count: 1, firstAt: now, firstBiome: spawn.biome, firstSeason: ctx.season, firstRealm: ctx.realm, lastAt: now };
-    const score = shot ? shotScore(shot) : 0;
-    if (shot && score > (record.best?.score || 0)) record.best = { tier: shot.tier, bonuses: shot.bonuses, score };
+    if (spawn.size !== undefined) {
+      record.smallest = Math.min(record.smallest ?? 1, spawn.size);
+      record.largest = Math.max(record.largest ?? 0, spawn.size);
+    }
     this.data.species[entry.id] = record;
-    if (spawn.skin && !this.skinsOf(entry.id).includes(spawn.skin)) {
-      this.data.skins ??= {};
-      this.data.skins[entry.id] = [...this.skinsOf(entry.id), spawn.skin];
-    }
-    if (spawn.shiny && this.shinyOf(entry.id) === null) {
-      this.data.shiny ??= {};
-      this.data.shiny[entry.id] = now;
-    }
+
+    const look = lookOf(spawn.skin, spawn.shiny, this.skins);
+    const had = this.looks(entry.id)[look];
+    const kept = !had || shotScore(shot) > shotScore(had.photo);
+    const { tier, bonuses, film, buddy, view } = shot;
+    const { realm, season, daylight, weather, tempC } = ctx;
+    const { biome, size, build } = spawn;
+    const photo = kept
+      ? known({ at: now, tier, bonuses, film, buddy, size, build, biome, realm, season, daylight, weather, tempC, lat: nearby(shot.lat), lng: nearby(shot.lng), view })
+      : had.photo;
+    const perfect = tier === 'perfect' || had?.perfect;
+    this.data.looks[entry.id] = { ...this.looks(entry.id), [look]: known({ count: (had?.count || 0) + 1, firstAt: had?.firstAt ?? now, photo, perfect }) };
+
     this.#save(now);
     this.emit('changed', {});
-    return record;
+    return { record, look, first: record.count === 1, newLook: !had, kept };
+  }
+
+  /**
+   * Put the frames of a lost roll in the collection (core/rolls.js whatsOnIt). A look you already have in as fine a finish is a spare.
+   * @param {{id:string}} place  where it was lost
+   * @returns {object[]} the frames, each with its news: 'species' (you didn't know it) · 'look' (a new look of one you know) ·
+   *   'better' (a finer finish than yours) · 'spare'
+   */
+  addRoll(frames, place, now = Date.now()) {
+    const news = frames.map(({ entry, look, finish, biome, daylight, size, build, seed }) => {
+      const had = bestFinish(entry, look, this.picturesOf(entry.id, look), this.rolls);
+      const is = !this.knows(entry.id) ? 'species' : had < 0 ? 'look' : finish > had ? 'better' : 'spare';
+      if (is === 'spare') return is;
+      const kept = (this.data.found[entry.id] ??= { firstAt: now, place: place.id, looks: {} });
+      kept.looks[look] = { at: now, place: place.id, finish, biome, daylight, size, build, seed };
+      return is;
+    });
+    this.data.rolls++;
+    this.#save(now);
+    this.emit('changed', {});
+    return frames.map((f, i) => ({ ...f, news: news[i] }));
+  }
+
+  /**
+   * The name of the place where a photo was taken: it comes from the map and may take a moment.
+   * @param {number} at  the photo's time: if a better one has replaced it since, nothing happens
+   * @param {{name:string, kind:string, city?:string|null}|null} area
+   */
+  setArea(speciesId, look, at, area, now = Date.now()) {
+    const photo = this.looks(speciesId)[look]?.photo;
+    if (!area || photo?.at !== at || photo.area) return false;
+    photo.area = known({ name: area.name, kind: area.kind, city: area.city });
+    this.#save(now);
+    this.emit('changed', {});
+    return true;
   }
 
   /**
@@ -97,16 +245,16 @@ export class Collection extends Emitter {
     return false;
   }
 
-  /** Best friends: this species was photographed with your buddy (a heart frame in the sticker book). */
-  tagWithBuddy(speciesId) {
+  /** Best friends: this species was photographed with your buddy (a heart on its frame). */
+  tagWithBuddy(speciesId, now = Date.now()) {
     const rec = this.data.species[speciesId];
     if (!rec || rec.withBuddy) return;
     rec.withBuddy = true;
-    this.#save();
+    this.#save(now);
     this.emit('changed', {});
   }
 
-  /** A rescued animal of this species went back to the wild (it joins the sticker book if it wasn't in yet). */
+  /** A rescued animal of this species went back to the wild (it joins the collection if it wasn't in yet). */
   markReleased(entry, biome = null, ctx = {}, now = Date.now()) {
     const rec = this.data.species[entry.id] || { count: 0, firstAt: now, firstBiome: biome, firstSeason: ctx.season, firstRealm: ctx.realm, lastAt: now };
     rec.released = (rec.released || 0) + 1;
@@ -116,7 +264,7 @@ export class Collection extends Emitter {
   }
 
   reset() {
-    this.data = { species: {}, instances: {} };
+    this.data = blank();
     this.#save();
     this.emit('changed', {});
   }

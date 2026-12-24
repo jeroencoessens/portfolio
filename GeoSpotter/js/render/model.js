@@ -22,7 +22,7 @@ function takeMaterial(opacity) {
 
 export class Model {
   /**
-   * @param {object} recipe  creatureRecipe(art) or placeRecipe(asset)
+   * @param {object} recipe  creatureRecipe(entry) or placeRecipe(asset)
    * @param {{tint?:THREE.ColorRepresentation, snowy?:boolean, freed?:boolean, phase?:number}} [o]
    *   phase: where in its idle movement it starts (radians), so copies don't move in step
    */
@@ -154,6 +154,8 @@ const PART_MOVES = {
   flapR: (r, t, ph) => (r.z = 0.2 + Math.sin(t * 13 + ph) * 0.65),
   flutterL: (r, t, ph) => (r.z = -Math.abs(Math.sin(t * 9 + ph)) * 1.1),
   flutterR: (r, t, ph) => (r.z = Math.abs(Math.sin(t * 9 + ph)) * 1.1),
+  buzzL: (r, t, ph) => (r.z = -(0.25 + Math.sin(t * 46 + ph) * 0.35)),
+  buzzR: (r, t, ph) => (r.z = 0.25 + Math.sin(t * 46 + ph) * 0.35),
   tail: (r, t, ph) => (r.y = Math.sin(t * 3 + ph) * 0.35),
   head: (r, t, ph) => (r.y = Math.sin(t * 0.6 + ph) * 0.9),
   graze: (r, t, ph) => (r.x = (-Math.max(0, Math.sin(t * 0.4 + ph) - 0.3) / 0.7) * 0.9),

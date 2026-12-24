@@ -1,14 +1,12 @@
 // Bag → Stamps (the field passport): a stamp for every real place you visited, liberated or bore
 // witness at, and a postmark for every neighbourhood, village or town where you stamped a place
-// or photographed wildlife. Like the sticker book, places nearby without a stamp show greyed out.
+// or photographed wildlife. Places nearby without a stamp show greyed out.
 // Rules: core/passport.js; glue: js/app/stamps.js.
 
 import { svgIcon } from '../../data/icons.js';
-import { esc, km } from '../format.js';
-import { stat } from './parts.js';
+import { day, esc, km } from '../format.js';
+import { counted, headCard } from './parts.js';
 import { AREA_NAMES } from '../../data/world-labels.js';
-
-const date = (t) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
 /**
  * @param {{cfg, passport, progress, nearby:{name:string, kind:string, distanceM:number}[]}} d
@@ -16,13 +14,12 @@ const date = (t) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', 
  */
 export function renderStamps(el, { cfg, passport, progress, nearby = [] }) {
   const { places, areas } = passport.data;
-  const coolingDown = progress.coolingDownCount();
   const stamp = ([id, s]) => {
     const K = cfg.POI_KINDS[s.kind] || {};
     return `<li class="stamp" style="--c:${K.color || '#5ccf6e'}" title="${esc(K.label || '')}">
       <span class="stamp-art">${svgIcon(K.icon || 'ui:map-pin', { size: 26, color: '#fff', stroke: 1.8 })}</span>
       <b>${esc(s.name)}</b>
-      <small>${date(s.firstAt)}${s.count > 1 ? ` · ×${s.count}` : ''}</small>
+      <small>${day(s.firstAt)}${s.count > 1 ? ` · ×${s.count}` : ''}</small>
     </li>`;
   };
   // Stamps grouped by area, the newest area first; stamps without an area at the end.
@@ -36,21 +33,24 @@ export function renderStamps(el, { cfg, passport, progress, nearby = [] }) {
   const postmarks = Object.entries(areas).sort((a, b) => b[1].firstAt - a[1].firstAt);
 
   el.innerHTML = `
-    <div class="stats">
-      ${stat('ui:stamp', passport.placeCount, 'places stamped')}
-      ${stat('ui:map', passport.areaCount, 'areas')}
-      ${stat('ui:lock-open', progress.actedCount, 'places liberated')}
-      ${stat('ui:paw-print', progress.recentClearCount(), 'areas cleared today')}
-      ${stat('ui:hourglass', coolingDown, 'stops cooling down')}
-      ${stat('ui:sticker', postmarks.reduce((n, [, a]) => n + a.species.length, 0), 'species documented')}
-    </div>
+    ${headCard({
+      color: '#c0392b',
+      mark: svgIcon('ui:stamp', { size: 30 }),
+      title: `${passport.placeCount} ${passport.placeCount === 1 ? 'place' : 'places'} stamped`,
+      sub: `in ${passport.areaCount} ${passport.areaCount === 1 ? 'area' : 'areas'}`,
+      facts: [
+        ['ui:lock-open', `${counted(progress.actedCount, 'liberated', 'liberated')}`],
+        ['ui:paw-print', `${counted(progress.recentClearCount(), 'area')} cleared today`],
+        ['ui:hourglass', `${counted(progress.coolingDownCount(), 'stop')} cooling down`],
+      ],
+    })}
     ${
       postmarks.length
         ? `<h3>Areas <span>${postmarks.length}</span></h3><div class="postmarks">${postmarks
             .map(
               ([, a]) => `<div class="postmark" title="${esc(AREA_NAMES[a.kind] || '')}">
                 <b>${esc(a.name)}</b>${a.city ? `<span>${esc(a.city)}</span>` : ''}
-                <em>${date(a.firstAt)}</em>
+                <em>${day(a.firstAt)}</em>
                 <small>${a.places.length} ${a.places.length === 1 ? 'place' : 'places'} · ${a.species.length} species</small>
               </div>`
             )

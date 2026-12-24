@@ -1,0 +1,116 @@
+/* Bag → Collection (ui/tabs/collection.js): the three views, how far you are, and the group chips. */
+
+.segments {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px 4px 7px;
+  border-radius: 18px;
+  background: #e2ebe4;
+}
+.segments button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.segments button[aria-selected='true'] {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--edge);
+}
+.guide-head .head-card {
+  margin-top: 10px;
+}
+.guide-head .roll-card {
+  margin: 10px 0 0;
+}
+.regions-open {
+  flex: none;
+}
+.regions-open svg {
+  transition: transform 0.2s;
+}
+.regions-open[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.regions {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  animation: rise-in 0.2s ease-out;
+}
+.regions button {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 4px 8px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  box-shadow: 0 3px 0 var(--edge);
+  cursor: pointer;
+}
+.regions button[aria-current='true'] {
+  box-shadow: 0 3px 0 var(--edge), inset 0 0 0 2px var(--violet);
+}
+.regions em {
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--secondary);
+  font-size: 0.7rem;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.regions span {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.regions .level-bar {
+  grid-column: 1 / -1;
+  display: block;
+  height: 7px;
+  margin: 2px 0;
+}
+.regions .level-bar i {
+  background: var(--violet);
+}
+/* The groups stay in reach while the film scrolls under them. */
+.group-chips {
+  position: sticky;
+  top: -12px;
+  z-index: 1;
+  display: flex;
+  gap: 7px;
+  margin: 4px calc(-1 * var(--pad)) 4px;
+  padding: 10px var(--pad) 11px;
+  background: linear-gradient(var(--page) 86%, rgba(246, 251, 244, 0));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.group-chips::-webkit-scrollbar {
+  display: none;
+}
+#menu-body section:first-of-type > h3 {
+  margin-top: 6px;
+}

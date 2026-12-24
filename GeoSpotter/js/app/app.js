@@ -4,7 +4,7 @@
 // idea the DOM, MapLibre or three.js exist.
 //
 // Feature modules (js/app/): saves, location, map, environment, places, rescue-places, clearing, hud,
-// actions, stops, photo, rewards, walking, buddy, care, stamps, feedback-queue, debug-hooks.
+// actions, stops, photo, album, rolls, pages, rewards, walking, buddy, care, stamps, feedback-queue, debug-hooks.
 
 import { CONFIG } from '../config.js';
 import { GameState } from '../core/game-state.js';
@@ -26,6 +26,7 @@ import { Menus } from '../ui/menus.js';
 import { ContextPopover } from '../ui/context-popover.js';
 import { RewardBubbles } from '../ui/bubbles.js';
 import { PlaceCard } from '../ui/place-card.js';
+import { RollView } from '../ui/rolls/roll-view.js';
 import { savedIn, settings } from './saves.js';
 
 // Links pasted through chat apps sometimes arrive HTML-escaped (?sim=1&amp;debug=1).
@@ -46,9 +47,9 @@ export const game = new GameState({ proximityRadiusM: CONFIG.PROXIMITY.RADIUS_M,
 export const progress = new Progress({ kinds: CONFIG.POI_KINDS, cooldownMs: CONFIG.GAME.VISIT_COOLDOWN_MS, store: saved('progress') });
 export const filter = new PositionFilter({ accelNoiseMps2: CONFIG.GEO.ACCEL_NOISE_MPS2, maxAcceptedAccuracyM: CONFIG.GEO.MAX_ACCEPTED_ACCURACY_M });
 export const poiService = new PoiService(CONFIG.POI);
-export const collection = new Collection({ store: saved('collection') });
+export const collection = new Collection({ store: saved('collection'), skins: CONFIG.SKINS, rolls: CONFIG.ROLLS });
 export const inventory = new Inventory({ items: CONFIG.ITEMS, store: saved('inventory') });
-// Distance per biome used to live in the field guide save (before Dec 2026): carried over once.
+// Distance per biome used to live in the collection's save (before Dec 2026): carried over once.
 export const movement = new Movement({ rules: CONFIG.MOVEMENT, store: saved('movement'), seedBiomes: collection.legacyWalked });
 export const passport = new Passport({ store: saved('passport') });
 export const weather = new WeatherService();
@@ -71,9 +72,10 @@ export const menus = new Menus({ cfg: CONFIG, collection, inventory, progress, m
 export const contextPopover = new ContextPopover({ cfg: CONFIG });
 export const bubbles = new RewardBubbles();
 export const placeCard = new PlaceCard();
+export const rollView = new RollView(CONFIG, { sound: settings.sound });
 
 /** Is a full-screen view or a menu open? (Then map taps, the action button and movement feedback wait.) */
-export const overlayOpen = () => photoGame.isOpen || menus.isOpen || contextPopover.isOpen || placeCard.isOpen;
+export const overlayOpen = () => photoGame.isOpen || menus.isOpen || rollView.isOpen || contextPopover.isOpen || placeCard.isOpen;
 
 // --- mutable state -------------------------------------------------------------------------------
 
@@ -84,6 +86,7 @@ export const app = {
   mapView: null, // MapView (created at the first known position)
   layer: null, // ThreeLayer
   catalog: [], // species, sorted as in catalog.js (loaded after the first paint)
+  info: {}, // …and what the collection tells about them (data/species-info.js, loaded after that)
   byId: new Map(), // species id → entry
   catalogVersion: null,
   rawAccuracyM: NaN,
@@ -127,3 +130,13 @@ export const catalogReady = import('../data/catalog.js')
     contextPopover.setCatalog(CATALOG);
   })
   .catch((err) => console.error('[catalog]', err));
+
+// Sizes, food, facts…: without them the collection's pages are only shorter.
+catalogReady
+  .then(() => import('../data/species-info.js'))
+  .then((info) => {
+    app.info = info;
+    menus.setSpeciesInfo(info);
+    rollView.setSpeciesInfo(info.SPECIES_INFO);
+  })
+  .catch((err) => console.error('[species info]', err));

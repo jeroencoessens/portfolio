@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GeoSpotter · shapes</title>
+  <style>
+    body { font: 14px/1.45 system-ui, -apple-system, sans-serif; margin: 24px; color: #1f3b2c; }
+    h1 { font-size: 1.3rem; }
+    p { max-width: 900px; }
+    section { border-top: 1px solid #dfe8e2; padding: 12px 0; }
+    h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 1rem; }
+    h2 small { font-weight: 400; color: #5d7a69; }
+    .icon { display: grid; place-items: center; border-radius: 50%; width: 34px; height: 34px; }
+    .icon.big { width: 84px; height: 84px; border-radius: 10px; background: #3a2c22; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+    figure { margin: 0; text-align: center; font-size: 12px; color: #5d7a69; }
+    canvas { display: block; border-radius: 10px; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+        "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <h1>The shapes of <code>js/data/models.js</code></h1>
+  <p>Every animal and plant as the game draws it: close by from four sides, then as one of many copies and as a far one on the horizon (with
+    their triangles), its icon, and the species that share it, each in its own coat. Change a recipe and reload. Show only some with
+    <code>?only=fox,seal</code>, bigger with <code>&amp;size=300</code>, in the snow with <code>&amp;snow=1</code>, or on other species with
+    <code>&amp;species=red-fox,harbour-seal</code> (to try a new shape).</p>
+  <div id="shapes"></div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { coatOf } from '../js/core/skins.js';
+    import { CATALOG } from '../js/data/catalog.js';
+    import { svgIcon } from '../js/data/icons.js';
+    import { CREATURES } from '../js/data/models.js';
+    import { ManyModels } from '../js/render/many.js';
+    import { creatureRecipe, farGeometry } from '../js/render/model-kit.js';
+    import { Model } from '../js/render/model.js';
+
+    const asked = new URLSearchParams(location.search);
+    const only = asked.get('only')?.split(',');
+    const trying = asked.get('species')?.split(',');
+    const size = Number(asked.get('size')) || 190;
+    const when = { snowy: asked.has('snow') };
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(2);
+    renderer.setSize(size, size);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#b9e3f5');
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: when.snowy ? '#eef4f6' : '#a5da90' }));
+    ground.position.y = -0.01;
+    const sun = new THREE.DirectionalLight('#ffffff', 2.4); // the map's light (render/three-layer.js)
+    sun.position.set(-0.6, 1, 0.4);
+    scene.add(ground, sun, new THREE.HemisphereLight('#ffffff', '#6fae7a', 2.2));
+    const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 200);
+
+    /** Where the camera stands: the compass direction it sees the animal from (0 = its face), and how high (degrees). */
+    const VIEWS = { front: [35, 12], side: [90, 8], back: [215, 25], above: [20, 50] };
+
+    /** A picture of a shape. level: undefined = close by, or 'far' | 'low'. */
+    function picture(recipe, tint, view, level) {
+      let box;
+      let remove;
+      if (level) {
+        const many = new ManyModels(scene);
+        const geometry = farGeometry(recipe, when, level === 'low');
+        many.begin();
+        many.add(geometry, 0, recipe.motion === 'float' ? -2.6 : 0, 0, 0, 1, new THREE.Color(tint));
+        many.end();
+        box = geometry.boundingBox;
+        remove = () => many.sets.forEach(({ mesh }) => mesh.removeFromParent());
+      } else {
+        const model = new Model(recipe, { tint, ...when });
+        model.animate(0.17, 0);
+        model.rest();
+        scene.add(model.root);
+        box = new THREE.Box3().setFromObject(model.root);
+        remove = () => model.dispose();
+      }
+      const middle = box.getCenter(new THREE.Vector3());
+      const [from, up] = VIEWS[view].map(THREE.MathUtils.degToRad);
+      const far = (box.getSize(new THREE.Vector3()).length() / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * 0.92;
+      camera.position.set(Math.sin(from) * Math.cos(up), Math.sin(up), -Math.cos(from) * Math.cos(up)).multiplyScalar(far).add(middle);
+      camera.lookAt(middle);
+      renderer.render(scene, camera);
+      remove();
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size * 2;
+      canvas.style.width = `${size}px`;
+      canvas.getContext('2d').drawImage(renderer.domElement, 0, 0);
+      return canvas;
+    }
+
+    function add(row, canvas, caption) {
+      const figure = document.createElement('figure');
+      figure.append(canvas, caption);
+      row.append(figure);
+    }
+
+    const triangles = (recipe, low) => farGeometry(recipe, when, low).index.count / 3;
+    for (const art of Object.keys(CREATURES)) {
+      if (only && !only.includes(art)) continue;
+      const species = CATALOG.filter((e) => (trying ? trying.includes(e.id) : e.art === art));
+      const worn = species.map((e) => ({ name: e.name, recipe: creatureRecipe({ id: `${e.id}/${art}`, art, coat: e.coat }), coat: coatOf(e), tint: e.tint }));
+      const [first = { recipe: CREATURES[art], coat: '#8fbf6a', tint: '#8fbf6a' }, ...others] = worn;
+      const section = document.createElement('section');
+      section.id = art;
+      section.innerHTML = `<h2><span class="icon" style="background:${first.tint}">${svgIcon(`art:${art}`, { size: 20, color: '#fff' })}</span>${art}
+        <small>${first.recipe.motion || 'still'} · ${species.length} species</small></h2><div class="row"><figure><span class="icon big">${svgIcon(`art:${art}`, { size: 52, color: '#c9a27e', stroke: 1.8 })}</span>icon</figure></div>`;
+      const row = section.querySelector('.row');
+      for (const view of Object.keys(VIEWS)) add(row, picture(first.recipe, first.coat, view), view);
+      add(row, picture(first.recipe, first.coat, 'front', 'far'), `copy · ${triangles(first.recipe, false)}`);
+      add(row, picture(first.recipe, first.coat, 'front', 'low'), `horizon · ${triangles(first.recipe, true)}`);
+      for (const o of others) add(row, picture(o.recipe, o.coat, 'front'), o.name);
+      document.getElementById('shapes').append(section);
+    }
+    window.shapesReady = true;
+  </script>
+</body>
+</html>

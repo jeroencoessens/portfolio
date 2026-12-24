@@ -172,3 +172,77 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
      the same ones. `TilePoiSource` is gone.
    - **Performance:** looking up the ground is about 20 times faster (a polygon's edges are sorted into bands), and what lives at a spot is remembered.
    - **Golden:** 25 cases (new: `openLand`; `spawns` and `drawing` changed on purpose).
+
+17. **Build 17: the collection, on film (23 Dec 2026):**
+   - **Everything you've met, as film** (owner): the bag opens full screen on your own photos, in strips with sprocket holes and numbered
+     frames. Three views: **My photos** (newest first), **Region** (all that lives in a part of the world, met or not; a list shows how far you
+     are in all six) and **Here & now**. Chips narrow each of them down to one group. What you haven't met is a frame that isn't developed: its
+     shape, how rare it is and where to look. It replaces the sticker book.
+   - **A page for every species** (owner): your photo as a print, and under it the film of its six looks (five colours and the shiny). One
+     photo per look, the best one, so nothing is in there twice. With it: when, where, the weather, the shot, the film, who walked with you;
+     how big and heavy this one was, on a ruler; three facts, food, life span, family, how it's doing in the wild, how to find it; when it's about and
+     whether it could be around you now; your history together; and a button to walk with it. Swipe across the print for the next look; the
+     arrows step through the species.
+   - **Every encounter has a size and a weight of its own** (`core/size.js`), seeded like its colour: from Tiny to Giant, between the smallest and the
+     largest a grown one gets. The card after a photo shows it too.
+   - **Facts for all 159 species** (`data/species-info.js`): drafted offline with AI, to be spot-checked.
+   - **Photos are kept** on the device (`services/photo-store.js`), about 50 KB per look. One that isn't there (from before this build, an animal
+     you've only had in care, a browser that cleaned up) is taken again by the photo game's own camera, from the same side, in the same light.
+   - **All menus redone in the same style:** full screen, tabs on top, each tab opening with the same kind of card; Care and Buddy show your
+     photos. The map isn't drawn while a menu is open; walking still counts.
+   - **At night** a photo is exposed longer: it shows more than the viewfinder did, so night photos aren't black squares.
+   - **Low animals stay in sight:** grass and flowers around a lizard or a beetle grow lower; they used to hide it.
+   - **Cleaner photos:** the puddle under a duck or a swan is whole (it was striped), and no coloured stains in a meadow close to the lens.
+   - **Old saves** are brought up to date (`core/old-saves.js`): the looks you had met keep their dates and get a picture.
+   - **Debug → Tools → Add 60 test photos** fills the collection to look at it (Reset collection takes them out again, and your own).
+   - **Golden:** 27 cases (new: `size`, `fieldGuide`; `skins`, `collection`, `passport` and `oldSaves` changed on purpose).
+
+18. **Build 18: every animal looks like itself, and film packs to try out (24 Dec 2026):**
+   - **A shape for every kind of animal and plant** (owner: "the correct and cool visuals for our animals"): 77 shapes instead of 36. A seal, a hedgehog and a badger were
+     a fox in another colour, a dragonfly was a beetle, an owl a buzzard; now an owl has its face, a heron its neck, a kangaroo its tail. Plants too: poppies, dandelions,
+     clover, ferns, water lilies, lichens. Twenty-one older shapes are redrawn (the songbird, the swan, the squirrel, the deer, the butterfly…).
+   - **Its own colours** (`coat` in the catalogue, 117 species): a robin has a red breast, a blue tit is blue and yellow, a mallard has a green head. In another look only its main
+     colour changes, so a golden robin keeps its red breast. The rest are right in one colour.
+   - **Their icons** as well: on the map, in the menus, and on the frames of film that aren't developed, which now tell you who's still out there.
+   - **Photos you already have are taken again** when the animal was redrawn since: the same photo, the new shape and colours.
+   - **Film packs, a try-out** (owner: LIFE TCG and the joy of opening a pack): `tools/film-pack/`, outside the game. Tear open a foil pouch with a lost roll of film, pull out five
+     frames, guess who's on the negative and watch it develop; five finishes from the history of photography, from colour film to a silver mirror. A frame of film as our
+     collector's card. The research, the design and the decisions to make are in [FILM-PACKS.md](FILM-PACKS.md).
+   - **The whole project on one page:** [PROJECT.md](PROJECT.md): the vision, how both apps are built, how work is done, the plan and what's still to decide.
+   - **`tools/models.html`** shows every shape: from four sides, as a copy, on the horizon, with its icon and the species that share it.
+     **`tools/film-pack/sheet.html`** shows every species in its own colours.
+   - **Clean-up:** our own icons are one path each (`OWN` in `data/icons.js`), which the Unity app now copies instead of redrawing them. What it takes to take a
+     photo again is a rule now (`viewOf` in `core/collection.js`), and "the nearest places" and the sun's height for a time of day are in one place each.
+   - **Fixed in the collection, before it goes live:** a picture that's taken again shows the animal from the side you photographed it (it came back as a front view),
+     and is taken again when only its colour changed; a dropped connection to the browser's storage no longer costs you the original; an old collection keeps
+     its skins and shinies even when the browser was full; a postmark that gets its name later has the date of the photo.
+   - **Fixed in the photo game:** the X right after a good shot no longer throws the photo away, it skips to the card. Clouds are soft all round; they had a straight edge at the
+     bottom.
+   - **Fixed in the menus:** the keyboard keeps working after a button disappears; tap an empty look again (or swipe) to go back to your photo; the arrows on
+     a page you opened from the Buddy tab stay with species you've met; "Here & now" follows the hour and the weather; nothing runs under a notch on
+     a phone on its side, and the first and last look are whole on a tablet.
+   - **Fix:** what never moves (lichen, ivy, brackets) was filmed from inside in the photo game.
+   - **No rule changed:** the same animals live in the same places and wait at the same snares and nets. All 27 golden cases pass. Three check more: `skins` what a species wears
+     by itself, `collection` how a photo's view is saved, `passport` an area that gets its name later.
+   - **Performance:** about 2,000 things around you in Regent's Park on a summer's day take 140 draw calls (85 in build 16) and 420,000 triangles (255,000), because up to 600 m
+     every species has a paint of its own. The work per frame stays small at every zoom: 0.3–0.4 ms (was 0.2–0.3), on a fast Mac.
+
+19. **Build 19: lost rolls of film (24 Dec 2026):**
+   - **Film packs are in the game** (owner: "Build them in"), with the choices recommended in [FILM-PACKS.md](FILM-PACKS.md). Somewhere far away a photographer lost a roll of film. You find one at
+     every 5th signpost and at the weekly goals (1, 1 and 2), or trade 500 pollen for one. Everybody has one to start with. Never for money, and they keep.
+   - **Opening one** (Bag → Collection or Items → **Open**): choose where it was lost, tear the foil pouch along the line, pull the film out of its canister. Every frame is a negative first, with a
+     clue: hold on to guess who it is, let go and it develops. At the end all five lie on a light table: pick one up, tilt it, turn it over. Always five different species, the best one last, and
+     something new as long as there is. The odds are one tap away, the sound can be switched off, and it all works with keys and with less motion.
+   - **Seen, not met:** a species from a roll is in the collection with its name, its facts and its frame, and counts as *seen*. No XP, it can't be a buddy, and the gem over it on the map stays until you
+     meet one yourself.
+   - **The collection is real film now:** every species is a frame with its portrait, on a backdrop of where you met it, on one of five kinds of film that say how rare it is: Colour film, Slide, Autochrome,
+     Silver mirror and, for every shiny, Spectrum. A Perfect shot of yours goes one up, for good. Your own photo is large on the species page, with its frame against it: **Hold to the light** to tilt it
+     and read its back.
+   - **Pollen has a use:** a roll costs 500, and a frame you already had gives some back.
+   - **Old saves** keep everything. Perfect shots from before count for the film they're on, and everybody finds one roll in the bag.
+   - **The photo's border** is the same on all sides, on the card after a photo and on the species page. With its thick bottom it looked like a registered mark.
+   - **Tools:** the try-out page of build 18 (`tools/film-pack/`) is gone: what it did is the game now (`js/core/rolls.js`, `js/render/film/`, `js/ui/rolls/`). **`tools/film.html`** shows every species on film, by group, look and
+     finish. **Debug → Tools → Open 3 lost rolls.**
+   - **Performance:** the film code loads the first time you open the bag (17 ms on a fast Mac), not at the start. The canvas you open a roll on exists only while that view is open; over twelve openings
+     memory stayed flat.
+   - **Golden:** 28 cases (new: `rolls`; `collection`, `fieldGuide`, `inventory` and `oldSaves` changed on purpose). The Unity app doesn't have this yet: [UNITY.md](UNITY.md).

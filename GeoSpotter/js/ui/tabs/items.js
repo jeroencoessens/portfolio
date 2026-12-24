@@ -1,16 +1,21 @@
-// Bag → Items: pollen (the currency) and every item with its count, cap and what it does.
+// Bag → Items: pollen (the currency), lost rolls of film, and every other item with its count, cap and what it does.
 
 import { svgIcon } from '../../data/icons.js';
 import { esc } from '../format.js';
+import { headCard, rollCard } from './parts.js';
 
-/** @param {{cfg, inventory, progress}} d */
-export function renderItems(el, { cfg, inventory, progress }) {
+/**
+ * @param {{cfg, inventory, progress, movement}} d
+ * @param {{openRolls:()=>void}} on
+ */
+export function renderItems(el, { cfg, inventory, progress, movement }, on) {
   const currencies = Object.entries(cfg.ITEMS).filter(([, it]) => it.currency);
-  const items = Object.entries(cfg.ITEMS).filter(([, it]) => !it.currency);
+  const items = Object.entries(cfg.ITEMS).filter(([id, it]) => !it.currency && id !== 'roll'); // rolls have a card of their own
   const level = progress.level;
   el.innerHTML = `${currencies
-    .map(([id, it]) => `<div class="currency" style="--c:${it.color}">${svgIcon(it.icon, { size: 26, color: it.color })}<b>${inventory.count(id).toLocaleString()}</b><span>${esc(it.label)}</span><small>${esc(it.about)}</small></div>`)
+    .map(([id, it]) => headCard({ color: it.color, mark: svgIcon(it.icon, { size: 30 }), title: `${inventory.count(id).toLocaleString()} ${esc(it.label.toLowerCase())}`, sub: esc(it.about) }))
     .join('')}
+    ${rollCard({ cfg, inventory, movement })}
     <ul class="items">${items
       .map(([id, it]) => {
         const n = inventory.count(id);
@@ -23,4 +28,5 @@ export function renderItems(el, { cfg, inventory, progress }) {
         </li>`;
       })
       .join('')}</ul>`;
+  el.querySelector('[data-act="rolls"]').addEventListener('click', () => on.openRolls());
 }

@@ -84,7 +84,7 @@ export class PhotoGame {
     this.card = new RevealCard(document.getElementById('reveal'), cfg, () => this.close());
 
     const { ui, leave, film, berry } = this.dom;
-    leave.addEventListener('click', () => this.close());
+    leave.addEventListener('click', () => this.#leave());
     film.addEventListener('click', () => this.#changeFilm());
     berry.addEventListener('click', () => this.#offerBerry());
     for (const button of [leave, film, berry]) button.addEventListener('pointerdown', (e) => e.stopPropagation()); // not a tap on the scene
@@ -106,22 +106,27 @@ export class PhotoGame {
     return !this.el.hidden;
   }
 
+  /** The scene and its camera, made at the first use. The collection also takes its missing pictures with it (app/album.js). */
+  async viewfinder() {
+    const { Viewfinder } = await import('../../render/photo/viewfinder.js');
+    this.vf ??= new Viewfinder(this.dom.canvas);
+    return this.vf;
+  }
+
   /**
-   * Meet it. Resolves {result: 'observed', tier, bonuses, photo} (then call reveal()) or {result: 'left'}.
+   * Meet it. Resolves {result: 'observed', tier, bonuses, photo, film, yaw, zoom} (then call reveal()) or {result: 'left'}.
+   *   photo: the picture in two sizes ({print, thumb}: data URLs, or null); film: the kind of film it's on; yaw, zoom: where you stood
    * @param {{entry:object, known:boolean, biomeLabel:string, calm:number, yawDeg:number, seed:number, photos:number,
    *          tint:string, shiny:boolean, env:object}} o
    *   calm: how much your buddy calms its own kind (core/buddy.js; 1 = not at all)
    *   yawDeg: the direction you face on the map (the photo starts looking the same way)
    *   photos: how many the player has taken (more hints as they learn)
-   *   tint, shiny: its look (core/skins.js); env: the world around it (render/photo/viewfinder.js open)
+   *   tint, shiny: its look (core/skins.js); env: the world around it (app/album.js sceneWorld)
    */
   async open({ entry, known, biomeLabel, calm, yawDeg, seed, photos, tint, shiny, env }) {
     const opening = ++this.opening;
-    if (!this.vf) {
-      const { Viewfinder } = await import('../../render/photo/viewfinder.js');
-      this.vf ??= new Viewfinder(this.dom.canvas);
-      if (opening !== this.opening) return { result: 'left' };
-    }
+    await this.viewfinder();
+    if (opening !== this.opening) return { result: 'left' };
     const { SNAP, BERRY_EFFECT, GROUPS } = this.cfg;
     const plant = isStill(GROUPS, entry);
     this.session = new PhotoSession({ rarity: entry.rarity, plant, calm, rules: SNAP, berry: BERRY_EFFECT });
@@ -147,7 +152,7 @@ export class PhotoGame {
     this.el.hidden = false;
     this.#lens('opening');
     replay(this.dom.ui, 'opening');
-    this.vf.open({ ...env, entry, yawDeg, zoom: this.session.zoom, seed, tint, shiny, sunUp: env.sun.altitude > SNAP.LIGHT_MIN_ALT });
+    this.vf.open({ ...env, entry, yawDeg, zoom: this.session.zoom, seed, tint, shiny });
     this.el.focus({ preventScroll: true });
     this.#loop();
     return new Promise((resolve) => (this.answer = resolve));
@@ -158,6 +163,12 @@ export class PhotoGame {
     this.dom.ui.hidden = true;
     this.card.show(o);
     return new Promise((resolve) => (this.answer = resolve));
+  }
+
+  /** The X, or Escape. While you admire a good shot it only ends that: the photo is yours. */
+  #leave() {
+    if (this.phase === 'shutter') this.admired();
+    else this.close();
   }
 
   /** Close it, whatever it was doing: a waiting open() gets {result: 'left'}. */
@@ -215,7 +226,7 @@ export class PhotoGame {
 
   #key(e) {
     e.stopPropagation(); // don't walk the demo player while this is open
-    if (e.key === 'Escape') return this.close();
+    if (e.key === 'Escape') return this.#leave();
     if (this.phase !== 'aim') return;
     if (e.key === ' ' || e.key === 'Enter') {
       if (e.target !== this.el) return; // a button has the focus: that's its key press
@@ -283,6 +294,7 @@ export class PhotoGame {
       return replay(this.dom.film, 'shake', FILM_MOVES);
     }
     const film = this.#film;
+    const taken = { film: this.filmId, yaw: this.yaw, zoom: s.zoom };
     if (!this.bag.count(this.filmId)) this.#nextFilm(); // the last of its kind
     this.#drawBag();
     replay(this.dom.film, 'bump', FILM_MOVES);
@@ -302,11 +314,11 @@ export class PhotoGame {
     this.#pop(SNAP.TIERS[tier].label, SNAP.TIERS[tier].color);
     this.dom.bonuses.innerHTML = bonuses.map((b, i) => `<span style="animation-delay:${0.15 + i * 0.12}s">${svgIcon(SNAP.BONUSES[b].icon, { size: 16 })}${esc(SNAP.BONUSES[b].label)}</span>`).join('');
     buzz(tier === 'perfect' || bonuses.length ? [20, 30, 20] : 20);
-    await wait(ADMIRE_MS);
-    if (opening !== this.opening) return; // left meanwhile
+    await Promise.race([wait(ADMIRE_MS), new Promise((done) => (this.admired = done))]);
+    if (opening !== this.opening) return; // closed meanwhile
     if (!s.startles(tier, film)) {
       this.phase = 'done';
-      return this.#settle({ result: 'observed', tier, bonuses, photo });
+      return this.#settle({ result: 'observed', tier, bonuses, photo, ...taken });
     }
 
     // It startled as the shutter clicked: the shot is blurred, as if it moved, and lost. Then you can try again.

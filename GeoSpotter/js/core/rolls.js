@@ -1,0 +1,123 @@
+// Lost rolls of film: five frames of wildlife from another part of the world (docs/FILM-PACKS.md). Pure and seeded; port 1:1.
+// Numbers: CONFIG.ROLLS.
+//
+//   • What's on one follows from hash(player seed, how many you opened before, salt 40), the place you choose and what you've
+//     seen so far. So starting over doesn't give you another roll.
+//   • There's something new on every roll, as long as its place has anything new for you.
+//   • The finish of a frame says how rare it is: the rarity of the species, now and then one better, and a shiny is always the
+//     last one. A Perfect shot of your own is one better too, so the frames in the collection follow the same rule.
+//
+// What you see on a roll you haven't met: the collection keeps the two apart (core/collection.js addRoll).
+
+import { groupHas } from './groups.js';
+import { hash32, hashString, pickWeighted, unit } from './hash.js';
+import { markerDrops } from './movement.js';
+import { sizeOf } from './size.js';
+import { SHINY } from './skins.js';
+import { byId, livesIn } from './spawns.js';
+
+const ROLL_SALT = 40; // the other salts: docs in AGENTS.md
+const BACKDROP = 100; // the frames' own seeds: this plus their place on the roll
+
+/** Where the rolls you find were lost: everywhere but the part of the world you're in. */
+export const placesFor = (realm, rules) => rules.PLACES.filter((p) => p.id !== realm);
+
+/** Every species that can be on a roll from this place, by id. */
+export const poolOf = (place, catalog, groups) =>
+  byId(catalog.filter((e) => !groupHas(groups, e, 'farmed') && (place.id === 'night' ? !e.time.includes('day') : e.realms.includes(place.id))));
+
+/** The seed of the roll you open next. opened: how many you opened before. */
+export const rollSeed = (playerSeed, opened) => hash32(playerSeed, opened, ROLL_SALT);
+
+/** The finish of a frame: an index of FINISHES. better: a Perfect shot of your own, or a lucky one on a roll. */
+export function finishOf(entry, look, better, rules) {
+  const last = rules.FINISHES.length - 1;
+  return look === SHINY ? last : Math.min(last - 1, rules.FINISH_OF[entry.rarity] + (better ? 1 : 0));
+}
+
+/**
+ * What's on a roll.
+ * @param {object} o
+ * @param {object} o.place  one of PLACES
+ * @param {string} o.realm  the part of the world you're in: what doesn't live there comes up more often
+ * @param {Record<string, string[]>} o.known  species id → the looks you have (core/collection.js looksKnown)
+ * @param {number} o.seed  rollSeed()
+ * @param {{catalog:object[], groups:object, skins:object, rules:object}} o  the catalogue, CONFIG.GROUPS, SKINS and ROLLS
+ * @returns {{entry:object, look:string, finish:number, biome:string, daylight:string, size:number, build:number, seed:number, number:number}[]}
+ *   its frames, the rarest one last. number: its place on the roll, 1–5; seed: of its backdrop
+ */
+export function whatsOnIt({ place, realm, known, seed, catalog, groups, skins, rules }) {
+  let n = 0;
+  const luck = () => unit(hash32(seed, n++));
+  const pick = (items, weigh) => pickWeighted(items, items.map(weigh), luck());
+  const weight = (e) => rules.WEIGHT[e.rarity] * (livesIn(e, realm) ? 1 : rules.FAR_AWAY);
+  const missing = (e) => skins.LIST.filter((s) => !known[e.id]?.includes(s.id));
+
+  const pool = poolOf(place, catalog, groups);
+  const strangers = pool.filter((e) => !known[e.id]);
+  const fresh = strangers.length ? strangers : pool.filter((e) => missing(e).length); // the first frame is one of these
+  const frames = [];
+  while (frames.length < rules.FRAMES && pool.length) {
+    const isNew = !frames.length && fresh.length > 0;
+    const entry = pick(isNew ? fresh : pool, weight);
+    pool.splice(pool.indexOf(entry), 1);
+    const shiny = luck() < rules.SHINY_CHANCE && !(isNew && known[entry.id]?.includes(SHINY)); // new is new
+    const look = shiny ? SHINY : pick(isNew ? missing(entry) : skins.LIST, (s) => s.weight).id;
+    const better = luck() < rules.STEP_UP;
+    frames.push({
+      entry,
+      look,
+      finish: finishOf(entry, look, better, rules),
+      biome: entry.biomes.includes(place.biome) ? place.biome : pick(entry.biomes, () => 1),
+      daylight: entry.time.includes(place.daylight) ? place.daylight : pick(entry.time, () => 1),
+      ...sizeOf(seed, `roll:${frames.length}`),
+      seed: hash32(seed, BACKDROP + frames.length),
+    });
+  }
+  return frames.sort((a, b) => a.finish - b.finish).map((f, i) => ({ ...f, number: i + 1 })); // a stable sort: equals stay in order
+}
+
+/** How often each finish comes up on the rolls of a place, for you: counted, so it's true whatever the rules are. Shares of 1. */
+export function rollOdds(o, rolls = 600) {
+  const count = o.rules.FINISHES.map(() => 0);
+  for (let seed = 0; seed < rolls; seed++) for (const { finish } of whatsOnIt({ ...o, seed })) count[finish]++;
+  const all = count.reduce((sum, n) => sum + n, 0) || 1;
+  return count.map((n) => n / all);
+}
+
+/** The finish of a look you have (core/collection.js picturesOf): your photo's or the found frame's, whichever is better. −1: neither. */
+export const bestFinish = (entry, look, { photo, perfect, found }, rules) =>
+  Math.max(photo ? finishOf(entry, look, perfect, rules) : -1, found ? found.finish : -1);
+
+/**
+ * A look in the collection as a frame. The animal, the place and the light are your photo's, or the found frame's as long as you
+ * have no photo of it. With neither it's a portrait: you only know the species from caring for one.
+ * @param {{photo?:object, perfect?:boolean, found?:object}} have  core/collection.js picturesOf
+ */
+export function frameOf(entry, look, have, { rules, groups }) {
+  const { photo, found } = have;
+  const shown = photo || found || {};
+  const home = groupHas(groups, entry, 'farmed') ? 'meadow' : entry.biomes[0]; // farm animals: at the sanctuary
+  return {
+    entry,
+    look,
+    finish: photo || found ? bestFinish(entry, look, have, rules) : finishOf(entry, look, false, rules),
+    biome: shown.biome || home,
+    daylight: shown.daylight || entry.time[0],
+    size: shown.size,
+    build: shown.build,
+    seed: photo?.view?.seed ?? found?.seed ?? hashString(`${entry.id}/${look}`),
+  };
+}
+
+/** What the spares of a roll give back: as much pollen as a photo of that species. pollen: CONFIG.SNAP.POLLEN. */
+export const sparePollen = (frames, pollen) => frames.reduce((sum, f) => sum + (f.news === 'spare' ? pollen[f.entry.rarity] : 0), 0);
+
+/** Metres to go until the next signpost with a roll. movement: core/movement.js data; rules: CONFIG.MOVEMENT. */
+export function metresToRoll({ totalM, markers }, rules) {
+  for (let i = 0; i < rules.MARKER_DROPS.length; i++) {
+    const at = markers.nextAtM + i * 1000;
+    if (markerDrops(Math.round(at / 1000), rules).roll) return at - totalM;
+  }
+  return Infinity;
+}

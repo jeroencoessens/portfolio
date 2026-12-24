@@ -1,6 +1,25 @@
-# GeoSpotter: Phase 1 decisions
+# GeoSpotter: decisions and research
 
-Researched and checked on **29 Nov 2026** against official docs. I live-tested the CORS and latency figures with real requests. Anything I couldn't confirm is marked *(unverified)*.
+Why things are the way they are, oldest first. Prices, limits and terms were checked against official pages on the date of each section; what couldn't be confirmed is
+marked *(unverified)*. What's still to decide is in [PROJECT.md](PROJECT.md#8-decisions-for-the-owner).
+
+| Subject | Look in |
+|---|---|
+| Map data, licences, alternatives | 1, "Data sources, round 2", updates 3, 10, 15 |
+| Engine and libraries | 2, 3 |
+| Camera and feel | updates 2 to 5, 7 |
+| The seeded world, wildlife | updates 3, 11, 15 |
+| Which places, businesses, vegan places, open land | updates 3, 14, 15 |
+| Rescue, farms, symbolic scenes, care | updates 6, 7, 14 |
+| The photo game | updates 5, 7, 9, 10, 12, 13 |
+| Collection, looks, size, facts | updates 12, 16 |
+| Shapes and colours of the animals | update 17 |
+| Drawing and performance | updates 11, 14, 15, 17 |
+| Walking, stamps | updates 6, 8, and [MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md) |
+| Lost rolls, frames of film, seen or met | updates 17, 18, and [FILM-PACKS.md](FILM-PACKS.md) |
+
+**Overtaken since:** the photo as an instant print and the film pack as a page of its own (build 19), pins for far things (models to the horizon, build 16), the sticker book (the collection, build 17), animals that run off (they startle and stay, build 13),
+butcher and organic shops (gone, builds 15 and 16), overpass-api.de (left out, build 11), `.glb` models (models are data, build 15).
 
 ## 1. POI data source
 
@@ -150,8 +169,8 @@ Gone: `v6.db.transport.rest` (DNS fails; DB blocked datacenter IPs in May 2026, 
 | Wikimedia Commons geosearch | Photos of nearby places | `origin=*` | fair use | per file |
 | City tree inventories / OSM `natural=tree` | "Hug a tree", shade, birds | CORS OK | — | per city |
 | ESA WorldCover WMTS | 10 m land cover overlay | CORS OK (WMTS) | free | CC BY 4.0 |
-| eBird, xeno-canto, Mapillary | Birds, bird song, street photos | keys (eBird's is personal) | — | non-commercial / CC | later |
-| WDPA / Protected Planet | Protected areas | token, no redistribution | — | non-commercial | avoid (use OSM/OpenFreeMap parks) |
+| eBird, xeno-canto, Mapillary (later) | Birds, bird song, street photos | keys (eBird's is personal) | — | non-commercial / CC |
+| WDPA / Protected Planet (avoid: use OSM/OpenFreeMap parks) | Protected areas | token, no redistribution | — | non-commercial |
 
 ## Update 3 (3 Dec 2026): a living, nature-first world
 
@@ -445,3 +464,93 @@ Starbucks"), and loading that isn't "super frequent and harsh" ("chunks or speci
 | A web worker for the map tiles | Not now | It would have to copy the ground data back and forth, and pausing every 4 ms already removed every long frame. The next step if a phone still stutters |
 | Checked | 0 of about 1,600 things in water or on closed ground in Regent's Park, at Wellington Barracks and in Amsterdam; the same in Pentonville, Venice, Heathrow and Paris | |
 | Cost | Up to 26 map tiles around you (was 12); the page's memory 70–80 MB (was 50) | Not measured on a phone |
+
+---
+
+## Update 16 / build 17 (23 Dec 2026): the collection
+
+The owner's request: "a proper collection panel … where you can see all the species you've encountered as a collection of film shots", a
+page per species "with all the variants you've filmed encountered minus duplicates", with everything there is to tell (educational and
+from the game: where and when, which variant, shiny, weight and height), and the whole menu made coherent, prettier and easier to navigate,
+full screen if that helps. The direction below is mine; the owner left it to me.
+
+| Topic | Decision | Why |
+|---|---|---|
+| The idea | The page is a photographer's light table: dark film on a light surface, amber numbers on the edge, a red pencil circle around the look you picked, prints lying on it | You collect with a camera, so the collection should look like what a camera makes. It also makes a half-empty collection attractive: a frame that isn't developed says "still to come", where a grey card says "missing" |
+| Full screen | Both menus (Bag and Profile), with the tabs on top and the round X at the bottom, one level back at a time | A sheet left room for two rows of film. The X stays the only way out, as everywhere |
+| Three views | My photos · Region · Here & now, as one switch with group chips under it | They answer three questions: what have I got, what's left, what can I find right now. The old book had region as the main list and "here & now" as a filter in it, and no view of only your own |
+| Order in My photos | Newest first; the frame number is the order in which you met the species, and stays | The film grows at the top, so today's walk is the first thing you see. A number that never changes is something to remember ("my number 1 was a robin") |
+| No duplicates | One photo per **look**: five colours + shiny = six per species. A better shot (tier + bonuses) replaces the picture; an equal one doesn't; every photo counts in the numbers | The owner's "minus duplicates, so only unique encounters". Size isn't a variant: it's continuous, so everything would be unique. Your smallest and largest are kept per species |
+| Size and weight | Seeded per encounter: the average of three rolls between the smallest and largest a grown one gets, and one roll for the build, which moves the weight a little | Everyone measures the same heron at the same spot. Three rolls make most of them average and a giant (1 in 45) worth telling. No XP, like the looks |
+| Facts | A curated file next to the catalogue: size, weight, family, status, life span, food, how to find it, two more facts. Statuses that sources disagree on are left out | Educational, offline and the same in both apps. No live look-ups (Wikipedia, iNaturalist): no network needed in the woods, no licence questions, nothing we haven't read. Drafted with AI, so a person should spot-check it |
+| Unmet species | "Unknown bird": shape, rarity, biomes, season and time of day; no name, no facts | The hint is what makes you look for it; the name is the reward |
+| Keeping the pictures | The JPEGs in IndexedDB (~50 KB per look, two sizes); what it takes to take them again in the save itself (`view`) | localStorage holds 5 MB in all. A browser may clear IndexedDB when it needs the space, so losing it must not matter |
+| Taking a picture again | With the photo game's own camera and scene, one at a time, only while its frame is on screen (~10 ms each on a fast Mac) | It gives photos from before build 17 and animals from care a picture too, without any drawn images |
+| Two crops | The print shows what you framed; the film gets a closer cut around the animal | At 105 px a robin in a park is an orange dot |
+| Region counts farm animals | In every region | They live nowhere in the wild; you can rescue one anywhere |
+| The map behind a menu | Not drawn | Nobody sees it. It saves battery, and leaves the graphics chip to the photos |
+
+Checked in a desktop browser at 320, 375, 812 (landscape) and 1,280 px wide; not on a phone.
+
+---
+
+## Update 17 / build 18 (23 Dec 2026): every animal looks like itself
+
+In the collection a photo is all there is to look at, and there a seal that was a grey fox stood out. The owner first agreed to give the animals behind the fox and the
+ladybird their own shapes, then asked for "the correct and cool visuals for our animals", in simple shapes, before anything like cards.
+
+| Topic | Decision | Why |
+|---|---|---|
+| How many shapes | 77, a closed list, made by hand | One per *kind* of animal, not per species: a jackal is a small wolf, a mink a dark otter. A new species mostly needs only colours |
+| Colours | `coat` in the catalogue: `main` plus fixed colours for what differs (`light`, `head`, `cheek`, `dark`, `bar`, `beak`, `leg`…) | One tint made every songbird the same bird. Now a robin, a blue tit and a goldfinch are one shape in three coats |
+| `tint` stays | The accent of icons, dots, rings and pages | It's picked to be readable on white; a swan's white isn't |
+| Looks | A skin or a shiny changes `main` only | You keep recognising the animal: a blue shiny badger still has its stripes, a golden robin its red breast. No extra textures or materials |
+| What a coat doesn't say | `cheek` and `crest` follow the head, `bar` follows the wing (`PAINT_LIKE`) | A coat only lists what's special about a species |
+| On the horizon | The plain shape in the main colour | One draw call per shape there. Nearer, one per species with a coat: 140 draw calls instead of 85 in all, worth it |
+| Names | `carnivore` and `bug` are gone: `fox` and `ladybird` | A shape is named after what it shows. "Carnivore" had taken in everything from a seal to a hedgehog |
+| Size | Built to their own proportions, about as big on the map as before | Real sizes would hide a hedgehog. How big one really was is on its card |
+| Spines, stripes, petals | Small functions in `models.js` that give a list of parts | They run at export, so the Unity app gets plain parts and needs no code for them |
+| Quick wings | One new movement, `buzz`, for the bee and the dragonfly | A bee that flaps like a butterfly looks wrong |
+| Rescue filters | Lists of shapes in one place (`ON_FOOT`, `PERCHING`, `ON_THE_SHORE` in `config.js`), for exactly the same species as before | The rule stays what it was; the golden case `rescue` guards it |
+| Photos from before | Each picture is kept with a number made from its shape and coat; a different number = take it again | Otherwise your seal stays a fox for good. It works for every redraw after this one too, without a version to remember |
+| Our own icons | One absolute path each, in `OWN`; what comes from Lucide and Tabler stays as it is, in `COPIED` | The Unity app can draw a path, so it copies ours and no longer has 44 of them in C# as well |
+
+### Film packs: tried out next to the game first (in the game since build 19, see update 18)
+
+The owner asked how the art, facts and pack opening of the trading card game LIFE TCG could work here, and what we think. The answer, with the research, is
+[FILM-PACKS.md](FILM-PACKS.md); in short: **a lost roll of film is our pack and a frame of film our card**, earned by walking, never for money.
+
+| Topic | Decision | Why |
+|---|---|---|
+| In the game or not | A page of its own in `tools/film-pack/` | It changes what a collection means (seen or met), so the owner decides after trying it |
+| Frames are drawn, not stored | Every frame is made from a few words of data (which animal, look, place, light, finish) | The same frame on every device, nothing to download, and it can travel in a link later |
+| The shine | One shader, moved by tilting or dragging, never by the clock | A frame that lies still is still; and a phone only draws when something moves |
+| Rarity | Finishes from the history of photography | A reason to be special that's also something to learn, instead of gold borders |
+
+---
+
+## Update 18 / build 19 (24 Dec 2026): lost rolls of film
+
+The owner's answer to the try-out: **"Build them in"**, with the choices recommended in [FILM-PACKS.md](FILM-PACKS.md#decisions). That page has the idea, the odds and the research. This is what was
+decided while building.
+
+| Topic | Decision | Why |
+|---|---|---|
+| When a roll is decided | All of it is fixed, paid for and saved the moment the pouch is torn. The view only plays it | A reload or an empty battery can't lose it, and there's nothing to win by closing it |
+| The luck | hash(player seed, rolls opened before, 40), plus the place and what you know | No `Math.random` in the rules: the app will give the same roll for the same save |
+| Something new on each | The first of the five is picked from what you don't know yet: species first, then looks | A roll without anything new is the worst there is, and doubles are what people hold against real packs |
+| Your own part of the world | Isn't among the places | What lives around you, you photograph yourself. A roll is a window to somewhere else |
+| Seen and met apart | `found` next to `looks` in the save, `knows()` next to `has()` | Nothing that was there changes, an old save needs no conversion, and a found frame can't be taken for your own photo |
+| A Perfect shot counts for good | Kept on the look (`perfect`), not read from the photo | A Sharp shot with two bonuses scores higher than a bare Perfect one. A *better* photo must never put you on plainer film |
+| Frames everywhere | The collection, the looks and the buddy picker show the portrait on its film; your photo is large on the species page and on the back | Portraits read at 105 px; a robin in a park is an orange dot |
+| Only what you hold is live | The pages show flat pictures of frames, kept like the photos. The light that slides over them while you scroll is CSS | A page of a hundred live frames is a page of five hundred textures |
+| When a picture is made again | It's kept with a number made of everything on it (film, place, light, size, frame number) | A frame changes when you take a better photo; nobody has to remember to throw the old picture away |
+| Its own canvas | Made when a roll opens, given back when it closes | The map, the photo game and the darkroom have one each, and browsers allow only a handful |
+| The room | Red and dark for the film, white for the light table | It's a darkroom. It also sets this apart from the bright menus, so opening a roll feels like going somewhere |
+| Sounds | Made in code, one button to switch them off, remembered | Nothing to download, nothing to license. The app can have recorded ones |
+| Where you see that you have one | A canister on the bag, and a card on top of every view of the collection | A new player's collection opens on "Here & now". On "My film" alone they'd have missed their first roll |
+| Names | The item "Film roll" is just **Film** now | "3 film rolls and 1 lost roll" asks for a mix-up |
+| The try-out page | Gone; `tools/film.html` remains as the contact sheet | Two copies of one thing drift apart |
+| The price | 500 pollen, as agreed | Counted with the real numbers it gives nearly nine rolls a week, not the five the design aimed at. The owner decides ([PROJECT.md](PROJECT.md#8-decisions-for-the-owner)) |
+
+Checked in a desktop browser at 375, 390, 844 (landscape) and 1,280 px wide, with mouse, touch events, keys and reduced motion; not on a phone.

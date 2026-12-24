@@ -6,6 +6,7 @@
 
 import { CONFIG } from '../config.js';
 import { DistanceTracker } from '../core/distance.js';
+import { markerDrops } from '../core/movement.js';
 import { showMoment } from '../ui/moment.js';
 import { buzz } from '../ui/bubbles.js';
 import { wait } from '../ui/motion.js';
@@ -41,12 +42,13 @@ export function creditTest(metres, { favourite = false } = {}) {
 
 // Rewards are paid at once (the save already has the milestone); only the show waits for a quiet moment.
 movement.on('marker', ({ km: k }) => {
-  const items = inventory.add(M.MARKER_DROPS[(k - 1) % M.MARKER_DROPS.length]);
+  const items = inventory.add(markerDrops(k, M));
   later(async () => {
     const post = app.layer?.companions.popSignpost();
     buzz(30);
     await wait(500); // let it pop up first
     await rewardFlow(objectPoint(post), 0, items);
+    if (items.roll) hud.toast('Somebody lost a roll of film here! Open it in your bag.', { icon: 'ui:canister', ms: 5000 });
   });
 });
 

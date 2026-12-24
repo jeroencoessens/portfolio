@@ -1,6 +1,6 @@
 # Roost: what it is, and what GeoSpotter can learn from it
 
-**Status:** research and recommendations (6 Dec 2026). Facts come from public sources listed at the end; anything marked *(unverified)* could not be confirmed. **Built so far:** recommendation 3 as **Stamps** (build 9: place stamps and area postmarks; country stamps not yet).
+**Status:** research and recommendations (6 Dec 2026). Facts come from public sources listed at the end; anything marked *(unverified)* could not be confirmed. **Built so far:** recommendation 3 as **Stamps** (build 9: place stamps and area postmarks; country stamps not yet), and the collection that tells you who's still out there (build 17). Pollen buys lost rolls of film since build 19 ([FILM-PACKS.md](FILM-PACKS.md)), so camera gear (recommendation 1) would be a second use for it. What comes when: [PROJECT.md](PROJECT.md#7-the-plan).
 
 ---
 
@@ -236,7 +236,7 @@ GeoSpotter's rules:
   - delivery
   - **moderation** (Roost moderates every pen-pal letter and separates age groups)
   - a careful safety review for minors
-- See docs/UNITY.md §6 for the decisions this depends on.
+- The decisions this depends on are in [PROJECT.md](PROJECT.md#8-decisions-for-the-owner).
 
 ### What not to copy
 

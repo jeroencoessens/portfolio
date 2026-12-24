@@ -50,9 +50,10 @@ export class PhotoSky {
     this.stars = this.#makeStars();
     this.clouds = new THREE.Group();
     this.cloud = flat(
-      canvasTexture(256, 128, (g, w, h) => {
-        for (const [x, y, r] of [[0.3, 0.62, 0.26], [0.5, 0.5, 0.32], [0.7, 0.6, 0.24], [0.42, 0.68, 0.22], [0.6, 0.7, 0.22]])
-          blob(g, x * w, y * h, r * w, [[0, 'rgba(255,255,255,0.95)'], [0.55, 'rgba(255,255,255,0.6)'], [1, 'rgba(255,255,255,0)']]);
+      canvasTexture(256, 164, (g) => {
+        // Whole blobs only: one that runs off the picture gives the cloud a straight edge.
+        for (const [x, y, r] of [[77, 97, 67], [128, 82, 82], [179, 95, 61], [108, 105, 56], [154, 108, 56]])
+          blob(g, x, y, r, [[0, 'rgba(255,255,255,0.95)'], [0.55, 'rgba(255,255,255,0.6)'], [1, 'rgba(255,255,255,0)']]);
       }),
       -8
     );
@@ -120,7 +121,7 @@ export class PhotoSky {
       m.renderOrder = this.cloud.renderOrder;
       direction(rnd() * 360, 2 + rnd() * 16, m.position).multiplyScalar(R);
       const w = 40 + rnd() * 50;
-      m.scale.set(w, w * (0.38 + rnd() * 0.18), 1);
+      m.scale.set(w, w * (0.49 + rnd() * 0.23), 1);
       m.lookAt(0, m.position.y, 0);
       this.clouds.add(m);
     }

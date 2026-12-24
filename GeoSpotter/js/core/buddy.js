@@ -21,7 +21,7 @@ export const senses = ({ level, buddy, entry, distanceM }, rules) =>
 /** Level 3: animals of the buddy's kind are less likely to startle (an escape multiplier). */
 export const calmFactor = ({ level, buddy, entry }, rules) => (buddy && level >= CALM_LEVEL && kinOf(entry) === kinOf(buddy) ? rules.ESCAPE_FACTOR : 1);
 
-/** Level 4: every species photographed together gets a heart frame in the sticker book. */
+/** Level 4: every species photographed together gets a heart in the collection. */
 export const bestFriends = (level, buddy) => !!buddy && level >= FRIENDS_LEVEL;
 
 /** The buddy's mood: sleepy after standing still SLEEPY_AFTER_S, happy in its favourite biome, else calm. */

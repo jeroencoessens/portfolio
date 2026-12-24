@@ -3,8 +3,9 @@
 
 import { CONFIG } from '../config.js';
 import { speedBand } from '../core/movement.js';
+import { frameOf } from '../core/rolls.js';
 import {
-  app, collection, debug, filter, game, hud, inventory, movement, params, passport, photoGame, poiService, progress, sources, spawnService, view, world,
+  app, collection, debug, filter, game, hud, inventory, menus, movement, params, passport, photoGame, poiService, progress, rollView, sources, spawnService, view, world,
 } from './app.js';
 import { lookOverride } from './photo.js';
 import { refreshWorld, topColorInfo } from './environment.js';
@@ -19,9 +20,12 @@ import { checkClears, refreshRoamers, zoneStatus } from './clearing.js';
 import { creditTest, fastHint } from './walking.js';
 import { buddyEntry, buddyMood, chooseBuddy, syncBuddy } from './buddy.js';
 import { release, rescue, showRescue } from './care.js';
+import { openBag, resetCollection } from './pages.js';
 import { farms } from './rescue-places.js';
 import { playerSeed, saveSettings, settings } from './saves.js';
 import { refreshBadges, select } from './hud.js';
+import { openRolls } from './rolls.js';
+import { addSamplePhotos } from './sample-photos.js';
 
 /** A control that changes a saved setting (app/saves.js), and what that does right away. */
 const setting = (name, apply) => (v) => {
@@ -77,10 +81,14 @@ export function wireDebug() {
       refreshRoamers();
       hud.toast('XP, level, stops and bag reset.');
     },
-    resetGuide: () => {
-      collection.reset();
-      spawnService.invalidate();
-      hud.toast('Field guide reset.');
+    fillCollection: () => addSamplePhotos().then(() => hud.toast('60 test photos added. Reset collection removes them, and your own.')),
+    addRolls: () => {
+      inventory.add({ roll: 3 });
+      openRolls();
+    },
+    resetCollection: () => {
+      resetCollection();
+      hud.toast('Collection reset.');
     },
     resetStamps: () => {
       passport.reset();
@@ -151,7 +159,7 @@ export function snapshot(fps = 0) {
     inRange: game.nearIds.size,
     around,
     farmsKnown: farms.count,
-    drawn: app.layer?.objects.counts ?? { full: 0, model: 0, pin: 0 },
+    drawn: app.layer?.objects.counts ?? { full: 0, model: 0, low: 0 },
     drawRadiusM: settings.drawRadiusM,
     maxDrawn: settings.maxDrawn,
     decoys: sources.decoys.length,
@@ -236,5 +244,19 @@ function exposeConsoleHelpers() {
     rescue: (source = 'test') => showRescue(rescue(source)),
     release,
     refreshBadges,
+    /** Bag → Collection: a species' own page, and photos to fill it with. */
+    openSpecies: (id) => {
+      openBag();
+      menus.openSpecies(id);
+    },
+    addSamplePhotos,
+    /** Lost rolls of film: open the view; rollView.stage.run(seconds) plays on without frames. */
+    openRolls,
+    rollView,
+    /** Any species on film, to see how the light moves over it: holdFilm('red-fox', 'shiny') or holdFilm('red-fox', 'classic', 3). */
+    holdFilm(id, look = 'classic', finish) {
+      const print = frameOf(app.byId.get(id), look, {}, { rules: CONFIG.ROLLS, groups: CONFIG.GROUPS });
+      rollView.hold([{ ...print, finish: finish ?? print.finish, number: 1, note: print.entry.name }]);
+    },
   };
 }

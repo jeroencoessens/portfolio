@@ -2,30 +2,15 @@
 
 **The app exists** (since 8 Dec 2026): repository `geospotter_unity`, project `GeoSpotter-Unity-v1`. It plays the same world with
 the same rules as this web version, which stays live and stays the reference. This page says how the two stay the same, what
-only a native app can do, and what is still open. How the app itself is built is in its own `Docs/` (start with `Docs/AGENTS.md`;
-`Docs/ROADMAP.md` has its status).
+only a native app can do. The vision, the plan and the open decisions are the same for both: [PROJECT.md](PROJECT.md). How the app itself is
+built is in its own `Docs/` (start with `Docs/AGENTS.md`; `Docs/ROADMAP.md` has its status).
 
-## 1. Direction (what both keep)
-
-The owner's decisions; they hold for both apps until the owner changes them:
-
-- **Nature only.** Parks, forests, water, wild places, sanctuaries, vegan food, drinking water. No real businesses, brands or
-  monuments, except fully vegan places (`diet:vegan=only`), which keep their names (owner, 22 Dec 2026). Kinds of business exist only as **symbolic scenes**, which say nothing about the spot they stand on.
-- **Animals are companions, patients and neighbours, never prizes or fighters.** You observe them into a sticker book, walk with a
-  buddy, and free, care for and release them. Farm animals move to a sanctuary.
-- **A seeded world, the same for everyone.** No server decides what appears where.
-- **No runtime AI.** A curated catalogue, plus the context, plus the seed.
-- **The real world shows:** season, climate, daylight and weather; snow follows the weather, not the calendar.
-- **Little text on the main view.** Words live in the menus.
-- **Reward real movement, never punish rest.** No streaks that break, no sad buddy.
-- **Cozy, not competitive.** No leaderboards, no shop.
-
-## 2. One set of rules
+## 1. One set of rules
 
 | What | On the web | In the app |
 |---|---|---|
 | Every number | `js/config.js` | `Data/config.json` (copied) |
-| Species, 3D models, verified farms | `js/data/catalog.js`, `js/data/models.js`, `../data/geospotter-farms/farms.json` | `Data/*.json` (copied) |
+| Species with their colours and facts, 3D models, our own icons, verified farms | `js/data/catalog.js`, `species-info.js`, `models.js`, `icons.js`, `../data/geospotter-farms/farms.json` | `Data/*.json` (copied) |
 | Every rule | `js/core/` | `Code/Core/` (C#, the same names) |
 | The proof that they agree | `tools/golden/*.json` | `Tests/Golden/` (copied); its tests must reproduce them exactly |
 
@@ -36,6 +21,17 @@ The owner's decisions; they hold for both apps until the owner changes them:
 3. In the Unity project: `Tools/sync-web.sh`, then `Tools/run-core-tests.sh`. The failing test names the first difference; port the change.
 
 Drawing, platform screens and health data belong to the app alone.
+
+**The web is ahead (build 19): lost rolls of film.** The app was last synced with build 18. The next sync brings `CONFIG.ROLLS`, the item `roll`, other drops at signposts and weekly goals, and golden
+outputs the C# can't give yet. To port, in this order; after the first two its tests pass again:
+
+1. **The rule:** `core/rolls.js`, and `markerDrops` in `core/movement.js` (golden `rolls`, `inventory`). A roll's luck is `hash32(rollSeed, n)` with n counting every draw, so the *order* of the draws matters. For
+   each frame: the species, shiny or not, the look (not for a shiny), one finish better or not, and then the biome and the time of day, each only when the pouch's own doesn't fit. The last sort is by finish and must
+   be stable (LINQ's `OrderBy` is).
+2. **Seen or met:** `found`, `rolls` and `perfect` in the collection's save, `knows` next to `has`, `cover`, `addRoll`; the order, numbers and counts in the field guide (golden `collection`, `fieldGuide`,
+   `oldSaves`). Until the app can draw frames, a species you've only seen can show its portrait.
+3. **Frames of film:** the shader of `render/film/frame.js` in URP. The backdrops are drawn once on the web and exported as pictures, the way models are data.
+4. **Opening one:** the pouches, the strip and the light table, with recorded sounds and vibration.
 
 **What goes wrong easily in C#:**
 
@@ -49,9 +45,10 @@ Drawing, platform screens and health data belong to the app alone.
 
 **Models of their own:** in the app, eleven species wear a model from an animal pack: `european-wildcat`, `golden-jackal`, `konik`,
 `red-junglefowl`, `bengal-tiger`, `little-penguin`, `chimpanzee`, `mute-swan`, `roe-deer`, `grey-wolf` and `european-pond-turtle`. Everything
-else, in both apps, is drawn from `js/data/models.js`.
+else, in both apps, is drawn from `js/data/models.js`. Since build 18 that file has the right animal and colours for these eleven too, so they can go
+(PROJECT.md, decision 4).
 
-## 3. What only native can do
+## 2. What only native can do
 
 | The web can't | The app can |
 |---|---|
@@ -68,7 +65,7 @@ An AR view for observing is possible later, as presentation only: the animal sti
 samples entered by hand; use the system's activity type for the speed bands; call the same `Movement.credit(metres, …)`; show a "while you
 were away" card. Health data stays on the device.
 
-## 4. Stores
+## 3. Stores
 
 - **iOS:** HealthKit needs a health or fitness purpose that the app's description mentions; health and motion data may not be used for
   advertising; a usage text for location, motion and health.
@@ -76,15 +73,8 @@ were away" card. Health data stays on the device.
 - **Location:** "while using the app" is enough. Asking for "always" is a hard sell for a cozy game, and health data covers the closed app.
 - **Before a release:** walking in demo mode must no longer count.
 
-## 5. Saves
+## 4. Saves
 
 The app writes the same fields as the web's `progress`, `inventory`, `collection`, `movement`, `passport` and `player` saves, with the same
-version number (`saves`), so a web player's progress can be imported later.
-
-## 6. Open questions for the owner
-
-1. **Biking:** half credit (now), or milestones only?
-2. **Accounts and cloud saves:** when, if ever? Without them, progress belongs to one device. Postcards between friends (ROOST.md) need them,
-   and moderation.
-3. **Notifications:** which ones, and how often?
-4. **Money:** none so far. Decide before anything is designed to be sold.
+version number (`saves`), so a web player's progress can be imported later. Photos are kept as pictures plus what it takes to take them again; a
+picture that isn't there is made anew, so only the save has to move.

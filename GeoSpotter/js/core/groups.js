@@ -17,5 +17,5 @@ export const isStill = (groups, entry) => groupHas(groups, entry, 'still');
 /** One word for an entry you haven't identified yet ("bird", "mushroom"). */
 export const groupNoun = (groups, entry) => groups[entry.group]?.noun || 'creature';
 
-/** The sticker book's section name ("Birds"). */
+/** A group's name, for a section of the collection ("Birds"). */
 export const groupLabel = (groups, group) => groups[group]?.label || group;

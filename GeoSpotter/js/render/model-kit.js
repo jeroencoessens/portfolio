@@ -8,10 +8,27 @@
 
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
-import { CREATURES, MARKS, PAINT, PLACES } from '../data/models.js';
+import { CREATURES, MARKS, PAINT, PAINT_LIKE, PLACES } from '../data/models.js';
 import { MOVES } from './toon.js';
 
-export const creatureRecipe = (art) => CREATURES[art] || CREATURES.sprout;
+/**
+ * The model of a species: its shape, with the colours of its coat (`coat` in data/catalog.js) for the paints it has
+ * differently, like a robin's breast. Its own colour isn't in here: that comes with every copy (coatOf in core/skins.js).
+ */
+export function creatureRecipe({ id, art, coat }) {
+  if (!painted.has(id)) {
+    const shape = CREATURES[art] || CREATURES.sprout;
+    const paint = {};
+    for (const key of new Set([...Object.keys(coat || {}), ...Object.keys(PAINT_LIKE)])) {
+      const color = coat?.[key] || coat?.[PAINT_LIKE[key]];
+      if (color && key !== 'main') paint[key] = { color };
+    }
+    painted.set(id, Object.keys(paint).length ? { ...shape, shape, paint } : shape);
+  }
+  return painted.get(id);
+}
+const painted = new Map(); // species id → its recipe, always the same object, so what's built from it is kept
+
 export const placeRecipe = (asset) => PLACES[asset] || PLACES.tree;
 export { MARKS };
 
@@ -56,7 +73,9 @@ const SHAPES = {
 
 /** Collects parts into one geometry. */
 class Merger {
-  constructor() {
+  /** @param {object} [paint]  the paints this model has differently (creatureRecipe) */
+  constructor(paint = {}) {
+    this.paint = { ...PAINT, ...paint };
     this.a = { position: [], normal: [], paint: [], glow: [], move: [] };
     this.index = [];
   }
@@ -67,7 +86,7 @@ class Merger {
     const { s = [1, 1, 1], r = [0, 0, 0], p = [0, 0, 0] } = part;
     const g = SHAPES[kind](detail, ...sizes).scale(...s).rotateX(r[0]).rotateY(r[1]).rotateZ(r[2]).translate(...p);
     const inside = s[0] * s[1] * s[2] < 0; // a mirroring scale turns the triangles over
-    const { tint = 0, color, glow = '#000000' } = PAINT[part.m];
+    const { tint = 0, color, glow = '#000000' } = this.paint[part.m];
     const look = { tint, color: new THREE.Color(color), glow: new THREE.Color(glow), move, at };
     for (let i = 0; i < (part.around || 1); i++) {
       const turn = (i / (part.around || 1)) * TAU;
@@ -149,7 +168,7 @@ export function nearMeshes(recipe, when) {
       if (!shows(part, when)) continue;
       const mover = part.a || floats(part) || (recipe.motion && !part.ground ? 'body' : 'still');
       const key = `${mover} ${part.at || ''} ${part.o || 1}`;
-      if (!groups.has(key)) groups.set(key, { mover, at: part.at || [0, 0, 0], opacity: part.o || 1, merger: new Merger() });
+      if (!groups.has(key)) groups.set(key, { mover, at: part.at || [0, 0, 0], opacity: part.o || 1, merger: new Merger(recipe.paint) });
       groups.get(key).merger.add(part, 1, 0);
     }
     return [...groups.values()].map(({ merger, ...g }) => ({ ...g, geometry: merger.geometry(false) }));
@@ -165,11 +184,12 @@ function sizeOf({ g: [kind, ...sizes], s = [1, 1, 1] }) {
   return Math.max(max.x - min.x, max.y - min.y, max.z - min.z);
 }
 
-/** The whole model as one geometry, for render/many.js. */
+/** The whole model as one geometry, for render/many.js. On the horizon a species is only its shape in its own colour, so all of that shape are one draw call. */
 export function farGeometry(recipe, when, low = false) {
+  if (low && recipe.shape) return farGeometry(recipe.shape, when, low);
   return cached(recipe, `${low ? 'low' : 'far'} ${variantOf(recipe, when)}`, () => {
     const { MODEL_DETAIL, LOW_DETAIL, LOW_MIN_PART } = CONFIG.RENDER;
-    const merger = new Merger();
+    const merger = new Merger(recipe.paint);
     for (const part of recipe.parts) {
       if (!shows(part, when) || (low && sizeOf(part) < LOW_MIN_PART * recipe.h)) continue;
       const move = MOVES[floats(part) || (recipe.motion && !part.ground ? recipe.motion : 'still')];

@@ -7,10 +7,12 @@
 //     player seed is a random uint32 made once per device and saved. Stable for this player and
 //     encounter (reopening can't re-roll it), unpredictable for anyone else. A shiny replaces the
 //     skin's look for that player.
-//   • The look is a tint: a skin blends the species tint toward its colour by `mix` (per RGB
-//     channel, rounded half up); a shiny is the tint's complement (255 − each channel).
+//   • The look is a tint: a skin blends the animal's own colour toward the skin's by `mix` (per RGB
+//     channel, rounded half up); a shiny is its complement (255 − each channel). The model wears that
+//     over its coat (coatOf); the round icons and dots of the interface over the species' `tint`.
 //
-// Skins are a collection (core/collection.js records them); they pay no extra XP for now.
+// What a player sees of an encounter is its LOOK: one of the skins, or 'shiny' (which hides the skin). So a species has
+// SKINS.LIST.length + 1 looks to collect (core/collection.js keeps the best photo of each). They pay no extra XP for now.
 
 import { hash32, hashString, pickWeighted, unit } from './hash.js';
 
@@ -26,8 +28,29 @@ export function skinOf(worldSeed, instance, rules) {
 /** Is this encounter shiny for this player? playerSeed: the device's random uint32. */
 export const isShiny = (playerSeed, instance, rules) => unit(hash32(playerSeed, hashString(instance), SHINY_SALT)) < rules.SHINY_CHANCE;
 
+/** The look of a shiny, next to the skins' own ids. */
+export const SHINY = 'shiny';
+
+/** The look most of them have: the first skin (Classic). */
+export const usualLook = (rules) => rules.LIST[0].id;
+
+/** What you see: a shiny hides its skin; no skin given is the usual one. */
+export const lookOf = (skin, shiny, rules) => (shiny ? SHINY : skin || usualLook(rules));
+
+/** Every look a species has, the usual one first and the shiny last. */
+export const allLooks = (rules) => [...rules.LIST.map((s) => s.id), SHINY];
+
+/** How rare a look is: once in how many encounters (2, 5, 20… or 256 for a shiny). */
+export function lookOdds(look, rules) {
+  if (look === SHINY) return Math.round(1 / rules.SHINY_CHANCE);
+  return Math.round(rules.LIST.reduce((sum, s) => sum + s.weight, 0) / skinById(look, rules).weight);
+}
+
 /** A skin's entry in SKINS.LIST (an unknown id is the first, Classic). */
 export const skinById = (id, rules) => rules.LIST.find((s) => s.id === id) || rules.LIST[0];
+
+/** The colour an animal or plant wears by itself: its coat's, or its tint when it has none (data/catalog.js). */
+export const coatOf = (entry) => entry.coat?.main || entry.tint;
 
 const hexRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const rgbHex = (rgb) => `#${rgb.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
@@ -45,3 +68,6 @@ export function skinTint(tint, skinId, shiny, rules) {
   const to = hexRgb(s.color);
   return rgbHex(rgb.map((c, i) => Math.floor(c + (to[i] - c) * s.mix + 0.5)));
 }
+
+/** The tint of one of allLooks(). */
+export const lookTint = (tint, look, rules) => skinTint(tint, look, look === SHINY, rules);

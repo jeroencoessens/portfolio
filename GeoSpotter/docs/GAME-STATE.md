@@ -1,6 +1,6 @@
 # GeoSpotter: current state, content, and how to improve the experience
 
-**Snapshot:** 22 Dec 2026, build 15 (the build number is in the debug panel header). A browser prototype (no build step, no backend), played in demo mode at a desk and in GPS mode outdoors. This document lists what exists today, how much content there is, where the gaps are, and a step-by-step way to investigate and improve the experience. For how the code is organised see the [README](../README.md); for rules and gotchas see [AGENTS.md](../AGENTS.md).
+**Snapshot:** 24 Dec 2026, build 19 (the build number is in the debug panel header), the web version: played in demo mode at a desk and in GPS mode outdoors. This document lists what exists today, how much content there is, where the gaps are, and a step-by-step way to investigate and improve the experience. The vision, the plan and the state of the app are in [PROJECT.md](PROJECT.md), how the code is organised in the [README](../README.md).
 
 **Verification:** everything below was checked in a desktop browser at phone size with simulated input. The owner plays each build on a phone; what isn't confirmed there yet is listed in AGENTS.md, "Open threads".
 
@@ -10,7 +10,7 @@
 
 1. **Intro:** a card with four lines of what the game is, "Use my location" or "Explore in demo mode", a privacy note and the data credits. Then a short loading card ("Waking up the wildlife…", 7 s at most).
 2. **The map:** a tilted, stylised 3D map around you, coloured by biome, season, weather and time of day. Pinch zooms along one curve, from the horizon to a bird's-eye view. Drag spins the world.
-3. **What's around:** everything within 2,400 m is its real low-poly model (simpler from 600 m on), on open land only: never in water, on military land, at a prison or police station…
+3. **What's around:** everything within 2,400 m is its real low-poly model, in its own colours (simpler from 600 m on), on open land only: never in water, on military land, at a prison or police station…
    - animals and plants in natural areas, and a small crowd around every stop;
    - stops (trees, pines, ponds, peaks, hearts, sprouts, fountains);
    - rescue places with a **light beam**: zoos and enclosures, factory farms, symbolic scenes, sanctuaries (pink). About three symbolic scenes within 500 m, wherever you are.
@@ -19,7 +19,8 @@
 6. **Tap an animal in reach:** the **photo game** opens full screen: tap anywhere when the rings meet; Moment, Close-up and Good light are bonuses to discover; a card shows your photo, the species, a fact and the rewards.
 7. **Rewards:** items and XP fly as bubbles into the bag and profile; bigger moments (level up, rescue, goodbye, weekly goal, bond level) each get one card.
 8. **Walking:** a signpost every km, a buddy that collects hearts, patients that recover with your km, weekly goals as pips under the profile button.
-9. **Menus:** Profile (Me, Buddy, Walks), Bag (Items, Care, Stickers, Stamps), Context (season, time, weather, region, what's out now, credits).
+9. **A lost roll of film:** one in the bag to start with, then every 5 km, at the weekly goals or for 500 pollen. Choose where it was lost, tear the pouch, pull out five frames, guess who's on the negative, look at them on the light table.
+10. **Menus:** full screen. Bag (Collection, Items, Care, Stamps) opens on your collection, as film; a tap on a frame opens that species' own page. Profile (Me, Buddy, Walks). And the small Context card (season, time, weather, region, what's out now, credits).
 
 ---
 
@@ -32,21 +33,24 @@ Status: ✅ works in the browser · 🟡 works, needs tuning or a phone test · 
 | **Camera** | Pokémon GO-style rig: turntable drag with inertia, pinch on a zoom ↔ tilt curve, sensitivity sliders | `render/map-view.js` | 🟡 |
 | **Location** | GPS with a Kalman filter and display spring; demo mode; teleport and search; GPS log export | `app/location.js`, `core/position-filter.js` | 🟡 |
 | **World look** | Biome palettes × season × daylight × weather; snow and frost by temperature; 3D rain and snow; relief | `render/map-style.js`, `app/environment.js` | ✅ |
-| **Real models everywhere** | Full models close by, lighter copies up to 600 m, low-res ones up to 2,400 m; 30 or 60 frames a second by need | `core/render-set.js`, `render/map-objects.js` | 🟡 new: frame rate on a phone |
-| **Open land** | Nothing in water or on closed ground; stops and water life on the bank | `core/open-land.js`, `services/biome-map.js` | 🟡 new: as complete as OpenStreetMap |
+| **Real models everywhere** | Full models close by, lighter copies up to 600 m, low-res ones up to 2,400 m; 30 or 60 frames a second by need | `core/render-set.js`, `render/map-objects.js` | 🟡 frame rate on a phone |
+| **Animals that look like themselves** | 77 shapes with an icon each; 117 species have a coat of their own colours | `data/models.js`, `data/catalog.js` | ✅ |
+| **Open land** | Nothing in water or on closed ground; stops and water life on the bank | `core/open-land.js`, `services/biome-map.js` | 🟡 as complete as OpenStreetMap |
 | **Places** | Nature and animal places from OpenStreetMap (Overpass), map tiles and Wikipedia; one id per place | `services/poi-*.js`, `core/places.js` | 🟡 Overpass is slow or down at times |
-| **Rescue places** | Captive places, verified factory farms, ten kinds of symbolic scenes, sanctuaries; beams; press and hold | `core/scenes.js`, `core/farms.js`, `core/rescue.js`, `app/rescue-places.js` | 🟡 new: density and how the symbols read |
+| **Rescue places** | Captive places, verified factory farms, ten kinds of symbolic scenes, sanctuaries; beams; press and hold | `core/scenes.js`, `core/farms.js`, `core/rescue.js`, `app/rescue-places.js` | 🟡 density, and how the symbols read |
 | **Wildlife** | Seeded spawns (same for everyone), five colour skins, shinies, roaming animals after clearing an area | `core/spawns.js`, `core/skins.js` | ✅ |
 | **Photo game** | Clear / Sharp / Perfect; Moment, Close-up, Good light; nervousness; startles; film types; berries; a seasonal diorama; plants are studied | `core/photo-session.js`, `ui/photo/`, `render/photo/` | 🟡 balance and feel on a phone |
-| **Sticker book** | By region, "here & now" filter, hints, best photo, skins, shiny, buddy heart, "met in care" | `ui/tabs/stickers.js`, `core/collection.js` | ✅ |
+| **Collection** | Every species as a frame of film that says how rare it is: My film, Region (six, with progress), Here & now; group chips; hints for what you don't know | `core/field-guide.js`, `ui/tabs/collection.js`, `ui/film.js` | 🟡 feel and speed on a phone |
+| **Species pages** | The best photo of each of six looks, with its frame to hold to the light; where, when and how; size and weight; facts, status, how to find it; your history with it | `core/collection.js`, `core/size.js`, `data/species-info.js`, `ui/tabs/species.js` | 🟡 the facts need a spot check |
 | **Stops and clearing** | Swipe to visit; quick button; 10 min cooldown; clearing brings 3–5 roamers | `app/stops.js`, `app/clearing.js` | ✅ |
 | **Stamps** | One per real place, a postmark per neighbourhood, village or town | `core/passport.js`, `app/stamps.js` | ✅ |
 | **Care** | Patients from rescue places, sanctuaries (one a day each) and cleared areas (30 %); 3 slots + foster slots, 8 patients at most; recovery 2/5/10 km; farm animals go to a sanctuary | `core/movement.js`, `app/care.js` | 🟡 untested on a real walk |
 | **Buddy and walks** | Hearts per km, 4 bond levels with perks; markers, weekly goals, calendar, badges, speed bands | `core/movement.js`, `app/walking.js`, `app/buddy.js` | 🟡 |
 | **XP and levels** | XP for everything; `100·L·(L−1)`; level gifts; every 5th level a care slot | `core/progress.js` | ✅ |
 | **Debug** | World overrides, performance sliders and decoys, walk and care tools, a copyable log, GPS log | `ui/debug/`, `app/debug-hooks.js` | ✅ |
-| **Garden / home, pollen and seed use, daily notes, events, postcards, camera gear** | — | — | ⬜ (docs/ROOST.md) |
-| **Closed-app movement** | — | — | ⬜ native only (docs/UNITY.md) |
+| **Lost rolls of film** | Five frames of wildlife from another part of the world, *seen*, not *met*; negatives with a clue; five finishes; odds; sound | `core/rolls.js`, `app/rolls.js`, `ui/rolls/`, `render/film/` ([FILM-PACKS.md](FILM-PACKS.md)) | 🟡 feel on a phone, and what one should cost |
+| **Garden / home, seed use, daily notes, events, postcards, camera gear, giving prints** | — | — | ⬜ ([ROOST.md](ROOST.md)) |
+| **Closed-app movement** | — | — | ⬜ native only ([UNITY.md](UNITY.md)) |
 
 ---
 
@@ -54,7 +58,7 @@ Status: ✅ works in the browser · 🟡 works, needs tuning or a phone test · 
 
 ### Species catalogue (`js/data/catalog.js`, version 4)
 
-**159 species** (148 wild, 11 farm animals), each on one of 36 models with a tint, five colour skins and a shiny.
+**159 species** (148 wild, 11 farm animals) in 77 shapes, each in its own colours, with five colour skins and a shiny. 42 of the wild ones never live in or around Europe.
 
 | By group | | By rarity | | By region (realm) | |
 |---|---|---|---|---|---|
@@ -76,8 +80,10 @@ Status: ✅ works in the browser · 🟡 works, needs tuning or a phone test · 
 ### Places, items and rewards
 
 - **20 kinds of places:** 7 stops (sanctuary, fully vegan food, forest, park & garden, water, wild place, drinking water), captive places, bad places to bear witness at, factory farms (18,294 verified sites worldwide), and 10 symbolic scenes: snare, bird trap, ghost net, livestock shed, livestock truck, pet trade, fast food, fish counter, fur and leather, animal testing.
-- **6 items:** 3 film types, berries, seed packets, pollen (currency).
-- **Shots:** 3 tiers × 3 bonuses (best photo score 1–6 per species).
+- **7 items:** 3 film types, berries, seed packets, lost rolls, pollen (currency).
+- **Shots:** 3 tiers × 3 bonuses (a photo scores 1–6; the best one of each look is kept).
+- **To collect:** 148 wild species × 6 looks = 888 photos, and 11 farm animals to rescue. On lost rolls: 78 species over six places for a player in Europe, 42 of which never live there. Sizes from Tiny (1 in 45) to Giant (1 in 45).
+- **Facts:** 3 per species, plus size, family and how to find it for all 159; weight for 94, life span for 149, status for 125.
 - **Movement:** 3 weekly goals, 5 lifetime and 9 biome badges, 4 buddy perks, 3 recovery distances.
 
 ### Economy at a glance
@@ -87,19 +93,20 @@ Status: ✅ works in the browser · 🟡 works, needs tuning or a phone test · 
 | **Film** | 15 at the start, stops, trail markers, level ups, clearing, buddy gifts, weekly goal | 1 per Snap (misses too) | Balance untested outdoors |
 | **Fine / Pro film** | stops (level 3+ / 6+), clearing, weekly goals | Snaps (wider window, fewer startles) | |
 | **Berries** | 3 at the start, stops, rescues, markers, level ups, gifts | 1 per encounter (optional) | |
-| **Seed packets** | stops, clearing, rescues, releases | **nothing yet** | Garden planned |
-| **Pollen** | every photo, level ups, clearing, releases | **nothing yet** | Gear upgrades proposed (ROOST.md §4.1) |
+| **Seed packets** | stops, clearing, rescues, releases | **nothing yet** | A garden (ROOST.md) |
+| **Pollen** | every photo, level ups, clearing, releases, spare frames | a lost roll for 500 | That's cheap: 8 to 14 photos (FILM-PACKS.md). Later: camera gear (ROOST.md §4.1) |
+| **Lost rolls** | 1 at the start, every 5th signpost, weekly goals (1, 1, 2), 500 pollen | opening them | About nine a week for a regular player; everything from far away seen after about 20 |
 | **XP** | everything (a symbolic rescue 30, a farm 60) | levels | level 5 at 2,000 XP |
 
 ---
 
 ## 4. Gaps and risks (what an investigation should look at first)
 
-1. **Phone performance:** ~1,700 things around you (most of them low-res), twice the map tiles and memory of build 15. Fast on a computer; on a phone, watch the frame rate, heat and battery first. Loading is spread over frames now (build 16); if it still stutters, reading the map tiles is the first suspect.
+1. **Phone performance:** about 2,000 things around you (most of them low-res) in 140 draw calls, twice the map tiles and memory of build 15. Fast on a computer; on a phone, watch the frame rate, heat and battery first. Loading is spread over frames now (build 16); if it still stutters, reading the map tiles is the first suspect.
 2. **Do the symbolic scenes work?** Are they read as symbols (not as an accusation of the shop next door)? Is one every few minutes of walking welcome, or too heavy next to the wildlife? With about three within 500 m that change every three hours, are three care slots enough?
-3. **Reach is 100 m** (Pokémon GO is roughly 40 m for stops): the world feels generous, but many things are always "in reach", so the gold state loses meaning and you hardly need to walk.
-4. **No sinks** for pollen and seed packets: numbers grow without meaning.
-5. **Content:** nights and winters outside plants, regions outside Europe, no snow-weather species.
+3. **Reach is 100 m** (Pokémon GO: 80 m for stops since 2021, 40 m before 2020): the world feels generous, but many things are always "in reach", so the gold state loses meaning and you hardly need to walk.
+4. **No use for seed packets:** the number grows without meaning. Pollen buys lost rolls now, maybe too many (see the economy above).
+5. **Content:** nights and winters outside plants, regions outside Europe, no snow-weather species. Who never travels can only see 42 of the species on film, and has seen them all after about 20 rolls.
 6. **Learnability of the photo game:** do players find the bonuses? Does "tap anywhere" cause accidental snaps while dragging? Is nervousness readable?
 7. **Interruptions:** cards for rescues, weekly goals, bond levels and level ups can follow each other after a burst of walking.
 8. **Data reliability:** public Overpass servers fail often; map tiles and Wikipedia fill in.
@@ -162,6 +169,7 @@ Score each finding 1–5 on each axis and work top-down. Prefer changes that rem
 | H4 | Players discover bonuses by themselves within 3 sessions | share of shots with each bonus over time | Earlier tips, a one-time "pro tip" card after 3 photos |
 | H5 | Spinning the stop disc feels good and fast enough | time per visit via card vs quick button | Shorter spin, tap-to-spin fallback |
 | H6 | Cards don't feel like nagging | cards per 10 min, time to dismiss | Merge cards (one summary card after a burst), more bubbles |
+| H7 | A lost roll is something to look forward to, and doesn't take over from walking | rolls opened a week and what they were paid with; do people use *Show all*; what they say when they get one | Price, fewer from pollen, a shorter opening |
 
 ---
 
@@ -174,16 +182,14 @@ Score each finding 1–5 on each axis and work top-down. Prefer changes that rem
 | **Photo game** | Is the ring readable on bright and dark scenes? Does dragging ever trigger a snap? Are the controls (film, berry, leave) out of the way of thumbs? Is the sun icon understood? |
 | **Reveal** | Is the photo the hero? Is the reward list short enough? One clear "continue" button? |
 | **Profile / Bag** | Are tabs reachable with one hand? Do empty states say what to do next and where? |
+| **Collection** | Does the film read as "what I found"? Is the difference between *seen* and *met* clear? Do people find the three views, the other regions, and the looks of one species? Is an undeveloped frame an invitation or a gap? |
+| **Lost roll** | Do people understand what to tear, pull and hold without reading? Is the wait before a frame develops exciting or slow? Do they turn a frame over? |
 | **Cards** | One message each; can be dismissed anywhere; never two at once |
 | **Walking** | Can everything be ignored safely while walking? Are haptics and bubbles enough to know something happened? |
 
 ---
 
-## 7. Recommended next steps
+## 7. What to do with it
 
-1. **Phone playtests** of this build with the event log (§5): frame rate, rescue places, photo game, 100 m reach.
-2. **A pollen sink:** camera gear upgrades (docs/ROOST.md §4.1).
-3. **Daily field notes** with a no-loss weekly journal (ROOST.md §4.2).
-4. **Content:** snow-weather species, night species, rare tiers, and a pass outside Europe.
-5. **Postcards from released animals** and from the sanctuary (ROOST.md §4.4).
-6. **One summary card** after a burst of walking events, if H6 shows nagging.
+The plan is in [PROJECT.md](PROJECT.md#7-the-plan): phone tests first. What the tests above say goes there, with the finding that decides it. One thing to have ready: **one summary card**
+after a burst of walking events, if H6 shows nagging.

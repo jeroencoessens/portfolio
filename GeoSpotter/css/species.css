@@ -1,0 +1,463 @@
+/* One species' own page (ui/tabs/species.js): the picture on top and the frames of its looks, and what there is to tell. */
+
+.menu-species {
+  z-index: 1;
+  padding-top: 0;
+  background: var(--page);
+}
+.menu-species.from-right {
+  animation: page-right 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.menu-species.from-left {
+  animation: page-left 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes page-right {
+  from {
+    transform: translateX(48px);
+    opacity: 0;
+  }
+}
+@keyframes page-left {
+  from {
+    transform: translateX(-48px);
+    opacity: 0;
+  }
+}
+/* The picture lies on paper in the colour of the animal: your photo with its frame on film against it, or that frame alone. */
+.species-hero {
+  margin: 0 calc(-1 * var(--pad));
+  padding: 20px var(--pad) 0;
+  background: linear-gradient(color-mix(in srgb, var(--tint) 34%, #fff), var(--page) 92%);
+}
+.hero-picture {
+  position: relative;
+  width: clamp(170px, 100dvh - 200px, min(76vw, 330px)); /* on a phone on its side it fits the height */
+  margin: 0 auto 16px;
+  touch-action: pan-y; /* a swipe across it is for the next look */
+  user-select: none;
+  -webkit-user-select: none;
+}
+.print-paper {
+  width: 90%;
+  padding: 9px;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 2px 3px rgba(20, 40, 30, 0.16), 0 14px 30px rgba(20, 40, 30, 0.22);
+  transform: rotate(-1.6deg);
+}
+.print-paper.blank {
+  margin: 0 auto;
+}
+.print-photo {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--tint) 80%, #1d1b19);
+  color: rgba(255, 255, 255, 0.85);
+}
+.hero-picture img {
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.hold {
+  position: absolute;
+  right: -2%;
+  bottom: 28px;
+  width: 36%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  transform: rotate(4deg);
+  cursor: pointer;
+}
+.hold.alone {
+  position: relative;
+  inset: auto;
+  display: block;
+  width: 82%;
+  margin: 0 auto;
+  transform: rotate(-1.2deg);
+}
+/* A frame by itself: you see whatever it lies on through its holes. */
+.frame-film.loose {
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10.8 18'%3E%3Cpath fill-rule='evenodd' d='M0 0H10.8V18H0ZM3.9 5.3H6.9A1.1 1.1 0 0 1 8 6.4V11.6A1.1 1.1 0 0 1 6.9 12.7H3.9A1.1 1.1 0 0 1 2.8 11.6V6.4A1.1 1.1 0 0 1 3.9 5.3Z'/%3E%3C/svg%3E");
+  --mask: var(--cut) 0 0 / 10.8% calc(100% / 7) repeat-y, var(--cut) 100% 0 / 10.8% calc(100% / 7) repeat-y, linear-gradient(#000, #000) 50% 0 / 78.6% 100% no-repeat;
+  background: #1d1b19;
+  -webkit-mask: var(--mask);
+  mask: var(--mask);
+}
+.hold {
+  filter: drop-shadow(0 2px 2px rgba(20, 40, 30, 0.2)) drop-shadow(0 8px 14px rgba(20, 40, 30, 0.26));
+}
+.hold-hint {
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  translate: -50% 0;
+  box-shadow: 0 2px 0 var(--edge);
+}
+.alone .hold-hint {
+  bottom: -17px; /* clear of what's written at the bottom of the frame */
+}
+.hold.alone + figcaption {
+  padding-top: 26px;
+}
+.hold:active .hold-hint {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.hero-picture figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px 4px 0;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+.hero-picture figcaption b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.hero-picture figcaption span {
+  flex: none;
+}
+.hero-picture.swap-next {
+  animation: picture-next 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.hero-picture.swap-prev {
+  animation: picture-prev 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes picture-next {
+  from {
+    transform: translateX(60px) rotate(4deg);
+    opacity: 0;
+  }
+}
+@keyframes picture-prev {
+  from {
+    transform: translateX(-60px) rotate(-5deg);
+    opacity: 0;
+  }
+}
+.species-text header {
+  padding-top: 18px;
+}
+.species-text h2 {
+  margin: 0;
+  font-size: 1.7rem;
+  line-height: 1.12;
+}
+.species-no {
+  margin: 0 0 2px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.species-sci {
+  margin: 2px 0 0;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+.stars {
+  font-style: normal;
+  letter-spacing: 1px;
+  color: var(--amber);
+}
+.species-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #fff;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.species-note svg {
+  flex: none;
+  color: var(--rose);
+}
+/* This photo: where, when, how. */
+.photo-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.photo-facts li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-content: start;
+  column-gap: 8px;
+  padding: 9px 11px;
+  border-radius: 16px;
+  background: #fff;
+}
+.photo-facts li > svg {
+  grid-row: 1 / 4;
+  margin-top: 3px;
+}
+.photo-facts span {
+  font-size: 0.7rem;
+  color: var(--ink-soft);
+}
+.photo-facts li > b {
+  font-size: 0.9rem;
+  line-height: 1.2;
+}
+.photo-facts small {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1px 8px;
+  margin-top: 1px;
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+}
+.photo-facts small i {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-style: normal;
+  white-space: nowrap;
+}
+/* How big: a ruler with this one on it. */
+.gauge {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #fff;
+}
+.gauge-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+}
+.gauge-values span {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 7px;
+}
+.gauge-values svg {
+  grid-row: 1 / 3;
+}
+.gauge-values b {
+  font-size: 1.1rem;
+  line-height: 1.15;
+}
+.gauge-values small {
+  grid-column: 2;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+.gauge-values em {
+  margin-left: auto;
+  font-style: normal;
+  background: var(--gold);
+  color: #4a3500;
+}
+.gauge-bar {
+  position: relative;
+  height: 14px;
+  margin: 14px 0 5px;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(90deg, rgba(31, 59, 44, 0.35) 0 1px, transparent 1px 10%) 0 0 / 100% 7px no-repeat,
+    linear-gradient(90deg, #bfe3f7, #cdeed6 32%, #cdeed6 68%, #ffe39a);
+}
+.gauge-bar i {
+  position: absolute;
+  top: -5px;
+  width: 8px;
+  height: 24px;
+  margin-left: -4px;
+  border: 2px solid #fff;
+  border-radius: 5px;
+  background: var(--ink);
+}
+.gauge-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+/* About: facts, then one row for each thing worth knowing. */
+.species-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 16px 14px 34px;
+  border-radius: 16px;
+  background: #fff;
+  font-size: 0.95rem;
+  line-height: 1.42;
+}
+.species-facts li::marker {
+  color: color-mix(in srgb, var(--tint) 80%, #1f3b2c);
+}
+.facts {
+  margin: 8px 0 0;
+  border-radius: 16px;
+  background: #fff;
+  overflow: hidden;
+}
+.facts > div {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+.facts > div + div {
+  box-shadow: inset 0 1px 0 var(--track);
+}
+.facts dt {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  color: var(--ink-soft);
+}
+.facts dt svg {
+  flex: none;
+}
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+.facts [style*='--c'] dt svg,
+.facts [style*='--c'] dd {
+  color: var(--c);
+}
+.facts em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+/* Where and when. */
+.chance {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #fff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.chance svg {
+  flex: none;
+}
+.chance.now {
+  background: #d9f5e1;
+  color: #146a3a;
+}
+.chance.care {
+  background: #ffe9ee;
+  color: #8d2f47;
+}
+.steps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 2px 6px;
+  border-radius: 14px;
+  color: #a5b3aa;
+  font-size: 0.74rem;
+}
+.steps li.on {
+  background: #fff;
+  color: var(--ink);
+  font-weight: 700;
+}
+.steps li.now {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.menu-species .chip-line .chip svg {
+  flex: none;
+}
+.species-buddy {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #fff;
+}
+.species-buddy > svg {
+  flex: none;
+}
+.species-buddy p {
+  flex: 1;
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+.species-buddy b {
+  display: block;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+/* A phone on its side, or anything wider: the print and the text next to each other. */
+@media (min-width: 700px) {
+  .species {
+    display: grid;
+    grid-template-columns: minmax(0, 370px) minmax(360px, 1fr);
+    align-items: start;
+    gap: 34px;
+  }
+  .species-hero {
+    margin: 14px 0 0;
+    padding: 22px 0 14px;
+    border-radius: 22px;
+    background: linear-gradient(color-mix(in srgb, var(--tint) 34%, #fff), color-mix(in srgb, var(--tint) 12%, #fff));
+    overflow: hidden;
+  }
+  .hero-picture {
+    max-width: 88%;
+  }
+  .film.looks {
+    margin: 0 14px;
+  }
+}
+@media (min-width: 700px) and (min-height: 640px) {
+  .species-hero {
+    position: sticky; /* only where all of it fits, or you'd never get to the film of its looks */
+    top: 14px;
+  }
+}

@@ -1,5 +1,5 @@
 // The bottom-centre close button (Pokémon GO style): one round white X for every close or leave
-// (the menu sheet, the place card, the photo game, the context popover). The Unity app uses the
+// (the menus, the place card, the photo game, the context popover). The Unity app uses the
 // same spec (UI rule shared by both prototypes, AGENTS.md "HUD"). Cards with their own Continue
 // button (the photo reveal, moment cards) don't get one. Escape and tap-outside still close too.
 // Style: .btn-close-dock in css/controls.css.

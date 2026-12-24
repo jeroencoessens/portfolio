@@ -6,6 +6,9 @@ export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 /** "spring" → "Spring". */
 export const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
 
+/** A date, short: "24 Dec 2026", or with its weekday ("Thu, 24 Dec 2026": weekday 'short'). */
+export const day = (t, weekday) => new Date(t).toLocaleDateString(undefined, { weekday, day: 'numeric', month: 'short', year: 'numeric' });
+
 /** 1234 → "1.2 km", 340 → "340 m". */
 export const km = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 10) * 10} m`);
 

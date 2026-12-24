@@ -137,8 +137,8 @@ export class MapObjects {
     const kind = this.cfg.POI_KINDS[poi.kind] || this.cfg.POI_KINDS.green;
     const spawn = poi.spawn;
     const seed = hashString(poi.id);
-    const recipe = spawn ? creatureRecipe(spawn.entry.art) : placeRecipe(kind.asset);
-    const own = new THREE.Color(spawn ? spawn.tint || spawn.entry.tint : kind.color); // its skin's or kind's colour
+    const recipe = spawn ? creatureRecipe(spawn.entry) : placeRecipe(kind.asset);
+    const own = new THREE.Color(spawn ? spawn.coat : kind.color); // its coat's or kind's colour
     const o = {
       poi,
       recipe,
@@ -157,10 +157,10 @@ export class MapObjects {
       height: heightOf(recipe),
       marks: spawn ? SPAWN_MARKS : PLACE_MARKS,
       own,
-      ownRing: spawn && spawn.entry.rarity >= 3 ? this.colors.gold : own,
+      ownRing: !spawn ? own : spawn.entry.rarity >= 3 ? this.colors.gold : new THREE.Color(spawn.tint),
       color: new THREE.Color(),
       ringColor: new THREE.Color(),
-      gem: !!spawn && !spawn.known,
+      gem: !!spawn && !spawn.met,
       landmark: !spawn && !!kind.landmark,
       show: -((seed % 97) / 97) * (GROW_SPREAD_S / GROW_S), // 0…1 while it grows (below 0 = not yet)
       glow: 0, // its beam, 0…1

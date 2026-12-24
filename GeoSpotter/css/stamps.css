@@ -4,7 +4,9 @@
   display: flex;
   gap: 10px;
   overflow-x: auto;
-  padding: 4px 2px 10px;
+  scrollbar-width: none;
+  margin: 0 calc(-1 * var(--pad)); /* they scroll off the screen, not off the column */
+  padding: 4px var(--pad) 10px;
 }
 .postmark {
   flex: none;

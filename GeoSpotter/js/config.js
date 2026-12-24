@@ -6,13 +6,19 @@
 //   1. Map, camera and 3D look   MAP, CAMERA, TERRAIN, RENDER, PLAYER, COLORS
 //   2. Location                  GEO, SIM
 //   3. Places                    PROXIMITY, POI_KINDS, SCENES, FARMS, POI, GAME
-//   4. The living world          BIOMES, WORLD, GROUPS, RARITY, SPAWNS, SKINS
+//   4. The living world          BIOMES, WORLD, GROUPS, RARITY, SPAWNS, SKINS, SIZES
 //   5. The photo game            SNAP, BERRY_EFFECT
 //   6. Items and levels          ITEMS, LEVEL_UP_GIFT
 //   7. Clearing an area          CLEAR
 //   8. Movement rewards          MOVEMENT (walks, buddy, care)
-//   9. Debug                     DEBUG
+//   9. Lost rolls of film        ROLLS
+//  10. Debug                     DEBUG
 // =============================================================================
+
+// Shapes of animals that end up in the same kind of trouble (POI_KINDS[k].wildlife.art below).
+const ON_FOOT = ['fox', 'wolf', 'cat', 'tiger', 'badger', 'raccoon', 'hedgehog', 'deer', 'goat', 'horse', 'rabbit', 'kangaroo', 'rodent'];
+const PERCHING = ['songbird', 'cardinal', 'crow', 'swallow', 'kingfisher', 'parrot', 'cockatoo', 'toucan', 'hen'];
+const ON_THE_SHORE = ['waterbird', 'duck', 'heron', 'wader', 'rail', 'gull', 'penguin'];
 
 export const CONFIG = {
   // ---------------------------------------------------------------------------
@@ -233,17 +239,17 @@ export const CONFIG = {
     // --- symbolic rescue scenes (SCENES below): kinds of places, never a real business or person ---
     snare: {
       label: 'Wire snare', icon: 'ui:snare', alignment: 'bad', action: 'Rescue', xp: 30, drops: { berry: [1, 2] }, color: '#f0743a', asset: 'snare', scale: 1.2, landmark: true, symbolic: true,
-      rescue: 'liberated', wildlife: { art: ['carnivore', 'deer', 'rabbit', 'rodent'], biomes: ['forest', 'mountain', 'meadow', 'farmland'] },
+      rescue: 'liberated', wildlife: { art: ON_FOOT, biomes: ['forest', 'mountain', 'meadow', 'farmland'] },
       act: { icon: 'ui:lock-open', open: 'A wire loop, set to catch whoever walks through. Press and hold to open it.', done: 'You opened this snare.', claimed: 'The snare is open!' },
     },
     birdtrap: {
       label: 'Bird trap', icon: 'ui:birdtrap', alignment: 'bad', action: 'Rescue', xp: 30, drops: { berry: [1, 2] }, color: '#f0743a', asset: 'birdtrap', scale: 1.2, landmark: true, symbolic: true,
-      rescue: 'liberated', wildlife: { art: ['songbird'], biomes: ['forest', 'park', 'meadow', 'farmland', 'mountain'] },
+      rescue: 'liberated', wildlife: { art: PERCHING, biomes: ['forest', 'park', 'meadow', 'farmland', 'mountain'] },
       act: { icon: 'ui:lock-open', open: 'A trap for wild songbirds. Press and hold to open the door.', done: 'You opened this trap.', claimed: 'The door is open!' },
     },
     ghostnet: {
       label: 'Ghost net', icon: 'ui:net', alignment: 'bad', action: 'Rescue', xp: 30, drops: { berry: [1, 2] }, color: '#f0743a', asset: 'ghostnet', scale: 1.2, landmark: true, symbolic: true,
-      rescue: 'liberated', wildlife: { art: ['carnivore', 'reptile', 'waterbird'], biomes: ['water', 'wetland', 'beach'] },
+      rescue: 'liberated', wildlife: { art: ['otter', 'seal', 'fox', 'wolf', 'cat', 'tiger', 'raccoon', 'reptile', 'turtle', ...ON_THE_SHORE], biomes: ['water', 'wetland', 'beach'] },
       act: { icon: 'ui:lock-open', open: 'A lost fishing net that still catches animals. Press and hold to cut one loose.', done: 'You cleared this net.', claimed: 'Cut loose!' },
     },
     shed: {
@@ -258,7 +264,7 @@ export const CONFIG = {
     },
     pettrade: {
       label: 'Pet trade', icon: 'ui:birdtrap', alignment: 'bad', action: 'Rescue', xp: 30, drops: { berry: [1, 2] }, color: '#f0743a', asset: 'pettrade', scale: 1.2, landmark: true, symbolic: true,
-      rescue: 'liberated', animals: ['domestic-rabbit'], wildlife: { art: ['reptile', 'songbird'], biomes: ['forest', 'park', 'meadow', 'wetland'] },
+      rescue: 'liberated', animals: ['domestic-rabbit'], wildlife: { art: ['reptile', 'turtle', ...PERCHING], biomes: ['forest', 'park', 'meadow', 'wetland'] },
       act: { icon: 'ui:lock-open', open: 'Animals sold like things, in small cages. Press and hold to open one.', done: 'You opened a cage here.', claimed: 'The cage is open!' },
     },
     fastfood: {
@@ -417,8 +423,7 @@ export const CONFIG = {
     FROST_BELOW_C: 5,
   },
 
-  // Species groups (field guide sections) and rarity names.
-  // Groups of life: the sticker book's section name, one word for things you haven't identified yet
+  // Groups of life: their name and icon in the collection, one word for things you haven't identified yet
   // ("Unknown bird", "a mushroom?"), and what each can do. One table: every rule that asks "is it an
   // animal?" reads it (core/groups.js).
   //   still   – plants, trees, fungi: studied in the calm photo mode, they stay where they are
@@ -428,18 +433,18 @@ export const CONFIG = {
   //   farmed  – lives on farms: you only meet one by rescuing it, and once it has recovered it moves to a
   //             sanctuary (a hen or a pig can't be released into the wild)
   GROUPS: {
-    bird: { label: 'Birds', noun: 'bird', roams: true, patient: true, buddy: true },
-    mammal: { label: 'Mammals', noun: 'mammal', roams: true, patient: true, buddy: true },
-    insect: { label: 'Insects', noun: 'insect', roams: true, buddy: true },
-    spider: { label: 'Spiders', noun: 'spider', roams: true, buddy: true },
-    mollusc: { label: 'Snails & shells', noun: 'snail', buddy: true },
-    amphibian: { label: 'Amphibians', noun: 'amphibian', roams: true, patient: true, buddy: true },
-    reptile: { label: 'Reptiles', noun: 'reptile', roams: true, patient: true, buddy: true },
-    fish: { label: 'Fish', noun: 'fish' },
-    farm: { label: 'Farm animals', noun: 'farm animal', patient: true, farmed: true },
-    plant: { label: 'Plants', noun: 'plant', still: true },
-    tree: { label: 'Trees', noun: 'tree', still: true },
-    fungus: { label: 'Fungi', noun: 'mushroom', still: true },
+    bird: { label: 'Birds', noun: 'bird', icon: 'art:songbird', roams: true, patient: true, buddy: true },
+    mammal: { label: 'Mammals', noun: 'mammal', icon: 'ui:paw-print', roams: true, patient: true, buddy: true },
+    insect: { label: 'Insects', noun: 'insect', icon: 'art:butterfly', roams: true, buddy: true },
+    spider: { label: 'Spiders', noun: 'spider', icon: 'art:spider', roams: true, buddy: true },
+    mollusc: { label: 'Snails & shells', noun: 'snail', icon: 'art:snail', buddy: true },
+    amphibian: { label: 'Amphibians', noun: 'amphibian', icon: 'art:frog', roams: true, patient: true, buddy: true },
+    reptile: { label: 'Reptiles', noun: 'reptile', icon: 'art:reptile', roams: true, patient: true, buddy: true },
+    fish: { label: 'Fish', noun: 'fish', icon: 'art:fish' },
+    farm: { label: 'Farm animals', noun: 'farm animal', icon: 'art:pig', patient: true, farmed: true },
+    plant: { label: 'Plants', noun: 'plant', icon: 'art:flower', still: true },
+    tree: { label: 'Trees', noun: 'tree', icon: 'art:tree', still: true },
+    fungus: { label: 'Fungi', noun: 'mushroom', icon: 'art:mushroom', still: true },
   },
   RARITY: { 1: 'Common', 2: 'Uncommon', 3: 'Rare', 4: 'Very rare' },
 
@@ -477,8 +482,8 @@ export const CONFIG = {
   // instance id, salt 7), so everyone sees the same skin at the same spot; pick by `weight`.
   // Its look: the species tint blended toward `color` by `mix` (per RGB channel, rounded half up).
   // A shiny is a local roll per player (a random device seed, salt 8) at SHINY_CHANCE; its look is
-  // the complement of the species tint (255 − each channel) and replaces the skin's look. Skins
-  // are a collection only (no extra XP for now). The Unity port uses these exact values.
+  // the complement of the species tint (255 − each channel) and replaces the skin's look. So every
+  // species has six looks to collect. They pay no extra XP. The Unity port uses these exact values.
   SKINS: {
     LIST: [
       { id: 'classic', label: 'Classic', weight: 50, color: null, mix: 0 },
@@ -488,6 +493,20 @@ export const CONFIG = {
       { id: 'frost', label: 'Frost', weight: 5, color: '#d6eef8', mix: 0.55 },
     ],
     SHINY_CHANCE: 1 / 256,
+  },
+
+  // How big one is (core/size.js): every encounter has its own size and build, seeded like the skin, between
+  // the smallest and the largest a grown one gets (data/species-info.js). `max` is the upper end of each class
+  // on a scale of 0–1; about 7 in 10 are Average, 1 in 45 is Tiny and 1 in 45 a Giant. No extra XP.
+  SIZES: {
+    CLASSES: [
+      { id: 'tiny', label: 'Tiny', max: 0.17 },
+      { id: 'small', label: 'Small', max: 0.32 },
+      { id: 'average', label: 'Average', max: 0.68 },
+      { id: 'large', label: 'Large', max: 0.83 },
+      { id: 'giant', label: 'Giant', max: 1 },
+    ],
+    BUILD_SHARE: 0.25, // how much a slim or sturdy build moves the weight; the size does the rest
   },
 
   // ---------------------------------------------------------------------------
@@ -533,6 +552,7 @@ export const CONFIG = {
     CLOSEUP_ZOOM: 0.7, // from here on it's a close-up
     LIGHT_ANGLE: 60, // good light: the sun within this many degrees of straight behind you…
     LIGHT_MIN_ALT: -4, // …and at least this high (degrees; just below the horizon still lights the sky)
+    SUN_ALTITUDE: { day: 40, twilight: 3, night: -20 }, // where only the time of day is known: a portrait, the debug panel (degrees)
     STARTLE_S: 1.1, // after a startle, the next shot waits this long
     // Nervousness 0…1: rises while you're close, while you walk around it fast (orbit speed: `moving`
     // 0…1) and with every blurry shot; it settles only while you're neither close nor moving. It scales
@@ -576,15 +596,16 @@ export const CONFIG = {
   // Items from stops (Pokéstop-style). Film is used up when you observe wildlife (one per Snap);
   // better film (like Great/Ultra Balls) widens the focus window and makes animals less likely to
   // startle. Berries help one encounter. Seed packets are kept for a future garden.
-  // Pollen is the soft currency (like Stardust): earned per photo, more for better shots.
+  // Pollen is the soft currency (like Stardust): earned per photo, more for better shots. It buys lost rolls of film (ROLLS).
   // minLevel: drops of this item only start at that level (lower levels get plain film instead).
   ITEMS: {
-    film: { label: 'Film roll', short: 'Film', icon: 'ui:film', color: '#4f6b8a', start: 15, max: 60, film: { window: 1, escape: 1 }, about: 'One per photo when you observe wildlife.' },
+    film: { label: 'Film', short: 'Film', icon: 'ui:film', color: '#4f6b8a', start: 15, max: 60, film: { window: 1, escape: 1 }, about: 'One per photo when you observe wildlife.' },
     finefilm: { label: 'Fine-grain film', short: 'Fine', icon: 'ui:film', color: '#1f9e6e', start: 0, max: 40, minLevel: 3, below: 'film', film: { window: 1.35, escape: 0.65 }, about: 'Wider focus window; animals startle less often.' },
     profilm: { label: 'Pro film', short: 'Pro', icon: 'ui:film', color: '#c98a00', start: 0, max: 30, minLevel: 6, below: 'film', film: { window: 1.75, escape: 0.4 }, about: 'The widest window; rare animals rarely startle.' },
     berry: { label: 'Berries', icon: 'art:berry', color: '#d94b6a', start: 3, max: 30, about: 'Offer one while observing: the animal calms down and is less likely to startle.' },
     seed: { label: 'Seed packets', icon: 'ui:sprout', color: '#6fa83a', start: 0, max: 99, about: 'Wildflower and tree seeds, for the garden (coming later).' },
-    pollen: { label: 'Pollen', icon: 'ui:flower-2', color: '#e7a800', start: 0, max: 999999, currency: true, about: 'Earned with every photo, more for sharper shots. For upgrades and the garden later.' },
+    roll: { label: 'Lost rolls', icon: 'ui:canister', color: '#b9502f', start: 1, max: 99, about: 'Five photos from far away. What’s on them?' },
+    pollen: { label: 'Pollen', icon: 'ui:flower-2', color: '#e7a800', start: 0, max: 999999, currency: true, about: 'Earned with every photo, more for sharper shots. Trade it for a lost roll of film.' },
   },
 
   LEVEL_UP_GIFT: { film: 10, berry: 3, pollen: 200 },
@@ -619,21 +640,21 @@ export const CONFIG = {
     JUMP_M: 60, // …and a single step longer than this is a GPS jump or a teleport: ignored
     MIN_SPEED_MPS: 0.25, // slower than this is GPS drift while standing still
     FAST_HINT_S: 20, // moving faster than a walk this long shows the running/biking pill
-    // Trail markers: a signpost pops up every km with a small reward (alternating), max per day.
-    MARKER_DROPS: [{ film: 2 }, { berry: 1 }],
+    // Trail markers: a signpost pops up every km with a small reward (one after the other), max per day.
+    MARKER_DROPS: [{ film: 2 }, { berry: 1 }, { film: 2 }, { berry: 1 }, { roll: 1 }],
     MARKERS_PER_DAY: 15,
     // Weekly goals (Monday 00:00 local). `foster` = an extra care slot.
     WEEKLY_KM: [5, 25, 50],
     WEEKLY_REWARDS: {
-      5: { film: 10, berry: 3 },
-      25: { finefilm: 5, pollen: 300, foster: 1 },
-      50: { profilm: 3, pollen: 800 },
+      5: { film: 10, berry: 3, roll: 1 },
+      25: { finefilm: 5, pollen: 300, foster: 1, roll: 1 },
+      50: { profilm: 3, pollen: 800, roll: 2 },
     },
     LONG_WALK_KM: 5, // a day with this much gets a little badge in the calendar
     BADGES_KM: [10, 50, 100, 500, 1000], // lifetime distance badges
     BIOME_BADGE_KM: 100, // and one per biome
     BUDDY: {
-      // Any animal from your sticker book that can walk with you (GROUPS[g].buddy: no plants, fungi or fish).
+      // Any animal from your collection that can walk with you (GROUPS[g].buddy: no plants, fungi or fish).
       M_PER_HEART: { 1: 1000, 2: 2000, 3: 3000, 4: 5000 }, // by rarity
       FAVOURITE_MULTIPLIER: 2, // walking in its favourite biome (its first catalogue biome)
       LEVELS: [5, 15, 40, 100], // hearts for bond levels 1–4
@@ -643,7 +664,7 @@ export const CONFIG = {
         { icon: 'ui:gift', label: 'Brings a gift every {gift}' },
         { icon: 'ui:sparkles', label: 'Senses its kind within {sense}' },
         { icon: 'ui:heart', label: 'Its kind stays calmer (startles less)' },
-        { icon: 'ui:award', label: 'Best friends: photos together get a heart frame' },
+        { icon: 'ui:award', label: 'Best friends: photos you take together get a heart' },
       ],
       GIFT_EVERY_M: 2000,
       GIFT_DROPS: { film: [1, 3], berry: [0, 2], seed: [0, 1] },
@@ -667,6 +688,42 @@ export const CONFIG = {
       RELEASE_POLLEN: { 1: 100, 2: 200, 3: 400, 4: 600 },
       RELEASE_SEED_CHANCE: 0.5,
     },
+  },
+
+  // ---------------------------------------------------------------------------
+  // Lost rolls of film (core/rolls.js; docs/FILM-PACKS.md)
+  // ---------------------------------------------------------------------------
+  // Somewhere far away a photographer lost a roll of film. You find one on a walk (MARKER_DROPS, WEEKLY_REWARDS) or trade
+  // pollen for one, choose where it was lost, and look at wildlife you may never meet at home. Never for money; they keep.
+  ROLLS: {
+    PRICE: 500, // pollen: what 8 to 14 photos pay
+    FRAMES: 5, // different species on each (the texts say "five" too)
+    // Where it was lost: a part of the world (core/world.js realmAt), or 'night': what only comes out after dark, anywhere. Your
+    // own part of the world is left out: what lives around you, you photograph yourself. cover: the animal on the pouch;
+    // biome and daylight: of the pouch, and of every frame whose animal can be met then and there.
+    PLACES: [
+      { id: 'indomalayan', name: 'South & Southeast Asia', cover: 'bengal-tiger', biome: 'forest', daylight: 'twilight' },
+      { id: 'neotropic', name: 'Central & South America', cover: 'toco-toucan', biome: 'forest', daylight: 'day' },
+      { id: 'night', name: 'After dark', cover: 'tawny-owl', biome: 'mountain', daylight: 'night' },
+      { id: 'afrotropic', name: 'Sub-Saharan Africa', cover: 'african-fish-eagle', biome: 'farmland', daylight: 'day' },
+      { id: 'australasian', name: 'Australia & the Pacific', cover: 'sulphur-crested-cockatoo', biome: 'beach', daylight: 'day' },
+      { id: 'nearctic', name: 'North America', cover: 'raccoon', biome: 'park', daylight: 'twilight' },
+      { id: 'palearctic', name: 'Europe & North Asia', cover: 'red-fox', biome: 'forest', daylight: 'twilight' },
+    ],
+    WEIGHT: { 1: 60, 2: 40, 3: 25, 4: 12 }, // how often a species comes up, by rarity…
+    FAR_AWAY: 4, // …and this much more often if it doesn't live in your part of the world
+    SHINY_CHANCE: 1 / 40,
+    STEP_UP: 0.2, // this many frames came out one finish better
+    // The finish of a frame says how rare it is, and is a real way to make a photo (render/film/frame.js draws what it does).
+    // Plain to rare; the last one is for shinies.
+    FINISHES: [
+      { name: 'Colour film', about: 'Three layers of dye on a clear strip. Light shines through, and there’s your photo.' },
+      { name: 'Slide', about: 'A positive you hold up to the light: it glows. People showed them on the living-room wall.' },
+      { name: 'Autochrome', about: 'Colour photos from 1907, made with potatoes: millions of grains of starch, dyed orange, green and violet.' },
+      { name: 'Silver mirror', about: 'The first photos (1839) were silver mirrors. Tilt one, and the picture turns from positive to negative.' },
+      { name: 'Spectrum', about: 'In 1891 light itself made the colours: no dye, only layers thinner than a soap film. A butterfly’s wing does the same.' },
+    ],
+    FINISH_OF: { 1: 0, 2: 1, 3: 2, 4: 3 }, // by the rarity of the species; a Perfect shot of your own is one better
   },
 
   // ---------------------------------------------------------------------------

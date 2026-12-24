@@ -37,7 +37,7 @@ export class ContextPopover {
     const temp = ctx.tempC !== null && ctx.tempC !== undefined ? `${ctx.tempC} °C` : '';
     const notes = [SEASON_NOTE[ctx.season], DAYLIGHT_NOTE[ctx.daylight], WEATHER_NOTE[ctx.weather]].filter(Boolean);
     const row = (icon, label, value) => `<li>${svgIcon(icon, { size: 18 })}<span>${label}</span><b>${esc(value)}</b></li>`;
-    // One species per art archetype, out in this realm, season, time and biome.
+    // One species per shape, out in this realm, season, time and biome.
     const out = [
       ...new Map(
         this.catalog

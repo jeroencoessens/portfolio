@@ -11,6 +11,7 @@ import { KINDS, sceneryMaterial } from './scenery-kinds.js';
 import { seeded, TAU } from './noise.js';
 
 const ORBIT_M = 16; // reference metres: the camera walks round the subject about this far out
+const TALL_M = 1.9; // an animal at least this tall stands out above the flowers; for a lower one they grow lower
 
 export class Scenery {
   constructor(root) {
@@ -37,6 +38,7 @@ export class Scenery {
   paint(s, l, group) {
     Object.assign(this, { s, l, R: seeded(l.seed || 1) });
     this.near = l.subjectRadius * 1.25;
+    this.low = Math.min(1, Math.max(0.35, l.subjectHeight / TALL_M));
     this.clear = l.clearRadius; // nothing tall inside it, so nothing stands between the camera and the animal
     this.treesFrom = group === 'tree' ? 46 : this.clear + 2;
     this.stem = mix(s.grassDark, hex('#3f8a35'), 0.4);
@@ -131,7 +133,7 @@ export class Scenery {
     const bloom = s.flowers.length ? Math.round(flowers * s.flowerDensity) : 0;
     this.onLand(bloom, from, (i) => (i % 3 === 0 ? to : ORBIT_M + 4), 0.5, (p) => {
       const head = this.pick(s.flowers);
-      const f = this.inside(p, ORBIT_M) ? 0.8 + R() * 0.3 : 0.9 + R() * 0.7;
+      const f = this.inside(p, ORBIT_M) ? (0.8 + R() * 0.3) * this.low : 0.9 + R() * 0.7;
       this.put('flower', p, this.turn(), [f, f, f], head, this.stem);
     });
     this.onLand(pebbles, from, to, 0.3, (p) => {
@@ -153,7 +155,7 @@ export class Scenery {
       const inside = this.inside(p, ORBIT_M);
       const h = inside ? 0.6 + R() * 0.25 : 0.7 + R() * 0.8;
       const c = mul(mix(s.grassDark, s.grassLight, R() * 0.6), 0.85);
-      const f = inside ? 0.7 + R() * 0.25 : 0.8 + R() * 0.6;
+      const f = inside ? (0.7 + R() * 0.25) * this.low : 0.8 + R() * 0.6;
       this.put('grass', p, this.turn(), [f, h * f, f], c, c);
     });
   }
@@ -244,7 +246,7 @@ export class Scenery {
   // --- in and along the water -------------------------------------------------------------------------------
 
   /** Up to `landSide` metres on land and `waterSide` in the water. Inside the camera's circle as low as the grass
-   *  (a tall clump there could stand between the lens and the animal; the Unity app lets a few in). */
+   *  (a tall clump there could stand between the lens and the animal). */
   reeds(count, landSide, waterSide) {
     const { s, R } = this;
     this.nearWater(count, 12, () => this.l.subjectRadius * 1.6 + R() ** 0.8 * 70, (d, r) => d < landSide && d > -waterSide && (r > this.clear || R() < 0.35), (p) => {

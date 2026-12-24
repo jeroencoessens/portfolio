@@ -5,13 +5,14 @@
 import { seeded, TAU } from './noise.js';
 
 export class Layout {
-  /** @param {object} s the style; o: {scale, subjectRadius (scene m), clearRadius (ref m), aquatic, swimmer, seed} */
+  /** @param {object} s the style; o: {scale, subjectRadius, subjectHeight (scene m), clearRadius (ref m), aquatic, swimmer, seed} */
   constructor(s, o) {
     const r = seeded(o.seed + 31);
     this.scale = Math.max(0.05, o.scale);
     this.seed = o.seed >>> 0;
     this.water = s.waterKind;
     this.subjectRadius = Math.min(4, Math.max(0.6, o.subjectRadius / this.scale));
+    this.subjectHeight = o.subjectHeight / this.scale;
     this.clearRadius = o.clearRadius;
     const a = r() * TAU;
     this.shore = [Math.cos(a), Math.sin(a)];

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>GeoSpotter · every species on film</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    body { background: #15110f; color: #f4eee0; font: 15px/1.35 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; padding: max(14px, env(safe-area-inset-top)) 12px 40px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 2px 4px 12px; }
+    h1 { font-size: 19px; margin-right: auto; }
+    select { font: inherit; font-weight: 600; color: inherit; background: #2c2522; border: 0; border-radius: 11px; padding: 8px 10px; }
+    #sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 0 6px; }
+    @media (min-width: 900px) { #sheet { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }
+    canvas { display: block; width: 100%; aspect-ratio: 100 / 126; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+        "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <h1></h1>
+    <select id="group" aria-label="Which species"></select>
+    <select id="look" aria-label="In which look"></select>
+    <select id="finish" aria-label="On which film"></select>
+  </header>
+  <div id="sheet"></div>
+
+  <script type="module">
+    // Every species as a frame of film (js/render/film/): to see at a glance whether an animal is right, in every look and on
+    // every finish. How the light moves over one: geospotter.holdFilm(id, look, finish) in the game.
+    import { CONFIG } from '../js/config.js';
+    import { frameOf } from '../js/core/rolls.js';
+    import { SHINY, allLooks, skinById } from '../js/core/skins.js';
+    import { CATALOG } from '../js/data/catalog.js';
+    import { darkroom } from '../js/render/film/darkroom.js';
+
+    const { GROUPS, ROLLS, SKINS } = CONFIG;
+    const WIDE = 250; // pixels: all of them have to fit in a phone's memory
+    const PAGE = '#15110f';
+    const $ = (id) => document.getElementById(id);
+
+    const options = (id, list) => ($(id).innerHTML = list.map(([value, text]) => `<option value="${value}">${text}</option>`).join(''));
+    options('group', [['', 'All'], ...Object.entries(GROUPS).map(([id, g]) => [id, g.label])]);
+    options('look', allLooks(SKINS).map((id) => [id, id === SHINY ? 'Shiny' : skinById(id, SKINS).label]));
+    options('finish', [['', 'Its own film'], ...ROLLS.FINISHES.map((f, i) => [i, f.name])]);
+
+    let turn = 0;
+    /** One frame after the other, a few at a time, so the page keeps moving. */
+    function show() {
+      const mine = ++turn;
+      const [group, look, finish] = ['group', 'look', 'finish'].map((id) => $(id).value);
+      const todo = CATALOG.filter((e) => !group || e.group === group);
+      document.querySelector('h1').textContent = `${todo.length} species`;
+      $('sheet').replaceChildren();
+      const step = () => {
+        const until = performance.now() + 20;
+        while (todo.length && mine === turn && performance.now() < until) {
+          const entry = todo.shift();
+          const print = { ...frameOf(entry, look, {}, { rules: ROLLS, groups: GROUPS }), number: CATALOG.indexOf(entry) + 1 };
+          if (finish) print.finish = Number(finish);
+          const small = darkroom().still(print, { wide: WIDE, page: PAGE, words: true });
+          small.title = entry.name;
+          $('sheet').append(small);
+        }
+        if (todo.length && mine === turn) setTimeout(step);
+      };
+      step();
+    }
+    for (const id of ['group', 'look', 'finish']) $(id).addEventListener('change', show);
+    show();
+  </script>
+</body>
+</html>

@@ -14,6 +14,7 @@
   --violet: #6c63ff; /* stops and weekly goals */
   --rose: #ff6f91; /* care: rescued animals and your buddy */
   --secondary: #e9f6ee;
+  --display: 'Avenir Next Condensed', 'Roboto Condensed', sans-serif-condensed, 'Arial Narrow', sans-serif; /* on film; also in render/film/layout.js */
   --accent: #2fb6ff;
   --track: #e6eee8; /* the empty part of a bar or ring */
   --edge: #c9d8cf; /* the hard bottom edge of a white button */

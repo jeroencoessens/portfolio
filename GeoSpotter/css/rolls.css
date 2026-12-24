@@ -1,0 +1,338 @@
+/* Opening a lost roll of film (ui/rolls/roll-view.js): a dark room that takes the colours of the frame you look at, until your
+   frames lie on the light table. Also the card in the bag that leads here (ui/tabs/parts.js rollCard). */
+
+@property --room-a {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #4a100c;
+}
+@property --room-b {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #210908;
+}
+@property --room-c {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0b0706;
+}
+.overlay.rolls {
+  --on-room: #fff;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  outline: 0;
+  background: var(--room-c);
+  color: var(--on-room);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  transition: --room-a 0.7s, --room-b 0.7s, --room-c 0.7s, color 0.7s;
+}
+.rolls[data-step='table'] {
+  --on-room: #221a16;
+}
+.rolls-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(95% 62% at 50% 46%, var(--room-a), var(--room-b) 58%, var(--room-c));
+}
+/* The lamp behind the frame you look at. */
+.rolls-lamp {
+  position: absolute;
+  left: 50%;
+  top: var(--lamp-y, 45%);
+  width: var(--lamp-w, 300px);
+  aspect-ratio: 100 / 124;
+  translate: -50% -50%;
+  border-radius: 20px;
+  background: #fff3d6;
+  filter: blur(14px);
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.rolls[data-step='pull'] .rolls-lamp {
+  opacity: 0.1;
+}
+.rolls.lit:is([data-step='pull'], [data-step='hold']) .rolls-lamp {
+  opacity: 0.9;
+  transition-duration: 0.18s;
+}
+.rolls-stage,
+.rolls-stage canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* ---------- The words ---------- */
+.rolls-say {
+  position: absolute;
+  inset: calc(14px + var(--safe-top)) 18px auto;
+  max-width: 460px;
+  margin: 0 auto;
+  text-align: center;
+  pointer-events: none;
+}
+.rolls-say small {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.rolls-say small.gold {
+  color: var(--gold);
+  opacity: 1;
+}
+.rolls-say p {
+  margin: 3px 0 0;
+  font-size: clamp(1.15rem, 2.7vh, 1.55rem);
+  font-weight: 700;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+.rolls[data-step='hold'] .rolls-say p {
+  font-size: 1rem; /* only where it comes from: its name is on the frame */
+}
+.rolls-say.new > * {
+  animation: rise-in 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+}
+.rolls-say.new > p {
+  animation-delay: 0.06s;
+}
+.rolls-hint {
+  max-width: 380px;
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+  opacity: 0.88;
+}
+.rolls-hint:empty {
+  display: none;
+}
+.rolls-hint.no {
+  animation: rolls-no 0.36s;
+}
+@keyframes rolls-no {
+  25% {
+    transform: translateX(-9px);
+  }
+  50% {
+    transform: translateX(8px);
+  }
+  75% {
+    transform: translateX(-4px);
+  }
+}
+
+/* ---------- The buttons: the round X in the middle, the rest around it ---------- */
+.rolls-foot {
+  position: absolute;
+  inset: auto 16px calc(98px + var(--safe-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  pointer-events: none;
+}
+.rolls-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.rolls-foot button {
+  pointer-events: auto;
+}
+.rolls-foot .btn-game {
+  background: #cc3f27; /* the red lamp, and the pencil on the light table */
+  box-shadow: 0 5px 0 #8a2212, 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+/* While you pull, what to do is written on the film itself, below the frame. */
+.rolls[data-step='pull'] .rolls-foot {
+  top: calc(var(--lamp-y, 45%) + var(--lamp-w, 300px) * 0.63 + 12px);
+  bottom: auto;
+}
+.rolls[data-step='pull'] .rolls-hint {
+  padding: 7px 15px;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.62);
+  opacity: 1;
+}
+.rolls-sound,
+.rolls-all,
+.rolls-left {
+  position: absolute;
+  bottom: calc(30px + var(--safe-bottom));
+  z-index: 2;
+}
+.rolls-sound {
+  left: calc(22px + var(--safe-left));
+}
+.rolls-all,
+.rolls-left {
+  right: calc(22px + var(--safe-right));
+}
+.rolls-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  font-size: 1.1rem;
+  opacity: 0.85;
+}
+@media (min-width: 900px) {
+  .rolls-sound {
+    left: calc(50% - 130px);
+  }
+  .rolls-all,
+  .rolls-left {
+    left: calc(50% + 84px);
+    right: auto;
+  }
+}
+/* A wide screen has room beside the film. */
+@media (min-aspect-ratio: 1/1) {
+  .rolls:is([data-step='pull'], [data-step='hold']) .rolls-say {
+    top: var(--lamp-y, 45%);
+    left: calc(50% + var(--lamp-w, 300px) / 2 + 44px);
+    right: 24px;
+    max-width: 340px;
+    margin: 0;
+    translate: 0 -50%;
+    text-align: left;
+  }
+}
+/* …and on a phone on its side there's no room below it either. */
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+  .rolls:is([data-step='pull'], [data-step='hold']) .rolls-foot {
+    inset: var(--lamp-y, 45%) calc(50% + var(--lamp-w, 300px) / 2 + 44px) auto 16px;
+    justify-items: end;
+    translate: 0 -50%;
+  }
+}
+
+/* ---------- What can be on it ---------- */
+.rolls-odds {
+  max-width: min(430px, 92vw);
+  max-height: 84vh;
+  margin: auto;
+  padding: 22px;
+  border: 0;
+  border-radius: 22px;
+  background: #fff;
+  color: var(--ink);
+  overflow: auto;
+}
+.rolls-odds::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+.rolls-odds h2 {
+  margin: 0 0 10px;
+  font-size: 1.25rem;
+}
+.rolls-odds p {
+  margin: 8px 0;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+.rolls-odds table {
+  width: 100%;
+  margin: 10px 0;
+  border-collapse: collapse;
+}
+.rolls-odds td {
+  padding: 7px 0;
+  border-top: 1px solid var(--track);
+}
+.rolls-odds small {
+  display: block;
+  color: var(--ink-soft);
+}
+.rolls-odds td:last-child {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.rolls-odds form {
+  display: grid;
+  justify-items: center;
+  margin-top: 16px;
+}
+
+/* ---------- The card in the bag ---------- */
+.roll-card {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  margin: 10px 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 18px;
+  background: radial-gradient(130% 170% at 12% 30%, #7a2318, #35100c 62%, #1b0a08);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  box-shadow: 0 3px 0 #120605;
+  cursor: pointer;
+}
+.roll-card:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #120605;
+}
+.roll-card-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+}
+.roll-card-art b {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #3a1409;
+  font-size: 0.78rem;
+  line-height: 22px;
+  text-align: center;
+}
+.roll-card-text > b {
+  display: block;
+  font-size: 1rem;
+}
+.roll-card-text > span {
+  font-size: 0.8rem;
+  line-height: 1.3;
+  opacity: 0.85;
+}
+.roll-card-go {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #fff;
+  color: #4a160e;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+.roll-card.none .roll-card-go {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}

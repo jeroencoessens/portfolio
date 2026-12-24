@@ -54,9 +54,284 @@
     }
    }
   },
+  "noStickers": null,
   "nothing": {
    "passport": null,
    "progress": null
+  },
+  "stickers": {
+   "instances": {
+    "1_1:5": 1796644800000
+   },
+   "looks": {
+    "eurasian-otter": {
+     "frost": {
+      "count": 1,
+      "firstAt": 1796644808000,
+      "photo": {
+       "at": 1796644808000,
+       "biome": "park",
+       "realm": "palearctic",
+       "season": "winter"
+      }
+     },
+     "shiny": {
+      "count": 1,
+      "firstAt": 1796644808000,
+      "photo": {
+       "at": 1796644808000
+      }
+     }
+    },
+    "european-robin": {
+     "golden": {
+      "count": 1,
+      "firstAt": 1796644805000,
+      "photo": {
+       "at": 1796644805000,
+       "biome": "park",
+       "bonuses": [],
+       "realm": "palearctic",
+       "season": "winter",
+       "tier": "clear"
+      }
+     }
+    },
+    "mallard": {
+     "classic": {
+      "count": 2,
+      "firstAt": 1796644806000,
+      "photo": {
+       "at": 1796644806000,
+       "biome": "park",
+       "realm": "palearctic",
+       "season": "winter"
+      }
+     }
+    },
+    "red-fox": {
+     "classic": {
+      "count": 1,
+      "firstAt": 1796644860000,
+      "photo": {
+       "at": 1796644860000
+      }
+     },
+     "dusky": {
+      "count": 4,
+      "firstAt": 1796644800000,
+      "perfect": true,
+      "photo": {
+       "at": 1796644800000,
+       "biome": "park",
+       "bonuses": [
+        "moment"
+       ],
+       "realm": "palearctic",
+       "season": "winter",
+       "tier": "perfect"
+      }
+     },
+     "ember": {
+      "count": 1,
+      "firstAt": 1796644860000,
+      "photo": {
+       "at": 1796644860000
+      }
+     },
+     "shiny": {
+      "count": 1,
+      "firstAt": 1796644830000,
+      "photo": {
+       "at": 1796644830000
+      }
+     }
+    }
+   },
+   "species": {
+    "eurasian-otter": {
+     "count": 1,
+     "firstAt": 1796644808000,
+     "firstBiome": "park",
+     "firstRealm": "palearctic",
+     "firstSeason": "winter",
+     "lastAt": 1796644808000
+    },
+    "european-robin": {
+     "count": 1,
+     "firstAt": 1796644805000,
+     "firstBiome": "park",
+     "firstRealm": "palearctic",
+     "firstSeason": "winter",
+     "lastAt": 1796644805000
+    },
+    "laying-hen": {
+     "count": 0,
+     "firstAt": 1796644807000,
+     "firstBiome": "park",
+     "firstRealm": "palearctic",
+     "firstSeason": "winter",
+     "lastAt": 1796644807000,
+     "released": 2
+    },
+    "mallard": {
+     "count": 2,
+     "firstAt": 1796644806000,
+     "firstBiome": "park",
+     "firstRealm": "palearctic",
+     "firstSeason": "winter",
+     "lastAt": 1796644809000
+    },
+    "red-fox": {
+     "count": 7,
+     "firstAt": 1796644800000,
+     "firstBiome": "park",
+     "firstRealm": "palearctic",
+     "firstSeason": "winter",
+     "lastAt": 1796644860000,
+     "withBuddy": true
+    }
+   },
+   "walked": {
+    "total": 1200
+   }
+  },
+  "stickersTwice": {
+   "instances": {
+    "1_1:5": 1796644800000
+   },
+   "looks": {
+    "eurasian-otter": {
+     "frost": {
+      "count": 1,
+      "firstAt": 1796644808000,
+      "photo": {
+       "at": 1796644808000,
+       "biome": "park",
+       "realm": "palearctic",
+       "season": "winter"
+      }
+     },
+     "shiny": {
+      "count": 1,
+      "firstAt": 1796644808000,
+      "photo": {
+       "at": 1796644808000
+      }
+     }
+    },
+    "european-robin": {
+     "golden": {
+      "count": 1,
+      "firstAt": 1796644805000,
+      "photo": {
+       "at": 1796644805000,
+       "biome": "park",
+       "bonuses": [],
+       "realm": "palearctic",
+       "season": "winter",
+       "tier": "clear"
+      }
+     }
+    },
+    "mallard": {
+     "classic": {
+      "count": 2,
+      "firstAt": 1796644806000,
+      "photo": {
+       "at": 1796644806000,
+       "biome": "park",
+       "realm": "palearctic",
+       "season": "winter"
+      }
+     }
+    },
+    "red-fox": {
+     "classic": {
+      "count": 1,
+      "firstAt": 1796644860000,
+      "photo": {
+       "at": 1796644860000
+      }
+     },
+     "dusky": {
+      "count": 4,
+      "firstAt": 1796644800000,
+      "perfect": true,
+      "photo": {
+       "at": 1796644800000,
+       "biome": "park",
+       "bonuses": [
+        "moment"
+       ],
+       "realm": "palearctic",
+       "season": "winter",
+       "tier": "perfect"
+      }
+     },
+     "ember": {
+      "count": 1,
+      "firstAt": 1796644860000,
+      "photo": {
+       "at": 1796644860000
+      }
+     },
+     "shiny": {
+      "count": 1,
+      "firstAt": 1796644830000,
+      "photo": {
+       "at": 1796644830000
+      }
+     }
+    }
+   },
+   "species": {
+    "eurasian-otter": {
+     "count": 1,
+     "firstAt": 1796644808000,
+     "firstBiome": "park",
+     "firstRealm": "palearctic",
+     "firstSeason": "winter",
+     "lastAt": 1796644808000
+    },
+    "european-robin": {
+     "count": 1,
+     "firstAt": 1796644805000,
+     "firstBiome": "park",
+     "firstRealm": "palearctic",
+     "firstSeason": "winter",
+     "lastAt": 1796644805000
+    },
+    "laying-hen": {
+     "count": 0,
+     "firstAt": 1796644807000,
+     "firstBiome": "park",
+     "firstRealm": "palearctic",
+     "firstSeason": "winter",
+     "lastAt": 1796644807000,
+     "released": 2
+    },
+    "mallard": {
+     "count": 2,
+     "firstAt": 1796644806000,
+     "firstBiome": "park",
+     "firstRealm": "palearctic",
+     "firstSeason": "winter",
+     "lastAt": 1796644809000
+    },
+    "red-fox": {
+     "count": 7,
+     "firstAt": 1796644800000,
+     "firstBiome": "park",
+     "firstRealm": "palearctic",
+     "firstSeason": "winter",
+     "lastAt": 1796644860000,
+     "withBuddy": true
+    }
+   },
+   "walked": {
+    "total": 1200
+   }
   },
   "twice": {
    "passport": {

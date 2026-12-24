@@ -4,7 +4,7 @@
 // are landmarks on the map (big, with a light beam while an animal waits).
 
 import { CONFIG } from '../config.js';
-import { bearingDeg, haversineM } from '../core/geo.js';
+import { bearingDeg } from '../core/geo.js';
 import { groupHas } from '../core/groups.js';
 import { patientFor, releaseRewards, rescueWaiting as waitingAt, takeIn } from '../core/rescue.js';
 import { PATIENT_FROM } from '../data/world-labels.js';
@@ -13,7 +13,7 @@ import { buzz } from '../ui/bubbles.js';
 import { km } from '../ui/format.js';
 import { wait } from '../ui/motion.js';
 import { app, bubbles, collection, game, hud, inventory, menus, movement, progress, world } from './app.js';
-import { kindOf } from './places.js';
+import { kindOf, nearestPlaces } from './places.js';
 import { refreshBadges } from './hud.js';
 import { later } from './feedback-queue.js';
 import { avatarPoint, rewardFlow, rewardIcons } from './rewards.js';
@@ -62,7 +62,7 @@ export function showRescue({ source, entry: e, patient, xp }) {
   });
 }
 
-/** The goodbye: rewards, a mark in the sticker book, and off it goes. */
+/** The goodbye: rewards, a mark in the collection, and off it goes. */
 export async function release(uid) {
   const patient = movement.release(uid);
   const e = patient && app.byId.get(patient.speciesId);
@@ -88,15 +88,10 @@ export async function release(uid) {
 }
 
 /** The nearest places with an animal waiting, for the Care tab ("640 m NE"). */
-function rescuePlaces(max = 6) {
-  const p = game.player;
-  if (!p.hasFix) return [];
-  return [...game.pois.values()]
-    .filter(rescueWaiting)
-    .map((poi) => ({ poi, d: game.distances.get(poi.id) ?? haversineM(p.lat, p.lng, poi.lat, poi.lng) }))
-    .sort((a, b) => a.d - b.d)
-    .slice(0, max)
-    .map(({ poi, d }) => ({ name: poi.name, kind: poi.kind, distanceM: d, direction: COMPASS[Math.round(bearingDeg(p.lat, p.lng, poi.lat, poi.lng) / 45) % 8] }));
+function rescuePlaces() {
+  const { lat, lng } = game.player;
+  return nearestPlaces(rescueWaiting, 6)
+    .map(({ poi, distanceM }) => ({ name: poi.name, kind: poi.kind, distanceM, direction: COMPASS[Math.round(bearingDeg(lat, lng, poi.lat, poi.lng) / 45) % 8] }));
 }
 
 movement.on('recovered', ({ patient }) => {

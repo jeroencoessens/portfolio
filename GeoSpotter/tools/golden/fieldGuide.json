@@ -1,0 +1,673 @@
+{
+ "catalogVersion": 4,
+ "output": {
+  "chance": [
+   [
+    "european-robin",
+    "time",
+    "now"
+   ],
+   [
+    "common-swift",
+    "season",
+    "now"
+   ],
+   [
+    "tawny-owl",
+    "now",
+    "time"
+   ],
+   [
+    "laying-hen",
+    "rescue",
+    "rescue"
+   ],
+   [
+    "capybara",
+    "region",
+    "region"
+   ],
+   [
+    "peacock-butterfly",
+    "season",
+    "now"
+   ],
+   [
+    "rock-pigeon",
+    "time",
+    "now"
+   ]
+  ],
+  "frames": {
+   "bengal-tiger": 4,
+   "capybara": 5,
+   "english-oak": 6,
+   "european-robin": 1,
+   "laying-hen": 2,
+   "red-fox": 3
+  },
+  "howFar": [
+   {
+    "met": 4,
+    "seen": 0,
+    "total": 117
+   },
+   {
+    "met": 0,
+    "seen": 0,
+    "total": 0
+   }
+  ],
+  "inRegion": [
+   [
+    "european-robin",
+    [
+     "palearctic"
+    ]
+   ],
+   [
+    "common-swift",
+    [
+     "palearctic"
+    ]
+   ],
+   [
+    "tawny-owl",
+    [
+     "palearctic"
+    ]
+   ],
+   [
+    "laying-hen",
+    [
+     "palearctic",
+     "nearctic",
+     "neotropic",
+     "afrotropic",
+     "indomalayan",
+     "australasian"
+    ]
+   ],
+   [
+    "capybara",
+    [
+     "neotropic"
+    ]
+   ],
+   [
+    "peacock-butterfly",
+    [
+     "palearctic"
+    ]
+   ],
+   [
+    "rock-pigeon",
+    [
+     "palearctic",
+     "nearctic",
+     "neotropic",
+     "afrotropic",
+     "indomalayan",
+     "australasian"
+    ]
+   ]
+  ],
+  "mine": [
+   "english-oak",
+   "capybara",
+   "bengal-tiger",
+   "red-fox",
+   "laying-hen",
+   "european-robin"
+  ],
+  "mineSections": [
+   {
+    "entries": [
+     "european-robin"
+    ],
+    "group": "bird",
+    "met": 1,
+    "seen": 0,
+    "total": 1
+   },
+   {
+    "entries": [
+     "capybara",
+     "bengal-tiger",
+     "red-fox"
+    ],
+    "group": "mammal",
+    "met": 2,
+    "seen": 1,
+    "total": 3
+   },
+   {
+    "entries": [
+     "laying-hen"
+    ],
+    "group": "farm",
+    "met": 1,
+    "seen": 0,
+    "total": 1
+   },
+   {
+    "entries": [
+     "english-oak"
+    ],
+    "group": "tree",
+    "met": 1,
+    "seen": 0,
+    "total": 1
+   }
+  ],
+  "nextSeason": [
+   [
+    "european-robin",
+    "spring",
+    "autumn"
+   ],
+   [
+    "common-swift",
+    "spring",
+    "spring"
+   ],
+   [
+    "tawny-owl",
+    "spring",
+    "autumn"
+   ],
+   [
+    "laying-hen",
+    "spring",
+    "autumn"
+   ],
+   [
+    "capybara",
+    "spring",
+    "autumn"
+   ],
+   [
+    "peacock-butterfly",
+    "spring",
+    "autumn"
+   ],
+   [
+    "rock-pigeon",
+    "spring",
+    "autumn"
+   ]
+  ],
+  "now": [
+   [
+    {
+     "entries": [
+      "tawny-owl",
+      "barn-owl"
+     ],
+     "group": "bird",
+     "met": 0,
+     "seen": 0,
+     "total": 2
+    },
+    {
+     "entries": [
+      "red-fox",
+      "european-badger",
+      "european-wildcat",
+      "golden-jackal",
+      "eurasian-otter",
+      "grey-wolf"
+     ],
+     "group": "mammal",
+     "met": 1,
+     "seen": 0,
+     "total": 6
+    },
+    {
+     "entries": [
+      "common-reed",
+      "common-daisy",
+      "ivy",
+      "marram-grass",
+      "silvery-thread-moss",
+      "gorse",
+      "snowdrop"
+     ],
+     "group": "plant",
+     "met": 0,
+     "seen": 0,
+     "total": 7
+    },
+    {
+     "entries": [
+      "english-oak",
+      "european-beech",
+      "hawthorn",
+      "holly",
+      "horse-chestnut",
+      "london-plane",
+      "norway-spruce",
+      "rowan",
+      "scots-pine",
+      "silver-birch",
+      "white-willow"
+     ],
+     "group": "tree",
+     "met": 1,
+     "seen": 0,
+     "total": 11
+    },
+    {
+     "entries": [
+      "chewing-gum-lichen",
+      "common-orange-lichen",
+      "sulphur-tuft",
+      "turkey-tail",
+      "birch-polypore",
+      "jelly-ear"
+     ],
+     "group": "fungus",
+     "met": 0,
+     "seen": 0,
+     "total": 6
+    }
+   ],
+   [
+    {
+     "entries": [
+      "barn-swallow",
+      "black-headed-gull",
+      "eurasian-blue-tit",
+      "canada-goose",
+      "carrion-crow",
+      "common-blackbird",
+      "common-starling",
+      "common-swift",
+      "european-goldfinch",
+      "european-robin",
+      "great-tit",
+      "european-herring-gull",
+      "house-sparrow",
+      "mallard",
+      "mute-swan",
+      "rock-pigeon",
+      "alpine-chough",
+      "common-buzzard",
+      "common-kestrel",
+      "common-raven",
+      "eurasian-jay",
+      "eurasian-oystercatcher",
+      "great-spotted-woodpecker",
+      "grey-heron",
+      "rose-ringed-parakeet",
+      "eurasian-skylark",
+      "common-kingfisher"
+     ],
+     "group": "bird",
+     "met": 1,
+     "seen": 0,
+     "total": 27
+    },
+    {
+     "entries": [
+      "european-rabbit",
+      "alpine-marmot",
+      "chamois",
+      "european-hare",
+      "konik",
+      "red-squirrel",
+      "roe-deer",
+      "harbour-seal",
+      "grey-wolf"
+     ],
+     "group": "mammal",
+     "met": 0,
+     "seen": 0,
+     "total": 9
+    },
+    {
+     "entries": [
+      "buff-tailed-bumblebee",
+      "peacock-butterfly",
+      "red-admiral",
+      "seven-spot-ladybird",
+      "banded-demoiselle",
+      "brimstone",
+      "common-blue",
+      "common-darter"
+     ],
+     "group": "insect",
+     "met": 0,
+     "seen": 0,
+     "total": 8
+    },
+    {
+     "entries": [
+      "garden-spider"
+     ],
+     "group": "spider",
+     "met": 0,
+     "seen": 0,
+     "total": 1
+    },
+    {
+     "entries": [
+      "common-periwinkle",
+      "garden-snail"
+     ],
+     "group": "mollusc",
+     "met": 0,
+     "seen": 0,
+     "total": 2
+    },
+    {
+     "entries": [
+      "common-frog",
+      "smooth-newt"
+     ],
+     "group": "amphibian",
+     "met": 0,
+     "seen": 0,
+     "total": 2
+    },
+    {
+     "entries": [
+      "common-lizard",
+      "european-pond-turtle"
+     ],
+     "group": "reptile",
+     "met": 0,
+     "seen": 0,
+     "total": 2
+    },
+    {
+     "entries": [
+      "european-perch",
+      "common-roach",
+      "three-spined-stickleback"
+     ],
+     "group": "fish",
+     "met": 0,
+     "seen": 0,
+     "total": 3
+    },
+    {
+     "entries": [
+      "common-reed",
+      "common-daisy",
+      "common-dandelion",
+      "ivy",
+      "male-fern",
+      "marram-grass",
+      "silvery-thread-moss",
+      "stinging-nettle",
+      "white-clover",
+      "common-poppy",
+      "gorse",
+      "heather",
+      "trumpet-gentian",
+      "white-water-lily",
+      "sea-holly",
+      "edelweiss"
+     ],
+     "group": "plant",
+     "met": 0,
+     "seen": 0,
+     "total": 16
+    },
+    {
+     "entries": [
+      "english-oak",
+      "european-beech",
+      "hawthorn",
+      "holly",
+      "horse-chestnut",
+      "london-plane",
+      "norway-spruce",
+      "rowan",
+      "scots-pine",
+      "silver-birch",
+      "white-willow"
+     ],
+     "group": "tree",
+     "met": 1,
+     "seen": 0,
+     "total": 11
+    },
+    {
+     "entries": [
+      "chewing-gum-lichen",
+      "common-orange-lichen",
+      "sulphur-tuft",
+      "turkey-tail",
+      "birch-polypore",
+      "common-puffball"
+     ],
+     "group": "fungus",
+     "met": 0,
+     "seen": 0,
+     "total": 6
+    }
+   ]
+  ],
+  "region": [
+   {
+    "entries": [
+     "great-kiskadee",
+     "house-sparrow",
+     "rock-pigeon",
+     "rufous-hornero",
+     "toco-toucan"
+    ],
+    "group": "bird",
+    "met": 0,
+    "seen": 0,
+    "total": 5
+   },
+   {
+    "entries": [
+     "capybara"
+    ],
+    "group": "mammal",
+    "met": 1,
+    "seen": 0,
+    "total": 1
+   },
+   {
+    "entries": [
+     "leafcutter-ant",
+     "blue-morpho"
+    ],
+    "group": "insect",
+    "met": 0,
+    "seen": 0,
+    "total": 2
+   },
+   {
+    "entries": [
+     "green-iguana"
+    ],
+    "group": "reptile",
+    "met": 0,
+    "seen": 0,
+    "total": 1
+   },
+   {
+    "entries": [
+     "broiler-chicken",
+     "farmed-carp",
+     "domestic-rabbit",
+     "laying-hen",
+     "pig",
+     "sheep",
+     "farmed-mink",
+     "dairy-cow",
+     "domestic-duck",
+     "domestic-turkey",
+     "goat"
+    ],
+    "group": "farm",
+    "met": 1,
+    "seen": 0,
+    "total": 11
+   },
+   {
+    "entries": [
+     "common-reed",
+     "common-dandelion",
+     "silvery-thread-moss"
+    ],
+    "group": "plant",
+    "met": 0,
+    "seen": 0,
+    "total": 3
+   },
+   {
+    "entries": [
+     "jacaranda"
+    ],
+    "group": "tree",
+    "met": 0,
+    "seen": 0,
+    "total": 1
+   },
+   {
+    "entries": [
+     "chewing-gum-lichen"
+    ],
+    "group": "fungus",
+    "met": 0,
+    "seen": 0,
+    "total": 1
+   }
+  ],
+  "regions": [
+   {
+    "met": 4,
+    "realm": "palearctic",
+    "seen": 0,
+    "total": 117
+   },
+   {
+    "met": 2,
+    "realm": "nearctic",
+    "seen": 0,
+    "total": 46
+   },
+   {
+    "met": 2,
+    "realm": "neotropic",
+    "seen": 0,
+    "total": 25
+   },
+   {
+    "met": 1,
+    "realm": "afrotropic",
+    "seen": 0,
+    "total": 28
+   },
+   {
+    "met": 1,
+    "realm": "indomalayan",
+    "seen": 1,
+    "total": 31
+   },
+   {
+    "met": 1,
+    "realm": "australasian",
+    "seen": 0,
+    "total": 26
+   }
+  ],
+  "rescuedFrom": [
+   [
+    "laying-hen",
+    [
+     "farm",
+     "shed",
+     "truck"
+    ]
+   ],
+   [
+    "broiler-chicken",
+    [
+     "farm",
+     "shed",
+     "truck",
+     "fastfood"
+    ]
+   ],
+   [
+    "domestic-turkey",
+    [
+     "farm",
+     "shed"
+    ]
+   ],
+   [
+    "domestic-duck",
+    [
+     "farm",
+     "shed"
+    ]
+   ],
+   [
+    "pig",
+    [
+     "farm",
+     "shed",
+     "truck",
+     "fastfood"
+    ]
+   ],
+   [
+    "dairy-cow",
+    [
+     "farm",
+     "shed",
+     "truck",
+     "fastfood",
+     "fur"
+    ]
+   ],
+   [
+    "sheep",
+    [
+     "truck",
+     "fur"
+    ]
+   ],
+   [
+    "goat",
+    [
+     "truck"
+    ]
+   ],
+   [
+    "domestic-rabbit",
+    [
+     "pettrade",
+     "fur",
+     "lab"
+    ]
+   ],
+   [
+    "farmed-mink",
+    [
+     "fur"
+    ]
+   ],
+   [
+    "farmed-carp",
+    [
+     "fishcounter"
+    ]
+   ]
+  ],
+  "scopes": [
+   "mine",
+   "region",
+   "now"
+  ]
+ }
+}

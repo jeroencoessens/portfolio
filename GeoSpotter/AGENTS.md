@@ -5,23 +5,27 @@ date** in the same change when you alter behaviour, fix a non-obvious bug or lea
 
 | Where | What |
 |---|---|
+| [docs/PROJECT.md](docs/PROJECT.md) | **the whole project:** vision, both apps, how the work goes, the plan, the owner's open decisions, words we use |
 | [README.md](README.md) | what the game does, how to run and test it, the file map |
 | [docs/HISTORY.md](docs/HISTORY.md) | what changed in each build |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | research and reasons |
 | [docs/GAME-STATE.md](docs/GAME-STATE.md) | features, content numbers, gaps, how to investigate the UX |
-| [docs/MOVEMENT-REWARDS.md](docs/MOVEMENT-REWARDS.md) · [docs/UNITY.md](docs/UNITY.md) · [docs/ROOST.md](docs/ROOST.md) | walking rewards design · the native app · ideas from the app Roost |
+| [docs/UNITY.md](docs/UNITY.md) | how web and app stay the same, what only an app can do |
+| [docs/MOVEMENT-REWARDS.md](docs/MOVEMENT-REWARDS.md) · [docs/FILM-PACKS.md](docs/FILM-PACKS.md) · [docs/ROOST.md](docs/ROOST.md) | designs: walking (partly built) · lost rolls of film (built, with the research behind them) · ideas from the app Roost |
 
 ## What it is
 
 A browser location game (Pokémon GO meets a field guide) with a **pro-animal, nature-first theme**: a tilted, stylised
 3D map around your GPS position, coloured by the real biome, season, climate, daylight and weather.
 
-- **Photograph wildlife** (seeded, the same for everyone) in a full-screen photo game and fill the **sticker book**.
+- **Photograph wildlife** (seeded, the same for everyone) in a full-screen photo game and fill the **collection**: your best photo of
+  every look of every species, as film, with a page for each species.
+- **Open lost rolls of film** (found on walks, or for pollen): five animals or plants from another part of the world. You've *seen* those, not *met* them.
 - **Visit stops** (parks, forests, water, wild places, sanctuaries, vegan food, drinking water) for film, berries, seeds.
   Clearing the wildlife around a nature stop brings out roaming animals.
 - **Rescue animals** at zoos and other captive places, factory farms and symbolic scenes (press and hold); one a day at
   each sanctuary. They recover while you walk; then wild animals go back to the wild and farm animals to a sanctuary.
-- **Walk:** a buddy from the sticker book, a signpost every km, weekly goals, a calendar, badges, stamps per place and area.
+- **Walk:** a buddy from your collection, a signpost every km, weekly goals, a calendar, badges, stamps per place and area.
 
 It lives in the owner's portfolio repository as `GeoSpotter/`, hosted on GitHub Pages
 (https://jeroencoessens.github.io/portfolio/GeoSpotter/, case-sensitive) and linked from the portfolio's **Field tests**
@@ -33,7 +37,7 @@ follows the same rules: see "Two apps" below.
 - **The owner commits and deploys.** Don't commit or push unless asked. End each change with clear testing steps
   (computer and phone) and say what you could not verify (usually: a real phone).
 - **Build number:** every pass the owner commits gets the next `BUILD.number` in `js/version.js` and an entry with the same
-  number in docs/HISTORY.md. Tell the owner which build a pass is.
+  number in docs/HISTORY.md. Tell the owner which build a pass is. When the direction, the structure or the plan changes, so does docs/PROJECT.md.
 - Ask when the direction is unclear; otherwise state assumptions and continue.
 - **Constraints:** no build step (plain ES modules, CDN versions pinned in the import map: MapLibre GL JS 6.18.0, three.js
   r187, @mapbox/vector-tile 2.0.4, pbf 4.0.1); no backend, no secrets (a future key must be referrer-restricted and treated
@@ -52,12 +56,14 @@ follows the same rules: see "Two apps" below.
 
 This web version is the **reference**. A rule or design direction changes here first: the number in `config.js`, the rule in
 `js/core/` with its golden case, and "Rules that must not drift" below. Then `Tools/sync-web.sh` in the Unity project
-copies the data (`config`, `catalog`, `models`, the golden outputs, the farms file) and the C# port has to match the golden
-outputs. Native-only things (HealthKit, notifications) stay in the app.
+copies the data (`config`, `catalog`, `species-info`, `models`, our own `icons`, the golden outputs, the farms file) and the C# port has to match the golden
+outputs. Native-only things (HealthKit, notifications) stay in the app. **The web is ahead since build 19:** the app doesn't have lost rolls, frames and
+"seen, not met" yet, so after the next sync its tests fail until those are ported (docs/UNITY.md says what).
 
-- **Golden outputs:** `tools/golden.html` runs every rule on fixed inputs and compares with `tools/golden/*.json` (25 cases).
-- **Models are data** (`js/data/models.js`): one recipe per animal, plant and place, drawn by both apps. Only constants
-  (small helpers are fine, they run at export).
+- **Golden outputs:** `tools/golden.html` runs every rule on fixed inputs and compares with `tools/golden/*.json` (28 cases).
+- **Models are data** (`js/data/models.js`): one recipe per shape, drawn by both apps. Only constants
+  (small helpers are fine, they run at export). **So are our own icons** (`OWN` in `js/data/icons.js`: one absolute path each); `COPIED` comes from icon sets, and the app
+  draws those itself.
 
 ## Architecture
 
@@ -67,7 +73,9 @@ GpsProvider/SimProvider ─fix─► PositionFilter ─► GameState ─events�
                                                                           symbolic scenes, wildlife ─┘
   world.js context (season, daylight, zone, realm) + weather ─┐
   BiomeMap (decoded z14 tiles: biome, ground, places) ─► SpawnService ─► core/spawns.js, core/scenes.js (seeded) ─┘
-  photo game (core/photo-session.js) ─► Collection · claims + photos ─► Passport ◄─ AreaNames (tile labels)
+  photo game (core/photo-session.js) ─► Collection (+ app/album.js: its pictures) ─► field guide ─► collection and species pages
+  distance walked, pollen ─► a lost roll ─► core/rolls.js ─► Collection (seen, not met) ─► ui/rolls/ plays it
+  claims + photos ─► Passport ◄─ AreaNames (tile labels)
   distance walked ─► core/distance.js ─► Movement ─► markers, goals, buddy, care ─► moment cards, bubbles
 ```
 
@@ -87,14 +95,20 @@ has the file map; each file starts with what it does. Worth knowing:
   App modules import each other in cycles; that's fine because nothing runs at import time except registering event
   handlers. Don't add top-level code that *calls* another app module.
 - **`app/saves.js`**: the settings, the player seed and the save adapters. Anything that was saved differently before is
-  brought up to date here, once (`SETTINGS_VERSION` 6, `SAVES_VERSION` 2).
+  brought up to date here, once (`SETTINGS_VERSION` 6, `SAVES_VERSION` 2); an old collection does that itself whenever it's loaded.
 - **`app/places.js`**: all sources → game state, what's drawn, each object's look. **`app/rescue-places.js`**: farms and scenes.
+- **`app/album.js`**: the collection's pictures: your photo (`thumb`, `print`) and its frame on film (`frame`, `slide`). Keeps them, and makes one again when it isn't there or the animal was
+  redrawn since. **When frames start to look different, count its `FILM` on.** **`app/pages.js`**: opens the menus.
+- **`app/rolls.js`**: opening, trading for and earning lost rolls. **`ui/rolls/roll-view.js`** has the flow and the words, `render/film/` what moves (loaded the first time):
+  `darkroom.js` makes a frame from a few words of data (`frame()` = one you can tilt, `still()` = a flat picture for the pages) with `studio.js` (the animal), `backdrop.js`, `words.js` and
+  `frame.js` (the shader); `strip.js`, `canister.js` and `pouches.js` move on a `stage.js`.
 - **`app/feedback-queue.js`**: `later(fn)` holds walking, buddy, care and stamp feedback until no overlay or action is busy.
-- **`ui/close-dock.js`**, **`ui/moment.js`** (queued cards), **`ui/bubbles.js`** (rewards), **`ui/motion.js`** (`replay`), **`ui/format.js`**.
+- **`ui/close-dock.js`**, **`ui/moment.js`** (queued cards), **`ui/bubbles.js`** (rewards), **`ui/motion.js`** (`replay`), **`ui/format.js`**,
+  **`ui/film.js`** (film frames, and `drawPage`: draws a page with pictures again without a blink).
 - **`render/model-kit.js` → `model.js` (one, close by) / `many.js` (copies)**; `map-objects.js` draws everything that stands on the
   map, `companions.js` what moves with you, `decals.js` ground marks and beams; `render/photo/` the photo scene.
 - **CSS:** one file per feature, linked in this order: `base → controls → screens → hud → context-popover → moment → menus →
-  stickers → movement → stamps → place-card → photo-game → photo-reveal → debug`. Colours have names in `base.css`
+  film → collection → species → movement → stamps → place-card → photo-game → photo-reveal → rolls → debug`. Colours have names in `base.css`
   (`--gold --amber --green --violet --rose --track --edge`); `.dots` (controls.css) is every row of progress dots; one global rule
   handles `prefers-reduced-motion`.
 
@@ -146,7 +160,7 @@ this file, docs/HISTORY.md, and DECISIONS for the reasons.
   they are as a buddy: a hen senses and calms birds, a carp is a fish and can't be one (`kinOf`, `canBeBuddy` in `core/groups.js`).
 - **Care:** 3 permanent slots plus foster slots, at most 8 patients (`MAX_PATIENTS`); when it's full a sanctuary takes the next one in
   and you get `FULL_XP` (25). A sanctuary's own patient of the day then waits there until you have room. Recovery 2/5/10/10 km by
-  rarity; release pays XP, pollen, maybe a seed, and a "met in care" sticker.
+  rarity; release pays XP, pollen, maybe a seed, and a place in the collection ("met in care").
 - **Beams** (`beamsFor`): one light beam per 90 m of rescue places, the ones where an animal waits first; never dependent on where you stand.
 
 ### The seeded world
@@ -155,7 +169,7 @@ this file, docs/HISTORY.md, and DECISIONS for the reasons.
   `Math.random()` in `core/spawns.js`, `scenes.js`, `clearing.js`, `rescue.js` (for a place). Changing `WORLD_SEED` reshuffles
   everything: only on purpose.
 - **Salts** (`core/hash.js`; the result depends on how many values go in): spawns 0–6, skin 7, shiny 8, scenes 9 (phase), 10 + c and
-  20 + c (candidate c), 30 (kind), banks 31. Rescue uses `hash32(hashString(placeId), 7)`.
+  20 + c (candidate c), 30 (kind), banks 31, size 32–34, build 35, rolls 40. Rescue uses `hash32(hashString(placeId), 7)`.
 - **Catalogue ids are permanent**; sort by id (plain code-unit order) before picking. Adding species changes the seeded picks where
   they fit. Catalogue v4 = 159 species (11 farm animals).
 - **`EMPTY_WEIGHT`** keeps rare-only pools mostly empty (without it the otter was at every pond on winter nights). **Weather** only *adds*
@@ -180,13 +194,44 @@ this file, docs/HISTORY.md, and DECISIONS for the reasons.
 - No observing above 3.4 m/s in GPS mode.
 - **Looks:** five seeded colour skins (the same for everyone at a spot) and a **shiny** only you see: `playerSeed`, a random
   uint32 made once per device, never derived from the world. `skinTint` is exact integer maths (halves up). No XP for looks.
+- **Size and build** (`core/size.js`, `CONFIG.SIZES`): seeded per encounter like the skin; cm and grams follow from `data/species-info.js`.
+  Tiny … Giant is a class of the size, not a look. No XP either.
+
+### Lost rolls of film (`core/rolls.js`, `CONFIG.ROLLS`; owner, build 19: "Build them in")
+
+- **Earned only:** every 5th signpost, the weekly goals (1, 1, 2), or `PRICE` (500) pollen; everybody starts with one. Never for money, never expiring, no timers or streaks.
+- **What's on one** follows from hash(player seed, rolls opened before, salt 40), the place you choose and what you know: starting over gives the same roll. Five different species, never farm
+  animals; something new as long as its place has it; what doesn't live in your part of the world 4× as often; a shiny 1 in 40. The finest frame last (a **stable** sort).
+- **Places:** every part of the world but your own, and "After dark" (what's never out by day).
+- **The finish says how rare it is:** Colour film, Slide, Autochrome, Silver mirror by rarity, and Spectrum for every shiny. One better (never past Silver mirror) for 1 in 5 frames on a roll and for
+  your own **Perfect** shot, which **counts for good** (`perfect` on the look), also when another photo scored higher.
+- **Seen, not met:** `collection.knows()` = you know its name and facts; `collection.has()` = you met it. Only `has` counts for XP, a buddy, "how far you are" and the gem on the map. Your own photo takes the
+  frame's place; the finer finish of the two stays. A frame you already had as fine gives its rarity's pollen back.
+- **Everything is decided, paid and saved when the pouch is torn;** the view only plays it. So closing it halfway costs nothing.
+- **No hint of how rare it is before the reveal.** The odds on screen are counted with the rule itself (`rollOdds`), so they're always true.
+- **The light on a frame follows the tilt, never the clock:** a frame that lies still is still, and nothing is drawn while nothing moves.
+
+### Collection (`core/collection.js`, `core/field-guide.js`; owner, build 17: "a collection of film shots", "minus duplicates")
+
+- **One photo per look:** a species has six (`allLooks`: the five skins, then `shiny`, which hides the skin). A photo replaces the one of
+  its look only when its score is higher (`shotScore`: tier 1–3 + one per bonus); every photo counts in `count`, `smallest`, `largest`.
+- **The cover** of a species is its best photo, the newest of equals; without a photo, the finest frame you found. **Frame numbers** are the order in which you first met or saw the species; they
+  never change.
+- **It shows frames, not photos:** the portrait on the film it earned. Your photo is large on the species page and on the back of its frame.
+- **Views** (`SCOPES`): `mine` (all you know, newest first; meeting one you had only seen is new again), `region` (all that lives there + farm animals, known or not), `now` (this
+  region, season and time). Groups always in the order of `CONFIG.GROUPS`, in each common ones first. A roll to open lies on top of all three; after one you come back to `mine`.
+- **What you don't know keeps its name to itself:** shape, rarity, biomes, seasons and time of day; no name, no facts.
+- **The save holds what it takes to take a picture again** (`photo.view`, made by `viewOf`): how the animal stood as you met it (`facing`) as well as where
+  you stood at the shot (`yaw`, `zoom`). Never save a photo without it. The pictures (`services/photo-store.js`,
+  IndexedDB: photos of 640 and 320 px, frames of 640 and 360 px) may disappear at any time.
+- **Species facts** (`data/species-info.js`): own words, no gore, no shaky numbers; a status only where sources agree. Its header has the rules.
 
 ### Movement (`core/movement.js`, `core/distance.js`)
 
 - Only distance with the game open counts. Steps ≥ 5 m; ≥ 60 m at once is a jump and is dropped; very slow is drift. Bands: walk ≤ 2.0,
   run ≤ 5.5, bike ≤ 8.3 m/s → credit 1 / 1 / 0.5 / 0. Demo walking counts too (remove that in a release build).
 - `credit(metres, {band, biome, buddy})` is the one entry point (native health data must call the same).
-- Markers every km (15 a day); weekly goals reset Monday 00:00 local; badges per total and per biome.
+- Markers every km (15 a day), their drops in turns (`markerDrops`; the 5th is a roll of film); weekly goals reset Monday 00:00 local; badges per total and per biome.
 - Buddy: animals only (no plants, fungi, fish); 1/2/3/5 km per heart by rarity, ×2 in its favourite biome; bond levels at
   5/15/40/100 hearts.
 - **Rewards are paid when they happen**; only their cards and bubbles wait. A double level up pays two gifts.
@@ -215,10 +260,14 @@ this file, docs/HISTORY.md, and DECISIONS for the reasons.
   back, or washed out). Never gold while cooling down.
 - **One close button:** the round white X at the bottom centre (`closeDock`; owner, both apps): 60 px, `22px + safe area` from the bottom.
   Nothing else may sit under it (scrolling content gets ~100 px of padding). Cards with their own Continue button have none. Escape and
-  tapping outside still work.
+  tapping outside still work. In the menus it goes one level back: species → collection → map.
+- **Menus are full screen** (Bag, Profile): tabs on top, every tab opens with the same card (`headCard`), light page, white cards.
 - **Snow and ice follow the weather, not the season** (owner): snowing or ≤ 0 °C → white; ≤ 5 °C → frost; else normal greens.
-- **Art = a closed list of archetypes plus a tint** (36: 30 wild, 6 farm). A new one needs its 2D icon (`art:` in `data/icons.js`) and its
-  model (`data/models.js`) together. No per-species models or images here (the Unity app has its own for some species).
+- **Art = a closed list of 77 shapes**, named after the animal it shows (`fox`, never "carnivore"): one per kind of animal, not per species (the Unity app has its
+  own models for some). A new one needs its 2D icon (`art:` in `data/icons.js`) and its model (`data/models.js`) together, and its name in the rescue lists it
+  belongs to (`ON_FOOT`, `PERCHING`, `ON_THE_SHORE`… in `config.js`), or no animal of that shape waits there.
+- **Colours:** `coat` in the catalogue is what a species' model really looks like (`main` plus what differs: `light`, `head`, `cheek`, `dark`, `bar`, `beak`…); `tint` is its
+  accent in icons, dots and rings. A skin or shiny changes `main` only. Ask for a species' model with `creatureRecipe(entry)`, never for a shape by name.
 - **New icons** use only absolute `M L H V C Q Z` paths on a 24 grid with a 2-unit stroke (a dot = `M{x} {y} H{x+0.01}`), so Unity can draw
   the same strings.
 
@@ -258,10 +307,12 @@ this file, docs/HISTORY.md, and DECISIONS for the reasons.
   somewhere else (or be another kind) when OpenStreetMap answers after the map's tiles; `MapObjects.sync` takes over the new one.
 - **Re-centring the scene** (`setOrigin`, every 1.5 km) also moves the companions; the buddy appears beside you when it's over 150 m behind.
 - **Signposts and released animals** are placed relative to the *camera*, so the avatar never hides them.
-- **Full-screen views pause the map** (two WebGL contexts on a phone otherwise); `lastFrame` still advances, so `dt` is fine afterwards.
+- **Full-screen views pause the map** (two WebGL contexts on a phone otherwise; menus too: `covered` in main.js); `lastFrame` still advances, so `dt` is fine afterwards.
 - **Frame rate:** `frameCap()` in main.js draws 60 a second while the view or something big moves (`busy`), 30 otherwise.
 - **jsDelivr's `three.module.min.js` imports the full `three.core.js`:** an import-map entry redirects it to the minified core.
 - **Pale treetops read as snow:** the top of trees and plants uses the warm `sunlit` paint, not `light`.
+- **Some shapes never move** (`bracket`, `lichen`, `ivy`: no `motion`): nothing is in their body, so measure the root.
+- **Up to 600 m each species with a coat is its own draw call,** on the horizon each shape (`low` takes the plain shape): that keeps ~2,000 things at ~140 draw calls.
 
 ### Smooth loading (owner, build 16: "not super frequent and harsh")
 
@@ -290,10 +341,27 @@ this file, docs/HISTORY.md, and DECISIONS for the reasons.
 - Laid out in reference metres (the opening camera distance = 12), so a beetle and a deer get the same picture. Tall props stay outside
   the camera's orbit.
 - Models face −z, so facing the camera is `π − yaw`. It needs its own shadow (the map's marks need the map's two passes).
-- **Sessions:** every `await` in a shot checks that the same session is still open, so leaving mid-shot can't resolve the next one.
+- **Sessions:** every `await` in a shot checks that the same session is still open, so closing mid-shot can't resolve the next one. The X within the 0.85 s after a
+  good shot doesn't close: it skips to the card, because the film is used and the photo is yours.
 - **One CSS animation per element at a time:** `replay(el, class, group)` removes the group's other classes. Before build 15 the opening
   animation overruled the blur of a miss and the "Startled!" smear, so they never played.
+- **At night a photo is exposed longer** than the viewfinder (`NIGHT_EXPOSURE`, only while it's taken), or it's a black square at 105 px.
+- **`develop()` takes a picture without opening the photo game** (the album, ~10 ms). It borrows the same scene: never while the game is open.
+  What flies gets its wings up first: level ones hardly show at eye level.
+- **The ground lies a hair lower** (`ground.js`) than what's flat on it, the puddle under a duck: at the same height they fight, and it comes out striped.
 - The debug "time of day" also moves the photo's sun (day 40°, twilight 3°, night −20°), so Good light can be tested at night.
+
+### Film
+
+- **Four WebGL contexts at most:** the map, the photo game, the darkroom's `Studio` (one, kept), and the `Stage` while a roll or a frame is open. Browsers only allow a handful, so `close()` gives the
+  stage's back (`forceContextLoss`). Never make a renderer per frame.
+- **`Stage` measures in frames:** one is 1 wide, (0, 0) is the middle of the screen. A mover's `update(seconds)` returns whether something moved; nothing true = nothing drawn. After changing something
+  from outside, set `stage.dirty`.
+- **Only the frames near the one you look at exist** (`KEEP` in `strip.js`), so a species with six looks doesn't cost six sets of textures. A photo that comes in after its frame was turned over goes
+  through `strip.addPhoto`.
+- **The words are drawn on a canvas** in the phone's own narrow font. The list is written twice: `DISPLAY` in `render/film/layout.js` and `--display` in `css/base.css`.
+- **The view lies over a menu** that goes on living: `menus.covered` keeps it from redrawing and from taking the keys.
+- **Leaning the phone** moves the light. On an iPhone only if the compass was allowed at the start: nothing is asked here.
 
 ### Browser and phone
 
@@ -303,8 +371,14 @@ this file, docs/HISTORY.md, and DECISIONS for the reasons.
   the page (a full-width fixed element at the top edge, else `<body>`), and some iOS 26/27 builds draw an opaque bar in home-screen apps
   despite `black-translucent` (WebKit bug 301994). So the map's top-edge colour is sampled every 2 s and drives `<body>` and
   `theme-color` (`ui/status-bar.js`); full-screen views set their own. Ask for Debug › Log › Copy log: its header has the insets and colours.
-- **Sheets:** `.sheet` uses `grid-template-columns: minmax(0, 1fr)` and `.sheet-panel { min-width: 0 }`, or a long row of tabs widens it. The
+- **Grids:** a scrolling row (the group chips) widens its grid unless the column is `minmax(0, 1fr)` and the item `min-width: 0`. The
   bottom bar's columns are pinned (`grid-column`), or a hidden middle pulls the bag next to the profile.
+- **Menus are drawn again every few metres** (`menus.refresh`). Pages with pictures go through `drawPage` and skip identical HTML, or every photo blinks.
+- **IndexedDB:** some iOS versions refuse Blobs (we store bytes) and close the database in the background, not always with an `onclose`: a read that fails tries once
+  more with a new connection, or it would count as "no picture" and the original be written over. A picture is kept with the number of its shape and colours
+  (`stampOf`): after a redraw it's taken again.
+- **The keyboard:** a button that's redrawn away takes the focus with it, and then Escape and the arrows go to the map. Menus end every redraw with `#keepFocus`.
+- **A save you edit by hand** (keys `geospotter:v1:…`) is overwritten when the page closes: edit it on `tools/golden.html`, then open the game.
 - **Links pasted from chat** arrive with `&amp;`: app/app.js un-escapes them.
 - **Stale JS while testing:** use `tools/serve.py` (no caching); else switch between `127.0.0.1` and `localhost`. GitHub Pages caches 10 minutes.
 
@@ -327,9 +401,11 @@ this file, docs/HISTORY.md, and DECISIONS for the reasons.
   `http://127.0.0.1:8123/GeoSpotter/?sim=1&debug=1&lat=51.5313&lng=-0.1600`. `?debug=1` exposes `window.geospotter`:
   `CONFIG, app, game, progress, poiService, filter, spawnService, collection, inventory, movement, passport, world, photoGame, playerSeed, map,
   layer` and the helpers `act(), select(id), openPlace(id), checkClears(), zoneStatus(stop), teleport(lat, lng), walk(m, {favourite}),
-  buddy(id), rescue(source), release(uid), forceLook({shiny} | {skin}), refreshBadges()`.
-- **Hidden preview pane:** frames drop to 3–4 a second and tiles load slowly (wait ~16 s after a page load). Keep scripts under ~40 s. Never
-  `await act()` on wildlife: it resolves when the photo screen closes.
+  buddy(id), rescue(source), release(uid), forceLook({shiny} | {skin}), refreshBadges(), openSpecies(id), addSamplePhotos(count, days),
+  openRolls(), rollView, holdFilm(id, look, finish)`.
+- **Hidden preview pane:** frames drop to 3–4 a second, or stop altogether: then nothing loads and the map stays bare ("0 % of the map data"), which looks like a bug. Show the
+  pane, or call `map.redraw()` in a loop, which is also how to measure (time `layer.renderer.render`). Keep scripts under ~30 s. Never `await act()` on wildlife: it
+  resolves when the photo screen closes.
 - **Golden outputs** (after touching any `core/` rule): `/GeoSpotter/tools/golden.html`, all **pass** (`window.goldenSummary`). A deliberate change:
   check the difference, **Save all as expected** (needs `tools/serve.py`), mention it in the history, sync Unity.
 - **Without a browser:** `/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -m file.mjs` runs modules that need no DOM
@@ -338,12 +414,21 @@ this file, docs/HISTORY.md, and DECISIONS for the reasons.
   class `sharp` or `perfect`; `WheelEvent`s zoom, a horizontal drag orbits. `photoGame.session` has `nervous, moving, orbitSpeed, seen, calm`
   (`calm = 1000` forces a startle, 0 prevents one); `photoGame.phase`; `photoGame.vf.memory`. `photoGame.open({entry, known, biomeLabel, calm, yawDeg,
   seed, photos, tint, shiny, env})` shows any species in any biome, season, weather and light.
+- **Shapes:** `/GeoSpotter/tools/models.html?only=fox,seal&size=300`: from all sides, as a copy and on the horizon (keep those near 500 and 300
+  triangles), with its icon; `&species=grey-wolf` tries a colour on it. `/GeoSpotter/tools/film.html` shows every species on film: pick a group, a look and a finish. Then look at it in the photo
+  game: that's where it's biggest.
+- **Lost rolls:** `inventory.add({roll: 3})`, `await openRolls()`. `rollView.stage.run(seconds)` plays on without frames (the hidden pane); `rollView.pouches.choose(i)` and `.tear()`, then
+  `rollView.strip.next(1)` or `.showAll()`; `rollView.step` says where you are. `holdFilm('red-fox', 'shiny')` or `holdFilm(id, 'classic', finish)` holds any frame. Less motion:
+  `const { calm } = await import('./js/render/film/stage.js'); Object.defineProperty(calm, 'matches', { value: true, configurable: true })`.
+- **Collection:** `await addSamplePhotos(60)`, then `openSpecies('red-fox')`; `collection.data`. Start from an old save: the hand-edit above.
+  Pictures come in as they scroll into view (about one a second in the hidden pane). Taken again the same? Take one from the side (`photoGame.yaw += 110`), delete its
+  records in IndexedDB (`geospotter` → `photos`), open the page.
 - **Places:** `openPlace(id)` takes the id; on `#place-disc` swipe ≥ 24 px (a stop) or hold ≥ 1.1 s (a rescue). In reach: `game.isNear(id)`.
 - **On open land?** `spawnService.groundAt(lat, lng)` for everything in `game.pois`: no `water`, and `closed` only for `ALWAYS_OPEN` kinds.
 - **What's drawn:** `layer.objects.counts` (`full, model, low`), `layer.objects.list`, `layer.objects.lit` (ids with a beam), `layer.objects.changing` and
   `.leaving` (0 when it's quiet), `layer.gpuStats`.
-- **What stays behind:** teleport back and forth a few times; `layer.renderer.info.memory.geometries` (about 260) and the heap (70–80 MB in
-  Chrome) must stay flat.
+- **What stays behind:** teleport back and forth a few times; `layer.renderer.info.memory.geometries` (about 200 at the start, 300 once
+  you've been around) and the heap (60–80 MB in Chrome) must stay flat.
 - **Overrides:** the debug panel's World section (season, time of day, weather, temperature), or `#debug [data-override=…]` + a `change` event.
 - **Fake GPS:** before clicking "Use my location", replace `navigator.geolocation.watchPosition`/`clearWatch` with a `setInterval` that calls the success
   callback. **Gestures:** `PointerEvent`s on `map.getCanvasContainer()`.
@@ -354,12 +439,15 @@ this file, docs/HISTORY.md, and DECISIONS for the reasons.
 ## Open threads
 
 - **Not verified on a real phone** (since build 8): camera feel, the photo game's balance, beams, creature size, **frame rate and battery with
-  ~1,700 things**, how long the loading card stays on mobile data, walking rewards with real GPS drift, film and berry balance.
+  ~2,000 things**, how long the loading card stays on mobile data, walking rewards with real GPS drift, film and berry balance, **the collection**
+  (scrolling through film, whether iOS keeps the pictures), **lost rolls** (the tear, the pace, the light when you lean the phone, the heat). Nobody has listened to the sounds yet.
 - **100 m reach** (owner's call): watch whether everything is always "in reach" (GAME-STATE H1).
 - **Symbolic scenes:** are they understood as symbols, and is 3 within 500 m right?
 - **Closed ground** is as complete as OpenStreetMap: are there still things where you can't go?
 - **The iOS status bar** (above) and **Overpass reliability**.
-- **No use yet for pollen and seeds:** camera gear and a garden are the obvious sinks (ROOST.md), then daily notes and postcards from released animals.
-- **Content:** no snow-weather species, few at night, thin outside Europe; rarity is global. Facts were written from memory: spot-check them.
+- **Lost rolls:** a find or a wage? They run dry after about 20 well-chosen ones: the catalogue needs more far-away species (PROJECT.md, plan). Seeds still have no use (a garden, ROOST.md).
+- **A font of our own** for the words on film: one has to be downloaded for both apps, which the owner decides.
+- **Content:** no snow-weather species, few at night, thin outside Europe; rarity is global. **Facts were drafted from memory** (`fact` in the catalogue, all of `species-info.js`):
+  a person should spot-check them; only the statuses in doubt were looked up.
 - **Biomes:** unmapped land counts as town. Big parks are one *place* point (wildlife covers the area).
-- **Not built from the movement design:** the 50 km goal's sticker frame, recovery's 25 km/day cap, steps.
+- **Not built from the movement design:** recovery's 25 km/day cap, steps.

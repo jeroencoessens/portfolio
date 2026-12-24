@@ -7,7 +7,7 @@ import { haversineM } from '../core/geo.js';
 import { groupNoun } from '../core/groups.js';
 import { mergePlaces, withoutFarmSheds } from '../core/places.js';
 import { FULL, renderSet } from '../core/render-set.js';
-import { skinTint } from '../core/skins.js';
+import { coatOf, skinTint } from '../core/skins.js';
 import { app, collection, game, hud, poiService, progress, sources, spawnService, view } from './app.js';
 import { isSensed } from './buddy.js';
 import { rescueWaiting } from './care.js';
@@ -15,6 +15,17 @@ import { updateFarms, updateScenes } from './rescue-places.js';
 import { settings } from './saves.js';
 
 export const kindOf = (poi) => CONFIG.POI_KINDS[poi.kind] || CONFIG.POI_KINDS.green;
+
+/** The nearest things on the map for which `wanted(poi)` is true: [{poi, distanceM}]. */
+export function nearestPlaces(wanted, max) {
+  const { player, pois, distances } = game;
+  if (!player.hasFix) return [];
+  return [...pois.values()]
+    .filter(wanted)
+    .map((poi) => ({ poi, distanceM: distances.get(poi.id) ?? haversineM(player.lat, player.lng, poi.lat, poi.lng) }))
+    .sort((a, b) => a.distanceM - b.distanceM)
+    .slice(0, max);
+}
 
 /** Can the player do something here right now (observe wildlife, visit, liberate…)? */
 export const actionable = (poi) => (poi.spawn ? !collection.isCollected(poi.spawn.instance) : progress.canAct(poi));
@@ -46,27 +57,28 @@ game.on('poi:exit', ({ poi }) => app.layer?.objects.setState(poi.id, { near: fal
 
 /**
  * An animal or plant as something on the map.
- *   • Its name stays "Unknown bird" until you've identified the species.
- *   • Its colour is the species' in its seeded skin (core/skins.js). A shiny shows only in the photo scene,
- *     for the player who rolled it: a surprise up close.
- *   • Its id changes with the time slot, the species (dusk can change the pick) and "known", so the model is
- *     rebuilt whenever what it shows changes.
+ *   • Its name stays "Unknown bird" until you know the species: you met it, or saw it on a lost roll of film.
+ *   • Its colours are the species' in its seeded skin (core/skins.js): `coat` for the model, `tint` for its ring and its
+ *     icon. A shiny shows only in the photo scene, for the player who rolled it: a surprise up close.
+ *   • Its id changes with the time slot, the species (dusk can change the pick), "known" and "met" (until then it has a
+ *     gem), so the model is rebuilt whenever what it shows changes.
  * @param {{instance:string, entry:object, lat:number, lng:number, skin:string, roam?:boolean}} w
  *   a seeded spawn (core/spawns.js) or an animal roaming a cleared area (core/clearing.js)
  */
 export function wildlifePoi(w) {
-  const before = made.get(w);
-  if (before?.spawn.known === collection.has(w.entry.id)) return before;
   const { entry, instance, lat, lng, skin } = w;
-  const known = collection.has(entry.id);
+  const known = collection.knows(entry.id);
+  const met = collection.has(entry.id);
+  const before = made.get(w);
+  if (before?.spawn.known === known && before.spawn.met === met) return before;
   const poi = {
-    id: `spawn:${instance}:${entry.id}:${known ? 1 : 0}`,
+    id: `spawn:${instance}:${entry.id}:${met ? 2 : known ? 1 : 0}`,
     lat,
     lng,
     kind: 'spawn',
     name: known ? entry.name : `Unknown ${groupNoun(CONFIG.GROUPS, entry)}`,
     source: 'spawn',
-    spawn: { ...w, known, tint: skinTint(entry.tint, skin, false, CONFIG.SKINS) },
+    spawn: { ...w, known, met, coat: skinTint(coatOf(entry), skin, false, CONFIG.SKINS), tint: skinTint(entry.tint, skin, false, CONFIG.SKINS) },
   };
   made.set(w, poi);
   return poi;
