@@ -1,7 +1,7 @@
 # GeoSpotter: the whole project
 
 *Start here. What the game wants to be, what's there, how both apps are built, how the work goes, what comes next and what still has to be decided.
-Last updated: 25 Dec 2026, web build 21, app build 20. Update it with every build that changes the direction, the structure or the plan.*
+Last updated: 25 Dec 2026, both at build 22. Update it with every build that changes the direction, the structure or the plan.*
 
 [1. In one minute](#1-in-one-minute) · [2. The vision](#2-the-vision) · [3. The game](#3-the-game) · [4. Where it stands](#4-where-it-stands) ·
 [5. How it's built](#5-how-its-built) · [6. How the work goes](#6-how-the-work-goes) · [7. The plan](#7-the-plan) ·
@@ -18,10 +18,11 @@ live where they would in nature, by season, weather and time of day. You meet th
   heal while you walk, and then you let them go.
 - **Two apps, one world.** The **web version** is live and leads: every idea and rule starts there. The **Unity app** (iPhone first) follows the same
   rules. It exists because only an app can count your walks with the phone in your pocket.
-- **Status:** both can be played from start to end. The web is one build ahead; the app has only run on a Mac so far.
-- **Newest, on the web** (build 21): animals far away are dark shapes; every species has two types, what it does for nature and how to photograph it with respect; the best photo is the one the animal didn't mind; everything you
-  carry has one use; every screen has one job ([UI.md](UI.md)). What the app doesn't have yet: [FEATURES.md](FEATURES.md#what-still-differs).
-- **Next:** play build 21 on a phone, then bring it to the app. Then more species from far away, and walks that count while the app is closed.
+- **Status:** both can be played from start to end, and both have everything of build 22. The app has only run on a Mac and in the iPhone simulator so far.
+- **Newest:** 739 species, each where it really lives: your own landscape's most of the time, then your country's, your continent's, and now and then a rare visitor (build 22). Animals far away are dark shapes; every species has two
+  types, what it does for nature and how to photograph it with respect; the best photo is the one the animal didn't mind; everything you carry has one use; every screen has one job ([UI.md](UI.md)) (build 21). The app has a debug
+  panel. What still differs between the two: [FEATURES.md](FEATURES.md#what-still-differs).
+- **Next:** play build 22 on a phone, and put the app on an iPhone. Then comparing collections, and walks that count while the app is closed.
 
 ## 2. The vision
 
@@ -57,24 +58,25 @@ Raised buttons for what you can touch, flat labels for the rest. Gold means "you
 
 | There is | How much |
 |---|---|
-| Species | 159: 148 wild and 11 farm animals, in 77 shapes, each species in its own colours |
+| Species | 739: 728 wild and 11 farm animals, in 128 shapes, each species in its own colours |
+| Where they live | 60 regions in rings around you: your landscape, your country, your continent, the world. 100 to 200 species to find where most people live, and now and then a rare visitor |
 | Types | ten roles in nature and six ways to photograph; every species has one of each |
-| To collect | six looks of every wild species: 888 photos |
+| To collect | six looks of every wild species: 4,368 photos |
 | Places | 20 kinds: 7 kinds of stops, 10 symbolic scenes, captive places, places to bear witness at, 18,294 verified farms |
 | Around you at any moment | about 2,000 things within 2.4 km |
 | To walk for | a signpost every km, three weekly goals, lost rolls of film, badges, a buddy with four bond levels, up to eight patients |
-| On lost rolls | five frames each, from six places. For a player in Europe they show 42 species that never live there |
+| On lost rolls | five frames each, from six places. For a player in Amsterdam they show about 530 species that don't live there |
 
-**What the loop still misses:** a reason to come back tomorrow, who belongs with whom (the types only say what each one does), more species from far away (about 20 rolls and you've seen them all), and anything to do together.
+**What the loop still misses:** a reason to come back tomorrow, who belongs with whom (the types only say what each one does), and anything to do together: with every region its own wildlife, comparing collections is worth something now.
 The [plan](#7-the-plan) has an answer to each.
 
-Every feature, with its code in both apps: [FEATURES.md](FEATURES.md). Every species, place, item and reward: [CONTENT.md](CONTENT.md). How it plays, and what to find out: [GAME-STATE.md](GAME-STATE.md).
+Every feature, with its code in both apps: [FEATURES.md](FEATURES.md). Every place, item and reward, and what lives where: [CONTENT.md](CONTENT.md). Every species with its picture: `tools/species.html`. How it plays, and what to find out: [GAME-STATE.md](GAME-STATE.md).
 
 ## 4. Where it stands
 
 ✅ works · 🟡 partly · ⬜ not yet · — can't
 
-| | Web (build 21) | App (build 20) |
+| | Web (build 22) | App (build 22) |
 |---|---|---|
 | Map, camera, walking; season, weather and night | ✅ | ✅ |
 | Wildlife and places, to the horizon, on open land only | ✅ | ✅ |
@@ -84,14 +86,15 @@ Every feature, with its code in both apps: [FEATURES.md](FEATURES.md). Every spe
 | Stops, clearing an area, stamps | ✅ | ✅ |
 | Rescue, care, letting go | ✅ | ✅ |
 | Signposts, weekly goals, a buddy beside you | ✅ | ✅ |
-| Dark animals far away, two types per species, At ease, the camera's settings, your last photos on a strip | ✅ | ⬜ |
-| One use for everything you carry: film speeds, meals, flowers for pollen; rewards that never hold you up | ✅ | ⬜ still berries, seeds, and pollen for rolls |
-| Calm screens, one job each | ✅ | ⬜ |
+| 739 species, each where it really lives, in rings around you | ✅ | ✅ |
+| Dark animals far away, two types per species, At ease, the camera's settings, your last photos on a strip | ✅ | ✅ |
+| One use for everything you carry: film speeds, meals, flowers for pollen; rewards that never hold you up | ✅ | ✅ |
+| Calm screens, one job each | ✅ | ✅ |
 | Hills | ✅ | ⬜ |
-| A debug panel on the phone | ✅ | ⬜ |
+| A debug panel on the phone | ✅ | ✅ |
 | Short buzzes · less motion | 🟡 not on iPhones · ✅ | ⬜ · ⬜ both need a small native plugin |
 | Counting walks while closed | — | ⬜ the reason for the app |
-| **Played on a real phone** | 🟡 up to build 20 by the owner; build 21 still to be judged | ⬜ never |
+| **Played on a real phone** | 🟡 up to build 20 by the owner; builds 21 and 22 still to be judged | ⬜ only in the iPhone simulator |
 
 Feature by feature: [FEATURES.md](FEATURES.md). What the app does next: `Docs/ROADMAP.md` in its repository.
 
@@ -123,7 +126,7 @@ Feature by feature: [FEATURES.md](FEATURES.md). What the app does next: `Docs/RO
 
 A rule, a number or an animal is changed **on the web first**. The app copies the data, and its tests show what has to change in the C#. How to do it: [UNITY.md](UNITY.md).
 **Only drawing and the network are written twice.** Everything else both apps need is data or a rule: when something has to look or behave the same, it belongs there, not in two places.
-The web is at build 21, the app at build 20.
+Both are at build 22.
 
 ### Four layers, the same in both
 
@@ -180,7 +183,7 @@ files and JPEGs. Both use the same field names, so a web player could move to th
 1. **Decide** and write down why ([DECISIONS.md](DECISIONS.md)). Big or unsure? Build it next to the game first, as with lost rolls (build 18 a try-out page, build 19 in the game).
 2. **Web:** a line in [FEATURES.md](FEATURES.md), the number in `config.js`, the rule in `core/` with its golden rows, then the glue, the drawing and a debug button.
 3. **Check:** the table below.
-4. **Document:** the build number, an entry in [HISTORY.md](HISTORY.md), test steps in the README, what an agent must know in [AGENTS.md](../AGENTS.md), and this page.
+4. **Document:** the build number, an entry in [HISTORY.md](HISTORY.md), test steps in the README, what an agent must know in the [rule file](../AGENTS.md#before-you-change) of that subject, and this page.
 5. **The owner** commits, deploys and plays it outside. What comes back goes first.
 6. **App:** sync, port what the tests point out, build the drawing, play-mode check, pull request. Soon after: the longer it waits, the more has to be ported at once.
 
@@ -203,7 +206,8 @@ files and JPEGs. Both use the same field names, so a web player could move to th
 |---|---|
 | **docs/PROJECT.md** | this page: vision, structure, plan, decisions |
 | [README.md](../README.md) | what the game does, running, testing, the file map |
-| [AGENTS.md](../AGENTS.md) | for AI agents: rules that must not drift, gotchas, how to test |
+| [AGENTS.md](../AGENTS.md), `.claude/rules/` | for AI agents: what every change needs; the rules and traps per subject, loaded with the code they're about |
+| [docs/TESTING.md](TESTING.md) | for AI agents: how to test |
 | **[docs/FEATURES.md](FEATURES.md)** | every feature, in both apps, with its code; what still differs |
 | **[docs/CONTENT.md](CONTENT.md)** | every species, shape, place, item and reward, and where content is missing (made from the data) |
 | **[docs/UI.md](UI.md)** | every screen: its one job, what's on it, what was cut and why; the rules for a new one |
@@ -223,13 +227,13 @@ files and JPEGs. Both use the same field names, so a web player could move to th
 | …this | …then also |
 |---|---|
 | anything that both apps have | `python3 tools/check.py --save` (it also writes CONTENT.md), a look at what changed, a sync to the app |
-| a rule | "Rules that must not drift" in AGENTS.md |
-| a species | its facts (`species-info.js`), its colours (`coat`), its two types (`role`, `approach`) |
+| a rule | the file in `.claude/rules/` that describes it |
+| a species | its facts (the `-info.js` file next to it), its colours (`coat`), its two types (`role`, `approach`), where it lives (`lives`, `winters`, `away`, `brought`, `visits`), `CATALOG_VERSION` one up |
 | a shape | its icon, the lists of who waits where (`config.js`), a look at it in `models.html` |
 | a feature, a file | its line in FEATURES.md |
 | a screen | its row in UI.md: its job and its budget of words |
 | how a frame of film looks | `FILM` in `app/album.js` one up, so its pictures are made again; a look at `tools/film.html` |
-| an outside service | `credits.js`, the table in section 5, its gotchas in AGENTS.md |
+| an outside service | `credits.js`, the table in section 5, its gotchas in `.claude/rules/world.md` |
 | what's saved | the save's version and the step that updates old saves (`core/old-saves.js`), in both apps |
 | the direction | section 2 here, and DECISIONS.md |
 
@@ -241,28 +245,27 @@ In this order, with the reason. S, M, L = how big it is.
 
 | # | What | Why first |
 |---|---|---|
-| 1 | **Play build 21 on a phone** (README, testing B): do dark animals make you curious, do the types say something, do you notice At ease, does anything fill up too fast? | It changes how the game feels more than any build since 15, and a computer can't tell |
-| 2 | **Build 21 in the app** (M): sync, the rules, then the screens ([UNITY.md](UNITY.md#5-what-build-21-needs-in-the-app)) | The longer it waits, the more has to be ported at once |
-| 3 | **The app on a real iPhone** (M; needs the Apple team), with a small debug panel and a log to copy | It has never run on one. Whatever that brings up comes before new features |
-| 4 | **Check the facts** in `species-info.js` and the catalogue, and the two types of every species, a group at a time | They're drafts. A game that teaches must be right |
+| 1 | **Play build 22 on a phone** (README, testing B): is what you meet really from where you are, do dark animals make you curious, do the types say something, do you notice At ease, does anything fill up too fast? | Builds 21 and 22 change how the game feels more than any since 15, and a computer can't tell |
+| 2 | **The app on a real iPhone** (M; needs the Apple team). Its debug panel is ready: be anywhere, call any animal, see how much the phone can take, copy the log | It has only run in the simulator. Whatever that brings up comes before new features |
+| 3 | **Check the species** in `tools/species.html`: the homes, the pictures, the facts and the two types, a region at a time. Start with your own | They're drafts, 739 of them. A game that teaches must be right, and this is what limits how many we can have |
 
 ### Next: finish the loop
 
 | # | What | Why |
 |---|---|---|
-| 5 | **20–30 species** from South America, Africa and Australia, and for snow and night (M) | Of the 148 wild species, 106 live in or around Europe. Somebody who plays every week has seen the other 42 on lost rolls within a month. Where the gaps are: [CONTENT.md](CONTENT.md#where-species-are-missing) |
-| 6 | **Walks with the app closed** (L): HealthKit, then Health Connect | The reason for the app, and its 1.0. The design is ready ([MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md)) |
-| 7 | **What only the web has** (S to M): short buzzes and "less motion" (one small plugin), then hills | The buzzes matter for how a photo and a tear feel; hills are for the eye |
+| 4 | **Compare collections** (S): a page of your region as one picture or a code to share, side by side with somebody else's | Two players in two countries now have different collections, with a part they share. That's the first thing to do together that needs no accounts |
+| 5 | **Walks with the app closed** (L): HealthKit, then Health Connect | The reason for the app, and its 1.0. The design is ready ([MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md)) |
+| 6 | **What only the web has** (S to M): short buzzes and "less motion" (one small plugin), then hills | The buzzes matter for how a photo and a tear feel; hills are for the eye |
 
 ### Later
 
 | # | What | Why |
 |---|---|---|
-| 8 | **An export of a save**, to a file and into the app | A lost phone is a lost collection, and a web player could move to the app |
-| 9 | **Who belongs together:** the nettle and the peacock butterfly, the jay and the oak, the fly agaric and the birch. Photograph both and you have a pair. Also: native or brought here, its sound, its tracks | The next layer of the types: now you know what each one does, then you see it happen. It needs facts a person has checked |
-| 10 | **Something for tomorrow:** field notes without a streak, postcards from animals you let go, seasonal expeditions | Reasons to come back that never punish |
-| 11 | **Giving a print to a friend**, first by link; swapping only with accounts | Social without a server first ([FILM-PACKS.md](FILM-PACKS.md)) |
-| 12 | **A release** | See below |
+| 7 | **An export of a save**, to a file and into the app | A lost phone is a lost collection, and a web player could move to the app |
+| 8 | **Who belongs together:** the nettle and the peacock butterfly, the jay and the oak, the fly agaric and the birch. Photograph both and you have a pair. Also: native or brought here, its sound, its tracks | The next layer of the types: now you know what each one does, then you see it happen. It needs facts a person has checked |
+| 9 | **Something for tomorrow:** field notes without a streak, postcards from animals you let go, seasonal expeditions | Reasons to come back that never punish |
+| 10 | **Giving a print to a friend**, first by link; swapping only with accounts | Social without a server first ([FILM-PACKS.md](FILM-PACKS.md)) |
+| 11 | **A release** | See below |
 
 ### Before a release
 
@@ -280,12 +283,12 @@ In this order, with the reason. S, M, L = how big it is.
 |---|---|---|---|
 | 1 | **What should this become**, and for whom? A portfolio piece, a free app, or something that earns its keep? | Decide after the first phone tests, before accounts, money or notifications | privacy, licences, the whole of "Later" |
 | 2 | **How much a dark animal may give away.** You see its shape: a bird, a fox. One general shape for all would hide more | Keep the shapes: guessing who it is, is the fun, and you learn to look. Decide on the phone | – |
-| 3 | **An Apple developer team** | Needed to put the app on a phone | plan 3, 6, 12 |
+| 3 | **An Apple developer team** | Needed to put the app on a phone | plan 2, 5, 11 |
 | 4 | **The models from the animal pack in the app** | Five are left: hen, tiger, chimpanzee, wolf and swan. Six went in build 20, because they showed another animal or the wrong colours (the jackal was a dog with a collar). Drop these five too: they don't match the rest, our own shapes are right now, and their licence still has to be checked | the look of the app |
 | 5 | **A font for the words on film** | National Park or Barlow Condensed (open source; check the licence). Until then it's the phone's own narrow font, a little different per phone | the look of film in both apps |
 | 6 | **Reach of 100 m** (Pokémon GO: 80 m, and 40 m before 2020) | Keep it until the phone tests; then look at whether people still walk up to things | – |
-| 7 | **Biking counts half** | Keep it | plan 6 |
-| 8 | **Accounts and saves in the cloud** | Not before 1.0. Exporting a save to a file first (plan 8) | plan 11 |
+| 7 | **Biking counts half** | Keep it | plan 5 |
+| 8 | **Accounts and saves in the cloud** | Not before 1.0. Exporting a save to a file first (plan 7) | plan 10 |
 | 9 | **Notifications** | Not in 1.0. Then only "your patient is ready" and the weekly goal, off until you turn them on | – |
 | 10 | **Money** | None now, no shop. If ever: a price or a gift, never anything random | – |
 
@@ -298,7 +301,7 @@ In this order, with the reason. S, M, L = how big it is.
 | **A free service stops** | an empty map | The table in section 5. OpenFreeMap is the one that matters: its tiles can be hosted elsewhere |
 | **The map is wrong** | an animal on a building site, behind a fence | `OPEN_LAND` closes what OpenStreetMap knows. Players' reports, later |
 | **A symbol is read as an accusation** | "why is there a fur shop at my bakery?" | Always labelled. Ask it in every test |
-| **Wrong facts** | somebody corrects us | A person checks; a status only where sources agree |
+| **Wrong facts, or a species where it doesn't live** | somebody corrects us | `tools/species.html` to check them with notes; a status only where sources agree |
 | **A lost phone** | a lost collection | Export and import; accounts later |
 | **Too many systems** | menus nobody opens | A new one must feed the loop in section 3 or replace something. Build 21 took out three (berries, seeds, trading) and has a budget of words per page |
 | **It's all in one head** | questions nobody can answer | These documents, updated in the same change as the code |
@@ -315,7 +318,9 @@ In this order, with the reason. S, M, L = how big it is.
 | **bloom** | flowers that open around you when your pollen ring is full; animals come to them |
 | **look** | one of the six versions of a species to collect: five colours (**skins**) and the **shiny**, which only you see |
 | **coat · tint** | the real colours of a species' model · its accent colour in icons and rings |
-| **shape** | one of the 77 3D models. Several species can share one, each in its own coat |
+| **shape** | one of the 128 3D models. Several species can share one, each in its own coat |
+| **region · ring** | an area with its own wildlife, like Lapland or Japan · how far it is from you: your landscape (1), your country or its neighbours (2), your continent (3), the rest (4) |
+| **rare visitor** | a species that doesn't live where you are, but passes by once in a while |
 | **clearing · roamers** | photographing everything around a stop · the animals that come out after that |
 | **seed** | the number everything in the world is calculated from |
 | **chunk** | 280 × 280 m of wildlife, made in one go |

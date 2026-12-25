@@ -43,7 +43,8 @@ export const STUDIO = {
 const SITS = { tall: 80, middle: 65, foot: 93 };
 /**
  * How each shape is shown; `standing` is for all the others. tilt, turn: degrees; t: the moment of its movement (seconds); flies: it's
- * seen from above, with its wings spread, and its shadow lies further down; tall, middle, foot: other room than usual (frame units).
+ * seen from above, with its wings spread, and its shadow lies further down; up: how far it's off the ground (metres); tall, middle,
+ * foot: other room than usual (frame units).
  */
 export const POSES = {
   standing: { tilt: 0, turn: 32, t: 0.17 },
@@ -54,7 +55,12 @@ export const POSES = {
   swallow: { tilt: 30, turn: 58, t: 0, flies: true },
   fish: { tilt: 0, turn: 74, t: 0 },
   seal: { tilt: 0, turn: 46, t: 0 },
+  dolphin: { tilt: 0, turn: 66, t: 0, up: 0.95 }, // over the water
+  platypus: { tilt: 8, turn: 52, t: 0 },
+  crab: { tilt: 14, turn: 16, t: 0 },
+  crocodile: { tilt: 10, turn: 52, t: 0 },
   ladybird: { tilt: 26, turn: 40, t: 0 },
+  beetle: { tilt: 34, turn: 42, t: 0 },
   spider: { tilt: 30, turn: 30, t: 0 },
   ant: { tilt: 14, turn: 60, t: 0 },
   glowworm: { tilt: 10, turn: 66, t: 0 },
@@ -71,6 +77,10 @@ export const POSES = {
   cockatoo: { tilt: 0, turn: 36, t: 0, ...SITS },
   owl: { tilt: 0, turn: 20, t: 0, ...SITS },
   raptor: { tilt: 0, turn: 30, t: 0, ...SITS },
+  hummingbird: { tilt: 0, turn: 48, t: 0, flies: true },
+  cicada: { tilt: 0, turn: 24, t: 0, ...SITS },
+  koala: { tilt: 0, turn: 24, t: 0, ...SITS },
+  sloth: { tilt: 0, turn: 24, t: 0, ...SITS },
   ivy: { tilt: 0, turn: 24, t: 0, ...SITS },
   bracket: { tilt: 0, turn: 24, t: 0, ...SITS },
 };
@@ -78,4 +88,4 @@ export const POSES = {
 /** From this finish on (index of CONFIG.ROLLS.FINISHES), the animal comes out of its frame. */
 export const MIRROR = 3;
 /** The texture of the rare finishes comes from the animal itself: feathers, fur, facets, scales, veins, rings (render/film/frame.js). */
-export const TEXTURE_OF = { bird: 0, mammal: 1, farm: 1, insect: 2, spider: 2, fish: 3, reptile: 3, amphibian: 3, plant: 4, tree: 4, fungus: 5, mollusc: 5 };
+export const TEXTURE_OF = { bird: 0, mammal: 1, farm: 1, insect: 2, spider: 2, shore: 2, fish: 3, reptile: 3, amphibian: 3, plant: 4, tree: 4, fungus: 5, mollusc: 5 };

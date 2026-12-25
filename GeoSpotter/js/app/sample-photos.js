@@ -21,7 +21,7 @@ const some = (list, chance) => list.filter(() => Math.random() < chance);
 export async function addSamplePhotos(count = 60, days = 60) {
   const { GROUPS, ITEMS, SKINS, SNAP } = CONFIG;
   const { ctx } = world;
-  const wild = guideEntries({ scope: 'region', catalog: app.catalog, groups: GROUPS, collection, ctx, realm: ctx.realm }).filter((e) => !groupHas(GROUPS, e, 'farmed'));
+  const wild = guideEntries({ scope: 'region', catalog: app.catalog, groups: GROUPS, collection, ctx, regions: ctx.regions }).filter((e) => !groupHas(GROUPS, e, 'farmed'));
   const favourites = Array.from({ length: FAVOURITES }, () => pick(wild));
   const area = await areaNames.areaAt(game.player.lat, game.player.lng);
   for (let i = 0; i < count; i++) {

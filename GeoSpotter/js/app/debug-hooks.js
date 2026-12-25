@@ -222,7 +222,7 @@ export function snapshot(fps = 0) {
   };
 }
 
-/** window.geospotter (only with ?debug=1). AGENTS.md lists what's in here. */
+/** window.geospotter (only with ?debug=1). docs/TESTING.md lists what's in here. */
 function exposeConsoleHelpers() {
   window.geospotter = {
     CONFIG,

@@ -8,7 +8,7 @@ import { haversineM, metersPerDegree } from '../core/geo.js';
 import { coatOf, skinTint } from '../core/skins.js';
 import { wait } from '../ui/motion.js';
 import { app, flight, game, hud, inventory, progress, spawnService } from './app.js';
-import { asNow, refreshRoamers } from './clearing.js';
+import { asNow, asThere, refreshRoamers } from './clearing.js';
 import { later } from './feedback-queue.js';
 import { groundPoint } from './rewards.js';
 
@@ -18,7 +18,7 @@ const OPEN_MS = CONFIG.CLEAR.ROAM_MIN * 60000; // the flowers stay as long as th
 /** The flowers of a bloom that open on land, with their place and colours. */
 function flowersAt([id, { lat, lng, as }]) {
   const m = metersPerDegree(lat);
-  return flowersOf({ id, as, catalog: app.catalog, groups: CONFIG.GROUPS, rules: B, worldSeed: spawnService.seed, skins: CONFIG.SKINS })
+  return flowersOf({ id, as: asThere(as, { lat, lng }), catalog: app.catalog, groups: CONFIG.GROUPS, rules: B, worldSeed: spawnService.seed, skins: CONFIG.SKINS })
     .map(({ east, north, entry, skin, size, turn }) => ({ lat: lat + north / m.lat, lng: lng + east / m.lng, entry, color: skinTint(coatOf(entry), skin, false, CONFIG.SKINS), size, turn }))
     .filter((f) => spawnService.groundAt(f.lat, f.lng) === 'land');
 }
@@ -27,12 +27,19 @@ function flowersAt([id, { lat, lng, as }]) {
 export const openBlooms = (now = Date.now()) =>
   progress.blooms().filter(([, b]) => now - b.at < OPEN_MS && haversineM(b.lat, b.lng, game.player.lat, game.player.lng) < CONFIG.RENDER.MODEL_M);
 
+/** Is the map in, all around it? Only then do we know which of its flowers stand on land. */
+function mapIsIn([, { lat, lng }]) {
+  const m = metersPerDegree(lat);
+  const far = B.RADIUS_M[1];
+  return [-far, far].every((north) => [-far, far].every((east) => spawnService.groundAt(lat + north / m.lat, lng + east / m.lng) !== undefined));
+}
+
 let shown = '';
 
-/** Draw them. Called now and then: they open, and after a while they're gone. */
+/** Draw them. Called now and then: they open, and after a while they're gone. After a start they wait for the map. */
 export function refreshBlooms() {
   if (!app.layer || !app.catalog.length) return;
-  const open = openBlooms();
+  const open = openBlooms().filter(mapIsIn);
   const key = open.map(([id]) => id).join();
   if (key === shown) return;
   shown = key;

@@ -1,5 +1,5 @@
 {
- "catalogVersion": 4,
+ "catalogVersion": 5,
  "output": {
   "bonuses": [
    [{"ease":true,"light":true,"moment":true,"zoom":0.8},false,["ease","moment","closeup","light"]],

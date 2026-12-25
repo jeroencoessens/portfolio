@@ -7,6 +7,7 @@ import { frameNumbers } from '../core/field-guide.js';
 import { groupHas } from '../core/groups.js';
 import { frameOf, metresToRoll, placesFor, poolOf, rollOdds, rollSeed, sparePollen, whatsOnIt } from '../core/rolls.js';
 import { allLooks, usualLook } from '../core/skins.js';
+import { REGIONS } from '../data/regions.js';
 import { day } from '../ui/format.js';
 import { pictureOf } from './album.js';
 import { app, collection, hud, inventory, menus, movement, rollView, spawnService, world } from './app.js';
@@ -18,12 +19,12 @@ import { playerSeed, saveSettings, settings } from './saves.js';
 const { ROLLS, GROUPS, SKINS, SNAP, MOVEMENT } = CONFIG;
 
 /** What a roll from this place is made of. */
-const from = (place) => ({ place, realm: world.ctx?.realm, known: collection.looksKnown(), catalog: app.catalog, groups: GROUPS, skins: SKINS, rules: ROLLS });
+const from = (place) => ({ place, regions: world.ctx?.regions ?? [], known: collection.looksKnown(), catalog: app.catalog, groups: GROUPS, skins: SKINS, rules: ROLLS, table: REGIONS });
 
 /** The rolls you have, and where they may come from. */
 function offer() {
   const places = placesFor(world.ctx?.realm, ROLLS).map((place) => {
-    const pool = poolOf(place, app.catalog, GROUPS);
+    const pool = poolOf(place, app.catalog, GROUPS, REGIONS);
     return { ...place, entry: app.byId.get(place.cover), species: pool.length, strangers: pool.filter((e) => !collection.knows(e.id)).length };
   });
   return { rolls: inventory.count('roll'), nextM: metresToRoll(movement.data, MOVEMENT), places };

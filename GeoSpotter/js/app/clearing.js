@@ -6,7 +6,9 @@
 
 import { CONFIG } from '../config.js';
 import { canClear, roamerAt, roamersFor, roamOnLand, zoneStatus as zoneOf } from '../core/clearing.js';
+import { regionsAt } from '../core/regions.js';
 import { rescueHappens } from '../core/rescue.js';
+import { REGIONS } from '../data/regions.js';
 import { app, collection, game, hud, inventory, progress, sources, spawnService, world } from './app.js';
 import { openBlooms } from './bloom.js';
 import { later } from './feedback-queue.js';
@@ -27,8 +29,10 @@ export function zoneStatus(stop) {
   });
 }
 
-/** What decides which animals come out (roamersFor): the land the stop is on, and the moment. */
-export const asNow = ({ lat, lng }) => ({ biome: spawnService.biomeAt(lat, lng) ?? null, realm: world.ctx.realm, season: world.ctx.season, daylight: world.ctx.daylight });
+/** What decides which animals come out, as it's saved: the land the stop is on, and the moment. */
+export const asNow = ({ lat, lng }) => ({ biome: spawnService.biomeAt(lat, lng) ?? null, season: world.ctx.season, daylight: world.ctx.daylight });
+/** …and where in the world that is, which never changes. */
+export const asThere = (as, { lat, lng }) => ({ ...as, regions: regionsAt(lat, lng, REGIONS) });
 
 /** Clear every finished area around the player: XP, items, roaming animals, maybe a patient. */
 export function checkClears() {
@@ -66,7 +70,7 @@ export function refreshRoamers() {
     ];
     for (const { id, at, as, spot, likes } of around) {
       const roamers = roamersFor({
-        stopId: id, clearedAt: at, as: as || asNow(spot), catalog: app.catalog, groups: CONFIG.GROUPS, rules: CONFIG.CLEAR, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT, likes,
+        stopId: id, clearedAt: at, as: asThere(as || asNow(spot), spot), catalog: app.catalog, groups: CONFIG.GROUPS, rules: CONFIG.CLEAR, spawns: CONFIG.SPAWNS, likes,
         worldSeed: spawnService.seed, skins: CONFIG.SKINS,
       });
       const center = { lat: spot.lat, lng: spot.lng };

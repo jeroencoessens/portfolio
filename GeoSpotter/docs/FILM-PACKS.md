@@ -1,7 +1,7 @@
 # Lost rolls of film: collecting that feels like opening a pack
 
 **Status:** in the web version since build 19 and in the app since build 20 (24 Dec 2026), after a try-out next to the game in build 18. The rules are in
-[AGENTS.md](../AGENTS.md) ("Lost rolls of film"), the numbers in `CONFIG.ROLLS`; this page is the why. The owner asked how the two strengths of the trading card game LIFE TCG (great animal art with facts; the joy of opening a pack) could work here.
+[film-and-collection.md](../.claude/rules/film-and-collection.md), the numbers in `CONFIG.ROLLS`; this page is the why. The owner asked how the two strengths of the trading card game LIFE TCG (great animal art with facts; the joy of opening a pack) could work here.
 Facts come from the public sources at the end; *(search only)* means seen in a search result, not on the page itself.
 
 ---
@@ -13,7 +13,7 @@ film out of its canister frame by frame, and watch five animals or plants appear
 
 - **It fits what we have.** The game is about photographs, the collection already is a strip of film, and a pack of film really is a foil
   pouch you tear open.
-- **It fills a hole.** 42 of our 159 species never live in Europe, so a player here can never meet them. On a roll they can *see* them.
+- **It fills a hole.** Seven in ten of our species never live near a player in Europe. On a roll they can *see* them.
 - **It stays honest.** Your own photo is always worth more than one from a roll. Rolls come from walking, never from money, and never expire.
 
 **Try it:** Bag → Collection → **Open**; more rolls with Debug → Tools → **Open 3 lost rolls**. Every species as a frame: `tools/film.html`.
@@ -124,8 +124,8 @@ scales, fish scales, leaf veins, spores.
 
 1. **Choose** one of six pouches: the parts of the world you're not in, and "After dark". *What can be on it?* shows the odds.
 2. **Tear** it open along the line (or tap it). From that moment on it's in your collection: closing halfway loses nothing.
-3. **Pull** the film up. Every frame comes out as a **negative** with a **clue** ("guess who"). Hold it to look, let go and it develops. 147 of the 159 species have a clue that
-   doesn't give their name away; the others tell what they eat.
+3. **Pull** the film up. Every frame comes out as a **negative** with a **clue** ("guess who"). Hold it to look, let go and it develops. Every species has a clue that
+   doesn't give its name away.
 4. **Five frames,** the best one last. *Show all* skips to the end.
 5. **The light table:** all five together. New ones have a red grease-pencil ring, as on a real contact sheet. Pick one up, turn it over, read.
 6. **Back in the collection** the new frames are on top.
@@ -136,16 +136,18 @@ Counted over 4,000 rolls per place with the rule itself (`core/rolls.js`), for s
 
 | Place | Species (never in Europe) | Film | Slide | Autochrome | Silver mirror | Spectrum |
 |---|---|---|---|---|---|---|
-| South & Southeast Asia | 14 (10) | 51 % | 35 % | 8 % | 3.4 % | 2.5 % |
-| Central & South America | 8 (8) | 36 % | 37 % | 22 % | 3.3 % | 2.5 % |
-| After dark | 18 (5) | 30 % | 40 % | 23 % | 4.8 % | 2.4 % |
-| Sub-Saharan Africa | 11 (9) | 40 % | 37 % | 17 % | 2.9 % | 2.4 % |
-| Australia & the Pacific | 9 (9) | 58 % | 30 % | 9 % | 1.2 % | 2.4 % |
-| North America | 29 (7) | 54 % | 35 % | 8 % | 1.0 % | 2.5 % |
+| South & Southeast Asia | 147 (113) | 45 % | 32 % | 12 % | 8 % | 2.7 % |
+| Central & South America | 149 (134) | 44 % | 34 % | 13 % | 6 % | 2.4 % |
+| After dark | 121 (98) | 30 % | 33 % | 21 % | 14 % | 2.3 % |
+| Sub-Saharan Africa | 121 (104) | 37 % | 37 % | 16 % | 8 % | 2.6 % |
+| Australia & the Pacific | 124 (114) | 46 % | 29 % | 16 % | 7 % | 2.3 % |
+| North America | 160 (124) | 42 % | 36 % | 14 % | 6 % | 2.1 % |
 
-**The catalogue is the limit.** Somebody who chooses well has seen 22 of the 42 far-away species after 5 rolls, 33 after 10, 39 after 15 and all of them after about 20 (played out
-sixty times: 15 to 26). The tenth roll still has two species you don't know, the twentieth one, the twenty-fifth none. So rolls need **more species** in South America, Australia
-and Africa to stay exciting.
+A region on a border (Mexico, China, the Arctic) belongs to the part of the world it names first. What lives nowhere but on borders, like the giant panda, is on the rolls of both sides; a mallard isn't
+on one from Southeast Asia because it lives in China too (`isFrom` in `core/regions.js`).
+
+**Enough for a year and more** (since build 22). Somebody in Amsterdam who chooses well has seen 24 of the 509 far-away species after 5 rolls, 89 after 20, 312 after 100, and all of them after about 300 (played out eight times). The
+twentieth roll still has four species you don't know, the hundredth three. With the 159 species of build 21 it was over after 20.
 
 ### Where rolls come from
 
@@ -200,7 +202,7 @@ The one who gets it has *seen* the species, and the print says who made it.
 | `frame` | a frame as one mesh with one shader: layers, negative, finishes |
 | `strip`, `canister`, `pouches`, `stage` | the film, what it comes out of, the pouches, the canvas they're on |
 | `js/ui/rolls/`, `js/ui/sound.js` | the flow, the words, the gestures; every sound, made in code |
-| `tools/film.html` | all 159 species on film, by group, look and finish |
+| `tools/film.html` | every species on film, by group, look and finish |
 
 The try-out's **Film book** and **Finishes** pages became the collection itself and **Hold to the light** on a species' page. The pages show flat pictures of frames, so only the one you hold is live.
 

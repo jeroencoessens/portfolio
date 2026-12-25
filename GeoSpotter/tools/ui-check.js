@@ -86,16 +86,16 @@ function kinds() {
   return Object.entries(tried).filter(([, e]) => e);
 }
 
-/** The map looks different by day, at dusk, at night and in the snow, also when that comes later (it didn't in build 20). */
+/** The map looks different by day, at dusk, at night and in the snow, also when that comes later (it didn't in build 20). On a mild day: in Lapland it's white already. */
 function colours() {
   const kept = { ...world.overrides };
-  const skies = [{ daylight: 'day', weather: 'clear' }, { daylight: 'twilight', weather: 'clear' }, { daylight: 'night', weather: 'clear' }, { daylight: 'day', weather: 'snow' }];
+  const skies = [['day', 'clear'], ['twilight', 'clear'], ['night', 'clear'], ['day', 'snow']].map(([daylight, weather]) => ({ daylight, weather, tempC: 15 }));
   const seen = skies.map((sky) => {
     Object.assign(world.overrides, sky);
     refreshWorld(true);
     return JSON.stringify(app.mapView.map.getPaintProperty('background', 'background-color'));
   });
-  for (const key of ['daylight', 'weather']) delete world.overrides[key];
+  for (const key of Object.keys(skies[0])) delete world.overrides[key];
   Object.assign(world.overrides, kept);
   refreshWorld(true);
   return new Set(seen).size === skies.length ? [] : [`the map: its colours don't follow the light or the weather: ${seen.join(' ')}`];

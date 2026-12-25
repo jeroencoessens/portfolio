@@ -6,7 +6,9 @@
 import { CONFIG } from '../config.js';
 import { bearingDeg } from '../core/geo.js';
 import { groupHas } from '../core/groups.js';
+import { regionsAt } from '../core/regions.js';
 import { patientFor, releaseRewards, rescueWaiting as waitingAt, takeIn } from '../core/rescue.js';
+import { REGIONS } from '../data/regions.js';
 import { PATIENT_FROM } from '../data/world-labels.js';
 import { showMoment } from '../ui/moment.js';
 import { buzz } from '../ui/device.js';
@@ -31,13 +33,14 @@ export function rescueWaiting(poi) {
 }
 
 /**
- * Take in the animal of a place (or, without one, any of the region): who it is, and where it goes.
+ * Take in the animal of a place (or, without one, any that lives where you are): who it is, and where it goes.
  * @param {'liberated'|'sanctuary'|'cleared'|'test'} source
  * @returns {{source:string, entry:object, patient:object|null, xp:number}|null}  for showRescue(); null = nobody lives here
  */
 export function rescue(source, poi = null) {
   const from = poi ? CONFIG.FARMS.TYPES[poi.farm] || kindOf(poi) : undefined;
-  const entry = patientFor({ catalog: app.catalog, realm: world.ctx?.realm, groups: CONFIG.GROUPS, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT, source, from, placeId: poi?.id });
+  const regions = poi ? regionsAt(poi.lat, poi.lng, REGIONS) : world.ctx?.regions ?? [];
+  const entry = patientFor({ catalog: app.catalog, regions, groups: CONFIG.GROUPS, spawns: CONFIG.SPAWNS, source, from, placeId: poi?.id });
   if (!entry) return null;
   const { patient, xp } = takeIn(movement, entry, { source, placeId: poi?.id, care: C });
   if (xp) progress.grant(null, xp, 'rescued');

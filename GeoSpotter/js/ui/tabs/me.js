@@ -1,7 +1,7 @@
 // Profile → Me: your level and what comes with the next one, and six numbers, each a way to the page that's about it.
 
 import { levelGift, xpForLevel } from '../../core/progress.js';
-import { regionProgress } from '../../core/field-guide.js';
+import { placeProgress } from '../../core/field-guide.js';
 import { svgIcon } from '../../data/icons.js';
 import { km } from '../format.js';
 import { drawPage } from '../page.js';
@@ -16,7 +16,7 @@ export function renderMe(el, { cfg, progress, movement, collection, passport, ca
   const from = xpForLevel(L);
   const need = xpForLevel(L + 1) - from;
   const got = progress.total - from;
-  const [here] = regionProgress([ctx.realm], { catalog, groups: cfg.GROUPS, collection });
+  const here = placeProgress(ctx.regions, { catalog, groups: cfg.GROUPS, collection });
   const { photos, atEase } = collection.totals;
   const tile = (icon, color, value, label, go) =>
     `<button type="button" class="tile" style="--c:${color}" data-go="${go}">${svgIcon(icon, { size: 27 })}<b>${value}</b><span>${label}</span></button>`;

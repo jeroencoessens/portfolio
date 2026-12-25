@@ -34,7 +34,7 @@ float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32)
 vec2 hash2(vec2 p) { return vec2(hash(p), hash(p + 17.7)); }
 mat2 turn(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
+  vec2 i = floor(p + 0.0001), f = p - i; // (not fract: on the very border of two cells floor and fract can round differently, which drew hairlines)
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
@@ -74,7 +74,7 @@ vec2 scales(vec2 p) {
   return vec2(1.0, 0.5);
 }
 vec2 veins(vec2 p) { // a leaf
-  vec2 i = floor(p), f = fract(p);
+  vec2 i = floor(p + 0.0001), f = p - i;
   float a = 8.0, b = 8.0, id = 0.0;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     vec2 g = vec2(x, y);
@@ -206,7 +206,7 @@ void main() {
   gl_FragColor = vec4(c * dim, alpha);
 }`;
 
-const plane = new THREE.PlaneGeometry(1, H / W);
+const plane = new THREE.PlaneGeometry(1, (H / W) * 1.002); // a hair taller than it is, or light shines through where two frames meet
 const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
 blank.needsUpdate = true;
 

@@ -6,7 +6,8 @@ import { CATALOG, CATALOG_VERSION } from '../js/data/catalog.js';
 import { CREATURES } from '../js/data/models.js';
 import { SPECIES_INFO } from '../js/data/species-info.js';
 import { APPROACHES, ROLES } from '../js/data/types.js';
-import { REALM_NAMES } from '../js/data/world-labels.js';
+import { REGIONS } from '../js/data/regions.js';
+import { homeHere, isFrom, livesHere, regionsAt } from '../js/core/regions.js';
 import { poolOf } from '../js/core/rolls.js';
 import { allLooks, lookOdds } from '../js/core/skins.js';
 
@@ -16,7 +17,8 @@ const TIMES = ['day', 'twilight', 'night'];
 
 const table = (heads, rows) => [`| ${heads.join(' | ')} |`, `|${heads.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n');
 const count = (test) => CATALOG.filter(test).length;
-const livesIn = (e, realm) => e.realms.includes(realm) || e.realms.includes('*');
+const REALMS = Object.keys(REGIONS).filter((id) => !REGIONS[id].shapes && id !== '*');
+const EUROPE = regionsAt(...REGIONS.europe.at, REGIONS);
 const name = (id) => CATALOG.find((e) => e.id === id).name;
 const range = ([from, to]) => (from === to ? from : `${from}–${to}`);
 const ONE = { meal: 'meal', roll: 'lost roll', foster: `care slot for ${CONFIG.MOVEMENT.CARE.FOSTER_USES} animals` };
@@ -26,25 +28,10 @@ const items = (drops = {}) =>
     .map(([id, n]) => `${n} ${(n === 1 && ONE[id]) || ITEMS[id].label.toLowerCase()}`)
     .join(', ') || '–';
 const byRarity = (numbers, unit = '') => Object.values(numbers).map((n) => `${n}${unit}`).join(' / ');
-/** "all year", or the ones it's about. */
-const which = (list, all, every) => (list.length === all.length ? every : list.join(', '));
-
-function speciesTables() {
-  const row = (e) => [
-    e.name,
-    RARITY[e.rarity].toLowerCase(),
-    ROLES[e.role].label.toLowerCase(),
-    e.approach,
-    e.realms.includes('*') ? 'everywhere' : e.realms.join(', ') || 'only in care',
-    e.biomes.join(', '),
-    which(e.seasons, SEASONS, 'all year'),
-    which(e.time, TIMES, 'always') + (e.weather ? ` (more in ${e.weather.join(', ')})` : ''),
-    `\`${e.art}\``,
-  ];
-  return Object.entries(GROUPS).map(([id, group]) => {
-    const own = CATALOG.filter((e) => e.group === id).sort((a, b) => a.rarity - b.rarity || (a.name < b.name ? -1 : 1));
-    return `### ${group.label} (${own.length})\n\n${table(['Species', 'Rarity', 'Role', 'Approach', 'Lives in', 'Biomes (its favourite first)', 'Season', 'Time', 'Shape'], own.map(row))}`;
-  });
+/** How many species of each group there are, by how rare they are. */
+function groups() {
+  const rows = Object.entries(GROUPS).map(([id, group]) => [group.label, ...Object.keys(RARITY).map((r) => count((e) => e.group === id && e.rarity === +r) || '–'), count((e) => e.group === id)]);
+  return table(['Group', ...Object.values(RARITY), 'In all'], rows);
 }
 
 /** The two types (data/types.js). */
@@ -54,16 +41,18 @@ function types() {
   return `${table(['Role', 'Species', 'What it does', 'It helps'], roles)}\n\n${table(['Approach', 'Species', 'On the camera', 'Before the shot', 'With the photo'], approaches)}`;
 }
 
-/** How many species there are to meet, per part of the world and moment: small numbers are where the game needs content. */
+/** How many species there are to meet, for every region on the map: small numbers are where the game needs content. */
 function gaps() {
   const wild = CATALOG.filter((e) => !GROUPS[e.group].farmed);
-  const moments = SEASONS.flatMap((season) => ['day', 'night'].map((time) => [season, time]));
-  const animals = (list) => list.filter((e) => !GROUPS[e.group].still).length;
-  const cell = (realm, season, time) => {
-    const own = wild.filter((e) => livesIn(e, realm) && e.seasons.includes(season) && e.time.includes(time));
-    return `${own.length} (${animals(own)})`;
+  const row = ([id, { name: region, ring, at }]) => {
+    const here = regionsAt(...at, REGIONS);
+    const homes = wild.map((e) => [e, homeHere(e, here)]).filter(([, home]) => home);
+    const resident = homes.filter(([, { how }]) => how !== 'visits');
+    const out = (season, time) => resident.filter(([e, home]) => home.seasons.includes(season) && e.time.includes(time)).length;
+    return [region, ring, homes.filter(([, home]) => home.region === id).length, resident.length, resident.filter(([e]) => !GROUPS[e.group].still).length, homes.length - resident.length, out('summer', 'day'), out('winter', 'day'), out('winter', 'night')];
   };
-  return table(['Part of the world', ...moments.map(([s, t]) => `${s}, ${t}`)], Object.keys(REALM_NAMES).map((realm) => [REALM_NAMES[realm], ...moments.map(([s, t]) => cell(realm, s, t))]));
+  const drawn = Object.entries(REGIONS).filter(([, r]) => r.shapes && r.ring < 3);
+  return table(['Region', 'Ring', 'Of its own', 'To meet there', 'Of those, animals', 'Rare visitors', 'Summer, day', 'Winter, day', 'Winter, night'], drawn.map(row));
 }
 
 function places() {
@@ -118,8 +107,7 @@ function rewards() {
 }
 
 function rolls() {
-  const wild = (place, realm) => poolOf(place, CATALOG, GROUPS).filter((e) => !livesIn(e, realm)).length;
-  const row = (p) => [p.name, poolOf(p, CATALOG, GROUPS).length, wild(p, 'palearctic'), name(p.cover)];
+  const row = (p) => [p.name, poolOf(p, CATALOG, GROUPS, REGIONS).length, poolOf(p, CATALOG, GROUPS, REGIONS).filter((e) => !livesHere(e, EUROPE)).length, name(p.cover)];
   return `${table(['Where it was lost', 'Species on them', 'Of those, not in Europe', 'On the pouch'], ROLLS.PLACES.map(row))}
 
 ${table(['Finish', 'For', 'What it is'], ROLLS.FINISHES.map((f, i) => [f.name, RARITY[Object.keys(ROLLS.FINISH_OF).find((r) => ROLLS.FINISH_OF[r] === i)]?.toLowerCase() ?? 'every shiny', f.about]))}
@@ -128,8 +116,7 @@ One better for 1 in ${1 / ROLLS.STEP_UP} frames, and for good for a species you 
 }
 
 function shapes() {
-  const users = (art) => CATALOG.filter((e) => e.art === art);
-  return table(['Shape', 'Species'], Object.keys(CREATURES).map((art) => [`\`${art}\``, users(art).map((e) => e.name).join(', ') || '*none yet*']));
+  return Object.keys(CREATURES).map((art) => `\`${art}\` ${count((e) => e.art === art)}`).join(' · ');
 }
 
 export function contentPage() {
@@ -141,32 +128,33 @@ export function contentPage() {
   return `# GeoSpotter: everything that's in it
 
 **Don't edit this page:** \`python3 GeoSpotter/tools/check.py --save\` writes it from the game's own data (\`js/config.js\`, \`js/data/\`), which both the
-web and the app use. What the game *does* with it all is in [FEATURES.md](FEATURES.md); where content is missing, and what to add first, is in
-[PROJECT.md](PROJECT.md).
+web and the app use. Every species with its picture and everything it tells: \`tools/species.html\` (open it from a local server or the website), or its
+entry in \`js/data/species/\`. What the game *does* with it all is in [FEATURES.md](FEATURES.md); what to add first is in [PROJECT.md](PROJECT.md).
 
 ## In numbers
 
 - **${CATALOG.length} species** (catalogue version ${CATALOG_VERSION}): ${wild} wild ones and ${CATALOG.length - wild} farm animals, in ${Object.keys(CREATURES).length} shapes. ${count((e) => e.coat)} have a coat of their own colours.
 - **${wild * looks.length} photos to take:** every wild species in ${looks.length} looks (${looks.join(', ')}).
 - **By rarity:** ${Object.keys(RARITY).map((r) => `${count((e) => e.rarity === +r)} ${RARITY[r].toLowerCase()}`).join(', ')}.
-- **By part of the world:** ${Object.keys(REALM_NAMES).map((r) => `${REALM_NAMES[r]} ${count((e) => livesIn(e, r))}`).join(' · ')}. ${count((e) => e.realms.includes('*'))} of them live everywhere; ${wild - count((e) => livesIn(e, 'palearctic'))} never in or around Europe.
+- **By part of the world:** ${REALMS.map((r) => `${REGIONS[r].name} ${count((e) => isFrom(e, r, REGIONS))}`).join(' · ')}. ${count((e) => e.lives.includes('*'))} of them live everywhere.
 - **By biome:** ${everywhere(Object.keys(BIOMES), (b) => count((e) => e.biomes.includes(b)))}. **By time:** ${everywhere(TIMES, (t) => count((e) => e.time.includes(t)))}. **More of them in** rain ${count((e) => e.weather?.includes('rain'))}, sun ${count((e) => e.weather?.includes('clear'))}, snow ${count((e) => e.weather?.includes('snow'))}.
-- **What the pages tell:** three facts, the size, the family and how to find it for all ${info.length}; what it eats for ${info.filter((i) => i.food).length}, how long it lives for ${info.filter((i) => i.life).length}, how it's doing for ${info.filter((i) => i.status).length}, its weight for ${info.filter((i) => i.weight).length}.
+- **What the pages tell:** two or three facts, the size, the family and how to find it for all ${info.length}; what it eats for ${info.filter((i) => i.food).length}, how long it lives for ${info.filter((i) => i.life).length}, how it's doing for ${info.filter((i) => i.status).length}, its weight for ${info.filter((i) => i.weight).length}.
 - **${kinds.length} kinds of places:** ${kinds.filter((k) => k.stop).length} stops, ${kinds.filter((k) => !k.stop && !k.symbolic).length} real places that harm animals, ${kinds.filter((k) => k.symbolic).length} symbolic scenes. **${Object.keys(ITEMS).length} items.**
 
-## Where species are missing
+## Species by group
 
-How many species you can meet, and how many of those are animals (in brackets), per part of the world and moment.
+${groups()}
+
+## What lives where
+
+How many species you can meet at a place in each region (the one the map of regions starts from, \`at\` in \`js/data/regions.js\`), and where species are
+missing. *Of its own*: they count for this region there, not for the country, the continent or the world around it.
 
 ${gaps()}
 
 ## Types
 
 ${types()}
-
-## Species
-
-${speciesTables().join('\n\n')}
 
 ## Looks, sizes and shots
 
@@ -191,9 +179,10 @@ ${rewards()}
 
 ${rolls()}
 
-## Shapes and who wears them
+## Shapes, and how many species wear each
 
-One shape per kind of animal, drawn by both apps from \`js/data/models.js\`. The app has models of its own for some species (its ASSETS.md).
+One shape per kind of animal, drawn by both apps from \`js/data/models.js\` (\`tools/models.html\` shows them). The app has models of its own for some
+species (its ASSETS.md).
 
 ${shapes()}
 `;

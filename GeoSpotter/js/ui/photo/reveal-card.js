@@ -64,7 +64,7 @@ export class RevealCard {
     dom.photo.innerHTML = photo
       ? `<img src="${photo.print}" alt="Your photo of the ${esc(entry.name.toLowerCase())}" />`
       : svgIcon(`art:${entry.art}`, { size: 72, stroke: 1.8 });
-    dom.bottom.textContent = edge.bottom;
+    dom.bottom.innerHTML = edge.bottom;
     dom.tags.innerHTML = [
       tag('shot', esc(tier.label), tier.color),
       ...shot.bonuses.map((b) => `<span class="reveal-bonus" title="${esc(SNAP.BONUSES[b].label)}">${svgIcon(SNAP.BONUSES[b].icon, { size: 16 })}</span>`),

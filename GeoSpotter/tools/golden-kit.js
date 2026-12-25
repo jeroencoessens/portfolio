@@ -1,7 +1,10 @@
 // What the golden cases share: a fixed clock, seeded luck, stub maps, and how the results are written down
 // (tools/golden.js runs them all). A port needs the same few helpers, and nothing else from here.
 
+import { CONFIG } from '../js/config.js';
 import { CATALOG } from '../js/data/catalog.js';
+import { REGIONS } from '../js/data/regions.js';
+import { regionsAt } from '../js/core/regions.js';
 import { chunksAround, chunkSpawns, spawnPools } from '../js/core/spawns.js';
 
 export const MIN = 60e3;
@@ -10,6 +13,13 @@ export const T0 = noon(2026, 12, 7).getTime(); // a Monday
 
 /** A species of the catalogue by its id. */
 export const ENTRY = (id) => CATALOG.find((e) => e.id === id);
+
+/** The regions of a city, for each part of the world (core/regions.js). */
+export const IN = Object.fromEntries(
+  Object.entries({ palearctic: [51.5313, -0.16], nearctic: [40.71, -74.01], neotropic: [-23.55, -46.63], afrotropic: [-1.29, 36.82], indomalayan: [1.35, 103.82], australasian: [-33.87, 151.21] }).map(
+    ([realm, at]) => [realm, regionsAt(...at, REGIONS)]
+  )
+);
 
 /** Seeded randomness: mulberry32 (a C# port: uint arithmetic, unchecked). */
 export function mulberry32(seed) {
@@ -40,9 +50,9 @@ export const stubMap = (boxes, otherwise) => (lat, lng) => {
 
 /** Every spawn within radiusM, made as the game makes them: chunk by chunk. In order of row and column. */
 export function spawnsAround({ lat, lng, radiusM, ctx, rules, ...more }) {
-  const poolFor = spawnPools({ catalog: CATALOG, ctx, rules });
+  const poolsAt = spawnPools({ catalog: CATALOG, ctx, rules, regions: REGIONS, groups: CONFIG.GROUPS });
   const chunkM = rules.CHUNK_CELLS * rules.CELL_M;
-  const made = chunksAround(lat, lng, radiusM + chunkM, rules).map((c) => chunkSpawns(c, { ctx, rules, poolFor, ...more }));
+  const made = chunksAround(lat, lng, radiusM + chunkM, rules).map((c) => chunkSpawns(c, { ctx, rules, poolsAt, ...more }));
   const cosLat = Math.max(0.05, Math.cos((lat * Math.PI) / 180)); // as the grid does, near the poles
   const within = (s) => Math.hypot(s.lat - lat, (s.lng - lng) * cosLat) * 111320 <= radiusM;
   const [row, column] = [(s) => +s.cell.split('_')[0], (s) => +s.cell.split('_')[1]];

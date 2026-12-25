@@ -16,9 +16,11 @@
 
 import { CONFIG } from '../js/config.js';
 import { CATALOG, CATALOG_VERSION } from '../js/data/catalog.js';
+import { REGIONS } from '../js/data/regions.js';
 import { ROLES } from '../js/data/types.js';
 import { angleDelta, bearingDeg, destinationPoint, haversineM, smoothDamp, wrap360, wrapPi } from '../js/core/geo.js';
-import { climateZone, contextAt, daylightAt, groundCover, realmAt, seasonAt, sunPositionDeg } from '../js/core/world.js';
+import { realmAt } from '../js/core/regions.js';
+import { climateZone, contextAt, daylightAt, groundCover, seasonAt, sunPositionDeg } from '../js/core/world.js';
 import { hash32, hashString, unit } from '../js/core/hash.js';
 import { openSpot } from '../js/core/open-land.js';
 import { cellsNearStops, chunkAt, chunksAround, chunkSpawns, fits, habitatAt, spawnPoint, spawnPools } from '../js/core/spawns.js';
@@ -26,7 +28,7 @@ import { generateScenes, isScene, sceneSpot } from '../js/core/scenes.js';
 import { farmsAround } from '../js/core/farms.js';
 import { mergePlaces, osmIdOf, withoutFarmSheds } from '../js/core/places.js';
 import { beamsFor, renderSet, sizeAt } from '../js/core/render-set.js';
-import { canBeBuddy, groupHas, groupNoun, isStill, kinOf } from '../js/core/groups.js';
+import { canBeBuddy, groupGuess, groupHas, groupNoun, isStill, kinOf } from '../js/core/groups.js';
 import { atEase, bonusesFor, escapeChance, goodLight, nervousnessStep, orbitMoving, photoRewards, ringFor, ringScale, shotTier } from '../js/core/photo.js';
 import { PhotoSession } from '../js/core/photo-session.js';
 import { allLooks, coatOf, isShiny, lookOdds, lookOf, lookTint, skinOf, skinTint } from '../js/core/skins.js';
@@ -34,7 +36,7 @@ import { lengthRange, lengthText, measure, sizeClass, sizeOf, weightRange, weigh
 import { Progress, levelFor, xpForLevel } from '../js/core/progress.js';
 import { Inventory, dropsAtLevel, rollDrops } from '../js/core/inventory.js';
 import { Collection, shotScore, viewOf } from '../js/core/collection.js';
-import { SCOPES, chanceNow, frameNumbers, guideEntries, guideFilters, guideSections, howFar, inRegion, isOne, lastPhotos, nextSeason, regionProgress, rescuedFrom } from '../js/core/field-guide.js';
+import { SCOPES, canMeet, chanceNow, frameNumbers, guideEntries, guideFilters, guideSections, homeSections, howFar, isOne, lastPhotos, nextSeason, placeProgress, rescuedFrom } from '../js/core/field-guide.js';
 import { Movement, bondLevel, dayKey, markerDrops, speedBand, weekKey } from '../js/core/movement.js';
 import { bestFinish, finishOf, frameOf, metresToRoll, placesFor, poolOf, rollOdds, rollSeed, sparePollen, whatsOnIt } from '../js/core/rolls.js';
 import { DistanceTracker } from '../js/core/distance.js';
@@ -45,7 +47,7 @@ import { PositionFilter } from '../js/core/position-filter.js';
 import { GameState } from '../js/core/game-state.js';
 import { Passport } from '../js/core/passport.js';
 import { looksFromSkins, oneUseEach, renameOldIds } from '../js/core/old-saves.js';
-import { ENTRY, MIN, T0, canonical, mulberry32, noon, spawnsAround } from './golden-kit.js';
+import { ENTRY, IN, MIN, T0, canonical, mulberry32, noon, spawnsAround } from './golden-kit.js';
 import { stories } from './golden-stories.js';
 import { tables } from './golden-tables.js';
 import { tile } from './golden-tile.js';
@@ -137,7 +139,7 @@ function world() {
       [{ zone: 'tropical', weather: 'snow', tempC: -5 }],
       [{ zone: 'boreal', weather: null, tempC: null }],
     ].map(([c]) => [c, groundCover(c, CONFIG.WORLD)]),
-    context: contextAt({ lat: 51.5313, lng: -0.16, date: noon(2026, 12, 7), weather: { condition: 'rain', tempC: 2 } }, CONFIG.WORLD),
+    context: contextAt({ lat: 51.5313, lng: -0.16, date: noon(2026, 12, 7), weather: { condition: 'rain', tempC: 2 } }, CONFIG.WORLD, REGIONS),
   };
 }
 
@@ -148,18 +150,19 @@ function spawns() {
     stub: 'biome = STUB_BIOMES[mod(floor(lat*2000)*7 + floor(lng*2000)*13, 7)], STUB_BIOMES = ' + JSON.stringify(STUB_BIOMES),
     stops: STUB_STOPS,
     nearStopCells: [...cellsNearStops(seed, STUB_STOPS, CONFIG.SPAWNS.NEAR_STOP.RADIUS_M, CONFIG.SPAWNS.CELL_M)].sort(),
-    winterDayWithStops: spawnsAround({ ...base, timeMs: T0, ctx: { realm: 'palearctic', season: 'winter', daylight: 'day', weather: null }, stops: STUB_STOPS }),
-    springNightRain: spawnsAround({ ...base, timeMs: T0 + 3600e3 * 9, ctx: { realm: 'palearctic', season: 'spring', daylight: 'night', weather: 'rain' } }),
-    nextSlot: spawnsAround({ ...base, timeMs: T0 + 1800e3, ctx: { realm: 'palearctic', season: 'winter', daylight: 'day', weather: null }, stops: STUB_STOPS }),
+    winterDayWithStops: spawnsAround({ ...base, timeMs: T0, ctx: { season: 'winter', daylight: 'day', weather: null }, stops: STUB_STOPS }),
+    springNightRain: spawnsAround({ ...base, timeMs: T0 + 3600e3 * 9, ctx: { season: 'spring', daylight: 'night', weather: 'rain' } }),
+    nextSlot: spawnsAround({ ...base, timeMs: T0 + 1800e3, ctx: { season: 'winter', daylight: 'day', weather: null }, stops: STUB_STOPS }),
+    withVisitors: spawnsAround({ ...base, rules: { ...CONFIG.SPAWNS, VISITOR_CHANCE: 0.5 }, timeMs: T0, ctx: { season: 'winter', daylight: 'day', weather: null } }),
     chunks: spawnChunks(base),
-    fits: [['red-fox', 'urban'], ['english-oak', 'park'], ['english-oak', 'water']].map(([id, b]) => [id, b, fits(ENTRY(id), b, { realm: 'palearctic', season: 'winter', daylight: 'night' })]),
+    fits: [['red-fox', 'urban'], ['english-oak', 'park'], ['english-oak', 'water']].map(([id, b]) => [id, b, fits(ENTRY(id), b, { regions: IN.palearctic, season: 'winter', daylight: 'night' })]),
   };
 }
 
 function spawnChunks({ lat, lng, rules, ...base }) {
-  const ctx = { realm: 'palearctic', season: 'spring', daylight: 'night', weather: 'rain' };
-  const poolFor = spawnPools({ catalog: CATALOG, ctx, rules });
-  const made = chunksAround(lat, lng, 700, rules).map((c) => ({ ...c, ...chunkSpawns(c, { ...base, timeMs: T0, ctx, poolFor, rules, stops: STUB_STOPS }) }));
+  const ctx = { season: 'spring', daylight: 'night', weather: 'rain' };
+  const poolsAt = spawnPools({ catalog: CATALOG, ctx, rules, regions: REGIONS, groups: CONFIG.GROUPS });
+  const made = chunksAround(lat, lng, 700, rules).map((c) => ({ ...c, ...chunkSpawns(c, { ...base, timeMs: T0, ctx, poolsAt, rules, stops: STUB_STOPS }) }));
   return {
     chunks: made.map((c) => [c.key, c.d, c.spawns.length, c.pending, c.until]),
     first: made[0].spawns.map((s) => `${s.instance} ${s.entry.id}`).sort(),
@@ -181,7 +184,7 @@ function openLand() {
   const seed = hashString(CONFIG.SPAWNS.WORLD_SEED);
   const spots = { middle: [51.5, -0.1], nearEast: [51.5, -0.0985], shore: [51.49895, -0.1], land: [51.498, -0.1], closed: [51.5, -0.0975], unknown: [51.505, -0.1] };
   const spawns = spawnsAround({
-    seed, lat: LAKE.lat, lng: LAKE.lng, radiusM: 250, timeMs: T0, ctx: { realm: 'palearctic', season: 'winter', daylight: 'day', weather: null }, biomeAt: groundBiome, rules: CONFIG.SPAWNS,
+    seed, lat: LAKE.lat, lng: LAKE.lng, radiusM: 250, timeMs: T0, ctx: { season: 'winter', daylight: 'day', weather: null }, biomeAt: groundBiome, rules: CONFIG.SPAWNS,
   });
   const roam = { r: 40, speed: 0.05, phase: 1 };
   const lone = (r) => (lat, lng) => (haversineM(lat, lng, 51.5, -0.1) > r ? 'water' : 'land'); // an island
@@ -280,7 +283,7 @@ function drawing() {
 function groups() {
   const G = CONFIG.GROUPS;
   return {
-    traits: Object.keys(G).map((g) => [g, isStill(G, { group: g }), groupNoun(G, { group: g }), ['roams', 'patient', 'buddy', 'farmed'].filter((t) => groupHas(G, { group: g }, t))]),
+    traits: Object.keys(G).map((g) => [g, isStill(G, { group: g }), groupNoun(G, { group: g }), ['roams', 'patient', 'buddy', 'farmed'].filter((t) => groupHas(G, { group: g }, t)), groupGuess(G, { group: g })]),
     farmAnimals: CATALOG.filter((e) => e.group === 'farm').map((e) => [e.id, kinOf(e), canBeBuddy(G, e)]),
     buddies: ['european-robin', 'red-fox', 'english-oak', 'fly-agaric'].map((id) => [id, kinOf(ENTRY(id)), canBeBuddy(G, ENTRY(id))]),
   };
@@ -421,7 +424,7 @@ function progress() {
   p.act(zoo, T0 + 1000);
   out.afterAct = [p.stateOf(zoo, T0 + 2000), p.isSpent(zoo, T0 + 2000)];
   p.grant(stop, 700, 'observed', T0 + 3000); // crosses two levels
-  p.markCleared(stop.id, { biome: 'park', realm: 'palearctic', season: 'winter', daylight: 'day' }, T0 + 4000);
+  p.markCleared(stop.id, { biome: 'park', season: 'winter', daylight: 'day' }, T0 + 4000);
   out.clear = p.clearOf(stop.id);
   out.recentClears = [p.recentClearCount(T0 + 5000), p.recentClearCount(T0 + 25 * 3600e3)];
   // A symbolic scene: done like a real place, forgotten a day later (the counter keeps it).
@@ -497,32 +500,34 @@ function collection() {
 /** What each view of the collection lists, in what order, and whether a species could be about now. */
 function fieldGuide() {
   const c = new Collection({ store: null, skins: CONFIG.SKINS, rolls: CONFIG.ROLLS });
-  const here = { season: 'winter', realm: 'palearctic', daylight: 'night' };
-  const summer = { season: 'summer', realm: 'palearctic', daylight: 'day' };
+  const here = { season: 'winter', regions: IN.palearctic, daylight: 'night' };
+  const summer = { season: 'summer', regions: IN.palearctic, daylight: 'day' };
   ['european-robin', 'red-fox', 'capybara', 'english-oak'].forEach((id, i) => c.observe(ENTRY(id), { instance: `1_${i}:5`, biome: 'park' }, here, { tier: 'clear', bonuses: [] }, T0 + i * MIN));
   c.markReleased(ENTRY('laying-hen'), null, here, T0 + MIN / 2);
   // Seen on a lost roll: the tiger only there, the capybara before it was met.
   c.addRoll(['bengal-tiger', 'capybara'].map((id) => ({ entry: ENTRY(id), look: 'classic', finish: 1 })), { id: 'neotropic' }, T0 + MIN * 1.5);
   const base = { catalog: CATALOG, groups: CONFIG.GROUPS, collection: c };
-  const list = (scope, ctx, realm = ctx.realm) => guideEntries({ ...base, scope, ctx, realm });
-  const sections = (entries) => guideSections(entries, c, CONFIG.GROUPS).map((s) => ({ ...s, entries: s.entries.map((e) => e.id) }));
-  const realms = ['palearctic', 'nearctic', 'neotropic', 'afrotropic', 'indomalayan', 'australasian'];
+  const list = (scope, ctx, regions = ctx.regions) => guideEntries({ ...base, scope, ctx, regions });
+  const ids = (sections) => sections.map((s) => ({ ...s, entries: s.entries.map((e) => e.id) }));
+  const sections = (entries) => ids(guideSections(entries, c, CONFIG.GROUPS));
+  const homes = (regions) => ids(homeSections(list('region', here, regions), c, regions, CONFIG.GROUPS));
   const about = ['european-robin', 'common-swift', 'tawny-owl', 'laying-hen', 'capybara', 'peacock-butterfly', 'rock-pigeon'];
   return {
     scopes: SCOPES,
     mine: list('mine', here).map((e) => e.id),
     frames: frameNumbers(c),
     mineSections: sections(list('mine', here)),
-    region: sections(list('region', here, 'neotropic')),
+    region: homes(IN.palearctic),
+    faraway: homes(IN.neotropic),
     now: [here, summer].map((ctx) => sections(list('now', ctx))),
     howFar: [howFar(list('region', here), c), howFar([], c)],
     filters: [guideFilters(list('mine', here), c, CONFIG.GROUPS, ROLES), guideFilters(list('region', here), c, CONFIG.GROUPS, ROLES)],
     hunters: list('region', here).filter((e) => isOne(e, 'hunter')).map((e) => e.id),
     lastPhotos: [lastPhotos(c, CONFIG.FILM.LAST_PHOTOS), lastPhotos(c, 2)].map((photos) => photos.map(({ id, look, photo }) => [id, look, photo.at])),
-    regions: regionProgress(realms, base),
-    inRegion: about.map((id) => [id, realms.filter((r) => inRegion(ENTRY(id), r, CONFIG.GROUPS))]),
+    places: Object.entries(IN).map(([realm, regions]) => [realm, placeProgress(regions, base)]),
+    canMeet: about.map((id) => [id, Object.keys(IN).filter((realm) => canMeet(ENTRY(id), IN[realm], CONFIG.GROUPS))]),
     chance: about.map((id) => [id, chanceNow(ENTRY(id), here, CONFIG.GROUPS), chanceNow(ENTRY(id), summer, CONFIG.GROUPS)]),
-    nextSeason: about.map((id) => [id, nextSeason(ENTRY(id), 'winter'), nextSeason(ENTRY(id), 'summer')]),
+    nextSeason: about.map((id) => [id, nextSeason(ENTRY(id).seasons, 'winter'), nextSeason(ENTRY(id).seasons, 'summer')]),
     rescuedFrom: CATALOG.filter((e) => groupHas(CONFIG.GROUPS, e, 'farmed')).map((e) => [e.id, rescuedFrom(e, CONFIG.POI_KINDS, CONFIG.FARMS.TYPES)]),
   };
 }
@@ -531,10 +536,10 @@ function fieldGuide() {
 function rolls() {
   const { ROLLS, SKINS, GROUPS, SNAP, MOVEMENT } = CONFIG;
   const realms = ['palearctic', 'nearctic', 'neotropic', 'afrotropic', 'indomalayan', 'australasian'];
-  const rules = { catalog: CATALOG, groups: GROUPS, skins: SKINS, rules: ROLLS };
+  const rules = { catalog: CATALOG, groups: GROUPS, skins: SKINS, rules: ROLLS, table: REGIONS };
   const place = (id) => ROLLS.PLACES.find((p) => p.id === id);
   const shown = (frames) => frames.map((f) => ({ ...f, entry: f.entry.id }));
-  const roll = (where, opened, known = {}, realm = 'palearctic') => whatsOnIt({ ...rules, place: place(where), realm, known, seed: rollSeed(3141592653, opened) });
+  const roll = (where, opened, known = {}, realm = 'palearctic') => whatsOnIt({ ...rules, place: place(where), regions: IN[realm], known, seed: rollSeed(3141592653, opened) });
 
   // Fifteen rolls after each other from one small place: something new on each, as long as there is.
   const c = new Collection({ store: null, skins: SKINS, rolls: ROLLS });
@@ -552,7 +557,7 @@ function rolls() {
   const frame = (id, look, have) => ({ ...frameOf(ENTRY(id), look, have, { rules: ROLLS, groups: GROUPS }), entry: id });
   return {
     places: realms.map((realm) => [realm, placesFor(realm, ROLLS).map((p) => p.id)]),
-    pools: ROLLS.PLACES.map((p) => [p.id, poolOf(p, CATALOG, GROUPS).map((e) => e.id)]),
+    pools: ROLLS.PLACES.map((p) => [p.id, poolOf(p, CATALOG, GROUPS, REGIONS).map((e) => e.id)]),
     seeds: [[1, 0], [1, 1], [3141592653, 0], [3141592653, 1000]].map(([player, opened]) => [player, opened, rollSeed(player, opened)]),
     rolls: [shown(roll('indomalayan', 0)), shown(roll('night', 1, { 'tawny-owl': ['classic'] })), shown(roll('palearctic', 2, {}, 'nearctic')), shown(roll('australasian', 3, all))],
     missing: Array.from({ length: 5 }, (_, i) => roll('australasian', i, allBut).filter((f) => f.entry.id === 'laughing-kookaburra').map((f) => f.look)),
@@ -561,7 +566,7 @@ function rolls() {
     finishes: [['european-robin', 'classic'], ['european-robin', 'shiny'], ['eurasian-otter', 'frost'], ['bengal-tiger', 'classic']].map(([id, look]) => [id, look, finishOf(ENTRY(id), look, false, ROLLS), finishOf(ENTRY(id), look, true, ROLLS)]),
     best: [{}, { photo }, { photo, perfect: true }, { found }, { photo, perfect: true, found }].map((have) => bestFinish(ENTRY('european-robin'), 'classic', have, ROLLS)),
     frames: [frame('european-robin', 'dusky', { photo, perfect: true }), frame('european-robin', 'dusky', { photo, found }), frame('european-robin', 'dusky', { found }), frame('bengal-tiger', 'classic', { photo: { at: T0 } }), frame('laying-hen', 'classic', {})],
-    odds: [['indomalayan', {}], ['night', {}], ['australasian', all]].map(([where, known]) => [where, rollOdds({ ...rules, place: place(where), realm: 'palearctic', known }, 200)]),
+    odds: [['indomalayan', {}], ['night', {}], ['australasian', all]].map(([where, known]) => [where, rollOdds({ ...rules, place: place(where), regions: IN.palearctic, known }, 200)]),
     signposts: Array.from({ length: 11 }, (_, i) => markerDrops(i + 1, MOVEMENT)),
     toRoll: [[0, 1000], [4200, 5000], [5000, 6000], [9999.5, 10000]].map(([totalM, nextAtM]) => metresToRoll({ totalM, markers: { nextAtM } }, MOVEMENT)),
   };
@@ -636,8 +641,8 @@ function distance() {
 
 function clearing() {
   const C = CONFIG.CLEAR;
-  const as = { biome: 'park', realm: 'palearctic', season: 'spring', daylight: 'day' };
-  const roamers = roamersFor({ stopId: 'osm:node/1', clearedAt: T0, as, catalog: CATALOG, groups: CONFIG.GROUPS, rules: C, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT });
+  const as = { biome: 'park', regions: IN.palearctic, season: 'spring', daylight: 'day' };
+  const roamers = roamersFor({ stopId: 'osm:node/1', clearedAt: T0, as, catalog: CATALOG, groups: CONFIG.GROUPS, rules: C, spawns: CONFIG.SPAWNS });
   const center = { lat: 51.5313, lng: -0.16 };
   const fake = { collectedAt: (instance) => (instance === '1_1:5' ? T0 : undefined), collectedAtCellSince: (cell, since) => cell === '1_2' && since <= T0 };
   const stop = { lat: 51.5313, lng: -0.16 };
@@ -652,7 +657,7 @@ function clearing() {
   return {
     roamers: roamers.map((r) => ({ id: r.entry.id, instance: r.instance, biome: r.biome, roam: r.roam })),
     path: roamers.slice(0, 2).map((r) => [0, 60e3, 600e3].map((dt) => roamerAt(r.roam, center, T0 + dt))),
-    urbanFallsBackToPark: roamersFor({ stopId: 'x', clearedAt: T0, as: { ...as, biome: 'urban' }, catalog: CATALOG, groups: CONFIG.GROUPS, rules: C, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT }).map((r) => r.entry.id),
+    urbanFallsBackToPark: roamersFor({ stopId: 'x', clearedAt: T0, as: { ...as, biome: 'urban' }, catalog: CATALOG, groups: CONFIG.GROUPS, rules: C, spawns: CONFIG.SPAWNS }).map((r) => r.entry.id),
     zone: z,
     canClear: [canClear(z), canClear({ ...z, spawns: z.spawns.map(() => true) }), canClear({ visited: true, cleared: false, spawns: [] })],
     spotDone: spawnsAround.map((s) => spotDone(s, { visitedAt: T0 }, fake)),
@@ -663,7 +668,7 @@ function rescue() {
   const K = CONFIG.POI_KINDS;
   const C = CONFIG.MOVEMENT.CARE;
   const rand = mulberry32(7);
-  const pick = (o) => patientFor({ catalog: CATALOG, groups: CONFIG.GROUPS, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT, rand, ...o })?.id ?? null;
+  const pick = (o) => patientFor({ catalog: CATALOG, regions: IN.palearctic, groups: CONFIG.GROUPS, spawns: CONFIG.SPAWNS, rand, ...o })?.id ?? null;
   return {
     waiting: [
       [K.captivity, { done: false, sanctuaryReady: true }],
@@ -673,13 +678,13 @@ function rescue() {
       [K.green, { done: false, sanctuaryReady: true }],
     ].map(([k, s]) => rescueWaiting(k, s)),
     happens: ['liberated', 'sanctuary', 'cleared', 'cleared', 'cleared', 'cleared'].map((s) => [s, rescueHappens(s, C, rand)]),
-    liberated: ['osm:way/42', 'osm:way/43', 'osm:way/42'].map((id) => [id, pick({ realm: 'palearctic', source: 'liberated', placeId: id })]),
-    surprise: ['palearctic', 'nearctic', 'australasian'].map((realm) => [realm, pick({ realm, source: 'sanctuary' })]),
+    liberated: ['osm:way/42', 'osm:way/43', 'osm:way/42'].map((id) => [id, pick({ source: 'liberated', placeId: id })]),
+    surprise: ['palearctic', 'nearctic', 'australasian'].map((realm) => [realm, pick({ regions: IN[realm], source: 'sanctuary' })]),
     release: ['european-robin', 'red-fox'].map((id) => [id, releaseRewards(ENTRY(id), C)]),
     // Who waits where (build 15): farm animals by id, wildlife by shape and biome.
-    pools: Object.entries(K).filter(([, k]) => k.rescue).flatMap(([id, from]) => ['palearctic', 'neotropic'].map((realm) => [id, realm, patientPool({ catalog: CATALOG, groups: CONFIG.GROUPS, realm, from }).map((e) => e.id)])),
-    farmPools: Object.entries(CONFIG.FARMS.TYPES).map(([type, from]) => [type, patientPool({ catalog: CATALOG, groups: CONFIG.GROUPS, realm: 'palearctic', from }).map((e) => e.id)]),
-    atScenes: ['truck', 'snare', 'pettrade', 'ghostnet'].flatMap((kind) => [1, 2, 3].map((n) => [kind, n, pick({ realm: 'palearctic', source: 'liberated', placeId: `scene:${n}_0:5`, from: K[kind] })])),
+    pools: Object.entries(K).filter(([, k]) => k.rescue).flatMap(([id, from]) => ['palearctic', 'neotropic'].map((realm) => [id, realm, patientPool({ catalog: CATALOG, groups: CONFIG.GROUPS, regions: IN[realm], from }).map((e) => e.id)])),
+    farmPools: Object.entries(CONFIG.FARMS.TYPES).map(([type, from]) => [type, patientPool({ catalog: CATALOG, groups: CONFIG.GROUPS, regions: IN.palearctic, from }).map((e) => e.id)]),
+    atScenes: ['truck', 'snare', 'pettrade', 'ghostnet'].flatMap((kind) => [1, 2, 3].map((n) => [kind, n, pick({ source: 'liberated', placeId: `scene:${n}_0:5`, from: K[kind] })])),
     // Into your care; when that's full, on to a sanctuary (a sanctuary's own patient waits there).
     takeIn: (() => {
       const m = new Movement({ rules: CONFIG.MOVEMENT, store: null });
@@ -691,7 +696,7 @@ function rescue() {
       };
       return ['sanctuary', ...Array(C.MAX_PATIENTS - 1).fill('liberated'), 'liberated', 'cleared', 'sanctuary'].map((source, i) => go(source, i));
     })(),
-    nothingFits: pick({ realm: 'palearctic', source: 'liberated', placeId: 'osm:way/42', from: { wildlife: { art: ['fish'], biomes: ['water'] } } }),
+    nothingFits: pick({ source: 'liberated', placeId: 'osm:way/42', from: { wildlife: { art: ['fish'], biomes: ['water'] } } }),
     // Two cages today and one tomorrow: a lost roll with the first of each day. Other places give the same every time.
     drops: (() => {
       const m = new Movement({ rules: CONFIG.MOVEMENT, store: null });

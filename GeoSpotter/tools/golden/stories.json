@@ -1,5 +1,5 @@
 {
- "catalogVersion": 4,
+ "catalogVersion": 5,
  "output": {
   "A bad start: poor fixes are better than none": {
    "of": "PositionFilter",
@@ -2086,7 +2086,7 @@
      {"events":[["reward",{"poi":"osm:way/3","xp":25}],["changed"],["total",{"level":1,"progress":0.325,"total":65}]],"saves":1}
     ],
     ["visitedAt",["osm:way/1"],null],
-    ["markCleared",["osm:way/1",{"biome":"park","daylight":"day","realm":"palearctic","season":"winter"},1796731200000],null,{"saves":1}],
+    ["markCleared",["osm:way/1",{"biome":"park","daylight":"day","season":"winter"},1796731200000],null,{"saves":1}],
     ["markCleared",["osm:way/2",null,1796731200001],null,{"saves":1}],
     [
      "act",
@@ -2103,10 +2103,7 @@
     [
      "clears",
      [],
-     [
-      ["osm:way/1",{"as":{"biome":"park","daylight":"day","realm":"palearctic","season":"winter"},"at":1796731200000}],
-      ["osm:way/2",{"as":null,"at":1796731200001}]
-     ]
+     [["osm:way/1",{"as":{"biome":"park","daylight":"day","season":"winter"},"at":1796731200000}],["osm:way/2",{"as":null,"at":1796731200001}]]
     ],
     ["recentClearCount",[1796817599999],2],
     ["recentClearCount",[1796817600000],1],
@@ -2117,7 +2114,7 @@
      null,
      {"events":[["reward",{"poi":null,"xp":0}],["changed"],["total",{"level":1,"progress":0.725,"total":145}]],"saves":1}
     ],
-    ["clearOf",["osm:way/1"],{"as":{"biome":"park","daylight":"day","realm":"palearctic","season":"winter"},"at":1796731200000}],
+    ["clearOf",["osm:way/1"],{"as":{"biome":"park","daylight":"day","season":"winter"},"at":1796731200000}],
     ["isSpent",[{"id":"scene:11473_-22:164000","kind":"truck"},1796817600000],true],
     [
      "grant",
@@ -2214,24 +2211,14 @@
    "steps": [
     ["new",[],null],
     ["blooms",[],[]],
-    [
-     "markBloom",
-     [{"lat":51.5,"lng":-0.1},{"biome":"park","daylight":"day","realm":"palearctic","season":"winter"},1796644800000],
-     "bloom:1796644800000",
-     {"saves":1}
-    ],
-    [
-     "markBloom",
-     [{"lat":51.6,"lng":-0.1},{"biome":"park","daylight":"day","realm":"palearctic","season":"winter"},1796644800001],
-     "bloom:1796644800001",
-     {"saves":1}
-    ],
+    ["markBloom",[{"lat":51.5,"lng":-0.1},{"biome":"park","daylight":"day","season":"winter"},1796644800000],"bloom:1796644800000",{"saves":1}],
+    ["markBloom",[{"lat":51.6,"lng":-0.1},{"biome":"park","daylight":"day","season":"winter"},1796644800001],"bloom:1796644800001",{"saves":1}],
     [
      "blooms",
      [],
      [
-      ["bloom:1796644800000",{"as":{"biome":"park","daylight":"day","realm":"palearctic","season":"winter"},"at":1796644800000,"lat":51.5,"lng":-0.1}],
-      ["bloom:1796644800001",{"as":{"biome":"park","daylight":"day","realm":"palearctic","season":"winter"},"at":1796644800001,"lat":51.6,"lng":-0.1}]
+      ["bloom:1796644800000",{"as":{"biome":"park","daylight":"day","season":"winter"},"at":1796644800000,"lat":51.5,"lng":-0.1}],
+      ["bloom:1796644800001",{"as":{"biome":"park","daylight":"day","season":"winter"},"at":1796644800001,"lat":51.6,"lng":-0.1}]
      ]
     ],
     ["stats",[],{"acted":0,"bloomed":2,"cleared":0,"observed":0,"released":0,"visited":0}],
@@ -2245,8 +2232,8 @@
      "blooms",
      [],
      [
-      ["bloom:1796644800000",{"as":{"biome":"park","daylight":"day","realm":"palearctic","season":"winter"},"at":1796644800000,"lat":51.5,"lng":-0.1}],
-      ["bloom:1796644800001",{"as":{"biome":"park","daylight":"day","realm":"palearctic","season":"winter"},"at":1796644800001,"lat":51.6,"lng":-0.1}]
+      ["bloom:1796644800000",{"as":{"biome":"park","daylight":"day","season":"winter"},"at":1796644800000,"lat":51.5,"lng":-0.1}],
+      ["bloom:1796644800001",{"as":{"biome":"park","daylight":"day","season":"winter"},"at":1796644800001,"lat":51.6,"lng":-0.1}]
      ]
     ],
     [
@@ -2255,13 +2242,7 @@
      null,
      {"events":[["reward",{"poi":null,"xp":0}],["changed"],["total",{"level":1,"progress":0,"total":0}]],"saves":1}
     ],
-    [
-     "blooms",
-     [],
-     [
-      ["bloom:1796644800001",{"as":{"biome":"park","daylight":"day","realm":"palearctic","season":"winter"},"at":1796644800001,"lat":51.6,"lng":-0.1}]
-     ]
-    ],
+    ["blooms",[],[["bloom:1796644800001",{"as":{"biome":"park","daylight":"day","season":"winter"},"at":1796644800001,"lat":51.6,"lng":-0.1}]]],
     ["reset",[1796731200002],null,{"events":[["total",{"level":1,"progress":0,"total":0}]],"saves":1}],
     ["blooms",[],[]],
     ["stats",[],{"acted":0,"bloomed":0,"cleared":0,"observed":0,"released":0,"visited":0}]

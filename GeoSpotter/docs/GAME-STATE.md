@@ -1,7 +1,7 @@
 # GeoSpotter: how it plays, and how to make it better
 
-**Snapshot:** 25 Dec 2026, web build 21. The experience step by step, the economy, what may go wrong, and a way to investigate and improve it. The app is still at build 20: berries, seeds, pollen for rolls,
-fuller screens ([FEATURES.md](FEATURES.md#what-still-differs)).
+**Snapshot:** 25 Dec 2026, web build 22. The experience step by step, the economy, what may go wrong, and a way to investigate and improve it. The app plays the same
+(what differs: [FEATURES.md](FEATURES.md#what-still-differs)).
 
 What it has is listed elsewhere: every feature and its state in [FEATURES.md](FEATURES.md), every species, place, item and reward in [CONTENT.md](CONTENT.md). The vision and the plan are in
 [PROJECT.md](PROJECT.md).
@@ -16,7 +16,7 @@ listed in [AGENTS.md](../AGENTS.md), "Open threads".
 1. **Intro:** four pictures with a few words, "Use my location" or "Try it without", and whose map it is. What happens to your position is one tap away. Then a short loading card ("Waking up the wildlife…", 7 s at most).
 2. **The map:** a tilted, stylised 3D map around you, coloured by biome, season, weather and time of day. Pinch zooms along one curve, from the horizon to a bird's-eye view. Drag spins the world.
 3. **What's around:** everything within 2,400 m is its real low-poly model, in its own colours (simpler from 600 m on), on open land only: never in water, on military land, at a prison or police station…
-   - animals and plants in natural areas, and a small crowd around every stop;
+   - animals and plants in natural areas, and a small crowd around every stop: mostly the ones of your own landscape and country, some of your continent, once in a while a rare visitor;
    - stops (trees, pines, ponds, peaks, hearts, sprouts, fountains);
    - rescue places with a **light beam**: zoos and enclosures, factory farms, symbolic scenes, sanctuaries (pink). About three symbolic scenes within 500 m, wherever you are.
    - **an animal further away than 100 m is a dark shape:** you see that something is there and what it might be, not who it is.
@@ -44,7 +44,7 @@ Everything you carry has **one use**, and you see where it goes. How much there 
 | **Film 800 / 3200** | stops (level 3+ / 6+), clearing, weekly goals | Snaps: faster film gives a wider window and fewer startles | | |
 | **Meals** | places where you free animals, vegan places, sanctuaries, signposts, level ups, clearing, gifts | a patient in care: as good as walking 500 m | about 25: 12 km for your patients, against 45 km from walking | |
 | **Pollen** | photos, clearing, releases, spare frames | at 500 flowers open around you, and 3 to 5 animals come | 6 times: about once every 7 photos | Is that special enough? |
-| **Lost rolls** | 1 at the start, every 5th signpost, weekly goals (1, 1, 2), every 2nd level, the first captive place each day | opening them | 5, and 7 in the first week | Everything from far away is seen after about 20 |
+| **Lost rolls** | 1 at the start, every 5th signpost, weekly goals (1, 1, 2), every 2nd level, the first captive place each day | opening them | 5, and 7 in the first week | More than a year's worth: after 20 you've seen 82 of the 510 species from far away |
 | **XP** | everything (a symbolic rescue 30, a farm 60) | levels: film, meals, sometimes a lost roll or a foster place | level 7 after a week, 11 after four | |
 
 ---
@@ -55,9 +55,10 @@ Everything you carry has **one use**, and you see where it goes. How much there 
 2. **Do the symbolic scenes work?** Are they read as symbols (not as an accusation of the shop next door)? Is one every few minutes of walking welcome, or too heavy next to the wildlife? With about three within 500 m that change every three hours, are three care slots enough?
 3. **Reach is 100 m** (Pokémon GO: 80 m for stops since 2021, 40 m before 2020): the world feels generous, but many things are always "in reach", so the gold state loses meaning and you hardly need to walk.
 4. **Film is never scarce** (see the economy above): kind to beginners, but it makes stops less worth a detour. Decide after the phone test.
-5. **Content:** nights and winters outside plants, regions outside Europe, no snow-weather species. Who never travels can only see 42 of the species on film, and has seen them all after about 20 rolls.
-6. **Learnability of the photo game:** do players find the bonuses? Does "tap anywhere" cause accidental snaps while dragging? Is the heart readable: do they step back when it isn't green any more?
-7. **Interruptions:** cards for rescues, weekly goals, bond levels and level ups can follow each other after a burst of walking. They wait for a quiet moment since build 21.
+5. **Is it right?** 739 species, their homes and their facts were drafted with an AI. Something that doesn't live where you are is worse than something that's missing: whoever knows the birds at home notices. `tools/species.html` is there to check them, a region at a time.
+6. **Too much of the same?** Where a region has one species for wet nights, it's everywhere on a wet night (frogs, mostly). Watch what you meet ten times in a row.
+7. **Learnability of the photo game:** do players find the bonuses? Does "tap anywhere" cause accidental snaps while dragging? Is the heart readable: do they step back when it isn't green any more?
+8. **Interruptions:** cards for rescues, weekly goals, bond levels and level ups can follow each other after a burst of walking. They wait for a quiet moment since build 21.
 8. **The types** are drafts, and a role is only a sentence so far: does anybody remember what a Recycler does the next day? Who belongs with whom comes later (PROJECT.md, plan 9).
 9. **Data reliability:** public Overpass servers fail often; map tiles and Wikipedia fill in.
 10. **Single device:** no accounts, so progress is lost with the browser's data, or with the app.

@@ -5,7 +5,7 @@ the same rules as this web version, which stays live and stays the reference. Th
 only a native app can do. The vision, the plan and the open decisions are the same for both: [PROJECT.md](PROJECT.md). Which feature is where, and what still differs:
 [FEATURES.md](FEATURES.md). How the app itself is built is in its own `Docs/` (start with `Docs/AGENTS.md`).
 
-**The web is at build 21, the app at build 20.** What the app needs for 21: [below](#5-what-build-21-needs-in-the-app).
+**Both are at build 22** (25 Dec 2026). How a build gets to the app: [below](#5-bringing-a-build-to-the-app).
 
 ## 1. One set of rules
 
@@ -22,7 +22,7 @@ only a native app can do. The vision, the plan and the open decisions are the sa
 
 **To change a rule, a number, a species or a look:**
 
-1. Change it here: `config.js`, `js/data/` or `js/core/`, and "Rules that must not drift" in [AGENTS.md](../AGENTS.md).
+1. Change it here: `config.js`, `js/data/` or `js/core/`, and the rule file that describes it ([AGENTS.md](../AGENTS.md#before-you-change) says which).
 2. `python3 tools/check.py` names every golden output that changed. Only what you expected? Then `--save`. Give the build its number and history entry.
 3. In the Unity project: `Tools/sync-web.sh`, then `Tools/run-core-tests.sh`. The failing test names the first difference; port the change.
 
@@ -83,20 +83,15 @@ The app writes the same fields as the web's `progress`, `inventory`, `collection
 version number (`saves`), so a web player's progress can be imported later. Photos are kept as pictures plus what it takes to take them again; a
 picture that isn't there is made anew, so only the save has to move.
 
-## 5. What build 21 needs in the app
+## 5. Bringing a build to the app
 
-Build 21 changed the rules, the bag and every screen ([HISTORY.md](HISTORY.md), 21). In this order:
+Builds 21 and 22 went over together (25 Dec 2026). This order worked, and it's the one to use again:
 
-1. **Sync.** `Tools/sync-web.sh`, then the core tests: they name what follows. New in `Data/`: `types.json` (add `types.js` to the export), `role` and `approach` per species, `LEVEL_GIFTS`, `BLOOM`, `FILM`, `SNAP.APPROACH`, `SNAP.EXPOSURE`,
-   `RENDER.KNOW_M` and `QUIET_GROWTH`. Changed: `labels.json` has one sentence per season, time and weather, and no zone names; the credits are in three parts; item ids `film800`, `film3200` and `meal`, without `berry` and `seed`.
-2. **Rules** (`js/core/`):
-   - new: `exposure.js` (what the camera was set to), `bloom.js` (flowers);
-   - changed: `photo.js` and `photo-session.js` (At ease, an approach, no berry), `render-set.js` (`recognised`, `sizeAt` with `quiet`), `progress.js` (`levelGift`, blooms), `movement.js` (`feed`, `hasToday` and `takeToday` instead of the sanctuary's own,
-     no `fosterAtLevel` and `weeklyRewards`), `rescue.js` (`dropsHere`), `collection.js` (`atEase`, `totals`, what `observe` returns), `field-guide.js` (`guideFilters`, `isOne`, `lastPhotos`, `frameNumbers`), `rolls.js` (no price),
-     `world.js` (`noteFor`), `old-saves.js` (`oneUseEach`; `SAVES_VERSION` 3).
-3. **The map:** dark animals beyond 100 m, flowers (`render/blooms.js`), rings round both buttons, what you earn in arcs (`ui/flight.js`), and a tap that ends it.
-4. **The photo game:** the mode at the top left, the heart's green part, no berry button and no flash, the longer exposure at night, the card after a photo as film.
-5. **Film:** the two types and the camera line on a frame and its back; count the app's own number for its pictures on.
-6. **The pages:** [UI.md](UI.md) has the job of each and the words that may be on it.
+1. **Sync:** `Tools/sync-web.sh`, then `Tools/run-core-tests.sh`. The tests name what follows: a key without its C# property, a golden case that differs. A species, a colour, a number, a shape or a word needs nothing more.
+2. **Rules,** until all tests pass (`Code/Core/`). `git diff <the app's last build> -- GeoSpotter/js/core` in this repository shows what changed.
+3. **What draws and glues,** one feature at a time, with the web's file next to it: [FEATURES.md](FEATURES.md) says which belong together, [UI.md](UI.md) what may be on a screen. Does a frame of film look different? Count the app's
+   own number for its pictures on (`PhotoAlbum`).
+4. **Checks:** a step for what's new in the app's `PlayMode…Steps`, then look at the pictures next to the web.
+5. **Documents:** the ⬜ on [FEATURES.md](FEATURES.md), the build numbers here, on PROJECT.md and in both AGENTS.md.
 
-Buzzes, less motion, hills and a debug panel were missing before and still are.
+Buzzes, less motion and hills are still missing in the app.

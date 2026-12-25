@@ -1,7 +1,23 @@
 {
- "catalogVersion": 4,
+ "catalogVersion": 5,
  "output": {
-  "context": {"daylight":"day","ground":"frost","hemisphere":"north","realm":"palearctic","season":"winter","tempC":2,"weather":"rain","zone":"temperate"},
+  "context": {
+   "daylight": "day",
+   "ground": "frost",
+   "hemisphere": "north",
+   "realm": "palearctic",
+   "regions": [
+    {"id":"north-sea","ring":1,"south":false},
+    {"id":"british-isles","ring":2,"south":false},
+    {"id":"europe","ring":3,"south":false},
+    {"id":"palearctic","ring":4,"south":false},
+    {"id":"*","ring":4,"south":false}
+   ],
+   "season": "winter",
+   "tempC": 2,
+   "weather": "rain",
+   "zone": "temperate"
+  },
   "daylight": [
    [{"lat":51.5313,"lng":-0.16},"2026-03-21T12:00:00.000Z","day"],
    [{"lat":51.5313,"lng":-0.16},"2026-06-21T04:00:00.000Z","twilight"],

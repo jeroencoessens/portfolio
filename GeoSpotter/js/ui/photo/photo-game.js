@@ -14,7 +14,7 @@
 // Built to be played thousands of times: every step that waits checks that it still belongs to this opening (leaving
 // mid-shot can't settle the next one), and a double tap never burns two films.
 
-import { groupNoun, isStill } from '../../core/groups.js';
+import { groupGuess, isStill } from '../../core/groups.js';
 import { goodLight } from '../../core/photo.js';
 import { PhotoSession } from '../../core/photo-session.js';
 import { svgIcon } from '../../data/icons.js';
@@ -146,7 +146,7 @@ export class PhotoGame {
     this.dom.ui.hidden = false;
     this.dom.pop.hidden = true;
     this.dom.bonuses.innerHTML = '';
-    this.dom.kicker.textContent = known ? entry.name : `A ${groupNoun(GROUPS, entry)}?`;
+    this.dom.kicker.textContent = known ? entry.name : groupGuess(GROUPS, entry);
     this.dom.mode.innerHTML = svgIcon(APPROACHES[approach].icon, { size: 20 });
     this.dom.mode.setAttribute('aria-label', APPROACHES[approach].mode);
     this.overlay.open();

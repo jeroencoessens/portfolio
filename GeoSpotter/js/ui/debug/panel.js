@@ -143,7 +143,7 @@ export class DebugPanel {
       gpu: s.gpu ? `${s.gpu.calls} draw calls · ${(s.gpu.triangles / 1000).toFixed(0)}k triangles (3D layer)` : '—',
       data: `loaded within ${s.loadRadiusM} m · kept within ${s.keepRadiusM} m`,
       biome: w.biome === undefined ? 'loading map data…' : w.biome === null ? 'none (building / zoo)' : w.biome,
-      world: ctx ? `${ctx.season} · ${ctx.daylight} · ${ctx.zone} · ${ctx.realm}` : '—',
+      world: ctx ? `${ctx.season} · ${ctx.daylight} · ${ctx.zone} · ${ctx.regions.map((r) => r.id).join(', ')}` : '—',
       weather: ctx?.weather ? `${ctx.weather}${ctx.tempC !== null ? ` · ${ctx.tempC} °C` : ''}` : 'unknown',
       spawns: `${w.spawns} around you${w.pending ? ` · ${w.pending} waiting for map data` : ''} · seed "${w.seed}"`,
       guide: `${w.found} species found · catalogue v${w.catalogVersion ?? '?'} (${w.catalogSize} species)`,

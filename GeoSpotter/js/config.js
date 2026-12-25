@@ -16,9 +16,12 @@
 // =============================================================================
 
 // Shapes of animals that end up in the same kind of trouble (POI_KINDS[k].wildlife.art below).
-const ON_FOOT = ['fox', 'wolf', 'cat', 'tiger', 'badger', 'raccoon', 'hedgehog', 'deer', 'goat', 'horse', 'rabbit', 'kangaroo', 'rodent'];
-const PERCHING = ['songbird', 'cardinal', 'crow', 'swallow', 'kingfisher', 'parrot', 'cockatoo', 'toucan', 'hen'];
-const ON_THE_SHORE = ['waterbird', 'duck', 'heron', 'wader', 'rail', 'gull', 'penguin'];
+const ON_FOOT = [
+  'fox', 'wolf', 'cat', 'lynx', 'leopard', 'lion', 'tiger', 'bear', 'badger', 'raccoon', 'skunk', 'hedgehog', 'armadillo', 'anteater', 'meerkat', 'rabbit', 'rodent', 'kangaroo',
+  'deer', 'stag', 'moose', 'antelope', 'goat', 'llama', 'boar', 'bison', 'horse', 'zebra', 'giraffe', 'elephant', 'rhino', 'monkey', 'ape',
+];
+const PERCHING = ['songbird', 'cardinal', 'crow', 'swallow', 'kingfisher', 'parrot', 'cockatoo', 'toucan', 'hen', 'peafowl', 'hummingbird'];
+const ON_THE_SHORE = ['waterbird', 'duck', 'heron', 'wader', 'rail', 'gull', 'penguin', 'puffin', 'cormorant', 'pelican', 'flamingo'];
 
 export const CONFIG = {
   // ---------------------------------------------------------------------------
@@ -259,7 +262,7 @@ export const CONFIG = {
     },
     ghostnet: {
       label: 'Ghost net', icon: 'ui:net', alignment: 'bad', action: 'Rescue', xp: 30, drops: { meal: [1, 2] }, color: '#f0743a', asset: 'ghostnet', scale: 1.2, landmark: true, symbolic: true,
-      rescue: 'liberated', wildlife: { art: ['otter', 'seal', 'fox', 'wolf', 'cat', 'tiger', 'raccoon', 'reptile', 'turtle', ...ON_THE_SHORE], biomes: ['water', 'wetland', 'beach'] },
+      rescue: 'liberated', wildlife: { art: ['otter', 'beaver', 'platypus', 'seal', 'dolphin', 'fox', 'wolf', 'cat', 'tiger', 'raccoon', 'reptile', 'turtle', 'crocodile', ...ON_THE_SHORE], biomes: ['water', 'wetland', 'beach'] },
       act: { icon: 'ui:lock-open', open: 'A lost fishing net that still catches animals.', done: 'You cleared this net.', claimed: 'Cut loose!' },
     },
     shed: {
@@ -274,7 +277,7 @@ export const CONFIG = {
     },
     pettrade: {
       label: 'Pet trade', icon: 'ui:birdtrap', alignment: 'bad', action: 'Rescue', xp: 30, drops: { meal: [1, 2] }, color: '#f0743a', asset: 'pettrade', scale: 1.2, landmark: true, symbolic: true,
-      rescue: 'liberated', animals: ['domestic-rabbit'], wildlife: { art: ['reptile', 'turtle', ...PERCHING], biomes: ['forest', 'park', 'meadow', 'wetland'] },
+      rescue: 'liberated', animals: ['domestic-rabbit'], wildlife: { art: ['reptile', 'turtle', 'snake', 'chameleon', 'monkey', 'sloth', ...PERCHING], biomes: ['forest', 'park', 'meadow', 'wetland'] },
       act: { icon: 'ui:lock-open', open: 'Animals sold like things, in small cages.', done: 'You opened a cage here.', claimed: 'The cage is open!' },
     },
     fastfood: {
@@ -539,6 +542,7 @@ export const CONFIG = {
     amphibian: { label: 'Amphibians', noun: 'amphibian', icon: 'art:frog', roams: true, patient: true, buddy: true },
     reptile: { label: 'Reptiles', noun: 'reptile', icon: 'art:reptile', roams: true, patient: true, buddy: true },
     fish: { label: 'Fish', noun: 'fish', icon: 'art:fish' },
+    shore: { label: 'Crabs & starfish', noun: 'animal', icon: 'art:crab', buddy: true },
     farm: { label: 'Farm animals', noun: 'farm animal', icon: 'art:pig', patient: true, farmed: true },
     plant: { label: 'Plants', noun: 'plant', icon: 'art:flower', still: true, food: 'Feeds' },
     tree: { label: 'Trees', noun: 'tree', icon: 'art:tree', still: true, food: 'Feeds' },
@@ -565,9 +569,17 @@ export const CONFIG = {
     // ~6–8 animals and plants within 70 m of each stop at any time, so going there pays off.
     NEAR_STOP: { RADIUS_M: 70, DENSITY: 0.75 },
     WEATHER_BONUS_DENSITY: 0.1, // extra spawns of rain/snow species while it rains/snows
+    // How often a species comes up: by how rare it is, times how close to home it is (its ring, data/regions.js). A player in Lapland
+    // meets Lapland's own most of the time, then the Nordic countries', less often Europe's, and rarely what lives in half the world.
     RARITY_WEIGHT: { 1: 60, 2: 30, 3: 14, 4: 6 },
+    RING_WEIGHT: { 1: 8, 2: 5, 3: 1, 4: 0.3 },
+    // Now and then (1 in 100) it's one that doesn't live here at all, if any could turn up: on its way south, or blown off course.
+    VISITOR_CHANCE: 0.01,
+    // Plants, trees and fungi stand there day and night, all year; most animals don't. So plants get this share of what comes up, by
+    // weighing LEAST to MOST times as much: without it a winter's night was four fifths trees.
+    STILL: { SHARE: 0.4, LEAST: 0.3, MOST: 2 },
     // Weight of "nothing here" in every pick, so rarity stays rare where few species fit.
-    EMPTY_WEIGHT: 40,
+    EMPTY_WEIGHT: 200,
     POINTS: { 1: 10, 2: 20, 3: 40, 4: 80 }, // XP per observation; a new species doubles it
     SCALE: 2.1, // size of the wildlife models relative to WORLD_SCALE (they are exaggerated, like the places)
     // Observing needs walking pace in GPS mode: faster than this (bike, car, train) and
@@ -826,14 +838,14 @@ export const CONFIG = {
   // lost, and look at wildlife you may never meet at home. Never for money; they keep.
   ROLLS: {
     FRAMES: 5, // different species on each (the texts say "five" too)
-    // Where it was lost: a part of the world (core/world.js realmAt), or 'night': what only comes out after dark, anywhere. Your
+    // Where it was lost: a part of the world (core/regions.js realmAt), or 'night': what only comes out after dark, anywhere. Your
     // own part of the world is left out: what lives around you, you photograph yourself. cover: the animal on the pouch;
     // biome and daylight: of the pouch, and of every frame whose animal can be met then and there.
     PLACES: [
       { id: 'indomalayan', name: 'South & Southeast Asia', cover: 'bengal-tiger', biome: 'forest', daylight: 'twilight' },
       { id: 'neotropic', name: 'Central & South America', cover: 'toco-toucan', biome: 'forest', daylight: 'day' },
       { id: 'night', name: 'After dark', cover: 'tawny-owl', biome: 'mountain', daylight: 'night' },
-      { id: 'afrotropic', name: 'Sub-Saharan Africa', cover: 'african-fish-eagle', biome: 'farmland', daylight: 'day' },
+      { id: 'afrotropic', name: 'Sub-Saharan Africa', cover: 'african-savanna-elephant', biome: 'meadow', daylight: 'day' },
       { id: 'australasian', name: 'Australia & the Pacific', cover: 'sulphur-crested-cockatoo', biome: 'beach', daylight: 'day' },
       { id: 'nearctic', name: 'North America', cover: 'raccoon', biome: 'park', daylight: 'twilight' },
       { id: 'palearctic', name: 'Europe & North Asia', cover: 'red-fox', biome: 'forest', daylight: 'twilight' },

@@ -8,7 +8,7 @@ import * as LABELS from '../data/world-labels.js';
 import { esc, cap } from './format.js';
 import { closeDock } from './close-dock.js';
 import { noteFor } from '../core/world.js';
-import { outNow } from '../core/spawns.js';
+import { likelyNow } from '../core/spawns.js';
 
 const { DAYLIGHT_ICON, SEASON_ICON, WEATHER_ICON } = LABELS;
 const MOST = 12; // shapes
@@ -38,8 +38,9 @@ export class ContextPopover {
     const { icon, label } = this.cfg.BIOMES[biome] || {};
     const known = ctx.tempC !== null && ctx.tempC !== undefined;
     const tile = (sign, text, cls) => `<div class="ctx-tile ${cls}">${svgIcon(sign, { size: 34 })}<b>${esc(text)}</b></div>`;
-    // One species per shape, out in this realm, season, time and biome.
-    const out = [...new Map(this.catalog.filter((e) => outNow(e, ctx) && e.biomes.includes(biome)).map((e) => [e.art, e])).values()].slice(0, MOST);
+    // The likeliest species of each shape, the likeliest ones first.
+    const likely = likelyNow(this.catalog, biome, ctx, this.cfg.SPAWNS);
+    const out = likely.filter((e, i) => likely.findIndex((other) => other.art === e.art) === i).slice(0, MOST);
     this.el.innerHTML = `
       <div class="pop-panel" role="dialog" aria-label="Where and when">
         <div class="ctx-tiles">

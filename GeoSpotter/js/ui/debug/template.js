@@ -50,7 +50,7 @@ export function debugTemplate(o) {
       <summary>Go to</summary>
       <div class="row">
         <select id="dbg-preset" aria-label="Jump to a test location">
-          <option value="">Popular test spots…</option>${o.presets.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join('')}
+          <option value="">Cities and regions…</option>${o.presets.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join('')}
         </select>
       </div>
       <form class="row" id="dbg-search">

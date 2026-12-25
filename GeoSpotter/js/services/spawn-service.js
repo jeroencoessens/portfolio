@@ -33,12 +33,15 @@ const MAX_REMEMBERED = 60000; // spots; after a long walk it starts over
 
 export class SpawnService extends Emitter {
   /**
-   * @param {{tileJsonUrl:string, rules:object, scenes:object, openLand:object, classes:object, skins:object, stopKinds:Set<string>}} o
-   *   CONFIG.SPAWNS, SCENES, OPEN_LAND, MAP_CLASSES and SKINS; stopKinds: the kinds of places that draw animals. The species: setCatalog
+   * @param {{tileJsonUrl:string, rules:object, regions:object, groups:object, scenes:object, openLand:object, classes:object, skins:object, stopKinds:Set<string>}} o
+   *   CONFIG.SPAWNS, REGIONS (data/regions.js), CONFIG.GROUPS, SCENES, OPEN_LAND, MAP_CLASSES and SKINS; stopKinds: the kinds of
+   *   places that draw animals. The species: setCatalog
    */
-  constructor({ tileJsonUrl, rules, scenes, openLand, classes, skins, stopKinds }) {
+  constructor({ tileJsonUrl, rules, regions, groups, scenes, openLand, classes, skins, stopKinds }) {
     super();
     this.rules = rules;
+    this.regions = regions;
+    this.groups = groups;
     this.scenes = scenes;
     this.skins = skins;
     this.stopKinds = stopKinds;
@@ -58,7 +61,7 @@ export class SpawnService extends Emitter {
     this.toldAt = -Infinity;
     this.tellAfterMs = Infinity; // since toldAt; Infinity = nothing to tell
     this.ctxKey = '';
-    this.poolFor = null;
+    this.poolsAt = null;
     this.habitats = new Map(); // cell → what lives at its spawn point (core/spawns.js habitatAt)
     this.spots = new Map(); // place id → {lat, lng, spot}: where it goes (core/open-land.js openSpot)
     this.sceneSpots = new Map(); // a cell's key → where its scene is (core/scenes.js knownSpot)
@@ -134,7 +137,7 @@ export class SpawnService extends Emitter {
    * Call every frame: does a small piece of whatever there is to do.
    * @param {number} lat
    * @param {number} lng
-   * @param {object} ctx  contextAt(): realm, season, daylight, weather
+   * @param {object} ctx  contextAt(): season, daylight, weather
    * @param {number} dataM  how far around you map data is needed (places are drawn from further away than wildlife)
    */
   update(lat, lng, ctx, dataM, now = Date.now()) {
@@ -167,10 +170,10 @@ export class SpawnService extends Emitter {
   }
 
   #setContext(ctx) {
-    const key = `${ctx.realm}|${ctx.season}|${ctx.daylight}|${ctx.weather}`;
+    const key = `${ctx.season}|${ctx.daylight}|${ctx.weather}`;
     if (key === this.ctxKey) return;
     this.ctxKey = key;
-    this.poolFor = spawnPools({ catalog: this.catalog, ctx, rules: this.rules });
+    this.poolsAt = spawnPools({ catalog: this.catalog, ctx, rules: this.rules, regions: this.regions, groups: this.groups });
   }
 
   /** Which chunks are around you now? New ones wait their turn, those you left behind go. */
@@ -229,8 +232,8 @@ export class SpawnService extends Emitter {
   }
 
   #make(c, ctx, now) {
-    const { seed, poolFor, biomeAt, rules, skins, habitats } = this;
-    Object.assign(c, chunkSpawns(c, { seed, timeMs: now, ctx, poolFor, biomeAt, rules, skins, habitats, stops: this.stops.get(c.key) }));
+    const { seed, poolsAt, biomeAt, rules, skins, habitats } = this;
+    Object.assign(c, chunkSpawns(c, { seed, timeMs: now, ctx, poolsAt, biomeAt, rules, skins, habitats, stops: this.stops.get(c.key) }));
     c.made = true;
     c.old = false;
     c.waits = c.pending > 0;

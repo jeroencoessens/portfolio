@@ -20,9 +20,10 @@ marked *(unverified)*. What's still to decide is in [PROJECT.md](PROJECT.md#8-de
 | Drawing and performance | updates 11, 14, 15, 17 |
 | Walking, stamps | updates 6, 8, and [MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md) |
 | Lost rolls, frames of film, seen or met | updates 17, 18, and [FILM-PACKS.md](FILM-PACKS.md) |
+| Where a species lives, how many there are, what they cost | update 21 |
 | How web and app stay the same | update 19 |
 
-**Overtaken since:** berries, seed packets, rolls for pollen and the bubbles that carried rewards (build 21), the photo as an instant print and the film pack as a page of its own (build 19), pins for far things (models to the horizon, build 16), the sticker book (the collection, build 17), animals that run off (they startle and stay, build 13),
+**Overtaken since:** six parts of the world as the only regions (rings, build 22), berries, seed packets, rolls for pollen and the bubbles that carried rewards (build 21), the photo as an instant print and the film pack as a page of its own (build 19), pins for far things (models to the horizon, build 16), the sticker book (the collection, build 17), animals that run off (they startle and stay, build 13),
 butcher and organic shops (gone, builds 15 and 16), overpass-api.de (left out, build 11), `.glb` models (models are data, build 15).
 
 ## 1. POI data source
@@ -660,3 +661,73 @@ both versions, the seven pages that aren't a list went from 902 to 376 words.
 that. `tools/ui-check.js` looks at it now.
 
 Checked in a desktop browser at 390 × 844, 320 × 568 and 844 × 390; not on a phone.
+
+## Update 21 / build 22 (25 Dec 2026): wildlife from where you are
+
+The owner: "local players should have about 100 species to discover if they're lucky (some species should come very rarely through migrations)", and: "real local differentiation (almost country-based, but preferably
+subregion/climate-based or both) … a player from Lapland would get the Lapland-specific species most of the time, as well as a lot of Finland-specific species, Europe-specific species less often and then broader Eurasia species very
+rarely. So there should be overlap and players can compare their collections."
+
+Until now there were six parts of the world, and a player in Tokyo met Europe's animals.
+
+### How many species are there?
+
+| | Described | In the game |
+|---|---|---|
+| All | about 2.17 million | 739 |
+| Insects | 1,003,000 | 51 |
+| Flowering plants | 369,000 | 138 plants and trees (a few ferns, mosses and conifers among them) |
+| Mushrooms, lichens | 158,000 | 15 |
+| Spiders and their kin | 97,000 | 5 |
+| Fish | 37,300 | 9 |
+| Reptiles | 12,500 | 52 |
+| Birds | 11,200 | 266 |
+| Amphibians | 8,900 | 18 |
+| Mammals | 6,800 | 162 |
+
+Described: IUCN's count of 2025, as shown by Our World in Data. How many there really are nobody knows; the estimate most people use is 8.7 million, give or take 1.3 (Mora and others, 2011). So no list is ever complete, and the question is which ones a walker can
+see and would know again. That's why the game has 1 in 42 mammals and 1 in 20,000 insects.
+
+### Where a species lives
+
+| Topic | Decision | Why |
+|---|---|---|
+| Rings, not one list per country | Around every place: a landscape with its own climate, a country or a few, a continent, the rest. A species counts for the nearest one it's at home in | It's what the owner described, and how nature works: reindeer in Lapland, but robins too. Nobody has to keep 200 lists |
+| Countries | Only where they are a landscape of their own. Usually a few together ("Spain & Portugal") | Animals don't know borders. A list per country would be long and mostly the same |
+| How often | Weights 8, 5, 1 and 0.3 per ring | Counted in 220 cities: in Lapland 58 % of what you meet is of the first ring, 16 % Nordic, 23 % European, 2 % the rest |
+| Outlines drawn by hand | 60 rough shapes in 23 KB | A real map of ecoregions exists, but is hundreds of times bigger, has its own licence, and is finer than 739 species need. Both apps do the same sum with these |
+| Regions on a border | They belong to one part of the world first. What lives nowhere but on borders counts for both sides | China is in two of Wallace's regions, so a roll from Southeast Asia had mallards and red squirrels on it. The panda is on both |
+| Islands | `apart`: the continent around them doesn't count | Iceland has no frogs, squirrels or snakes. With Europe's list it would have had all of them |
+| Not live from iNaturalist or GBIF | No | It needs a server or their limits, it can't be checked by a person, and two phones would see two worlds. They're a good way to *check* our lists later |
+| Rare visitors | 1 % of the spots, a list with seasons per species | Rare enough to call somebody over. A visitor is never "around now" on its page: you can't go and look for one |
+| Winter | `winters` for guests, `away` for who leaves or sleeps | Without it cranes stood in Siberia at −30 °C |
+| Plants | Four picks in ten, between 0.3 and 2 times their own weight | With many more species, a winter night in Tokyo was 79 % plants |
+| How many per place | Median 125 of 220 cities; 22 have fewer than 100 | Those are far islands, poles and deserts. Adding species there that don't live there would be wrong |
+
+### How it's stored, and what it costs
+
+| | Files | Compressed |
+|---|---|---|
+| Species: names, homes, times, types, colours, one fact | 374 KB | 93 KB |
+| What the pages tell: sizes, food, family, facts | 298 KB | 87 KB |
+| 128 shapes | 183 KB | 39 KB |
+| Regions | 23 KB | 7 KB |
+
+- **No pictures.** A frame of film is drawn on the phone from the shape, the colours and the place. Ready-made pictures only 200 pixels wide, of one look of the six, would already be 7 MB; this is 0.23 MB.
+- **One shape, many species.** A new species costs a quarter of a kilobyte, a new shape about 330 bytes. Parts that only some of them have (a crest, a leopard's spots) are drawn when the colours name them.
+- **Only what's around you is built.** Whatever the catalogue holds, 60 to 90 species stand within 2 km. In Amsterdam: 95 draw calls, 338,000 triangles, 3.5 MB of geometry.
+- **What can come up is worked out once per moment and region** (0.5 ms with 739 species, 1.7 ms with 4,700), then every spot only draws a lot.
+- So the ceiling isn't the phone, it's **the people who check the facts**. That's why there's a page to review them.
+
+### Written by an AI, checked by a person
+
+The new species, their homes, types and facts were drafted with an AI from what is generally known, as before: curated lists, nothing generated while you play. Statuses that seemed to have changed were looked up. `tools/species.html` is there to check the rest. What to look at first: is it really
+there (the homes), would a walker recognise it (the picture), is the fact true.
+
+Sources: [species described](https://ourworldindata.org/grapher/number-of-described-species?tab=table), [how many there are](https://ourworldindata.org/how-many-species-are-there), [Mora and others, 2011](https://journals.plos.org/plosbiology/article/info:doi/10.1371/journal.pbio.1001127).
+
+### Instructions for agents, for newer models
+
+AGENTS.md had grown to 498 lines, all of them read in every session. Now it holds what every change needs, in 150 lines, and nine tenths of the rest loads only with the code it's about. What went: history told as rules, words that only add pressure, the same fact in two places. What stayed: every prohibition with
+its reason, and the owner's own words.
+

@@ -1,11 +1,12 @@
-// Real-world context for a place and moment: season, climate zone, biogeographic realm,
+// Real-world context for a place and moment: season, climate zone, regions (core/regions.js),
 // daylight. Pure functions (no DOM, map or network): the same inputs give the same
 // answer on every device, which the seeded spawns rely on. Port 1:1 to Unity/Godot.
 //
 // Deliberately coarse and easy to refine later:
 //   • seasons are meteorological (whole months), flipped for the southern hemisphere
 //   • climate zone comes from latitude, with an alpine override from elevation
-//   • realms use a handful of straight borders; swap in real polygons when it matters
+
+import { realmAt, regionsAt } from './regions.js';
 
 /** The closed list (catalogue entries use exactly these values). */
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
@@ -34,28 +35,6 @@ export function climateZone(lat, elevationM = 0) {
   if (a < 55) return 'temperate';
   if (a < 66.56) return 'boreal';
   return 'polar';
-}
-
-/**
- * Biogeographic realm (Wallace's regions), as a handful of straight borders: good enough to know which wildlife a city
- * has. Decides which species in the catalogue can live here.
- */
-export function realmAt(lat, lng) {
-  // Greenland is North American, also where it reaches east of Iceland; Iceland is European.
-  if (lat > 59 && lng > -75 && lng < (lat > 67.5 ? -10 : -25)) return 'nearctic';
-  // The Aleutian Islands reach further west than Alaska does; north of them Siberia reaches further east than 180°.
-  if (lat > 50 && lng < -169) return lat < 64 ? 'nearctic' : 'palearctic';
-  // The Pacific islands, Australia and New Guinea: everything east of Wallace's line (Bali | Lombok, Borneo | Sulawesi).
-  const wallace = lat > 0 ? 119.5 : lat > -7 ? 118 : lat > -11 ? 115.75 : 110;
-  if ((lat < 30 && lng < -125) || (lat < 4.5 && lng >= wallace) || (lat < 22 && lng >= 130)) return 'australasian';
-  // The Americas. The south begins in Mexico, but the Caribbean belongs to it as far north as Cuba and the Bahamas.
-  if (lng < (lat > 30 ? -35 : -30)) return lat < (lng > -79.7 ? 27.5 : lng > -85 ? 24 : 22) ? 'neotropic' : 'nearctic';
-  // Africa south of the Sahara, southern Arabia and the islands around them
-  if (lat < 18 && lng < 66) return 'afrotropic';
-  // South and Southeast Asia, as far north as the Himalaya (which slants) and the Yangtze
-  const mountains = lng < 70 ? 28.5 : lng < 88 ? 33 - (lng - 72) * 0.31 : lng < 97 ? 28.3 : 30;
-  if (lng >= 66 && lng < 150 && lat < mountains) return 'indomalayan';
-  return 'palearctic';
 }
 
 /**
@@ -88,14 +67,15 @@ export function daylightAt(date, lat, lng) {
 
 /**
  * Everything the spawn rules and the map palette need about here-and-now.
- * `overrides` (debug panel) can force season / daylight / weather for testing; rules = CONFIG.WORLD.
+ * `overrides` (debug panel) can force season / daylight / weather for testing; rules = CONFIG.WORLD, regions = REGIONS.
  */
-export function contextAt({ lat, lng, date = new Date(), elevationM = 0, weather = null, overrides = {} }, rules) {
+export function contextAt({ lat, lng, date = new Date(), elevationM = 0, weather = null, overrides = {} }, rules, regions) {
   const ctx = {
     season: overrides.season || seasonAt(date, lat),
     daylight: overrides.daylight || daylightAt(date, lat, lng),
     zone: climateZone(lat, elevationM),
     realm: realmAt(lat, lng),
+    regions: regionsAt(lat, lng, regions), // what lives where you are
     weather: overrides.weather || weather?.condition || null, // 'clear' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'storm'
     tempC: overrides.tempC ?? weather?.tempC ?? null,
     hemisphere: lat < 0 ? 'south' : 'north',

@@ -1,5 +1,5 @@
 {
- "catalogVersion": 4,
+ "catalogVersion": 5,
  "output": {
   "canClear": [false,true,false],
   "path": [
@@ -17,25 +17,25 @@
   "roamers": [
    {
     "biome": "park",
-    "id": "black-headed-gull",
+    "id": "brimstone",
     "instance": "roam:osm:node/1:1796644800000:0",
     "roam": {"dir":1,"phase":2.150169335,"r":30.912963944,"speed":0.591242598,"start":1796644800000}
    },
    {
     "biome": "park",
-    "id": "canada-goose",
+    "id": "carrion-crow",
     "instance": "roam:osm:node/1:1796644800000:1",
     "roam": {"dir":1,"phase":2.104610573,"r":30.769334065,"speed":1.009556794,"start":1796644800000}
    },
    {
     "biome": "park",
-    "id": "european-goldfinch",
+    "id": "european-rabbit",
     "instance": "roam:osm:node/1:1796644800000:2",
     "roam": {"dir":-1,"phase":1.047421759,"r":33.068839647,"speed":0.540419119,"start":1796644800000}
    }
   ],
   "spotDone": [true,true,false,false,false],
-  "urbanFallsBackToPark": ["canada-goose","smooth-newt","buff-tailed-bumblebee","rock-pigeon"],
+  "urbanFallsBackToPark": ["common-blackbird","western-honey-bee","carrion-crow","seven-spot-ladybird"],
   "zone": {"cleared":false,"spawns":[true,true,false],"visited":true}
  }
 }

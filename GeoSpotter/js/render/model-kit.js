@@ -13,25 +13,34 @@ import { MOVES } from './toon.js';
 
 /**
  * The model of a species: its shape, with the colours of its coat (`coat` in data/catalog.js) for the paints it has
- * differently, like a robin's breast. Its own colour isn't in here: that comes with every copy (coatOf in core/skins.js).
+ * differently, like a robin's breast, and the parts that only some have (`only`: a cobra's hood) when its coat gives them a
+ * colour. Its own colour isn't in here: that comes with every copy (coatOf in core/skins.js).
  */
 export function creatureRecipe({ id, art, coat }) {
   if (!painted.has(id)) {
-    const shape = CREATURES[art];
+    const shape = plainRecipe(art);
     const paint = {};
     for (const key of new Set([...Object.keys(coat || {}), ...Object.keys(PAINT_LIKE)])) {
       const color = coat?.[key] || coat?.[PAINT_LIKE[key]];
       if (color && key !== 'main') paint[key] = { color };
     }
-    painted.set(id, Object.keys(paint).length ? { ...shape, shape, paint } : shape);
+    const parts = CREATURES[art].parts.filter((p) => !p.only || coat?.[p.m]);
+    painted.set(id, Object.keys(paint).length ? { ...shape, parts, shape, paint } : shape);
   }
   return painted.get(id);
 }
 const painted = new Map(); // species id → its recipe, always the same object, so what's built from it is kept
 
+/** A shape without the parts that only some species have. */
+function plainRecipe(art) {
+  if (!plain.has(art)) plain.set(art, { ...CREATURES[art], parts: CREATURES[art].parts.filter((p) => !p.only) });
+  return plain.get(art);
+}
+const plain = new Map(); // shape → its recipe
+
 /** The same shape in one colour, the one that comes with the copy: an animal too far away to tell what it is. */
 export function shadeRecipe({ art }) {
-  if (!shades.has(art)) shades.set(art, { ...CREATURES[art], paint: ONE_COLOR });
+  if (!shades.has(art)) shades.set(art, { ...plainRecipe(art), paint: ONE_COLOR });
   return shades.get(art);
 }
 const shades = new Map(); // shape → its recipe
@@ -153,6 +162,17 @@ function cached(recipe, key, build) {
   const built = cache.get(recipe);
   if (!built.has(key)) built.set(key, build());
   return built.get(key);
+}
+
+export const isBuilt = (recipe) => cache.has(recipe);
+
+/** Throw away what was built from it: a species you only look at on film. All 700 together would take over 70 MB, and one is made again in less than a millisecond. */
+export function forget(recipe) {
+  for (const built of cache.get(recipe)?.values() ?? []) {
+    if (Array.isArray(built)) for (const { geometry } of built) geometry.dispose();
+    else built.dispose?.();
+  }
+  cache.delete(recipe);
 }
 
 /** Which version of a model shows now: only what it depends on counts, so most models have one. */

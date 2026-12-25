@@ -58,15 +58,16 @@ export function coverFrame(collection, entry, { ROLLS, GROUPS, SKINS }) {
 export const coverPicture = (collection, id) => `${id}/${collection.cover(id)?.look || ''}`;
 
 /**
- * What's printed on the edge of a photo's film, as a camera does: {top} the film and the number of the frame (HTML), {bottom} the lens,
- * how far it was open and for how long. Style: .side-film.
+ * What's printed on the edges of a photo's film, as a camera does, as HTML: {top} the film and the number of the frame, {bottom} the lens,
+ * how far it was open and for how long, one by one (what doesn't fit is left off). Style: .side-film.
  * @param {object} photo  as the collection keeps it
  * @param {number} number  core/field-guide.js frameNumbers
  */
 export function edgePrint(entry, photo, number, cfg) {
   const camera = cameraOf(entry, photo, cfg);
+  const settings = camera ? exposureText(camera).split(' · ').slice(0, 3) : []; // the speed of the film is on the other edge
   return {
     top: `<b>${esc(cfg.ITEMS[photo.film]?.label || '')}</b><b>▸ ${number}</b>`,
-    bottom: camera ? exposureText(camera).split(' · ').slice(0, 3).join('  ·  ') : '', // the speed of the film is on the other edge
+    bottom: settings.map((s, i) => `<span>${i ? '· ' : ''}${s}</span>`).join(''),
   };
 }

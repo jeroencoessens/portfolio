@@ -11,8 +11,9 @@ Run it after every change. It looks at:
   data       species, models, icons, places and rewards fit together (tools/check.js)
   rules      js/core/ still gives the golden outputs (tools/golden/). A deliberate change: look at the difference,
              --save, and say so in docs/HISTORY.md; the Unity app follows with its Tools/sync-web.sh
-  documents  links and headings exist, the history has an entry for this build, docs/CONTENT.md is up to date, and every
-             module has its place in docs/FEATURES.md (the app's sync-web.sh --check does the same for the C#)
+  documents  links and headings exist, the history has an entry for this build, docs/CONTENT.md is up to date, every
+             module has its place in docs/FEATURES.md (the app's sync-web.sh --check does the same for the C#), AGENTS.md stays
+             short, and the rules in .claude/rules/ are about files that exist
 
 It needs macOS (the game's modules run in its JavaScriptCore). Elsewhere: open tools/golden.html in a browser.
 tools/mutate.py is the slow one: which changes to a rule would nobody notice?
@@ -36,6 +37,8 @@ LAYERS = {
     'app': ['core', 'data', 'config', 'services', 'render', 'ui', 'version'],
 }
 SHOWN = 5  # differences per golden case
+MOST_LINES = 200  # of AGENTS.md: a longer one is followed less well
+RULES = sorted((ROOT / '.claude/rules').glob('*.md'))
 # Used by something these checks can't see.
 USED_ELSEWHERE = {'OWN'}  # our own icons, for the app's Tools/export-web-data.js
 
@@ -188,6 +191,24 @@ def golden(results, save):
     return found
 
 
+def agent_rules():
+    """What agents read. A rule file loads with the files it names, so those must exist; AGENTS.md always loads, so it must stay short."""
+    found = []
+    lines = len((ROOT / 'AGENTS.md').read_text().splitlines())
+    if lines > MOST_LINES:
+        found.append(f'AGENTS.md has {lines} lines, more than {MOST_LINES}: move what only some changes need to .claude/rules/')
+    for rule in RULES:
+        head = re.match(r'---\n(.*?)\n---\n', rule.read_text(), re.S)
+        for pattern in re.findall(r'- "([^"]+)"', head[1]) if head else []:
+            start, some, end = re.fullmatch(r'([^{]*)(?:\{([^}]*)\}(.*))?', pattern).groups()
+            for one in some.split(',') if some else ['']:
+                if not any(ROOT.glob(start + one + (end or ''))):
+                    found.append(f'{rule.name}: there is no {start}{one}{end or ""}')
+        if rule.name not in (ROOT / 'AGENTS.md').read_text():
+            found.append(f'AGENTS.md does not say when to read {rule.name}')
+    return found
+
+
 def documents(build):
     found = []
 
@@ -195,7 +216,7 @@ def documents(build):
         plain = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', heading.replace('`', ''))
         return re.sub(r'[^\w\- ]', '', plain.lower()).strip().replace(' ', '-')
 
-    for doc in [*sorted(ROOT.glob('*.md')), *sorted((ROOT / 'docs').glob('*.md'))]:
+    for doc in [*sorted(ROOT.glob('*.md')), *sorted((ROOT / 'docs').glob('*.md')), *RULES]:
         text = re.sub(r'```.*?```', '', doc.read_text(), flags=re.S)
         for link in re.findall(r'\]\(([^)\s]+)\)', text):
             if re.match(r'https?:|mailto:', link):
@@ -234,6 +255,7 @@ def main():
         page.write_text(results['content'])
     report('docs/CONTENT.md is up to date', [] if save or old == results['content'] else ['it lists what was in the game before: run this with --save'])
     report('links, headings, the history and the list of features', documents(results['build']))
+    report('what agents read', agent_rules())
     sys.exit(1 if problems and not save else 0)
 
 

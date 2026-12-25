@@ -63,7 +63,7 @@ export class Progress extends Emitter {
       visits: saved.visits || {}, // poi id -> last visit time (ms)
       done: saved.done || {}, // poi id -> time the action was performed
       cleared: saved.cleared || {}, // stop id -> time its area was cleared
-      clearedAs: saved.clearedAs || {}, // stop id -> {biome, realm, season, daylight} then (its roamers stay the same)
+      clearedAs: saved.clearedAs || {}, // stop id -> {biome, season, daylight} then (its roamers stay the same)
       blooms: saved.blooms || {}, // id -> {at, lat, lng, as}: where flowers opened, and the moment
       stats: { ...NO_STATS, ...(saved.stats || {}) },
     };
@@ -196,7 +196,7 @@ export class Progress extends Emitter {
   /**
    * Remember that a stop's area was cleared (roaming animals appear there for a while), and the
    * biome and context then, so its roamers don't change species when dusk falls or a tile reloads.
-   * @param {{biome:string, realm:string, season:string, daylight:string}|null} as
+   * @param {{biome:string, season:string, daylight:string}|null} as
    */
   markCleared(stopId, as = null, now = Date.now()) {
     this.data.cleared[stopId] = now;

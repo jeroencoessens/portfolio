@@ -10,9 +10,11 @@ This one adds `Cache-Control: no-store`.
 
 Then open http://localhost:8000/GeoSpotter/?sim=1&debug=1
 
-It also accepts PUT for GeoSpotter/tools/golden/<name>.json (and nothing else), so
-tools/golden.html can save the expected outputs of the core rules. It only listens on
-127.0.0.1.
+It also accepts PUT for two things, and nothing else: GeoSpotter/tools/golden/<name>.json, so
+tools/golden.html can save the expected outputs of the core rules, and
+GeoSpotter/tools/species-library.html, the library of species as one file (tools/species.js:
+an agent can't use the download button; move it out of the repository again). It only listens
+on 127.0.0.1.
 """
 import functools
 import http.server
@@ -25,7 +27,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]  # portfolio root (…/GeoSpo
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
 
 
-GOLDEN = re.compile(r"^/GeoSpotter/tools/golden/([a-z][a-zA-Z0-9-]*)\.json$")
+SAVED = re.compile(r"^/GeoSpotter/tools/(golden/[a-z][a-zA-Z0-9-]*\.json|species-library\.html)$")
+MOST_BYTES = {"json": 4_000_000, "html": 30_000_000}
 
 
 class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
@@ -34,17 +37,19 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
     def do_PUT(self):
-        """Save a golden output from tools/golden.html: only tools/golden/<name>.json, only JSON."""
-        match = GOLDEN.match(self.path)
+        """Save a golden output (only JSON) or the library of species."""
+        match = SAVED.match(self.path)
         length = int(self.headers.get("Content-Length") or 0)
-        if not match or not 0 < length <= 4_000_000:
-            return self.send_error(403, "Only tools/golden/<name>.json can be saved")
+        kind = self.path.rsplit(".", 1)[-1]
+        if not match or not 0 < length <= MOST_BYTES[kind]:
+            return self.send_error(403, "Only a golden output or the library of species can be saved")
         body = self.rfile.read(length)
-        try:
-            json.loads(body)
-        except ValueError:
-            return self.send_error(400, "Not JSON")
-        target = ROOT / "GeoSpotter" / "tools" / "golden" / f"{match.group(1)}.json"
+        if kind == "json":
+            try:
+                json.loads(body)
+            except ValueError:
+                return self.send_error(400, "Not JSON")
+        target = ROOT / "GeoSpotter" / "tools" / match.group(1)
         target.parent.mkdir(exist_ok=True)
         target.write_bytes(body)
         self.send_response(204)

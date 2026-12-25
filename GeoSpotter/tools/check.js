@@ -6,7 +6,9 @@ import { CATALOG, CATALOG_VERSION } from '../js/data/catalog.js';
 import { CREDITS } from '../js/data/credits.js';
 import { DARK, DARKER, DAY, POSES, TEXTURE_OF } from '../js/data/film.js';
 import { svgIcon } from '../js/data/icons.js';
-import { CREATURES, PAINT, PLACES } from '../js/data/models.js';
+import { CREATURES, PAINT, PAINT_LIKE, PLACES } from '../js/data/models.js';
+import { REGIONS } from '../js/data/regions.js';
+import { homeHere, inside, realmAt, regionsAt } from '../js/core/regions.js';
 import { clueOf } from '../js/core/rolls.js';
 import { SEASONS } from '../js/core/world.js';
 import { MEASURES, SPECIES_INFO, STATUS } from '../js/data/species-info.js';
@@ -14,10 +16,11 @@ import { APPROACHES, ROLES } from '../js/data/types.js';
 import * as LABELS from '../js/data/world-labels.js';
 import { BUILD } from '../js/version.js';
 import { contentPage } from './content.js';
-import { printed } from './golden-kit.js';
+import { ENTRY, printed } from './golden-kit.js';
 import { runGolden } from './golden.js';
 
-const { REALM_NAMES } = LABELS;
+/** The parts of the world: the regions whose borders core/regions.js draws. */
+const REALMS = Object.keys(REGIONS).filter((id) => !REGIONS[id].shapes && id !== '*');
 const wrong = [];
 const expect = (fine, what) => fine || wrong.push(what);
 /** Every value of a list is one of these. */
@@ -25,9 +28,18 @@ const allOf = (list, values, what) => (list || []).forEach((v) => expect(values.
 /** A closed table has all of its keys (the rules have no fallbacks). */
 const full = (table, keys, what) => expect(keys.every((k) => k in table), `${what}: ${Object.keys(table)} instead of ${keys}`);
 
+const SENTENCE = /[.!?]'?$/;
+
+/** What a coat can say about a shape: the colours of its parts, and what those follow. */
+function paintsOf(art) {
+  const paints = ['main', ...(CREATURES[art]?.parts ?? []).map((p) => p.m)];
+  return [...paints, ...Object.entries(PAINT_LIKE).filter(([like]) => paints.includes(like)).map(([, other]) => other)];
+}
+
 function species() {
   const seen = new Set();
-  const lists = { realms: ['*', ...Object.keys(REALM_NAMES)], biomes: Object.keys(CONFIG.BIOMES), seasons: ['spring', 'summer', 'autumn', 'winter'], time: ['day', 'twilight', 'night'], weather: ['rain', 'snow', 'clear'] };
+  const regions = Object.keys(REGIONS);
+  const lists = { lives: regions, winters: regions, brought: regions, away: regions, biomes: Object.keys(CONFIG.BIOMES), seasons: SEASONS, time: ['day', 'twilight', 'night'], weather: ['rain', 'snow', 'clear'] };
   for (const e of CATALOG) {
     expect(!seen.has(e.id), `two species with the id ${e.id}`);
     seen.add(e.id);
@@ -36,20 +48,50 @@ function species() {
     expect(CREATURES[e.art], `${e.id}: no model ${e.art}`);
     expect(ROLES[e.role] && APPROACHES[e.approach], `${e.id}: its types are ${e.role} and ${e.approach}`);
     expect((e.role === 'free') === !!CONFIG.GROUPS[e.group]?.farmed, `${e.id}: only farm animals are just free`);
-    expect(!!e.realms.length !== !!CONFIG.GROUPS[e.group]?.farmed, `${e.id}: only farm animals live nowhere`);
     for (const [field, values] of Object.entries(lists)) allOf(e[field], values, `${e.id}: ${field}`);
-    allOf(Object.keys(e.coat || {}), Object.keys(PAINT), `${e.id}: coat`);
+    if (e.visits) allOf(e.visits.regions, regions, `${e.id}: visits`), allOf(e.visits.seasons, SEASONS, `${e.id}: visits`);
+    const homes = [...e.lives, ...e.winters, ...e.brought, ...(e.visits?.regions ?? [])];
+    expect(!!homes.length !== !!CONFIG.GROUPS[e.group]?.farmed, `${e.id}: only farm animals are at home nowhere`);
+    expect(new Set(homes).size === homes.length, `${e.id}: a region twice, in ${homes.join(' ')}`);
+    for (const id of e.away) expect(e.seasons.includes('winter') && ['lives', 'brought'].includes(homeHere(e, regionsAt(...REGIONS[id].at, REGIONS))?.how), `${e.id}: it can't be away from ${id} in winter if it's never there then`);
+    expect(e.biomes.length, `${e.id}: no biome`);
+    expect(e.fact.length <= 150 && SENTENCE.test(e.fact), `${e.id}: too long, or no full stop: ${e.fact}`);
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(e.tint.slice(i, i + 2), 16));
+    const light = 0.299 * r + 0.587 * g + 0.114 * b;
+    expect(light > 45 && light < 175, `${e.id}: a white icon doesn't stand out on ${e.tint}`);
+    allOf(Object.keys(e.coat || {}), paintsOf(e.art), `${e.id}: nothing of a ${e.art} has its colour`);
     const info = SPECIES_INFO[e.id];
     expect(info, `${e.id}: nothing in species-info.js`);
-    expect(!info || !e.realms.length || clueOf(e, info), `${e.id}: every fact gives its name away, so there's nothing to guess by on a lost roll`);
+    expect(!info || !homes.length || clueOf(e, info), `${e.id}: every fact gives its name away, so there's nothing to guess by on a lost roll`);
   }
   for (const [id, info] of Object.entries(SPECIES_INFO)) {
     expect(seen.has(id), `species-info.js: ${id} isn't in the catalogue`);
     expect(MEASURES[info.size[0]] && info.size[1] < info.size[2], `${id}: size ${info.size}`);
     expect(!info.weight || info.weight[0] < info.weight[1], `${id}: weight ${info.weight}`);
+    expect(ENTRY(id)?.group !== 'tree' || info.size[2] > 200, `${id}: a tree of ${info.size[2]} cm (sizes are in centimetres)`);
     expect(!info.status || STATUS[info.status], `${id}: status ${info.status}`);
-    expect(info.family && info.spot && info.facts.length === 2, `${id}: a family, a tip and two facts`);
+    expect(!info.family.startsWith('undefined') && info.spot && [1, 2].includes(info.facts.length), `${id}: a family, a tip and one or two facts`);
+    for (const text of [info.spot, ...info.facts]) expect(text.length <= 170 && SENTENCE.test(text), `${id}: too long, or no full stop: ${text}`);
   }
+}
+
+/** The map of regions: the nearest ring first, each around its own place, and in the parts of the world it says. */
+function regions() {
+  const all = Object.entries(REGIONS);
+  all.forEach(([id, { name, ring, parts, at, shapes }], i) => {
+    expect(name && ring >= (all[i - 1]?.[1].ring ?? 1), `region ${id}: out of order`);
+    if (!shapes) return;
+    expect(shapes.some((corners) => inside(...at, corners)), `region ${id}: ${at} isn't in it`);
+    expect(parts.includes(realmAt(...at)), `region ${id}: ${at} is ${realmAt(...at)}`);
+    allOf(parts, REALMS, `region ${id}: part`);
+    expect(CATALOG.some((e) => e.lives.includes(id)), `region ${id}: nothing lives there`);
+  });
+  const shown = all.filter(([, { ring }]) => ring < 3).map(([id, { ring, at }]) => {
+    const here = regionsAt(...at, REGIONS);
+    expect(here[0].ring === ring, `region ${id}: at ${at} you'd see ${here[0].id} first`);
+    return here.map((r) => r.id).join(' ');
+  });
+  expect(new Set(shown).size === shown.length, `two regions show the same species: ${shown.filter((x, i) => shown.indexOf(x) !== i)}`);
 }
 
 /** The two types: everybody helps somebody, and each has its icon. */
@@ -71,7 +113,7 @@ function types() {
 
 /** What a part of a model may say (data/models.js): its shape, with how many sizes each takes, and what else. */
 const FORMS = { sphere: [1, 3], dome: [1, 3], cylinder: [3, 4], cone: [2, 3], box: [3, 3], ico: [1, 1], circle: [1, 4], ring: [3, 3], torus: [4, 4], shape: [1, 1], prism: [2, 2], heart: [1, 1] };
-const PART = ['g', 'm', 's', 'r', 'p', 'pair', 'around', 'two', 'o', 'ground', 'a', 'at', 'float', 'spin', 'when'];
+const PART = ['g', 'm', 's', 'r', 'p', 'pair', 'around', 'two', 'o', 'ground', 'a', 'at', 'float', 'spin', 'when', 'only'];
 
 function models() {
   for (const [name, model] of [...Object.entries(CREATURES), ...Object.entries(PLACES)]) {
@@ -109,14 +151,14 @@ function places() {
   for (const [land, scenes] of Object.entries(CONFIG.SCENES.KINDS)) allOf(Object.keys(scenes), kinds, `scenes on ${land}`);
   for (const type of Object.values(CONFIG.FARMS.TYPES)) allOf(type.animals, ids, `farm type ${type.name}`);
   allOf(CONFIG.ROLLS.PLACES.map((p) => p.cover), ids, 'the pouch of a lost roll');
-  allOf(CONFIG.ROLLS.PLACES.map((p) => p.id), ['night', ...Object.keys(REALM_NAMES)], 'where a lost roll was lost');
+  allOf(CONFIG.ROLLS.PLACES.map((p) => p.id), ['night', ...REALMS], 'where a lost roll was lost');
 }
 
 /** What the world is like has words for everything it can be, and the credits are text and links (both apps read them). */
 function words() {
   const seasons = SEASONS, daylight = ['day', 'twilight', 'night'];
   const keys = { SEASON_ICON: seasons, SEASON_NOTE: seasons, DAYLIGHT_ICON: daylight, DAYLIGHT_NAMES: daylight, DAYLIGHT_NOTE: ['twilight', 'night'], WHEN_ABOUT: daylight, WHEN_TAKEN: daylight,
-    WEATHER_ICON: ['clear', 'cloudy', 'fog', 'rain', 'snow', 'storm'], WEATHER_NOTE: ['clear', 'rain', 'snow', 'storm'], MORE_IN: ['rain', 'snow', 'clear'], AREA_NAMES: CONFIG.AREAS.KINDS };
+    WEATHER_ICON: ['clear', 'cloudy', 'fog', 'rain', 'snow', 'storm'], WEATHER_NOTE: ['clear', 'rain', 'snow', 'storm'], MORE_IN: ['rain', 'snow', 'clear'], AREA_NAMES: CONFIG.AREAS.KINDS, NOT_AT_HOME: ['brought', 'visits', 'farm'] };
   for (const [name, all] of Object.entries(keys)) full(LABELS[name], all, `world-labels.js ${name}`);
   for (const [source, parts] of Object.entries(CREDITS))
     for (const part of parts) expect(typeof part === 'string' || (part.length === 2 && part[1].startsWith('https://')), `credits.js ${source}: ${JSON.stringify(part)}`);
@@ -139,6 +181,7 @@ function tables() {
 }
 
 species();
+regions();
 types();
 models();
 places();

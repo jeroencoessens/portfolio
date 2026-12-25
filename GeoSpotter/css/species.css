@@ -405,6 +405,21 @@
   background: #d9f5e1;
   color: #146a3a;
 }
+.chance.visits {
+  background: #fff3d1;
+  color: #7a5200;
+}
+.home {
+  display: flex;
+  gap: 12px;
+  margin: 8px 0 0;
+  padding: 0 14px;
+  font-size: var(--f-small);
+}
+.home svg {
+  flex: none;
+  color: var(--violet);
+}
 .chance.care {
   background: #ffe9ee;
   color: #8d2f47;

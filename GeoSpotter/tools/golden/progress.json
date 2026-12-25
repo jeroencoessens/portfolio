@@ -1,10 +1,10 @@
 {
- "catalogVersion": 4,
+ "catalogVersion": 5,
  "output": {
   "afterAct": ["done",true],
   "afterVisit": ["cooldown",0.5,300000,"ready"],
   "before": ["ready","open"],
-  "clear": {"as":{"biome":"park","daylight":"day","realm":"palearctic","season":"winter"},"at":1796644804000},
+  "clear": {"as":{"biome":"park","daylight":"day","season":"winter"},"at":1796644804000},
   "data": {
    "blooms": {},
    "cleared": {},

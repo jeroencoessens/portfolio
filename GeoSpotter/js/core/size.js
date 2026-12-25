@@ -9,7 +9,7 @@
 
 import { hash32, hashString, unit } from './hash.js';
 
-const SIZE_SALTS = [32, 33, 34]; // the other salts: docs in AGENTS.md
+const SIZE_SALTS = [32, 33, 34]; // the other salts: .claude/rules/world.md
 const BUILD_SALT = 35;
 
 const thousandths = (x) => Math.floor(x * 1000 + 0.5) / 1000;

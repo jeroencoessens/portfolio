@@ -31,7 +31,7 @@ export class Blooms {
     for (const [id, b] of this.all) if (!blooms.some((open) => open.id === id)) b.closing ??= CLOSE_S;
     for (const { id, flowers } of blooms) {
       if (this.all.has(id)) continue;
-      const made = flowers.map((f, i) => ({ ...f, geometry: farGeometry(creatureRecipe(f.entry), {}), tone: new THREE.Color(f.color), from: (i / flowers.length) * WAVE_S }));
+      const made = flowers.map((f, i) => ({ ...f, tone: new THREE.Color(f.color), from: (i / flowers.length) * WAVE_S }));
       this.all.set(id, { flowers: made, age: 0, closing: null });
     }
     this.replace();
@@ -61,6 +61,7 @@ export class Blooms {
       for (const f of b.flowers) {
         const k = spring((b.age - f.from) / OPEN_S) * left * f.size * this.scale * zoom;
         if (k <= 0) continue;
+        f.geometry ??= farGeometry(creatureRecipe(f.entry), {}); // when its turn comes: they aren't all made in one frame
         this.many.add(f.geometry, f.x, f.y, f.z, f.turn, k, f.tone, f.turn);
         decals.shadow(f.x, f.y, f.z, 0.9 * k);
       }

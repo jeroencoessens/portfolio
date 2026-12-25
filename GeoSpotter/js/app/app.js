@@ -24,6 +24,7 @@ import { ContextPopover } from '../ui/context-popover.js';
 import { RewardFlight } from '../ui/flight.js';
 import { PlaceCard } from '../ui/place-card.js';
 import { RollView } from '../ui/rolls/roll-view.js';
+import { REGIONS } from '../data/regions.js';
 import { savedIn, settings } from './saves.js';
 
 // Links pasted through chat apps sometimes arrive HTML-escaped (?sim=1&amp;debug=1).
@@ -53,6 +54,8 @@ export const weather = new WeatherService(CONFIG.WEATHER);
 export const spawnService = new SpawnService({
   tileJsonUrl: CONFIG.MAP.TILEJSON_URL,
   rules: CONFIG.SPAWNS,
+  regions: REGIONS,
+  groups: CONFIG.GROUPS,
   scenes: CONFIG.SCENES,
   openLand: CONFIG.OPEN_LAND,
   classes: CONFIG.MAP_CLASSES,
@@ -65,7 +68,8 @@ export const areaNames = new AreaNames({ tileJsonUrl: CONFIG.MAP.TILEJSON_URL, r
 
 export const screens = new Screens(); // intro, status and error screens
 export const hud = new Hud(); // everything drawn over the map
-export const debug = new DebugPanel(document.getElementById('debug'), { ...settings, radiusM: CONFIG.PROXIMITY.RADIUS_M, knowM: CONFIG.RENDER.KNOW_M, decoys: 0, presets: CONFIG.SIM.PRESETS });
+const regionSpots = Object.values(REGIONS).filter((r) => r.shapes && r.ring < 3).map(({ name, at: [lat, lng] }) => ({ name: `What lives in: ${name}`, lat, lng }));
+export const debug = new DebugPanel(document.getElementById('debug'), { ...settings, radiusM: CONFIG.PROXIMITY.RADIUS_M, knowM: CONFIG.RENDER.KNOW_M, decoys: 0, presets: [...CONFIG.SIM.PRESETS, ...regionSpots] });
 export const photoGame = new PhotoGame(CONFIG, inventory);
 export const menus = new Menus({ cfg: CONFIG, collection, inventory, progress, movement, passport });
 export const contextPopover = new ContextPopover({ cfg: CONFIG });
@@ -94,7 +98,7 @@ export const app = {
 };
 
 /** Where and when we are (season, daylight, realm, weather…); refreshed every few seconds. */
-export const world = { ctx: null, overrides: {}, biome: undefined, at: 0 };
+export const world = { ctx: null, overrides: {}, biome: undefined, at: 0, from: null };
 
 /** Everything around the player, by source: places (Overpass or Wikipedia, map tiles, farms, symbolic scenes), animals, and test decoys. */
 export const sources = { primary: [], tiles: [], farms: [], scenes: [], spawns: [], roamers: [], decoys: [] };

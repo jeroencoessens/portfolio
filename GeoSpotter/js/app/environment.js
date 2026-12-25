@@ -3,8 +3,10 @@
 
 import { CONFIG } from '../config.js';
 import { paletteFor } from '../core/atmosphere.js';
+import { haversineM } from '../core/geo.js';
 import { contextAt } from '../core/world.js';
 import { ATMOSPHERE } from '../data/atmosphere.js';
+import { REGIONS } from '../data/regions.js';
 import { SEASON_ICON, DAYLIGHT_ICON, WEATHER_ICON } from '../data/world-labels.js';
 import { paintStatusBar } from '../ui/status-bar.js';
 import { app, game, hud, weather, world } from './app.js';
@@ -56,18 +58,22 @@ function refreshContextButton() {
   hud.setContextButton(SEASON_ICON[c.season], wet ? WEATHER_ICON[c.weather] : DAYLIGHT_ICON[c.daylight]);
 }
 
+const EVERY_MS = 5000;
+const FAR_M = 2000; // a jump of this much, and the wildlife of where you were would come in first
+
 /**
- * Recompute where/when we are (cheap; every few seconds, or now with force). Recolours the
- * map when something changed, and feeds the spawn rules.
+ * Recompute where/when we are (cheap; every few seconds, at once when you're suddenly somewhere else, or now with force).
+ * Recolours the map when something changed, and feeds the spawn rules.
  */
 export function refreshWorld(force = false, at = game.player.hasFix ? game.player : null) {
   if (!at) return;
   const now = Date.now();
-  if (!force && now - world.at < 5000) return;
+  if (!force && now - world.at < EVERY_MS && haversineM(world.from.lat, world.from.lng, at.lat, at.lng) < FAR_M) return;
   world.at = now;
+  world.from = { lat: at.lat, lng: at.lng };
   const { layer, mapView } = app;
   const elevationM = layer && mapView?.terrainEnabled ? layer.elevationAt(at.lat, at.lng) / CONFIG.TERRAIN.EXAGGERATION : 0;
-  world.ctx = contextAt({ lat: at.lat, lng: at.lng, elevationM, weather: weather.current, overrides: world.overrides }, CONFIG.WORLD);
+  world.ctx = contextAt({ lat: at.lat, lng: at.lng, elevationM, weather: weather.current, overrides: world.overrides }, CONFIG.WORLD, REGIONS);
   weather.update(at.lat, at.lng).then((w) => {
     if (w && !world.overrides.weather && world.ctx && world.ctx.weather !== w.condition) refreshWorld(true);
   });

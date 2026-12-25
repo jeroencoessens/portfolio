@@ -10,6 +10,7 @@
 import { CONFIG } from '../js/config.js';
 import { ATMOSPHERE } from '../js/data/atmosphere.js';
 import { CATALOG } from '../js/data/catalog.js';
+import { REGIONS } from '../js/data/regions.js';
 import { SPECIES_INFO } from '../js/data/species-info.js';
 import * as LABELS from '../js/data/world-labels.js';
 import { areaOf, cityOf } from '../js/core/areas.js';
@@ -32,18 +33,21 @@ import { blockOf, cellAt, cellDistanceM, cellsAround, nextCells } from '../js/co
 import { mergePlaces, osmIdOf, tilePlaceId, withoutFarmSheds } from '../js/core/places.js';
 import { levelFor, levelGift, levelProgress } from '../js/core/progress.js';
 import { beamsFor, recognised, renderSet } from '../js/core/render-set.js';
+import { homeHere, isFrom, placesByContinent, realmAt, regionsAt } from '../js/core/regions.js';
 import { patientFor, releaseRewards, rescueHappens } from '../js/core/rescue.js';
 import { clueOf } from '../js/core/rolls.js';
 import { generateScenes } from '../js/core/scenes.js';
 import { lengthText, sizeClass, weightText } from '../js/core/size.js';
 import { lookOdds, lookTint } from '../js/core/skins.js';
-import { chunksAround, habitatAt } from '../js/core/spawns.js';
+import { chunksAround, habitatAt, likelyNow, spawnPools } from '../js/core/spawns.js';
 import { inTiles, pixelsPerMetre, tilePixelToLatLng, tileXY, tilesAway, tilesWithin } from '../js/core/tile-math.js';
-import { climateZone, daylightAt, groundCover, noteFor, realmAt, seasonAt, weatherOf } from '../js/core/world.js';
+import { climateZone, daylightAt, groundCover, noteFor, seasonAt, weatherOf } from '../js/core/world.js';
 import { ENTRY, T0, canonical, luck, spawnsAround, stubMap } from './golden-kit.js';
 
 const SEED = hashString(CONFIG.SPAWNS.WORLD_SEED);
-const SPRING_DAY = { realm: 'palearctic', season: 'spring', daylight: 'day', weather: null };
+const SPRING_DAY = { season: 'spring', daylight: 'day', weather: null };
+const LONDON = [51.5313, -0.16];
+const regionsOf = (at) => regionsAt(...at, REGIONS);
 
 /** What something is at every step, written as its changes: [[0, 'night'], [372, 'twilight'], …]. */
 function changes(steps, what) {
@@ -111,7 +115,7 @@ const TABLES = {
       [29.99, 3500], [29.99, 3501], [30, 2000], [30, 2001], [-29.99, 2001], [-30, 2001],
     ],
   },
-  'world.realmAt': {
+  'regions.realmAt': {
     ask: (city, lat, lng) => realmAt(lat, lng),
     rows: [
       ['Reykjavik', 64.15, -21.94], ['Ittoqqortoormiit', 70.48, -21.96], ['Tasiilaq', 65.6, -37.6], ['Jan Mayen', 71, -8.5], ['London', 51.51, -0.13], ['Flores, Azores', 39.45, -31.2],
@@ -126,13 +130,106 @@ const TABLES = {
     ],
   },
   // The same, every half degree of a band of latitude, as one number per band: no border can move without anyone noticing.
-  'world.realms': {
+  'regions.realms': {
     ask: (south, north) => {
       const map = [];
       for (let lat = south + 0.25; lat < north; lat += 0.5) for (let lng = -179.75; lng < 180; lng += 0.5) map.push(realmAt(lat, lng));
       return hashString(map.join(' '));
     },
     rows: Array.from({ length: 18 }, (_, i) => [i * 10 - 90, i * 10 - 80]),
+  },
+  // Which regions a city is in, the nearest ring first: that decides what lives there (data/regions.js).
+  'regions.regionsAt': {
+    ask: (city, lat, lng) => regionsAt(lat, lng, REGIONS).map(({ id }) => id).join(' '),
+    rows: [
+      ['Rovaniemi', 66.5, 25.73], ['Tromso', 69.65, 18.96], ['Helsinki', 60.17, 24.94], ['Stockholm', 59.33, 18.07], ['Oslo', 59.91, 10.75], ['Copenhagen', 55.68, 12.57],
+      ['Reykjavik', 64.15, -21.94], ['Longyearbyen', 78.22, 15.65], ['London', 51.51, -0.13], ['Dublin', 53.35, -6.26], ['Edinburgh', 55.95, -3.19], ['Lerwick', 60.15, -1.15],
+      ['Dover', 51.13, 1.3], ['Amsterdam', 52.37, 4.9], ['Brussels', 50.85, 4.35], ['Paris', 48.86, 2.35], ['Cologne', 50.94, 6.96], ['Hamburg', 53.55, 9.99], ['Bordeaux', 44.84, -0.58],
+      ['Lyon', 45.76, 4.84], ['Toulouse', 43.6, 1.44], ['Strasbourg', 48.58, 7.75], ['Calais', 50.95, 1.86], ['Brest', 48.39, -4.49], ['Luxembourg', 49.61, 6.13],
+      ['Groningen', 53.22, 6.57], ['Berlin', 52.52, 13.41], ['Munich', 48.14, 11.58], ['Frankfurt', 50.11, 8.68], ['Zurich', 47.37, 8.54], ['Vienna', 48.21, 16.37],
+      ['Prague', 50.08, 14.44], ['Warsaw', 52.23, 21.01], ['Budapest', 47.5, 19.04], ['Ljubljana', 46.05, 14.51], ['Zagreb', 45.81, 15.98], ['Innsbruck', 47.27, 11.39],
+      ['Zermatt', 46.02, 7.75], ['Gdansk', 54.35, 18.65], ['Tallinn', 59.44, 24.75], ['Vilnius', 54.69, 25.28], ['Kyiv', 50.45, 30.52], ['Moscow', 55.76, 37.62],
+      ['Petersburg', 59.93, 30.34], ['Bucharest', 44.43, 26.1], ['Murmansk', 68.97, 33.08], ['Volgograd', 48.7, 44.5], ['Barcelona', 41.39, 2.17], ['Madrid', 40.42, -3.7],
+      ['Lisbon', 38.72, -9.14], ['Seville', 37.39, -5.99], ['Bilbao', 43.26, -2.93], ['Palma', 39.57, 2.65], ['Valencia', 39.47, -0.38], ['Gibraltar', 36.14, -5.35],
+      ['Andorra', 42.51, 1.52], ['Rome', 41.9, 12.5], ['Milan', 45.46, 9.19], ['Athens', 37.98, 23.73], ['Belgrade', 44.79, 20.45], ['Sofia', 42.7, 23.32], ['Marseille', 43.3, 5.37],
+      ['Nice', 43.7, 7.26], ['Palermo', 38.12, 13.36], ['Valletta', 35.9, 14.51], ['Heraklion', 35.34, 25.13], ['Venice', 45.44, 12.32], ['Split', 43.51, 16.44], ['Istanbul', 41.01, 28.96],
+      ['Casablanca', 33.57, -7.59], ['Algiers', 36.75, 3.06], ['Tunis', 36.81, 10.18], ['Marrakesh', 31.63, -7.99], ['Las Palmas', 28.12, -15.43], ['Cairo', 30.04, 31.24],
+      ['Tel Aviv', 32.09, 34.78], ['Beirut', 33.89, 35.5], ['Ankara', 39.93, 32.86], ['Izmir', 38.42, 27.14], ['Dubai', 25.2, 55.27], ['Riyadh', 24.71, 46.68], ['Tehran', 35.69, 51.39],
+      ['Baghdad', 33.31, 44.37], ['Baku', 40.41, 49.87], ['Tbilisi', 41.72, 44.79], ['Novosibirsk', 55.03, 82.92], ['Tashkent', 41.3, 69.24], ['Almaty', 43.24, 76.89],
+      ['Ulaanbaatar', 47.89, 106.91], ['Yakutsk', 62.03, 129.73], ['Kabul', 34.56, 69.21], ['Vladivostok', 43.12, 131.89], ['Tokyo', 35.68, 139.69], ['Sapporo', 43.06, 141.35],
+      ['Osaka', 34.69, 135.5], ['Fukuoka', 33.59, 130.4], ['Naha', 26.21, 127.68], ['Shanghai', 31.23, 121.47], ['Beijing', 39.9, 116.41], ['Seoul', 37.57, 126.98],
+      ['Busan', 35.18, 129.08], ['Hong Kong', 22.32, 114.17], ['Taipei', 25.03, 121.57], ['Chengdu', 30.57, 104.07], ['Guangzhou', 23.13, 113.26], ['Lhasa', 29.65, 91.14],
+      ['New York', 40.71, -74.01], ['Boston', 42.36, -71.06], ['Toronto', 43.65, -79.38], ['Chicago', 41.88, -87.63], ['Atlanta', 33.75, -84.39], ['Miami', 25.76, -80.19],
+      ['New Orleans', 29.95, -90.07], ['Houston', 29.76, -95.37], ['Dallas', 32.78, -96.8], ['Denver', 39.74, -104.98], ['Calgary', 51.05, -114.07], ['Winnipeg', 49.9, -97.14],
+      ['Salt Lake', 40.76, -111.89], ['Phoenix', 33.45, -112.07], ['Las Vegas', 36.17, -115.14], ['Los Angeles', 34.05, -118.24], ['San Diego', 32.72, -117.16],
+      ['San Francisco', 37.77, -122.42], ['Seattle', 47.61, -122.33], ['Vancouver', 49.28, -123.12], ['Anchorage', 61.22, -149.9], ['Fairbanks', 64.84, -147.72], ['Juneau', 58.3, -134.42],
+      ['Churchill', 58.77, -94.16], ['Iqaluit', 63.75, -68.52], ['Nuuk', 64.18, -51.72], ['Halifax', 44.65, -63.58], ['Mexico City', 19.43, -99.13], ['Cancun', 21.16, -86.85],
+      ['San Jose', 9.93, -84.08], ['Panama City', 8.98, -79.52], ['Monterrey', 25.69, -100.32], ['Havana', 23.11, -82.37], ['Nassau', 25.05, -77.35], ['San Juan', 18.47, -66.11],
+      ['Kingston', 17.97, -76.79], ['Bogota', 4.71, -74.07], ['Medellin', 6.25, -75.56], ['Quito', -0.18, -78.47], ['Lima', -12.05, -77.04], ['Cusco', -13.53, -71.97],
+      ['La Paz', -16.5, -68.15], ['Caracas', 10.48, -66.9], ['Manaus', -3.12, -60.02], ['Belem', -1.46, -48.49], ['Sao Paulo', -23.55, -46.63], ['Rio', -22.91, -43.17],
+      ['Brasilia', -15.79, -47.88], ['Recife', -8.05, -34.9], ['Porto Alegre', -30.03, -51.23], ['Buenos Aires', -34.6, -58.38], ['Montevideo', -34.9, -56.19], ['Santiago', -33.45, -70.67],
+      ['Asuncion', -25.26, -57.58], ['Ushuaia', -54.8, -68.3], ['Puerto Ayora', -0.74, -90.31], ['Lagos', 6.52, 3.38], ['Accra', 5.6, -0.19], ['Dakar', 14.69, -17.44],
+      ['Kinshasa', -4.32, 15.31], ['Yaounde', 3.85, 11.5], ['Luanda', -8.84, 13.23], ['Nairobi', -1.29, 36.82], ['Kampala', 0.35, 32.58], ['Addis Ababa', 9.03, 38.74],
+      ['Dar Es Salaam', -6.79, 39.21], ['Kigali', -1.95, 30.06], ['Johannesburg', -26.2, 28.05], ['Cape Town', -33.92, 18.42], ['Durban', -29.86, 31.02], ['Harare', -17.83, 31.05],
+      ['Windhoek', -22.56, 17.08], ['Maputo', -25.97, 32.57], ['Antananarivo', -18.88, 47.51], ['Khartoum', 15.5, 32.56], ['Delhi', 28.61, 77.21], ['Mumbai', 19.08, 72.88],
+      ['Bangalore', 12.97, 77.59], ['Kolkata', 22.57, 88.36], ['Dhaka', 23.81, 90.41], ['Colombo', 6.93, 79.86], ['Karachi', 24.86, 67.01], ['Lahore', 31.55, 74.34],
+      ['Kathmandu', 27.71, 85.32], ['Bangkok', 13.76, 100.5], ['Hanoi', 21.03, 105.85], ['Ho Chi Minh', 10.82, 106.63], ['Yangon', 16.87, 96.2], ['Phnom Penh', 11.56, 104.92],
+      ['Kuala Lumpur', 3.14, 101.69], ['Singapore', 1.35, 103.82], ['Jakarta', -6.2, 106.85], ['Manila', 14.6, 120.98], ['Denpasar', -8.65, 115.22], ['Kota Kinabalu', 5.98, 116.07],
+      ['Medan', 3.59, 98.67], ['Christmas Island', -10.45, 105.68], ['Sydney', -33.87, 151.21], ['Melbourne', -37.81, 144.96], ['Brisbane', -27.47, 153.03], ['Cairns', -16.92, 145.77],
+      ['Adelaide', -34.93, 138.6], ['Hobart', -42.88, 147.33], ['Perth', -31.95, 115.86], ['Darwin', -12.46, 130.84], ['Alice Springs', -23.7, 133.88], ['Canberra', -35.28, 149.13],
+      ['Auckland', -36.85, 174.76], ['Wellington', -41.29, 174.78], ['Queenstown', -45.03, 168.66], ['Port Moresby', -9.44, 147.18], ['Honolulu', 21.31, -157.86], ['Suva', -18.14, 178.44],
+      ['Labuan Bajo', -8.49, 119.88], ['Ottawa', 45.42, -75.7], ['Orlando', 28.54, -81.38],
+    ],
+  },
+  // …and the whole map, every other degree, as one number per band of latitude.
+  'regions.world': {
+    ask: (south, north) => {
+      const map = [];
+      for (let lat = south + 1; lat < north; lat += 2) for (let lng = -179; lng < 180; lng += 2) map.push(regionsAt(lat, lng, REGIONS).map(({ id }) => id).join());
+      return hashString(map.join(' '));
+    },
+    rows: Array.from({ length: 9 }, (_, i) => [i * 20 - 90, i * 20 - 70]),
+  },
+  // The places you can look at from afar.
+  'regions.placesByContinent': { ask: () => placesByContinent(REGIONS), rows: [[]] },
+  // How a species is at home somewhere: by itself, only in winter, not in winter, brought there, or a rare visitor; and the nearest region counts.
+  'regions.homeHere': {
+    ask: (id, city, lat, lng) => homeHere(ENTRY(id), regionsAt(lat, lng, REGIONS)),
+    rows: [
+      ['siberian-jay', 'Rovaniemi', 66.5, 25.73], ['siberian-jay', 'Helsinki', 60.17, 24.94], ['siberian-jay', 'Rome', 41.9, 12.5],
+      ['european-robin', 'Rovaniemi', 66.5, 25.73], ['red-fox', 'Rovaniemi', 66.5, 25.73], ['red-fox', 'Melbourne', -37.81, 144.96],
+      ['barn-swallow', 'London', 51.51, -0.13], ['barn-swallow', 'Lagos', 6.52, 3.38], ['barn-swallow', 'Cape Town', -33.92, 18.42],
+      ['snowy-owl', 'Longyearbyen', 78.22, 15.65], ['snowy-owl', 'Rovaniemi', 66.5, 25.73], ['snowy-owl', 'Barcelona', 41.39, 2.17],
+      ['rose-ringed-parakeet', 'Delhi', 28.61, 77.21], ['rose-ringed-parakeet', 'Amsterdam', 52.37, 4.9], ['bottlenose-dolphin', 'Perth', -31.95, 115.86], ['laying-hen', 'London', 51.51, -0.13],
+      ['barnacle-goose', 'Copenhagen', 55.68, 12.57], ['barnacle-goose', 'Reykjavik', 64.15, -21.94], ['common-eider', 'Longyearbyen', 78.22, 15.65], ['common-eider', 'Tromso', 69.65, 18.96],
+      ['canada-goose', 'Rovaniemi', 66.5, 25.73], ['canada-goose', 'London', 51.51, -0.13],
+    ],
+  },
+  // The parts of the world a species is from: a region on a border counts for both sides only when it lives nowhere else.
+  'regions.isFrom': {
+    ask: (id) => Object.keys(REGIONS).filter((realm) => !REGIONS[realm].shapes && isFrom(ENTRY(id), realm, REGIONS)),
+    rows: [
+      'mallard', 'giant-panda', 'snow-leopard', 'spotted-dove', 'great-hornbill', 'western-honey-bee', 'citrus-swallowtail', 'pink-pigeon', 'raccoon', 'scarlet-macaw', 'red-eyed-tree-frog', 'arctic-fox', 'polar-bear',
+      'mountain-hare', 'fennec-fox', 'dorcas-gazelle', 'coconut-crab', 'canada-goose', 'laying-hen', 'bottlenose-dolphin', CATALOG.find((e) => e.lives.includes('*')).id,
+    ].map((id) => [id]),
+  },
+  // What can come up at a moment, with its weight: how many, the first few, and all of them in one number.
+  'spawns.pools': {
+    ask: (at, season, daylight, weather, biome) => {
+      const pools = spawnPools({ catalog: CATALOG, ctx: { season, daylight, weather }, rules: CONFIG.SPAWNS, regions: REGIONS, groups: CONFIG.GROUPS })(...at)(biome);
+      const printed = ({ items, weights }) => items.map((e, i) => `${e ? e.id : '-'}=${Math.round(weights[i] * 1000)}`);
+      return Object.fromEntries(Object.entries(pools).map(([pool, those]) => [pool, [those.items.length, ...printed(those).slice(0, 3), hashString(printed(those).join(' '))]]));
+    },
+    rows: [
+      [[66.5, 25.73], 'winter', 'twilight', null, 'urban'], [[66.5, 25.73], 'summer', 'day', 'rain', 'wetland'], [[52.37, 4.9], 'winter', 'day', 'snow', 'water'], [[52.37, 4.9], 'spring', 'night', null, 'park'],
+      [[6.52, 3.38], 'winter', 'day', null, 'farmland'], [[-1.29, 36.82], 'winter', 'day', null, 'farmland'], [[-1.29, 36.82], 'summer', 'day', null, 'farmland'], // a swallow's winter in Lagos is Nairobi's summer
+      [[-33.87, 151.21], 'summer', 'night', null, 'forest'], [[64.15, -21.94], 'spring', 'day', null, 'meadow'],
+    ],
+  },
+  // What's around here now, the likeliest first.
+  'spawns.likelyNow': {
+    ask: (biome, at, season, daylight) => likelyNow(CATALOG, biome, { regions: regionsOf(at), season, daylight }, CONFIG.SPAWNS).slice(0, 12).map((e) => e.id),
+    rows: [['forest', [66.5, 25.73], 'winter', 'day'], ['park', LONDON, 'spring', 'day'], ['urban', [1.35, 103.82], 'summer', 'night'], ['beach', [-33.87, 151.21], 'summer', 'day']],
   },
   // A whole day (UTC), minute by minute: when it gets light and dark.
   'world.daylightAt': {
@@ -364,22 +461,22 @@ const TABLES = {
     ],
   },
   'clearing.roamersFor': {
-    ask: (stopId, clearedAt, as, likes = {}) =>
-      roamersFor({ stopId, clearedAt, as, likes, catalog: CATALOG, groups: CONFIG.GROUPS, rules: CONFIG.CLEAR, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT, worldSeed: SEED, skins: CONFIG.SKINS }).map((r) => [r.entry.id, r.skin, r.roam.dir]),
+    ask: (stopId, clearedAt, at, as, likes = {}) =>
+      roamersFor({ stopId, clearedAt, as: { ...as, regions: regionsOf(at) }, likes, catalog: CATALOG, groups: CONFIG.GROUPS, rules: CONFIG.CLEAR, spawns: CONFIG.SPAWNS, worldSeed: SEED, skins: CONFIG.SKINS }).map((r) => [r.entry.id, r.skin, r.roam.dir]),
     rows: [
-      ...['a', 'b', 'c', 'd', 'e'].map((id) => [`osm:node/${id}`, T0, { ...SPRING_DAY, biome: 'forest' }]),
-      ['osm:node/f', T0, { ...SPRING_DAY, biome: null }], // unknown: like a park
-      ['osm:node/g', T0, { biome: 'water', realm: 'australasian', season: 'winter', daylight: 'night' }], // nothing roams there: what lives on land nearby
-      ...[1, 2, 3].map((n) => [`bloom:${T0 + n}`, T0 + n, { ...SPRING_DAY, biome: 'meadow' }, CONFIG.BLOOM.LIKED_BY]), // flowers in bloom: bees and butterflies first
+      ...['a', 'b', 'c', 'd', 'e'].map((id) => [`osm:node/${id}`, T0, LONDON, { ...SPRING_DAY, biome: 'forest' }]),
+      ['osm:node/f', T0, LONDON, { ...SPRING_DAY, biome: null }], // unknown: like a park
+      ['osm:node/g', T0, [-18.14, 178.44], { biome: 'water', season: 'winter', daylight: 'night' }], // nothing roams there: what lives on land nearby
+      ...[1, 2, 3].map((n) => [`bloom:${T0 + n}`, T0 + n, LONDON, { ...SPRING_DAY, biome: 'meadow' }, CONFIG.BLOOM.LIKED_BY]), // flowers in bloom: bees and butterflies first
     ],
   },
   'bloom.flowerPool': {
-    ask: (realm, season) => flowerPool({ catalog: CATALOG, groups: CONFIG.GROUPS, realm, season }),
-    // In summer a water lily is in flower, and where the lotus grows it is all year: neither opens on dry land.
-    rows: [['palearctic', 'spring'], ['palearctic', 'summer'], ['palearctic', 'winter'], ['nearctic', 'winter'], ['nearctic', 'summer'], ['indomalayan', 'summer'], ['nowhere', 'summer']],
+    ask: (at, season) => flowerPool({ catalog: CATALOG, groups: CONFIG.GROUPS, regions: at ? regionsOf(at) : [], season }),
+    // In summer a water lily is in flower, and where the lotus grows it is all year: neither opens on dry land. Without a place: any.
+    rows: [[LONDON, 'spring'], [LONDON, 'summer'], [LONDON, 'winter'], [[66.5, 25.73], 'summer'], [[40.71, -74.01], 'winter'], [[40.71, -74.01], 'summer'], [[1.35, 103.82], 'summer'], [null, 'summer']],
   },
   'bloom.flowersOf': {
-    ask: (id, season) => flowersOf({ id, as: { ...SPRING_DAY, season }, catalog: CATALOG, groups: CONFIG.GROUPS, rules: { ...CONFIG.BLOOM, FLOWERS: 6 }, worldSeed: SEED, skins: CONFIG.SKINS }),
+    ask: (id, season) => flowersOf({ id, as: { ...SPRING_DAY, season, regions: regionsOf(LONDON) }, catalog: CATALOG, groups: CONFIG.GROUPS, rules: { ...CONFIG.BLOOM, FLOWERS: 6 }, worldSeed: SEED, skins: CONFIG.SKINS }),
     rows: [[`bloom:${T0}`, 'spring'], [`bloom:${T0 + 1}`, 'winter']],
   },
   // The loop shrinks until it's on open land: a strip of water, a closed field, or an island that is too small for any.
@@ -400,8 +497,8 @@ const TABLES = {
   'rescue.rescueHappens': { ask: (source, lucky) => rescueHappens(source, CONFIG.MOVEMENT.CARE, luck([lucky])), rows: [['cleared', 0.29], ['cleared', 0.3], ['liberated', 0.99], ['sanctuary', 0.99]] },
   // A liberated place always hands over the same animal; elsewhere it's luck, also when the place is known.
   'rescue.patientFor': {
-    ask: (source, placeId, lucky) => patientFor({ catalog: CATALOG, realm: 'palearctic', groups: CONFIG.GROUPS, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT, source, placeId, rand: luck([lucky]) }),
-    rows: [['liberated', 'osm:way/7', 0.1], ['liberated', 'osm:way/7', 0.9], ['cleared', 'osm:way/7', 0.1], ['cleared', 'osm:way/7', 0.9], ['liberated', null, 0.9], ['sanctuary', 'osm:way/7', 0.5]],
+    ask: (source, placeId, lucky, at = LONDON) => patientFor({ catalog: CATALOG, regions: regionsOf(at), groups: CONFIG.GROUPS, spawns: CONFIG.SPAWNS, source, placeId, rand: luck([lucky]) }),
+    rows: [['liberated', 'osm:way/7', 0.1], ['liberated', 'osm:way/7', 0.9], ['cleared', 'osm:way/7', 0.1], ['cleared', 'osm:way/7', 0.9], ['liberated', null, 0.9], ['sanctuary', 'osm:way/7', 0.5], ['liberated', 'osm:way/7', 0.5, [-33.87, 151.21]]],
   },
   'rescue.releaseRewards': {
     ask: (id) => releaseRewards(ENTRY(id), CONFIG.MOVEMENT.CARE),

@@ -1,5 +1,5 @@
 {
- "catalogVersion": 4,
+ "catalogVersion": 5,
  "output": [
   {"accepted":true,"lat":51.499982786,"lng":-0.099964658,"predicted":{"lat":51.499982786,"lng":-0.099964658},"speed":0},
   {"accepted":true,"lat":51.500002399,"lng":-0.100006708,"predicted":{"lat":51.500002399,"lng":-0.100006708},"speed":0.20817169},

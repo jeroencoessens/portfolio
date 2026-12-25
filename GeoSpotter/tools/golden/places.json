@@ -1,5 +1,5 @@
 {
- "catalogVersion": 4,
+ "catalogVersion": 5,
  "output": {
   "merged": ["osm:way/1","osm:node/2","osm:way/3","osm:way/4","osm:way/10","osm:node/7","osm:node/8","osm:node/9","wiki:en/2"],
   "osmIds": [

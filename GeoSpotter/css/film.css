@@ -258,8 +258,12 @@
   white-space: nowrap;
 }
 .film-edge ~ .film-edge {
-  justify-content: center;
+  flex-wrap: wrap; /* what doesn't fit below a small photo goes to a line you don't see */
+  place-content: flex-start center;
+  gap: 0 8px;
+  overflow: hidden;
   margin: 14px 0 0;
+  line-height: 24px;
 }
 .side-photo {
   display: grid;

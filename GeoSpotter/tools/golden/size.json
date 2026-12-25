@@ -1,5 +1,5 @@
 {
- "catalogVersion": 4,
+ "catalogVersion": 5,
  "output": {
   "classes": [[0,"Tiny"],[0.17,"Tiny"],[0.171,"Small"],[0.32,"Small"],[0.5,"Average"],[0.68,"Average"],[0.83,"Large"],[0.84,"Giant"],[1,"Giant"]],
   "counts": {"average":7030,"giant":217,"large":1238,"small":1272,"tiny":243},

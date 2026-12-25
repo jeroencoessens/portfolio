@@ -4,28 +4,29 @@
 
 import { groupHas } from './groups.js';
 import { hash32, hashString, pickWeighted, unit } from './hash.js';
+import { livesHere } from './regions.js';
 import { skinOf } from './skins.js';
-import { byId, livesIn } from './spawns.js';
+import { byId } from './spawns.js';
 
 const onDryLand = (entry) => entry.biomes.some((b) => b !== 'water' && b !== 'wetland');
 
 /** The flowers that can open: the plants that live here and feed bees and butterflies, the ones in season if there's a choice. */
-export function flowerPool({ catalog, groups, realm, season }) {
+export function flowerPool({ catalog, groups, regions, season }) {
   const all = byId(catalog).filter((e) => e.role === 'blossom' && e.group === 'plant' && groupHas(groups, e, 'still') && onDryLand(e));
-  const here = all.filter((e) => livesIn(e, realm));
+  const here = all.filter((e) => livesHere(e, regions));
   const inSeason = here.filter((e) => e.seasons.includes(season));
   return inSeason.length > 1 ? inSeason : here.length ? here : all;
 }
 
 /**
  * Every flower of a bloom: which one, its colours, and where it opens.
- * @param {{id:string, as:{realm:string, season:string}, catalog:object[], groups:object, rules:object, worldSeed:number, skins:object}} o
- *   as: the moment it opened; rules = CONFIG.BLOOM; skins = CONFIG.SKINS
+ * @param {{id:string, as:{regions:object[], season:string}, catalog:object[], groups:object, rules:object, worldSeed:number, skins:object}} o
+ *   as: where it is (core/regions.js regionsAt) and the moment it opened; rules = CONFIG.BLOOM; skins = CONFIG.SKINS
  * @returns {{entry:object, skin:string, east:number, north:number, size:number, turn:number}[]}
  *   east, north: metres from the middle, the nearest first (they open from the middle out); size ×; turn: radians
  */
 export function flowersOf({ id, as, catalog, groups, rules, worldSeed, skins }) {
-  const pool = flowerPool({ catalog, groups, realm: as.realm, season: as.season });
+  const pool = flowerPool({ catalog, groups, regions: as.regions, season: as.season });
   const h = hashString(id);
   const [from, to] = rules.RADIUS_M;
   return Array.from({ length: rules.FLOWERS }, (_, k) => {

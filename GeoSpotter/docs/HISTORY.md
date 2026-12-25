@@ -1,7 +1,7 @@
 # GeoSpotter: history
 
 One entry per build, newest last. `BUILD.number` in `js/version.js` is the number in the debug panel's header. The reasons
-behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules and gotchas are in [AGENTS.md](../AGENTS.md)
+behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules and gotchas are in [AGENTS.md](../AGENTS.md) and `.claude/rules/`
 (older entries here may describe things that changed since).
 
 1. **Phase 1 research + MVP:**
@@ -304,4 +304,38 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
    - **Guards:** `tools/ui-check.js` also counts the words on every page, finds type that's too small, and looks whether the map follows the light and the weather. `tools/check.py` refuses a seventh size of type.
    - **Golden:** still 31 cases; `collection`, `drawing`, `fieldGuide`, `inventory`, `oldSaves`, `photo`, `photoSession`, `progress`, `rescue`, `rolls`, `stories` and `tables` changed on purpose. New rules: `core/exposure.js`, `core/bloom.js`.
    - **Performance:** about the same per thing: 10 whole animals, 274 models and 1,906 far ones take 146 draw calls and 0.78 ms a frame on a fast Mac (build 20: 0.73 ms for 1,474).
-   - **The Unity app doesn't have this yet.** What it needs is in [UNITY.md](UNITY.md#5-what-build-21-needs-in-the-app).
+   - **The Unity app** got this together with build 22.
+22. **Build 22: wildlife from where you are (25 Dec 2026):**
+   - **739 species instead of 159** (728 wild, 11 farm animals), in 128 shapes instead of 77, each in its own colours. Where most people live there are 100 to 200 to find; far islands and the poles have fewer, as in the real world.
+   - **What you meet is really local, in rings** (`data/regions.js`, `core/regions.js`): your landscape and its climate, your country or its neighbours, your continent, the rest of the world. The nearer a species' home, the more often you meet it. 60 regions
+     on the map, from Lapland to the Komodo islands:
+
+     | Where | Of this landscape | Of this country | Of this continent | Everywhere, or brought by people | Rare visitors | In all |
+     |---|---|---|---|---|---|---|
+     | Rovaniemi | 48 | 22 | 74 | 27 | 5 | 176 |
+     | Helsinki | – | 55 | 74 | 27 | 9 | 165 |
+     | Amsterdam | 28 | 42 | 75 | 38 | 17 | 200 |
+     | Barcelona | 32 | 29 | 76 | 37 | 6 | 180 |
+     | New York | – | 39 | 41 | 49 | 13 | 142 |
+     | Tokyo | – | 35 | 43 | 30 | 8 | 116 |
+     | Sydney | – | 65 | 1 | 76 | 2 | 144 |
+
+     In Lapland six encounters in ten are Lapland's own. Neighbours share a lot, so two players can compare what they have.
+   - **Rare visitors:** one spot in a hundred can hold somebody who doesn't live there: a flamingo in Amsterdam, a snowy owl further south than usual, a crane on its way. Only in the seasons it really passes. 69 species do it.
+   - **Winter is winter:** 40 species come for the winter only, and 54 leave it (gone south, asleep, under the ice). In Rovaniemi's midwinter there are reindeer, ptarmigans and Siberian jays, and no coots or robins.
+   - **Plants share the picks:** they get four in ten wherever they live, so a winter night isn't all moss, and a summer meadow isn't all flowers.
+   - **The collection by region:** pick any of the 60, by continent. It's in parts, from what lives only there to who was brought or passes by, and says how far you are with each. A species' page says where it's at home, and how it got to where you are.
+   - **Lost rolls** have about 510 species from far away for somebody in Amsterdam (it was 42), and only what belongs on them: no squirrels on a roll from Southeast Asia because they live in China too, no sloths on one from North America.
+   - **The whole library to review:** `tools/species.html`: every species with its picture, its facts, sizes, types and homes, by region on a map. A tick when it's right, a note when it isn't, and one button copies the notes. **Save as one file** makes a copy that works
+     anywhere, without the game.
+   - **Debug → Go to** lists every region, to see what lives there.
+   - **What it costs:** a species is about a quarter of a kilobyte (compressed) and has no picture of its own; the four files of species and shapes are 225 KB together. The map is as fast as before: at any place only 60 to 90 different species stand around you.
+     Counting the odds on a lost roll is ten times faster (110 → 10 ms).
+   - **For agents:** AGENTS.md went from 498 to 150 lines. What it said about one subject is in `.claude/rules/`, and loads with the code it's about. How to test is in [TESTING.md](TESTING.md).
+   - **Golden:** still 31 cases; all of them changed, because the catalogue did (version 5). New rows: `regions.*`, `spawns.pools`, `spawns.likelyNow`. New rule: `core/regions.js`.
+   - **The Unity app has it too,** and everything of build 21: the same species in the same places, dark animals, the two types, At ease, flowers for pollen, the calm screens. It also has a debug panel now, to test it on a phone.
+     How the two came together: [UNITY.md](UNITY.md#5-bringing-a-build-to-the-app).
+   - **Sizes of 48 trees** were ten to a hundred times too small on their pages (metres where centimetres belong); fixed before anybody saw them, and `tools/check.py` looks at it now.
+   - **Small things:** after a jump of more than 2 km the season, the regions and the weather follow at once (it took up to five seconds). An animal you only looked at on film no longer leaves its 3D model in memory. Your own region in the
+     list counts what lives around you. Every other one shows its own species: the Arctic had exactly Lapland's, and Spain & Portugal the Mediterranean's, because their sample towns lay in both. No more hairlines in the foil of a pouch, and no more light between two frames of a lost roll. What the camera was set to no longer runs through itself under your last photos when you hold the phone
+     sideways. Your flowers are still there when you open the game again: they wait for the map now, instead of staying away when it was slow. "An insect?", no longer "A insect?".

@@ -132,9 +132,35 @@
   display: grid;
   gap: 8px;
   margin: 8px 0 0;
+  animation: rise-in 0.2s ease-out;
+}
+.regions ul {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
   padding: 0;
   list-style: none;
-  animation: rise-in 0.2s ease-out;
+}
+.regions summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  background: var(--secondary);
+  font-weight: 800;
+  list-style: none;
+  cursor: pointer;
+}
+.regions summary::-webkit-details-marker {
+  display: none;
+}
+.regions summary svg:last-child {
+  margin-left: auto;
+  transition: transform 0.2s;
+}
+.regions [open] summary svg:last-child {
+  transform: rotate(180deg);
 }
 .regions button {
   display: grid;

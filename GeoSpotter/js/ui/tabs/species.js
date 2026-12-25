@@ -10,13 +10,15 @@ import { bondLevel } from '../../core/movement.js';
 import { cameraOf, exposureText } from '../../core/exposure.js';
 import { chanceNow, nextSeason, rescuedFrom } from '../../core/field-guide.js';
 import { canBeBuddy, foodLabel, groupHas, groupNoun } from '../../core/groups.js';
+import { homeHere } from '../../core/regions.js';
 import { frameOf } from '../../core/rolls.js';
 import { lengthRange, lengthText, measure, sizeClass, weightRange, weightText } from '../../core/size.js';
 import { SHINY, allLooks, lookName, lookOdds, lookTint, usualLook } from '../../core/skins.js';
 import { SEASONS } from '../../core/world.js';
 import { svgIcon } from '../../data/icons.js';
+import { REGIONS } from '../../data/regions.js';
 import { APPROACHES, ROLES } from '../../data/types.js';
-import { DAYLIGHT_ICON, DAYLIGHT_NAMES, MORE_IN, REALM_NAMES, SEASON_ICON, WEATHER_ICON, WHEN_ABOUT, WHEN_TAKEN } from '../../data/world-labels.js';
+import { DAYLIGHT_ICON, DAYLIGHT_NAMES, MORE_IN, SEASON_ICON, WEATHER_ICON, WHEN_ABOUT, WHEN_TAKEN } from '../../data/world-labels.js';
 import { filmFrame, framePicture, rarityMark } from '../film.js';
 import { cap, day, esc } from '../format.js';
 import { replay } from '../motion.js';
@@ -28,6 +30,11 @@ const SWIPE_PX = 36; // across the picture: the next look
 const PLAIN = ['length', 'height']; // sizes that need no word: "wingspan" does
 
 const or = (words, last = 'or') => (words.length > 1 ? `${words.slice(0, -1).join(', ')} ${last} ${words[words.length - 1]}` : words[0] || '');
+/** Regions in a sentence: "Lapland, the Alps and Siberia"; most: this many, and the rest as a number. */
+const regionList = (ids, most = Infinity) => {
+  const names = ids.map((id) => (id === '*' ? 'all over the world' : REGIONS[id].name.replace(/^The /, 'the ')));
+  return or(names.length > most ? [...names.slice(0, most - 1), `${names.length - most + 1} more`] : names, 'and');
+};
 const time = (t) => new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 const degrees = (c) => `${String(Math.round(c)).replace('-', '−')} °C`;
 /** A line with an icon that says what it's about. */
@@ -241,16 +248,23 @@ export class SpeciesPage {
       return box('care', 'ui:lock-open', 'Rescue one: it recovers while you walk, and moves to a sanctuary.', `<ul class="signs">${places.map((k) => sign(k.icon, k.label, { color: k.color })).join('')}</ul>`);
     }
     const chance = chanceNow(e, ctx, cfg.GROUPS);
+    const home = homeHere(e, ctx.regions);
+    const seasons = home?.seasons ?? e.seasons;
+    const back = nextSeason(seasons, ctx.season);
     const [icon, text] = {
       now: ['ui:eye', 'Could be around you right now'],
       time: ['ui:hourglass', `Look ${or(e.time.map((t) => WHEN_ABOUT[t]))}`],
-      season: [SEASON_ICON[nextSeason(e, ctx.season)], `Back in ${nextSeason(e, ctx.season)}`],
-      region: ['ui:globe', `Lives in ${or(e.realms.map((r) => REALM_NAMES[r]), 'and')}`],
+      season: [SEASON_ICON[back], `Back in ${back}`],
+      visits: ['ui:sparkles', `A rare visitor here, in ${or(seasons)}`],
+      region: ['ui:globe', 'Lives far from here'],
     }[chance];
+    // The region it's at home in for someone here comes first: that's how local it is.
+    const homes = [...e.lives].sort((a, b) => (b === home?.region) - (a === home?.region));
     return box(chance, icon, esc(text), `
+      <p class="home">${svgIcon('ui:map-pin', { size: 19 })}${esc(e.lives.includes('*') ? 'At home all over the world' : `At home in ${regionList(homes, 3)}`)}</p>
       <ul class="signs">${e.biomes.map((b) => sign(cfg.BIOMES[b].icon, cfg.BIOMES[b].label, { color: cfg.BIOMES[b].color })).join('')}</ul>
       <ul class="signs">
-        ${SEASONS.map((s) => sign(SEASON_ICON[s], cap(s), { on: e.seasons.includes(s), now: s === ctx.season })).join('')}
+        ${SEASONS.map((s) => sign(SEASON_ICON[s], cap(s), { on: seasons.includes(s), now: s === ctx.season })).join('')}
         <li class="between" aria-hidden="true"></li>
         ${Object.entries(DAYLIGHT_NAMES).map(([t, label]) => sign(DAYLIGHT_ICON[t], label, { on: e.time.includes(t), now: t === ctx.daylight })).join('')}
       </ul>`);
@@ -281,7 +295,7 @@ export class SpeciesPage {
     const tiles = [
       tile('ui:calendar', day(p.at, 'short'), time(p.at)),
       p.area && tile('ui:map-pin', esc(p.area.name), esc(p.area.city || '')),
-      p.biome && tile(BIOMES[p.biome]?.icon, BIOMES[p.biome]?.label, p.realm && esc(REALM_NAMES[p.realm] || ''), BIOMES[p.biome]?.color),
+      p.biome && tile(BIOMES[p.biome]?.icon, BIOMES[p.biome]?.label, p.realm && esc(REGIONS[p.realm]?.name || ''), BIOMES[p.biome]?.color),
       p.season && tile(SEASON_ICON[p.season], cap(p.season), WHEN_TAKEN[p.daylight] || ''),
       weather.length && tile(WEATHER_ICON[p.weather] || 'ui:thermometer', weather[0], weather[1] || ''),
       shot && tile('ui:focus', shot.label, bonuses, shot.color),
@@ -313,7 +327,10 @@ export class SpeciesPage {
       <ul class="glance">
         ${line('ui:eye', farmed ? 'At a sanctuary' : 'How to find it', esc(i.spot))}
         ${(e.weather || []).map((w) => line(WEATHER_ICON[w], 'Weather', MORE_IN[w])).join('')}
-        ${farmed ? '' : line('ui:globe', 'Region', esc(e.realms.includes('*') ? 'All over the world' : or(e.realms.map((r) => REALM_NAMES[r]), 'and')))}
+        ${e.lives.length > 3 ? line('ui:map-pin', 'At home', esc(`At home in ${regionList(e.lives)}`)) : ''}
+        ${e.winters ? line('ui:snowflake', 'In winter', esc(`Spends the winter in ${regionList(e.winters)}`)) : ''}
+        ${e.brought ? line('ui:footprints', 'Brought by people', esc(`Brought by people to ${regionList(e.brought)}`)) : ''}
+        ${e.visits ? line('ui:sparkles', 'Rare visitor', esc(`A rare visitor in ${regionList(e.visits.regions)}`)) : ''}
         ${line('ui:family', 'Family', esc(i.family))}
       </ul>`;
   }

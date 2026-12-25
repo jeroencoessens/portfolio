@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { POSES, STUDIO } from '../../data/film.js';
-import { creatureRecipe } from '../model-kit.js';
+import { creatureRecipe, forget, isBuilt } from '../model-kit.js';
 import { Model } from '../model.js';
 import { FRAME, PITCH } from './layout.js';
 
@@ -49,9 +49,12 @@ export class Studio {
     const { scene, camera, renderer } = this;
     if (renderer.getContext().isContextLost()) throw new Error('The browser took the graphics card back'); // it returns later; an empty frame would be kept
     const pose = POSES[entry.art] || POSES.standing;
-    const model = new Model(creatureRecipe(entry), { tint });
+    const recipe = creatureRecipe(entry);
+    const around = isBuilt(recipe); // it's on the map as well
+    const model = new Model(recipe, { tint });
     model.animate(pose.t, 0);
     model.rest();
+    model.body.position.y = pose.up || 0;
     model.root.rotation.set(pose.tilt * RAD, Math.PI + (left ? -1 : 1) * pose.turn * RAD, 0, 'XYZ');
     scene.add(model.root);
 
@@ -88,6 +91,7 @@ export class Studio {
       far *= k;
     }
     model.dispose();
+    if (!around) forget(recipe);
     return { canvas: renderer.domElement, foot: pose.foot ?? seen.y1, wide: seen.x1 - seen.x0, flies: !!pose.flies, white };
   }
 

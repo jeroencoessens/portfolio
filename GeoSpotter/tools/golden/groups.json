@@ -1,5 +1,5 @@
 {
- "catalogVersion": 4,
+ "catalogVersion": 5,
  "output": {
   "buddies": [["european-robin","bird",true],["red-fox","mammal",true],["english-oak","tree",false],["fly-agaric","fungus",false]],
   "farmAnimals": [
@@ -16,18 +16,19 @@
    ["farmed-carp","fish",false]
   ],
   "traits": [
-   ["bird",false,"bird",["roams","patient","buddy"]],
-   ["mammal",false,"mammal",["roams","patient","buddy"]],
-   ["insect",false,"insect",["roams","buddy"]],
-   ["spider",false,"spider",["roams","buddy"]],
-   ["mollusc",false,"snail",["buddy"]],
-   ["amphibian",false,"amphibian",["roams","patient","buddy"]],
-   ["reptile",false,"reptile",["roams","patient","buddy"]],
-   ["fish",false,"fish",[]],
-   ["farm",false,"farm animal",["patient","farmed"]],
-   ["plant",true,"plant",[]],
-   ["tree",true,"tree",[]],
-   ["fungus",true,"mushroom",[]]
+   ["bird",false,"bird",["roams","patient","buddy"],"A bird?"],
+   ["mammal",false,"mammal",["roams","patient","buddy"],"A mammal?"],
+   ["insect",false,"insect",["roams","buddy"],"An insect?"],
+   ["spider",false,"spider",["roams","buddy"],"A spider?"],
+   ["mollusc",false,"snail",["buddy"],"A snail?"],
+   ["amphibian",false,"amphibian",["roams","patient","buddy"],"An amphibian?"],
+   ["reptile",false,"reptile",["roams","patient","buddy"],"A reptile?"],
+   ["fish",false,"fish",[],"A fish?"],
+   ["shore",false,"animal",["buddy"],"An animal?"],
+   ["farm",false,"farm animal",["patient","farmed"],"A farm animal?"],
+   ["plant",true,"plant",[],"A plant?"],
+   ["tree",true,"tree",[],"A tree?"],
+   ["fungus",true,"mushroom",[],"A mushroom?"]
   ]
  }
 }

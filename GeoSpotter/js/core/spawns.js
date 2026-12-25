@@ -12,10 +12,13 @@
 //      BANK.PROBE_M to the north, east, south or west counts as 'water' for BANK.SHARE of them, and one with water on all four sides is an islet: nothing (habitatAt).
 //   4. Every SLOT_MIN minutes (offset per cell, so they don't all change at once) the
 //      point re-rolls *what* is there: hash(seed, cell, time slot) picks a species from
-//      the catalogue entries that fit here and now (realm, biome, season, daylight),
-//      weighted by rarity. An implicit "nothing" option (EMPTY_WEIGHT) competes too, so
-//      when only rare species fit (an otter on a winter night) the spot is usually empty
-//      instead of always showing the rarity.
+//      the catalogue entries that fit here and now (region, biome, season, daylight),
+//      weighted by rarity and by how close to home it is (core/regions.js: Lapland's own
+//      far more often than what lives all over Europe). Plants are out day and night, most
+//      animals aren't, so they share the picks (STILL). An implicit "nothing" option
+//      (EMPTY_WEIGHT) competes too, so when only rare species fit (an otter on a winter
+//      night) the spot is usually empty instead of always showing the rarity. Now and then
+//      (VISITOR_CHANCE) it's a species that doesn't live here at all: a rare visitor.
 //   5. Weather only *adds* bonus spawns (snails and toads after rain) on top, so a
 //      player without weather data still sees the same base world.
 //   6. Stops (the "Pokéstops": nature places, drinking water, vegan places) draw a crowd:
@@ -24,13 +27,15 @@
 //      themselves don't move; only their odds go up, so the result stays seeded.
 //
 //   7. Each spawn carries its seeded colour skin (core/skins.js skinOf, salt 7) when the skin
-//      rules are given, so everyone sees the same look at the same spot. Salts 0–6 and 31 (banks) are used here.
+//      rules are given, so everyone sees the same look at the same spot. Salts 0–6, 31 (banks), 41 and 42 (visitors) are used here.
 //
 // Same inputs → same output on every device: seed, catalogue version, map data (OSM via
 // OpenFreeMap, refreshed weekly; the stops from OSM too) and the clock. Pure functions: port
 // 1:1 to C#/GDScript.
 
+import { isStill } from './groups.js';
 import { hash32, pickWeighted, unit } from './hash.js';
+import { homeHere, regionsAt } from './regions.js';
 import { skinOf } from './skins.js';
 import { metersPerDegree } from './geo.js';
 
@@ -104,30 +109,80 @@ export function cellsNearStops(seed, stops, radiusM, cellM) {
   return near;
 }
 
-/** Does this catalogue entry live in this realm ('*' = everywhere)? */
-export const livesIn = (entry, realm) => entry.realms.includes('*') || entry.realms.includes(realm);
+/** Where it's at home (core/regions.js homeHere), if it's out here and now: these regions, this season and time of day (any biome); else null. */
+function homeNow(entry, { regions, season, daylight }) {
+  const home = entry.time.includes(daylight) ? homeHere(entry, regions) : null;
+  return home?.seasons.includes(season) ? home : null;
+}
 
-/** Is it out here and now: this realm, season and time of day (any biome)? */
-export const outNow = (entry, ctx) => livesIn(entry, ctx.realm) && entry.seasons.includes(ctx.season) && entry.time.includes(ctx.daylight);
+/** Is it out here and now, in some biome? Rare visitors don't count: you can't go and look for one. */
+export function outNow(entry, ctx) {
+  const home = homeNow(entry, ctx);
+  return !!home && home.how !== 'visits';
+}
 
 /** Can this catalogue entry appear in this biome, here and now? */
-export const fits = (entry, biome, ctx) => outNow(entry, ctx) && entry.biomes.includes(biome);
+export const fits = (entry, biome, ctx) => entry.biomes.includes(biome) && outNow(entry, ctx);
+
+/** How often it comes up where it's at home: common ones and close ones more. rules: CONFIG.SPAWNS; ring: how far its home is. */
+export const weightOf = (entry, ring, rules) => rules.RARITY_WEIGHT[entry.rarity] * rules.RING_WEIGHT[ring];
 
 /** The catalogue sorted by id: every seeded pick uses this order, so adding entries elsewhere in the file changes nothing. */
 export const byId = (entries) => [...entries].sort((a, b) => (a.id < b.id ? -1 : 1));
 
-/** What can be picked in a biome, here and now: call it with a biome id. Made once per context, shared by many cells. */
-export function spawnPools({ catalog, ctx, rules }) {
-  // Sorted by id so the pick doesn't depend on the order entries were written in.
-  const entries = byId(catalog);
-  const pools = new Map();
-  const weigh = (items) => ({ items: [...items, null], weights: [...items.map((e) => rules.RARITY_WEIGHT[e.rarity]), rules.EMPTY_WEIGHT] });
-  return (biome) => {
-    if (!pools.has(biome)) {
-      const items = entries.filter((e) => fits(e, biome, ctx));
-      pools.set(biome, { usual: weigh(items), bonus: weigh(ctx.weather ? items.filter((e) => e.weather?.includes(ctx.weather)) : []) });
+/** Everything that's out in this biome, here and now, what you meet most often first. rules: CONFIG.SPAWNS. */
+export function likelyNow(catalog, biome, ctx, rules) {
+  const often = (e) => weightOf(e, homeHere(e, ctx.regions).ring, rules);
+  return byId(catalog.filter((e) => fits(e, biome, ctx))).sort((a, b) => often(b) - often(a));
+}
+
+const total = (weights) => weights.reduce((sum, w) => sum + w, 0);
+
+/** How many times as much each plant weighs, so that together they get STILL.SHARE of what comes up, as far as that may go. */
+function plantsWeigh(plants, animals, { SHARE, LEAST, MOST }) {
+  return plants ? Math.min(MOST, Math.max(LEAST, ((SHARE / (1 - SHARE)) * animals) / plants)) : 1;
+}
+
+/**
+ * What can be picked at this moment: call it with a place, then with a biome. Made once per moment and shared: places in the same
+ * regions have the same pools.
+ * @param {{catalog:object[], ctx:object, rules:object, regions:object, groups:object}} o  ctx: season, daylight, weather; rules =
+ *   CONFIG.SPAWNS; regions = REGIONS (data/regions.js); groups = CONFIG.GROUPS
+ * @returns {(lat:number, lng:number) => (biome:string) => {usual:object, bonus:object, visitors:object}}
+ */
+export function spawnPools({ catalog, ctx: { season, daylight, weather }, rules, regions, groups }) {
+  const entries = byId(catalog); // so the pick doesn't depend on the order entries were written in
+  const places = new Map();
+  const pool = (list, weights, empty) => ({ items: [...list.map(([e]) => e), null], weights: [...weights, empty] });
+  const athome = (list) => list.map(([e, home]) => weightOf(e, home.ring, rules));
+  const shared = (list) => {
+    const weights = athome(list);
+    const plants = list.map(([e]) => isStill(groups, e));
+    const k = plantsWeigh(total(weights.filter((_, i) => plants[i])), total(weights.filter((_, i) => !plants[i])), rules.STILL);
+    return weights.map((w, i) => (plants[i] ? w * k : w));
+  };
+  return (lat, lng) => {
+    const here = regionsAt(lat, lng, regions);
+    const key = here.map(({ id, south }) => id + (south ? 'S' : '')).join(); // Kenya's winter guests come at another time south of the equator
+    if (!places.has(key)) {
+      const out = entries.map((e) => [e, homeNow(e, { regions: here, season, daylight })]).filter(([, home]) => home);
+      const pools = new Map();
+      places.set(key, (biome) => {
+        if (!pools.has(biome)) {
+          const fit = out.filter(([e]) => e.biomes.includes(biome));
+          const usual = fit.filter(([, home]) => home.how !== 'visits');
+          const bonus = weather ? usual.filter(([e]) => e.weather?.includes(weather)) : [];
+          const visitors = fit.filter(([, home]) => home.how === 'visits');
+          pools.set(biome, {
+            usual: pool(usual, shared(usual), rules.EMPTY_WEIGHT),
+            bonus: pool(bonus, athome(bonus), rules.EMPTY_WEIGHT),
+            visitors: pool(visitors, visitors.map(([e]) => rules.RARITY_WEIGHT[e.rarity]), 0),
+          });
+        }
+        return pools.get(biome);
+      });
     }
-    return pools.get(biome);
+    return places.get(key);
   };
 }
 
@@ -159,8 +214,10 @@ function spawnAt(iy, ix, p, { seed, timeMs, ctx, biomeAt, rules, skins, habitats
   const slot = Math.floor(timeMs / slotMs + p.phase);
   const until = (slot + 1 - p.phase) * slotMs;
   if (!bonus && unit(hash32(seed, iy, ix, slot, 4)) >= rules.ACTIVE_CHANCE) return { spawn: null, until }; // resting this slot
-  const pool = poolFor(biome)[bonus ? 'bonus' : 'usual'];
-  const entry = pickWeighted(pool.items, pool.weights, unit(hash32(seed, iy, ix, slot, bonus ? 6 : 5)));
+  const { usual, bonus: wet, visitors } = poolFor(biome);
+  const rare = !bonus && visitors.items.length > 1 && unit(hash32(seed, iy, ix, slot, 41)) < rules.VISITOR_CHANCE;
+  const pool = rare ? visitors : bonus ? wet : usual;
+  const entry = pickWeighted(pool.items, pool.weights, unit(hash32(seed, iy, ix, slot, rare ? 42 : bonus ? 6 : 5)));
   if (!entry) return { spawn: null, until };
   const instance = `${cell}:${slot}`; // what you collect; the next slot is a new encounter
   return { until, spawn: { cell, instance, nearStop: busy, lat: p.lat, lng: p.lng, biome, entry, bonus, expiresAt: until, ...(skins && { skin: skinOf(seed, instance, skins) }) } };
@@ -210,8 +267,8 @@ export function chunksAround(lat, lng, radiusM, rules) {
  * @param {object} o
  * @param {number} o.seed          hashString(WORLD_SEED)
  * @param {number} o.timeMs        the clock
- * @param {object} o.ctx           contextAt(): {realm, season, daylight, weather}
- * @param {Function} o.poolFor     spawnPools(…) of that context
+ * @param {object} o.ctx           contextAt(): {season, daylight, weather}
+ * @param {Function} o.poolsAt     spawnPools(…) of that moment; the middle of the chunk decides which regions it's in
  * @param {(lat:number, lng:number) => string|null|undefined} o.biomeAt
  *        biome id; null = no spawn here (building, zoo…); undefined = map data not loaded yet
  * @param {object} o.rules         CONFIG.SPAWNS
@@ -221,11 +278,11 @@ export function chunksAround(lat, lng, radiusM, rules) {
  * @returns {{spawns: object[], pending: number, until: number}}  pending = cells whose map data isn't there yet;
  *   until = when its first time slot ends
  */
-export function chunkSpawns({ cy, cx }, { seed, timeMs, ctx, poolFor, biomeAt, rules, stops = [], skins = null, habitats = new Map() }) {
+export function chunkSpawns({ cy, cx }, { seed, timeMs, ctx, poolsAt, biomeAt, rules, stops = [], skins = null, habitats = new Map() }) {
   const nearStop = cellsNearStops(seed, stops, rules.NEAR_STOP.RADIUS_M, rules.CELL_M);
   const highest = highestDensity(rules, ctx, nearStop);
-  const o = { seed, timeMs, ctx, biomeAt, rules, skins, habitats, nearStop, poolFor };
-  const { dLng } = chunkSteps(cy, rules);
+  const { dLat, dLng } = chunkSteps(cy, rules);
+  const o = { seed, timeMs, ctx, biomeAt, rules, skins, habitats, nearStop, poolFor: poolsAt((cy + 0.5) * dLat, (cx + 0.5) * dLng) };
   const west = cx * dLng;
   const east = (cx + 1) * dLng;
   const spawns = [];

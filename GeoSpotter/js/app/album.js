@@ -13,17 +13,19 @@ import { paletteFor } from '../core/atmosphere.js';
 import { frameNumbers } from '../core/field-guide.js';
 import { homeOf } from '../core/groups.js';
 import { hashString } from '../core/hash.js';
+import { isFrom } from '../core/regions.js';
 import { frameOf } from '../core/rolls.js';
 import { SHINY, coatOf, lookTint, usualLook } from '../core/skins.js';
 import { ATMOSPHERE } from '../data/atmosphere.js';
 import { CREATURES } from '../data/models.js';
+import { REGIONS } from '../data/regions.js';
 import { PhotoStore } from '../services/photo-store.js';
 import { wait } from '../ui/motion.js';
 import { collection, menus, photoGame, rollView } from './app.js';
 
 const WIDE = { frame: 360, slide: 640 }; // of a picture of film, in pixels
 const PAGE = '#f6fbf4'; // css/base.css --page: what you see through the holes of film
-const FILM = 3; // the drawing in render/film/: count on when frames look different, so they're made again
+const FILM = 4; // the drawing in render/film/: count on when frames look different, so they're made again
 const USUAL = usualLook(CONFIG.SKINS); // of a portrait
 const store = new PhotoStore();
 const shown = new Map(); // "species/look/size" → {at, url: Promise<string|null>} of what the open page shows
@@ -45,7 +47,7 @@ function sceneOf(entry, look, photo) {
   const seed = hashString(`${entry.id}/${look}`);
   const daylight = photo?.daylight || ['day', 'twilight', 'night'].find((t) => entry.time.includes(t));
   const yaw = seed % 360;
-  const cool = !entry.realms.length || entry.realms.some((r) => r === '*' || r === 'palearctic' || r === 'nearctic');
+  const cool = !entry.lives.length || ['palearctic', 'nearctic'].some((realm) => isFrom(entry, realm, REGIONS));
   const view = photo?.view || { yaw, seed, zoom: SNAP.START_ZOOM, zone: cool ? 'temperate' : 'tropical', sun: kindSun(yaw, daylight) };
   return {
     ...sceneWorld({ biome: photo?.biome || homeOf(GROUPS, entry), season: photo?.season || entry.seasons[0], daylight, weather: photo?.weather || null, ...view }),

@@ -1,5 +1,5 @@
 {
- "catalogVersion": 4,
+ "catalogVersion": 5,
  "output": {
   "bands": [[0.5,"walk"],[1.9,"walk"],[2.1,"run"],[5.4,"run"],[6,"bike"],[8.2,"bike"],[9,"vehicle"],[30,"vehicle"]],
   "bondLevels": [[0,0],[4,0],[5,1],[15,2],[40,3],[100,4],[500,4]],

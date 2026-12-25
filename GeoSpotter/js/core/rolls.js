@@ -12,19 +12,24 @@
 import { groupHas, homeOf } from './groups.js';
 import { hash32, hashString, pickWeighted, unit } from './hash.js';
 import { markerDrops } from './movement.js';
+import { isFrom, livesHere } from './regions.js';
 import { sizeOf } from './size.js';
 import { SHINY } from './skins.js';
-import { byId, livesIn } from './spawns.js';
+import { byId } from './spawns.js';
 
-const ROLL_SALT = 40; // the other salts: docs in AGENTS.md
+const ROLL_SALT = 40; // the other salts: .claude/rules/world.md
 const BACKDROP = 100; // the frames' own seeds: this plus their place on the roll
 
 /** Where the rolls you find were lost: everywhere but the part of the world you're in. */
 export const placesFor = (realm, rules) => rules.PLACES.filter((p) => p.id !== realm);
 
-/** Every species that can be on a roll from this place, by id. */
-export const poolOf = (place, catalog, groups) =>
-  byId(catalog.filter((e) => !groupHas(groups, e, 'farmed') && (place.id === 'night' ? !e.time.includes('day') : e.realms.includes(place.id))));
+/** Every species that can be on a roll from this place, by id. table = REGIONS (data/regions.js). */
+export const poolOf = (place, catalog, groups, table) =>
+  byId(catalog.filter((e) => !groupHas(groups, e, 'farmed') && (place.id === 'night' ? !e.time.includes('day') : !e.lives.includes('*') && isFrom(e, place.id, table))));
+
+/** Every species that can be on a roll, with how often it comes up. o: see whatsOnIt. */
+const contentsOf = ({ place, regions, catalog, groups, rules, table }) =>
+  poolOf(place, catalog, groups, table).map((entry) => ({ entry, weight: rules.WEIGHT[entry.rarity] * (livesHere(entry, regions) ? 1 : rules.FAR_AWAY) }));
 
 /** The seed of the roll you open next. opened: how many you opened before. */
 export const rollSeed = (playerSeed, opened) => hash32(playerSeed, opened, ROLL_SALT);
@@ -39,28 +44,30 @@ export function finishOf(entry, look, better, rules) {
  * What's on a roll.
  * @param {object} o
  * @param {object} o.place  one of PLACES
- * @param {string} o.realm  the part of the world you're in: what doesn't live there comes up more often
+ * @param {{id:string, ring:number}[]} o.regions  the regions you're in (core/regions.js): what doesn't live there comes up more often
  * @param {Record<string, string[]>} o.known  species id → the looks you have (core/collection.js looksKnown)
  * @param {number} o.seed  rollSeed()
- * @param {{catalog:object[], groups:object, skins:object, rules:object}} o  the catalogue, CONFIG.GROUPS, SKINS and ROLLS
+ * @param {{catalog:object[], groups:object, skins:object, rules:object, table:object}} o  the catalogue, CONFIG.GROUPS, SKINS and ROLLS, and REGIONS
+ * @param {{entry:object, weight:number}[]} [contents]  contentsOf(o), for who makes many
  * @returns {{entry:object, look:string, finish:number, biome:string, daylight:string, size:number, build:number, seed:number, number:number}[]}
  *   its frames, the rarest one last. number: its place on the roll, 1–5; seed: of its backdrop
  */
-export function whatsOnIt({ place, realm, known, seed, catalog, groups, skins, rules }) {
+export function whatsOnIt(o, contents = contentsOf(o)) {
+  const { place, known, seed, skins, rules } = o;
   let n = 0;
   const luck = () => unit(hash32(seed, n++));
   const pick = (items, weigh) => pickWeighted(items, items.map(weigh), luck());
-  const weight = (e) => rules.WEIGHT[e.rarity] * (livesIn(e, realm) ? 1 : rules.FAR_AWAY);
   const missing = (e) => skins.LIST.filter((s) => !known[e.id]?.includes(s.id));
 
-  const pool = poolOf(place, catalog, groups);
-  const strangers = pool.filter((e) => !known[e.id]);
-  const fresh = strangers.length ? strangers : pool.filter((e) => missing(e).length); // the first frame is one of these
+  const pool = [...contents];
+  const strangers = pool.filter(({ entry }) => !known[entry.id]);
+  const fresh = strangers.length ? strangers : pool.filter(({ entry }) => missing(entry).length); // the first frame is one of these
   const frames = [];
   while (frames.length < rules.FRAMES && pool.length) {
     const isNew = !frames.length && fresh.length > 0;
-    const entry = pick(isNew ? fresh : pool, weight);
-    pool.splice(pool.indexOf(entry), 1);
+    const picked = pick(isNew ? fresh : pool, (one) => one.weight);
+    pool.splice(pool.indexOf(picked), 1);
+    const { entry } = picked;
     const shiny = luck() < rules.SHINY_CHANCE && !(isNew && known[entry.id]?.includes(SHINY)); // new is new
     const look = shiny ? SHINY : pick(isNew ? missing(entry) : skins.LIST, (s) => s.weight).id;
     const better = luck() < rules.STEP_UP;
@@ -80,7 +87,8 @@ export function whatsOnIt({ place, realm, known, seed, catalog, groups, skins, r
 /** How often each finish comes up on the rolls of a place, for you: counted, so it's true whatever the rules are. Shares of 1. */
 export function rollOdds(o, rolls = 600) {
   const count = o.rules.FINISHES.map(() => 0);
-  for (let seed = 0; seed < rolls; seed++) for (const { finish } of whatsOnIt({ ...o, seed })) count[finish]++;
+  const contents = contentsOf(o);
+  for (let seed = 0; seed < rolls; seed++) for (const { finish } of whatsOnIt({ ...o, seed }, contents)) count[finish]++;
   const all = count.reduce((sum, n) => sum + n, 0) || 1;
   return count.map((n) => n / all);
 }
@@ -110,6 +118,7 @@ export function frameOf(entry, look, have, { rules, groups }) {
 }
 
 const wordsOf = (text) => text.toLowerCase().split(/[^a-z]+/);
+const SMALL_WORDS = ['and', 'the']; // they give nothing away: "Queen of the Andes"
 
 /**
  * What you guess by while a frame is still a negative: the shortest fact about the species that doesn't give its name away
@@ -117,7 +126,7 @@ const wordsOf = (text) => text.toLowerCase().split(/[^a-z]+/);
  * @param {{facts:string[]}} info  of the species, from data/species-info.js
  */
 export function clueOf(entry, info) {
-  const stems = wordsOf(entry.name).filter((w) => w.length > 2).map((w) => w.slice(0, Math.max(3, w.length - 1)));
+  const stems = wordsOf(entry.name).filter((w) => w.length > 2 && !SMALL_WORDS.includes(w)).map((w) => w.slice(0, Math.max(3, w.length - 1)));
   const facts = [...info.facts, entry.fact].filter((fact) => !wordsOf(fact).some((w) => stems.some((stem) => w.startsWith(stem))));
   return facts.sort((a, b) => a.length - b.length)[0];
 }

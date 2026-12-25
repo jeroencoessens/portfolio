@@ -1,17 +1,8 @@
-// Words and icons for the real-world context (core/world.js): seasons, time of day, weather,
-// climate zones and regions. Used by the HUD context button, its popover, the photo reveal, the
+// Words and icons for the real-world context (core/world.js): seasons, time of day and weather
+// (the names of the regions: regions.js). Used by the HUD context button, its popover, the photo reveal, the
 // collection and the frames of film. Both apps say the same: exported to the Unity app as
 // Data/labels.json, with the credits (credits.js), so only constants here.
 
-/** Biogeographic realms (core/world.js realmAt) → names players understand. */
-export const REALM_NAMES = {
-  palearctic: 'Europe, North Africa & North Asia',
-  nearctic: 'North America',
-  neotropic: 'Central & South America',
-  afrotropic: 'Sub-Saharan Africa',
-  indomalayan: 'South & Southeast Asia',
-  australasian: 'Australia, New Guinea & the Pacific',
-};
 export const SEASON_ICON = { spring: 'ui:sprout', summer: 'ui:sun', autumn: 'ui:leaf', winter: 'ui:snowflake' };
 export const DAYLIGHT_ICON = { day: 'ui:day', twilight: 'ui:sunset', night: 'ui:moon' };
 /** The times of day as names, in the order of a day. */
@@ -39,6 +30,12 @@ export const WEATHER_NOTE = {
   storm: 'Stay safe out there.',
   snow: 'Ponds freeze, and birds need all the food they can find.',
   clear: 'Butterflies and lizards come out to bask.',
+};
+/** What isn't at home at a place but can be met there: sections of the collection, after the regions (core/field-guide.js homeSections). */
+export const NOT_AT_HOME = {
+  brought: { name: 'Brought by people', icon: 'ui:footprints' },
+  visits: { name: 'Rare visitors', icon: 'ui:sparkles' },
+  farm: { name: 'Rescued from farms', icon: 'ui:lock-open' },
 };
 /** Where a patient came from (core/rescue.js sources), on its card and in Bag → Care. */
 export const PATIENT_FROM = { liberated: 'Rescued', sanctuary: 'From a sanctuary', cleared: 'Found hurt nearby', test: 'Test patient' };

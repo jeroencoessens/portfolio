@@ -1,7 +1,7 @@
 # GeoSpotter: every feature, in both apps
 
-*What the game does, whether the web version and the app both do it, and where the code is on each side. What's **in** the game (every species, place, item and
-reward) is in [CONTENT.md](CONTENT.md), which is made from the data. State: web build 21, app build 20, 25 Dec 2026.*
+*What the game does, whether the web version and the app both do it, and where the code is on each side. What's **in** the game (places, items, rewards, what
+lives where) is in [CONTENT.md](CONTENT.md), which is made from the data; every species with its picture is in `tools/species.html`. State: both at build 22, 25 Dec 2026.*
 
 **This page is checked.** Every module of the web version has to be on it, or `python3 tools/check.py` fails; every C# file of the app has to be on it, or the app's
 `Tools/sync-web.sh --check` does. So a new feature starts with a line here, and a file nobody can place doesn't stay.
@@ -14,24 +14,12 @@ reward) is in [CONTENT.md](CONTENT.md), which is made from the data. State: web 
 
 ## What still differs
 
-**Build 21 is only on the web so far.** It changes what things are for and how much is on a screen, so it's tried there first. The app still has the rules and the
-screens of build 20. What it doesn't have:
-
-| New on the web | Section |
-|---|---|
-| Two types for every species: what it does for nature, and how to photograph it with respect | [3](#3-wildlife) |
-| Animals out of reach are dark shapes | [3](#3-wildlife) |
-| **At ease**, the bonus for not disturbing; every approach plays a little differently; the camera's settings under a photo | [6](#6-the-photo-game) |
-| Your last 36 photos on one strip; filters by role | [7](#7-the-collection) |
-| One use for everything you carry: film of three speeds, meals for who's in care, pollen that becomes flowers. No berries, no seeds, no trading for lost rolls | [8](#8-lost-rolls-of-film), [9](#9-rescue-and-care), [12](#12-the-bag-xp-and-levels) |
-| Rewards that fly and never hold you up; one job per screen, six sizes of type | [13](#13-screens-menus-and-feedback) |
-
-Apart from that, everything a player can do on the web can be done in the app. What isn't the same:
+**Everything a player can do on the web can be done in the app,** with the same rules, the same species in the same places and the same words. What isn't the same:
 
 | | Web | App | Why, or what to do |
 |---|---|---|---|
 | **Hills** | real relief | flat | not ported (plan) |
-| **Debug panel** | world overrides, performance sliders, tools, a log to copy, and how fast the camera turns and zooms | Unity's editor and its checks | an app on a phone needs a small one of its own (plan) |
+| **Debug panel** | also hills, public transport and turning with the phone, which the app's map doesn't have | also calls any animal to you, and says which look the next one has | on a computer the web has its console for that |
 | **Buzzes** at a photo, a visit, a rescue, a roll | on Android; iPhones don't let a browser buzz | none | needs a small native plugin (plan) |
 | **Less motion** | follows the phone's setting | always moves | Unity doesn't know the setting; the same plugin can ask |
 | **Keys** | also in the menus and while opening a roll | WASD, Q and E, + and −, Escape | a phone has none |
@@ -97,13 +85,15 @@ Apart from that, everything a player can do on the web can be done in the app. W
 | What | Web | App |
 |---|---|---|
 | Animals and plants where they'd live: by region, biome, season, time of day and weather | ✅ | ✅ |
+| Really local: 60 regions in rings around you. The nearer a species' home, the more often you meet it; now and then a rare visitor; winter guests, and who leaves in winter | ✅ | ✅ |
+| 739 species in 128 shapes | ✅ | ✅ |
 | The same ones for everybody, without a server; new ones every half hour | ✅ | ✅ |
 | Busier around stops; water birds and fish on the bank; never in water or on closed ground | ✅ | ✅ |
 | Every species in its own colours, five colour skins, a size and build of its own | ✅ | ✅ |
 | Everything within 2.4 km is a real model, simpler with distance; it grows into view and never flickers | ✅ | ✅ |
 | A gem over what you haven't met; names only for what you know | ✅ | ✅ |
-| Two types for every species, in a colour and an icon you know anywhere: what it does for the rest of nature (ten **roles**) and how to photograph it with respect (six **approaches**) | ✅ | ⬜ |
-| An animal out of your reach is a dark shape: you see who it is when you come close, and then it stays known. Your buddy knows its own kind from further away. Plants and mushrooms always show themselves | ✅ | ⬜ |
+| Two types for every species, in a colour and an icon you know anywhere: what it does for the rest of nature (ten **roles**) and how to photograph it with respect (six **approaches**) | ✅ | ✅ |
+| An animal out of your reach is a dark shape: you see who it is when you come close, and then it stays known. Your buddy knows its own kind from further away. Plants and mushrooms always show themselves | ✅ | ✅ |
 
 | Web | App |
 |---|---|
@@ -117,8 +107,10 @@ Apart from that, everything a player can do on the web can be done in the app. W
 | `render/map-objects.js` | `Rendering/World/WorldView`, `Rendering/World/DrawnObject`, `Rendering/World/MapObject` |
 | `render/model-kit.js`, `render/model.js`, `render/many.js` | `Rendering/Models/ModelKit`, `Rendering/Models/ModelMesh`, `Rendering/Models/ModelShapes`, `Rendering/Models/ModelView`, `Rendering/Models/IdleMotion`, `Rendering/Models/ManyModels`, `Rendering/Models/Copies`, `Rendering/Models/CreatureLook`, `Rendering/Models/PackModels`, `Rendering/Shapes/Shape`, `Rendering/Common/Parts` |
 | `render/decals.js` | `Rendering/World/GroundMarks` |
-| `data/catalog.js`, `data/models.js` | `Core/Catalog/Catalog`, `Core/Drawing/ModelData` |
-| `data/types.js`, `ui/types.js` | (build 21) |
+| `core/regions.js`, `data/regions.js` | `Core/World/Regions` |
+| `data/catalog.js`, which joins `data/species/everywhere.js`, `data/species/europe.js`, `data/species/asia.js`, `data/species/africa.js`, `data/species/americas.js`, `data/species/oceania.js`, `data/species/farm.js` | `Core/Catalog/Catalog` |
+| `data/models.js`, which joins `data/shapes/kit.js`, `data/shapes/birds.js`, `data/shapes/mammals.js`, `data/shapes/small.js`, `data/shapes/plants.js` | `Core/Drawing/ModelData` |
+| `data/types.js`, `ui/types.js` | `Core/Catalog/SpeciesTypes`, `UI/TypeChips`, `App/Menus/TypeModels` |
 
 *Checked by* `hashes`, `spawns`, `skins`, `size`, `groups`, `drawing`, `openLand`, `tile`, `tables`.
 
@@ -150,7 +142,7 @@ Apart from that, everything a player can do on the web can be done in the app. W
 | What | Web | App |
 |---|---|---|
 | Tap a place: its card opens full screen. Swipe across the disc to visit, or use the quick button | ✅ | ✅ |
-| Film, meals and XP; then it rests for 10 minutes, and fades back | ✅ | 🟡 film, berries and seeds |
+| Film, meals and XP; then it rests for 10 minutes, and fades back | ✅ | ✅ |
 | Out of reach: how far it is (and in demo mode **Walk there**) | ✅ | ✅ |
 | Visit a nature stop and photograph everything around it: 3 to 5 animals come out and roam for half an hour | ✅ | ✅ |
 | Dots show how far you are | ✅ | ✅ |
@@ -169,16 +161,16 @@ Apart from that, everything a player can do on the web can be done in the app. W
 |---|---|---|
 | The animal's own model in a small world of its biome, season, weather and real sun. The same spot gives the same surroundings in both apps | ✅ | ✅ |
 | Tap when the rings meet: Clear, Sharp, Perfect, or a blur | ✅ | ✅ |
-| Bonuses to discover: **At ease** (it never minded you), a Moment, a Close-up, Good light | ✅ | 🟡 not At ease |
-| It gets nervous when you come close or move fast, a shy one sooner than a tame one, and can startle. A heart shows how it feels | ✅ | 🟡 the same for all; a berry calms it |
+| Bonuses to discover: **At ease** (it never minded you), a Moment, a Close-up, Good light | ✅ | ✅ |
+| It gets nervous when you come close or move fast, a shy one sooner than a tame one, and can startle. A heart shows how it feels | ✅ | ✅ |
 | Plants, trees and mushrooms are studied: calm, nothing to miss | ✅ | ✅ |
-| Film of three speeds, 200, 800 and 3200: a faster one forgives more | ✅ | 🟡 plain, fine-grain and pro film |
+| Film of three speeds, 200, 800 and 3200: a faster one forgives more | ✅ | ✅ |
 | Rarely a shiny one, for you alone | ✅ | ✅ |
-| A card with your photo on film, what the camera did (lens, opening, time), its two types, one line to learn from, and what it paid | ✅ | 🟡 the card of build 20 |
+| A card with your photo on film, what the camera did (lens, opening, time), its two types, one line to learn from, and what it paid | ✅ | ✅ |
 
 | Web | App |
 |---|---|
-| `core/photo.js`, `core/photo-session.js`, `core/exposure.js` | `Core/Photo/PhotoRules`, `Core/Photo/PhotoSession` |
+| `core/photo.js`, `core/photo-session.js`, `core/exposure.js` | `Core/Photo/PhotoRules`, `Core/Photo/PhotoSession`, `Core/Photo/Exposure` |
 | `app/photo.js` | `App/Observe/Observing`, `App/Observe/ObserveLook`, `App/Observe/ObserveModels`, `App/Observe/PhotoStage`, `App/Observe/PhotoRevealModel` |
 | `ui/photo/photo-game.js`, `ui/photo/gestures.js`, `ui/photo/tips.js` | `App/Observe/PhotoGame`, `App/Observe/PhotoFilmRoll`, `App/Observe/PhotoGestures`, `App/Observe/PhotoTips` |
 | `ui/photo/overlay.js`, `ui/photo/reveal-card.js` | `UI/Photo/PhotoView`, `UI/Photo/PhotoModels`, `UI/Photo/FocusShape`, `UI/Photo/RevealCard` |
@@ -196,19 +188,19 @@ Apart from that, everything a player can do on the web can be done in the app. W
 | What | Web | App |
 |---|---|---|
 | Every species is a frame of film; the kind of film says how rare it is | ✅ | ✅ |
-| It opens with your last 36 photos on one strip, to look back on, and how many animals didn't mind you | ✅ | ⬜ |
-| Three views: **My film**, **Region** (with how far you are) and **Here & now**; pick a group, or a role and see whom it helps | ✅ | 🟡 by group |
+| It opens with your last 36 photos on one strip, to look back on, and how many animals didn't mind you | ✅ | ✅ |
+| Three views: **My film**, **Region** (with how far you are) and **Here & now**; pick a group, or a role and see whom it helps | ✅ | ✅ |
 | What you don't know yet is an undeveloped frame: where and when to look, no name | ✅ | ✅ |
-| A page per species: your best photo of each of six looks; its two types; facts, size, food, family, how it's doing; where and when; your history together. What you look for less often is folded | ✅ | 🟡 without types, all of it open |
+| A page per species: your best photo of each of six looks; its two types; facts, size, food, family, how it's doing; where and when; your history together. What you look for less often is folded | ✅ | ✅ |
 | **Hold to the light:** tilt a frame, turn it over, read its back | ✅ | ✅ |
 | Your own photos are kept, and made again when one is missing | ✅ | ✅ |
 
 | Web | App |
 |---|---|
 | `core/collection.js`, `core/field-guide.js` | `Core/Progression/Collection`, `Core/Progression/CollectionData`, `Core/Progression/FieldGuide` |
-| `data/species-info.js` | `Core/Catalog/SpeciesInfo` |
+| `data/species-info.js`, which joins `data/species/families.js` and `data/species/everywhere-info.js`, `data/species/europe-info.js`, `data/species/asia-info.js`, `data/species/africa-info.js`, `data/species/americas-info.js`, `data/species/oceania-info.js`, `data/species/farm-info.js` | `Core/Catalog/SpeciesInfo` |
 | `app/album.js`, `services/photo-store.js` | `App/Album/PhotoAlbum`, `Services/Storage/PhotoStore`, `Services/Storage/Jpeg` |
-| `ui/tabs/collection.js`, `ui/film.js`, `ui/page.js` | `App/Menus/CollectionBrowser`, `App/Menus/FilmFrames`, `UI/Menus/CollectionPage`, `UI/Menus/CollectionModels`, `UI/Menus/Film`, `UI/Menus/Pictures` |
+| `ui/tabs/collection.js`, `ui/film.js`, `ui/page.js` | `App/Menus/CollectionBrowser`, `App/Menus/FilmFrames`, `UI/Menus/CollectionPage`, `UI/Menus/PhotoStrip`, `UI/Menus/CollectionModels`, `UI/Menus/Film`, `UI/Menus/Pictures` |
 | `ui/tabs/species.js` | `App/Menus/SpeciesBrowser`, `UI/Menus/SpeciesPage` |
 
 *Checked by* `collection`, `fieldGuide`, `stories`, `oldSaves`.
@@ -217,7 +209,7 @@ Apart from that, everything a player can do on the web can be done in the app. W
 
 | What | Web | App |
 |---|---|---|
-| Found every 5 km, at the weekly goals, with every second level, and at the first captive place you free each day; one to start with | ✅ | 🟡 every 5 km, at the weekly goals, or for 500 pollen |
+| Found every 5 km, at the weekly goals, with every second level, and at the first captive place you free each day; one to start with | ✅ | ✅ |
 | Choose where it was lost, tear the pouch, pull out five frames; each is a negative with a clue before it develops | ✅ | ✅ |
 | The light table: pick a frame up, tilt it, turn it over | ✅ | ✅ |
 | Five finishes that show how rare a frame is, and one that's better for a Perfect shot | ✅ | ✅ |
@@ -245,7 +237,7 @@ Apart from that, everything a player can do on the web can be done in the app. W
 | The same animal waits there for everybody | ✅ | ✅ |
 | Three care slots, more with levels and the 25 km goal; eight patients at most, then a sanctuary takes over | ✅ | ✅ |
 | They heal while you walk (2, 5 or 10 km); then wild ones go back to the wild and farm animals to a sanctuary. You see them leave | ✅ | ✅ |
-| A meal helps a patient along: half a km each. Only in care, because a wild animal finds its own food | ✅ | ⬜ |
+| A meal helps a patient along: half a km each. Only in care, because a wild animal finds its own food | ✅ | ✅ |
 | Bear witness at slaughterhouses, hunting stands, fish farms and farm sheds | ✅ | ✅ |
 
 | Web | App |
@@ -294,15 +286,15 @@ Apart from that, everything a player can do on the web can be done in the app. W
 
 | What | Web | App |
 |---|---|---|
-| One use for everything: film for photos, meals for who's in care, lost rolls to open, pollen for flowers. Each has a limit | ✅ | 🟡 film, berries, seeds, rolls, and pollen to trade |
-| Pollen is a ring round your bag. At 500 it empties by itself: flowers open around you after your next photo, and animals come to them for half an hour | ✅ | ⬜ |
-| XP is a ring round your profile. Every level gives film and meals, every 2nd a lost roll, every 5th a care slot. Your profile shows what's next | ✅ | 🟡 film, berries and pollen |
+| One use for everything: film for photos, meals for who's in care, lost rolls to open, pollen for flowers. Each has a limit | ✅ | ✅ |
+| Pollen is a ring round your bag. At 500 it empties by itself: flowers open around you after your next photo, and animals come to them for half an hour | ✅ | ✅ |
+| XP is a ring round your profile. Every level gives film and meals, every 2nd a lost roll, every 5th a care slot. Your profile shows what's next | ✅ | ✅ |
 | Faster film at stops from level 3 and 6 | ✅ | ✅ |
 
 | Web | App |
 |---|---|
 | `core/inventory.js`, `core/progress.js` | `Core/Progression/Inventory`, `Core/Progression/Progress` |
-| `core/bloom.js`, `app/bloom.js`, `render/blooms.js` | (build 21) |
+| `core/bloom.js`, `app/bloom.js`, `render/blooms.js` | `Core/Clearing/Bloom`, `App/Wildlife/Blooms`, `Rendering/World/OpenFlowers` |
 | `app/rewards.js` | `App/Actions/Rewards` |
 | `ui/tabs/items.js`, `ui/tabs/me.js` | `App/Menus/BagModels`, `App/Menus/ProfileModels`, `UI/Menus/BagTabs`, `UI/Menus/ProfileTabs` |
 
@@ -315,15 +307,15 @@ Apart from that, everything a player can do on the web can be done in the app. W
 | Hardly any text on the map: season and weather, profile, bag, and one button only when something is in reach | ✅ | ✅ |
 | Full-screen menus: the bag (Collection, Items, Care, Stamps) and your profile (Me, Buddy, Walks) | ✅ | ✅ |
 | "Where and when": the season, light, weather and region, what they mean, what's out now, and the credits | ✅ | ✅ |
-| What you earn flies to where it's kept, and the ring there fills. It's yours before it flies: tap anything and the show is over | ✅ | 🟡 rewards fly, and you wait for them |
+| What you earn flies to where it's kept, and the ring there fills. It's yours before it flies: tap anything and the show is over | ✅ | ✅ |
 | One message at a time: big moments get a card, small ones a line | ✅ | ✅ |
-| One job per screen, six sizes of type, nothing smaller than 12.8 px. What stays where, and why: [UI.md](UI.md) | ✅ | ⬜ |
+| One job per screen, six sizes of type, nothing smaller than 12.8 px. What stays where, and why: [UI.md](UI.md) | ✅ | ✅ |
 | One close button, always at the same place | ✅ | ✅ |
 | Short buzzes at the big moments | 🟡 Android only | ⬜ |
 
 | Web | App |
 |---|---|
-| `app/hud.js`, `ui/hud.js`, `ui/flight.js` | `App/Hud/HudPresenter`, `App/Hud/InteractionFocus`, `UI/Hud/HudView`, `UI/Hud/HudModels`, `UI/Hud/RewardBubbles` |
+| `app/hud.js`, `ui/hud.js`, `ui/flight.js` | `App/Hud/HudPresenter`, `App/Hud/InteractionFocus`, `UI/Hud/HudView`, `UI/Hud/HudModels`, `UI/Hud/Flight` |
 | `app/feedback-queue.js`, `ui/moment.js` | `App/Actions/FeedbackQueue`, `App/Actions/Async`, `UI/Overlays/OverlayView`, `UI/Overlays/OverlayModels`, `UI/Overlays/MomentCard` |
 | `app/pages.js`, `ui/menus.js`, `ui/tabs/parts.js` | `App/Menus/MenuPresenter`, `UI/Menus/MenuView`, `UI/Menus/MenuModels`, `UI/Menus/MenuParts` |
 | `ui/context-popover.js`, `data/credits.js` | `App/Menus/ContextModels`, `UI/Menus/ContextPopover` |
@@ -337,17 +329,19 @@ Apart from that, everything a player can do on the web can be done in the app. W
 |---|---|---|
 | Everything is kept on the device; an old save is brought up to date | ✅ | ✅ (with the previous version of every file next to it) |
 | Every number in one file, shared by both | ✅ | ✅ |
-| A log to copy, GPS log, test objects and photos | ✅ | 🟡 in the editor |
+| A debug panel: be anywhere, any season and weather, a full bag, test objects and photos, a log and a GPS track to copy | ✅ | ✅ also calls any animal; a switch in the scene takes it away |
 
 | Web | App |
 |---|---|
 | `main.js`, `app/app.js` | `App/GameBootstrap`, `App/AppParts`, `App/FramePacer`, `App/AssemblyInfo` |
-| `config.js`, `version.js` | `Core/Config/GameConfig`, `Core/Config/ConfigJson`, `Core/Config/GameData` |
+| `config.js`, `version.js` | `Core/Config/GameConfig`, `Core/Config/ConfigJson`, `Core/Config/GameData`, `Core/Config/BuildInfo` |
 | `core/events.js` | (C# events) |
 | `core/old-saves.js`, `app/saves.js`, `services/storage.js` | `Core/Saves/OldSaves`, `Core/Common/CoreJson`, `App/Saves/GameSaves`, `App/Saves/PlayerSave`, `App/Saves/SaveVersion`, `Services/Storage/JsonFileStore`, `Services/Storage/Backup` |
 | `services/http.js` | `Services/Net/WebFetch` |
 | (JavaScript itself) | `Core/Common/Js`, `Core/Common/CoreTypes`, `App/World/Now`, `Rendering/Common/UnityObjects` |
-| `services/console-log.js`, `ui/debug/panel.js`, `ui/debug/template.js`, `app/debug-hooks.js`, `app/decoys.js`, `app/sample-photos.js` | `Editor/Setup/`, `Editor/Checks/` |
+| `ui/debug/panel.js`, `ui/debug/template.js`, `app/debug-hooks.js` | `App/Debug/DebugPanel`, `UI/Debug/DebugView`, `UI/Debug/DebugSection`, `Services/Places/PlaceSearch` |
+| `services/console-log.js`, `app/decoys.js`, `app/sample-photos.js` | `Services/Log/ConsoleLog`, `App/Debug/Decoys`, `App/Debug/SamplePhotos` |
+| (`tools/`) | `Editor/Setup/`, `Editor/Checks/` |
 
 *Checked by* `oldSaves`, `tables`, and on the web by `tools/check.py` (imports, layers, unused code, whether the data fits together).
 
@@ -362,6 +356,8 @@ Apart from that, everything a player can do on the web can be done in the app. W
 | Something for tomorrow: field notes, postcards from animals you let go, seasonal expeditions | [ROOST.md](ROOST.md) |
 | Camera gear | [ROOST.md](ROOST.md) |
 | Giving a print to a friend, then swapping | [FILM-PACKS.md](FILM-PACKS.md) |
-| More species from outside Europe, for snow and for the night | [CONTENT.md](CONTENT.md#where-species-are-missing) shows the gaps |
+| Comparing your collection of a region with somebody else's | [PROJECT.md](PROJECT.md#7-the-plan) |
+| Lost rolls from smaller regions (Madagascar, the Galápagos) | [FILM-PACKS.md](FILM-PACKS.md) |
+| Regions of their own for northern China (one with the warm south now, so Beijing has tropical butterflies) and for Antarctica (it counts as the continent it lies under) | [`data/regions.js`](../js/data/regions.js) |
 
 In which order, and why: [PROJECT.md](PROJECT.md#7-the-plan).

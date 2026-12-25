@@ -1,0 +1,74 @@
+---
+paths:
+  - "js/core/{rolls,collection,field-guide}.js"
+  - "js/data/film.js"
+  - "js/render/film/**"
+  - "js/ui/{film,page}.js"
+  - "js/ui/rolls/**"
+  - "js/ui/tabs/{collection,species}.js"
+  - "js/app/{album,rolls,pages,sample-photos}.js"
+  - "js/services/photo-store.js"
+  - "css/{film,collection,species,rolls}.css"
+---
+
+# Film, lost rolls and the collection
+
+- **`app/album.js`**: the collection's pictures: your photo (`thumb`, `print`) and its frame on film (`frame`, `slide`). Keeps them, and makes one again when it isn't there or the animal was
+  redrawn since. **When frames start to look different, count its `FILM` on.** **`app/pages.js`** opens the menus.
+- **`app/rolls.js`**: opening lost rolls, holding a frame to the light. **`ui/rolls/roll-view.js`** has the flow and the words, `render/film/` what moves (loaded the first time):
+  `darkroom.js` makes a frame from a few words of data (`frame()` = one you can tilt, `still()` = a flat picture for the pages) with `studio.js` (the animal), `backdrop.js`, `words.js` and
+  `frame.js` (the shader); `strip.js`, `canister.js` and `pouches.js` move on a `stage.js`.
+
+## Lost rolls (`core/rolls.js`, `CONFIG.ROLLS`)
+
+- **Earned only:** every 5th signpost, the weekly goals (1, 1, 2), every 2nd level, the first captive place you free each day; everybody starts with one. Never for sale, not for pollen either;
+  never expiring, no timers or streaks. About five a week for somebody who walks 15 km and takes 40 photos: count again when you change a source.
+- **What's on one** follows from hash(player seed, rolls opened before, salt 40), the place you choose and what you know: starting over gives the same roll. Five different species, never farm
+  animals; something new as long as its place has it; what doesn't live in your part of the world 4× as often; a shiny 1 in 40. The finest frame last (a **stable** sort).
+- **Places:** every part of the world but your own, and "After dark" (what's never out by day). About 510 far-away species for a player in Amsterdam: more than a year of rolls.
+- **The finish says how rare it is:** Colour film, Slide, Autochrome, Silver mirror by rarity, and Spectrum for every shiny. One better (never past Silver mirror) for 1 in 5 frames on a roll and for
+  your own **Perfect** shot, which **counts for good** (`perfect` on the look), also when another photo scored higher.
+- **Seen, not met:** `collection.knows()` = you know its name and facts; `collection.has()` = you met it. Only `has` counts for XP, a buddy, "how far you are" and the gem on the map. Your own photo
+  takes the frame's place; the finer finish of the two stays. A frame you already had as fine gives its rarity's pollen back.
+- **Everything is decided, paid and saved when the pouch is torn;** the view only plays it. So closing it halfway costs nothing.
+- **The clue never says the name** (`clueOf` skips facts that do; `tools/check.py` wants at least one that doesn't). **No hint of how rare it is before the reveal.** The odds on screen are
+  counted with the rule itself (`rollOdds`), so they're always true.
+- **The light on a frame follows the tilt, never the clock:** a frame that lies still is still, and nothing is drawn while nothing moves.
+
+## Collection (`core/collection.js`, `core/field-guide.js`; owner: "a collection of film shots", "minus duplicates")
+
+- **One photo per look:** a species has six (`allLooks`: the five skins, then `shiny`, which hides the skin). A photo replaces the one of
+  its look only when its score is higher (`shotScore`: tier 1–3 + one per bonus); every photo counts in `count`, `smallest`, `largest`.
+- **The cover** of a species is its best photo, the newest of equals; without a photo, the finest frame you found. **Frame numbers** are the order in which you first met or saw the species; they
+  never change.
+- **It shows frames, not photos:** the portrait on the film it earned. Your photo is large on the species page and on the back of its frame.
+- **It opens on your last photos,** on one strip (`lastPhotos`, `FILM.LAST_PHOTOS` 36): to look back on, not to complete. No statistics card there.
+- **Views** (`SCOPES`): `mine` (all you know, newest first; meeting one you had only seen is new again), `region` (all that lives at a place + farm animals, known or not, in parts: what's only there, the country, the continent, brought, passing by), `now` (this
+  place, season and time). Groups always in the order of `CONFIG.GROUPS`, in each common ones first. A roll to open lies on top of all three; after one you come back to `mine`.
+- **What you don't know keeps its name to itself:** shape, rarity, biomes, seasons and time of day; no name, no facts.
+- **The save holds what it takes to take a picture again** (`photo.view`, made by `viewOf`): how the animal stood as you met it (`facing`) as well as where
+  you stood at the shot (`yaw`, `zoom`). Never save a photo without it. The pictures (`services/photo-store.js`,
+  IndexedDB: photos of 640 and 320 px, frames of 640 and 360 px) may disappear at any time.
+
+## Drawing film
+
+- **Four WebGL contexts at most:** the map, the photo game, the darkroom's `Studio` (one, kept), and the `Stage` while a roll or a frame is open. Browsers only allow a handful, so `close()` gives the
+  stage's back (`forceContextLoss`). Never make a renderer per frame.
+- **One shader per frame** does all five finishes (`frame.js`); its colours are in `data/film.js`. Its noise takes `i = floor(p + 0.0001), f = p - i`, never `fract(p)`: on the border of two cells they can round differently, which drew hairlines.
+- **Two frames of a strip overlap by a hair,** or light shines through where they meet.
+- **`Stage` measures in frames:** one is 1 wide, (0, 0) is the middle of the screen. A mover's `update(seconds)` returns whether something moved; nothing true = nothing drawn. After changing something
+  from outside, set `stage.dirty`.
+- **Only the frames near the one you look at exist** (`KEEP` in `strip.js`), so a species with six looks doesn't cost six sets of textures. A photo that comes in after its frame was turned over goes
+  through `strip.addPhoto`.
+- **The words are drawn on a canvas** in the phone's own narrow font. The list is written twice: `DISPLAY` in `render/film/layout.js` and `--display` in `css/base.css`.
+- **The view lies over a menu** that goes on living: `menus.covered` keeps it from redrawing and from taking the keys.
+- **Leaning the phone** moves the light. On an iPhone only if the compass was allowed at the start: nothing is asked here.
+
+## Pages with pictures
+
+- **Menus are drawn again every 2 s while you walk** (`menus.refresh`). Pages with pictures go through `drawPage` (`ui/page.js`) and skip identical HTML, or every photo blinks. Its pictures: nearest to
+  the middle of the screen first, asked for again when one couldn't be made.
+- **An `<img>` is only in one place:** the same picture can be on a page twice (a look on top, and in the strip), so `drawPage` copies it; moving it empties the other one.
+- **IndexedDB:** some iOS versions refuse Blobs (we store bytes) and close the database in the background, not always with an `onclose`: a read that fails tries once
+  more with a new connection, or it would count as "no picture" and the original be written over. A picture is kept with the number of its shape and colours
+  (`stampOf`): after a redraw it's taken again.

@@ -20,6 +20,12 @@ export const homeOf = (groups, entry) => (groupHas(groups, entry, 'farmed') ? 'm
 /** One word for an entry you haven't identified yet ("bird", "mushroom"). */
 export const groupNoun = (groups, entry) => groups[entry.group]?.noun || 'creature';
 
+/** …and as a question: "A bird?", "An insect?" */
+export function groupGuess(groups, entry) {
+  const noun = groupNoun(groups, entry);
+  return `${/^[aeiou]/.test(noun) ? 'An' : 'A'} ${noun}?`;
+}
+
 /** What goes before the food of a species: "Eats" insects, "Feeds" bees, "Grows on" dead wood. */
 export const foodLabel = (groups, entry) => groups[entry.group].food || 'Eats';
 

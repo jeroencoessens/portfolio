@@ -1,18 +1,20 @@
 // Bag → Collection: every species you know, on film. Three views (the rules: core/field-guide.js):
 //   My film     your last photos on one strip, to look back on, and under it every species you know, the newest first: what you
 //               met, and what you've only seen on a lost roll
-//   Region      everything that lives in a part of the world, met or not, group by group
+//   Region      everything you can meet at a place, met or not, its own species first, then what it shares with its neighbours
 //   Here & now  what could be out at this moment
 // The round buttons narrow a view down to one group, or to one role (data/types.js), which then says what it's about. A tap on a frame
 // opens the species' own page (species.js). As long as you have a lost roll to open, it's on top of every view: the badge on the bag
 // leads here.
 
-import { SCOPES, frameNumbers, guideEntries, guideFilters, guideSections, howFar, isOne, lastPhotos, regionProgress } from '../../core/field-guide.js';
+import { SCOPES, frameNumbers, guideEntries, guideFilters, guideSections, homeSections, howFar, isOne, lastPhotos, placeProgress } from '../../core/field-guide.js';
 import { groupHas, groupLabel } from '../../core/groups.js';
+import { placesByContinent, regionsAt } from '../../core/regions.js';
 import { SHINY } from '../../core/skins.js';
 import { svgIcon } from '../../data/icons.js';
+import { REGIONS } from '../../data/regions.js';
 import { ROLES } from '../../data/types.js';
-import { DAYLIGHT_ICON, REALM_NAMES, SEASON_ICON, WEATHER_ICON } from '../../data/world-labels.js';
+import { DAYLIGHT_ICON, NOT_AT_HOME, SEASON_ICON, WEATHER_ICON } from '../../data/world-labels.js';
 import { coverFrame, edgePrint, filmFrame } from '../film.js';
 import { cap, day, esc } from '../format.js';
 import { drawPage } from '../page.js';
@@ -33,7 +35,7 @@ export class CollectionPage {
     Object.assign(this, { cfg, collection, inventory, movement });
     this.view = null; // one of SCOPES; chosen when it first opens
     this.filter = ALL; // or the id of a group or a role
-    this.realm = null; // the region to show; null = where you are
+    this.place = null; // the region to show (an id of REGIONS); null = where you are
     this.choosing = false; // the list of regions is open
     this.ids = []; // the species on screen, in order: the species page steps through them
   }
@@ -70,42 +72,47 @@ export class CollectionPage {
 
   #tap(button, el, d) {
     if (!button) return;
-    const { species, look, view, filter, realm, act } = button.dataset;
+    const { species, look, view, filter, place, act } = button.dataset;
     if (species) return d.open(species, look);
     if (act === 'rolls') return d.openRolls();
     if (view) Object.assign(this, { view, choosing: false });
     if (filter) this.filter = filter;
-    if (realm) Object.assign(this, { realm: realm === d.ctx.realm ? null : realm, choosing: false });
+    if (place) Object.assign(this, { place: place === d.ctx.regions[0].id ? null : place, choosing: false });
     if (act === 'regions') this.choosing = !this.choosing;
     const { scrollTop } = el;
     this.render(el, d);
     // Another list starts at its top: right under the buttons if they were scrolled up there, otherwise everything stays put.
-    if (view) el.scrollTop = 0;
+    if (view || place) el.scrollTop = 0;
     if (filter) el.scrollTop = Math.min(scrollTop, el.querySelector('.guide-head').offsetHeight);
   }
 
   #html(d) {
     const { cfg, collection, view } = this;
     const { ctx, catalog } = d;
-    const realm = this.realm || ctx.realm;
-    const entries = guideEntries({ scope: view, catalog, groups: cfg.GROUPS, collection, ctx, realm });
+    const regions = this.place ? regionsAt(...REGIONS[this.place].at, REGIONS) : ctx.regions;
+    const entries = guideEntries({ scope: view, catalog, groups: cfg.GROUPS, collection, ctx, regions });
     const filters = guideFilters(entries, collection, cfg.GROUPS, ROLES);
     if (!filters.some((f) => f.id === this.filter)) this.filter = ALL;
     const shown = this.filter === ALL ? entries : entries.filter((e) => isOne(e, this.filter));
     this.ids = shown.map((e) => e.id);
     const film = (list) => `<ul class="film">${list.map((e) => this.#frame(e)).join('')}</ul>`;
-    const strips = view === 'mine' ? film(shown) : guideSections(shown, collection, cfg.GROUPS).map((s) => `<section>${this.#sectionHead(s)}${film(s.entries)}</section>`).join('');
+    const strip = (head, s) => `<section>${this.#sectionHead(head, s)}${film(s.entries)}</section>`;
+    const strips = {
+      mine: () => film(shown),
+      region: () => homeSections(shown, collection, regions, cfg.GROUPS).map((s) => strip(NOT_AT_HOME[s.id] || { name: REGIONS[s.id].name, icon: s.id === regions[0].id ? 'ui:map-pin' : 'ui:globe' }, s)).join(''),
+      now: () => guideSections(shown, collection, cfg.GROUPS).map((s) => strip({ name: groupLabel(cfg.GROUPS, s.group), icon: cfg.GROUPS[s.group].icon }, s)).join(''),
+    };
 
     return `<div class="guide-head">
         <div class="segments" role="tablist" aria-label="Show">${SCOPES.map(
           (id) => `<button type="button" role="tab" data-view="${id}" aria-selected="${id === view}">${svgIcon(VIEWS[id][0], { size: 17 })}${esc(VIEWS[id][1])}</button>`
         ).join('')}</div>
-        ${this.#summary(howFar(entries, collection), d, realm)}
+        ${this.#summary(howFar(entries, collection), d, this.place || regions[0].id)}
         ${this.inventory.count('roll') ? rollCard(this) : ''}
       </div>
       ${filters.length > 1 ? this.#filters([{ id: ALL, ...howFar(entries, collection) }, ...filters]) : ''}
       ${ROLES[this.filter] ? this.#role(this.filter, filters) : ''}
-      ${shown.length ? strips : `<div class="empty-card">${svgIcon(VIEWS[view][0], { size: 40 })}<p>${EMPTY[view]}</p></div>`}`;
+      ${shown.length ? strips[view]() : `<div class="empty-card">${svgIcon(VIEWS[view][0], { size: 40 })}<p>${EMPTY[view]}</p></div>`}`;
   }
 
   /** The groups, then the roles in their own colours. Only the one you picked says its name, and how far you are with it. */
@@ -130,13 +137,10 @@ export class CollectionPage {
     </div>`;
   }
 
-  #sectionHead({ group, met, total }) {
-    const { GROUPS } = this.cfg;
-    return `<h3>${svgIcon(GROUPS[group].icon, { size: 18 })}${esc(groupLabel(GROUPS, group))}<span>${met}/${total}</span></h3>`;
-  }
+  #sectionHead = ({ name, icon }, { met, total }) => `<h3>${svgIcon(icon, { size: 18 })}${esc(name)}<span>${met}/${total}</span></h3>`;
 
   /** What's on top: your photos, or how far you are in the words of this view. */
-  #summary({ met, total }, d, realm) {
+  #summary({ met, total }, d, place) {
     const { ctx, catalog } = d;
     if (this.view === 'mine') return this.#photos(d) + this.#tally(catalog.length);
     if (this.view === 'now') {
@@ -154,11 +158,11 @@ export class CollectionPage {
       color: 'var(--violet)',
       share: met / (total || 1),
       mark: met,
-      title: esc(REALM_NAMES[realm] || 'Your region'),
+      title: esc(REGIONS[place].name),
       sub: `${met} of ${total} met`,
       more: `<button type="button" class="btn-round btn-sm regions-open" data-act="regions" aria-expanded="${this.choosing}" aria-label="Other regions">${svgIcon('ui:chevron-down', { size: 22 })}</button>`,
     });
-    return this.choosing ? card + this.#regions(realm, ctx, catalog) : card;
+    return this.choosing ? card + this.#places(place, ctx, catalog) : card;
   }
 
   /** Your last photos on one strip, as they came out of the camera: to look back on, not only to add to. */
@@ -187,16 +191,20 @@ export class CollectionPage {
     return `<ul class="tally">${facts.map(([icon, n, word, color]) => `<li>${svgIcon(icon, { size: 20, color })}<b>${n}</b>${word}</li>`).join('')}</ul>`;
   }
 
-  #regions(realm, ctx, catalog) {
-    const regions = regionProgress(Object.keys(REALM_NAMES), { catalog, groups: this.cfg.GROUPS, collection: this.collection });
-    return `<ul class="regions">${regions
-      .map(
-        (r) => `<li><button type="button" data-realm="${r.realm}" aria-current="${r.realm === realm}">
-          <b>${esc(REALM_NAMES[r.realm])}${r.realm === ctx.realm ? svgIcon('ui:map-pin', { size: 17, color: 'var(--violet)', title: 'You are here' }) : ''}</b><span>${r.met}/${r.total}</span>
-          <i class="how-far" style="--met:${Math.round((r.met / r.total) * 100)}%"></i>
-        </button></li>`
-      )
-      .join('')}</ul>`;
+  /** Everywhere you could go, per continent, and how far you are with what lives there. The one you're looking at is open. */
+  #places(place, ctx, catalog) {
+    const here = (id) => (ctx.regions.some((r) => r.id === id) ? svgIcon('ui:map-pin', { size: 17, color: 'var(--violet)', title: 'You are here' }) : '');
+    const around = (id) => (id === ctx.regions[0].id ? ctx.regions : regionsAt(...REGIONS[id].at, REGIONS)); // yours is about where you stand
+    const row = (id) => {
+      const { met, total } = placeProgress(around(id), { catalog, groups: this.cfg.GROUPS, collection: this.collection });
+      return `<li><button type="button" data-place="${id}" aria-current="${id === place}">
+        <b>${esc(REGIONS[id].name)}${here(id)}</b><span>${met}/${total}</span>
+        <i class="how-far" style="--met:${Math.round((met / total) * 100)}%"></i>
+      </button></li>`;
+    };
+    return `<div class="regions">${placesByContinent(REGIONS)
+      .map(({ id, places }) => `<details name="continent"${places.includes(place) ? ' open' : ''}><summary>${esc(REGIONS[id].name)}${here(id)}${svgIcon('ui:chevron-down', { size: 20 })}</summary><ul>${places.map(row).join('')}</ul></details>`)
+      .join('')}</div>`;
   }
 
   #frame(e) {
