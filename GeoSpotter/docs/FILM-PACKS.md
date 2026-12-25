@@ -229,7 +229,7 @@ The owner said **"Build them in"** on 24 Dec 2026, with the recommended choices:
 | 1 | **Seen, not met.** A species from a roll counts as seen; only your own photo counts as met | |
 | 2 | **The collection shows frames:** the portrait on its film. Your own photo is on its back, and large on the species page. Portraits make a beautiful strip; small photos of a distant animal don't | |
 | 3 | **Rolls come from** every 5 km, the weekly goals, levels and freeing captive animals. They can't be bought, with money or with pollen (build 21; it was 500 pollen before) | |
-| 4 | **The phone's own narrow font** on film, so it differs a little per phone | A font of our own: National Park and Barlow Condensed are open source (check the licence). One has to be downloaded for both apps |
+| 4 | **The phone's own narrow font** on film, so it differs a little per phone | A font of our own. The screens have a round one since build 23 (open source); film wants a narrow one, like Barlow Condensed (open source too; check the licence). It has to be downloaded for both apps |
 | 5 | **More species** come after this, not first | Which ones, and who checks the facts |
 | 6 | **The white photo border** is changed | |
 

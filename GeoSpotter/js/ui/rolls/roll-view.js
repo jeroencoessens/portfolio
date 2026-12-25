@@ -5,19 +5,20 @@
 // a roll, and what it costs and gives, is decided (and saved) in app/rolls.js the moment the pouch is torn: closing this view
 // halfway loses nothing.
 
+import { mixHex } from '../../core/colour.js';
 import { clueOf } from '../../core/rolls.js';
 import { svgIcon } from '../../data/icons.js';
-import { mixHex } from '../../core/colour.js';
-import { closeDock } from '../close-dock.js';
-import { km } from '../format.js';
+import { ROOMS } from '../../data/theme.js';
+import { WORDS } from '../../data/words.js';
+import { esc, km, say, sayMany } from '../format.js';
 import { replay } from '../motion.js';
+import { closeButton, tag } from '../pieces.js';
 import { Sound } from '../sound.js';
 import { Gestures } from './gestures.js';
-import { NEWS, aboutPlace, oddsHtml, summary } from './texts.js';
+import { oddsHtml, summary } from './texts.js';
 
 const $ = (id) => document.getElementById(id);
-const DARK = ['#4a100c', '#210908', '#0b0706']; // a darkroom's red lamp (css/rolls.css starts with it)
-const TABLE = ['#ffffff', '#f7f3e8', '#e4dccb'];
+const W = WORDS.rolls;
 const FALL_MS = 620; // the pouch falls away before the canister drops
 const GATE = { pull: 0.15, hold: -0.05 }; // where the frame you look at is: this far above the middle, in frames
 
@@ -32,19 +33,17 @@ export class RollView {
       <div class="rolls-glow" id="rolls-glow"></div>
       <div class="rolls-lamp"></div>
       <div class="rolls-stage" id="rolls-stage"></div>
-      <div class="rolls-say" id="rolls-say" aria-live="polite"><small></small><p></p></div>
+      <div class="rolls-say" id="rolls-say" aria-live="polite"><p class="rolls-tags"></p><p class="rolls-text"></p></div>
       <div class="rolls-foot" id="rolls-foot">
         <p class="rolls-hint" id="rolls-hint"></p>
-        <div class="rolls-pills">
-          <button type="button" class="btn-game" data-do="again">${svgIcon('ui:canister', { size: 20 })}Another roll</button>
-          <button type="button" class="btn-white" data-do="odds">What can be on it?</button>
-        </div>
+        <button type="button" class="toy btn go" data-do="again">${svgIcon('ui:canister')}${W.again}</button>
+        <button type="button" class="toy btn low" data-do="odds">${W.odds}</button>
       </div>
-      <button type="button" class="btn-round btn-sm rolls-sound" data-do="sound"></button>
-      <button type="button" class="btn-white rolls-all" data-do="all">Show all</button>
-      <span class="rolls-left" id="rolls-left"></span>
-      ${closeDock('rolls-close')}
-      <dialog class="rolls-odds" id="rolls-odds" aria-label="What can be on it?"></dialog>`;
+      <button type="button" class="toy round low rolls-sound" data-do="sound"></button>
+      <button type="button" class="toy btn low rolls-all" data-do="all">${W.all}</button>
+      <span class="count rolls-left" id="rolls-left"></span>
+      ${closeButton('rolls-close')}
+      <dialog class="card rolls-odds" id="rolls-odds" aria-label="${W.odds}"></dialog>`;
 
     const act = {
       again: () => this.#choose(),
@@ -124,8 +123,8 @@ export class RollView {
     const visit = (this.visit = {}); // another one when it's closed and opened again while this one is loading
     this.el.hidden = false;
     this.#go('wait');
-    this.#light(DARK);
-    this.#say('', '');
+    this.#light(ROOMS.dark);
+    this.#say('');
     this.#hint('');
     this.el.focus({ preventScroll: true });
     this.handlers.opened?.();
@@ -170,15 +169,16 @@ export class RollView {
     this.step = step;
     this.el.dataset.step = step;
     this.el.classList.remove('lit');
+    this.el.classList.toggle('dark', step !== 'table');
     this.#dock();
   }
 
-  #say(small, big, gold = false) {
-    const say = $('rolls-say');
-    say.querySelector('small').textContent = small;
-    say.querySelector('small').classList.toggle('gold', gold);
-    say.querySelector('p').textContent = big;
-    replay(say, 'new');
+  /** One line at the top, and over it the words that say how it is. */
+  #say(text, tags = []) {
+    const el = $('rolls-say');
+    el.firstElementChild.innerHTML = tags.map((t) => tag(esc(t), 'sun')).join('');
+    el.lastElementChild.textContent = text;
+    replay(el, 'new');
   }
 
   #hint(text) {
@@ -215,12 +215,13 @@ export class RollView {
       sound: true,
     };
     for (const b of this.el.querySelectorAll('[data-do]')) b.hidden = !shown[b.dataset.do];
-    this.el.querySelector('.rolls-sound').innerHTML = svgIcon(this.sound.on ? 'ui:sound' : 'ui:sound-off', { size: 20 });
-    this.el.querySelector('.rolls-sound').setAttribute('aria-label', this.sound.on ? 'Sound off' : 'Sound on');
+    const sound = this.el.querySelector('.rolls-sound');
+    sound.innerHTML = svgIcon(this.sound.on ? 'ui:sound' : 'ui:sound-off');
+    sound.setAttribute('aria-label', this.sound.on ? W.soundOff : W.soundOn);
     $('rolls-left').hidden = step !== 'choose' || !offer.rolls;
-    $('rolls-left').innerHTML = `${svgIcon('ui:canister', { size: 20 })}<b>${offer.rolls}</b>`;
-    $('rolls-left').title = `${offer.rolls} to open`;
-    $('rolls-close').setAttribute('aria-label', picked ? 'Put it back' : 'Close');
+    $('rolls-left').innerHTML = `${svgIcon('ui:canister')}${offer.rolls}`;
+    $('rolls-left').title = sayMany(W.left, offer.rolls || 0);
+    $('rolls-close').setAttribute('aria-label', picked ? W.putBack : WORDS.menus.close);
   }
 
   /** A button that's gone takes the focus with it, and then the keys would go to the map. */
@@ -257,8 +258,8 @@ export class RollView {
     }
     this.pouches.locked = !this.offer.rolls;
     this.#go('choose');
-    this.#light(DARK);
-    this.#say('Lost and found', this.offer.rolls ? 'Somebody lost this roll of film. What’s on it?' : `The next one is ${km(this.offer.nextM)} of walking away.`);
+    this.#light(ROOMS.dark);
+    this.#say(this.offer.rolls ? W.where : say(W.next, km(this.offer.nextM)));
     this.#tellPlace();
     this.#fit();
   }
@@ -268,11 +269,12 @@ export class RollView {
   }
 
   #tellPlace() {
-    this.#hint(aboutPlace(this.#place));
+    const { species, strangers } = this.#place;
+    this.#hint(say(W.onIt, species, strangers));
   }
 
   #refuse() {
-    replay($('rolls-hint'), 'no');
+    replay($('rolls-say'), 'no');
     this.sound.slide();
   }
 
@@ -290,7 +292,7 @@ export class RollView {
     this.roll = roll;
     this.offer = this.handlers.offer();
     this.#go('pull');
-    this.#say(place.name, 'Nobody has ever seen these photos.');
+    this.#say(place.name);
     this.#hint('');
     const canister = new this.film.Canister(this.stage, place);
     this.coming = setTimeout(() => {
@@ -298,7 +300,7 @@ export class RollView {
       this.strip.load(roll.frames.map((f) => ({ ...f, keep: f.news !== 'spare' })), { canister, gate: GATE.pull });
       this.#lamp();
       this.#dock();
-      this.#hint('Pull the film up');
+      this.#hint(W.pull);
     }, FALL_MS);
   }
 
@@ -309,28 +311,28 @@ export class RollView {
     if (this.step === 'hold') {
       this.#lightOf(print);
       this.el.classList.add('lit');
-      this.#say(this.#kindOf(print), print.note);
-      return this.#hint(`Drag to move the light, tap to turn it over${this.strip.slots.length > 1 ? ', swipe up or down for its other looks' : ''}`);
+      this.#say(print.note, this.#kindOf(print));
+      return this.#hint(this.strip.slots.length > 1 ? W.lightMore : W.light);
     }
     this.#hint('');
     this.el.classList.add('lit');
     if (state !== 'negative') return this.#show(i);
-    this.#light(DARK);
-    this.#say(`${i + 1} of ${this.strip.slots.length} · guess who`, this.#clue(print));
+    this.#light(ROOMS.dark);
+    this.#say(this.#clue(print), [say(W.guess, i + 1, this.strip.slots.length)]);
   }
 
   /** …and you can see what it is. */
   #seen(i) {
     if (this.step !== 'pull' || i !== this.strip.current) return;
     this.#show(i);
-    this.#hint(i === this.strip.slots.length - 1 ? 'That’s the last one. Pull once more' : i ? '' : 'Drag sideways to move the light, up for the next one');
+    this.#hint(i === this.strip.slots.length - 1 ? W.last : i ? '' : W.more);
   }
 
   #show(i) {
     const { print } = this.strip.slots[i];
-    const spare = print.news === 'spare';
+    const { POLLEN } = this.cfg.SNAP;
     this.#lightOf(print);
-    this.#say([`${i + 1} of ${this.strip.slots.length}`, NEWS[print.news], spare && `+${this.cfg.SNAP.POLLEN[print.entry.rarity]} pollen`].filter(Boolean).join(' · '), this.#clue(print), !spare);
+    this.#say(this.#clue(print), [say(W.count, i + 1, this.strip.slots.length), W[print.news], ...(print.news === 'spare' ? [say(W.pollen, POLLEN[print.entry.rarity])] : [])]);
   }
 
   #clue({ entry }) {
@@ -343,32 +345,30 @@ export class RollView {
     if (this.step !== 'pull') return;
     this.strip.can?.leave();
     this.#go('table');
-    this.#light(TABLE);
-    this.#say('On the light table', summary(this.roll.frames));
+    this.#light(ROOMS.table);
     this.#tellTable();
     this.strip.lay(this.#room());
   }
 
   #tellTable() {
-    const { pollen } = this.roll;
-    this.#hint(`${pollen ? `${pollen} pollen for what you had already. ` : ''}Tap a frame to look closer`);
+    const { frames, pollen } = this.roll;
+    this.#say(summary(frames), pollen ? [say(W.pollen, pollen)] : []);
+    this.#hint(W.tap);
   }
 
   /** Picked up from the table, or put back (−1). */
   #pick(i) {
     this.#dock();
-    if (i < 0) {
-      this.#say('On the light table', summary(this.roll.frames));
-      return this.#tellTable();
-    }
+    if (i < 0) return this.#tellTable();
     const { print } = this.strip.slots[i];
     this.#fetchPhoto(print);
-    this.#say(NEWS[print.news], this.#kindOf(print));
-    this.#hint('Tap it to turn it over, next to it to put it back');
+    this.#say('', [W[print.news], ...this.#kindOf(print)]);
+    this.#hint(W.light);
   }
 
+  /** How rare it is, and the film that says so. */
   #kindOf({ entry, finish }) {
-    return `${this.cfg.RARITY[entry.rarity]} · ${this.cfg.ROLLS.FINISHES[finish].name}`;
+    return [this.cfg.RARITY[entry.rarity], this.cfg.ROLLS.FINISHES[finish].name];
   }
 
   /** The photo you took of this look yourself, for its back. */

@@ -22,18 +22,20 @@ const away = ({ boundingClientRect: r, rootBounds: screen }) => Math.abs(r.top +
 const pictureKey = ({ dataset }) => `${dataset.picture}|${dataset.size || ''}|${dataset.finish || ''}`;
 
 /**
- * @param {HTMLElement} el  what scrolls; gets the page as its only child
+ * @param {HTMLElement} el  gets the page as its only child
  * @param {string} html  pictures go in the elements with data-picture ('species/look') and data-size (app/album.js pictureOf)
  * @param {(speciesId:string, look:string|null, size?:string) => Promise<string|null>} [load]  gives a picture's URL; of
  *   several it has to make, the last one asked for first
+ * @param {HTMLElement} [scroller]  what scrolls, when that isn't `el`
  * @returns {HTMLElement|null} the new page, for its listeners; null when it's there already
  */
-export function drawPage(el, html, load) {
+export function drawPage(el, html, load, scroller = el) {
   const was = el.firstElementChild;
   if (was && drawn.get(was) === html) return null;
   const had = new Map([...el.querySelectorAll('[data-picture] > img')].map((img) => [pictureKey(img.parentElement), img]));
   const focused = [...el.querySelectorAll('button')].indexOf(document.activeElement);
   const page = document.createElement('div');
+  page.className = 'stack';
   page.innerHTML = html;
   drawn.set(page, html);
   const inView = new IntersectionObserver(
@@ -44,7 +46,7 @@ export function drawPage(el, html, load) {
         develop(target, load);
       }
     },
-    { root: el, rootMargin: '240px 0px' }
+    { root: scroller, rootMargin: '240px 0px' }
   );
   for (const frame of page.querySelectorAll('[data-picture]')) {
     const img = had.get(pictureKey(frame));

@@ -69,6 +69,10 @@ export const CONFIG = {
     MAX_SPIN_DEG_PER_S: 300,
     KEY_ROTATE_DEG_PER_S: 90, // Q / E on desktop
     ZOOM_SHARPNESS: 10, // how fast scroll-wheel zoom eases in (per second)
+    // Zooming with one finger (core/tap-zoom.js): tap, tap again within MS and APART_PX, hold, and slide down (closer) or up (further).
+    // LEVEL_PX is one zoom level (MapLibre's own takes 128: here the whole way out has to fit under one thumb); a double tap that doesn't
+    // slide is one STEP closer.
+    TAP_ZOOM: { MS: 300, APART_PX: 40, SLIDE_PX: 4, LEVEL_PX: 96, STEP: 1 },
     // Off: the compass only turns your character, never the camera. Debug option to turn it on.
     ROTATE_WITH_HEADING: false,
     HEADING_SMOOTH_TIME_S: 0.6,
@@ -229,8 +233,8 @@ export const CONFIG = {
   // greens = vegetation, blues = water, ochre = wild/geology.
   POI_KINDS: {
     // --- bad for animals: an action, once ---
-    // act: the button's icon, and what the place card says about it: before (open), after (done), and the moment it
-    // happens (claimed).
+    // act: what the place card says about it: before (open), after (done), and the moment it happens (claimed). icon: its
+    // picture from then on, an open lock.
     captivity: {
       label: 'Captivity', icon: 'ui:lock', alignment: 'bad', action: 'Liberate', xp: 50, drops: { meal: [1, 2] },
       daily: { roll: [1, 1] }, // film instead of cages: that's how you see animals from far away
@@ -504,15 +508,15 @@ export const CONFIG = {
   // Biomes come from the map data under each point (MAP_CLASSES, core/tile-biomes.js). Ids are a
   // closed list shared with the species catalogue (js/data/catalog.js).
   BIOMES: {
-    forest: { label: 'Forest', icon: 'ui:trees', color: '#2e8b57' },
-    park: { label: 'Park', icon: 'ui:tree-deciduous', color: '#5ccf6e' },
-    meadow: { label: 'Meadow', icon: 'ui:flower-2', color: '#a6c94f' },
-    wetland: { label: 'Wetland', icon: 'ui:droplets', color: '#3fae9a' },
-    water: { label: 'Water', icon: 'ui:waves', color: '#2fa8ef' },
-    beach: { label: 'Beach', icon: 'ui:shell', color: '#e0b95a' },
-    farmland: { label: 'Farmland', icon: 'ui:wheat', color: '#c9a44a' },
-    mountain: { label: 'Mountain', icon: 'ui:mountain', color: '#8d8a80' },
-    urban: { label: 'Town', icon: 'ui:building-2', color: '#8aa094' },
+    forest: { label: 'Forest', icon: 'ui:trees' },
+    park: { label: 'Park', icon: 'ui:tree-deciduous' },
+    meadow: { label: 'Meadow', icon: 'ui:flower-2' },
+    wetland: { label: 'Wetland', icon: 'ui:droplets' },
+    water: { label: 'Water', icon: 'ui:waves' },
+    beach: { label: 'Beach', icon: 'ui:shell' },
+    farmland: { label: 'Farmland', icon: 'ui:wheat' },
+    mountain: { label: 'Mountain', icon: 'ui:mountain' },
+    urban: { label: 'Town', icon: 'ui:building-2' },
   },
 
   // How the world looks. Snow and ice follow the real weather and temperature (Open-Meteo),
@@ -626,11 +630,12 @@ export const CONFIG = {
   // core/photo.js; flow in app/photo.js). Easy to start: tap anywhere when the rings meet. How
   // close they are decides the shot: the outer third of the window = Clear, middle = Sharp,
   // centre = Perfect. Depth to discover: four bonuses (below), the animal's nerves, and how each kind likes to be approached.
+  // `hue`: the crayon of its word (data/theme.js); none: white.
   SNAP: {
     TIERS: {
-      clear: { label: 'Clear shot', xp: 5, pollen: 1, escape: 1, color: '#5b8def' },
-      sharp: { label: 'Sharp shot', xp: 20, pollen: 1.3, escape: 0.6, color: '#1f9e6e' },
-      perfect: { label: 'Perfect shot', xp: 50, pollen: 1.7, escape: 0.3, color: '#b87900' },
+      clear: { label: 'Clear shot', xp: 5, pollen: 1, escape: 1 },
+      sharp: { label: 'Sharp shot', xp: 20, pollen: 1.3, escape: 0.6, hue: 'leaf' },
+      perfect: { label: 'Perfect shot', xp: 50, pollen: 1.7, escape: 0.3, hue: 'sun' },
     },
     // Chance an animal startles as the shutter clicks (the shot is lost: "Startled!", try again),
     // before the multipliers above (shot tier × film × buddy × nervousness). It stays put
@@ -640,7 +645,7 @@ export const CONFIG = {
     // Bonuses stack on top of the shot tier. `tip` is shown the first times (progressive hints). At ease is worth the most: a good
     // photo is one the animal didn't mind.
     BONUSES: {
-      ease: { label: 'At ease', icon: 'ui:heart', xp: 30, pollen: 0.4, tip: 'Keep its heart green the whole time: At ease.' },
+      ease: { label: 'At ease', icon: 'ui:heart', xp: 30, pollen: 0.4, tip: 'Keep its heart green the whole time.' },
       moment: { label: 'Moment', icon: 'ui:sparkles', xp: 25, pollen: 0.3, tip: 'Sparkles: it strikes a pose. Snap now for a Moment.' },
       closeup: { label: 'Close-up', icon: 'ui:zoom-in', xp: 15, pollen: 0.2, tip: 'Pinch or drag up to come closer. Not every animal likes that.' },
       light: { label: 'Good light', icon: 'ui:sun', xp: 15, pollen: 0.2, tip: 'Drag sideways to walk around it, slowly, until the sun is behind you.' },
@@ -726,12 +731,12 @@ export const CONFIG = {
   //   roll    a lost roll of film to open (ROLLS)
   //   pollen  you carry it away from every photo, as a bee does: it fills the ring around the bag, and then flowers open (BLOOM)
   ITEMS: {
-    film: { label: 'Film 200', icon: 'ui:film', color: '#4f6b8a', start: 15, max: 60, film: { iso: 200, window: 1, escape: 1 }, about: 'For daylight.' },
-    film800: { label: 'Film 800', icon: 'ui:film', color: '#1f9e6e', start: 0, max: 40, minLevel: 3, below: 'film', film: { iso: 800, window: 1.35, escape: 0.65 }, about: 'Fast: easier to get sharp.' },
-    film3200: { label: 'Film 3200', icon: 'ui:film', color: '#c98a00', start: 0, max: 30, minLevel: 6, below: 'film', film: { iso: 3200, window: 1.75, escape: 0.4 }, about: 'The fastest: for the rare and the dark.' },
-    meal: { label: 'Meals', icon: 'ui:meal', color: '#d94b6a', start: 0, max: 30, about: 'For the animals in your care.' },
-    roll: { label: 'Lost rolls', icon: 'ui:canister', color: '#b9502f', start: 1, max: 99, about: 'Five photos from far away.' },
-    pollen: { label: 'Pollen', icon: 'ui:flower-2', color: '#e7a800', start: 0, max: 999999, currency: true, about: 'You carry it from photo to photo, like a bee. Enough of it, and flowers open around you.' },
+    film: { label: 'Film 200', icon: 'ui:film', start: 15, max: 60, film: { iso: 200, window: 1, escape: 1 }, about: 'For daylight.' },
+    film800: { label: 'Film 800', icon: 'ui:film', start: 0, max: 40, minLevel: 3, below: 'film', film: { iso: 800, window: 1.35, escape: 0.65 }, about: 'Fast: easier to get sharp.' },
+    film3200: { label: 'Film 3200', icon: 'ui:film', start: 0, max: 30, minLevel: 6, below: 'film', film: { iso: 3200, window: 1.75, escape: 0.4 }, about: 'The fastest: for the rare and the dark.' },
+    meal: { label: 'Meals', icon: 'ui:meal', start: 0, max: 30, about: 'For the animals in your care.' },
+    roll: { label: 'Lost rolls', icon: 'ui:canister', start: 1, max: 99, about: 'Five photos from far away.' },
+    pollen: { label: 'Pollen', icon: 'ui:flower-2', start: 0, max: 999999, currency: true, about: 'You carry it from photo to photo, like a bee. Enough of it, and flowers open around you.' },
   },
 
   // What a new level gives: the row of 1 always, the others with every level that can be divided by their number.
@@ -831,7 +836,10 @@ export const CONFIG = {
   // ---------------------------------------------------------------------------
   // Film: the collection, and lost rolls
   // ---------------------------------------------------------------------------
-  FILM: { LAST_PHOTOS: 36 }, // to look back on, on one strip: as many as fit on a roll
+  FILM: {
+    LAST_PHOTOS: 36, // to look back on, on one strip: as many as fit on a roll
+    LOW: 5, // from here on the sign on the map says how many you have left
+  },
 
   // Lost rolls of film (core/rolls.js; docs/FILM-PACKS.md). Somewhere far away a photographer lost a roll of film. You find one on
   // a walk (MARKER_DROPS, WEEKLY_REWARDS), at the first captive place you free each day, or get one with every second level. Choose where it was

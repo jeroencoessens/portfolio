@@ -1,7 +1,7 @@
 # GeoSpotter: every feature, in both apps
 
 *What the game does, whether the web version and the app both do it, and where the code is on each side. What's **in** the game (places, items, rewards, what
-lives where) is in [CONTENT.md](CONTENT.md), which is made from the data; every species with its picture is in `tools/species.html`. State: both at build 22, 25 Dec 2026.*
+lives where) is in [CONTENT.md](CONTENT.md), which is made from the data; every species with its picture is in `tools/species.html`. State: both at build 23, 25 Dec 2026.*
 
 **This page is checked.** Every module of the web version has to be on it, or `python3 tools/check.py` fails; every C# file of the app has to be on it, or the app's
 `Tools/sync-web.sh --check` does. So a new feature starts with a line here, and a file nobody can place doesn't stay.
@@ -19,13 +19,13 @@ lives where) is in [CONTENT.md](CONTENT.md), which is made from the data; every 
 | | Web | App | Why, or what to do |
 |---|---|---|---|
 | **Hills** | real relief | flat | not ported (plan) |
+| **The typeface** | M PLUS Rounded 1c | the phone's own: Apple's rounded one on an iPhone, the plain one on Android | it needs the font's files in the app (free, open licence): the owner says when |
 | **Debug panel** | also hills, public transport and turning with the phone, which the app's map doesn't have | also calls any animal to you, and says which look the next one has | on a computer the web has its console for that |
 | **Buzzes** at a photo, a visit, a rescue, a roll | on Android; iPhones don't let a browser buzz | none | needs a small native plugin (plan) |
 | **Less motion** | follows the phone's setting | always moves | Unity doesn't know the setting; the same plugin can ask |
 | **Keys** | also in the menus and while opening a roll | WASD, Q and E, + and −, Escape | a phone has none |
 | **Buildings** | flat, see-through | low blocks | on purpose: they give the app's map its depth |
 | **Haze** | on the map | also on what stands on it | on purpose: MapLibre's fog doesn't reach our models |
-| **Soft shadows under cards** | everywhere | on some cards | Unity's interface has none; `UI/Shapes` draws them |
 | **Models of their own** | — | five species wear one from an animal pack | only where it shows the right animal in the right colours; see the app's `Docs/ASSETS.md` |
 | **The intro** | every time | until the GPS has found you once | an app doesn't ask twice |
 | **Two small looks** | water has a lighter edge; on a tablet a species' picture stays while you read | not | when it's worth it |
@@ -40,12 +40,13 @@ lives where) is in [CONTENT.md](CONTENT.md), which is made from the data; every 
 | Snow and ice when it snows or freezes, frost up to 5 °C; rain and snow fall in 3D | ✅ | ✅ |
 | Sky, haze and light that follow the sun and the weather | ✅ | ✅ |
 | Spin with one finger (it rolls on a little), pinch along one curve from the horizon to bird's-eye | ✅ | ✅ |
+| Zoom with one finger: tap, tap again and hold, then slide down to come closer or up to see further; a double tap comes one step closer | ✅ | ✅ |
 | Hills | ✅ | ⬜ |
 | 60 pictures a second while something moves, 30 otherwise | ✅ | ✅ |
 
 | Web | App |
 |---|---|
-| `render/map-view.js` | `Rendering/Camera/CameraRig`, `App/Input/MapInput` |
+| `render/map-view.js`, `core/tap-zoom.js` | `Rendering/Camera/CameraRig`, `App/Input/MapInput`, `Core/Location/TapZoom` |
 | `render/map-style.js` | `Rendering/Map/MapPalette`, `Rendering/Map/MapMaterials`, `Tiles/Map/MapStyle` |
 | (MapLibre draws the map) | `Rendering/Map/MapRenderer`, `Rendering/Map/MapTileView`, `Rendering/Map/MeshUpload`, `Tiles/Map/TileMeshBuilder`, `Tiles/Map/TileMeshData`, `Tiles/Geometry/Clip`, `Tiles/Geometry/Earcut`, `Tiles/Geometry/Rings`, `App/Map/TileStreamer` |
 | `render/three-layer.js`, `render/toon.js` | `Rendering/World/WorldView`, `Rendering/World/WorldMaterials`, `Rendering/Common/Surroundings`, `Rendering/Common/Sharpness` |
@@ -110,7 +111,7 @@ lives where) is in [CONTENT.md](CONTENT.md), which is made from the data; every 
 | `core/regions.js`, `data/regions.js` | `Core/World/Regions` |
 | `data/catalog.js`, which joins `data/species/everywhere.js`, `data/species/europe.js`, `data/species/asia.js`, `data/species/africa.js`, `data/species/americas.js`, `data/species/oceania.js`, `data/species/farm.js` | `Core/Catalog/Catalog` |
 | `data/models.js`, which joins `data/shapes/kit.js`, `data/shapes/birds.js`, `data/shapes/mammals.js`, `data/shapes/small.js`, `data/shapes/plants.js` | `Core/Drawing/ModelData` |
-| `data/types.js`, `ui/types.js` | `Core/Catalog/SpeciesTypes`, `UI/TypeChips`, `App/Menus/TypeModels` |
+| `data/types.js` | `Core/Catalog/SpeciesTypes` |
 
 *Checked by* `hashes`, `spawns`, `skins`, `size`, `groups`, `drawing`, `openLand`, `tile`, `tables`.
 
@@ -188,16 +189,19 @@ lives where) is in [CONTENT.md](CONTENT.md), which is made from the data; every 
 | What | Web | App |
 |---|---|---|
 | Every species is a frame of film; the kind of film says how rare it is | ✅ | ✅ |
-| It opens with your last 36 photos on one strip, to look back on, and how many animals didn't mind you | ✅ | ✅ |
-| Three views: **My film**, **Region** (with how far you are) and **Here & now**; pick a group, or a role and see whom it helps | ✅ | ✅ |
+| Two views: **My film**, in the order you like, and **Around here** (all that lives where you are or in any other region, and how far you are with it) | ✅ | ✅ |
+| **Search** by name or by words that mean something, put together with signs, as in Pokémon GO: `birds & rare`, `!common`. It suggests words while you type | ✅ | ✅ |
+| **Filters** at a tap: now, kinds, rarity, what you have of it, looks, season, time of day, land, role, how to photograph it. A filter writes its word in the search field; one that would leave nothing isn't there | ✅ | ✅ |
+| Your last 36 photos on one strip, to look back on (on your profile) | ✅ | ✅ |
 | What you don't know yet is an undeveloped frame: where and when to look, no name | ✅ | ✅ |
-| A page per species: your best photo of each of six looks; its two types; facts, size, food, family, how it's doing; where and when; your history together. What you look for less often is folded | ✅ | ✅ |
+| A page per species: your best photo of each of six looks, its name, its two types and how rare it is. Folded up: about it, where and when, how to photograph it, this photo, the two of you | ✅ | ✅ |
 | **Hold to the light:** tilt a frame, turn it over, read its back | ✅ | ✅ |
 | Your own photos are kept, and made again when one is missing | ✅ | ✅ |
 
 | Web | App |
 |---|---|
 | `core/collection.js`, `core/field-guide.js` | `Core/Progression/Collection`, `Core/Progression/CollectionData`, `Core/Progression/FieldGuide` |
+| `core/search.js`, `data/search.js` | `Core/Progression/Search`, `Core/Progression/SearchData` |
 | `data/species-info.js`, which joins `data/species/families.js` and `data/species/everywhere-info.js`, `data/species/europe-info.js`, `data/species/asia-info.js`, `data/species/africa-info.js`, `data/species/americas-info.js`, `data/species/oceania-info.js`, `data/species/farm-info.js` | `Core/Catalog/SpeciesInfo` |
 | `app/album.js`, `services/photo-store.js` | `App/Album/PhotoAlbum`, `Services/Storage/PhotoStore`, `Services/Storage/Jpeg` |
 | `ui/tabs/collection.js`, `ui/film.js`, `ui/page.js` | `App/Menus/CollectionBrowser`, `App/Menus/FilmFrames`, `UI/Menus/CollectionPage`, `UI/Menus/PhotoStrip`, `UI/Menus/CollectionModels`, `UI/Menus/Film`, `UI/Menus/Pictures` |
@@ -220,7 +224,7 @@ lives where) is in [CONTENT.md](CONTENT.md), which is made from the data; every 
 | Web | App |
 |---|---|
 | `core/rolls.js`, `app/rolls.js` | `Core/Progression/Rolls`, `App/Rolls/LostRolls`, `App/Rolls/FilmPrints` |
-| `ui/rolls/roll-view.js`, `ui/rolls/gestures.js`, `ui/rolls/texts.js`, `ui/sound.js` | `App/Rolls/RollOpening`, `App/Rolls/RollGestures`, `App/Rolls/RollTexts`, `App/Rolls/RollSounds`, `UI/Rolls/RollView`, `UI/Menus/RollCard` |
+| `ui/rolls/roll-view.js`, `ui/rolls/gestures.js`, `ui/rolls/texts.js`, `ui/sound.js` | `App/Rolls/RollOpening`, `App/Rolls/RollGestures`, `App/Rolls/RollTexts`, `App/Rolls/RollSounds`, `UI/Rolls/RollView` |
 | `data/film.js` | `Core/Drawing/FilmData` |
 | `render/film/darkroom.js`, `render/film/studio.js` | `Rendering/Film/Darkroom`, `Rendering/Film/PortraitStudio` |
 | `render/film/frame.js`, `render/film/layout.js`, `render/film/words.js`, `render/film/backdrop.js` | `Rendering/Film/FilmFrameView`, `Rendering/Film/FilmLayout`, `Rendering/Film/FilmWords`, `Rendering/Film/FilmType`, `Rendering/Film/FilmBackdrop`, `Rendering/Film/Paper`, `Rendering/Film/FlatPrint`, `Rendering/Common/PhoneFonts` |
@@ -271,7 +275,7 @@ lives where) is in [CONTENT.md](CONTENT.md), which is made from the data; every 
 
 | What | Web | App |
 |---|---|---|
-| A stamp for every real place you claim, a postmark for every neighbourhood, village or town | ✅ | ✅ |
+| A stamp for every real place you claim, by neighbourhood, village or town, and one for each of those where you only took photos | ✅ | ✅ |
 | Places near you that still need one; what's resting | ✅ | ✅ |
 
 | Web | App |
@@ -304,12 +308,13 @@ lives where) is in [CONTENT.md](CONTENT.md), which is made from the data; every 
 
 | What | Web | App |
 |---|---|---|
-| Hardly any text on the map: season and weather, profile, bag, and one button only when something is in reach | ✅ | ✅ |
+| One style for every screen: toys. What you press is thick, round and goes down; every page has its own colour; one yellow for what you can do now; one typeface | ✅ | ✅ |
+| Hardly any text on the map: season and weather, profile, bag, and one sign only when something is in reach | ✅ | ✅ |
 | Full-screen menus: the bag (Collection, Items, Care, Stamps) and your profile (Me, Buddy, Walks) | ✅ | ✅ |
-| "Where and when": the season, light, weather and region, what they mean, what's out now, and the credits | ✅ | ✅ |
+| "Now": the season, light and weather, what they mean, who's out, and the credits | ✅ | ✅ |
 | What you earn flies to where it's kept, and the ring there fills. It's yours before it flies: tap anything and the show is over | ✅ | ✅ |
 | One message at a time: big moments get a card, small ones a line | ✅ | ✅ |
-| One job per screen, six sizes of type, nothing smaller than 12.8 px. What stays where, and why: [UI.md](UI.md) | ✅ | ✅ |
+| One job and at most one yellow button per screen, few words, nothing smaller than 14 px; what you don't need to play is folded up. What stays where, and why: [UI.md](UI.md) | ✅ | ✅ |
 | One close button, always at the same place | ✅ | ✅ |
 | Short buzzes at the big moments | 🟡 Android only | ⬜ |
 
@@ -317,10 +322,12 @@ lives where) is in [CONTENT.md](CONTENT.md), which is made from the data; every 
 |---|---|
 | `app/hud.js`, `ui/hud.js`, `ui/flight.js` | `App/Hud/HudPresenter`, `App/Hud/InteractionFocus`, `UI/Hud/HudView`, `UI/Hud/HudModels`, `UI/Hud/Flight` |
 | `app/feedback-queue.js`, `ui/moment.js` | `App/Actions/FeedbackQueue`, `App/Actions/Async`, `UI/Overlays/OverlayView`, `UI/Overlays/OverlayModels`, `UI/Overlays/MomentCard` |
-| `app/pages.js`, `ui/menus.js`, `ui/tabs/parts.js` | `App/Menus/MenuPresenter`, `UI/Menus/MenuView`, `UI/Menus/MenuModels`, `UI/Menus/MenuParts` |
-| `ui/context-popover.js`, `data/credits.js` | `App/Menus/ContextModels`, `UI/Menus/ContextPopover` |
-| `ui/motion.js`, `ui/format.js`, `ui/close-dock.js` | `UI/UiAnimations`, `UI/Controls`, `UI/Shapes`, `UI/Palette` |
-| `data/icons.js` | `Core/Drawing/IconArt`, `Core/Drawing/IconPen`, `UI/Icons/IconElement` |
+| `app/pages.js`, `ui/menus.js` | `App/Menus/MenuPresenter`, `UI/Menus/MenuView`, `UI/Menus/MenuModels`, `UI/Menus/MenuFormat` |
+| `ui/pieces.js` | `UI/Pieces` |
+| `ui/context-popover.js`, `data/credits.js` | `App/Menus/NowModels`, `UI/Menus/NowCard` |
+| `ui/motion.js`, `ui/format.js` | `UI/UiAnimations`, `UI/Controls`, `UI/Shapes`, `UI/Palette` |
+| `data/icons.js` | `Core/Drawing/IconPen`, `UI/Icons/IconElement` |
+| `data/theme.js`, `data/crayons.js`, `data/words.js` | `Core/Drawing/Theme`, `Core/Common/Words` |
 | `ui/status-bar.js`, `ui/device.js` (what a browser needs) | `App/ScreenDensity` |
 
 ## 14. Under the hood

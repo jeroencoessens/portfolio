@@ -2,6 +2,7 @@
 // colours of the place the roll was lost. Drawn flat, once: you never see another side of it.
 
 import * as THREE from 'three';
+import { WORDS } from '../../data/words.js';
 import { palette } from './backdrop.js';
 import { DISPLAY } from './layout.js';
 import { spring, still } from './spring.js';
@@ -45,7 +46,7 @@ function draw(place) {
   });
   g.fillStyle = '#ffffff';
   g.font = `800 11.5px ${DISPLAY}`;
-  g.fillText('FIELD FILM', 17, 32);
+  g.fillText(WORDS.print.brand, 17, 32);
   g.font = '700 5px system-ui, sans-serif';
   g.fillText(place.name, 17, 40);
   g.restore();

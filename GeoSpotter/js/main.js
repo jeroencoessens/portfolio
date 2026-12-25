@@ -13,7 +13,7 @@ import { CONFIG } from './config.js';
 import { GpsProvider } from './services/gps-provider.js';
 import { BUILD } from './version.js';
 import {
-  app, contextPopover, debug, game, hud, menus, movement, overlayOpen, params, photoGame, placeCard, progress, rollView, screens, sources, spawnService, view, world,
+  app, debug, game, hud, menus, movement, overlayOpen, params, photoGame, placeCard, progress, rollView, screens, sources, spawnService, view, world,
 } from './app/app.js';
 import { refreshWorld } from './app/environment.js';
 import { act } from './app/actions.js';
@@ -22,7 +22,7 @@ import { refreshBadges, updateInteraction } from './app/hud.js';
 import { followAvatar, retry, startGps, startSim } from './app/location.js';
 import { applyDrawRadius, refreshRenderSet, refreshVisualStates, updateLoader } from './app/places.js';
 import { moveRoamers, refreshRoamers } from './app/clearing.js';
-import { openBag, openProfile } from './app/pages.js';
+import { openBag, openContext, openProfile } from './app/pages.js';
 import { drawHave } from './app/rewards.js';
 import './app/rolls.js';
 import { trackMovement } from './app/walking.js';
@@ -32,13 +32,7 @@ import { snapshot, toggleDebug, wireDebug } from './app/debug-hooks.js';
 async function boot() {
   console.info(`GeoSpotter build ${BUILD.number} (${BUILD.date})`);
   screens.on({ startGps, startSim: () => startSim(), retry });
-  hud.on({
-    toggleDebug,
-    act,
-    openProfile,
-    openBag,
-    openContext: () => (contextPopover.isOpen ? contextPopover.close() : (menus.close(), contextPopover.open({ ctx: world.ctx, biome: world.biome }))),
-  });
+  hud.on({ toggleDebug, act, openProfile, openBag, openContext });
   drawHave();
   refreshBadges();
   applyDrawRadius();
@@ -56,7 +50,7 @@ async function boot() {
         : '';
 
   if (params.has('sim')) startSim();
-  else screens.showIntro({ canUseGps: secure && supported, reason, permission });
+  else screens.showIntro({ canUseGps: secure && supported, reason });
   requestAnimationFrame(loop);
 }
 

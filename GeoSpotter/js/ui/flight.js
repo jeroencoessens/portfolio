@@ -1,11 +1,12 @@
-// What you just earned flies to where it's kept: XP as green sparks into the ring around your profile, pollen as golden motes into the
+// What you just earned flies to where it's kept: XP as green sparks into the ring around your profile, pollen as yellow motes into the
 // ring around the bag, film and meals into the bag itself, and the photo you took along with them. Beside the button a number counts
 // up as it lands. It's only a show: all of it is yours before it starts, nothing waits for it, and land() (your next tap) lets
 // everything arrive at once.
 //
 // Everything that flies is drawn on one canvas over the map, so fifty sparks cost no more than one.
 
-import { svgIcon } from '../data/icons.js';
+import { drawIcon, svgIcon } from '../data/icons.js';
+import { COLORS, CRAYONS } from '../data/theme.js';
 import { reduceMotion, replay } from './motion.js';
 
 const $ = (id) => document.getElementById(id);
@@ -26,9 +27,6 @@ const easeOut = (k) => 1 - (1 - k) ** 3;
 const easeIn = (k) => k * k * (1.4 * k + 0.6) * 0.5;
 const between = ([a, b]) => a + Math.random() * (b - a);
 
-/** A colour as the canvas wants it, #rrggbb: 'var(--green)' is looked up. */
-const plain = (color) => (color.startsWith('var(') ? getComputedStyle(document.documentElement).getPropertyValue(color.slice(4, -1)).trim() : color);
-
 /** The middle of a button on screen. */
 function middleOf(id) {
   const r = $(id).getBoundingClientRect();
@@ -37,37 +35,27 @@ function middleOf(id) {
 
 const sprites = new Map();
 
-/** What one of them looks like, drawn once: a spark (a four-pointed star), a mote of pollen, or an icon on a white disc. */
-function spriteOf(kind, icon, color) {
-  const key = `${kind}|${icon}|${color}`;
+/** What one of them looks like, drawn once: a spark (a green star with four points), a yellow mote of pollen, or an icon on a dark disc. */
+function spriteOf(kind, icon = '') {
+  const key = kind + icon;
   if (sprites.has(key)) return sprites.get(key);
+  const color = kind === 'spark' ? CRAYONS.leaf.edge : COLORS.go;
   const canvas = Object.assign(document.createElement('canvas'), { width: SPRITE, height: SPRITE });
   sprites.set(key, canvas);
   const g = canvas.getContext('2d');
   const c = SPRITE / 2;
   g.translate(c, c);
   if (kind === 'icon') {
-    g.shadowColor = 'rgba(15, 40, 25, 0.35)';
-    g.shadowBlur = 8;
-    g.shadowOffsetY = 3;
-    g.fillStyle = '#ffffff';
+    g.fillStyle = COLORS.ink;
     g.beginPath();
-    g.arc(0, 0, c - 10, 0, 7);
+    g.arc(0, 0, c - 5, 0, 7);
     g.fill();
-    g.shadowColor = 'transparent';
-    g.lineWidth = 6;
-    g.strokeStyle = color;
+    g.lineWidth = 7;
+    g.strokeStyle = COLORS.paper;
     g.stroke();
-    const img = new Image();
-    img.onload = () => g.drawImage(img, -c * 0.52, -c * 0.52, c * 1.04, c * 1.04);
-    img.src = `data:image/svg+xml,${encodeURIComponent(svgIcon(icon, { size: SPRITE, color }))}`;
+    drawIcon(g, icon, -c * 0.52, -c * 0.52, c * 1.04, COLORS.paper);
     return canvas;
   }
-  const glow = g.createRadialGradient(0, 0, c * 0.2, 0, 0, c);
-  glow.addColorStop(0, `${color}b3`); // (#rrggbb and how see-through)
-  glow.addColorStop(1, `${color}00`);
-  g.fillStyle = glow;
-  g.fillRect(-c, -c, SPRITE, SPRITE);
   g.beginPath();
   if (kind === 'spark') {
     const [far, near] = [c * 0.86, c * 0.26];
@@ -78,17 +66,11 @@ function spriteOf(kind, icon, color) {
     g.closePath();
   } else g.arc(0, 0, c * 0.46, 0, 7);
   g.lineJoin = 'round';
-  g.lineWidth = 9;
-  g.strokeStyle = '#ffffff'; // a white rim, so it shows on grass as well as on snow
+  g.lineWidth = 11;
+  g.strokeStyle = kind === 'spark' ? COLORS.paper : COLORS.ink; // a rim, so it shows on grass as well as on snow
   g.stroke();
   g.fillStyle = color;
   g.fill();
-  if (kind === 'mote') {
-    g.fillStyle = 'rgba(255, 255, 255, 0.75)';
-    g.beginPath();
-    g.arc(-c * 0.14, -c * 0.16, c * 0.13, 0, 7);
-    g.fill();
-  }
   return canvas;
 }
 
@@ -115,9 +97,14 @@ export class RewardFlight {
     return this.shows.size > 0;
   }
 
+  /** Is nothing in the air, and have the numbers of what came in been read? */
+  get quiet() {
+    return !this.busy && !Object.values(this.gains).some((list) => list.childElementCount);
+  }
+
   /**
    * @param {{x:number, y:number}} from  screen point (CSS px, viewport)
-   * @param {{icon:string, color:string, count:number, kind?:'xp'|'pollen', target:'bag'|'profile'}[]} loot
+   * @param {{icon:string, count:number, kind?:'xp'|'pollen', target:'bag'|'profile'}[]} loot
    * @param {{print?:{src:string, rect:DOMRect}|null, onLand?:(target:'bag'|'profile') => void}} [o]
    *   print: a photo that goes into the bag; onLand: the first of what goes there arrives (its ring fills)
    * @returns {Promise<void>} when everything has landed
@@ -138,7 +125,6 @@ export class RewardFlight {
       if (print) this.#sendPrint(print, show, () => arrive('bag'));
       for (const [i, thing] of things.entries()) {
         const { kind, count, target } = thing;
-        const color = plain(thing.color);
         const gain = this.#gain(thing);
         let home = 0; // they don't land in the order they left
         const small = kind === 'xp' || kind === 'pollen';
@@ -150,7 +136,7 @@ export class RewardFlight {
           const start = small ? from : { x: from.x + (k - (n - 1) / 2) * 8, y: from.y };
           show.left++;
           this.flying.push({
-            sprite: spriteOf(shape, thing.icon, color),
+            sprite: spriteOf(shape, thing.icon),
             size: SIZE[shape] * (small ? 0.7 + Math.random() * 0.6 : 1),
             start,
             top: { x: start.x + Math.cos(angle) * far, y: start.y + Math.sin(angle) * far * 0.85 - 18 },
@@ -174,14 +160,14 @@ export class RewardFlight {
    * The other way: motes of pollen leave the bag, one for each point.
    * @param {{x:number, y:number}[]} points  on screen
    */
-  scatter(points, color) {
+  scatter(points) {
     if (reduceMotion() || !points.length) return Promise.resolve();
     const start = middleOf(BUTTON.bag);
     this.speed = 1;
     return this.#show((show) => {
       for (const [i, to] of points.entries()) {
         show.left++;
-        this.flying.push({ sprite: spriteOf('mote', '', plain(color)), size: SIZE.mote, start, top: start, to, bend: (Math.random() - 0.5) * 160, t: OUT_S - i * 0.025, hang: 0, trail: [], show, landed: () => {} });
+        this.flying.push({ sprite: spriteOf('mote'), size: SIZE.mote, start, top: start, to, bend: (Math.random() - 0.5) * 160, t: OUT_S - i * 0.025, hang: 0, trail: [], show, landed: () => {} });
       }
     });
   }
@@ -219,7 +205,7 @@ export class RewardFlight {
   // --- the numbers beside the buttons ---------------------------------------------------------------------
 
   /** A line with an icon and a number that counts up: returns what to call with how much of it is in (0…1). */
-  #gain({ icon, color, count, target }) {
+  #gain({ icon, count, target }) {
     const list = this.gains[target];
     clearTimeout(this.reading);
     let line = [...list.children].find((li) => li.dataset.icon === icon);
@@ -229,7 +215,7 @@ export class RewardFlight {
       line = null;
     }
     if (!line) {
-      line = Object.assign(document.createElement('li'), { innerHTML: `${svgIcon(icon, { size: 18, color })}<b></b>`, hidden: true });
+      line = Object.assign(document.createElement('li'), { className: 'label', innerHTML: `${svgIcon(icon, { size: 20 })}<b></b>`, hidden: true });
       Object.assign(line.dataset, { icon, sum: 0 });
       list.append(line);
     }

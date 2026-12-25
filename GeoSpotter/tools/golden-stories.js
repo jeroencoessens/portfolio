@@ -21,6 +21,7 @@ import { Passport } from '../js/core/passport.js';
 import { PhotoSession } from '../js/core/photo-session.js';
 import { PositionFilter } from '../js/core/position-filter.js';
 import { Progress } from '../js/core/progress.js';
+import { TapZoom } from '../js/core/tap-zoom.js';
 import { ENTRY, T0, canonical, luck } from './golden-kit.js';
 
 const SECOND = 1000;
@@ -66,6 +67,7 @@ const CLASSES = {
     predict: (it, now) => it.predict(CONFIG.GEO.PREDICT_MAX_S, now),
     reset: (it) => { it.reset(); return whereItIs(it); },
   },
+  TapZoom: { new: () => new TapZoom(CONFIG.CAMERA.TAP_ZOOM) },
   GameState: {
     new: () => new GameState({ proximityRadiusM: CONFIG.PROXIMITY.RADIUS_M, hysteresisM: CONFIG.PROXIMITY.HYSTERESIS_M, kinds: CONFIG.POI_KINDS }),
     events: ['poi:enter', 'poi:exit'],
@@ -313,6 +315,19 @@ const STORIES = [
     title: 'The first step counts too',
     of: 'DistanceTracker',
     steps: [['update', north(0), -0.1, 1, 3600 * SECOND], ['update', north(6), -0.1, 1, 3604 * SECOND], ['update', north(12), -0.1, 1, 3606 * SECOND]],
+  },
+  {
+    title: 'Zooming with one finger',
+    of: 'TapZoom',
+    steps: [
+      ['down', 100, 200, 0], ['move', 300], ['up', 50], // the first touch is an ordinary one
+      ['tapped', 100, 200, 50], ['down', 110, 205, 350], ['move', 208], ['move', 209], ['move', 273], ['move', 241], ['up', 900], // slides: closer, then a bit back
+      ['tapped', 100, 200, 1000], ['down', 100, 200, 1300], ['up', 1600], // a double tap: one step closer
+      ['tapped', 100, 200, 2000], ['down', 100, 200, 2100], ['up', 2401], // it only rested there
+      ['tapped', 100, 200, 3000], ['down', 100, 200, 3301], ['tapped', 100, 200, 3400], ['down', 140, 200, 3500], ['cancel'], ['move', 500], ['up', 3600], // too late; just near enough, but a second finger came
+      ['tapped', 100, 200, 4000], ['down', 129, 229, 4100], ['down', 100, 200, 4200], // too far away, and that forgets the first
+      ['tapped', 100, 200, 5000], ['down', 100, 200, 5100], ['move', 72], ['up', 5150], ['down', 100, 72, 5200], // up: further away. A slide isn't a first tap
+    ],
   },
   {
     title: 'How the fox feels',

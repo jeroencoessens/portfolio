@@ -9,9 +9,10 @@ import { foodLabel, groupHas } from '../../core/groups.js';
 import { lengthText, measure, weightText } from '../../core/size.js';
 import { coatOf, lookName, lookTint, usualLook } from '../../core/skins.js';
 import { MIRROR, TEXTURE_OF } from '../../data/film.js';
-import { svgIcon } from '../../data/icons.js';
 import { SPECIES_INFO } from '../../data/species-info.js';
+import { CRAYONS, HUE_OF } from '../../data/theme.js';
 import { APPROACHES, ROLES } from '../../data/types.js';
+import { WORDS } from '../../data/words.js';
 import { DAYLIGHT_ICON, WHEN_TAKEN } from '../../data/world-labels.js';
 import { backdrop, palette } from './backdrop.js';
 import { Frame, copyOf } from './frame.js';
@@ -47,22 +48,23 @@ class Darkroom {
     const info = SPECIES_INFO[entry.id];
     const { cm, g } = print.size === undefined ? {} : measure(info, print, CONFIG.SIZES);
     const facts = [
-      cm && { svg: svgIcon('ui:ruler'), text: lengthText(cm) },
-      g && { svg: svgIcon('ui:weight'), text: weightText(g) },
-      entry.time.length < 3 && { svg: svgIcon(DAYLIGHT_ICON[daylight]), text: WHEN_TAKEN[daylight] },
+      cm && { icon: 'ui:ruler', text: lengthText(cm) },
+      g && { icon: 'ui:weight', text: weightText(g) },
+      entry.time.length < 3 && { icon: DAYLIGHT_ICON[daylight], text: WHEN_TAKEN[daylight] },
     ].filter(Boolean);
     const role = ROLES[entry.role];
+    const crayon = CRAYONS[HUE_OF.role[entry.role]];
     const approach = APPROACHES[entry.approach];
     const notes = [
-      { title: 'Did you know', text: info.facts[0] },
-      { title: role.label, text: role.does, color: role.color },
+      { title: WORDS.print.did, text: info.facts[0] },
+      { title: role.label, text: role.does, color: crayon.deep },
       { title: approach.mode, text: approach.tip },
-      { title: groupHas(CONFIG.GROUPS, entry, 'farmed') ? 'At a sanctuary' : 'Where to look', text: info.spot },
+      { title: groupHas(CONFIG.GROUPS, entry, 'farmed') ? WORDS.print.farmed : WORDS.print.where, text: info.spot },
       { title: foodLabel(CONFIG.GROUPS, entry), text: info.food },
     ];
     const words = { name: entry.name, sci: entry.sci, number: String(print.number), finish: FINISHES[finish] };
     return this.#develop(print, {
-      words: front({ ...words, rarity: entry.rarity, role: { svg: svgIcon(role.icon), color: role.color }, plain: !finish, facts, look: look === USUAL ? '' : lookName(look, CONFIG.SKINS) }),
+      words: front({ ...words, rarity: entry.rarity, role: { icon: role.icon, color: crayon.bright }, plain: !finish, facts, look: look === USUAL ? '' : lookName(look, CONFIG.SKINS) }),
       back: () => back({ ...words, tint: lookTint(entry.tint, look, CONFIG.SKINS), notes, photo: print.photo }),
     });
   }

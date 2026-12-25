@@ -1,8 +1,8 @@
 // Stamps: the field passport. Engine-agnostic like collection.js; this is the same idea for places.
 //   • place stamps – every real place you visit, liberate or bear witness at gets a stamp (once;
 //                    later visits only count up); symbolic scenes don't
-//   • area stamps  – the first stamp or photo in a neighbourhood, village or town adds that
-//                    area's postmark; the area remembers the places stamped and species
+//   • area stamps  – the first stamp or photo in a neighbourhood, village or town gives you that
+//                    area's own; the area remembers the places stamped and species
 //                    photographed there ("documented")
 // Area names come from services/area-names.js. Persistence goes through a {load, save} adapter. Event: 'changed'.
 

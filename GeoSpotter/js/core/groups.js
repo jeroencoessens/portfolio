@@ -28,6 +28,3 @@ export function groupGuess(groups, entry) {
 
 /** What goes before the food of a species: "Eats" insects, "Feeds" bees, "Grows on" dead wood. */
 export const foodLabel = (groups, entry) => groups[entry.group].food || 'Eats';
-
-/** A group's name, for a section of the collection ("Birds"). */
-export const groupLabel = (groups, group) => groups[group]?.label || group;

@@ -11,7 +11,9 @@ import { refreshBadges } from './hud.js';
 import { later } from './feedback-queue.js';
 import { buddyPoint, dropsFor, rewardFlow } from './rewards.js';
 import { showMoment } from '../ui/moment.js';
-import { perkLabel } from '../ui/format.js';
+import { HUE_OF } from '../data/theme.js';
+import { WORDS } from '../data/words.js';
+import { perkLabel, say } from '../ui/format.js';
 
 const B = CONFIG.MOVEMENT.BUDDY;
 const moods = new BuddyMood(B);
@@ -38,7 +40,7 @@ export function chooseBuddy(id) {
   syncBuddy();
   refreshVisualStates(); // the shimmer follows the buddy's kind
   const e = buddyEntry();
-  if (e) hud.toast(`${e.name} is walking with you now.`, { icon: 'ui:paw-print' });
+  if (e) hud.toast(say(WORDS.toast.buddy, e.name), { icon: 'ui:paw-print' });
 }
 
 /** Every frame: sleepy after standing still a while, happy in its favourite biome. */
@@ -67,10 +69,11 @@ export const bestFriends = () => friendsAt(movement.buddyLevel, buddyEntry());
 
 movement.on('heart', ({ speciesId, level, levelUp }) =>
   later(async () => {
-    await rewardFlow(buddyPoint(), 0, {}, { more: [{ icon: 'ui:heart', color: 'var(--rose)', count: 1, target: 'profile' }] });
+    await rewardFlow(buddyPoint(), 0, {}, { more: [{ icon: 'ui:heart', count: 1, target: 'profile' }] });
     const e = app.byId.get(speciesId); // you may have chosen another one by now
     if (levelUp && e) {
-      await showMoment({ art: `art:${e.art}`, tint: e.tint, kicker: `Bond level ${level}`, title: e.name, sub: B.PERKS[level - 1] && perkLabel(B, B.PERKS[level - 1]) });
+      const perk = B.PERKS[level - 1];
+      await showMoment({ art: `art:${e.art}`, tint: e.tint, hue: HUE_OF.page.buddy, title: say(WORDS.moment.bond, level), sub: perk ? `${e.name}: ${perkLabel(B, perk)}` : e.name });
       refreshVisualStates();
     }
   })

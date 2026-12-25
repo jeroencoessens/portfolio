@@ -1,0 +1,133 @@
+<!doctype html>
+<!-- The style of both apps, all of it on one page: every piece of css/pieces.css in every crayon of js/data/theme.js. Turn a knob and it
+     changes here at once; what you want to keep you copy to theme.js. Open it from a server: /GeoSpotter/tools/style.html -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GeoSpotter: the style</title>
+  <link rel="stylesheet" href="../css/theme.css" />
+  <style id="tried"></style>
+  <link rel="stylesheet" href="../css/base.css" />
+  <link rel="stylesheet" href="../css/pieces.css" />
+  <style>
+    html, body { overflow: auto; height: auto; background: var(--paper); }
+    main { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 28px; padding: 28px; }
+    h2 { margin: 26px 0 10px; font-size: var(--f-title); }
+    aside > h2:first-of-type { margin-top: 16px; }
+    .knob { display: grid; grid-template-columns: 92px 1fr 1fr 58px; align-items: center; gap: 10px; min-height: 34px; }
+    .knob.one { grid-template-columns: 92px 1fr 58px; }
+    .knob input { width: 100%; min-width: 0; }
+    .knob output { white-space: nowrap; font-size: var(--f-small); }
+    .crayon { font-weight: var(--w-bold); color: var(--deep); }
+    .page { border-radius: var(--card); overflow: hidden; background: var(--wash); }
+    .page .tabs { padding-top: 10px; }
+    .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 26px 22px; padding: 22px; align-items: start; }
+    .shelf > div { display: grid; gap: 10px; }
+    code { color: var(--quiet); font: 13px ui-monospace, Menlo, monospace; }
+    .line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .map { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px; border-radius: var(--card); background: linear-gradient(120deg, #9adf88, #7ccb7b 60%, #eef6f2); }
+    #changed { min-height: 60px; margin: 0; padding: 14px; border-radius: var(--tile); background: var(--ink); color: var(--paper); font: 14px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+    #wrong { color: var(--help); font-weight: var(--w-bold); }
+    @media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+<main>
+  <aside>
+    <h1 class="big">The style</h1>
+    <h2>Crayons</h2>
+    <div id="hues"></div>
+    <h2>Shapes</h2>
+    <div id="shapes"></div>
+    <h2>Letters</h2>
+    <div id="type"></div>
+    <h2>To keep it</h2>
+    <p id="wrong"></p>
+    <pre id="changed"></pre>
+    <p class="small quiet">Put these lines in js/data/theme.js, run tools/check.py --save, and both apps have it (the Unity app with its Tools/sync-web.sh).</p>
+  </aside>
+  <section id="page" class="page"></section>
+</main>
+<script type="module">
+  import { boxOf } from '../js/data/crayons.js';
+  import { COLORS, HUES, HUE_OF, SHAPES, TONES, TYPE } from '../js/data/theme.js';
+  import { svgIcon } from '../js/data/icons.js';
+  import { bar, dots, facts, fold, kind, pebble, tag } from '../js/ui/pieces.js';
+  import { contrast, themeCss } from './theme.js';
+
+  const $ = (id) => document.getElementById(id);
+  const now = structuredClone({ HUES, SHAPES, TYPE });
+  const was = { HUES, SHAPES, TYPE };
+  let hue = HUE_OF.game;
+
+  /** Who has a crayon: "me", "hunter", "mountain"… */
+  const usedBy = (name) => Object.entries(HUE_OF).flatMap(([what, of]) => (typeof of === 'string' ? (of === name ? [what] : []) : Object.keys(of).filter((k) => of[k] === name)));
+
+  const slider = (table, name, at, from, to, step, value) => `<input type="range" aria-label="${name}" data-table="${table}" data-name="${name}" data-at="${at}" min="${from}" max="${to}" step="${step}" value="${value}">`;
+  $('hues').innerHTML = Object.entries(HUES)
+    .map(([name, [degrees, light]]) => `<div class="knob hue-${name}" title="${usedBy(name).join(', ')}"><button type="button" class="crayon" data-hue="${name}">${name}</button>${slider('HUES', name, 0, 0, 359, 1, degrees)}${slider('HUES', name, 1, 0.6, 0.95, 0.01, light)}<output></output></div>`)
+    .join('');
+  const knobs = (table, most) => Object.entries(was[table]).map(([name, v]) => `<div class="knob one"><span>${name}</span>${slider(table, name, '', 0, most(v), 1, v)}<output></output></div>`).join('');
+  $('shapes').innerHTML = knobs('SHAPES', (v) => Math.max(12, v * 2));
+  $('type').innerHTML = knobs('TYPE', (v) => v * 2);
+
+  const piece = (names, html) => `<div><code>${names}</code>${html}</div>`;
+  const button = (cls, words, icon, more = '') => `<button type="button" class="toy ${cls}" ${more}>${icon ? svgIcon(icon) : ''}${words}</button>`;
+  const round = (cls, icon) => `<button type="button" class="toy round ${cls}" aria-label="${icon}">${svgIcon(icon)}</button>`;
+  const gift = (icon, n) => `<span class="gift">${svgIcon(icon)}${n}</span>`;
+  const tab = (icon, words, on) => `<button type="button" class="tab" role="tab" aria-selected="${on}">${svgIcon(icon)}<span>${words}</span></button>`;
+
+  function show() {
+    $('page').className = `page hue-${hue}`;
+    $('page').innerHTML = `
+      <nav class="tabs" role="tablist">${tab('ui:photos', 'One page', true)}${tab('ui:backpack', 'Another', false)}${tab('ui:stamp', 'And one', false)}</nav>
+      <div class="shelf">
+        ${piece('.toy .btn (.go) (.low) .wide', `${button('btn go wide', 'What you can do now', 'ui:camera')}${button('btn wide', 'Something else to do')}${button('btn wide', 'Not now', null, 'disabled')}<div class="line">${button('btn low', 'Feed')}${button('btn low', 'Free', 'ui:lock-open')}</div>`)}
+        ${piece('.columns · .toy .chip · [aria-pressed]', `<div class="columns">${button('chip', 'Chosen', null, 'aria-pressed="true"')}${button('chip', 'Not chosen', null, 'aria-pressed="false"')}</div><div class="chips">${button('chip', 'Birds', 'art:songbird', 'aria-pressed="true"')}${button('chip', 'Mammals', 'ui:paw-print')}${button('chip', 'Insects', 'art:butterfly')}${button('chip', 'Plants', 'art:flower')}</div>`)}
+        ${piece('.fold · .fold-head · .fold-inside · .fact', `${fold('one', 'Folded up', '<p>Nothing to see here.</p>')}<details class="fold" open><summary class="fold-head"><span>Unfolded</span>${svgIcon('ui:chevron-down', { size: 26 }).replace('<svg', '<svg class="fold-arrow"')}</summary><div class="fold-inside">${facts([['ui:ruler', '60 cm to 90 cm'], ['ui:footprints', 'Walks 10 km a night'], ['ui:hourglass', 'Lives 3 to 4 years']])}</div></details>`)}
+        ${piece('.card · .huge · .bar · .gifts · .gift', `<div class="card stack"><div class="line"><b class="huge">12</b><span class="title">of 20</span></div>${bar(0.6, 'Six out of ten')}<div class="line"><span>8 to go</span><span class="gifts">${gift('ui:film', 10)}${gift('ui:meal', 3)}${gift('ui:canister', 1)}</span></div>${dots([true, true, false, false, false])}</div>`)}
+        ${piece('.row · .portrait · .row-words', `<div class="card"><div class="row"><span class="portrait" style="background:#b5552d">${svgIcon('art:fox', { size: 44 })}</span><span class="row-words"><b>Red fox</b><br><span class="small quiet">5 km to walk</span></span>${button('btn low', 'Feed')}</div></div>`)}
+        ${piece('.toy .tile', `<div class="columns">${button('tile', '<b class="big">447</b><br>photos')}${button('tile', '<b class="big">122</b><br>at ease')}</div>`)}
+        ${piece('.field', `<div class="line"><label class="field">${svgIcon('ui:search')}<input type="search" aria-label="Something to type" placeholder="Something to type"></label></div>`)}
+        ${piece('.kind · .pebble (.low) (.own) · .tag · .count', `<div class="line">${pebble('ui:claw')}${pebble('ui:moon', { cls: 'low' })}${pebble('art:fox', { own: '#b5552d' })}${kind('ui:claw', 'Hunter')}</div><div class="line">${tag('New')}${tag('Shiny', 'sun', 'ui:sparkles')}<span class="count">3</span></div>`)}
+        ${piece('.over .toy · .label', `<div class="map over">${round('', 'ui:sprout')}<span class="label">Too far away: 120 m</span>${round('low', 'ui:x')}</div>`)}
+        ${piece('.small .text .title .big .huge · .quiet', `<div class="huge">GeoSpotter</div><div class="big">Red fox</div><div class="title">What lives here</div><div>Foxes sleep curled up with their bushy tail around them.</div><div class="small quiet">Vulpes vulpes · 24 Dec</div>`)}
+      </div>`;
+  }
+
+  /** The style as the knobs are now, on this page; and the lines of theme.js that are other ones. */
+  function apply() {
+    const crayons = boxOf(now.HUES, TONES);
+    const colors = { ...COLORS, go: crayons.sun.bright, goEdge: crayons.sun.edge, help: crayons.coral.deep };
+    $('tried').textContent = themeCss({ colors, crayons, shapes: now.SHAPES, type: now.TYPE });
+    for (const knob of document.querySelectorAll('.knob')) knob.querySelector('output').textContent = [...knob.querySelectorAll('input')].map((i) => i.value.replace('0.', '.')).join(' ');
+    const lines = Object.entries(now).flatMap(([table, values]) => {
+      const others = Object.entries(values).filter(([name, v]) => String(v) !== String(was[table][name]));
+      return others.length ? [`// ${table}`, ...others.map(([name, v]) => `  ${name}: ${Array.isArray(v) ? `[${v.join(', ')}]` : v},`)] : [];
+    });
+    $('changed').textContent = lines.join('\n') || 'As it is now.';
+    $('wrong').textContent = Object.entries(crayons)
+      .flatMap(([name, { bright, deep }]) => [[`words on ${name}`, contrast(colors.ink, bright)], [`words in ${name}`, contrast(deep, colors.paper)]])
+      .filter(([, c]) => c < 4.5)
+      .map(([what, c]) => `Hard to read: ${what} (${c.toFixed(1)}, it takes 4.5).`)
+      .join(' ');
+  }
+
+  document.addEventListener('input', ({ target: { dataset, value } }) => {
+    if (!dataset.table) return;
+    if (dataset.at) now[dataset.table][dataset.name][dataset.at] = +value;
+    else now[dataset.table][dataset.name] = +value;
+    apply();
+  });
+  document.addEventListener('click', (e) => {
+    const crayon = e.target.closest('[data-hue]');
+    if (!crayon) return;
+    hue = crayon.dataset.hue;
+    show();
+  });
+  show();
+  apply();
+</script>
+</body>
+</html>

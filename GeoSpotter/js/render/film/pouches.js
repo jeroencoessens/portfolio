@@ -2,6 +2,7 @@
 // the tear follows your finger. The pouch shows the place the roll was lost, never what's on it.
 
 import * as THREE from 'three';
+import { WORDS } from '../../data/words.js';
 import { FRAME } from './layout.js';
 import { clamp, spring, still } from './spring.js';
 import { calm } from './stage.js';
@@ -104,7 +105,7 @@ function art(place, darkroom) {
   rows.forEach((row, i) => g.fillText(row, w / 2, h * 0.895 - (rows.length - 1 - i) * size * 0.88));
   g.font = '700 21px system-ui, sans-serif';
   g.letterSpacing = '3px';
-  g.fillText('5 FRAMES · FOUND FILM', w / 2, h * 0.925);
+  g.fillText(WORDS.print.pouch, w / 2, h * 0.925);
 
   // Where to tear.
   const y = h * (1 - LINE);
@@ -120,7 +121,7 @@ function art(place, darkroom) {
   g.fillStyle = '#ffffff';
   g.font = '800 26px system-ui, sans-serif';
   g.letterSpacing = '4px';
-  g.fillText('TEAR HERE', w / 2, y - 26);
+  g.fillText(WORDS.print.tear, w / 2, y - 26);
   return canvas;
 }
 

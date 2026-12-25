@@ -5,14 +5,16 @@ the same rules as this web version, which stays live and stays the reference. Th
 only a native app can do. The vision, the plan and the open decisions are the same for both: [PROJECT.md](PROJECT.md). Which feature is where, and what still differs:
 [FEATURES.md](FEATURES.md). How the app itself is built is in its own `Docs/` (start with `Docs/AGENTS.md`).
 
-**Both are at build 22** (25 Dec 2026). How a build gets to the app: [below](#5-bringing-a-build-to-the-app).
+**Both are at build 23** (25 Dec 2026). How a build gets to the app: [below](#5-bringing-a-build-to-the-app).
 
 ## 1. One set of rules
 
 | What | On the web | In the app |
 |---|---|---|
 | Every number, every kind of place, what the map's features mean | `js/config.js` | `Data/config.json` (copied) |
-| Species, facts, 3D models, our own icons, how the world looks, film, words and credits | `js/data/` | `Data/*.json` (copied) |
+| Species, facts, 3D models, icons, how the world looks, film, credits, the words on the screens and what you can search for | `js/data/` | `Data/*.json` (copied) |
+| The style of the screens: colours, type, corners | `js/data/theme.js` | `Data/theme.json`, and `UI/Theme.uss` (written from it; here that's `css/theme.css`) |
+| What a button, a card or a fold is made of | `css/pieces.css` | `UI/Pieces.uss` (translated from it by `tools/uss.js`; a check here says what the app can't do) |
 | Verified farms | `../data/geospotter-farms/farms.json` | `Data/farms.json` (copied) |
 | Every rule | `js/core/` | `Code/Core/` and `Code/Tiles/` (C#, the same names) |
 | The proof that they agree | `tools/golden/*.json` | `Tests/Golden/` (copied); its tests must reproduce them exactly |
@@ -85,7 +87,7 @@ picture that isn't there is made anew, so only the save has to move.
 
 ## 5. Bringing a build to the app
 
-Builds 21 and 22 went over together (25 Dec 2026). This order worked, and it's the one to use again:
+Builds 21 and 22 went over together, 23 by itself (25 Dec 2026). This order worked, and it's the one to use again:
 
 1. **Sync:** `Tools/sync-web.sh`, then `Tools/run-core-tests.sh`. The tests name what follows: a key without its C# property, a golden case that differs. A species, a colour, a number, a shape or a word needs nothing more.
 2. **Rules,** until all tests pass (`Code/Core/`). `git diff <the app's last build> -- GeoSpotter/js/core` in this repository shows what changed.

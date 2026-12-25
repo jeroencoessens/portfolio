@@ -48,9 +48,9 @@ paths:
   accent in icons, dots and rings. A skin or shiny changes `main` only. Ask for a species' model with `creatureRecipe(entry)`, never for a shape by name.
 - **One shape, many species:** a part with `only: true` is drawn only when the coat has that colour (a leopard's spots, a crest, a long tail). Try that before you draw a new shape.
 - **Colours that follow another** when a coat leaves them out (`PAINT_LIKE`): `cheek` and `crest` the head, `bar` and `plume` the dark.
-- **New icons** use only absolute `M L H V C Q Z` paths on a 24 grid with a 2-unit stroke (a dot = `M{x} {y} H{x+0.01}`), so Unity can draw the same strings.
-- **Data is only constants** (small helpers are fine, they run at export): `models.js` (one recipe per shape; also you, the signpost and the marks), `icons.js` (`OWN`: one absolute path each; `COPIED`
-  comes from icon sets, and the app draws those itself).
+- **Icons are one list for both apps** (`icons.js`): one path each on a grid of 24, with only absolute `M L H V C Q Z` (a dot = `M{x} {y} H{x+0.01}`), because the app draws the same strings. One from an icon set is written out like that too, and its licence goes in
+  `assets/icons/LICENSES.md`. `check.py` says when the code names one that isn't there, and when nothing shows one that is.
+- **Data is only constants** (small helpers are fine, they run at export): `models.js` has one recipe per shape; also you, the signpost and the marks.
 - **Some shapes never move** (`bracket`, `lichen`, `ivy`: no `motion`): nothing is in their body, so measure the root.
 - **Up to 600 m each species with a coat is its own draw call,** on the horizon each shape (`low` takes the plain shape): that keeps ~2,000 things at 110 to 140 draw calls.
 

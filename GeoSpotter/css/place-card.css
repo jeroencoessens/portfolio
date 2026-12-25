@@ -1,142 +1,128 @@
-/* The place card (ui/place-card.js): spin a stop, press and hold to rescue. */
+/* The place card (ui/place-card.js): a page in the crayon of that kind of place, with a disc to spin or to hold, as thick as every other
+   button. Its rim is yellow when you can do something here, as the place is on the map. */
 
 .place-card {
-  align-content: center;
-  gap: 10px;
-  background: #0d1f16 radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--c) 55%, #10261b) 0%, #0d1f16 75%); /* the status bar (iOS 26+) matches the card's dark edge */
-  padding-bottom: calc(100px + var(--safe-bottom)); /* the content stays clear of the close X */
-  color: #fff;
-  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  padding-bottom: calc(108px + var(--safe-bottom)); /* the content stays clear of the close X */
+  background: var(--bright);
   user-select: none;
   -webkit-user-select: none;
 }
-.place-top {
-  position: absolute;
-  top: calc(14px + var(--safe-top));
-  left: calc(16px + var(--safe-left));
-  right: calc(16px + var(--safe-right));
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.place-head {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+  text-wrap: balance;
 }
-.place-kind {
-  padding: 6px 15px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  font-size: var(--f-small);
-  font-weight: 700;
-}
-.place-name {
-  max-width: min(90vw, 420px);
-  margin: 0;
-  font-size: var(--f-big);
-  line-height: 1.2;
-}
+/* What it lies on doesn't turn with it. */
 .place-disc-wrap {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin: auto auto 0;
+  width: min(80vw, 340px, max(150px, 100dvh - 390px));
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.place-disc-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  translate: 0 14px;
+  border-radius: 50%;
+  background: var(--go-edge);
+}
+.place-disc {
   position: relative;
   display: grid;
   place-items: center;
-  width: min(72vw, 300px);
-  aspect-ratio: 1;
-  margin: 14px 0;
-}
-/* A phone on its side: a smaller disc, and it starts right under what kind of place it is. */
-@media (max-height: 600px) {
-  .place-card {
-    align-content: start;
-    padding-top: calc(52px + var(--safe-top));
-  }
-  .place-disc-wrap {
-    width: min(72vw, 300px, max(120px, 100dvh - 260px));
-  }
-}
-.place-disc {
-  display: grid;
-  place-items: center;
-  width: 84%;
+  width: 100%;
   aspect-ratio: 1;
   border-radius: 50%;
-  border: 10px solid #fff;
-  /* notches round the rim so the spin reads */
-  background: repeating-conic-gradient(rgba(255, 255, 255, 0.22) 0 4deg, transparent 4deg 30deg), radial-gradient(circle, color-mix(in srgb, var(--c) 85%, #fff) 0%, var(--c) 62%, color-mix(in srgb, var(--c) 70%, #000) 100%);
-  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.18), 0 18px 40px rgba(0, 0, 0, 0.4);
+  border: 16px solid var(--go);
+  background: radial-gradient(var(--paper) 0 52%, transparent 52.5%), repeating-conic-gradient(var(--tint) 0 15deg, var(--paper) 15deg 30deg); /* spokes, so you see it spin */
   touch-action: none;
   cursor: grab;
   will-change: transform;
 }
 .place-disc:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 8px;
+  outline: 3px solid var(--ink);
+  outline-offset: 5px;
 }
-.place-disc-art {
+.place-disc span {
+  display: grid;
+  width: 38%;
   pointer-events: none;
-  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.3));
 }
-.place-card.visited .place-disc {
-  background: repeating-conic-gradient(rgba(255, 255, 255, 0.22) 0 4deg, transparent 4deg 30deg), radial-gradient(circle, #d9cfff 0%, #b9a6ff 62%, #7d6bd0 100%);
+.place-disc svg {
+  width: 100%;
+  height: auto;
+  animation: pop-in 0.3s var(--spring);
 }
-.place-card.spent .place-disc,
-.place-card.idle .place-disc {
-  filter: saturate(0.45) brightness(0.85);
+.place-card:is(.visited, .idle) .place-disc-wrap::before {
+  background: var(--edge);
+}
+.place-card:is(.visited, .idle) .place-disc {
+  border-color: var(--tint);
   cursor: default;
-}
-.place-card.spent .place-disc {
-  filter: saturate(0.35);
 }
 .place-hold {
   position: absolute;
-  inset: 0;
+  inset: -14px;
   transform: rotate(-90deg);
   pointer-events: none;
 }
 .place-hold circle {
   fill: none;
-  stroke: var(--gold);
-  stroke-width: 5;
+  stroke: var(--ink);
+  stroke-width: 4;
   stroke-linecap: round;
 }
 .place-status {
-  margin: 0;
+  margin: 22px auto auto;
   font-size: var(--f-title);
-  font-weight: 700;
-}
-.place-about {
-  max-width: min(80vw, 330px);
-  margin: 0;
-  line-height: 1.4;
+  font-weight: var(--w-bold);
+  line-height: 1.25;
+  text-align: center;
   text-wrap: balance;
 }
-.place-extra {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  max-width: 340px;
+.place-more {
+  display: grid;
+  gap: 10px;
+  width: min(420px, 100%);
+  margin: 0 auto;
 }
-.place-card > :empty {
-  display: none;
+.place-more .fold-inside {
+  display: grid;
+  gap: 10px;
 }
-.place-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 38px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  font-size: var(--f-small);
-  font-weight: 700;
-}
-.place-badge .dots {
-  --size: 11px;
-  --gap: 5px;
-  --off: rgba(255, 255, 255, 0.3);
-}
-.place-note {
-  max-width: min(80vw, 320px);
-  margin: 6px 0 0;
-  font-size: var(--f-small);
-  line-height: 1.35;
-  opacity: 0.72;
+/* A phone on its side: the disc beside the words. */
+@media (min-aspect-ratio: 1/1) and (max-height: 600px) {
+  .place-card {
+    display: grid;
+    grid-template: auto auto 1fr / minmax(0, 1fr) auto;
+    place-items: start stretch;
+    column-gap: 32px;
+  }
+  .place-head {
+    justify-items: start;
+    text-align: left;
+  }
+  .place-disc-wrap {
+    grid-area: 1 / 2 / 4 / 3;
+    width: min(40vw, 100dvh - 150px);
+    margin: 0;
+  }
+  .place-status {
+    margin: 0;
+    text-align: left;
+  }
+  .place-more {
+    margin: 0;
+  }
 }

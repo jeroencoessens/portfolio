@@ -9,6 +9,7 @@ import { canClear, roamerAt, roamersFor, roamOnLand, zoneStatus as zoneOf } from
 import { regionsAt } from '../core/regions.js';
 import { rescueHappens } from '../core/rescue.js';
 import { REGIONS } from '../data/regions.js';
+import { WORDS } from '../data/words.js';
 import { app, collection, game, hud, inventory, progress, sources, spawnService, world } from './app.js';
 import { openBlooms } from './bloom.js';
 import { later } from './feedback-queue.js';
@@ -46,7 +47,7 @@ export function checkClears() {
     const found = rescueHappens('cleared', CONFIG.MOVEMENT.CARE) ? rescue('cleared', poi) : null;
     refreshRoamers();
     later(() => {
-      hud.toast('All seen here: animals come out!', { icon: 'ui:paw-print' });
+      hud.toast(WORDS.toast.cleared, { icon: 'ui:paw-print' });
       return rewardFlow(screenPointOf(poi.id), CONFIG.CLEAR.XP, items);
     });
     if (found) showRescue(found);

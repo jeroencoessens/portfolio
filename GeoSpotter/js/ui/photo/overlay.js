@@ -3,14 +3,15 @@
 
 import { CONFIG } from '../../config.js';
 import { mixHex } from '../../core/colour.js';
+import { CRAYONS } from '../../data/theme.js';
 
 const RING_MIN_PX = 96;
 const RING_MAX = 0.78; // × the screen's narrow side
 
 // Its heart: green as long as it's at ease, then from uneasy to on edge.
-const CALM = '#5fd36f';
-const UNEASY = '#ffc43d';
-const ON_EDGE = '#ff5a3c';
+const CALM = CRAYONS.leaf.bright;
+const UNEASY = CRAYONS.sun.bright;
+const ON_EDGE = CRAYONS.coral.edge;
 const [GREEN_TO, RED_FROM] = CONFIG.SNAP.NERVOUS.METER;
 const moodColour = (n) => (n <= GREEN_TO ? CALM : mixHex(UNEASY, ON_EDGE, Math.min(1, (n - GREEN_TO) / (RED_FROM - GREEN_TO))));
 
@@ -45,7 +46,7 @@ export class PhotoOverlay {
     alert.classList.toggle('on', live && s.edgy);
     sun.classList.toggle('on', light);
     zoomed.style.height = `${(s.zoom * 100).toFixed(0)}%`;
-    zoom.classList.toggle('close', s.closeup);
+    zoom.classList.toggle('closeup', s.closeup);
     if (!s.plant) this.#meter(s);
   }
 
@@ -71,7 +72,7 @@ export class PhotoOverlay {
     const n = Math.round(nervous * 100) / 100;
     if (n !== this.mood) {
       this.mood = n;
-      fill.style.width = `${Math.max(6, n * 100)}%`;
+      fill.style.width = `${n * 100}%`;
       fill.style.background = heart.style.color = moodColour(n);
       nerves.classList.toggle('high', edgy);
     }

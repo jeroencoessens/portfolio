@@ -42,13 +42,18 @@ paths:
 - **The cover** of a species is its best photo, the newest of equals; without a photo, the finest frame you found. **Frame numbers** are the order in which you first met or saw the species; they
   never change.
 - **It shows frames, not photos:** the portrait on the film it earned. Your photo is large on the species page and on the back of its frame.
-- **It opens on your last photos,** on one strip (`lastPhotos`, `FILM.LAST_PHOTOS` 36): to look back on, not to complete. No statistics card there.
-- **Views** (`SCOPES`): `mine` (all you know, newest first; meeting one you had only seen is new again), `region` (all that lives at a place + farm animals, known or not, in parts: what's only there, the country, the continent, brought, passing by), `now` (this
-  place, season and time). Groups always in the order of `CONFIG.GROUPS`, in each common ones first. A roll to open lies on top of all three; after one you come back to `mine`.
+- **Your last photos** are on your profile, on one strip (`lastPhotos`, `FILM.LAST_PHOTOS` 36): to look back on, not to complete.
+- **Two views** (`SCOPES`): `mine` (all you know, newest first; meeting one you had only seen is new again; or in another order, `ORDERS`), `region` (all that lives at a place + farm animals, known or not, in parts: the locals, the country, the continent,
+  brought, passing by). Groups always in the order of `CONFIG.GROUPS`, in each common ones first. A roll to open is on top of `mine`; that's where you come after one, and where a new player starts.
+- **Search** (`core/search.js`, `data/search.js`; owner: "like pokemon go"): what's typed is the only state. A filter button writes or removes its word in the field; so does the tap on a role. Words of one filter = or, of two = and; `& |` and `, : ;` say it yourself, `!` = not, and begins something of its own (`birds !rare`).
+  A word may mean one thing only (`check.py` looks). Half a word counts as the first word it can become, when no name has it. A filter that would leave nothing isn't shown.
+  Alone, a filter's word means only that (`common` isn't every common frog), unless nobody is like that: then it's a name (`golden` finds the golden eagle).
+- **Where a button takes you:** a role stays in the list you came from (from an unknown species your own film would be empty), *Now* and the card with where and when go to where you are. Another region has its own season and time of day.
 - **What you don't know keeps its name to itself:** shape, rarity, biomes, seasons and time of day; no name, no facts.
 - **The save holds what it takes to take a picture again** (`photo.view`, made by `viewOf`): how the animal stood as you met it (`facing`) as well as where
   you stood at the shot (`yaw`, `zoom`). Never save a photo without it. The pictures (`services/photo-store.js`,
   IndexedDB: photos of 640 and 320 px, frames of 640 and 360 px) may disappear at any time.
+- **They're made one at a time,** the last one asked for first. One that's asked for again while it waits goes to the front (`hurry`), or it stays away while you type.
 
 ## Drawing film
 
@@ -60,7 +65,7 @@ paths:
   from outside, set `stage.dirty`.
 - **Only the frames near the one you look at exist** (`KEEP` in `strip.js`), so a species with six looks doesn't cost six sets of textures. A photo that comes in after its frame was turned over goes
   through `strip.addPhoto`.
-- **The words are drawn on a canvas** in the phone's own narrow font. The list is written twice: `DISPLAY` in `render/film/layout.js` and `--display` in `css/base.css`.
+- **The words are drawn on a canvas** in the phone's own narrow font. The list is written twice: `DISPLAY` in `render/film/layout.js` and `--display` in `css/base.css`. The screens' own typeface isn't on film.
 - **The view lies over a menu** that goes on living: `menus.covered` keeps it from redrawing and from taking the keys.
 - **Leaning the phone** moves the light. On an iPhone only if the compass was allowed at the start: nothing is asked here.
 

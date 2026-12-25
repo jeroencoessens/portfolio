@@ -1,7 +1,7 @@
 # GeoSpotter: the whole project
 
 *Start here. What the game wants to be, what's there, how both apps are built, how the work goes, what comes next and what still has to be decided.
-Last updated: 25 Dec 2026, both at build 22. Update it with every build that changes the direction, the structure or the plan.*
+Last updated: 25 Dec 2026, both at build 23. Update it with every build that changes the direction, the structure or the plan.*
 
 [1. In one minute](#1-in-one-minute) · [2. The vision](#2-the-vision) · [3. The game](#3-the-game) · [4. Where it stands](#4-where-it-stands) ·
 [5. How it's built](#5-how-its-built) · [6. How the work goes](#6-how-the-work-goes) · [7. The plan](#7-the-plan) ·
@@ -18,11 +18,11 @@ live where they would in nature, by season, weather and time of day. You meet th
   heal while you walk, and then you let them go.
 - **Two apps, one world.** The **web version** is live and leads: every idea and rule starts there. The **Unity app** (iPhone first) follows the same
   rules. It exists because only an app can count your walks with the phone in your pocket.
-- **Status:** both can be played from start to end, and both have everything of build 22. The app has only run on a Mac and in the iPhone simulator so far.
-- **Newest:** 739 species, each where it really lives: your own landscape's most of the time, then your country's, your continent's, and now and then a rare visitor (build 22). Animals far away are dark shapes; every species has two
-  types, what it does for nature and how to photograph it with respect; the best photo is the one the animal didn't mind; everything you carry has one use; every screen has one job ([UI.md](UI.md)) (build 21). The app has a debug
-  panel. What still differs between the two: [FEATURES.md](FEATURES.md#what-still-differs).
-- **Next:** play build 22 on a phone, and put the app on an iPhone. Then comparing collections, and walks that count while the app is closed.
+- **Status:** both can be played from start to end, and both have everything of build 23. The app has only run on a Mac and in the iPhone simulator so far.
+- **Newest:** one style for every screen, *toys*: thick round buttons, a colour for every page, and what you don't need to play folded up ([UI.md](UI.md)); search and filters in the collection; zoom with one finger (build 23). 739 species, each where it
+  really lives: your own landscape's most of the time, then your country's, your continent's, and now and then a rare visitor (build 22). Animals far away are dark shapes, every species has two types, and the best photo is the one the
+  animal didn't mind (build 21). What still differs between the two: [FEATURES.md](FEATURES.md#what-still-differs).
+- **Next:** play build 23 on a phone, and put the app on an iPhone. Then comparing collections, and walks that count while the app is closed.
 
 ## 2. The vision
 
@@ -43,8 +43,9 @@ changes it.)*
 
 **It isn't** a hunt, a quiz, an app that recognises animals through the camera, or a map that points at people.
 
-**How it should look and feel:** a bright, tilted toy world of simple shapes that you recognise at once. Dark film with amber numbers for everything you collect.
-Raised buttons for what you can touch, flat labels for the rest. Gold means "you can do this now".
+**How it should look and feel:** a bright, tilted toy world of simple shapes that you recognise at once. The buttons over it are **toys** too: thick, round, and they
+go down when you press them. Every page has its own colour, and one yellow always says "you can do this now". Everything you collect is **film**: dark, with amber numbers. The rules: [UI.md](UI.md); all of it on
+one page, with knobs to try something else: `tools/style.html`.
 
 ## 3. The game
 
@@ -76,12 +77,12 @@ Every feature, with its code in both apps: [FEATURES.md](FEATURES.md). Every pla
 
 ✅ works · 🟡 partly · ⬜ not yet · — can't
 
-| | Web (build 22) | App (build 22) |
+| | Web (build 23) | App (build 23) |
 |---|---|---|
-| Map, camera, walking; season, weather and night | ✅ | ✅ |
+| Map, camera, zoom with one finger, walking; season, weather and night | ✅ | ✅ |
 | Wildlife and places, to the horizon, on open land only | ✅ | ✅ |
 | Photo game | ✅ | ✅ |
-| Collection on film, a page per species | ✅ | ✅ |
+| Collection on film, with search and filters; a page per species | ✅ | ✅ |
 | Lost rolls of film, *seen* or *met* | ✅ | ✅ |
 | Stops, clearing an area, stamps | ✅ | ✅ |
 | Rescue, care, letting go | ✅ | ✅ |
@@ -89,12 +90,12 @@ Every feature, with its code in both apps: [FEATURES.md](FEATURES.md). Every pla
 | 739 species, each where it really lives, in rings around you | ✅ | ✅ |
 | Dark animals far away, two types per species, At ease, the camera's settings, your last photos on a strip | ✅ | ✅ |
 | One use for everything you carry: film speeds, meals, flowers for pollen; rewards that never hold you up | ✅ | ✅ |
-| Calm screens, one job each | ✅ | ✅ |
+| Calm screens: one job each, one style for all | ✅ | ✅ |
 | Hills | ✅ | ⬜ |
 | A debug panel on the phone | ✅ | ✅ |
 | Short buzzes · less motion | 🟡 not on iPhones · ✅ | ⬜ · ⬜ both need a small native plugin |
 | Counting walks while closed | — | ⬜ the reason for the app |
-| **Played on a real phone** | 🟡 up to build 20 by the owner; builds 21 and 22 still to be judged | ⬜ only in the iPhone simulator |
+| **Played on a real phone** | 🟡 up to build 20 by the owner; builds 21 to 23 still to be judged | ⬜ only in the iPhone simulator |
 
 Feature by feature: [FEATURES.md](FEATURES.md). What the app does next: `Docs/ROADMAP.md` in its repository.
 
@@ -115,10 +116,10 @@ Feature by feature: [FEATURES.md](FEATURES.md). What the app does next: `Docs/RO
 ```
  WEB                                                      APP
  js/config.js   every number     ─┐
- js/data/       species, facts,   ├─ Tools/sync-web.sh ─►  Data/*.json
+ js/data/       species, facts,   ├─ Tools/sync-web.sh ─►  Data/*.json, UI/Theme.uss
                 3D models, icons, │
-                words, film, how  │
-                the world looks  ─┘
+                words, colours,   │
+                film, the world  ─┘
  js/core/       every rule       ─── ported by hand ────►  Code/Core/ (C#)
       │                                                          │
       └─► tools/golden/*.json    ─── Tools/sync-web.sh ───►  must give exactly the same 31 results
@@ -126,7 +127,7 @@ Feature by feature: [FEATURES.md](FEATURES.md). What the app does next: `Docs/RO
 
 A rule, a number or an animal is changed **on the web first**. The app copies the data, and its tests show what has to change in the C#. How to do it: [UNITY.md](UNITY.md).
 **Only drawing and the network are written twice.** Everything else both apps need is data or a rule: when something has to look or behave the same, it belongs there, not in two places.
-Both are at build 22.
+Both are at build 23.
 
 ### Four layers, the same in both
 
@@ -138,7 +139,7 @@ Both are at build 22.
 | **app** | glue, one file per feature: what happens when | draws |
 
 The web has no build step and no server: plain JavaScript files, with MapLibre and three.js from a CDN. The app is Unity 6 with its own map renderer. In
-all about 31,000 lines for the web and 41,000 lines of C#, checks and tools included. The app has more because MapLibre and three.js do for the web what it does by itself.
+all about 29,000 lines for the web (and 9,000 with the species and their shapes, which both share) and 41,000 lines of C#, checks and tools included. The app has more because MapLibre and three.js do for the web what it does by itself.
 
 ### How a world appears without a server
 
@@ -191,11 +192,11 @@ files and JPEGs. Both use the same field names, so a web player could move to th
 
 | Check | Where | It proves |
 |---|---|---|
-| `python3 tools/check.py`, one second | web | the code holds together, species, models, icons and places fit, no rule changed by accident (31 golden cases), the documents are up to date |
+| `python3 tools/check.py`, one second | web | the code holds together, species, models, icons and places fit, every word can be read on its colour, no rule changed by accident (31 golden cases), the documents are up to date |
 | Every page and every look | web, in the browser: `tools/ui-check.js`, a minute | no picture is missing, nothing sticks out, no page says too much, the map follows the light and the weather |
 | `Tools/sync-web.sh --check` | app | it has the web's latest data, and every C# file has its place in FEATURES.md |
 | Core tests | app: `Tools/run-core-tests.sh` | the app has the same rules as the web |
-| Play-mode check, some 180 things | app: *GeoSpotter › Checks › Play Mode Check* | the app can be played from start to end |
+| Play-mode check, some 300 things | app: *GeoSpotter › Checks › Play Mode Check* | the app can be played from start to end |
 | Performance check | app: *GeoSpotter › Checks › Performance Check* | frame time and memory stay flat |
 | Every shape | web: `tools/models.html`, `tools/film.html` | every species looks like itself |
 | The test steps | web README, A (computer) and B (phone) | what only a person can judge |
@@ -210,7 +211,7 @@ files and JPEGs. Both use the same field names, so a web player could move to th
 | [docs/TESTING.md](TESTING.md) | for AI agents: how to test |
 | **[docs/FEATURES.md](FEATURES.md)** | every feature, in both apps, with its code; what still differs |
 | **[docs/CONTENT.md](CONTENT.md)** | every species, shape, place, item and reward, and where content is missing (made from the data) |
-| **[docs/UI.md](UI.md)** | every screen: its one job, what's on it, what was cut and why; the rules for a new one |
+| **[docs/UI.md](UI.md)** | the style and how to change it, and every screen: its one job, what's on it, what's folded up; the rules for a new one |
 | [docs/GAME-STATE.md](GAME-STATE.md) | how it plays: the experience step by step, the economy, what may go wrong, how to test it with players |
 | [docs/HISTORY.md](HISTORY.md) · [docs/DECISIONS.md](DECISIONS.md) | what changed in each build · why, with the research |
 | [docs/UNITY.md](UNITY.md) | how web and app stay the same, what only an app can do |
@@ -232,6 +233,8 @@ files and JPEGs. Both use the same field names, so a web player could move to th
 | a shape | its icon, the lists of who waits where (`config.js`), a look at it in `models.html` |
 | a feature, a file | its line in FEATURES.md |
 | a screen | its row in UI.md: its job and its budget of words |
+| a colour, a size of type, a corner; words on a screen | `data/theme.js`; `data/words.js`. `check.py --save` writes `css/theme.css`, the sync brings both to the app |
+| what you can search for | `data/search.js`: a word may mean one thing only |
 | how a frame of film looks | `FILM` in `app/album.js` one up, so its pictures are made again; a look at `tools/film.html` |
 | an outside service | `credits.js`, the table in section 5, its gotchas in `.claude/rules/world.md` |
 | what's saved | the save's version and the step that updates old saves (`core/old-saves.js`), in both apps |
@@ -245,7 +248,7 @@ In this order, with the reason. S, M, L = how big it is.
 
 | # | What | Why first |
 |---|---|---|
-| 1 | **Play build 22 on a phone** (README, testing B): is what you meet really from where you are, do dark animals make you curious, do the types say something, do you notice At ease, does anything fill up too fast? | Builds 21 and 22 change how the game feels more than any since 15, and a computer can't tell |
+| 1 | **Play build 23 on a phone** (README, testing B): can you read every screen in the sun, do you find what's folded up, does the one-finger zoom feel right? And from 21 and 22: is what you meet really from where you are, do dark animals make you curious, do you notice At ease? | Builds 21 to 23 change how the game feels and looks more than any before, and a computer can't tell |
 | 2 | **The app on a real iPhone** (M; needs the Apple team). Its debug panel is ready: be anywhere, call any animal, see how much the phone can take, copy the log | It has only run in the simulator. Whatever that brings up comes before new features |
 | 3 | **Check the species** in `tools/species.html`: the homes, the pictures, the facts and the two types, a region at a time. Start with your own | They're drafts, 739 of them. A game that teaches must be right, and this is what limits how many we can have |
 
@@ -285,7 +288,7 @@ In this order, with the reason. S, M, L = how big it is.
 | 2 | **How much a dark animal may give away.** You see its shape: a bird, a fox. One general shape for all would hide more | Keep the shapes: guessing who it is, is the fun, and you learn to look. Decide on the phone | – |
 | 3 | **An Apple developer team** | Needed to put the app on a phone | plan 2, 5, 11 |
 | 4 | **The models from the animal pack in the app** | Five are left: hen, tiger, chimpanzee, wolf and swan. Six went in build 20, because they showed another animal or the wrong colours (the jackal was a dog with a collar). Drop these five too: they don't match the rest, our own shapes are right now, and their licence still has to be checked | the look of the app |
-| 5 | **A font for the words on film** | National Park or Barlow Condensed (open source; check the licence). Until then it's the phone's own narrow font, a little different per phone | the look of film in both apps |
+| 5 | **A font for the words on film, and the app's screens in the web's** | Film: Barlow Condensed (open source; check the licence), because it wants a narrow one. Until then it's the phone's own, a little different per phone. Screens: the web has M PLUS Rounded 1c (open licence); the app has Apple's rounded letters on an iPhone and plain ones on Android, until those files go along | the look of film in both apps, and of the app on Android |
 | 6 | **Reach of 100 m** (Pokémon GO: 80 m, and 40 m before 2020) | Keep it until the phone tests; then look at whether people still walk up to things | – |
 | 7 | **Biking counts half** | Keep it | plan 5 |
 | 8 | **Accounts and saves in the cloud** | Not before 1.0. Exporting a save to a file first (plan 7) | plan 10 |

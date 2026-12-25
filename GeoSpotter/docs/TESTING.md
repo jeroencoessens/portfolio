@@ -5,12 +5,13 @@ what must always pass is in [PROJECT.md](PROJECT.md#what-must-always-pass).
 
 ## After every change
 
-- **`python3 GeoSpotter/tools/check.py`** (one second; macOS's own JavaScriptCore, no Node needed): imports, layers, what nothing uses, whether species, models, icons, places and words fit
-  together, the golden outputs, docs/CONTENT.md, links, and whether every module is in docs/FEATURES.md. A deliberate change: read the differences it names, then `--save`, mention it in the history,
+- **`python3 GeoSpotter/tools/check.py`** (one second; macOS's own JavaScriptCore, no Node needed): imports, layers, what nothing uses, whether species, models, icons, places, words and colours fit
+  together, whether the app can make every piece of `css/pieces.css`, the golden outputs, docs/CONTENT.md, links, and whether every module is in docs/FEATURES.md. A deliberate change: read the differences it names, then `--save`, mention it in the history,
   sync the app. The golden outputs alone: `/GeoSpotter/tools/golden.html` (`window.goldenSummary`).
-- **After touching the menus or `film.js`, `page.js`, `album.js`:** `await addSamplePhotos(60)`, then `await (await import('./tools/ui-check.js')).checkPages()` in the game: it opens every page and
-  every look (a minute; the window has to be in view), `[]` = all well. It also counts the words (`MOST_WORDS`) and looks at the map's colours. Also at 320 × 568 and in landscape. Add a few rolls and
+- **After touching the menus, their CSS or `film.js`, `page.js`, `album.js`:** `await addSamplePhotos(60)`, then `await (await import('./tools/ui-check.js')).checkPages()` in the game: it opens every page and
+  every look (a minute; the window has to be in view), `[]` = all well. It also counts words (`MOST_WORDS`) and yellow buttons, tries every filter, and looks at the map's colours. Also at 320 × 568 and in landscape. Add a few rolls and
   `rescue('sanctuary')` first for more to look at.
+- **After touching the style:** [`tools/style.html`](../tools/style.html) shows every piece in every crayon; `check.py --save` writes `css/theme.css`, and says it when a word can't be read on its colour.
 - **Is a rule guarded?** `python3 GeoSpotter/tools/mutate.py photo` changes the rules in `photo*.js` one bit at a time and lists what no golden case notices.
 
 ## Opening the game
@@ -25,7 +26,8 @@ what must always pass is in [PROJECT.md](PROJECT.md#what-must-always-pass).
   `37.8024,-122.4058` (relief), Umbria `43.0415,12.506` (two factory farms). Decoys (debug panel) find the limit of a phone.
 - **Overrides:** the debug panel's World section (season, time of day, weather, temperature), or `#debug [data-override=…]` + a `change` event.
 - **Fake GPS:** before clicking "Use my location", replace `navigator.geolocation.watchPosition`/`clearWatch` with a `setInterval` that calls the success
-  callback. **Gestures:** `PointerEvent`s on `map.getCanvasContainer()`.
+  callback. **Gestures:** `PointerEvent`s on `map.getCanvasContainer()`. Zooming with one finger: a tap (down, up), within 0.3 s a `pointerdown` close to it, `pointermove`s up or down, `pointerup`; read `map.getZoom()`
+  a moment later (it eases).
 - **Stale JS while testing:** use `tools/serve.py` (no caching); else switch between `127.0.0.1` and `localhost`. GitHub Pages caches 10 minutes.
 - **Trying something without a browser:** `/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -m file.mjs` runs modules that need no DOM (`core/`, config, data).
 
@@ -42,10 +44,10 @@ what must always pass is in [PROJECT.md](PROJECT.md#what-must-always-pass).
   class `sharp` or `perfect`; `WheelEvent`s zoom, a horizontal drag orbits. `photoGame.session` has `nervous, moving, orbitSpeed, seen, calm`
   (`calm = 1000` forces a startle, 0 prevents one); `photoGame.phase`; `photoGame.vf.memory`. `photoGame.open({entry, known, biomeLabel, calm, yawDeg,
   seed, photos, tint, shiny, env})` shows any species in any biome, season, weather and light; `env` is what `sceneWorld()` in `app/album.js` gives, all of it.
-- **Lost rolls:** `inventory.add({roll: 3})`, `await openRolls()`. `rollView.stage.run(seconds)` plays on without frames (the hidden pane); `rollView.pouches.choose(i)` and `.tear()`, then
+- **Lost rolls:** `inventory.add({roll: 3})`, `await openRolls()`. `rollView.stage.run(seconds)` plays on without frames (the hidden pane); `rollView.pouches.choose(i)` and `.tear()`, wait for `rollView.strip.slots.length`, then
   `rollView.strip.next(1)` or `.showAll()`; `rollView.step` says where you are. `holdFilm('red-fox', 'shiny')` or `holdFilm(id, 'classic', finish)` holds any frame. Less motion:
   `const { calm } = await import('./js/render/film/stage.js'); Object.defineProperty(calm, 'matches', { value: true, configurable: true })`.
-- **Collection:** `await addSamplePhotos(60)`, then `openSpecies('red-fox')`; `collection.data`. An old save: edit the keys `geospotter:v1:…` on `tools/golden.html`, then open the game.
+- **Collection:** `await addSamplePhotos(60)`, then `openSpecies('red-fox')`; `collection.data`. A search: `const { menus } = await import('./js/app/app.js'); menus.openCollection('region', 'birds & rare')`. An old save: edit the keys `geospotter:v1:…` on `tools/golden.html`, then open the game.
   Pictures come in as they scroll into view (about one a second in the hidden pane). Taken again the same? Take one from the side (`photoGame.yaw += 110`), delete its
   records in IndexedDB (`geospotter` → `photos`), open the page.
 - **Places:** `openPlace(id)` takes the id; on `#place-disc` swipe ≥ 24 px (a stop) or hold ≥ 1.1 s (a rescue). In reach: `game.isNear(id)`.

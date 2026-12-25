@@ -1,0 +1,136 @@
+/* Written from js/data/theme.js by tools/check.py --save. Change it there: what each one is for is there too. */
+
+@font-face {
+  font-family: 'M PLUS Rounded 1c';
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://cdn.jsdelivr.net/npm/@fontsource/m-plus-rounded-1c@6.0.0/files/m-plus-rounded-1c-latin-500-normal.woff2) format('woff2');
+  unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2002, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+@font-face {
+  font-family: 'M PLUS Rounded 1c';
+  font-weight: 900;
+  font-display: swap;
+  src: url(https://cdn.jsdelivr.net/npm/@fontsource/m-plus-rounded-1c@6.0.0/files/m-plus-rounded-1c-latin-900-normal.woff2) format('woff2');
+  unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2002, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+@font-face {
+  font-family: 'M PLUS Rounded 1c';
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://cdn.jsdelivr.net/npm/@fontsource/m-plus-rounded-1c@6.0.0/files/m-plus-rounded-1c-latin-ext-500-normal.woff2) format('woff2');
+  unicode-range: U+100-130, U+132-151, U+154-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+1E00-1E9F, U+1EF2-1EFF;
+}
+@font-face {
+  font-family: 'M PLUS Rounded 1c';
+  font-weight: 900;
+  font-display: swap;
+  src: url(https://cdn.jsdelivr.net/npm/@fontsource/m-plus-rounded-1c@6.0.0/files/m-plus-rounded-1c-latin-ext-900-normal.woff2) format('woff2');
+  unicode-range: U+100-130, U+132-151, U+154-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+1E00-1E9F, U+1EF2-1EFF;
+}
+:root {
+  --font: 'M PLUS Rounded 1c', ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --w-text: 500;
+  --w-bold: 900;
+  --ink: #003538;
+  --veil: #00353880;
+  --paper: #ffffff;
+  --quiet: #486a6c;
+  --faint: #a8c4c5;
+  --go: #ffd24c;
+  --go-edge: #df9c02;
+  --help: #a8372e;
+  --film-base: #1d1b19;
+  --film-print: #f3a63b;
+  --film-blank: #5a3c28;
+  --film-shape: #c79a68;
+  --film-hint: #d9ac79;
+  --film-pencil: #ff4f3f;
+  --f-small: 0.875rem;
+  --f-text: 1.0625rem;
+  --f-title: 1.375rem;
+  --f-big: 2rem;
+  --f-huge: 3.5rem;
+  --card: 26px;
+  --tile: 22px;
+  --picture: 16px;
+  --pill: 40px;
+  --base: 6px;
+  --stroke: 2px;
+  --button: 58px;
+  --bright: #5ce483;
+  --edge: #01b47b;
+  --deep: #007835;
+  --tint: #b9eec2;
+  --wash: #e2f9e6;
+}
+.hue-sun {
+  --bright: #ffd24c;
+  --edge: #df9c02;
+  --deep: #7a6001;
+  --tint: #f3dca1;
+  --wash: #fbf1d8;
+}
+.hue-tangerine {
+  --bright: #ffa752;
+  --edge: #e36b02;
+  --deep: #905100;
+  --tint: #ffd5b2;
+  --wash: #ffefe1;
+}
+.hue-coral {
+  --bright: #ff8577;
+  --edge: #d9495d;
+  --deep: #a8372e;
+  --tint: #ffd2cb;
+  --wash: #feedeb;
+}
+.hue-rose {
+  --bright: #ff869f;
+  --edge: #d54d8a;
+  --deep: #a53453;
+  --tint: #ffd0d7;
+  --wash: #ffedef;
+}
+.hue-berry {
+  --bright: #ff89cf;
+  --edge: #c95bba;
+  --deep: #9b3876;
+  --tint: #ffcde8;
+  --wash: #ffecf5;
+}
+.hue-grape {
+  --bright: #bc9cff;
+  --edge: #8070ec;
+  --deep: #6f4bac;
+  --tint: #e2d7ff;
+  --wash: #f3efff;
+}
+.hue-sky {
+  --bright: #75c3ff;
+  --edge: #348ff9;
+  --deep: #0069a2;
+  --tint: #c1e3ff;
+  --wash: #e7f4ff;
+}
+.hue-lagoon {
+  --bright: #06e4df;
+  --edge: #06b0bc;
+  --deep: #007270;
+  --tint: #9eefec;
+  --wash: #d8faf8;
+}
+.hue-leaf {
+  --bright: #5ce483;
+  --edge: #01b47b;
+  --deep: #007835;
+  --tint: #b9eec2;
+  --wash: #e2f9e6;
+}
+.hue-lime {
+  --bright: #b4e553;
+  --edge: #66be43;
+  --deep: #516f01;
+  --tint: #d1e8af;
+  --wash: #ecf7dd;
+}

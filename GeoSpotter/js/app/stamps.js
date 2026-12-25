@@ -1,12 +1,13 @@
-// Stamps (the field passport): a stamp for every real place you claim, and a postmark for every
-// neighbourhood, village or town where you stamp a place or photograph wildlife. The rules are
-// in core/passport.js; area names come from the map tiles (services/area-names.js), which can take a
-// few seconds: the stamp is there at once, its area follows.
+// Stamps (the field passport): a stamp for every real place you claim, and one for every neighbourhood,
+// village or town where you stamp a place or photograph wildlife. The rules are in core/passport.js; area
+// names come from the map tiles (services/area-names.js), which can take a few seconds: the stamp is there
+// at once, its area follows.
 
 import { areaNames, collection, hud, menus, passport } from './app.js';
 import { later } from './feedback-queue.js';
 import { kindOf, nearestPlaces } from './places.js';
-import { AREA_NAMES } from '../data/world-labels.js';
+import { WORDS } from '../data/words.js';
+import { say } from '../ui/format.js';
 
 /** Stamp a place you just claimed (a symbolic scene is no real place: no stamp). True for its first stamp. */
 export function stampPlace(poi) {
@@ -25,7 +26,7 @@ async function fileStamp({ id, lat, lng }) {
 export const nameStamps = () => passport.unnamed.forEach(fileStamp);
 
 /**
- * After a photo: the area documents this species (a first photo in a new area adds its postmark).
+ * After a photo: the area documents this species (a first photo in a new area gives you its stamp).
  * @param {{look:string, at:number}|null} photo  the photo in the collection that this area belongs to
  */
 export async function documentSpecies(entry, { lat, lng }, photo) {
@@ -42,7 +43,7 @@ export function nameAreas(entry) {
 }
 
 function announceArea(area) {
-  later(() => hud.toast(`New ${(AREA_NAMES[area.kind] || 'area').toLowerCase()} stamp: ${area.name}`, { icon: 'ui:stamp', ms: 4000 }));
+  later(() => hud.toast(say(WORDS.toast.stamp, area.name), { icon: 'ui:stamp', ms: 4000 }));
 }
 
 /** Places around you without a stamp yet (the greyed stamps in Bag → Stamps). */

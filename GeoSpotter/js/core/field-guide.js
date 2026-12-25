@@ -1,20 +1,18 @@
-// How the collection is laid out: which species each of its three views lists, in what order, what you can narrow them down to,
-// how far you are, the strip with your last photos, and whether a species could be around you right now. Pure; port 1:1. The
-// screens: ui/tabs/collection.js, ui/tabs/species.js.
+// How the collection is laid out: which species each of its two views lists, in what order, how far you are, the strip with your
+// last photos, and whether a species could be around you right now. What you can narrow a list down to: core/search.js. Pure; port
+// 1:1. The screens: ui/tabs/collection.js, ui/tabs/species.js.
 //
 //   • mine   – everything you know, as one long film: the newest first, numbered in the order you first saw them. That's what
 //              you've met, and what you've only seen on a lost roll (core/rolls.js); only what you met counts in "how far"
 //   • region – everything you can meet at a place, by how close to home it is: Lapland's own first, then what it shares with the
 //              Nordic countries, with Europe, and so on (core/regions.js). So two players can lay their collections side by side.
 //              Farm animals belong everywhere: they live nowhere in the wild, and you can meet them wherever you can rescue one
-//   • now    – what could be out at this moment: these regions, this season and time of day
 
 import { groupHas } from './groups.js';
 import { homeHere } from './regions.js';
-import { outNow } from './spawns.js';
 import { SEASONS } from './world.js';
 
-export const SCOPES = ['mine', 'region', 'now'];
+export const SCOPES = ['mine', 'region'];
 
 const code = (a, b) => (a < b ? -1 : a > b ? 1 : 0); // plain code units: the same order in every language
 
@@ -29,16 +27,15 @@ export const canMeet = (entry, regions, groups) => groupHas(groups, entry, 'farm
 
 /**
  * The species a view lists, in the order it shows them.
- * @param {{scope:string, catalog:object[], groups:object, collection:import('./collection.js').Collection, ctx:object, regions:object[]}} o
- *   regions: of the place to show (where you are, or somewhere you're curious about: core/regions.js regionsAt); ctx: the world now
+ * @param {{scope:string, catalog:object[], groups:object, collection:import('./collection.js').Collection, regions:object[]}} o
+ *   regions: of the place to show (where you are, or somewhere you're curious about: core/regions.js regionsAt)
  */
-export function guideEntries({ scope, catalog, groups, collection, ctx, regions }) {
+export function guideEntries({ scope, catalog, groups, collection, regions }) {
   if (scope === 'mine') {
     const since = ({ id }) => collection.record(id)?.firstAt ?? collection.firstAt(id); // meeting one you had only seen is new again
     return catalog.filter((e) => collection.knows(e.id)).sort((a, b) => since(b) - since(a) || code(b.id, a.id));
   }
-  const listed = scope === 'now' ? (e) => outNow(e, ctx) : (e) => canMeet(e, regions, groups);
-  return catalog.filter(listed).sort(inGroups(groups));
+  return catalog.filter((e) => canMeet(e, regions, groups)).sort(inGroups(groups));
 }
 
 /** The number on each frame: 1 for the first species you ever met or saw. It never changes. species id → number. */
@@ -51,14 +48,6 @@ export function frameNumbers(collection) {
 export function howFar(entries, collection) {
   const met = entries.filter((e) => collection.has(e.id)).length;
   return { met, seen: entries.filter((e) => collection.knows(e.id)).length - met, total: entries.length };
-}
-
-/** A list cut into its groups, always in the order of CONFIG.GROUPS: [{group, entries, met, seen, total}]. */
-export function guideSections(entries, collection, groups) {
-  return Object.keys(groups)
-    .map((group) => ({ group, entries: entries.filter((e) => e.group === group) }))
-    .filter((s) => s.entries.length)
-    .map((s) => ({ ...s, ...howFar(s.entries, collection) }));
 }
 
 /**
@@ -77,13 +66,6 @@ export function homeSections(entries, collection, regions, groups) {
     .filter((s) => s.entries.length)
     .map((s) => ({ ...s, ...howFar(s.entries, collection) }));
 }
-
-/** Is this species in a group, or does it have a role (data/types.js)? No id is both. */
-export const isOne = (entry, id) => entry.group === id || entry.role === id;
-
-/** What a list can be narrowed down to: its groups, then its roles, in the order of their own tables: [{id, met, seen, total}]. */
-export const guideFilters = (entries, collection, groups, roles) =>
-  [...Object.keys(groups), ...Object.keys(roles)].map((id) => ({ id, ...howFar(entries.filter((e) => isOne(e, id)), collection) })).filter((f) => f.total);
 
 /** Your photos as they come off the roll, the last one first: [{id, look, photo}]. most: as many as fit on one. */
 export const lastPhotos = (collection, most) =>

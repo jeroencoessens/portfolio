@@ -1,6 +1,6 @@
 # GeoSpotter: how it plays, and how to make it better
 
-**Snapshot:** 25 Dec 2026, web build 22. The experience step by step, the economy, what may go wrong, and a way to investigate and improve it. The app plays the same
+**Snapshot:** 25 Dec 2026, web build 23. The experience step by step, the economy, what may go wrong, and a way to investigate and improve it. The app plays the same
 (what differs: [FEATURES.md](FEATURES.md#what-still-differs)).
 
 What it has is listed elsewhere: every feature and its state in [FEATURES.md](FEATURES.md), every species, place, item and reward in [CONTENT.md](CONTENT.md). The vision and the plan are in
@@ -13,24 +13,24 @@ listed in [AGENTS.md](../AGENTS.md), "Open threads".
 
 ## 1. The experience today, step by step
 
-1. **Intro:** four pictures with a few words, "Use my location" or "Try it without", and whose map it is. What happens to your position is one tap away. Then a short loading card ("Waking up the wildlife…", 7 s at most).
-2. **The map:** a tilted, stylised 3D map around you, coloured by biome, season, weather and time of day. Pinch zooms along one curve, from the horizon to a bird's-eye view. Drag spins the world.
+1. **Intro:** the name, one line, "Use my location" or "Try it without". How it works, what happens to your position and whose map it is are one tap away. Then a short loading card ("Waking up the wildlife…", 7 s at most).
+2. **The map:** a tilted, stylised 3D map around you, coloured by biome, season, weather and time of day. Pinch zooms along one curve, from the horizon to a bird's-eye view; or tap, tap again and hold, and slide one finger. Drag spins the world.
 3. **What's around:** everything within 2,400 m is its real low-poly model, in its own colours (simpler from 600 m on), on open land only: never in water, on military land, at a prison or police station…
    - animals and plants in natural areas, and a small crowd around every stop: mostly the ones of your own landscape and country, some of your continent, once in a while a rare visitor;
    - stops (trees, pines, ponds, peaks, hearts, sprouts, fountains);
    - rescue places with a **light beam**: zoos and enclosures, factory farms, symbolic scenes, sanctuaries (pink). About three symbolic scenes within 500 m, wherever you are.
    - **an animal further away than 100 m is a dark shape:** you see that something is there and what it might be, not who it is.
-4. **In reach (100 m; farms 250 m):** things you can act on turn gold with a bobbing chevron, and a pill plus one button appear at the bottom: Observe, Study, Visit (×N when several stops wait), Liberate, Rescue or Bear witness.
-5. **Tap a place:** it opens full screen. Stops: swipe across the disc. Rescue places: press and hold. Symbolic scenes say that they're symbols. Out of reach, the card says how far it is.
+4. **In reach (100 m; farms 250 m):** things you can act on turn gold with a bobbing chevron, and one yellow sign appears at the bottom, with what it is and what you can do: Photograph, Visit (×N when several stops wait), Liberate, Rescue or Bear witness.
+5. **Tap a place:** it opens full screen. Stops: swipe across the disc. Rescue places: press and hold. Symbolic scenes say that they're symbols. Out of reach, it says how far it is.
 6. **Tap an animal in reach:** the **photo game** opens full screen: tap anywhere when the rings meet. How you go about it depends on who it is (long lens, fast shutter, macro…), and the best photo is the one it didn't mind (**At ease**). Then the
-   photo on film: who it is, what it does for nature, and what the camera was set to.
+   photo on film: who it is and what you got. How you took it is folded up.
 7. **Rewards:** what you earn flies to where it's kept: XP into the ring round your profile, pollen into the ring round your bag, the rest into the bag. Nothing waits for it: tap the next thing and it's over. Bigger moments (a new level,
    a rescue, a goodbye, a weekly goal, a bond level) each get one card, when all is quiet.
 8. **Flowers:** when the ring of pollen is full, your next photo makes flowers open around you, and animals come to them for half an hour.
 9. **Walking:** a signpost every km, a buddy that collects hearts, patients that recover with your km (a meal helps), weekly goals.
 10. **A lost roll of film:** one in the bag to start with, then every 5 km, at the weekly goals, with every second level and at the first captive place you free each day. Choose where it was lost, tear the pouch, pull out five frames, guess who's on the negative, look at them on the light table.
-11. **Menus:** full screen, one job each ([UI.md](UI.md)). Bag (Collection, Items, Care, Stamps) opens on your last photos, with every species under them; a tap on a frame opens that species' own page. Profile (Me, Buddy, Walks). And the
-    small card at the top left: season, time, weather, one sentence about now, the shapes around you.
+11. **Menus:** full screen, one job each, one style ([UI.md](UI.md)). Bag (Collection, Items, Care, Stamps) opens on your film (on Care when an animal is ready to go home), with a search field and filters; a tap on a frame opens that species' own page. Profile (Me with your last
+    photos, Buddy, Walks). And the sign at the top left: season, time, weather, one sentence about now, and how many species are out.
 
 ---
 
@@ -125,6 +125,8 @@ Score each finding 1–5 on each axis and work top-down. Prefer changes that rem
 | H8 | A dark shape makes you walk up to it | share of dark animals somebody walks to; do they say a name before they're there? | A shorter or longer distance (`RENDER.KNOW_M`), one general shape for all |
 | H9 | A stricter animal teaches patience, not frustration | startles per approach, how often people give up on a wary one | A slower `CLOSE` and `MOVE` in `SNAP.APPROACH` |
 | H10 | You see where pollen goes, and are glad when flowers open | "what's the yellow ring?" after half an hour | A word on the first one, more or fewer flowers |
+| H11 | You find what's folded up when you want it, and don't miss it when you don't | which folds people open, and on their how manieth species; what they ask you instead | Another word on the fold, or back on the page |
+| H12 | Searching with words is found and used | do people type a name, press a filter, or only scroll? which words did it not know? | Other words in `data/search.js`, fewer filters |
 
 ---
 
@@ -134,10 +136,10 @@ Score each finding 1–5 on each axis and work top-down. Prefer changes that rem
 |---|---|
 | **Map** | Can you tell, without reading, what's in reach, what's done, and where to go next? Are beams and gold distinguishable for colour-blind players (motion, shape)? Thumb reach of the bottom buttons on large phones? |
 | **Place card** | Is "spin" obvious without the text? Does a flick claim reliably? Is "out of reach" clear and does it say how far? |
-| **Photo game** | Is the ring readable on bright and dark scenes? Does dragging ever trigger a snap? Are the controls (film, leave) out of the way of thumbs? Are the sun and the heart understood? Does the mode at the top left say anything? |
-| **After a photo** | Is the photo the hero? Do people look at the two types, and at the camera's settings? |
-| **Profile / Bag** | Are tabs reachable with one hand? Do empty states say what to do next and where? Does anybody miss what was cut? |
-| **Collection** | Do people linger over their last photos? Do they find the filters, and what a role means? Does the film read as "what I found"? Is the difference between *seen* and *met* clear? Do people find the three views, the other regions, and the looks of one species? Is an undeveloped frame an invitation or a gap? |
+| **Photo game** | Is the ring readable on bright and dark scenes? Does dragging ever trigger a snap? Are the controls (film, leave) out of the way of thumbs? Are the sun and the heart understood? |
+| **After a photo** | Is the photo the hero? Does anybody unfold how they took it? |
+| **Profile / Bag** | Are tabs reachable with one hand? Do empty states say what to do next and where? Does anybody miss what was folded up? |
+| **Collection** | Do they find the search field and the filters? Do people linger over their last photos (Profile)? Does the film read as "what I found"? Is the difference between *seen* and *met* clear? Do people find *Around here*, the other regions, and the looks of one species? Is an undeveloped frame an invitation or a gap? |
 | **Lost roll** | Do people understand what to tear, pull and hold without reading? Is the wait before a frame develops exciting or slow? Do they turn a frame over? |
 | **Cards** | One message each; can be dismissed anywhere; never two at once |
 | **Walking** | Can everything be ignored safely while walking? Are a buzz and what flies to your bag enough to know something happened? |

@@ -18,16 +18,17 @@ import { groupGuess, isStill } from '../../core/groups.js';
 import { goodLight } from '../../core/photo.js';
 import { PhotoSession } from '../../core/photo-session.js';
 import { svgIcon } from '../../data/icons.js';
-import { APPROACHES } from '../../data/types.js';
-import { closeDock } from '../close-dock.js';
+import { WORDS } from '../../data/words.js';
 import { buzz } from '../device.js';
 import { esc } from '../format.js';
 import { replay, wait } from '../motion.js';
+import { closeButton } from '../pieces.js';
 import { photoGestures } from './gestures.js';
 import { PhotoOverlay } from './overlay.js';
 import { RevealCard } from './reveal-card.js';
 import { Tips } from './tips.js';
 
+const W = WORDS.photo;
 const ADMIRE_MS = 850; // the shot's word and bonuses, before the card (or the startle)
 const KEY_DEG = 8; // an arrow key walks this far around it…
 const KEY_ZOOM = 0.08; // …or zooms this much
@@ -35,32 +36,32 @@ const KEY_ZOOM = 0.08; // …or zooms this much
 const LENS_MOVES = ['opening', 'blurry', 'startled'];
 const FILM_MOVES = ['bump', 'shake'];
 const UNEASY_SOON = 0.8; // of what it can take before its heart stops being green: time for a hint
-const PARTS = ['canvas', 'ui', 'leave', 'mode', 'kicker', 'light', 'nerves', 'nerves-icon', 'nerves-fill', 'focus', 'ring', 'spark', 'alert', 'zoom', 'zoom-fill', 'pop', 'bonuses', 'hint', 'film', 'shutter'];
+const PARTS = ['canvas', 'ui', 'leave', 'name', 'light', 'nerves', 'nerves-icon', 'nerves-fill', 'focus', 'ring', 'spark', 'alert', 'zoom', 'zoom-fill', 'pop', 'bonuses', 'hint', 'film', 'shutter'];
 
 const HTML = `
   <canvas class="photo-canvas" id="photo-canvas" aria-hidden="true"></canvas>
-  <div class="photo-shade" aria-hidden="true"></div>
   <div class="photo-ui" id="photo-ui">
     <div class="photo-frame" aria-hidden="true"></div>
     <div class="photo-top">
-      <span class="photo-mode" id="photo-mode" role="img"></span>
-      <p class="photo-kicker" id="photo-kicker"></p>
-      <span class="photo-light" id="photo-light" aria-hidden="true">${svgIcon('ui:sun', { size: 20 })}</span>
+      <div>
+        <p class="label title" id="photo-name"></p>
+        <div class="label photo-nerves" id="photo-nerves" aria-hidden="true"><i id="photo-nerves-icon">${svgIcon('ui:heart', { size: 22 })}</i><b><i id="photo-nerves-fill"></i></b></div>
+      </div>
+      <span class="label photo-light" id="photo-light" aria-hidden="true">${svgIcon('ui:sun', { size: 26 })}</span>
     </div>
-    <div class="photo-nerves" id="photo-nerves" aria-hidden="true"><i id="photo-nerves-icon">${svgIcon('ui:heart', { size: 16 })}</i><b><i id="photo-nerves-fill"></i></b></div>
     <div class="photo-focus" id="photo-focus" aria-hidden="true">
       <div class="photo-target"></div>
       <div class="photo-ring" id="photo-ring"></div>
-      <i class="photo-spark" id="photo-spark">${svgIcon('ui:sparkles', { size: 22, color: '#ffd84d' })}</i>
+      <i class="photo-spark" id="photo-spark">${svgIcon('ui:sparkles', { size: 26 })}</i>
       <i class="photo-alert" id="photo-alert">!</i>
     </div>
-    <div class="photo-zoom" id="photo-zoom" aria-hidden="true"><i id="photo-zoom-fill"></i>${svgIcon('ui:zoom-in', { size: 16 })}</div>
+    <div class="photo-zoom" id="photo-zoom" aria-hidden="true"><i id="photo-zoom-fill"></i></div>
     <div class="photo-pop" id="photo-pop" hidden></div>
     <div class="photo-bonuses" id="photo-bonuses"></div>
-    <p class="photo-hint" id="photo-hint" aria-live="polite"></p>
+    <p class="label photo-hint" id="photo-hint" aria-live="polite"></p>
     <div class="photo-bottom">
-      <button class="film-pick" id="photo-film" type="button" aria-label="Change film" title="Change film"></button>
-      ${closeDock('photo-leave', 'Leave it be')}
+      <button class="toy film-pick" id="photo-film" type="button" aria-label="${W.film}"></button>
+      ${closeButton('photo-leave', W.leave)}
     </div>
   </div>
   <div class="photo-shutter" id="photo-shutter" aria-hidden="true"><i></i><i></i></div>
@@ -146,9 +147,7 @@ export class PhotoGame {
     this.dom.ui.hidden = false;
     this.dom.pop.hidden = true;
     this.dom.bonuses.innerHTML = '';
-    this.dom.kicker.textContent = known ? entry.name : groupGuess(GROUPS, entry);
-    this.dom.mode.innerHTML = svgIcon(APPROACHES[approach].icon, { size: 20 });
-    this.dom.mode.setAttribute('aria-label', APPROACHES[approach].mode);
+    this.dom.name.textContent = known ? entry.name : groupGuess(GROUPS, entry);
     this.overlay.open();
     this.tips.open({ plant, sunny, photos, approach, newApproach });
     if (!this.bag.count(this.filmId)) this.#nextFilm();
@@ -272,9 +271,8 @@ export class PhotoGame {
 
   #drawBag() {
     const { film } = this.dom;
-    const { icon, color, film: kind } = this.cfg.ITEMS[this.filmId];
-    film.style.setProperty('--c', color);
-    film.innerHTML = `<b>${kind.iso}</b><span>${svgIcon(icon, { size: 16 })}${this.bag.count(this.filmId)}</span>`;
+    const { icon, film: kind } = this.cfg.ITEMS[this.filmId];
+    film.innerHTML = `<b>${kind.iso}</b><span>${svgIcon(icon, { size: 20 })}${this.bag.count(this.filmId)}</span>`;
     film.classList.toggle('out', !this.bag.filmTotal);
     film.disabled = this.#filmsLeft.length < 2;
   }
@@ -288,7 +286,7 @@ export class PhotoGame {
     if (this.phase !== 'aim' || !s.ready) return;
     if (!this.bag.use(this.filmId)) {
       this.el.classList.add('no-film');
-      this.tips.say('Out of film. Visit a stop for more.', { stay: true });
+      this.tips.say(W.out, { stay: true });
       return replay(this.dom.film, 'shake', FILM_MOVES);
     }
     const film = this.#film;
@@ -301,15 +299,15 @@ export class PhotoGame {
     const { tier, bonuses } = s.snap(seen, { film, light: this.#goodLight });
     if (!tier) {
       this.#lens('blurry');
-      this.#pop('Blurry', '#8a979e');
-      if (s.misses > 2) this.tips.say('Take your time: wait until the rings meet.');
+      this.#pop(W.blurry);
+      if (s.misses > 2) this.tips.say(W.wait);
       return buzz(20);
     }
     const photo = this.vf.capture();
     this.tips.hide();
     this.phase = 'shutter';
-    this.#pop(SNAP.TIERS[tier].label, SNAP.TIERS[tier].color);
-    this.dom.bonuses.innerHTML = bonuses.map((b, i) => `<span style="animation-delay:${0.15 + i * 0.12}s">${svgIcon(SNAP.BONUSES[b].icon, { size: 16 })}${esc(SNAP.BONUSES[b].label)}</span>`).join('');
+    this.#pop(SNAP.TIERS[tier].label, SNAP.TIERS[tier].hue);
+    this.dom.bonuses.innerHTML = bonuses.map((b, i) => `<span class="label" style="animation-delay:${0.15 + i * 0.12}s">${svgIcon(SNAP.BONUSES[b].icon, { size: 22 })}${esc(SNAP.BONUSES[b].label)}</span>`).join('');
     buzz(tier === 'perfect' || bonuses.length ? [20, 30, 20] : 20);
     await Promise.race([wait(ADMIRE_MS), new Promise((done) => (this.admired = done))]);
     if (opening !== this.opening) return; // closed meanwhile
@@ -322,8 +320,8 @@ export class PhotoGame {
     this.phase = 'startled';
     this.dom.bonuses.innerHTML = '';
     this.#lens('startled');
-    this.#pop('Startled!', '#e2603a');
-    this.tips.say(s.edgy ? 'Too close, or too fast. Give it some space.' : 'It flinched just as you took the shot. Try again.');
+    this.#pop(W.startled, 'coral');
+    this.tips.say(s.edgy ? W.tooClose : W.flinched);
     buzz([30, 40, 30]);
     await wait(SNAP.STARTLE_S * 1000);
     if (opening !== this.opening) return;
@@ -336,11 +334,11 @@ export class PhotoGame {
     replay(this.dom.canvas, kind, LENS_MOVES);
   }
 
-  /** A big word over the scene. */
-  #pop(text, color) {
+  /** A big word over the scene. hue: its crayon (data/theme.js); without one it's white */
+  #pop(text, hue) {
     const { pop } = this.dom;
     pop.textContent = text;
-    pop.style.setProperty('--c', color);
+    pop.className = `photo-pop tag ${hue ? `hue-${hue}` : 'plain'}`;
     pop.hidden = false;
     replay(pop, 'show');
   }

@@ -1,23 +1,29 @@
 // The half of tools/check.py that runs the game's own modules, in JavaScriptCore (every Mac has it). Prints one JSON:
-// the golden outputs as they'd be saved, the page docs/CONTENT.md, and what's wrong with the data.
+// the golden outputs as they'd be saved, the page docs/CONTENT.md, css/theme.css, and what's wrong with the data and the style.
 
 import { CONFIG } from '../js/config.js';
 import { CATALOG, CATALOG_VERSION } from '../js/data/catalog.js';
 import { CREDITS } from '../js/data/credits.js';
 import { DARK, DARKER, DAY, POSES, TEXTURE_OF } from '../js/data/film.js';
-import { svgIcon } from '../js/data/icons.js';
+import { ICONS } from '../js/data/icons.js';
 import { CREATURES, PAINT, PAINT_LIKE, PLACES } from '../js/data/models.js';
 import { REGIONS } from '../js/data/regions.js';
 import { homeHere, inside, realmAt, regionsAt } from '../js/core/regions.js';
 import { clueOf } from '../js/core/rolls.js';
 import { SEASONS } from '../js/core/world.js';
+import { SearchWords } from '../js/core/search.js';
+import { FILTERS, LETTERS, THREATENED } from '../js/data/search.js';
 import { MEASURES, SPECIES_INFO, STATUS } from '../js/data/species-info.js';
+import { COLORS, CRAYONS, HUE_OF } from '../js/data/theme.js';
 import { APPROACHES, ROLES } from '../js/data/types.js';
+import { WORDS } from '../js/data/words.js';
 import * as LABELS from '../js/data/world-labels.js';
 import { BUILD } from '../js/version.js';
 import { contentPage } from './content.js';
 import { ENTRY, printed } from './golden-kit.js';
+import { contrast, fontFiles, themeCss } from './theme.js';
 import { runGolden } from './golden.js';
+import { piecesUss } from './uss.js';
 
 /** The parts of the world: the regions whose borders core/regions.js draws. */
 const REALMS = Object.keys(REGIONS).filter((id) => !REGIONS[id].shapes && id !== '*');
@@ -94,18 +100,14 @@ function regions() {
   expect(new Set(shown).size === shown.length, `two regions show the same species: ${shown.filter((x, i) => shown.indexOf(x) !== i)}`);
 }
 
-/** The two types: everybody helps somebody, and each has its icon. */
+/** The two types: everybody helps somebody. */
 function types() {
-  for (const [id, { helps, icon }] of Object.entries(ROLES)) {
+  for (const [id, { helps }] of Object.entries(ROLES)) {
     allOf(helps, Object.keys(ROLES).filter((r) => r !== 'free'), `role ${id}: helps`);
     expect(helps.length || id === 'free', `role ${id} helps nobody`);
-    expect(svgIcon(icon).includes('<path'), `role ${id}: no icon ${icon}`);
     expect(CATALOG.some((e) => e.role === id), `role ${id}: no species has it`);
   }
-  for (const [id, { icon }] of Object.entries(APPROACHES)) {
-    expect(svgIcon(icon).includes('<path'), `approach ${id}: no icon ${icon}`);
-    expect(CATALOG.some((e) => e.approach === id), `approach ${id}: no species has it`);
-  }
+  for (const id of Object.keys(APPROACHES)) expect(CATALOG.some((e) => e.approach === id), `approach ${id}: no species has it`);
   full(CONFIG.SNAP.APPROACH, Object.keys(APPROACHES), 'SNAP.APPROACH');
   allOf(Object.keys(CONFIG.SNAP.APPROACH), Object.keys(APPROACHES), 'SNAP.APPROACH');
   allOf(Object.keys(CONFIG.BLOOM.LIKED_BY), Object.keys(ROLES), 'BLOOM.LIKED_BY');
@@ -126,7 +128,10 @@ function models() {
       allOf(Object.keys(part), PART, `model ${name}`);
     }
   }
-  for (const art of Object.keys(CREATURES)) expect(svgIcon(`art:${art}`).includes('<path'), `no icon art:${art}`);
+  const drawn = Object.keys(ICONS).filter((key) => key.startsWith('art:')).map((key) => key.slice(4));
+  for (const art of Object.keys(CREATURES)) expect(drawn.includes(art), `no icon art:${art}`);
+  for (const art of drawn) expect(CREATURES[art], `art:${art} is the icon of no model`);
+  for (const [key, path] of Object.entries(ICONS)) expect(/^M[MLHVCQZ\d. -]+$/.test(path), `${key}: the app only draws absolute M L H V C Q Z`);
 }
 
 function places() {
@@ -164,6 +169,24 @@ function words() {
     for (const part of parts) expect(typeof part === 'string' || (part.length === 2 && part[1].startsWith('https://')), `credits.js ${source}: ${JSON.stringify(part)}`);
 }
 
+/** What you can search for: every group, rarity, look… has its words, no word is there twice, and none holds a sign that means something. */
+function search() {
+  const { GROUPS, RARITY, BIOMES, SKINS } = CONFIG;
+  const looks = ['shiny', ...SKINS.LIST.slice(1).map((s) => s.id)];
+  const ids = { group: Object.keys(GROUPS), rarity: Object.keys(RARITY), look: looks, time: ['day', 'twilight', 'night'], season: SEASONS, biome: Object.keys(BIOMES), role: Object.keys(ROLES), approach: Object.keys(APPROACHES) };
+  for (const [filter, all] of Object.entries(ids)) {
+    const { words } = FILTERS.find((f) => f.id === filter);
+    full(words, all, `search.js ${filter}`);
+    allOf(Object.keys(words), all, `search.js ${filter}`);
+  }
+  const words = new SearchWords(FILTERS, LETTERS);
+  const all = FILTERS.flatMap((f) => Object.values(f.words).flat());
+  expect(words.known.size === all.length, 'search.js: a word is there twice');
+  for (const word of all) expect(!/[&|,:;!]/.test(word) && word === word.toLowerCase(), `search.js: ${word}`);
+  for (const e of CATALOG) expect(!/[^a-z0-9 \-/()]/.test([...`${e.name} ${e.sci}`.toLowerCase()].map((c) => LETTERS[c] ?? c).join('')), `search.js: a letter of ${e.name} (${e.sci}) isn't in LETTERS`);
+  allOf(THREATENED, Object.keys(STATUS), 'search.js THREATENED');
+}
+
 /** Rarity, films, tiers… index closed tables: whoever adds one fills in every table. */
 function tables() {
   const { SPAWNS, SNAP, CLEAR, MOVEMENT, ROLLS, RARITY } = CONFIG;
@@ -180,12 +203,35 @@ function tables() {
   for (const { film } of Object.values(CONFIG.ITEMS).filter((i) => i.film)) expect(film.iso && film.window && film.escape, 'a film without its speed');
 }
 
+/** Everything has its crayon, you can read every word on what it lies on, the app can make every piece, and the first screen starts with it. */
+function style() {
+  const { kind, biome, role, season, daylight, weather } = HUE_OF;
+  const all = { kind: [kind, CONFIG.POI_KINDS], biome: [biome, CONFIG.BIOMES], role: [role, ROLES], weather: [weather, LABELS.WEATHER_ICON] };
+  for (const [name, [hues, things]] of Object.entries(all)) full(hues, Object.keys(things), `theme.js HUE_OF.${name}`);
+  full(season, SEASONS, 'theme.js HUE_OF.season');
+  full(daylight, ['day', 'twilight', 'night'], 'theme.js HUE_OF.daylight');
+  const used = [...Object.values(HUE_OF).flatMap((hues) => (typeof hues === 'string' ? hues : Object.values(hues))), ...WORDS.intro.steps.map((s) => s.hue), ...Object.values(CONFIG.SNAP.TIERS).map((t) => t.hue)];
+  allOf(used.filter(Boolean), Object.keys(CRAYONS), 'theme.js: no crayon');
+
+  const { ink, paper, quiet, faint, go, help } = COLORS;
+  const words = [['faint on ink', faint, ink], ['ink on go', ink, go], ['help on paper', help, paper], ['quiet on paper', quiet, paper]];
+  for (const [name, { bright, deep, tint, wash }] of Object.entries(CRAYONS)) words.push([`ink on ${name}`, ink, bright], [`ink on the tint of ${name}`, ink, tint], [`deep ${name} on paper`, deep, paper], [`quiet on a page of ${name}`, quiet, wash]);
+  for (const [what, a, b] of words) expect(contrast(a, b) >= 4.5, `theme.js: you can't read ${what} (${contrast(a, b).toFixed(1)}, it takes 4.5)`);
+
+  wrong.push(...piecesUss(read('css/pieces.css')).wrong.map((w) => `css/pieces.css: ${w}`));
+  const start = read('index.html');
+  for (const [url] of fontFiles()) expect(!url.includes('-latin-ext-') === start.includes(`href="${url}"`), `index.html: it should start with the letters of theme.js: ${url}`);
+  for (const file of ['index.html', 'manifest.webmanifest']) expect(read(file).includes(`"${CRAYONS[HUE_OF.game].bright}"`), `${file}: it starts in the colour of the first screen, ${CRAYONS[HUE_OF.game].bright}`);
+}
+
 species();
 regions();
 types();
 models();
 places();
 words();
+search();
 tables();
+style();
 const golden = Object.fromEntries(Object.entries(runGolden()).map(([name, result]) => [name, `${printed(result)}\n`]));
-print(JSON.stringify({ build: BUILD.number, catalogVersion: CATALOG_VERSION, wrong, golden, content: contentPage() }));
+print(JSON.stringify({ build: BUILD.number, catalogVersion: CATALOG_VERSION, wrong, golden, content: contentPage(), theme: themeCss() }));

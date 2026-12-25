@@ -2,16 +2,18 @@
 """Everything about GeoSpotter that can be checked without a browser, in about a second.
 
     python3 GeoSpotter/tools/check.py           # check
-    python3 GeoSpotter/tools/check.py --save    # check, and save the golden outputs and docs/CONTENT.md
+    python3 GeoSpotter/tools/check.py --save    # check, and save the golden outputs, docs/CONTENT.md and css/theme.css
 
 Run it after every change. It looks at:
 
   code       every module can be read; every import exists and is used; no layer uses one above it (AGENTS.md, "Architecture");
              nothing is exported, styled or named in the page that nothing uses
+  style      sizes of type and colours come from js/data/theme.js; everything has its crayon, every word can be read on it, and the
+             app can make every piece of css/pieces.css
   data       species, models, icons, places and rewards fit together (tools/check.js)
   rules      js/core/ still gives the golden outputs (tools/golden/). A deliberate change: look at the difference,
              --save, and say so in docs/HISTORY.md; the Unity app follows with its Tools/sync-web.sh
-  documents  links and headings exist, the history has an entry for this build, docs/CONTENT.md is up to date, every
+  documents  links and headings exist, the history has an entry for this build, docs/CONTENT.md and css/theme.css are up to date, every
              module has its place in docs/FEATURES.md (the app's sync-web.sh --check does the same for the C#), AGENTS.md stays
              short, and the rules in .claude/rules/ are about files that exist
 
@@ -39,8 +41,10 @@ LAYERS = {
 SHOWN = 5  # differences per golden case
 MOST_LINES = 200  # of AGENTS.md: a longer one is followed less well
 RULES = sorted((ROOT / '.claude/rules').glob('*.md'))
+# These have light of their own, besides the colours of the theme: film, the picture in the photo game, the dark room.
+LIT = {'css/theme.css', 'css/film.css', 'css/photo-game.css', 'css/rolls.css'}
 # Used by something these checks can't see.
-USED_ELSEWHERE = {'OWN'}  # our own icons, for the app's Tools/export-web-data.js
+USED_ELSEWHERE = {'STROKE'}  # how thick an icon's lines are, for the app's Tools/export-web-data.mjs
 
 problems = []
 
@@ -138,9 +142,10 @@ def unused():
         selectors = ' '.join(s for s in re.findall(r'([^{}]+)\{', sheet) if not s.strip().startswith('@'))
         found += [f'{file}: nothing has {n}' for n in sorted(set(re.findall(r'[.#][A-Za-z_][\w-]*', selectors))) if n[1:] not in in_code]
     sheets = '\n'.join(styles.values())
-    made = set(re.findall(r'(--[\w-]+)\s*:', sheets + all_code)) | set(re.findall(r'''['"`](--[\w-]+)['"`]''', all_code))
-    used = set(re.findall(r'var\((--[\w-]+)', sheets + all_code))
-    pieces = Names(''.join(re.findall(r'[\w-]+\$\{', all_code)))  # var(--room-${n})
+    game = '\n'.join(s for f, s in code.items() if not f.startswith('tools/'))  # the pages in tools/ have names of their own
+    made = set(re.findall(r'(--[\w-]+)\s*:', sheets + game)) | set(re.findall(r'''['"`](--[\w-]+)['"`]''', game))
+    used = set(re.findall(r'var\((--[\w-]+)', sheets + game))
+    pieces = Names(''.join(re.findall(r'--\w[\w-]*\$\{', game)))  # var(--room-${n})
     found += [f'css: nobody uses {n}' for n in sorted(made - used) if n not in pieces]
     found += [f'css: {n} is never set' for n in sorted(used - made) if n not in pieces]
     in_scripts = Names('\n'.join(s for f, s in code.items() if f.startswith('js/')) + sheets)
@@ -149,15 +154,28 @@ def unused():
     return found
 
 
-def type_sizes():
-    """Type has six sizes (css/base.css), so nothing gets too small to read. The debug panel is for us, and keeps its own."""
+def icons():
+    """Every icon the game names is in js/data/icons.js (one that isn't draws a sparkle), and it names every one that's in there."""
+    drawn = set(re.findall(r"^  '((?:ui|art):[\w-]+)':", modules['js/data/icons.js'], re.M))
+    named = {f: set(re.findall(r"""['"`]((?:ui|art):[a-z][\w-]*)['"`]""", s)) for f, s in code.items() if f != 'js/data/icons.js'}
+    in_game = set().union(*(keys for f, keys in named.items() if not f.startswith('tools/')))
+    found = [f'{f}: there is no icon {k}' for f, keys in named.items() for k in sorted(keys - drawn)]
+    return found + [f'js/data/icons.js: nothing shows {k}' for k in sorted(drawn - in_game) if k.startswith('ui:')]
+
+
+def one_style():
+    """Type has five sizes and every colour has a name (js/data/theme.js), so all of it can change in one place."""
     found = []
     for file, sheet in styles.items():
-        if file == 'css/debug.css':
-            continue
         for size in re.findall(r'(?<![\w-])font(?:-size)?:\s*([^;}]+)', sheet):
             if 'var(--f-' not in size and size not in ('inherit', '0'):
-                found.append(f'{file}: "{size}" is not one of the six sizes of type (--f-label … --f-huge)')
+                found.append(f'{file}: "{size}" is not one of the five sizes of type (--f-small … --f-huge)')
+        if file in LIT:
+            continue
+        for name, value in re.findall(r'([\w-]+)\s*:\s*([^;{}]+);', sheet):
+            for colour in re.findall(r'#[0-9a-fA-F]{3,8}\b|\b(?:rgb|hsl)a?\([^)]*\)', re.sub(r'url\([^)]*\)', '', value)):
+                if 'mask' not in name:  # there it only says what you see
+                    found.append(f'{file}: {name} has a colour of its own, {colour}: take one of js/data/theme.js')
     return found
 
 
@@ -244,16 +262,18 @@ def main():
     report(f'{len(modules)} modules can be read', syntax())
     report('imports and layers', imports())
     report('nothing unused', unused())
-    report('six sizes of type', type_sizes())
+    report('every icon is there', icons())
+    report('one style: sizes of type and colours', one_style())
     results = json.loads(jsc('-m', 'tools/check.js'))
-    report('species, models, icons, places and rewards fit together', results['wrong'])
+    report('species, models, icons, places, rewards, words and colours fit together', results['wrong'])
     changed = golden(results['golden'], save)
     report(f"{len(results['golden'])} golden outputs" + (', now saved' if save and changed else ''), changed)
-    page = ROOT / 'docs/CONTENT.md'
-    old = page.read_text() if page.exists() else ''
-    if save:
-        page.write_text(results['content'])
-    report('docs/CONTENT.md is up to date', [] if save or old == results['content'] else ['it lists what was in the game before: run this with --save'])
+    for file, now in {'docs/CONTENT.md': results['content'], 'css/theme.css': results['theme']}.items():
+        page = ROOT / file
+        old = page.read_text() if page.exists() else ''
+        if save:
+            page.write_text(now)
+        report(f'{file} is up to date', [] if save or old == now else ['it has what was in the data before: run this with --save'])
     report('links, headings, the history and the list of features', documents(results['build']))
     report('what agents read', agent_rules())
     sys.exit(1 if problems and not save else 0)

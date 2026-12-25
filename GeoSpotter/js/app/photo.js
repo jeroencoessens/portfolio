@@ -9,8 +9,10 @@ import { hashString } from '../core/hash.js';
 import { photoRewards } from '../core/photo.js';
 import { bestFinish } from '../core/rolls.js';
 import { SHINY, coatOf, isShiny, lookName, lookOf, lookTint, usualLook } from '../core/skins.js';
-import { sizeClass, sizeOf } from '../core/size.js';
+import { sizeOf } from '../core/size.js';
 import { sunPositionDeg } from '../core/world.js';
+import { CRAYONS, HUE_OF } from '../data/theme.js';
+import { WORDS } from '../data/words.js';
 import { keepPicture, sceneWorld } from './album.js';
 import { app, collection, game, hud, inventory, photoGame, progress, spawnService, world } from './app.js';
 import { bloomWhenFull } from './bloom.js';
@@ -18,7 +20,7 @@ import { bestFriends, buddyEntry, calmFactor } from './buddy.js';
 import { checkClears, refreshRoamers } from './clearing.js';
 import { setViewTopColor } from './environment.js';
 import { tooFast } from './hud.js';
-import { rewardFlow, screenPointOf } from './rewards.js';
+import { rewardFlow, screenPointOf, xpIcon } from './rewards.js';
 import { playerSeed } from './saves.js';
 import { documentSpecies } from './stamps.js';
 
@@ -59,7 +61,7 @@ const knowsApproach = (approach) => app.catalog.some((e) => e.approach === appro
 function keepPhoto(poi, look, scene, { tier, bonuses, photo, film, yaw, zoom }) {
   const { entry, instance, biome } = poi.spawn;
   const { ctx } = world;
-  const { SNAP, SPAWNS, ITEMS, SIZES, ROLLS } = CONFIG;
+  const { SNAP, SPAWNS, ITEMS, ROLLS } = CONFIG;
   const own = sizeOf(spawnService.seed, instance);
   const finishNow = () => bestFinish(entry, look.id, collection.picturesOf(entry.id, look.id), ROLLS);
   const before = finishNow();
@@ -83,11 +85,10 @@ function keepPhoto(poi, look, scene, { tier, bonuses, photo, film, yaw, zoom }) 
     news: kept,
     number: frameNumbers(collection)[entry.id],
     look,
-    size: sizeClass(own.size, SIZES),
     rewards: [
-      { icon: 'ui:star', label: 'XP', value: `+${xp}`, color: 'var(--green)' },
-      { icon: ITEMS.pollen.icon, label: ITEMS.pollen.label, value: `+${pollen}`, color: ITEMS.pollen.color },
-      finish > before && !first && { icon: 'ui:canister', label: 'A finer frame in your collection', value: ROLLS.FINISHES[finish].name, color: ITEMS.roll.color },
+      xpIcon(xp),
+      { icon: ITEMS.pollen.icon, count: pollen },
+      finish > before && !first && { icon: ITEMS.roll.icon, count: ROLLS.FINISHES[finish].name }, // its frame is on finer film now
     ].filter(Boolean),
   };
   return { card, xp, pollen };
@@ -95,8 +96,8 @@ function keepPhoto(poi, look, scene, { tier, bonuses, photo, film, yaw, zoom }) 
 
 /** Observe an animal or plant in reach. */
 export async function observe(poi) {
-  if (tooFast()) return hud.toast('Slow down to a walk to observe.', { icon: 'ui:footprints', warn: true });
-  if (!inventory.filmTotal) return hud.toast('No film. Visit a stop for more.', { icon: 'ui:film', warn: true });
+  if (tooFast()) return hud.toast(WORDS.toast.slowDown, { icon: 'ui:footprints', warn: true });
+  if (!inventory.filmTotal) return hud.toast(WORDS.toast.noFilm, { icon: 'ui:film', warn: true });
   const { entry, known, biome } = poi.spawn;
   const look = seenAs(poi.spawn);
   const { zone, ground } = world.ctx;
@@ -121,13 +122,14 @@ export async function observe(poi) {
     if (shot.result === 'observed') kept = keepPhoto(poi, look, scene, shot);
     if (kept) {
       const closed = photoGame.reveal(kept.card);
+      setViewTopColor(CRAYONS[HUE_OF.role[entry.role]].bright); // …and then the page's
       spawnService.invalidate(); // take it off the map, and name the others of its species
       refreshRoamers();
       ({ print } = await closed);
     }
   } catch (err) {
     console.error('[photo]', err);
-    hud.toast("The camera didn't open. Try again.", { icon: 'ui:camera', warn: true });
+    hud.toast(WORDS.toast.noCamera, { icon: 'ui:camera', warn: true });
   } finally {
     photoGame.close(); // whatever happened, it never stays open
     setViewTopColor(null);

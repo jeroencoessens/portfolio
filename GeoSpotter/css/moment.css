@@ -1,34 +1,29 @@
-/* Moment cards (ui/moment.js): level up, weekly goal, rescue, release, bond level. */
-
+/* Moment cards (ui/moment.js): a new level, a weekly goal, an animal to look after or to let go, a closer bond. Its picture sits on top of the
+   card, half out of it. */
 .moment {
-  background: rgba(16, 32, 24, 0.4);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
+  background: var(--veil);
   outline: none;
 }
 .moment-card {
+  position: relative;
   display: grid;
   justify-items: center;
-  gap: 2px;
+  gap: 12px;
   width: min(340px, 100%);
-  padding: 24px 26px 22px;
-  border-radius: 26px;
-  background: #fff;
-  box-shadow: var(--shadow);
+  margin-top: 60px;
+  padding: 88px 20px 20px;
   text-align: center;
-  animation: flip-in 0.45s ease-out;
+  animation: pop-in 0.35s var(--spring);
 }
 .moment-art {
-  display: grid;
-  place-items: center;
-  width: 92px;
-  height: 92px;
-  margin-bottom: 6px;
-  border-radius: 50%;
-  background: var(--tint);
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--tint) 25%, #fff);
+  position: absolute;
+  top: -64px;
+  left: calc(50% - 70px);
+  width: 140px;
+  height: 140px;
+  border: 8px solid var(--paper);
 }
-/* Release: the animal hops, eager to go (it runs off on the map after "Let it go"). */
+/* It hops, eager to go (it runs off on the map after "Let it go"). */
 .moment-art.eager svg {
   animation: eager 0.9s ease-in-out infinite;
 }
@@ -42,50 +37,27 @@
     transform: translateY(-10px) rotate(-6deg);
   }
 }
-.moment-icon {
-  margin-bottom: 4px;
+.moment-card .dots {
+  width: 100%;
 }
-.moment-kicker {
-  margin: 4px 0 0;
-  font-size: var(--f-label);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-}
-.moment-title {
-  font-size: var(--f-big);
-  line-height: 1.2;
-}
-.moment-title.big {
-  font-size: var(--f-huge);
-  line-height: 1;
-}
-.moment-sub {
-  margin: 6px 0 0;
-  font-size: var(--f-small);
-  color: var(--ink-soft);
-}
-.moment-pips {
-  --size: 14px;
-  --gap: 8px;
-  --on: var(--violet);
-  margin-top: 10px;
-}
-.moment-card .btn-game {
-  margin-top: 16px;
-  animation: none;
-}
-.gift {
-  display: flex;
-  flex-wrap: wrap;
+.moment-card .gifts {
   justify-content: center;
-  gap: 12px;
-  margin-top: 12px;
-  font-weight: 800;
 }
-.gift span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.moment-card .btn {
+  margin-top: 8px;
+}
+/* A phone on its side: the picture beside the words, so the button stays on the screen. */
+@media (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  .moment-card {
+    justify-items: start;
+    width: min(560px, 100%);
+    min-height: 180px;
+    margin: 0;
+    padding: 20px 20px 20px 176px;
+    text-align: left;
+  }
+  .moment-art {
+    top: calc(50% - 70px);
+    left: 18px;
+  }
 }

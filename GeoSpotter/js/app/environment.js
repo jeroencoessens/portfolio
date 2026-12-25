@@ -4,7 +4,7 @@
 import { CONFIG } from '../config.js';
 import { paletteFor } from '../core/atmosphere.js';
 import { haversineM } from '../core/geo.js';
-import { contextAt } from '../core/world.js';
+import { contextAt, signOf } from '../core/world.js';
 import { ATMOSPHERE } from '../data/atmosphere.js';
 import { REGIONS } from '../data/regions.js';
 import { SEASON_ICON, DAYLIGHT_ICON, WEATHER_ICON } from '../data/world-labels.js';
@@ -50,12 +50,13 @@ export function setViewTopColor(css) {
 /** For the copied log: what the page did about the status bar. */
 export const topColorInfo = () => ({ map: top.map, view: top.view, applied: top.applied });
 
-/** Context button: the season, with time of day (or rain/snow) as a badge. */
+const SIGNS = { season: SEASON_ICON, daylight: DAYLIGHT_ICON, weather: WEATHER_ICON };
+
+/** Context button: what you'd notice first, the weather, the dark or the season. */
 function refreshContextButton() {
-  const c = world.ctx;
-  if (!c) return;
-  const wet = c.weather === 'rain' || c.weather === 'snow' || c.weather === 'storm';
-  hud.setContextButton(SEASON_ICON[c.season], wet ? WEATHER_ICON[c.weather] : DAYLIGHT_ICON[c.daylight]);
+  if (!world.ctx) return;
+  const [what, which] = signOf(world.ctx);
+  hud.setContextButton(SIGNS[what][which], which);
 }
 
 const EVERY_MS = 5000;

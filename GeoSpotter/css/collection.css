@@ -1,294 +1,150 @@
-/* Bag → Collection (ui/tabs/collection.js): the three views, the strip with your last photos, how far you are, and the round filters. */
+/* Bag → Collection (ui/tabs/collection.js): the two views, the search field, the filter buttons, and the sheet with all filters. The film
+   itself: film.css. */
 
-.segments {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px 4px 7px;
-  border-radius: 18px;
-  background: #e2ebe4;
+/* Where you are: a tap for the list of places. */
+.region {
+  margin-top: 10px;
 }
-.segments button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 42px;
-  padding: 0 4px;
-  border: 0;
-  border-radius: 14px;
-  background: none;
-  color: var(--ink-soft);
-  font: inherit;
-  font-size: var(--f-small);
-  font-weight: 700;
-  cursor: pointer;
-}
-.segments button[aria-selected='true'] {
-  background: #fff;
-  color: var(--ink);
-  box-shadow: 0 3px 0 var(--edge);
-}
-.guide-head .head-card,
-.guide-head .roll-card {
-  margin: 12px 0 0;
-}
-/* Your last photos: swipe along them. The film (.side-film in film.css) runs off the screen on both sides. */
-.photo-strip {
-  margin: 12px calc(-1 * var(--pad)) 0;
-  overflow: auto hidden;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-}
-.photo-strip::-webkit-scrollbar {
+.region:empty {
   display: none;
 }
-.photo-strip .side-film {
-  --photo: min(216px, 56vw, 30dvh);
-  display: flex;
-  gap: 12px;
-  width: max-content;
-  margin: 0;
-  padding: 0 calc(50vw - var(--photo) / 2);
-  list-style: none;
-}
-.photo-strip li {
-  scroll-snap-align: center;
-}
-.photo-strip button {
+.region button {
   display: grid;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.side-words {
-  display: grid;
-  justify-items: center;
-  width: var(--photo);
-  padding-top: 9px;
-  font-size: var(--f-small);
-  color: var(--ink-soft);
-}
-.side-words b {
-  display: flex;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px;
-  font-size: var(--f-title);
-  color: var(--ink);
-}
-/* Only the photo in the middle has words. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .side-words {
-      animation: in-the-middle linear both;
-      animation-timeline: view(inline);
-    }
-  }
-}
-@keyframes in-the-middle {
-  0%,
-  28%,
-  72%,
-  100% {
-    opacity: 0;
-  }
-  45%,
-  55% {
-    opacity: 1;
-  }
-}
-.tally {
-  display: flex;
-  justify-content: space-evenly;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--f-small);
-  color: var(--ink-soft);
-}
-.tally li {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.tally b {
-  font-size: var(--f-text);
-  color: var(--ink);
-}
-.regions-open {
-  flex: none;
-}
-.regions-open svg {
-  transition: transform 0.2s;
-}
-.regions-open[aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
-.regions {
-  display: grid;
-  gap: 8px;
-  margin: 8px 0 0;
-  animation: rise-in 0.2s ease-out;
-}
-.regions ul {
-  display: grid;
-  gap: 8px;
-  margin: 8px 0;
-  padding: 0;
-  list-style: none;
-}
-.regions summary {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 11px 14px;
-  border-radius: 16px;
-  background: var(--secondary);
-  font-weight: 800;
-  list-style: none;
-  cursor: pointer;
-}
-.regions summary::-webkit-details-marker {
-  display: none;
-}
-.regions summary svg:last-child {
-  margin-left: auto;
-  transition: transform 0.2s;
-}
-.regions [open] summary svg:last-child {
-  transform: rotate(180deg);
-}
-.regions button {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 4px 8px;
+  gap: 6px 12px;
   width: 100%;
-  padding: 10px 14px;
-  border: 0;
-  border-radius: 16px;
-  background: #fff;
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--f-small);
-  text-align: left;
-  box-shadow: 0 3px 0 var(--edge);
-  cursor: pointer;
 }
-.regions button[aria-current='true'] {
-  box-shadow: 0 3px 0 var(--edge), inset 0 0 0 2px var(--violet);
+.region b {
+  margin: 0;
 }
-.regions b svg {
-  margin-left: 5px;
-  vertical-align: -3px;
+.region .bar {
+  grid-row: 2;
 }
-.regions span {
-  font-weight: 700;
-  color: var(--ink-soft);
+.region b:last-child {
+  grid-row: 2;
 }
-.regions .how-far {
-  grid-column: 1 / -1;
-  height: 7px;
-  margin: 2px 0;
-  border-radius: 999px;
-  background: linear-gradient(var(--violet), var(--violet)) 0 0 / var(--met) 100% no-repeat var(--track);
+.region [aria-expanded='true'] .fold-arrow {
+  rotate: 180deg;
 }
-/* The groups, then the roles: they stay in reach while the film scrolls under them. Only the one you picked has words. */
-.filters {
-  position: sticky;
-  top: -12px;
-  z-index: 1;
+.search {
   display: flex;
   gap: 8px;
-  margin: 6px calc(-1 * var(--pad)) 6px;
-  padding: 10px var(--pad) 12px;
-  background: linear-gradient(var(--page) 88%, transparent);
+  margin-top: 10px;
+}
+.search .field {
+  padding-right: 4px; /* the button that empties it */
+}
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  outline: 0;
+  text-overflow: ellipsis;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.field input::placeholder {
+  color: var(--quiet);
+  opacity: 1;
+}
+.field input::-webkit-search-cancel-button {
+  display: none;
+}
+.field button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.search > .btn {
+  gap: 8px;
+  min-width: 64px;
+  min-height: 56px;
+  padding: 0 14px;
+}
+/* The ones you need most, in one row: swipe along it. */
+.chip-row {
+  display: flex;
+  gap: 7px;
+  margin: 10px calc(-1 * var(--pad)) 0;
+  padding: 0 var(--pad);
   overflow-x: auto;
   scrollbar-width: none;
 }
-.filters::-webkit-scrollbar {
+.chip-row::-webkit-scrollbar {
   display: none;
 }
-.filter {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-width: 46px;
-  height: 46px;
+.chip span::first-letter {
+  text-transform: uppercase;
+}
+[data-part='roll'] .btn {
+  margin-top: 12px;
+}
+.result {
+  margin-top: 14px;
+}
+.result:empty {
+  margin: 0;
+}
+[data-part='list'] {
+  margin-top: 14px;
+}
+/* The list of places. */
+.places .row {
+  width: 100%;
+}
+.places .bar {
+  margin-top: 5px;
+}
+.places .bar,
+.places .bar-fill {
+  height: 12px;
+}
+.places .bar-fill {
+  min-width: 12px;
+}
+.places .row > b {
+  min-width: 4.8em; /* so all bars are as long */
+  text-align: right;
+}
+.places span > svg {
+  margin-right: 5px;
+  vertical-align: -4px;
+}
+.places [aria-current='true'] {
+  font-weight: var(--w-bold);
+}
+/* All filters, over the lower part of the screen. */
+.sheet {
+  width: min(560px, 100vw);
+  max-width: none;
+  max-height: calc(100dvh - 40px - var(--safe-top));
+  margin: auto auto 0;
   padding: 0;
   border: 0;
-  border-radius: 999px;
-  background: #fff;
+  border-radius: var(--card) var(--card) 0 0;
+  background: var(--wash);
   color: var(--ink);
-  font: inherit;
-  font-size: var(--f-text);
-  box-shadow: 0 3px 0 var(--edge);
-  cursor: pointer;
+  overflow: hidden;
 }
-.filter span {
-  opacity: 0.75;
-}
-.filter[aria-selected='true'] {
-  padding: 0 17px 0 13px;
-  background: var(--ink);
-  color: #fff;
-  box-shadow: 0 3px 0 #0d1f15;
-}
-.filter.role {
-  background: var(--c);
-  color: #fff;
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 68%, #000);
-}
-.filter:not(.role) + .role {
-  margin-left: 14px;
-}
-.filter:active {
-  transform: translateY(2px);
-  box-shadow: none;
-}
-/* What a role is about, and whom it helps. */
-.role-card {
+.sheet[open] {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 10px 14px;
-  margin: 0 0 14px;
-  padding: 14px;
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--c) 13%, #fff);
+  grid-template-rows: minmax(0, 1fr) auto;
+  animation: page-up 0.3s var(--spring);
 }
-.role-card > span {
+.sheet::backdrop {
+  background: var(--veil);
+}
+.sheet-body {
+  padding: 16px var(--side);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sheet-foot {
   display: grid;
-  place-items: center;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  background: var(--c);
-  color: #fff;
-}
-.role-card p {
-  margin: 0;
-  line-height: 1.35;
-}
-.role-card p b {
-  display: block;
-  font-size: var(--f-title);
-}
-.role-card > div {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  font-size: var(--f-small);
-  color: var(--ink-soft);
-}
-#menu-body section:first-of-type > h3 {
-  margin-top: 6px;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  padding: 12px var(--side) calc(12px + var(--safe-bottom));
+  background: var(--bright);
 }

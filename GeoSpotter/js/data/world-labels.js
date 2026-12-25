@@ -39,5 +39,5 @@ export const NOT_AT_HOME = {
 };
 /** Where a patient came from (core/rescue.js sources), on its card and in Bag → Care. */
 export const PATIENT_FROM = { liberated: 'Rescued', sanctuary: 'From a sanctuary', cleared: 'Found hurt nearby', test: 'Test patient' };
-// Area kinds from the map's place labels (services/area-names.js), for stamps and postmarks.
+// Area kinds from the map's place labels (services/area-names.js), for the stamps.
 export const AREA_NAMES = { city: 'City', town: 'Town', village: 'Village', hamlet: 'Hamlet', suburb: 'Neighbourhood', quarter: 'Quarter' };

@@ -19,13 +19,14 @@ import { SHINY, coatOf, lookTint, usualLook } from '../core/skins.js';
 import { ATMOSPHERE } from '../data/atmosphere.js';
 import { CREATURES } from '../data/models.js';
 import { REGIONS } from '../data/regions.js';
+import { COLORS } from '../data/theme.js';
 import { PhotoStore } from '../services/photo-store.js';
 import { wait } from '../ui/motion.js';
 import { collection, menus, photoGame, rollView } from './app.js';
 
 const WIDE = { frame: 360, slide: 640 }; // of a picture of film, in pixels
-const PAGE = '#f6fbf4'; // css/base.css --page: what you see through the holes of film
-const FILM = 4; // the drawing in render/film/: count on when frames look different, so they're made again
+const PAGE = COLORS.paper; // what you see through the holes of film
+const FILM = 5; // the drawing in render/film/: count on when frames look different, so they're made again
 const USUAL = usualLook(CONFIG.SKINS); // of a portrait
 const store = new PhotoStore();
 const shown = new Map(); // "species/look/size" → {at, url: Promise<string|null>} of what the open page shows
@@ -113,11 +114,17 @@ function filmOf(entry, look, size) {
 }
 
 /** Make a picture. One at a time, with a pause in between, and only while somebody is looking. */
-const queue = (make) =>
+const queue = (id, make) =>
   new Promise((resolve) => {
-    asked.push({ make, resolve, onTop: rollView.isOpen });
+    asked.push({ id, make, resolve, onTop: rollView.isOpen });
     if (!busy) makeAsked();
   });
+
+/** It's asked for again: you typed on, and it's still on screen. Then it's next, or it waits for all that came and went since. */
+function hurry(id) {
+  const at = asked.findIndex((a) => a.id === id);
+  if (at >= 0) asked.push(...asked.splice(at, 1));
+}
 
 async function makeAsked() {
   busy = true;
@@ -142,7 +149,8 @@ async function find(entry, look, size, { stamp, job, make }) {
   const kept = await store.get(`${key}/${size}`);
   if (kept?.at === stamp.at && kept.shape === stamp.shape) return new Blob([kept.bytes], { type: 'image/jpeg' });
   const id = `${key}/${job}`;
-  if (!making.has(id)) making.set(id, queue(make).then((pictures) => pictures && keep(key, stamp, pictures)).finally(() => making.delete(id)));
+  hurry(id);
+  if (!making.has(id)) making.set(id, queue(id, make).then((pictures) => pictures && keep(key, stamp, pictures)).finally(() => making.delete(id)));
   return (await making.get(id))?.[size] ?? null;
 }
 
@@ -156,7 +164,8 @@ export async function pictureOf(entry, look, size = 'thumb') {
   const source = WIDE[size] ? filmOf(entry, shownLook, size) : photoOf(entry, shownLook);
   const key = `${entry.id}/${shownLook}/${size}`;
   const { at } = source.stamp;
-  if (shown.get(key)?.at !== at) shown.set(key, { at, url: find(entry, shownLook, size, source).then((blob) => (blob ? URL.createObjectURL(blob) : null)) });
+  if (shown.get(key)?.at === at) hurry(`${entry.id}/${shownLook}/${source.job}`);
+  else shown.set(key, { at, url: find(entry, shownLook, size, source).then((blob) => (blob ? URL.createObjectURL(blob) : null)) });
   const url = await shown.get(key)?.url;
   if (!url) shown.delete(key); // try again next time
   return url ?? null;

@@ -1,6 +1,6 @@
 # Icon licences
 
-`js/data/icons.js` contains icons copied from these sets (the frog is our own).
+`js/data/icons.js` has icons from these two sets, written out as one path each, next to our own. The app has the same file (`Data/icons.json`), with these licences in it.
 
 ## Lucide (lucide-static 1.87.0)
 
@@ -75,3 +75,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+# The typeface
+
+**M PLUS Rounded 1c** (Copyright 2021 The M+ FONTS Project Authors, https://github.com/coz-m/MPLUS_FONTS) is under the SIL Open Font License 1.1. It isn't in this repository: `css/theme.css` asks jsDelivr for it.

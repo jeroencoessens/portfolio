@@ -1,163 +1,101 @@
-/* Full-page screens before the game: intro, finding your location, errors (ui/screens.js). */
-
+/* Full screens before the game: the first one, finding you, and what went wrong (ui/screens.js). In the colour of grass. */
 .screen {
   position: fixed;
   inset: 0;
   z-index: 30;
-  display: grid;
-  place-items: center;
-  padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom))
-    calc(16px + var(--safe-left));
-  background: linear-gradient(180deg, #7ccfff 0%, #e4f8ff 45%, #b4e6a5 46%, #8edb8a 100%);
-  background-color: #7ccfff; /* iOS 26+ colours the status bar from this, not from the gradient */
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  background-color: var(--bright); /* iOS 26+ colours the status bar from this */
+  overflow: hidden auto;
 }
-.screen-card {
-  width: min(420px, 100%);
-  padding: 28px 22px;
-  border-radius: 24px;
-  background: var(--card);
-  box-shadow: var(--shadow);
-  text-align: center;
+.screen-text {
+  display: grid;
+  gap: 14px;
+  width: min(460px, 100%);
+  margin: 0 auto;
+  padding: 20px calc(20px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(20px + var(--safe-left));
 }
 .screen h1 {
-  margin: 8px 0 4px;
-  font-size: var(--f-huge);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
+  text-align: center;
 }
-.screen h2 {
-  margin: 0 0 8px;
+.screen a {
+  color: inherit;
 }
-.lead {
-  margin: 0 0 18px;
-  font-size: var(--f-text);
-  color: var(--ink-soft);
-}
-.note {
-  margin: 10px 0 0;
-  font-size: var(--f-small);
-  color: #b05c00;
-}
-.note:empty {
-  display: none;
-}
-.legend {
+#intro {
   display: grid;
   gap: 10px;
-  margin: 0 auto 22px;
-  padding: 0;
-  width: fit-content;
-  list-style: none;
-  text-align: left;
-  font-weight: 700;
+  animation: pop-in 0.4s var(--spring);
 }
-.legend li {
+#intro > .title {
+  margin-bottom: 8px;
+  text-align: center;
+  text-wrap: balance;
+}
+#intro > .small-print {
+  color: inherit;
+  text-align: center;
+}
+.steps {
+  display: grid;
+  gap: 14px;
+}
+.steps p {
   display: flex;
   align-items: center;
   gap: 14px;
 }
-.legend svg {
-  width: 48px;
-  height: 48px;
-  padding: 11px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--c) 18%, #fff);
-  color: color-mix(in srgb, var(--c) 82%, #000);
+/* A strip of film with who you may meet, as it hangs to dry. It runs off the screen on both sides. */
+.intro-film {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  width: 110%;
+  margin: calc(18px + var(--safe-top)) 0 14px -5%;
+  padding: 22px 0;
+  overflow: hidden;
+  background: repeating-linear-gradient(90deg, var(--bright) 0 9px, transparent 9px 21px) 50% 6px / 100% 9px no-repeat, repeating-linear-gradient(90deg, var(--bright) 0 9px, transparent 9px 21px) 50% calc(100% - 6px) / 100% 9px no-repeat, var(--film-base);
+  rotate: -3deg;
 }
-.privacy {
-  margin: 16px 0 0;
+.intro-film span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  border-radius: 6px;
+  color: var(--paper);
 }
-.privacy p {
-  margin: 8px 0 0;
+#status-spinner,
+#screen-status .bar {
+  margin-bottom: 8px;
 }
-.help {
-  text-align: left;
-  font-size: var(--f-small);
-  color: var(--ink-soft);
-  margin-bottom: 16px;
+#screen-status .bar,
+#screen-status .spinner {
+  background: var(--paper);
 }
-.help:empty {
-  display: none;
+#screen-status .bar-fill {
+  background: var(--edge); /* its own green is the screen's */
+  border-color: var(--deep);
 }
-.help ul {
+#error-help ul {
+  margin: 8px 0;
   padding-left: 1.2em;
+  list-style: disc;
+}
+#error-help li {
   margin: 6px 0;
 }
-.btn {
-  display: block;
-  width: 100%;
-  min-height: 52px;
-  margin: 10px 0 0;
-  padding: 12px 18px;
-  border: 0;
-  border-radius: 999px;
-  font: inherit;
-  font-weight: 700;
-  font-size: var(--f-text);
-  cursor: pointer;
-  transition: transform 0.1s;
-}
-.btn:active {
-  transform: scale(0.97);
-}
-.btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-.btn-primary {
-  background: var(--primary);
-  color: var(--primary-ink);
-  box-shadow: 0 4px 0 var(--primary-edge);
-}
-.btn-secondary {
-  background: var(--secondary);
-  color: var(--ink);
-}
-.spinner {
-  width: 54px;
-  height: 54px;
-  margin: 0 auto 16px;
-  border-radius: 50%;
-  border: 6px solid #e9f6ee;
-  border-top-color: var(--primary);
-  animation: spin 0.9s linear infinite;
-}
-/* Landscape phones: tighter cards so nothing is cut off. */
+/* On its side there's no room for the film. */
 @media (max-height: 480px) {
-  .screen-card {
-    padding: 16px 18px;
-  }
-  .logo {
+  .intro-film {
     display: none;
   }
+}
+@media (max-width: 359px) {
   .screen h1 {
     font-size: var(--f-big);
   }
-  .btn {
-    min-height: 44px;
-    margin-top: 8px;
-  }
-}
-/* The world is loading. */
-.load-bar {
-  appearance: none;
-  display: block;
-  width: 100%;
-  height: 12px;
-  border: 0;
-  border-radius: 999px;
-  overflow: hidden;
-  background: var(--track);
-}
-.load-bar::-webkit-progress-bar {
-  background: var(--track);
-}
-.load-bar::-webkit-progress-value {
-  border-radius: 999px;
-  background: var(--green);
-  transition: inline-size 0.2s;
-}
-.load-bar::-moz-progress-bar {
-  border-radius: 999px;
-  background: var(--green);
 }

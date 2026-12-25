@@ -8,6 +8,7 @@ import { groupNoun, isStill } from '../core/groups.js';
 import { mergePlaces, withoutFarmSheds } from '../core/places.js';
 import { FULL, recognised, renderSet } from '../core/render-set.js';
 import { coatOf, skinTint } from '../core/skins.js';
+import { WORDS } from '../data/words.js';
 import { app, collection, game, hud, poiService, progress, sources, spawnService, view } from './app.js';
 import { isSensed } from './buddy.js';
 import { rescueWaiting } from './care.js';
@@ -137,7 +138,7 @@ poiService.on('status', ({ state, message }) => {
   // A busy OpenStreetMap server isn't one: the map's own places and Wikipedia fill in, the loader
   // says "Map data busy", and the details go to the log and the debug panel.
   if (state === 'fallback') console.info('[poi]', message);
-  else if (state === 'error') hud.toast(message, { warn: true, ms: 8000 });
+  else if (state === 'error') hud.toast(WORDS.toast.noPlaces, { warn: true, ms: 8000 });
 });
 
 /**

@@ -1,14 +1,12 @@
 // Film: how your collection is shown (the collection, a species' looks, the buddy picker). Every column is a strip of film with
 // its frames on top of each other: the animal on its backdrop, on the finish that goes with how rare it is (core/rolls.js),
-// with its name written over it, and what it does for the rest of nature (data/types.js) in a corner. What you don't know yet is a
-// frame that isn't developed: only a shape shows. Your own photos are on film on its side, with the camera's settings on its edge.
+// with its name written over it. What you don't know yet is a frame that isn't developed: only a shape shows. Your own photos are on film on its side, with the camera's settings on its edge.
 // Style: css/film.css. The pictures: app/album.js; the same frames, to tilt and turn over: ui/rolls/roll-view.js.
 
 import { cameraOf, exposureText } from '../core/exposure.js';
 import { frameOf } from '../core/rolls.js';
 import { usualLook } from '../core/skins.js';
 import { svgIcon } from '../data/icons.js';
-import { ROLES } from '../data/types.js';
 import { esc } from './format.js';
 
 /**
@@ -21,20 +19,20 @@ import { esc } from './format.js';
  * @param {string|null} [o.picture]  'species/look' ('species/' = you know it, but have no picture of it); null = undeveloped
  * @param {number} [o.finish]  index of CONFIG.ROLLS.FINISHES: from the second on, light slides over it while you scroll
  * @param {number} [o.rarity]  1–4: as many of its four diamonds are filled
- * @param {string} [o.role]  of data/types.js
  * @param {string} [o.tint]  its colour until the picture is there
  * @param {string[]} [o.marks]  small icons on the picture (HTML)
  * @param {string} [o.cls]  'current' = circled in red pencil
  */
-export function filmFrame({ data, icon, name, sub = '', picture = null, finish = 0, rarity = 0, role = '', tint = '#8a9a90', marks = [], cls = '' }) {
-  return `<li class="frame ${picture === null ? 'blank' : ''} ${cls}" style="--tint:${tint}">
+export function filmFrame({ data, icon, name, sub = '', picture = null, finish = 0, rarity = 0, tint = '#8a9a90', marks = [], cls = '' }) {
+  const longest = Math.max(...name.split(/[\s-]/).map((word) => word.length));
+  return `<li class="frame ${picture === null ? 'blank' : ''} ${cls}" style="--own:${tint}">
     <button type="button" ${data}${cls.includes('current') ? ' aria-current="true"' : ''}>
       <span class="frame-film">
         ${framePicture({ icon, picture, finish })}
         ${rarity ? rarityMark(rarity, 'frame-rarity') : ''}
-        ${role || marks.length ? `<span class="frame-marks">${role && `<i style="--c:${ROLES[role].color}">${svgIcon(ROLES[role].icon, { size: 15 })}</i>`}${marks.map((mark) => `<i>${mark}</i>`).join('')}</span>` : ''}
+        ${marks.length ? `<span class="frame-marks">${marks.map((mark) => `<i>${mark}</i>`).join('')}</span>` : ''}
       </span>
-      <span class="frame-words"><b>${esc(name)}</b>${sub}</span>
+      <span class="frame-words"><b style="--n:${longest}">${esc(name)}</b>${sub}</span>
     </button>
   </li>`;
 }

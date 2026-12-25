@@ -86,12 +86,18 @@ export function contextAt({ lat, lng, date = new Date(), elevationM = 0, weather
 
 /**
  * What's special for wildlife here and now, in one sentence: the weather when it matters, else the time of day, else the season.
- * @param {{season:string, daylight:string, weather:string|null}} ctx
+ * @param {{season:string, zone:string, daylight:string, weather:string|null}} ctx
  * @param {{SEASON_NOTE:object, DAYLIGHT_NOTE:object, WEATHER_NOTE:object}} notes  data/world-labels.js
  */
-export function noteFor({ season, daylight, weather }, { SEASON_NOTE, DAYLIGHT_NOTE, WEATHER_NOTE }) {
-  const basking = weather !== 'clear' || daylight === 'day'; // a clear sky warms nobody at night
-  return (basking && WEATHER_NOTE[weather]) || DAYLIGHT_NOTE[daylight] || SEASON_NOTE[season];
+export function noteFor({ season, zone, daylight, weather }, { SEASON_NOTE, DAYLIGHT_NOTE, WEATHER_NOTE }) {
+  const warming = daylight === 'day' && (season !== 'winter' || zone === 'tropical'); // a clear sky warms nobody at night or in winter
+  return ((weather !== 'clear' || warming) && WEATHER_NOTE[weather]) || DAYLIGHT_NOTE[daylight] || SEASON_NOTE[season];
+}
+
+/** What to see at a glance, as [what, which]: the weather when you'd notice it, else dusk or night, else the season. */
+export function signOf({ season, daylight, weather }) {
+  if (['rain', 'snow', 'fog', 'storm'].includes(weather)) return ['weather', weather];
+  return daylight === 'day' ? ['season', season] : ['daylight', daylight];
 }
 
 /** The weather in a word, from the code weather services answer with (WMO 4677): 'clear' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'storm'. */

@@ -12,6 +12,7 @@ paths:
 
 - **One use for each, where you'd expect it:** film (200, 800, 3200: its speed) → photos; meals → patients in care, **never a wild animal**; pollen → the ring round the bag; XP → the ring round the
   profile; rolls → opening. A new thing to carry must replace one of these, or it's one too many.
+- **The number on the bag** (`app/hud.js`) is only what waits for you in it: animals that can go home, and rolls. The bag then opens on Care when somebody can go home.
 - **Pollen** (`core/bloom.js`): at 500 it empties by itself and flowers open around you; `CLEAR.ROAMERS` animals come for `ROAM_MIN`, pollinators first. Only after a photo on the map, on open land;
   otherwise the ring stays full until the next photo.
 - **A level gives** `levelGift(level)`: film and meals always, a roll every 2nd, a foster place every 5th. Levels: `xpForLevel(L) = 100·L·(L−1)`.

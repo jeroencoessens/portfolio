@@ -1,0 +1,367 @@
+/* The pieces every screen is made of, for BOTH apps. The web uses this file as it is; the app's UI/Pieces.uss is made from it
+   (tools/uss.js, by the app's Tools/sync-web.sh). So another look for a button is one change here. Colours, sizes, corners: js/data/theme.js.
+
+   It keeps to what both know: classes, boxes in a row or a column, plain colours. No gradients, shadows or sums, no elements by name.
+   tools/check.py says so when the app can't do something. What only one screen has is in that screen's own sheet. To see every piece, and
+   to try other colours and corners: tools/style.html.
+
+   TOYS. What you can press is thick: it has a base, a darker edge at its bottom, and it goes down when you press it (then the edge is at
+   its top). What's chosen stays down, in the bright colour. What lies flat is there to read, and what's hollow you fill. */
+
+/* ---------- words ---------- */
+.small {
+  font-size: var(--f-small);
+}
+.title {
+  font-size: var(--f-title);
+  font-weight: var(--w-bold);
+  line-height: 1.15;
+}
+.big {
+  font-size: var(--f-big);
+  font-weight: var(--w-bold);
+  line-height: 1.05;
+}
+.huge {
+  font-size: var(--f-huge);
+  font-weight: var(--w-bold);
+  line-height: 0.95;
+}
+.bold {
+  font-weight: var(--w-bold);
+}
+.quiet {
+  color: var(--quiet);
+}
+
+/* ---------- what you can press ---------- */
+.toy {
+  border: var(--stroke) solid var(--tint);
+  border-bottom-width: var(--base);
+  background: var(--paper);
+  color: var(--ink);
+}
+/* Over the map or a photo, which can be as light as snow: a darker edge. */
+.over .toy {
+  border-color: var(--edge);
+}
+.toy.go {
+  border-color: var(--go-edge);
+  background: var(--go);
+}
+.toy[aria-pressed='true'] {
+  border-color: var(--edge);
+  background: var(--bright);
+}
+.toy:active,
+.toy[aria-pressed='true'] {
+  border-top-width: var(--base);
+  border-bottom-width: var(--stroke);
+}
+.toy:disabled {
+  opacity: 0.4;
+}
+/* Its shapes. A button says what it does… */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: var(--button);
+  padding: 4px 24px;
+  border-radius: var(--pill);
+  font-size: var(--f-title);
+  font-weight: var(--w-bold);
+  line-height: 1.1;
+}
+/* …next to something else it's less high, in the size of the text… */
+.btn.low {
+  min-height: 48px;
+  padding: 2px 18px;
+  font-size: var(--f-text);
+}
+.wide {
+  width: 100%;
+}
+/* …and a round one goes somewhere. */
+.round {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 68px;
+  border-radius: 34px;
+}
+.round.low {
+  width: 52px;
+  height: 56px;
+}
+/* One of a few, or of many: a page of two, a filter. */
+.chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: var(--pill);
+  white-space: nowrap;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* A whole card to press. */
+.tile {
+  padding: 12px 16px;
+  border-radius: var(--tile);
+}
+/* What's hollow you fill: something to type, or to choose. Its edge is at the top. */
+.field {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0 16px;
+  border: var(--stroke) solid var(--tint);
+  border-top-width: var(--base);
+  border-radius: var(--pill);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--f-text);
+}
+.field:focus-within {
+  border-color: var(--edge);
+}
+
+/* ---------- what you read ---------- */
+.card {
+  padding: 18px;
+  border-radius: var(--card);
+  background: var(--paper);
+}
+/* What isn't needed to play is one tap away: a card with only its name, until you press it. Open, it lies flat. */
+.fold {
+  border: var(--stroke) solid var(--tint);
+  border-bottom-width: var(--base);
+  border-radius: var(--tile);
+  background: var(--paper);
+  color: var(--ink);
+}
+.fold:active,
+.fold[open] {
+  border-top-width: var(--base);
+  border-bottom-width: var(--stroke);
+}
+.fold-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 4px 18px;
+  font-weight: var(--w-bold);
+}
+.fold-inside {
+  padding: 2px 18px 18px;
+}
+.fold-arrow {
+  flex: none;
+  color: var(--deep);
+}
+.fold[open] .fold-arrow {
+  rotate: 180deg;
+}
+/* A line with a pictogram instead of a label. */
+.fact {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 0;
+}
+/* A pictogram with its number: what you'd get, or what you got. */
+.gifts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-weight: var(--w-bold);
+}
+.gift {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+}
+/* A line of a list, in a card. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 8px 0;
+}
+.row-words {
+  flex: 1;
+}
+/* The pebble under a pictogram: no two corners are the same. Without a crayon of its own it has that of the page. */
+.pebble {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 56% 44% 52% 48%;
+  background: var(--bright);
+  color: var(--ink);
+}
+.pebble.low {
+  width: 34px;
+  height: 34px;
+}
+/* On an animal's own colour. */
+.pebble.own {
+  color: var(--paper);
+}
+/* A pebble and what it's called. */
+.kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+/* A word that says how something is. Never something to press. */
+.tag {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  min-height: 25px;
+  padding: 3px 11px;
+  border-radius: var(--pill);
+  background: var(--bright);
+  color: var(--ink);
+  font-size: var(--f-small);
+  font-weight: var(--w-bold);
+  line-height: 1.35;
+  white-space: nowrap;
+}
+/* So many things wait there. */
+.count {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: var(--pill);
+  background: var(--go);
+  color: var(--ink);
+  font-size: var(--f-small);
+  font-weight: var(--w-bold);
+  line-height: 26px;
+  text-align: center;
+}
+/* An animal's own picture, on its own colour, as a print with a white edge. */
+.portrait {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  border-radius: var(--picture);
+  color: var(--paper);
+  overflow: hidden;
+}
+
+/* ---------- how far something is ---------- */
+/* A hollow bar that fills up… */
+.bar {
+  display: flex;
+  height: 18px;
+  border-radius: var(--pill);
+  background: var(--tint);
+  overflow: hidden;
+}
+.bar-fill {
+  min-width: 18px; /* only a little: a dot */
+  height: 18px;
+  border-radius: var(--pill);
+  border: 0 solid var(--edge);
+  border-bottom-width: var(--base);
+  background: var(--bright);
+}
+/* …or how many of a few. */
+.dots {
+  display: flex;
+  gap: 4px;
+}
+.dot {
+  flex: 1;
+  height: 10px;
+  border-radius: var(--pill);
+  background: var(--tint);
+}
+.dot.on {
+  background: var(--edge);
+}
+
+/* ---------- a page and its tabs ---------- */
+/* Under each other, always the same distance apart: every page is one. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* Next to each other, all as wide. */
+.columns {
+  display: flex;
+  gap: 10px;
+}
+.columns > * {
+  flex: 1;
+}
+.columns > .btn {
+  padding: 4px 12px;
+}
+.columns > .tile {
+  padding: 12px 8px;
+  text-align: center;
+}
+.tabs {
+  display: flex;
+  justify-content: center;
+  background: var(--bright);
+}
+.tab {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  align-items: center;
+  gap: 2px;
+  max-width: 140px;
+  min-height: 66px;
+  padding: 10px 2px 8px;
+  border-radius: var(--tile) var(--tile) 0 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--f-small);
+  font-weight: var(--w-bold);
+  line-height: 1.2;
+}
+.tab[aria-selected='true'] {
+  background: var(--wash);
+}
+
+/* ---------- over the map or a photo ---------- */
+.label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: var(--tile);
+  background: var(--ink);
+  color: var(--paper);
+}

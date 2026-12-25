@@ -6,7 +6,7 @@
   <!-- theme-color and the page background follow the colour at the top of the map at runtime (ui/status-bar.js):
        iOS 26+ colours its bars from the page, and some builds draw an opaque status bar even with black-translucent.
        Where black-translucent works, the map runs under the status bar; the HUD keeps clear with env(safe-area-inset-*). -->
-  <meta name="theme-color" content="#d4f2e2" />
+  <meta name="theme-color" content="#5ce483" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GeoSpotter" />
@@ -23,19 +23,22 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.18.0/dist/maplibre-gl.css" />
-  <!-- One stylesheet per feature (order matters only for shared base → controls → features). -->
+  <!-- The letters the first screen needs (FONT in js/data/theme.js). -->
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="https://cdn.jsdelivr.net/npm/@fontsource/m-plus-rounded-1c@6.0.0/files/m-plus-rounded-1c-latin-500-normal.woff2" />
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="https://cdn.jsdelivr.net/npm/@fontsource/m-plus-rounded-1c@6.0.0/files/m-plus-rounded-1c-latin-900-normal.woff2" />
+  <!-- The style of everything (theme: colours, letters, sizes; pieces: what every screen is made of), then one sheet per feature. -->
+  <link rel="stylesheet" href="css/theme.css" />
   <link rel="stylesheet" href="css/base.css" />
-  <link rel="stylesheet" href="css/controls.css" />
+  <link rel="stylesheet" href="css/pieces.css" />
   <link rel="stylesheet" href="css/screens.css" />
   <link rel="stylesheet" href="css/hud.css" />
   <link rel="stylesheet" href="css/context-popover.css" />
   <link rel="stylesheet" href="css/moment.css" />
   <link rel="stylesheet" href="css/menus.css" />
+  <link rel="stylesheet" href="css/pages.css" />
   <link rel="stylesheet" href="css/film.css" />
   <link rel="stylesheet" href="css/collection.css" />
   <link rel="stylesheet" href="css/species.css" />
-  <link rel="stylesheet" href="css/movement.css" />
-  <link rel="stylesheet" href="css/stamps.css" />
   <link rel="stylesheet" href="css/place-card.css" />
   <link rel="stylesheet" href="css/photo-game.css" />
   <link rel="stylesheet" href="css/photo-reveal.css" />
@@ -67,114 +70,79 @@
   <div id="map" aria-label="Game map"></div>
 
   <!-- ===================== HUD =====================
-       The main view is (almost) text-free. Visual rule: things you can tap are raised,
-       bold, pill/round BUTTONS with a hard bottom edge; everything else is a flat label
-       that lets map gestures pass through. Words only appear in menus and, when you're
-       in reach of something, in the small "what is this" pill above the action button. -->
-  <div id="hud" hidden>
+       The main view is almost without text. What's round goes somewhere (where and when, your profile, your bag); the sign between
+       them, only there when something is in reach, does something: yellow when you can, white with the reason when you can't. The map
+       gets every touch that isn't on one of these. What each class looks like: css/pieces.css. -->
+  <div id="hud" class="over" hidden>
     <div class="hud-tl">
-      <button id="btn-context" class="btn-round btn-sm" type="button" aria-label="Where and when: season, weather, region" title="Where and when">
-        <span id="ctx-icon"></span><span class="mini-badge" id="ctx-badge"></span>
-      </button>
-      <span id="loader" class="loader-dot" role="status" aria-label="Finding places nearby" title="Finding places nearby" hidden><span class="mini-spinner"></span></span>
+      <button id="btn-context" class="toy round" type="button"></button>
+      <span id="loader" class="loader" role="status" hidden><i class="spinner"></i></span>
     </div>
     <div class="hud-tr">
-      <button id="btn-debug" class="btn-round btn-xs" type="button" aria-label="Debug panel" aria-expanded="false" title="Debug panel"></button>
-      <span id="mode-badge" class="tag tag-mode"></span>
+      <button id="btn-debug" class="toy round" type="button" aria-label="Debug panel" aria-expanded="false"></button>
+      <span id="mode-badge" class="tag"></span>
     </div>
 
     <div id="fx" class="fx" aria-hidden="true"></div>
 
     <div class="hud-bottom">
-      <button id="btn-profile" class="btn-round btn-big" type="button" aria-label="Profile and level" title="Profile">
-        <svg class="gain-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><circle cx="32" cy="32" r="29" id="xp-fill"/></svg>
+      <button id="btn-profile" class="toy round with-ring" type="button">
+        <svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><circle cx="32" cy="32" r="28" id="xp-fill"/></svg>
         <span id="profile-icon"></span>
-        <span class="level-badge" id="level-badge">1</span>
-        <span class="buddy-badge" id="buddy-badge" hidden></span>
+        <span class="count" id="level-badge"></span>
       </button>
-      <div class="interact" id="interact" hidden>
-        <div class="target-pill">
-          <span class="target-art" id="target-art"></span>
-          <span class="target-text">
-            <span class="target-label" id="target-label"></span>
-            <span class="target-name" id="target-name"></span>
-          </span>
-          <span class="dots" id="target-dots" aria-hidden="true"></span>
-        </div>
-        <button id="nearest-action" class="btn-game" type="button">
-          <span id="action-icon"></span><span id="action-label">Observe</span><span id="action-cost" class="btn-points" hidden></span>
-        </button>
-      </div>
-      <button id="btn-bag" class="btn-round btn-big" type="button" aria-label="Bag" title="Bag">
-        <svg class="gain-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><circle cx="32" cy="32" r="29" id="pollen-fill"/></svg>
+      <button id="sign" class="toy btn sign" type="button" hidden></button>
+      <button id="btn-bag" class="toy round with-ring" type="button">
+        <svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><circle cx="32" cy="32" r="28" id="pollen-fill"/></svg>
         <span id="bag-icon"></span>
-        <span class="btn-badge btn-badge-film" id="bag-badge"></span>
-        <span class="btn-badge btn-badge-care" id="care-badge"></span>
-        <span class="roll-badge" id="roll-badge" hidden></span>
+        <span class="count" id="bag-badge" hidden></span>
       </button>
     </div>
   </div>
 
   <!-- ===================== Overlays (built by js/ui/*.js) ===================== -->
-  <section id="photo-game" class="overlay" hidden role="dialog" aria-modal="true" aria-label="Photograph wildlife" tabindex="-1"></section>
+  <section id="photo-game" class="overlay over" hidden role="dialog" aria-modal="true" aria-label="Photograph wildlife" tabindex="-1"></section>
   <section id="place" class="overlay place-card" hidden role="dialog" aria-modal="true" aria-labelledby="place-name"></section>
   <section id="menu" class="overlay menu" hidden role="dialog" aria-modal="true" tabindex="-1"></section>
   <section id="rolls" class="overlay rolls" hidden role="dialog" aria-modal="true" aria-label="Lost rolls of film" tabindex="-1"></section>
-  <section id="ctxpop" class="ctxpop" hidden></section>
+  <section id="ctxpop" class="overlay over ctxpop" hidden role="dialog" aria-modal="true" tabindex="-1"></section>
   <section id="moment" class="overlay moment" hidden role="dialog" aria-modal="true" tabindex="-1"></section>
-  <div id="toast" class="toast" role="status" hidden></div>
+  <div id="toast" class="label toast" role="status" hidden></div>
 
   <!-- ===================== Debug panel ===================== -->
   <aside id="debug" class="debug" hidden aria-label="Debug panel"></aside>
 
-  <!-- ===================== Screens ===================== -->
+  <!-- ===================== Screens (their words: js/ui/screens.js) ===================== -->
   <section id="screen-intro" class="screen" aria-labelledby="intro-title">
-    <div class="screen-card">
-      <div class="logo" aria-hidden="true">
-        <svg viewBox="0 0 64 64" width="72" height="72">
-          <circle cx="32" cy="32" r="30" fill="#8edb8a"/>
-          <path d="M32 12c-8 0-14 6-14 14 0 10 14 26 14 26s14-16 14-26c0-8-6-14-14-14Z" fill="#ff6f91"/>
-          <path d="M32 32.5s-6-3.6-6-7.4a3.3 3.3 0 0 1 6-1.9 3.3 3.3 0 0 1 6 1.9c0 3.8-6 7.4-6 7.4Z" fill="#fff"/>
-        </svg>
-      </div>
-      <h1 id="intro-title">GeoSpotter</h1>
-      <p class="lead">Walk your city for the animals.</p>
-      <ul class="legend" id="intro-legend"></ul>
-      <button id="btn-start-gps" class="btn btn-primary" type="button">Use my location</button>
-      <button id="btn-start-sim" class="btn btn-secondary" type="button">Try it without</button>
-      <p id="intro-note" class="note"></p>
-      <details class="privacy small-print">
-        <summary>Your position stays in your browser</summary>
-        <p>To find places and the weather, the game asks OpenStreetMap, Wikipedia and Open-Meteo about the area around you, for the
-          weather rounded to about 10 km. Animals are only freed in the game.</p>
-        <p id="intro-more-credits"></p>
-      </details>
-      <p class="small-print" id="intro-credits"></p>
+    <div class="intro-film" id="intro-film" aria-hidden="true"></div>
+    <div class="screen-text">
+      <h1 class="huge" id="intro-title">GeoSpotter</h1>
+      <div id="intro" hidden></div>
     </div>
   </section>
 
   <section id="screen-status" class="screen" hidden aria-live="polite">
-    <div class="screen-card">
-      <div class="spinner" aria-hidden="true"></div>
-      <p id="status-text" class="lead">Finding your location…</p>
-      <p id="status-sub" class="note"></p>
-      <progress id="status-bar" class="load-bar" max="1" value="0" aria-label="Loading the map around you" hidden></progress>
-      <button id="btn-status-sim" class="btn btn-secondary" type="button" hidden>Play without location</button>
+    <div class="screen-text">
+      <div class="spinner" id="status-spinner" aria-hidden="true"></div>
+      <h2 class="big" id="status-text"></h2>
+      <p id="status-sub"></p>
+      <span class="bar" id="status-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-labelledby="status-text" hidden><i class="bar-fill"></i></span>
+      <button id="btn-status-sim" class="toy btn wide" type="button" hidden></button>
     </div>
   </section>
 
   <section id="screen-error" class="screen" hidden role="alertdialog" aria-labelledby="error-title">
-    <div class="screen-card">
-      <h2 id="error-title">Something went wrong</h2>
-      <p id="error-text" class="lead"></p>
-      <div id="error-help" class="help"></div>
-      <button id="btn-error-retry" class="btn btn-primary" type="button">Try again</button>
-      <button id="btn-error-sim" class="btn btn-secondary" type="button">Play without location</button>
+    <div class="screen-text">
+      <h2 class="big" id="error-title"></h2>
+      <p id="error-text"></p>
+      <button id="btn-error-retry" class="toy btn go wide" type="button"></button>
+      <button id="btn-error-sim" class="toy btn wide" type="button"></button>
+      <div id="error-help"></div>
     </div>
   </section>
 
   <noscript>
-    <div class="screen"><div class="screen-card"><p class="lead">GeoSpotter needs JavaScript.</p></div></div>
+    <div class="screen"><div class="screen-text"><p>GeoSpotter needs JavaScript.</p></div></div>
   </noscript>
 </body>
 </html>

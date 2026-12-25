@@ -2,6 +2,7 @@
 // teleports and search for testing, the exportable GPS log, and the screen wake lock.
 
 import { CONFIG } from '../config.js';
+import { WORDS } from '../data/words.js';
 import { downloadJson } from '../ui/device.js';
 import { angleDelta, metersPerDegree, smoothDamp, smoothingFactor, wrap360 } from '../core/geo.js';
 import { GpsProvider, requestCompassPermission } from '../services/gps-provider.js';
@@ -40,7 +41,7 @@ export function startGps() {
   app.gps.start();
 
   if (!game.player.hasFix) {
-    screens.showStatus('Finding your location…', 'Your browser may ask for permission first.');
+    screens.showStatus(WORDS.loading.position, WORDS.loading.permission);
   } else {
     hud.setMode('gps');
     hud.toast('Switched to GPS. Waiting for a fix…', { sticky: true });
@@ -52,7 +53,7 @@ export function startGps() {
 function waitForFix() {
   stopWaiting();
   waiting = [
-    setTimeout(() => screens.showStatus('Still looking for you…', 'Indoors this can take a while.', { offerDemo: true }), OFFER_DEMO_MS),
+    setTimeout(() => screens.showStatus(WORDS.loading.looking, WORDS.loading.indoors, { offerDemo: true }), OFFER_DEMO_MS),
     setTimeout(() => screens.showError('nofix'), CONFIG.GEO.FIRST_FIX_GRACE_MS), // a fix can still come: the watch keeps running
   ];
 }
@@ -112,7 +113,7 @@ export function startSim(start) {
     app.sim.start();
     await worldReady();
     hud.showHud('sim');
-    if (!wasSim) hud.toast(matchMedia('(pointer: coarse)').matches ? 'Demo mode: tap the map to walk.' : 'Demo mode: click the map or use WASD to walk.');
+    if (!wasSim) hud.toast(matchMedia('(pointer: coarse)').matches ? WORDS.toast.tapToWalk : WORDS.toast.clickToWalk);
   });
 }
 
@@ -161,7 +162,7 @@ export function retry() {
   if (screens.errorKind === 'webgl') return location.reload();
   if (screens.errorKind === 'nofix' && app.mode === 'gps') {
     // Keep the existing watch running and just give it more time.
-    screens.showStatus('Still looking for you…', '', { offerDemo: true });
+    screens.showStatus(WORDS.loading.looking, '', { offerDemo: true });
     return waitForFix();
   }
   startGps();
@@ -212,7 +213,7 @@ function onGpsError({ kind, fatal, message }) {
     stopWaiting();
     screens.showError(kind === 'denied' ? 'denied' : kind);
   } else if (game.player.hasFix) {
-    hud.toast('GPS signal is weak…', { warn: true });
+    hud.toast(WORDS.toast.weakGps, { warn: true });
   }
   // Not fatal, and no fix yet: keep waiting (waitForFix() gives up in the end).
 }

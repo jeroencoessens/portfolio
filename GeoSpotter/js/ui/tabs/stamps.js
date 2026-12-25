@@ -1,62 +1,37 @@
-// Bag → Stamps (the field passport): a stamp for every real place you visited or freed animals at, and a postmark for every
-// neighbourhood, village or town where you stamped a place or photographed wildlife. Then the nearest places without a stamp.
-// Rules: core/passport.js; glue: js/app/stamps.js.
+// Bag → Stamps (the field passport): a stamp for every real place you visited or freed animals at, by neighbourhood, village or town, and
+// one for each of those where you only took photos. Folded in: the nearest places without a stamp. Rules: core/passport.js; glue: js/app/stamps.js.
 
 import { svgIcon } from '../../data/icons.js';
-import { day, esc, km } from '../format.js';
+import { HUE_OF } from '../../data/theme.js';
+import { WORDS } from '../../data/words.js';
+import { day, esc, km, sayMany } from '../format.js';
 import { drawPage } from '../page.js';
-import { headCard } from './parts.js';
+import { fold, unfold } from '../pieces.js';
+
+const W = WORDS.stamps;
 
 /**
  * @param {{cfg, passport, nearby:{name:string, kind:string, distanceM:number}[]}} d  nearby: the nearest places that have no stamp yet
  */
 export function renderStamps(el, { cfg, passport, nearby }) {
   const { places, areas } = passport.data;
-  const stamp = ([id, s]) => {
-    const K = cfg.POI_KINDS[s.kind] || {}; // a kind that was in the game once
-    return `<li class="stamp" style="--c:${K.color || '#5ccf6e'}" title="${esc(K.label || '')}">
-      <span class="stamp-art">${svgIcon(K.icon || 'ui:map-pin', { size: 34, color: '#fff', stroke: 1.8 })}</span>
-      <b>${esc(s.name)}</b>
-      <span>${day(s.firstAt)}</span>
-    </li>`;
-  };
+  const stamp = (icon, hue, name, under, cls = '') => `<li class="stamp hue-${hue || HUE_OF.page.stamps} ${cls}"><span>${svgIcon(icon, { size: 44 })}</span><b>${esc(name)}</b>${under}</li>`;
+  const ofPlace = ({ kind, name }, ...rest) => stamp(cfg.POI_KINDS[kind]?.icon || 'ui:map-pin', HUE_OF.kind[kind], name, ...rest); // the pin: a kind that was in the game once
   // Stamps grouped by area, the newest area first; stamps without an area at the end.
   const byArea = new Map();
-  for (const entry of Object.entries(places).sort((a, b) => b[1].lastAt - a[1].lastAt)) {
-    const key = entry[1].area && areas[entry[1].area] ? entry[1].area : '';
+  for (const [, s] of Object.entries(places).sort((a, b) => b[1].lastAt - a[1].lastAt)) {
+    const key = s.area && areas[s.area] ? s.area : '';
     if (!byArea.has(key)) byArea.set(key, []);
-    byArea.get(key).push(entry);
+    byArea.get(key).push(s);
   }
   const groups = [...byArea.entries()].sort(([a], [b]) => (!a ? 1 : !b ? -1 : areas[b].lastAt - areas[a].lastAt));
-  const postmarks = Object.entries(areas).sort((a, b) => b[1].firstAt - a[1].firstAt);
+  const photographed = Object.entries(areas).filter(([id]) => !byArea.has(id)).map(([, area]) => area).sort((a, b) => b.firstAt - a.firstAt);
 
-  drawPage(el, `
-    ${headCard({
-      color: '#c0392b',
-      mark: svgIcon('ui:stamp', { size: 30 }),
-      title: `${passport.placeCount} ${passport.placeCount === 1 ? 'place' : 'places'} stamped`,
-      sub: `in ${passport.areaCount} ${passport.areaCount === 1 ? 'area' : 'areas'}`,
-    })}
-    ${
-      postmarks.length
-        ? `<div class="postmarks">${postmarks.map(([, a]) => `<div class="postmark"><b>${esc(a.name)}</b><span>${day(a.firstAt)}</span></div>`).join('')}</div>`
-        : ''
-    }
-    ${
-      groups.length
-        ? groups
-            .map(([key, list]) => `<h3>${esc(key ? areas[key].name : 'Elsewhere')}</h3><ul class="stamps">${list.map(stamp).join('')}</ul>`)
-            .join('')
-        : `<div class="empty-card">${svgIcon('ui:stamp', { size: 40 })}<p>Every real place you visit gives a stamp, and every new area a postmark.</p></div>`
-    }
-    ${
-      nearby.length
-        ? `<h3>Near you</h3><ul class="stamps">${nearby
-            .map((n) => {
-              const { icon } = cfg.POI_KINDS[n.kind];
-              return `<li class="stamp blank"><span class="stamp-art">${svgIcon(icon, { size: 34, color: '#9aa8a0', stroke: 1.8 })}</span><b>${esc(n.name)}</b><span>${km(n.distanceM)}</span></li>`;
-            })
-            .join('')}</ul>`
-        : ''
-    }`);
+  const page = drawPage(el, `
+    ${groups.length ? `<p class="lead"><b class="big">${sayMany(W.places, passport.placeCount)}</b>${sayMany(W.areas, passport.areaCount)}</p>` : ''}
+    ${groups.map(([key, list]) => `<h3>${esc(key ? areas[key].name : W.elsewhere)}</h3><ul class="stamps">${list.map((s) => ofPlace(s, day(s.firstAt))).join('')}</ul>`).join('')}
+    ${groups.length ? '' : `<p class="empty-line">${W.empty}</p>`}
+    ${photographed.length ? `<h3>${W.photos}</h3><ul class="stamps">${photographed.map((a) => stamp('ui:camera', null, a.name, day(a.firstAt))).join('')}</ul>` : ''}
+    ${nearby.length ? fold('near', W.near, `<ul class="stamps">${nearby.map((n) => ofPlace(n, km(n.distanceM), 'blank')).join('')}</ul>`) : ''}`);
+  if (page) unfold(page);
 }

@@ -9,28 +9,41 @@ paths:
 
 # Screens, and what browsers and phones do
 
-Read [docs/UI.md](../../docs/UI.md) before you add a line of text anywhere: **every screen has one job, and a budget of words** (owner: "very busy with a lot of tiny texts").
-Six sizes of type (`--f-label … --f-huge`), nothing under 12.8 px; `tools/check.py` and `tools/ui-check.js` count.
+Read [docs/UI.md](../../docs/UI.md) before you add a button or a line of text anywhere: **every screen has one job, and a budget of words** (owner: "very busy with a lot of tiny texts", then "too AI-looking … pick a style and stick with it").
+
+## The style: toys
+
+- **What you press is thick** (`.toy`: a darker edge at its bottom, and it goes down), **what's chosen stays down** in the bright colour, what you read lies flat. Never thick without being a button, never a flat button.
+- **Colours, sizes of type, corners: `js/data/theme.js`,** nowhere else: `css/theme.css` is written from it (`check.py --save`), the app's `UI/Theme.uss` too. Which page, role, biome or kind has which crayon: `HUE_OF`, there. **Words on the screens:
+  `js/data/words.js`,** filled in by `say` and `sayMany` (`ui/format.js`). See and try all of it: `tools/style.html`.
+- **What a button, a card, a fold… is made of: `css/pieces.css`, for both apps** (`tools/uss.js` makes the app's `Pieces.uss` from it). So it only has what Unity knows too: classes, flex rows and columns with a `gap`, plain colours; no gradient, shadow, `calc`,
+  `:first-child`, `::before` or grid. `check.py` says when it doesn't. What only the web does (the finger's cursor, a spring) is in `base.css` or the screen's own sheet, which otherwise only says where things are.
+- **A class `hue-…` gives a crayon to whatever is in it** (`--bright`, `--edge`, `--deep`, `--tint`, `--wash`); an animal's own colour is `--own`. **Words on a colour are ink,** never white. Over the map or a photo: `.over`, for a darker edge.
+- **Yellow (`.go`) = you can do this now.** At most one `.btn.go` on a screen (in a list, one in each row that's ready), never for what's chosen.
+- **No** gradient, shadow, blur or see-through panel. Info that you can't press has `pointer-events: none`.
+- **Five sizes of type** (`--f-small … --f-huge`), nothing under 14 px, two weights, no capitals, no letter-spacing. Only film has letters of its own (`--display`).
+- **What isn't needed to play is folded up** (`fold()`; owner), under two or three words, and stays open on the next page (`unfold`).
+- `tools/check.py` and `tools/ui-check.js` guard the sizes, the colours, whether words can be read, the yellow buttons and the names of pictograms.
 
 ## The HUD and the pages
 
-- **As little text as possible on the main view.** Context top-left, debug and mode tag top-right (only "Demo", or "GPS ±48 m" when it's more than 30 m off), profile bottom-left, bag
-  bottom-right; bottom-centre a "what is this" pill and the action button **only when something is in reach**.
-- **Tappable** = raised with a hard bottom edge (`.btn-game`, `.btn-round`, `.btn-white`, `.btn-pill`); info = a flat label with `pointer-events: none`.
-- **A ring is progress,** and full means something happens: XP round the profile, pollen round the bag, a patient, this week. **What you earn flies there,** and never holds you up.
+- **As little text as possible on the main view.** Context top-left, debug and mode tag top-right (only "Demo", or "±48 m" when it's more than 30 m off), profile bottom-left, bag
+  bottom-right; bottom-centre one sign, with what it is and what you can do, **only when something is in reach**. The film you have left is on it only from `FILM.LOW` down.
+- **A bar is progress,** and full means something happens; round the profile (XP) and the bag (pollen) it's a ring. **What you earn flies there,** and never holds you up.
 - **Three looks** for everything you can act on: out of reach (its own colour), ready (gold, chevron, ripple), done (lavender fading
   back, or washed out). Never gold while cooling down.
-- **One close button:** the round white X at the bottom centre (`closeDock`; owner, both apps): 60 px, `22px + safe area` from the bottom.
+- **One close button:** the round white X at the bottom centre (`closeButton`; owner, both apps).
   Nothing else sits under it (scrolling content gets ~100 px of padding). Cards with their own Continue button have none. Escape and
   tapping outside still work. In the menus it goes one level back: species → collection → map.
-- **Menus are full screen** (Bag, Profile): tabs on top, then what the page is about, large (`hero`), or small above a list (`headCard`); light page, white cards.
-- **Full-screen views make what's under them `inert`** (the HUD, the menu under a species' page), so keys and screen readers don't end up there. Toasts lie over everything.
+- **Menus are full screen** (Bag, Profile): a band with the tabs in the page's crayon, then what the page is about, large (`.lead`, `.big`, `.huge`), its list, and what's folded up. A species' page lies over it, with a band of its own at the bottom for the
+  arrows and the X (from 540 px high).
+- **Full-screen views make what's under them `inert`** (the HUD, the menu under a species' page), so keys and screen readers don't end up there. Toasts lie over everything, and wait until the numbers of what you just earned are gone (`flight.quiet`).
 - **Credits instead of an (i) button** (owner): on the intro screen and in the context popover.
-- Shared parts: `ui/close-dock.js`, `ui/moment.js` (queued cards), `ui/types.js` (the chips of the two types), `ui/motion.js` (`replay`), `ui/format.js`, `ui/film.js` (film frames), `ui/page.js`
-  (`drawPage`: draws a page, and again without a blink), `ui/tabs/parts.js` (`hero`, `goals`, `headCard`, `ring`…).
-- **CSS:** one file per feature, linked in this order: `base → controls → screens → hud → context-popover → moment → menus → film → collection → species → movement → stamps → place-card → photo-game →
-  photo-reveal → rolls → debug`. Colours have names in `base.css` (`--gold --amber --green --violet --rose --camera --track --edge`); `.dots` (controls.css) is every row of progress dots; one global
-  rule handles `prefers-reduced-motion`.
+- Shared parts: `ui/pieces.js` (the pieces as HTML: `closeButton`, `fold`, `pebble`, `kind`, `bar`, `facts`, `gifts`…), `ui/moment.js` (queued cards), `ui/motion.js` (`replay`), `ui/format.js`, `ui/film.js` (film frames), `ui/page.js`
+  (`drawPage`: draws a page, and again without a blink).
+- **CSS:** one file per feature, linked in this order: `theme → base → pieces → screens → hud → context-popover → moment → menus → pages → film → collection → species → place-card → photo-game →
+  photo-reveal → rolls → debug`. What's the same everywhere is a class in `pieces.css` (UI.md has the list). One global rule handles `prefers-reduced-motion`.
+- **On a phone's side** (`min-aspect-ratio: 1/1` and low): what was above each other goes side by side. Look at 844 × 390 and at 320 × 568 after every change.
 
 ## Browsers and phones
 
@@ -40,7 +53,8 @@ Six sizes of type (`--f-label … --f-huge`), nothing under 12.8 px; `tools/chec
   the page (a full-width fixed element at the top edge, else `<body>`), and some iOS 26/27 builds draw an opaque bar in home-screen apps
   despite `black-translucent` (WebKit bug 301994). So the map's top-edge colour is sampled every 2 s and drives `<body>` and
   `theme-color` (`ui/status-bar.js`); full-screen views set their own. Ask for Debug › Log › Copy log: its header has the insets and colours.
-- **Grids:** a scrolling row (the group chips) widens its grid unless the column is `minmax(0, 1fr)` and the item `min-width: 0`. The
+- **Grids:** a scrolling row (the filters) widens its grid unless the column is `minmax(0, 1fr)` and the item `min-width: 0`. The
   bottom bar's columns are pinned (`grid-column`), or a hidden middle pulls the bag next to the profile.
-- **The keyboard:** a button that's redrawn away takes the focus with it, and then Escape and the arrows go to the map. Menus end every redraw with `#keepFocus`.
+- **Nothing is drawn again under a finger:** a button that's made anew between down and up misses the tap (`touched` in `ui/menus.js`). What changed meanwhile, like the km while you walk, is drawn a moment after. What's typed is kept at every letter, not when the search runs.
+- **The keyboard:** a button that's redrawn away takes the focus with it, and then Escape and the arrows go to the map. Menus end every redraw with `#keepFocus`; the search field isn't redrawn at all.
 - **Links pasted from chat** arrive with `&amp;`: app/app.js un-escapes them.

@@ -1,501 +1,149 @@
-/* One species' own page (ui/tabs/species.js): the picture on top and the frames of its looks, what you want to know at a glance, and
-   the rest folded up. */
+/* One species' own page (ui/tabs/species.js), in the crayon of what it does for nature: your photo on its film, right across the screen, the
+   frames of its looks, its name and types, and the rest folded up. It covers the tabs too. */
 
 .menu-species {
+  grid-area: 1 / 1 / 3 / 2;
   z-index: 1;
   padding-top: 0;
-  background: var(--page);
+  border-top: var(--safe-top) solid var(--bright);
+  background: var(--wash);
+}
+/* The arrows and the X have a band of their own, so no word ends up under them. On a phone on its side there's no room for one. */
+@media (min-height: 540px) {
+  .menu-species {
+    padding-bottom: 20px;
+    border-bottom: calc(100px + var(--safe-bottom)) solid var(--bright);
+  }
 }
 .menu-species.from-right {
-  animation: page-right 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
+  animation: page-right 0.28s var(--spring);
 }
 .menu-species.from-left {
-  animation: page-left 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
+  animation: page-left 0.28s var(--spring);
 }
 @keyframes page-right {
   from {
-    transform: translateX(48px);
+    transform: translateX(56px);
     opacity: 0;
   }
 }
 @keyframes page-left {
   from {
-    transform: translateX(-48px);
+    transform: translateX(-56px);
     opacity: 0;
   }
 }
-/* The picture lies on paper in the colour of the animal: your photo with its frame on film against it, or that frame alone. */
-.species-hero {
-  margin: 0 calc(-1 * var(--pad));
-  padding: 20px var(--pad) 0;
-  background: linear-gradient(color-mix(in srgb, var(--tint) 34%, #fff), var(--page) 92%);
-}
-.hero-picture {
-  position: relative;
-  width: clamp(170px, 100dvh - 200px, min(76vw, 330px)); /* on a phone on its side it fits the height */
-  margin: 0 auto 16px;
+/* On the colour, and a little crooked: somebody put it there. */
+.species-film {
+  margin: 0 calc(-1 * var(--pad)) 16px;
+  padding: 16px 0 22px;
+  overflow: hidden;
+  background: var(--bright);
   touch-action: pan-y; /* a swipe across it is for the next look */
   user-select: none;
   -webkit-user-select: none;
 }
-.print-paper {
-  width: 90%;
-  padding: 9px;
-  border-radius: 3px;
-  background: #fff;
-  box-shadow: 0 2px 3px rgba(20, 40, 30, 0.16), 0 14px 30px rgba(20, 40, 30, 0.22);
-  transform: rotate(-1.6deg);
-}
-.print-paper.blank {
-  margin: 0 auto;
-}
-.print-photo {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--tint) 80%, #1d1b19);
-  color: rgba(255, 255, 255, 0.85);
-}
-.hero-picture img {
+.species-film img {
   -webkit-user-drag: none;
   pointer-events: none;
 }
-.hero-pictures {
+.species-film > button {
   position: relative;
 }
-.hold {
-  position: absolute;
-  right: -2%;
-  bottom: -14px;
-  width: 36%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  transform: rotate(4deg);
-  filter: drop-shadow(0 2px 2px rgba(20, 40, 30, 0.2)) drop-shadow(0 8px 14px rgba(20, 40, 30, 0.26));
-  cursor: pointer;
+.species-film .side-film {
+  --photo: min(320px, 76vw, 38dvh);
+  display: grid;
+  justify-items: center;
+  width: 110%;
+  margin-left: -5%;
+  rotate: -2deg;
 }
-.hold.alone {
-  position: relative;
-  inset: auto;
+/* A frame without a photo of yours lies there by itself. */
+.species-film .slide {
   display: block;
-  width: 82%;
-  margin: 0 auto;
-  transform: rotate(-1.2deg);
+  width: min(270px, 68vw, 38dvh);
+  margin: 6px auto;
+  rotate: -3deg;
 }
-/* A frame by itself: you see whatever it lies on through its holes. */
-.frame-film.loose {
-  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10.8 18'%3E%3Cpath fill-rule='evenodd' d='M0 0H10.8V18H0ZM3.9 5.3H6.9A1.1 1.1 0 0 1 8 6.4V11.6A1.1 1.1 0 0 1 6.9 12.7H3.9A1.1 1.1 0 0 1 2.8 11.6V6.4A1.1 1.1 0 0 1 3.9 5.3Z'/%3E%3C/svg%3E");
-  --mask: var(--cut) 0 0 / 10.8% calc(100% / 7) repeat-y, var(--cut) 100% 0 / 10.8% calc(100% / 7) repeat-y, linear-gradient(#000, #000) 50% 0 / 78.6% 100% no-repeat;
-  background: #1d1b19;
-  -webkit-mask: var(--mask);
-  mask: var(--mask);
-}
-.hold-hint {
+/* Tap it to hold it to the light. */
+.species-film .round {
   position: absolute;
   right: -10px;
-  bottom: -10px;
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: #fff;
-  color: #c98a00;
-  box-shadow: 0 3px 0 var(--edge);
+  bottom: -8px;
+  rotate: 3deg;
 }
-.hold:active .hold-hint {
-  transform: translateY(2px);
-  box-shadow: none;
+.side-film .round {
+  right: calc(50% - var(--photo) / 2 - 16px);
+  bottom: 22px;
 }
-.hero-picture figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: center;
-  gap: 2px 9px;
-  padding-top: 18px;
-  font-size: var(--f-small);
-  color: var(--ink-soft);
+.species .swap-next {
+  animation: picture-next 0.3s var(--spring);
 }
-.hero-picture figcaption b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--ink);
-}
-.hero-picture figcaption span {
-  flex: none;
-}
-/* How the camera was set. */
-.hero-picture figcaption p {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  width: 100%;
-  margin: 2px 0 0;
-  white-space: nowrap;
-}
-.hero-picture.swap-next {
-  animation: picture-next 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-.hero-picture.swap-prev {
-  animation: picture-prev 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
+.species .swap-prev {
+  animation: picture-prev 0.3s var(--spring);
 }
 @keyframes picture-next {
   from {
-    transform: translateX(60px) rotate(4deg);
+    transform: translateX(80px);
     opacity: 0;
   }
 }
 @keyframes picture-prev {
   from {
-    transform: translateX(-60px) rotate(-5deg);
+    transform: translateX(-80px);
     opacity: 0;
   }
 }
-.species-text header {
-  padding-top: 16px;
+.species h2 {
+  margin-top: 12px;
 }
-.species-text h2 {
-  margin: 0;
-  font-size: var(--f-big);
-  line-height: 1.12;
-}
-.species-text header p {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 12px;
-  margin: 3px 0 0;
-  color: var(--ink-soft);
-}
-.species-text header span {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-.species-text header .rarity {
-  width: 42px;
-  color: var(--amber);
-}
-.species-note {
-  margin: 12px 0 0;
-  padding: 11px 14px;
-  border-radius: 14px;
-  background: #fff;
-  font-size: var(--f-small);
-  line-height: 1.4;
-}
-/* Its two types, each with what it means. */
-.species-types {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 12px;
-  margin: 14px 0 0;
-  padding: 14px;
-  border-radius: 20px;
-  background: #fff;
-  list-style: none;
-}
-.species-types li {
-  display: contents;
-}
-.species-types .type {
-  align-self: center;
-  justify-self: start;
-}
-.species-types span:not(.type) {
-  align-self: center;
-  font-size: var(--f-small);
-  line-height: 1.35;
-}
-.species-fact {
-  margin: 18px 4px 14px;
-  font-size: var(--f-title);
-  line-height: 1.38;
-  text-wrap: pretty;
-}
-/* Lines with an icon instead of a label. */
-.glance {
-  display: grid;
-  margin: 0;
-  padding: 3px 14px;
-  border-radius: 20px;
-  background: #fff;
-  list-style: none;
-  line-height: 1.35;
-}
-.glance li {
-  display: grid;
-  grid-template-columns: 21px minmax(0, 1fr);
-  align-items: center;
-  gap: 13px;
-  padding: 10px 0;
-}
-.glance li + li {
-  box-shadow: inset 0 1px 0 var(--track);
-}
-/* This photo: where, when, how. */
-.photo-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.photo-facts li {
-  display: grid;
-  grid-template-columns: 26px minmax(0, 1fr);
-  align-content: start;
-  column-gap: 8px;
-  padding: 9px 11px;
-  border-radius: 16px;
-  background: #fff;
-}
-.photo-facts li > svg {
-  grid-row: 1 / 3;
+.species h2 + p {
   margin-top: 2px;
 }
-.photo-facts li > b {
-  font-size: var(--f-small);
-  line-height: 1.3;
-}
-.photo-facts li > span {
-  grid-column: 2;
+.kinds {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1px 8px;
-  margin-top: 1px;
-  font-size: var(--f-label);
-  color: var(--ink-soft);
+  gap: 8px 16px;
+  margin: 12px 0;
 }
-.photo-facts span i {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-style: normal;
-  white-space: nowrap;
+.kinds .chip {
+  padding-left: 8px;
 }
-/* How big: a ruler with this one on it. */
-.gauge {
-  margin-top: 8px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: #fff;
+.kinds .rarity {
+  width: 42px;
+  color: var(--deep);
 }
-.gauge-values {
+.species > div > * + .stack {
+  margin-top: 14px;
+}
+.species .signs {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 18px;
+  gap: 8px;
+  padding-top: 12px;
 }
-.gauge-values span {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
+.signs .off {
+  background: var(--wash);
+  color: var(--faint);
 }
-.gauge-values em {
-  margin-left: auto;
-  font-style: normal;
-  background: var(--gold);
-  color: #4a3500;
+.signs .now {
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--ink); /* it's like this now */
 }
-.gauge-bar {
-  position: relative;
-  height: 14px;
-  margin: 14px 0 5px;
-  border-radius: 4px;
-  background:
-    repeating-linear-gradient(90deg, rgba(31, 59, 44, 0.35) 0 1px, transparent 1px 10%) 0 0 / 100% 7px no-repeat,
-    linear-gradient(90deg, #bfe3f7, #cdeed6 32%, #cdeed6 68%, #ffe39a);
-}
-.gauge-bar i {
-  position: absolute;
-  top: -5px;
-  width: 8px;
-  height: 24px;
-  margin-left: -4px;
-  border: 2px solid #fff;
-  border-radius: 5px;
-  background: var(--ink);
-}
-.gauge-ends {
-  display: flex;
-  justify-content: space-between;
-  font-size: var(--f-label);
-  color: var(--ink-soft);
-}
-/* Folded up: what's there for whoever wants to know more. */
-.fold {
-  margin-top: 8px;
-}
-.fold summary {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  min-height: 52px;
-  padding: 0 14px;
-  border-radius: 20px;
-  background: #fff;
-  font-weight: 700;
-  list-style: none;
-  box-shadow: 0 3px 0 var(--edge);
-  cursor: pointer;
-}
-.fold summary::-webkit-details-marker {
-  display: none;
-}
-.fold summary svg:last-child {
-  margin-left: auto;
-  transition: transform 0.2s;
-}
-.fold[open] summary {
-  margin-bottom: 11px;
-}
-.fold[open] summary svg:last-child {
-  transform: rotate(180deg);
-}
-.fold .species-note {
-  margin: 0 0 8px;
-}
-.fold[open] {
-  margin-bottom: 18px;
-}
-.species-facts {
-  display: grid;
-  gap: 10px;
-  margin: 0 0 8px;
-  padding: 14px 16px 14px 34px;
-  border-radius: 20px;
-  background: #fff;
-  line-height: 1.42;
-}
-.species-facts li::marker {
-  color: color-mix(in srgb, var(--tint) 80%, #1f3b2c);
-}
-/* Where and when: whether you could meet it now, then only signs. */
-.where {
-  margin-top: 8px;
-  padding: 6px 6px 12px;
-  border-radius: 20px;
-  background: #fff;
-}
-.chance {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 15px;
-  background: var(--secondary);
-  font-weight: 700;
-  line-height: 1.3;
-}
-.chance svg {
-  flex: none;
-}
-.chance.now {
-  background: #d9f5e1;
-  color: #146a3a;
-}
-.chance.visits {
-  background: #fff3d1;
-  color: #7a5200;
-}
-.home {
-  display: flex;
-  gap: 12px;
-  margin: 8px 0 0;
-  padding: 0 14px;
-  font-size: var(--f-small);
-}
-.home svg {
-  flex: none;
-  color: var(--violet);
-}
-.chance.care {
-  background: #ffe9ee;
-  color: #8d2f47;
-}
-.signs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 10px 0 0;
-  padding: 0 8px;
-  list-style: none;
-}
-.signs li {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  color: #b4c0b8;
-}
-.signs li.on {
-  background: color-mix(in srgb, var(--c) 14%, #fff);
-  color: var(--c);
-}
-.signs li.now {
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-.signs li.between {
-  width: 2px;
-  height: 24px;
-  margin: 7px 4px;
-  border-radius: 1px;
-  background: var(--track);
-}
-.species-walk {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  width: 100%;
-  min-height: 52px;
-  margin: 8px 0 0;
-  border-radius: 20px;
-  background: #fff;
-  color: #b8385a;
-  font-size: var(--f-text);
-  font-weight: 700;
-}
-button.species-walk {
-  box-shadow: 0 3px 0 var(--edge);
-}
-/* A phone on its side, or anything wider: the print and the text next to each other. */
+/* A phone on its side, or anything wider: the film and the text next to each other. */
 @media (min-width: 700px) {
   .species {
     display: grid;
-    grid-template-columns: minmax(0, 370px) minmax(360px, 1fr);
+    grid-template-columns: minmax(0, 370px) minmax(0, 1fr);
     align-items: start;
     gap: 34px;
+    padding-top: 16px;
   }
-  .species-hero {
-    margin: 14px 0 0;
-    padding: 22px 0 14px;
-    border-radius: 22px;
-    background: linear-gradient(color-mix(in srgb, var(--tint) 34%, #fff), color-mix(in srgb, var(--tint) 12%, #fff));
-    overflow: hidden;
+  .species-film {
+    margin: 0 0 14px;
+    border-radius: var(--card);
   }
-  .hero-picture {
-    max-width: 88%;
-  }
-  .film.looks {
-    margin: 0 14px;
-  }
-}
-@media (min-width: 700px) and (min-height: 640px) {
-  .species-hero {
-    position: sticky; /* only where all of it fits, or you'd never get to the film of its looks */
-    top: 14px;
+  .species-film .side-film {
+    --photo: min(300px, 60dvh);
   }
 }

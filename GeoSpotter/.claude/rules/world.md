@@ -44,8 +44,8 @@ mean is one table, `CONFIG.MAP_CLASSES`, read by `core/map-classes.js` (the ques
   you free it, always the same animal for everyone (seeded by the place id); `rescue: 'sanctuary'` once a day; a cleared area 30 %.
 - **Symbolic scenes** (`core/scenes.js`, `CONFIG.SCENES`): one per 500 m cell, about 3 within 500 m of you, a new one every 3 hours
   (staggered), the same for everyone. The biome decides which fit (snare, bird trap, ghost net, shed, truck, pet trade,
-  fast food, fish counter, fur, animal testing). They're **always labelled "Symbolic scene"** (the pill, the card, the Care list);
-  the card adds that they stand for places like this everywhere, not for anything at that spot. They give no stamp, and are
+  fast food, fish counter, fur, animal testing). They **always say so** ("Symbolic: Wire snare" on the map's sign, "Symbolic scene" on its page and in the Care list);
+  *About this place* adds that they stand for places like this everywhere, not for anything at that spot. They give no stamp, and are
   forgotten a day after you free one. Where one stands is looked up once and remembered (`knownSpot`): it asks the map up to 30 times.
 - **Factory farms** (`core/farms.js`, `CONFIG.FARMS`): only the **verified** sites of the Animal Farming Atlas, as a position and a type
   letter: never a model's prediction, never a name. Freed from 250 m away, so nobody has to enter private land. An OSM farm

@@ -1,0 +1,247 @@
+/* The small pages: Profile → Me, Buddy, Walks · Bag → Items, Care, Stamps (ui/tabs/). Each opens with a card with one large number or
+   picture and a bar; what follows you can press, or it's folded up. */
+
+/* One large number, and what it is. */
+.lead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: var(--f-title);
+}
+/* Under a bar: how far to go, and what you get then. */
+.lead-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-top: 10px;
+}
+
+/* ---------- Me ---------- */
+/* Your last photos: swipe along them. The film (.side-film in film.css) lies across the screen and runs off it on both sides. */
+.photo-strip {
+  margin: 4px calc(-1 * var(--pad));
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding: 0 var(--pad);
+  scrollbar-width: none;
+}
+.photo-strip::-webkit-scrollbar {
+  display: none;
+}
+.photo-strip .side-film {
+  --photo: min(50vw, clamp(120px, 19dvh, 190px)); /* so the numbers under it are on the screen too */
+  display: flex;
+  gap: 12px;
+  width: max-content;
+  min-width: 100%;
+  padding: 0 var(--pad);
+}
+.photo-strip li {
+  scroll-snap-align: start;
+}
+.photo-strip button {
+  display: grid;
+}
+/* Three numbers, each a way to its own page. */
+.tile b {
+  display: block;
+  margin-bottom: 2px;
+}
+
+/* ---------- Buddy ---------- */
+/* A large print of it, stuck on a little crooked, and its name. */
+.who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  text-align: center;
+}
+.who .portrait {
+  width: min(200px, 25dvh);
+  height: min(200px, 25dvh);
+  rotate: -3deg;
+}
+.hearts {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+/* On a phone on its side they're next to each other. */
+@media (max-height: 520px) {
+  .who {
+    flex-direction: row;
+    text-align: left;
+  }
+  .hearts {
+    justify-content: flex-start;
+  }
+}
+.hearts svg {
+  color: var(--deep);
+  fill: var(--bright);
+}
+
+/* ---------- Walks ---------- */
+/* The three goals of a week, and what each brings: coloured in when you're there. */
+.week-goals {
+  margin: 12px 0 8px;
+}
+.week-goals li {
+  padding: 10px 4px 12px;
+  border-radius: var(--picture);
+  background: var(--wash);
+  text-align: center;
+}
+.week-goals .on {
+  background: var(--bright);
+}
+.week-goals .gifts {
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+/* A month: a pebble for each day, fuller for a longer walk. */
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.day {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border-radius: 56% 44% 52% 48%;
+  background: var(--wash);
+}
+.day.later {
+  background: none;
+  color: var(--quiet);
+}
+.day.l1 {
+  background: var(--tint);
+}
+.day.l2 {
+  background: var(--bright);
+}
+.day.l3 {
+  background: var(--edge);
+}
+.day.today {
+  box-shadow: inset 0 0 0 3px var(--ink);
+  font-weight: var(--w-bold);
+}
+.badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 16px 8px;
+}
+.badges li {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  color: var(--quiet);
+}
+.badges .on {
+  color: var(--ink);
+}
+.badges .pebble {
+  width: 58px;
+  height: 58px;
+}
+.badges li:not(.on) .pebble {
+  background: var(--wash);
+  color: var(--faint);
+}
+
+/* ---------- Items ---------- */
+.item .fold-head {
+  gap: 14px;
+  min-height: 60px;
+  padding-left: 12px;
+}
+.item .fold-head > span:not(.pebble) {
+  flex: 1;
+}
+.item .bar {
+  margin-top: 12px;
+}
+.item.none .fold-head {
+  color: var(--quiet);
+}
+.item.none .pebble {
+  background: var(--wash);
+  color: var(--quiet);
+}
+
+/* ---------- Care ---------- */
+.patient {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+}
+.patient > div {
+  flex: 1;
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.patient .portrait {
+  rotate: -3deg;
+}
+.patient:nth-child(even) .portrait {
+  rotate: 3deg;
+}
+
+/* ---------- Stamps: a coloured picture inside a perforated edge, stuck in by hand ---------- */
+.stamps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 12px;
+}
+.stamp {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 9px 9px 11px;
+  background: var(--paper);
+  -webkit-mask: radial-gradient(circle 4px, transparent 98%, #000) -6px -6px / 12px 12px, linear-gradient(#000 0 0) 6px 6px / calc(100% - 12px) calc(100% - 12px) no-repeat;
+  mask: radial-gradient(circle 4px, transparent 98%, #000) -6px -6px / 12px 12px, linear-gradient(#000 0 0) 6px 6px / calc(100% - 12px) calc(100% - 12px) no-repeat;
+  font-size: var(--f-small);
+  line-height: 1.2;
+}
+.stamp:nth-child(3n + 1) {
+  rotate: -2deg;
+}
+.stamp:nth-child(3n) {
+  rotate: 1.5deg;
+}
+.stamp > span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 4px;
+  background: var(--bright);
+}
+.stamp b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* None yet. */
+.stamp.blank {
+  background: var(--wash);
+}
+.stamp.blank > span {
+  background: var(--tint);
+}

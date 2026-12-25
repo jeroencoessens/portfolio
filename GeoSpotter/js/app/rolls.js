@@ -8,12 +8,13 @@ import { groupHas } from '../core/groups.js';
 import { frameOf, metresToRoll, placesFor, poolOf, rollOdds, rollSeed, sparePollen, whatsOnIt } from '../core/rolls.js';
 import { allLooks, usualLook } from '../core/skins.js';
 import { REGIONS } from '../data/regions.js';
+import { WORDS } from '../data/words.js';
 import { day } from '../ui/format.js';
 import { pictureOf } from './album.js';
 import { app, collection, hud, inventory, menus, movement, rollView, spawnService, world } from './app.js';
 import { setViewTopColor } from './environment.js';
 import { refreshBadges } from './hud.js';
-import { MENU_TOP } from './pages.js';
+import { colourTop } from './pages.js';
 import { playerSeed, saveSettings, settings } from './saves.js';
 
 const { ROLLS, GROUPS, SKINS, SNAP, MOVEMENT } = CONFIG;
@@ -45,9 +46,10 @@ const photoFor = (entry, look) => (collection.picturesOf(entry.id, look).photo |
 
 /** Where a frame in the collection comes from, in a few words. */
 function noteOf({ photo, found }) {
-  if (photo) return ['Your photo', photo.area?.name, day(photo.at)].filter(Boolean).join(' · ');
-  if (found) return ['On a lost roll', ROLLS.PLACES.find((p) => p.id === found.place)?.name, day(found.at)].filter(Boolean).join(' · ');
-  return 'You met it in care';
+  const { yours, lost, care } = WORDS.rolls;
+  if (photo) return [yours, photo.area?.name, day(photo.at)].filter(Boolean).join(' · ');
+  if (found) return [lost, ROLLS.PLACES.find((p) => p.id === found.place)?.name, day(found.at)].filter(Boolean).join(' · ');
+  return care;
 }
 
 /** Hold the frames you have of a species to the light, this look first. */
@@ -77,14 +79,14 @@ rollView.on({
   closed: ({ found, halfway }) => {
     if (found) menus.toNewest();
     menus.covered = false;
-    setViewTopColor(menus.isOpen ? MENU_TOP : null);
+    colourTop();
     spawnService.invalidate(); // what you've seen has a name now
     refreshBadges();
-    if (halfway) hud.toast('All five frames are in your collection.', { icon: 'ui:canister' });
+    if (halfway) hud.toast(WORDS.toast.rollKept, { icon: 'ui:canister' });
   },
   failed: (err) => {
     console.error('[rolls]', err);
-    hud.toast("The film couldn't be loaded. Try again.", { icon: 'ui:canister', warn: true });
+    hud.toast(WORDS.toast.rollFailed, { icon: 'ui:canister', warn: true });
   },
 });
 menus.on({ openRolls, holdFrames });

@@ -2,13 +2,16 @@
 // core/distance.js (which movement counts as walked) and the credit to core/movement.js, and
 // shows what it earns: a signpost with a reward every km, weekly goals, badges. The buddy
 // (app/buddy.js) and patients (app/care.js) use the same credited distance. Also the
-// "running / biking" pill.
+// sign that says how fast you go.
 
 import { CONFIG } from '../config.js';
 import { DistanceTracker } from '../core/distance.js';
 import { markerDrops } from '../core/movement.js';
+import { HUE_OF } from '../data/theme.js';
+import { WORDS } from '../data/words.js';
 import { showMoment } from '../ui/moment.js';
 import { buzz } from '../ui/device.js';
+import { say } from '../ui/format.js';
 import { wait } from '../ui/motion.js';
 import { app, game, hud, inventory, menus, movement, world } from './app.js';
 import { buddyEntry, buddyInfo, updateMood } from './buddy.js';
@@ -29,7 +32,7 @@ export function trackMovement(now) {
   if (step) movement.credit(step.metres, { band: step.band, biome: world.biome || null, buddy: buddyInfo() });
 }
 
-/** 'run' | 'bike' | 'vehicle' after FAST_HINT_S above walking pace, else null (the bottom pill). */
+/** 'run' | 'bike' | 'vehicle' after FAST_HINT_S above walking pace, else null (the sign at the bottom). */
 export const fastHint = (now = performance.now()) => tracker.fastHint(now);
 
 /** Debug: credit distance as if walked (in the buddy's favourite biome if asked). */
@@ -48,7 +51,7 @@ movement.on('marker', ({ km: k }) => {
     buzz(30);
     await wait(500); // let it pop up first
     await rewardFlow(objectPoint(post), 0, items);
-    if (items.roll) hud.toast('You found a lost roll of film!', { icon: 'ui:canister', ms: 5000 });
+    if (items.roll) hud.toast(WORDS.toast.roll, { icon: 'ui:canister', ms: 5000 });
   });
 });
 
@@ -57,10 +60,10 @@ movement.on('weekly', ({ km: k }) => {
   later(async () => {
     await showMoment({
       icon: 'ui:route',
-      tint: 'var(--violet)',
-      kicker: 'Weekly goal',
-      title: `${k} km this week`,
-      pips: M.WEEKLY_KM.map((g) => movement.weekReached().includes(g)),
+      hue: HUE_OF.page.walks,
+      title: say(WORDS.moment.week, k),
+      sub: WORDS.moment.weekSub,
+      dots: M.WEEKLY_KM.map((g) => movement.weekReached().includes(g)),
       rewards: icons,
     });
     await rewardFlow(avatarPoint(), 0, items);
@@ -68,8 +71,8 @@ movement.on('weekly', ({ km: k }) => {
 });
 
 movement.on('badge', ({ km: k, biome }) => {
-  const where = biome ? ` in ${CONFIG.BIOMES[biome].label.toLowerCase()}` : '';
-  later(() => hud.toast(`${k} km walked${where}: new badge!`, { icon: 'ui:medal', ms: 4500 }));
+  const { icon, label } = CONFIG.BIOMES[biome] || { icon: 'ui:medal' };
+  later(() => hud.toast(label ? say(WORDS.toast.badgeOf, k, label.toLowerCase()) : say(WORDS.toast.badge, k), { icon, ms: 4500 }));
 });
 
 movement.on('changed', () => {

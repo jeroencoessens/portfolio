@@ -17,7 +17,8 @@
 import { CONFIG } from '../js/config.js';
 import { CATALOG, CATALOG_VERSION } from '../js/data/catalog.js';
 import { REGIONS } from '../js/data/regions.js';
-import { ROLES } from '../js/data/types.js';
+import { FILTERS, LETTERS, THREATENED } from '../js/data/search.js';
+import { SPECIES_INFO } from '../js/data/species-info.js';
 import { angleDelta, bearingDeg, destinationPoint, haversineM, smoothDamp, wrap360, wrapPi } from '../js/core/geo.js';
 import { realmAt } from '../js/core/regions.js';
 import { climateZone, contextAt, daylightAt, groundCover, seasonAt, sunPositionDeg } from '../js/core/world.js';
@@ -36,7 +37,8 @@ import { lengthRange, lengthText, measure, sizeClass, sizeOf, weightRange, weigh
 import { Progress, levelFor, xpForLevel } from '../js/core/progress.js';
 import { Inventory, dropsAtLevel, rollDrops } from '../js/core/inventory.js';
 import { Collection, shotScore, viewOf } from '../js/core/collection.js';
-import { SCOPES, canMeet, chanceNow, frameNumbers, guideEntries, guideFilters, guideSections, homeSections, howFar, isOne, lastPhotos, nextSeason, placeProgress, rescuedFrom } from '../js/core/field-guide.js';
+import { SCOPES, canMeet, chanceNow, frameNumbers, guideEntries, homeSections, howFar, lastPhotos, nextSeason, placeProgress, rescuedFrom } from '../js/core/field-guide.js';
+import { SearchWords, aboutSpecies, filtersFor, searchSpecies } from '../js/core/search.js';
 import { Movement, bondLevel, dayKey, markerDrops, speedBand, weekKey } from '../js/core/movement.js';
 import { bestFinish, finishOf, frameOf, metresToRoll, placesFor, poolOf, rollOdds, rollSeed, sparePollen, whatsOnIt } from '../js/core/rolls.js';
 import { DistanceTracker } from '../js/core/distance.js';
@@ -506,23 +508,29 @@ function fieldGuide() {
   c.markReleased(ENTRY('laying-hen'), null, here, T0 + MIN / 2);
   // Seen on a lost roll: the tiger only there, the capybara before it was met.
   c.addRoll(['bengal-tiger', 'capybara'].map((id) => ({ entry: ENTRY(id), look: 'classic', finish: 1 })), { id: 'neotropic' }, T0 + MIN * 1.5);
+  c.observe(ENTRY('red-fox'), { instance: '2_1:5', biome: 'forest', shiny: true }, here, { tier: 'perfect', bonuses: ['ease'] }, T0 + 9 * MIN);
   const base = { catalog: CATALOG, groups: CONFIG.GROUPS, collection: c };
-  const list = (scope, ctx, regions = ctx.regions) => guideEntries({ ...base, scope, ctx, regions });
-  const ids = (sections) => sections.map((s) => ({ ...s, entries: s.entries.map((e) => e.id) }));
-  const sections = (entries) => ids(guideSections(entries, c, CONFIG.GROUPS));
-  const homes = (regions) => ids(homeSections(list('region', here, regions), c, regions, CONFIG.GROUPS));
+  const list = (scope, regions = here.regions) => guideEntries({ ...base, scope, regions });
+  const homes = (regions) => homeSections(list('region', regions), c, regions, CONFIG.GROUPS).map((s) => ({ ...s, entries: s.entries.map((e) => e.id) }));
+  const words = new SearchWords(FILTERS, LETTERS);
+  const asked = (ctx) => (e) => aboutSpecies(e, { collection: c, ctx, threatened: (id) => THREATENED.includes(SPECIES_INFO[id].status) });
+  const search = (scope, text, ctx = here) => [text, searchSpecies(list(scope), text, words, asked(ctx)).map((e) => e.id)];
+  const buttons = (scope, ctx) => filtersFor(list(scope), FILTERS, asked(ctx)).map((f) => [f.title, f.folded, f.words]);
   const about = ['european-robin', 'common-swift', 'tawny-owl', 'laying-hen', 'capybara', 'peacock-butterfly', 'rock-pigeon'];
   return {
     scopes: SCOPES,
-    mine: list('mine', here).map((e) => e.id),
+    mine: list('mine').map((e) => e.id),
     frames: frameNumbers(c),
-    mineSections: sections(list('mine', here)),
     region: homes(IN.palearctic),
     faraway: homes(IN.neotropic),
-    now: [here, summer].map((ctx) => sections(list('now', ctx))),
-    howFar: [howFar(list('region', here), c), howFar([], c)],
-    filters: [guideFilters(list('mine', here), c, CONFIG.GROUPS, ROLES), guideFilters(list('region', here), c, CONFIG.GROUPS, ROLES)],
-    hunters: list('region', here).filter((e) => isOne(e, 'hunter')).map((e) => e.id),
+    howFar: [howFar(list('region'), c), howFar([], c)],
+    asked: [...about, 'red-fox', 'bengal-tiger'].map((id) => [id, asked(here)(ENTRY(id)), asked(summer)(ENTRY(id))]),
+    search: [
+      search('region', 'now'), search('region', 'now', summer),
+      ...['met', '!met & birds & rare', 'seen', 'unknown & farm', 'perfect', 'at ease, seen', 'shiny', 'threatened', 'tiger', 'robin', 'owl'].map((text) => search('region', text)),
+      ...['met', 'seen', 'unknown', 'perfect', 'shiny', 'threatened', 'tiger', 'robin, tiger & !birds'].map((text) => search('mine', text)),
+    ],
+    filters: [buttons('mine', here), buttons('region', here), buttons('region', summer)],
     lastPhotos: [lastPhotos(c, CONFIG.FILM.LAST_PHOTOS), lastPhotos(c, 2)].map((photos) => photos.map(({ id, look, photo }) => [id, look, photo.at])),
     places: Object.entries(IN).map(([realm, regions]) => [realm, placeProgress(regions, base)]),
     canMeet: about.map((id) => [id, Object.keys(IN).filter((realm) => canMeet(ENTRY(id), IN[realm], CONFIG.GROUPS))]),

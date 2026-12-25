@@ -1,17 +1,10 @@
-/* The HUD over the map (ui/hud.js): corner buttons, badges, rings, toasts, the in-reach pill and action button, and what flies to your bag and profile (ui/flight.js). */
-
-/* ---------- HUD ----------
-   Two kinds of element, and they must never look alike:
-   • BUTTONS (.btn-game, .btn-round): solid, raised with a hard bottom edge, bold,
-     pill or round, pointer cursor, press-down animation. Only these take taps.
-   • LABELS (.tag, .target-pill, .toast, .loader-dot): flat, no hard edge, and
-     pointer-events: none so map drags pass through.
-   The main view is almost text-free: icons, colour and motion say what's going on. */
+/* The HUD over the map (ui/hud.js), and what flies to your bag and profile (ui/flight.js). Only its buttons take a touch: the rest is
+   for the map. */
 #hud {
   position: fixed;
   inset: 0;
-  pointer-events: none;
   z-index: 10;
+  pointer-events: none;
 }
 #hud button {
   pointer-events: auto;
@@ -29,128 +22,119 @@
 }
 .hud-tr {
   right: calc(12px + var(--safe-right));
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
+  flex-direction: row-reverse; /* the tag beside the button: under it, whatever opens there would cut it in half */
 }
-/* Context button: season icon with a small daylight/weather badge. */
-.mini-badge {
-  position: absolute;
-  right: -3px;
-  bottom: -3px;
+#btn-debug {
+  width: 38px;
+  height: 42px;
+}
+#btn-debug[aria-expanded='true'] {
+  background: var(--bright);
+}
+/* Places are being looked up; red: it didn't work, yet. */
+.loader {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  background: var(--ink);
-  color: #fff;
+  background: var(--paper);
 }
-.mini-badge:empty {
-  display: none;
+.loader .spinner {
+  width: 20px;
+  height: 20px;
+  border-width: 4px;
 }
-.loader-dot {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: rgba(31, 59, 44, 0.7);
+.loader.warn {
+  background: var(--help);
 }
-.loader-dot.warn {
-  background: rgba(150, 78, 0, 0.88);
-}
-.mini-spinner {
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: #fff;
-  animation: spin 0.8s linear infinite;
-}
-.tag-mode {
-  background: rgba(255, 226, 138, 0.95);
-  color: #5c4500;
-}
-.tag-mode.weak {
-  background: rgba(255, 196, 140, 0.95);
-  color: #6a3300;
-  text-transform: none; /* 48 m, not 48 M */
-}
-/* A ring around a button that fills: XP around your profile, pollen around the bag. */
-.gain-ring {
+
+/* --- The bottom row: your profile, the sign, your bag --- */
+.hud-bottom {
   position: absolute;
-  inset: -5px;
-  width: calc(100% + 10px);
-  height: calc(100% + 10px);
+  bottom: calc(16px + var(--safe-bottom));
+  left: calc(12px + var(--safe-left));
+  right: calc(12px + var(--safe-right));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+#btn-profile {
+  grid-column: 1;
+}
+#btn-bag {
+  grid-column: 3;
+}
+/* A ring that fills: experience round your profile, pollen round the bag. */
+.with-ring {
+  position: relative;
+  width: 72px;
+  height: 76px;
+  border-radius: 38px;
+}
+.ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   transform: rotate(-90deg);
-  pointer-events: none;
 }
-.gain-ring circle {
+.ring circle {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.7);
-  stroke-width: 5;
+  stroke: var(--tint);
+  stroke-width: 7;
 }
-.gain-ring circle + circle {
-  stroke: var(--green);
+.ring circle + circle {
+  stroke: var(--edge);
   stroke-linecap: round;
-  stroke-dasharray: 182.2; /* its length: ui/hud.js RING_LENGTH */
-  stroke-dashoffset: 182.2;
+  stroke-dasharray: 175.9; /* its length: ui/hud.js RING_LENGTH */
+  stroke-dashoffset: 175.9;
   transition: stroke-dashoffset 0.6s ease-out;
 }
-#btn-bag .gain-ring circle + circle {
-  stroke: var(--gold);
+#btn-bag .ring circle + circle {
+  stroke: var(--go);
 }
-.full-of-pollen .gain-ring {
-  animation: glow 1.6s ease-in-out infinite;
+.with-ring > span {
+  position: relative;
+  display: grid;
 }
-@keyframes glow {
+/* Full of pollen: your next photo makes flowers open. */
+.full-of-pollen .ring {
+  animation: ripe 1.6s ease-in-out infinite;
+}
+@keyframes ripe {
   50% {
-    filter: drop-shadow(0 0 7px var(--gold));
+    transform: rotate(-90deg) scale(1.1);
   }
 }
-.level-badge {
-  top: -6px;
-  right: -6px;
-  background: var(--ink);
+.with-ring.bump {
+  animation: bump 0.45s ease-out;
 }
-.btn-badge-film {
-  background: #4f6b8a;
+@keyframes bump {
+  40% {
+    transform: scale(1.18);
+  }
 }
-.btn-badge-film.out {
-  background: #c0392b;
-}
-.btn-badge-care {
-  left: auto;
-  right: -6px;
-  background: var(--rose);
-}
-/* On the profile button your buddy, coloured by mood; on the bag a lost roll of film. */
-.buddy-badge,
-.roll-badge {
+.with-ring > .count {
   position: absolute;
-  left: -6px;
-  bottom: -4px;
+  top: -9px;
+  right: -7px;
+  display: block;
+}
+#level-badge {
+  background: var(--bright);
+}
+#bag-badge.out {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--tint, var(--rose));
-  border: 2px solid #fff;
-  box-shadow: 0 2px 6px rgba(20, 60, 40, 0.25);
+  min-height: 26px;
+  background: var(--help);
+  color: var(--paper);
 }
-.roll-badge {
-  left: auto;
-  right: -6px;
-  background: #b9502f;
-  color: #fff;
-}
-.buddy-badge.mood-happy {
+/* Your buddy, in the middle of your profile. */
+.buddy-happy {
   animation: hop 1.6s ease-in-out infinite;
-}
-.buddy-badge.mood-sleepy {
-  background: #7d86b8;
 }
 @keyframes hop {
   0%,
@@ -162,106 +146,101 @@
     transform: translateY(-5px);
   }
 }
-/* Messages: short, above the bottom bar, and above whatever page is open. */
+
+/* What's in reach, and what you can do with it: who or what it is on its pebble, and then the words. */
+.sign {
+  grid-column: 2;
+  justify-self: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  max-width: 290px;
+  min-height: 74px;
+  padding: 6px 14px 6px 8px;
+  animation: pop-in 0.3s var(--spring);
+}
+.sign .pebble {
+  width: 54px;
+  height: 54px;
+}
+.sign-words {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  gap: 1px 8px;
+}
+.sign small {
+  font-size: var(--f-small);
+  font-weight: var(--w-text);
+}
+.sign small:not(.cost) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.sign .cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: var(--w-bold);
+}
+.sign b,
+.sign .dots {
+  grid-column: 1 / -1;
+}
+.sign.long b,
+.sign:not(.go) b {
+  font-size: var(--f-text);
+}
+.sign .dots {
+  margin-top: 5px;
+}
+/* On its yellow. */
+.sign.go .dot {
+  background: var(--go-edge);
+}
+.sign.go .dot.on {
+  background: var(--ink);
+}
+/* Only a name, or how fast you go: nothing to press, so it lies flat. */
+#hud .sign.still {
+  border-bottom-width: var(--stroke);
+  pointer-events: none;
+}
+@media (max-width: 379px) {
+  .sign b {
+    font-size: var(--f-text);
+  }
+}
+@media (max-width: 349px) {
+  .sign .pebble {
+    display: none;
+  }
+  .sign {
+    padding: 6px 10px 6px 12px;
+  }
+}
+
+/* --- Messages: above the bottom row, and above whatever page is open --- */
 .toast {
   position: fixed;
   z-index: 28;
-  pointer-events: none;
   left: 50%;
-  bottom: calc(176px + var(--safe-bottom)); /* clear of two lines of hint in the photo game */
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  bottom: calc(112px + var(--safe-bottom));
+  translate: -50%;
   width: max-content;
-  max-width: min(86vw, 440px);
-  padding: 8px 14px;
-  border-radius: 12px;
-  background: rgba(31, 59, 44, 0.86);
-  color: #fff;
-  font-size: var(--f-small);
-  text-align: center;
+  max-width: min(calc(100vw - 32px), 440px);
+  pointer-events: none;
+  animation: pop-in 0.25s var(--spring);
 }
 .toast.warn {
-  background: rgba(150, 78, 0, 0.92);
+  background: var(--help);
 }
-.toast svg {
-  flex: none;
-}
-/* Bottom bar: profile | interaction | bag */
-.hud-bottom {
-  position: absolute;
-  bottom: calc(16px + var(--safe-bottom));
-  left: calc(14px + var(--safe-left));
-  right: calc(14px + var(--safe-right));
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: end;
-  gap: 10px;
-}
-#btn-profile {
-  grid-column: 1;
-}
-#btn-bag {
-  grid-column: 3;
-  justify-self: end;
-}
-.interact {
-  grid-column: 2;
-  justify-self: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  max-width: 100%;
-  animation: rise-in 0.25s ease-out;
-}
-/* What's in reach: icon + name (+ progress dots for a nature stop's area). Not a button. */
-.target-pill {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: min(260px, 60vw);
-  padding: 4px 12px 4px 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 2px 10px rgba(20, 60, 40, 0.14);
-}
-.target-art {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--tint, #5ccf6e);
-}
-.target-text {
-  display: grid;
-  min-width: 0;
-}
-/* "Symbolic scene": it stands for a kind of place, not for what's at that spot. */
-.target-label {
-  color: #b4511a;
-  font-weight: 700;
-  font-size: var(--f-label);
-  line-height: 1.1;
-  letter-spacing: 0.03em;
-}
-.target-label:empty {
-  display: none;
-}
-.target-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 700;
-  font-size: var(--f-small);
-}
-/* What you earned flies to your bag and profile (ui/flight.js): one canvas for all of it, your photo, and beside each button
-   what came in, counting up. */
+
+/* --- What you earned flies to your bag and profile: one canvas for all of it, your photo, and beside each button what came in --- */
 .fx {
   position: fixed;
   inset: 0;
@@ -275,39 +254,29 @@
 .flight-print {
   position: absolute;
   object-fit: cover;
-  border: 4px solid #fff;
-  border-radius: 6px;
-  box-shadow: 0 10px 26px rgba(10, 30, 20, 0.35);
+  border: 5px solid var(--paper);
+  border-radius: 10px;
 }
 .gains {
   position: absolute;
-  bottom: calc(98px + var(--safe-bottom)); /* above the button and its ring */
+  bottom: calc(104px + var(--safe-bottom)); /* above the button and its number */
   display: grid;
-  gap: 5px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 4px;
   transition: opacity 0.35s, transform 0.35s;
 }
 .gains-profile {
-  left: calc(14px + var(--safe-left));
+  left: calc(12px + var(--safe-left));
   justify-items: start;
 }
 .gains-bag {
-  right: calc(14px + var(--safe-right));
+  right: calc(12px + var(--safe-right));
   justify-items: end;
 }
 .gains li {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 12px 4px 8px;
-  border-radius: 999px;
-  background: #fff;
-  box-shadow: 0 3px 12px rgba(20, 60, 40, 0.2);
-  font-size: var(--f-text);
+  gap: 6px;
+  padding: 4px 12px;
   font-variant-numeric: tabular-nums;
-  animation: rise-in 0.2s ease-out;
+  animation: pop-in 0.25s var(--spring);
 }
 .gains.read {
   opacity: 0;

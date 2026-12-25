@@ -2,11 +2,16 @@
 // you can meet it, and the print on the edge of the film) and the back (the field notes: a fact, its two types, where to look, and
 // where your own photo goes).
 
+import { drawIcon } from '../../data/icons.js';
+import { COLORS } from '../../data/theme.js';
+import { WORDS } from '../../data/words.js';
 import { DISPLAY, FRAME } from './layout.js';
 
 const { W, H, PX } = FRAME;
+const PRINT = WORDS.print;
 const TEXT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const MONO = '"SF Mono", Menlo, ui-monospace, monospace';
+const LINE = 2.2; // of the icons, on their grid of 24
 
 function sheet(draw) {
   const canvas = Object.assign(document.createElement('canvas'), { width: W * PX, height: H * PX });
@@ -44,36 +49,13 @@ export function fitted(g, text, { width, size, least, step, one = Infinity, tigh
   }
 }
 
-/** An icon of the game (its paths, on a grid of 24) as line art. */
-function icon(g, svg, x, y, size, colour) {
-  g.save();
-  g.translate(x, y);
-  g.scale(size / 24, size / 24);
-  g.strokeStyle = colour;
-  g.lineWidth = 2.2;
-  g.lineCap = g.lineJoin = 'round';
-  const holder = document.createElement('div');
-  holder.innerHTML = svg;
-  for (const n of holder.querySelectorAll('path, circle, rect, line, ellipse, polyline, polygon')) {
-    const v = (k) => Number(n.getAttribute(k) || 0);
-    const p = n.tagName === 'path' ? new Path2D(n.getAttribute('d')) : new Path2D();
-    if (n.tagName === 'circle') p.arc(v('cx'), v('cy'), v('r'), 0, 7);
-    if (n.tagName === 'rect') p.roundRect(v('x'), v('y'), v('width'), v('height'), v('rx'));
-    if (n.tagName === 'line') p.moveTo(v('x1'), v('y1')), p.lineTo(v('x2'), v('y2'));
-    if (n.tagName === 'ellipse') p.ellipse(v('cx'), v('cy'), v('rx'), v('ry'), 0, 0, 7);
-    if (n.tagName === 'polyline' || n.tagName === 'polygon') n.getAttribute('points').trim().split(/[\s,]+/).map(Number).forEach((_, i, a) => i % 2 || (i ? p.lineTo(a[i], a[i + 1]) : p.moveTo(a[i], a[i + 1])));
-    g.stroke(p);
-  }
-  g.restore();
-}
-
-/** What a species does (data/types.js): its icon on a disc in its own colour, where the pages have it too (ui/film.js). */
-function role(g, { svg, color }, x, y, r) {
+/** What a species does (data/types.js): its pictogram on its crayon, as on the pages. */
+function role(g, { icon, color }, x, y, r) {
   g.fillStyle = color;
   g.beginPath();
   g.arc(x, y, r, 0, 7);
   g.fill();
-  icon(g, svg, x - r * 0.64, y - r * 0.64, r * 1.28, '#ffffff');
+  drawIcon(g, icon, x - r * 0.64, y - r * 0.64, r * 1.28, COLORS.ink, LINE);
 }
 
 const diamonds = (g, x, y, r, filled, colour) => {
@@ -94,8 +76,8 @@ const diamonds = (g, x, y, r, filled, colour) => {
 };
 
 /**
- * @param {{name:string, sci:string, look?:string, rarity:number, role:{svg:string, color:string}, number:string, finish:{name:string},
- *          plain:boolean, facts:{svg:string, text:string}[]}} o   look: Golden, Shiny…; plain: the usual film, so it doesn't say so
+ * @param {{name:string, sci:string, look?:string, rarity:number, role:{icon:string, color:string}, number:string, finish:{name:string},
+ *          plain:boolean, facts:{icon:string, text:string}[]}} o   look: Golden, Shiny…; plain: the usual film, so it doesn't say so
  */
 export const front = (o) =>
   sheet((g) => {
@@ -105,8 +87,8 @@ export const front = (o) =>
     g.fillStyle = '#ff9f3d';
     g.font = `700 2.5px ${MONO}`;
     g.letterSpacing = '0.35px';
-    g.fillText(`${o.number}   ▸   FIELD FILM   ▸   ${o.number}A`, -118, 10.15);
-    g.fillText(`${o.number}   ▸   FIELD FILM`, -118, 91.9);
+    g.fillText(`${o.number}   ▸   ${PRINT.brand}   ▸   ${o.number}A`, -118, 10.15);
+    g.fillText(`${o.number}   ▸   ${PRINT.brand}`, -118, 91.9);
     g.restore();
 
     g.shadowColor = 'rgba(0,0,0,0.45)';
@@ -138,8 +120,8 @@ export const front = (o) =>
     g.shadowBlur = 0;
 
     let x = 15.6;
-    for (const { svg, text } of o.facts) {
-      icon(g, svg, x, 115.1, 4.3, '#ffffff');
+    for (const { icon, text } of o.facts) {
+      drawIcon(g, icon, x, 115.1, 4.3, '#ffffff', LINE);
       g.font = `700 3.7px ${TEXT}`;
       g.fillStyle = '#ffffff';
       g.fillText(text, x + 5.4, 118.6);
@@ -170,7 +152,7 @@ export const back = (o) =>
     }
     g.font = `700 2.6px ${MONO}`;
     g.fillStyle = '#8b7c66';
-    g.fillText(`FIELD NOTES · ${o.number}`, 16, y - 1.6);
+    g.fillText(`${PRINT.notes} · ${o.number}`, 16, y - 1.6);
 
     // Your own photo, or the place for it.
     g.save();
@@ -191,7 +173,7 @@ export const back = (o) =>
       g.fillStyle = '#9b8a6e';
       g.font = `600 3px ${TEXT}`;
       g.textAlign = 'center';
-      ['Your own photo', 'goes here'].forEach((t, i) => g.fillText(t, 0, i * 4.2 - 0.6));
+      PRINT.yours.split('\n').forEach((t, i) => g.fillText(t, 0, i * 4.2 - 0.6));
       g.textAlign = 'left';
     }
     g.restore();

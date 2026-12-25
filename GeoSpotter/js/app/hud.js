@@ -1,12 +1,12 @@
 // What the HUD shows (ui/hud.js draws it):
-//   • the bottom-centre pill + action button: only when something is in reach (or while you run
-//     or bike, what still counts)
-//   • the badges: your buddy on the profile button; on the bag what waits in it: rescued animals ready to go home, and a lost roll
-//     of film
-// Also decides what "the thing in reach" is, which the action button acts on.
+//   • the sign at the bottom: only when something is in reach (or while you run or bike, what still counts)
+//   • your buddy on the profile button, and on the bag how many things wait in it
+// Also decides what "the thing in reach" is, which the sign acts on.
 
 import { CONFIG } from '../config.js';
-import { isStill } from '../core/groups.js';
+import { HUE_OF } from '../data/theme.js';
+import { WORDS } from '../data/words.js';
+import { say } from '../ui/format.js';
 import { app, game, hud, inventory, movement, progress, view } from './app.js';
 import { actionable, kindOf } from './places.js';
 import { zoneStatus } from './clearing.js';
@@ -14,6 +14,8 @@ import { buddyEntry, buddyMood } from './buddy.js';
 import { rescueWaiting } from './care.js';
 import { speedNow } from './location.js';
 import { fastHint } from './walking.js';
+
+const W = WORDS.hud;
 
 /**
  * What's in reach: something you tapped (if still in reach), else the nearest thing with an
@@ -42,60 +44,54 @@ export const select = (id) => (view.selected = { id, at: performance.now() });
 /** Too fast to observe? (GPS only: bikes, cars and trains don't count as a nature walk.) */
 export const tooFast = () => app.mode === 'gps' && speedNow() > CONFIG.SPAWNS.MAX_OBSERVE_SPEED_MPS;
 
-const FAST_PILL = {
-  run: { icon: 'ui:footprints', color: '#1f9e6e', name: 'Running · your km count' },
-  bike: { icon: 'ui:bike', color: '#2fa8ef', name: 'Biking · half your km count' },
-  vehicle: { icon: 'ui:hourglass', color: '#8a979e', name: 'Too fast · km paused' },
+const FAST = {
+  run: { art: 'ui:footprints', hue: 'leaf', name: W.run },
+  bike: { art: 'ui:bike', hue: 'sky', name: W.bike },
+  vehicle: { art: 'ui:hourglass', hue: 'grape', name: W.vehicle },
 };
 
-/** The bottom-centre pill + button. Called a few times a second. */
+/** The sign at the bottom. Called a few times a second. */
 export function updateInteraction() {
   // Running or biking for a while: wildlife waits for walking pace, so say what still counts.
   const fast = fastHint();
-  if (fast) {
-    const f = FAST_PILL[fast];
-    return hud.setInteraction({ key: `fast:${fast}`, art: f.icon, color: f.color, name: f.name });
-  }
+  if (fast) return hud.setInteraction({ key: `fast:${fast}`, ...FAST[fast] });
   const poi = focusInteraction();
   if (!poi) return hud.setInteraction(null);
-  if (poi.spawn) {
-    const e = poi.spawn.entry;
-    // Animals are observed (the full photo game); plants, trees and fungi are studied (the calm mode).
-    const plant = isStill(CONFIG.GROUPS, e);
-    const action =
-      !inventory.filmTotal
-        ? { icon: 'ui:film', label: 'No film', style: 'observe', dim: true }
-        : tooFast()
-          ? { icon: 'ui:footprints', label: 'Slow down', style: 'observe', dim: true }
-          : { icon: plant ? 'ui:leaf' : 'ui:camera', label: plant ? 'Study' : 'Observe', style: 'observe' };
-    return hud.setInteraction({ key: poi.id, art: `art:${e.art}`, color: poi.spawn.tint || e.tint, name: poi.name, action }); // its look's colour, like its ring on the map
-  }
+  hud.setInteraction({ key: poi.id, ...(poi.spawn ? wildlife(poi) : place(poi)) });
+}
+
+/** An animal or a plant: take its picture, if you have film and don't rush by. Its colour is its look's, like its ring on the map. */
+function wildlife({ name, spawn }) {
+  const film = inventory.filmTotal;
+  const act = !film ? W.noFilm : tooFast() ? W.slowDown : W.photograph;
+  const can = act === W.photograph;
+  const cost = can && film <= CONFIG.FILM.LOW ? { icon: 'ui:film', text: String(film) } : undefined;
+  return { art: `art:${spawn.entry.art}`, own: spawn.tint || spawn.entry.tint, name, act, can, cost };
+}
+
+/** A place: visit it, free who's there, or wait until it's ready again. */
+function place(poi) {
   const k = kindOf(poi);
   const state = progress.stateOf(poi);
   const heart = rescueWaiting(poi) ? { icon: 'ui:hand-heart' } : undefined;
-  let action = null;
-  if (state === 'open') action = { icon: k.act.icon || 'ui:hand', label: k.action, style: 'bad', cost: heart };
-  else if (state === 'ready') {
-    // Quick claim: one tap per stop. With several in reach, show how many are waiting.
-    const waiting = [...game.nearIds].map((id) => game.pois.get(id)).filter((q) => !q.spawn && progress.stateOf(q) === 'ready').length;
-    action = { icon: 'ui:hand', label: 'Visit', style: 'stop', cost: heart || (waiting > 1 ? { text: `×${waiting}` } : undefined) };
-  } else if (state === 'cooldown') action = { icon: 'ui:hourglass', label: `${Math.ceil(progress.cooldownLeft(poi) / 60000)} min`, style: 'stop', dim: true };
   const zone = k.nature && zoneStatus(poi);
-  hud.setInteraction({
-    key: poi.id,
+  const it = {
     art: k.icon,
-    color: k.color,
-    name: poi.name,
-    label: k.symbolic ? CONFIG.SCENES.LABEL : undefined,
+    hue: HUE_OF.kind[poi.kind],
+    name: k.symbolic ? say(W.symbol, poi.name) : poi.name,
     dots: zone && !zone.cleared ? [zone.visited, ...zone.spawns].slice(0, 9) : undefined,
-    action,
-  });
+  };
+  if (state === 'open') return { ...it, act: k.action, can: true, cost: heart };
+  if (state === 'cooldown') return { ...it, act: say(W.minutes, Math.ceil(progress.cooldownLeft(poi) / 60000)) };
+  if (state !== 'ready') return it;
+  // One tap per stop. With several in reach, show how many are waiting.
+  const waiting = [...game.nearIds].map((id) => game.pois.get(id)).filter((q) => !q.spawn && progress.stateOf(q) === 'ready').length;
+  return { ...it, act: W.visit, can: true, cost: heart || (waiting > 1 ? { text: `×${waiting}` } : undefined) };
 }
 
-/** Your buddy on the profile button; on the bag animals ready to go home, and a roll to open. */
+/** Your buddy in your profile; on the bag how many things wait in it: animals that can go home, and rolls to open. */
 export function refreshBadges() {
   const e = buddyEntry();
-  hud.setBuddyBadge(e ? { art: e.art, tint: e.tint, mood: buddyMood() } : null);
-  hud.setCareBadge(movement.readyCount);
-  hud.setRollBadge(inventory.count('roll') > 0);
+  hud.setBuddy(e ? { art: e.art, mood: buddyMood() } : null);
+  hud.setTodo(movement.readyCount + inventory.count('roll'));
 }

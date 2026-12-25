@@ -2571,6 +2571,165 @@
    [[69.65,18.96,0],[62,16361542]]
   ],
   "scenes.knownSpot": [[[1,0],[0,100,0,true]],[[1,1],[0,100,29,true]],[[-0.16,0],[51,49,51,true]],[[-0.16,4],[51,49,100,true]],[[-1,0],[100,0,100,true]]],
+  "search.finish": [
+   [["fox & ni","night"],"fox & night"],
+   [["mus","mushrooms"],"mushrooms"],
+   [["birds,!ra","rare"],"birds, !rare"],
+   [[" ! ra","rare"],"!rare"],
+   [["birds !ra","rare"],"birds & !rare"]
+  ],
+  "search.inOrder": [
+   [
+    ["newest",["red-fox","tui","bengal-tiger","mallard","european-robin","barn-owl","arctic-fox"]],
+    ["red-fox","tui","bengal-tiger","mallard","european-robin","barn-owl","arctic-fox"]
+   ],
+   [
+    ["name",["red-fox","tui","bengal-tiger","mallard","european-robin","barn-owl","arctic-fox"]],
+    ["arctic-fox","barn-owl","bengal-tiger","european-robin","mallard","red-fox","tui"]
+   ],
+   [
+    ["rarest",["red-fox","tui","bengal-tiger","mallard","european-robin","barn-owl","arctic-fox"]],
+    ["arctic-fox","bengal-tiger","barn-owl","red-fox","european-robin","mallard","tui"]
+   ]
+  ],
+  "search.isOn": [
+   [["","birds"],false],
+   [["bird","birds"],true],
+   [["trees, Birds & rare","birds"],true],
+   [["!birds","birds"],false],
+   [["birds of prey","birds"],false],
+   [["rare","very rare"],false],
+   [["birds !rare","birds"],true],
+   [["birds !rare","rare"],false]
+  ],
+  "search.parse": [
+   [[""],[]],
+   [[" , & ! "],[]],
+   [["Red fox"],[[{"not":false,"plain":"red fox","text":"Red fox"}]]],
+   [
+    ["birds, mammals & rare"],
+    [[{"not":false,"plain":"birds","text":"birds"},{"not":false,"plain":"mammals","text":"mammals"}],[{"not":false,"plain":"rare","text":"rare"}]]
+   ],
+   [
+    ["birds,!rare|! night;winter : Fox"],
+    [
+     [{"not":false,"plain":"birds","text":"birds"},{"not":true,"plain":"rare","text":"rare"}],
+     [{"not":true,"plain":"night","text":"night"},{"not":false,"plain":"winter","text":"winter"},{"not":false,"plain":"fox","text":"Fox"}]
+    ]
+   ],
+   [["!!birds"],[[{"not":true,"plain":"birds","text":"birds"}]]],
+   [["& birds,"],[[{"not":false,"plain":"birds","text":"birds"}]]],
+   [["robin!"],[[{"not":false,"plain":"robin","text":"robin"}]]],
+   [["birds !rare"],[[{"not":false,"plain":"birds","text":"birds"}],[{"not":true,"plain":"rare","text":"rare"}]]],
+   [["bird!swan"],[[{"not":false,"plain":"bird","text":"bird"}],[{"not":true,"plain":"swan","text":"swan"}]]],
+   [
+    ["birds, trees ! rare!night"],
+    [
+     [{"not":false,"plain":"birds","text":"birds"},{"not":false,"plain":"trees","text":"trees"}],
+     [{"not":true,"plain":"rare","text":"rare"}],
+     [{"not":true,"plain":"night","text":"night"}]
+    ]
+   ]
+  ],
+  "search.parts": [
+   [["fox"],["fox"]],
+   [["very rare fox"],["very rare","fox"]],
+   [["rare fox"],["rare","fox"]],
+   [["night heron"],["night","heron"]],
+   [["farm animals at ease"],["farm animals","at ease"]],
+   [["very"],["very"]]
+  ],
+  "search.plain": [
+   [["Tūī"],"tui"],
+   [["’Apapane"],"apapane"],
+   [["Cooper's  hawk"],"coopers hawk"],
+   [["  Grey-headed (flying) fox "],"grey headed flying fox"],
+   [["BÄR & Löwe"],"bar lowe"],
+   [["7-spot"],"7 spot"],
+   [["!?"],""],
+   [[""],""]
+  ],
+  "search.searchSpecies": [
+   [["",true],[[739,2374345228],["great-tit","great-spotted-woodpecker","mallard","grey-heron","common-kestrel"]]],
+   [["!",true],[[739,2374345228],["great-tit","great-spotted-woodpecker","mallard","grey-heron","common-kestrel"]]],
+   [["fox",true],[[7,566938092],["red-fox","arctic-fox","common-foxglove","indian-flying-fox","fennec-fox"]]],
+   [["FOX",true],[[7,566938092],["red-fox","arctic-fox","common-foxglove","indian-flying-fox","fennec-fox"]]],
+   [["red fox",true],[[1,976886456],["red-fox"]]],
+   [["fox red",true],[[1,976886456],["red-fox"]]],
+   [["vulp",true],[[4,1263186453],["red-fox","arctic-fox","fennec-fox","common-brushtail-possum"]]],
+   [["ulpes",true],[[0,2166136261],[]]],
+   [["birds, mammals & rare",true],[[75,3724510761],["barn-owl","common-kingfisher","peregrine-falcon","osprey","black-crowned-night-heron"]]],
+   [["very rare bird",true],[[24,420936646],["great-grey-owl","snowy-owl","bearded-vulture","gyrfalcon","red-crowned-crane"]]],
+   [["rare bird",true],[[39,1763499586],["barn-owl","common-kingfisher","peregrine-falcon","osprey","black-crowned-night-heron"]]],
+   [["night heron",true],[[1,1831107335],["black-crowned-night-heron"]]],
+   [["night & heron",true],[[1,1831107335],["black-crowned-night-heron"]]],
+   [["!birds & owl",true],[[1,3768005667],["owl-butterfly"]]],
+   [["tui",true],[[1,2619920337],["tui"]]],
+   [["Tūī",true],[[1,2619920337],["tui"]]],
+   [["rare",true],[[119,785113825],["barn-owl","common-kingfisher","peregrine-falcon","osprey","black-crowned-night-heron"]]],
+   [["bee cafe & trees",true],[[16,3552193881],["white-willow","horse-chestnut","small-leaved-lime","japanese-cherry","tree-rhododendron"]]],
+   [["macro, scenic",true],[[50,1904534214],["red-admiral","common-blue","seven-spot-ladybird","plain-tiger","three-spined-stickleback"]]],
+   [["landscape",true],[[97,242642059],["male-fern","common-reed","bracken","common-bulrush","fireweed"]]],
+   [["winter & beach & !birds",true],[[56,695937780],["red-fox","harbour-seal","bottlenose-dolphin","leopard-seal","green-turtle"]]],
+   [["dawn",true],[[339,2929695871],["grey-heron","barn-owl","common-swift","black-crowned-night-heron","sanderling"]]],
+   [["city night",true],[[102,1640959103],["black-crowned-night-heron","red-fox","white-clover","stinging-nettle","silvery-thread-moss"]]],
+   [["fish",true],[[9,929007333],["three-spined-stickleback","common-roach","european-perch","siamese-fighting-fish","blue-spotted-mudskipper"]]],
+   [["xyz",true],[[0,2166136261],[]]],
+   [["!xyz",true],[[739,2374345228],["great-tit","great-spotted-woodpecker","mallard","grey-heron","common-kestrel"]]],
+   [["met",true],[[739,2374345228],["great-tit","great-spotted-woodpecker","mallard","grey-heron","common-kestrel"]]],
+   [["unknown",true],[[0,2166136261],[]]],
+   [["perfect",true],[[0,2166136261],[]]],
+   [["mush",true],[[1,2061357330],["oyster-mushroom"]]],
+   [["mu",true],[[11,449755849],["fly-agaric","chewing-gum-lichen","oyster-mushroom","mute-swan","common-wall-lizard"]]],
+   [["birds & very",true],[[23,2872372965],["great-grey-owl","snowy-owl","bearded-vulture","gyrfalcon","red-crowned-crane"]]],
+   [["fox & mush",true],[[0,2166136261],[]]],
+   [["golden",true],[[9,125907752],["golden-eagle","pacific-golden-plover","golden-jackal","european-golden-plover","giant-golden-orb-weaver"]]],
+   [["!golden",true],[[739,2374345228],["great-tit","great-spotted-woodpecker","mallard","grey-heron","common-kestrel"]]],
+   [["golden & birds",true],[[0,2166136261],[]]],
+   [["shiny",true],[[0,2166136261],[]]],
+   [["birds !rare",true],[[227,1734669568],["great-tit","great-spotted-woodpecker","mallard","grey-heron","common-kestrel"]]],
+   [["bird!swan",true],[[263,1583510091],["great-tit","great-spotted-woodpecker","mallard","grey-heron","common-kestrel"]]],
+   [["fox",false],[[0,2166136261],[]]],
+   [["!fox",false],[[739,2374345228],["great-tit","great-spotted-woodpecker","mallard","grey-heron","common-kestrel"]]],
+   [["birds",false],[[266,1065036465],["great-tit","great-spotted-woodpecker","mallard","grey-heron","common-kestrel"]]],
+   [["red & mammals",false],[[0,2166136261],[]]],
+   [["unknown",false],[[739,2374345228],["great-tit","great-spotted-woodpecker","mallard","grey-heron","common-kestrel"]]],
+   [["bi",false],[[266,1065036465],["great-tit","great-spotted-woodpecker","mallard","grey-heron","common-kestrel"]]],
+   [["fo",false],[[312,4176655090],["great-tit","great-spotted-woodpecker","common-raven","willow-ptarmigan","great-grey-owl"]]],
+   [["xyz & bi",false],[[0,2166136261],[]]],
+   [["golden",false],[[0,2166136261],[]]]
+  ],
+  "search.suggest": [
+   [["b",6],[]],
+   [["bi",6],["birds"]],
+   [["Birds",6],[]],
+   [["fox & ni",6],["night","nibbler"]],
+   [["mush",6],["mushrooms"]],
+   [["!ra",6],["rare"]],
+   [["very",6],["very rare"]],
+   [["se",1],["seen"]],
+   [["zz",6],[]],
+   [["birds, ",6],[]],
+   [["fa",6],["farm animals","fall","farmland","fast shutter"]],
+   [[""],[]],
+   [["birds !ra",6],["rare"]]
+  ],
+  "search.toggle": [
+   [["","birds"],"birds"],
+   [["birds","mammals"],"birds, mammals"],
+   [["birds, mammals","birds"],"mammals"],
+   [["birds","birds"],""],
+   [["ow","rare"],"ow & rare"],
+   [["ow & rare","rare"],"ow"],
+   [["!birds","birds"],"birds"],
+   [["birds & rare","very rare"],"birds & rare, very rare"],
+   [["Bird & Fox","birds"],"Fox"],
+   [["!birds & rare","fish"],"!birds & rare & fish"],
+   [["birds, fox","mammals"],"birds, fox & mammals"],
+   [["birds & birds, trees","birds"],"trees"],
+   [["  Fox  ","macro"],"Fox & macro"],
+   [["birds !rare","mammals"],"birds, mammals & !rare"]
+  ],
   "size.lengthText": [
    [[0.05],"0.5 mm"],
    [[1.99],"19.9 mm"],
@@ -2922,12 +3081,14 @@
    [["tropical",null,4],null]
   ],
   "world.noteFor": [
-   [["spring","day","clear"],"Butterflies and lizards come out to bask."],
-   [["spring","night","clear"],"Owls, bats, foxes, badgers and moths are awake now."],
-   [["summer","twilight","rain"],"Snails, frogs, toads and mushrooms love this."],
-   [["autumn","day","fog"],"Mushrooms and berries, and many birds head south."],
-   [["winter","night","cloudy"],"Owls, bats, foxes, badgers and moths are awake now."],
-   [["winter","day",null],"Insects hide and hedgehogs sleep, but birds are easy to spot."]
+   [["spring","temperate","day","clear"],"Butterflies and lizards come out to bask."],
+   [["spring","temperate","night","clear"],"Owls, bats, foxes, badgers and moths are awake now."],
+   [["summer","temperate","twilight","rain"],"Snails, frogs, toads and mushrooms love this."],
+   [["autumn","alpine","day","fog"],"Mushrooms and berries, and many birds head south."],
+   [["winter","temperate","night","cloudy"],"Owls, bats, foxes, badgers and moths are awake now."],
+   [["winter","temperate","day",null],"Insects hide and hedgehogs sleep, but birds are easy to spot."],
+   [["winter","temperate","day","clear"],"Insects hide and hedgehogs sleep, but birds are easy to spot."],
+   [["winter","tropical","day","clear"],"Butterflies and lizards come out to bask."]
   ],
   "world.seasonAt": [
    [["2026-01-01T00:00:00.000Z",51.5],"winter"],
@@ -2957,6 +3118,17 @@
    [["2026-02-28T23:59:59Z",51.5],"winter"],
    [["2026-08-31T23:59:59Z",-33.9],"winter"],
    [["2026-07-01T00:00:00Z",0],"summer"]
+  ],
+  "world.signOf": [
+   [["spring","day","clear"],["season","spring"]],
+   [["autumn","day","cloudy"],["season","autumn"]],
+   [["winter","day",null],["season","winter"]],
+   [["winter","twilight","clear"],["daylight","twilight"]],
+   [["summer","night","cloudy"],["daylight","night"]],
+   [["summer","night","rain"],["weather","rain"]],
+   [["winter","day","snow"],["weather","snow"]],
+   [["autumn","twilight","fog"],["weather","fog"]],
+   [["spring","day","storm"],["weather","storm"]]
   ],
   "world.weatherOf": [
    [

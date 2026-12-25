@@ -11,6 +11,7 @@ import { CONFIG } from '../js/config.js';
 import { ATMOSPHERE } from '../js/data/atmosphere.js';
 import { CATALOG } from '../js/data/catalog.js';
 import { REGIONS } from '../js/data/regions.js';
+import { FILTERS, LETTERS } from '../js/data/search.js';
 import { SPECIES_INFO } from '../js/data/species-info.js';
 import * as LABELS from '../js/data/world-labels.js';
 import { areaOf, cityOf } from '../js/core/areas.js';
@@ -37,17 +38,19 @@ import { homeHere, isFrom, placesByContinent, realmAt, regionsAt } from '../js/c
 import { patientFor, releaseRewards, rescueHappens } from '../js/core/rescue.js';
 import { clueOf } from '../js/core/rolls.js';
 import { generateScenes } from '../js/core/scenes.js';
+import { SearchWords, inOrder, searchSpecies } from '../js/core/search.js';
 import { lengthText, sizeClass, weightText } from '../js/core/size.js';
 import { lookOdds, lookTint } from '../js/core/skins.js';
 import { chunksAround, habitatAt, likelyNow, spawnPools } from '../js/core/spawns.js';
 import { inTiles, pixelsPerMetre, tilePixelToLatLng, tileXY, tilesAway, tilesWithin } from '../js/core/tile-math.js';
-import { climateZone, daylightAt, groundCover, noteFor, seasonAt, weatherOf } from '../js/core/world.js';
+import { climateZone, daylightAt, groundCover, noteFor, seasonAt, signOf, weatherOf } from '../js/core/world.js';
 import { ENTRY, T0, canonical, luck, spawnsAround, stubMap } from './golden-kit.js';
 
 const SEED = hashString(CONFIG.SPAWNS.WORLD_SEED);
 const SPRING_DAY = { season: 'spring', daylight: 'day', weather: null };
 const LONDON = [51.5313, -0.16];
 const regionsOf = (at) => regionsAt(...at, REGIONS);
+const WORDS = new SearchWords(FILTERS, LETTERS);
 
 /** What something is at every step, written as its changes: [[0, 'night'], [372, 'twilight'], …]. */
 function changes(steps, what) {
@@ -246,8 +249,15 @@ const TABLES = {
 
   // Every code there is.
   'world.noteFor': {
-    ask: (season, daylight, weather) => noteFor({ season, daylight, weather }, LABELS),
-    rows: [['spring', 'day', 'clear'], ['spring', 'night', 'clear'], ['summer', 'twilight', 'rain'], ['autumn', 'day', 'fog'], ['winter', 'night', 'cloudy'], ['winter', 'day', null]],
+    ask: (season, zone, daylight, weather) => noteFor({ season, zone, daylight, weather }, LABELS),
+    rows: [
+      ['spring', 'temperate', 'day', 'clear'], ['spring', 'temperate', 'night', 'clear'], ['summer', 'temperate', 'twilight', 'rain'], ['autumn', 'alpine', 'day', 'fog'], ['winter', 'temperate', 'night', 'cloudy'], ['winter', 'temperate', 'day', null],
+      ['winter', 'temperate', 'day', 'clear'], ['winter', 'tropical', 'day', 'clear'],
+    ],
+  },
+  'world.signOf': {
+    ask: (season, daylight, weather) => signOf({ season, daylight, weather }),
+    rows: [['spring', 'day', 'clear'], ['autumn', 'day', 'cloudy'], ['winter', 'day', null], ['winter', 'twilight', 'clear'], ['summer', 'night', 'cloudy'], ['summer', 'night', 'rain'], ['winter', 'day', 'snow'], ['autumn', 'twilight', 'fog'], ['spring', 'day', 'storm']],
   },
   'world.weatherOf': { ask: (codes) => changes(codes, weatherOf), rows: [[100]] },
 
@@ -566,6 +576,43 @@ const TABLES = {
   'buddy.calmFactor': {
     ask: (level, buddy, id) => calmFactor({ level, buddy: buddy && ENTRY(buddy), entry: ENTRY(id) }, CONFIG.MOVEMENT.BUDDY),
     rows: [[2, 'red-fox', 'eurasian-otter'], [3, 'red-fox', 'eurasian-otter'], [3, 'red-fox', 'mallard'], [4, 'pig', 'red-fox'], [4, null, 'red-fox']],
+  },
+
+  // --- searching the collection ---
+  'search.plain': { ask: (text) => WORDS.plain(text), rows: [['Tūī'], ['’Apapane'], ["Cooper's  hawk"], ['  Grey-headed (flying) fox '], ['BÄR & Löwe'], ['7-spot'], ['!?'], ['']] },
+  'search.parse': {
+    ask: (text) => WORDS.parse(text),
+    rows: [[''], [' , & ! '], ['Red fox'], ['birds, mammals & rare'], ['birds,!rare|! night;winter : Fox'], ['!!birds'], ['& birds,'], ['robin!'], ['birds !rare'], ['bird!swan'], ['birds, trees ! rare!night']],
+  },
+  'search.parts': { ask: (plain) => WORDS.parts(plain), rows: [['fox'], ['very rare fox'], ['rare fox'], ['night heron'], ['farm animals at ease'], ['very']] },
+  'search.isOn': { ask: (text, word) => WORDS.isOn(text, word), rows: [['', 'birds'], ['bird', 'birds'], ['trees, Birds & rare', 'birds'], ['!birds', 'birds'], ['birds of prey', 'birds'], ['rare', 'very rare'], ['birds !rare', 'birds'], ['birds !rare', 'rare']] },
+  // A button puts its word next to the others of its filter, and takes it out again; what you typed yourself stays.
+  'search.toggle': {
+    ask: (text, word) => WORDS.toggle(text, word),
+    rows: [
+      ['', 'birds'], ['birds', 'mammals'], ['birds, mammals', 'birds'], ['birds', 'birds'], ['ow', 'rare'], ['ow & rare', 'rare'], ['!birds', 'birds'], ['birds & rare', 'very rare'], ['Bird & Fox', 'birds'],
+      ['!birds & rare', 'fish'], ['birds, fox', 'mammals'], ['birds & birds, trees', 'birds'], ['  Fox  ', 'macro'], ['birds !rare', 'mammals'],
+    ],
+  },
+  'search.suggest': {
+    ask: (text, most) => WORDS.suggest(text, most),
+    rows: [['b', 6], ['bi', 6], ['Birds', 6], ['fox & ni', 6], ['mush', 6], ['!ra', 6], ['very', 6], ['se', 1], ['zz', 6], ['birds, ', 6], ['fa', 6], [''], ['birds !ra', 6]],
+  },
+  'search.finish': { ask: (text, word) => WORDS.finish(text, word), rows: [['fox & ni', 'night'], ['mus', 'mushrooms'], ['birds,!ra', 'rare'], [' ! ra', 'rare'], ['birds !ra', 'rare']] },
+  // The whole catalogue, when you know all of it, or nothing: how many, and the first five.
+  'search.searchSpecies': {
+    ask: (text, known) => {
+      const found = searchSpecies(CATALOG, text, WORDS, (e) => ({ known, met: known, looks: [], seasons: e.seasons }));
+      return [digest(found.map((e) => e.id)), found.slice(0, 5).map((e) => e.id)];
+    },
+    rows: [
+      ...['', '!', 'fox', 'FOX', 'red fox', 'fox red', 'vulp', 'ulpes', 'birds, mammals & rare', 'very rare bird', 'rare bird', 'night heron', 'night & heron', '!birds & owl', 'tui', 'Tūī', 'rare', 'bee cafe & trees', 'macro, scenic', 'landscape', 'winter & beach & !birds', 'dawn', 'city night', 'fish', 'xyz', '!xyz', 'met', 'unknown', 'perfect', 'mush', 'mu', 'birds & very', 'fox & mush', 'golden', '!golden', 'golden & birds', 'shiny', 'birds !rare', 'bird!swan'].map((text) => [text, true]),
+      ...['fox', '!fox', 'birds', 'red & mammals', 'unknown', 'bi', 'fo', 'xyz & bi', 'golden'].map((text) => [text, false]),
+    ],
+  },
+  'search.inOrder': {
+    ask: (order, ids) => inOrder(ids.map(ENTRY), order, WORDS).map((e) => e.id),
+    rows: ['newest', 'name', 'rarest'].map((order) => [order, ['red-fox', 'tui', 'bengal-tiger', 'mallard', 'european-robin', 'barn-owl', 'arctic-fox']]),
   },
 
   'groups.homeOf': { ask: (id) => homeOf(CONFIG.GROUPS, ENTRY(id)), rows: [['red-fox'], ['mallard'], ['laying-hen'], ['english-oak']] },

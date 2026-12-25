@@ -7,15 +7,15 @@ marked *(unverified)*. What's still to decide is in [PROJECT.md](PROJECT.md#8-de
 |---|---|
 | Map data, licences, alternatives | 1, "Data sources, round 2", updates 3, 10, 15 |
 | Engine and libraries | 2, 3 |
-| Camera and feel | updates 2 to 5, 7 |
+| Camera and feel, zooming with one finger | updates 2 to 5, 7, 22 |
 | The seeded world, wildlife | updates 3, 11, 15 |
 | Which places, businesses, vegan places, open land | updates 3, 14, 15 |
 | Rescue, farms, symbolic scenes, care | updates 6, 7, 14, 20 |
 | The photo game | updates 5, 7, 9, 10, 12, 13, 20 |
-| Collection, looks, size, facts | updates 12, 16, 20 |
+| Collection, looks, size, facts, searching | updates 12, 16, 20, 22 |
 | The two types of a species, respect for wildlife | update 20 |
 | Film, meals, pollen, XP: what each is for | update 20 |
-| What's on a screen | update 20, and [UI.md](UI.md) |
+| What's on a screen, and how it looks: style, colours, typeface | updates 20, 22, and [UI.md](UI.md) |
 | Shapes and colours of the animals | update 17 |
 | Drawing and performance | updates 11, 14, 15, 17 |
 | Walking, stamps | updates 6, 8, and [MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md) |
@@ -23,7 +23,7 @@ marked *(unverified)*. What's still to decide is in [PROJECT.md](PROJECT.md#8-de
 | Where a species lives, how many there are, what they cost | update 21 |
 | How web and app stay the same | update 19 |
 
-**Overtaken since:** six parts of the world as the only regions (rings, build 22), berries, seed packets, rolls for pollen and the bubbles that carried rewards (build 21), the photo as an instant print and the film pack as a page of its own (build 19), pins for far things (models to the horizon, build 16), the sticker book (the collection, build 17), animals that run off (they startle and stay, build 13),
+**Overtaken since:** colours and edges chosen screen by screen, three views of the collection (one style, search and filters, build 23), six parts of the world as the only regions (rings, build 22), berries, seed packets, rolls for pollen and the bubbles that carried rewards (build 21), the photo as an instant print and the film pack as a page of its own (build 19), pins for far things (models to the horizon, build 16), the sticker book (the collection, build 17), animals that run off (they startle and stay, build 13),
 butcher and organic shops (gone, builds 15 and 16), overpass-api.de (left out, build 11), `.glb` models (models are data, build 15).
 
 ## 1. POI data source
@@ -518,7 +518,7 @@ ladybird their own shapes, then asked for "the correct and cool visuals for our 
 | Quick wings | One new movement, `buzz`, for the bee and the dragonfly | A bee that flaps like a butterfly looks wrong |
 | Rescue filters | Lists of shapes in one place (`ON_FOOT`, `PERCHING`, `ON_THE_SHORE` in `config.js`), for exactly the same species as before | The rule stays what it was; the golden case `rescue` guards it |
 | Photos from before | Each picture is kept with a number made from its shape and coat; a different number = take it again | Otherwise your seal stays a fox for good. It works for every redraw after this one too, without a version to remember |
-| Our own icons | One absolute path each, in `OWN`; what comes from Lucide and Tabler stays as it is, in `COPIED` | The Unity app can draw a path, so it copies ours and no longer has 44 of them in C# as well |
+| Our own icons | One absolute path each (since build 23 those from Lucide and Tabler too) | The Unity app can draw a path, so it copies ours and no longer has 44 of them in C# as well |
 
 ### Film packs: tried out next to the game first (in the game since build 19, see update 18)
 
@@ -731,3 +731,82 @@ Sources: [species described](https://ourworldindata.org/grapher/number-of-descri
 AGENTS.md had grown to 498 lines, all of them read in every session. Now it holds what every change needs, in 150 lines, and nine tenths of the rest loads only with the code it's about. What went: history told as rules, words that only add pressure, the same fact in two places. What stayed: every prohibition with
 its reason, and the owner's own words.
 
+
+## Update 22 / build 23 (25 Dec 2026): one style
+
+The owner: "another full-focussed pass on cleaning up and simplifying the UI of the entire game, every panel and screen … pick a style, colour-theme and font group and stick with it", because it looked "too AI-looking"; and "add filters so that players
+themselves can quickly toggle between categories or search with text strings in their collection (like pokemon go)", and "the googlemaps and pokemon go double tap and hold to zoom in and out for easy one finger-use".
+
+### What made it look like that
+
+Not one thing, but a dozen habits at once, and all of them are what a generator reaches for first: a pale gradient behind white cards, soft shadows, an icon in a pale circle in front of every line, tiles with a number each, little headings in
+spaced capitals, a pink pill next to a mint button, the system's own typeface in five weights, everything in the middle. Nothing said *this* game. Leaving out a few wouldn't have helped: a style has to say what it is.
+
+### First answer: trail signs
+
+Flat black and white, one yellow, corners of 6 px, letters after the signs in American parks. Clear, and it didn't look generated. But the owner found it "a bit stiff": "find something more playful and rounded, like the previous style but more
+coherent. Make it robust and clean in the structure so that it's easy to modify in the future and consistent between the web and app prototypes". So what was good about the old look had to come back, without what made it a jumble:
+
+| The look of build 22 | Signs | Now |
+|---|---|---|
+| **Good:** thick round buttons you want to press, a friendly green | lost | back: that *is* the style |
+| **A jumble:** green, pink, gold, violet and blue wherever it looked empty | nearly no colour | ten crayons, and each has a reason: the page, what an animal does, the kind of a place |
+| **A jumble:** every edge, corner and size chosen on the spot | one set | one set |
+| **Stiff:** – | black bands, sharp corners, thin lines, boxes in boxes | bands in colour, round corners, thick edges, a few things a little crooked |
+
+### The style: toys
+
+| Topic | Decision | Why |
+|---|---|---|
+| The idea | What you press is a toy: thick, round, and it goes down | The world of the game is one of small bright toys, and the buttons lie on it. A style that's one sentence can be followed by whoever makes the next screen |
+| Thick or flat | Only what you can press is thick | You see what's a button without an outline, a shadow or an arrow |
+| Yellow | Means "you can do this now", and nothing else. One yellow button per screen | You find what to do without reading. As soon as a second thing is yellow it stops working, so a script counts them |
+| What's chosen | Stays down, in the bright colour | As on a cassette player: you see which one is in |
+| A crayon for every page | The band, the page and the edges of its buttons | You know where you are without reading, and it's the one place where the game may be as colourful as the animals |
+| How the colours are mixed | In [Oklab](https://bottosson.github.io/posts/oklab/): five tones by the same recipe, each crayon at the lightness where it's at its best (`data/crayons.js`) | With the same lightness for all, yellow came out as mustard and red as salmon. And a new colour is two numbers |
+| Words on a colour | Always ink | White on yellow, lime or a light blue can't be read in the sun. `check.py` measures every pair (4.5 : 1) |
+| Over the map | The same buttons with a darker edge | On snow a pale edge disappears |
+| The typeface | [M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c), 500 and 900. Free, SIL Open Font License | Compared on real screens with Grandstander, Sour Gummy, Baloo 2 and Zen Maru Gothic. It's playful without being a comic, it has a really heavy weight, and its strokes end like those of the pictograms. 42 KB for both weights |
+| On film | Its own letters stay: narrow capitals, typewriter numbers | "The film collection looks amazing" (owner). A roll of film is an object in the game, not a screen |
+| Things you carry | Ink pictograms, no colours of their own | Six more colours that meant nothing |
+| The darkroom | Stays dark, with the same buttons | It's special because it's only there |
+
+Looked at and left out: a naturalist's field guide (cream paper, serif letters: lovely, and the other thing every generated page does now; thin letters outside are hard to read) and a darkroom everywhere (gloomy, and hard to read in the sun).
+
+### One source for two apps
+
+| Topic | Decision | Why |
+|---|---|---|
+| Colours, corners, sizes | `data/theme.js`, from which both style sheets are written | The app had a copy of every colour. That's how they drift apart |
+| What a button is made of | `css/pieces.css`, for both: the app's sheet is translated from it (`tools/uss.js`) | Unity's style sheets are nearly CSS. What they don't have (distance between things, `:disabled`, chosen, unfolded) is written differently, by the same rules every time |
+| What the app can't do | A check says so, on the web | You find out while you're drawing, not weeks later in the other repository |
+| Seeing it | `tools/style.html`: every piece, a knob for every number, and the lines to keep | Nobody can judge a colour from its number |
+| The words | `data/words.js` | The same sentence in both, and all of them on one page to read through |
+| The pictograms | One list, `data/icons.js`. Those from Lucide and Tabler are written out as plain paths like our own (arcs became curves; every one compared with the original, dot by dot) | The app had its own drawing of some seventy, so a backpack, a paw or a roll of film looked different in each |
+
+### Folded up, not thrown away
+
+"Everything else (animal description, geotagging, camera info) can be hidden behind their respective collapsable fields": five folds on a species' page, named after the question you'd have (*Where and when*, *How to photograph it*). What you open stays open on the
+next animal, so who likes to read about the camera sees it every time.
+
+### Search and filters, as in Pokémon GO
+
+| Topic | Decision | Why |
+|---|---|---|
+| The signs | `&` or `\|` = all of these, `,` `:` `;` = one of these, `!` = not | The same as [there](https://scopelyexplore.helpshift.com/hc/faq/1126-searching-filtering-your-pokemon-inventory/): who knows them, knows them here |
+| Buttons | They write their word in the search field | One state instead of two, and pressing buttons teaches you the words |
+| Two views, no third | *Here & now* became the filter **Now**, which goes with every other: `now & birds & !met` | A view for every question would never end |
+| Half a word | Counts as the first word it could become, when nothing has that name | "mush" gave nothing, on the way to "mushrooms" |
+| A filter without results | Isn't shown | An empty list is a dead end |
+| Saved searches, like Pokémon GO's | Not yet | First see whether people search at all |
+
+### Zoom with one finger
+
+| Topic | Decision | Why |
+|---|---|---|
+| Which way | Down = closer, up = further | [Google Maps](https://developers.google.com/maps/documentation/android-sdk/controls) and [MapLibre](https://raw.githubusercontent.com/maplibre/maplibre-gl-js/main/src/ui/handler/tap_drag_zoom.ts) do it this way. Pokémon GO's [help](https://scopelyexplore.helpshift.com/hc/faq/1085-how-do-i-zoom-and-rotate/) only says "up and down"; Apple's maps go the other way |
+| How fast | 96 px per level (MapLibre: 128) | From the closest to the furthest within the reach of a thumb |
+| A double tap | One step closer | As everywhere |
+| A tap on something | Works at once, as before | Waiting to see whether a second tap comes makes a game feel slow. Only walking in demo mode waits, 0.3 s |
+
+Checked in a desktop browser at 390 × 844, 320 × 568, 844 × 390 and 1280 × 800, the zoom with simulated touches; not on a phone.

@@ -20,12 +20,14 @@ paths:
 - **Nervousness** 0…1 rises with closeness, fast orbiting and misses, settles when you keep still and away; it
   scales the startle chance ×0.6…×1.5. The formula is `nervousnessStep`; its numbers are in `SNAP.NERVOUS`, times what its `approach` makes of it (`SNAP.APPROACH`: a wary one minds you sooner).
 - **Respect is the message, so never contradict it:** nothing to lure or feed an animal with, no white flash, no hint about the sun when it's down (`sunless`), and at night the photo is exposed longer instead.
-- **The camera's settings** under a photo (lens, opening, time, ISO) follow from the approach, the zoom, the light, the weather and the film (`cameraOf`); they're never saved, so photos from before have them too.
+- **The camera's settings** (lens, opening, time, ISO; on the edge of the photo's film, and folded up on its pages) follow from the approach, the zoom, the light, the weather and the film (`cameraOf`); they're never saved, so photos from before have them too.
 - **The animal stays put** (owner): it keeps the heading it opened with; dragging orbits the camera. **A startle** shows
   "Startled!" (a smeared shot): film used, nothing recorded, try again after 1.1 s. No running off.
 - **Plants, trees and fungi are studied** (owner; `SNAP.PLANT`): any tap is at least Clear, no nerves, moments or startles.
 - **Pay:** XP = `POINTS[rarity]` (×2 for your first photo of a species) + tier XP + bonus XP; pollen = `POLLEN[rarity] × (tier.pollen + Σ bonus.pollen)`.
 - No observing above 3.4 m/s in GPS mode.
+- **On the screen:** the rings, its name, its heart, how close you are, your film. The approach is said once, by a hint, when it's new to you (`ui/photo/tips.js`); after a dozen photos there are no hints. **After a photo:** the photo, the name, what you got, **Keep it**.
+  A farm animal's page has nothing about photographing it: you only meet one in care.
 - **Looks:** five seeded colour skins (the same for everyone at a spot) and a **shiny** only you see: `playerSeed`, a random
   uint32 made once per device, never derived from the world. `skinTint` is exact integer maths (halves up). No XP for looks.
 - **Size and build** (`core/size.js`, `CONFIG.SIZES`): seeded per encounter like the skin; cm and grams follow from `data/species-info.js`.

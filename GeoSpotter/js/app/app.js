@@ -25,6 +25,7 @@ import { RewardFlight } from '../ui/flight.js';
 import { PlaceCard } from '../ui/place-card.js';
 import { RollView } from '../ui/rolls/roll-view.js';
 import { REGIONS } from '../data/regions.js';
+import { WORDS } from '../data/words.js';
 import { savedIn, settings } from './saves.js';
 
 // Links pasted through chat apps sometimes arrive HTML-escaped (?sim=1&amp;debug=1).
@@ -39,7 +40,7 @@ export const urlStart = (() => {
 
 /** Where a core/ class keeps its data; the player hears it (once) if this browser won't keep it. */
 const saved = (key) =>
-  savedIn(key, () => setTimeout(() => hud.toast("This browser isn't keeping your progress: its storage is full or blocked.", { warn: true, sticky: true })));
+  savedIn(key, () => setTimeout(() => hud.toast(WORDS.toast.notSaved, { warn: true, sticky: true })));
 
 export const game = new GameState({ proximityRadiusM: CONFIG.PROXIMITY.RADIUS_M, hysteresisM: CONFIG.PROXIMITY.HYSTERESIS_M, kinds: CONFIG.POI_KINDS });
 export const progress = new Progress({ kinds: CONFIG.POI_KINDS, cooldownMs: CONFIG.GAME.VISIT_COOLDOWN_MS, store: saved('progress') });
@@ -72,7 +73,7 @@ const regionSpots = Object.values(REGIONS).filter((r) => r.shapes && r.ring < 3)
 export const debug = new DebugPanel(document.getElementById('debug'), { ...settings, radiusM: CONFIG.PROXIMITY.RADIUS_M, knowM: CONFIG.RENDER.KNOW_M, decoys: 0, presets: [...CONFIG.SIM.PRESETS, ...regionSpots] });
 export const photoGame = new PhotoGame(CONFIG, inventory);
 export const menus = new Menus({ cfg: CONFIG, collection, inventory, progress, movement, passport });
-export const contextPopover = new ContextPopover({ cfg: CONFIG });
+export const contextPopover = new ContextPopover();
 export const flight = new RewardFlight();
 export const placeCard = new PlaceCard();
 export const rollView = new RollView(CONFIG, { sound: settings.sound });
@@ -131,7 +132,6 @@ export const catalogReady = import('../data/catalog.js')
     app.catalogVersion = CATALOG_VERSION;
     spawnService.setCatalog(CATALOG);
     menus.setCatalog(CATALOG);
-    contextPopover.setCatalog(CATALOG);
   })
   .catch((err) => console.error('[catalog]', err));
 

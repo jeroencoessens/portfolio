@@ -6,7 +6,7 @@ import { CONFIG } from '../config.js';
 import { dropsAtLevel } from '../core/inventory.js';
 import { levelGift, levelProgress } from '../core/progress.js';
 import { buzz } from '../ui/device.js';
-import { itemLook } from '../ui/format.js';
+import { itemIcon } from '../ui/format.js';
 import { app, flight, hud, inventory, menus, movement, overlayOpen, progress } from './app.js';
 import { later } from './feedback-queue.js';
 import { refreshVisualState } from './places.js';
@@ -55,8 +55,9 @@ inventory.on('changed', () => {
 /** Roll a drop table for your level (core/inventory.js: better film turns into plain film below its level). */
 export const dropsFor = (table) => dropsAtLevel(table, progress.level, CONFIG.ITEMS);
 
-/** Items as icons for a moment card: {film: 2} → [{icon, color, count}]. */
-export const rewardIcons = (items) => Object.entries(items).map(([id, count]) => ({ ...itemLook(CONFIG.ITEMS, id), count }));
+/** XP, and items ({film: 2}), as icons for a card: {icon, count}. */
+export const xpIcon = (xp) => ({ icon: 'ui:star', count: xp });
+export const rewardIcons = (items) => Object.entries(items).map(([id, count]) => ({ icon: itemIcon(CONFIG.ITEMS, id), count }));
 
 /** Pay a gift: items, and maybe `foster`, a care slot. Returns the items that fitted in the bag, and the icons for its card. */
 export function payGift({ foster = 0, ...gift }) {
@@ -93,14 +94,14 @@ export const groundPoint = (lat, lng) => {
  * @param {{x:number, y:number}} from  screen point
  * @param {Record<string, number>} [items]  as Inventory.add gives them
  * @param {{stamp?:boolean, more?:object[], print?:{src:string, rect:DOMRect}|null}} [o]
- *   stamp: a new one; more: other things that fly along ({icon, color, count, target}); print: the photo you took
+ *   stamp: a new one; more: other things that fly along ({icon, count, target}); print: the photo you took
  * @returns {Promise<void>} when it has landed; only what has to come after it waits for that
  */
 export function rewardFlow(from, xp, items = {}, { stamp = false, more = [], print = null } = {}) {
   const loot = [];
-  if (xp) loot.push({ kind: 'xp', icon: 'ui:star', color: 'var(--green)', count: xp, target: 'profile' });
-  for (const [id, n] of Object.entries(items)) loot.push({ ...itemLook(CONFIG.ITEMS, id), kind: id === 'pollen' ? 'pollen' : 'item', count: n, target: 'bag' });
-  if (stamp) loot.push({ icon: 'ui:stamp', color: '#c0392b', count: 1, target: 'bag' });
+  if (xp) loot.push({ kind: 'xp', ...xpIcon(xp), target: 'profile' });
+  for (const [id, n] of Object.entries(items)) loot.push({ kind: id === 'pollen' ? 'pollen' : 'item', icon: itemIcon(CONFIG.ITEMS, id), count: n, target: 'bag' });
+  if (stamp) loot.push({ icon: 'ui:stamp', count: 1, target: 'bag' });
   loot.push(...more);
   return flight.launch(from, loot, { print, onLand: (target) => (target === 'profile' ? drawProfile() : drawBagButton()) });
 }

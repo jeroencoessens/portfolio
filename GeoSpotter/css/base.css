@@ -1,33 +1,11 @@
-/* Base: colours, the page, the full-screen map, overlays, shared animations. The map and 3D scene fill the
-   screen; everything else floats on top. */
+/* Base, for the web only: the page, the full-screen map, overlays, shared animations. The map and 3D scene fill the screen; everything else
+   lies on top. Colours, sizes, corners and the typeface have their names in theme.css (written from js/data/theme.js); what every screen
+   is made of is in pieces.css. */
 
 :root {
-  --ink: #1f3b2c;
-  --ink-soft: #4d6b5a;
-  --card: rgba(255, 255, 255, 0.94);
-  --primary: #ff3d8b;
-  --primary-edge: #c2105a; /* the hard bottom edge that makes buttons look pressable */
-  --primary-ink: #ffffff;
-  --gold: #ffcf33; /* "in range": same gold as the 3D objects light up in */
-  --amber: #e7a800; /* stars and achievements */
-  --green: #3ccf6b; /* done, XP, the focus ring when it meets */
-  --violet: #6c63ff; /* stops and weekly goals */
-  --rose: #ff6f91; /* care: rescued animals and your buddy */
-  --camera: #23272a; /* the camera and its settings */
-  --secondary: #e9f6ee;
-  --page: #f6fbf4; /* a page of the menus; app/album.js puts it behind the pictures of film */
-  /* The six sizes of type. Nothing is smaller than a label: what doesn't fit at that size doesn't belong on the screen. */
-  --f-label: 0.8rem; /* under an icon, on film */
-  --f-small: 0.9rem; /* a second line */
-  --f-text: 1rem; /* to read */
-  --f-title: 1.2rem; /* of a card */
-  --f-big: 1.6rem; /* of a page */
-  --f-huge: 2.6rem; /* your new level, the name of the game */
   --display: 'Avenir Next Condensed', 'Roboto Condensed', sans-serif-condensed, 'Arial Narrow', sans-serif; /* on film; also in render/film/layout.js */
-  --accent: #2fb6ff;
-  --track: #e6eee8; /* the empty part of a bar or ring */
-  --edge: #c9d8cf; /* the hard bottom edge of a white button */
-  --shadow: 0 6px 20px rgba(20, 60, 40, 0.18);
+  --side: 16px; /* from the side of the screen */
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* a little too far, and back: how a toy comes in */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
@@ -42,7 +20,7 @@ body {
   height: 100%;
   overflow: hidden;
   color: var(--ink);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font: var(--w-text) var(--f-text) / 1.35 var(--font);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none; /* no pull-to-refresh while dragging the camera */
@@ -50,7 +28,57 @@ body {
 /* Only <body> is coloured (an <html> colour leaves a hairline on iOS). iOS 26+ also colours the status bar
    from it, so ui/status-bar.js keeps it at the colour of the map's top edge. */
 body {
-  background-color: #d4f2e2;
+  background-color: var(--bright);
+}
+b,
+strong,
+h1,
+h2,
+h3 {
+  font-weight: var(--w-bold);
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+button,
+input,
+select {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+}
+button,
+summary {
+  text-align: left;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+svg {
+  flex: none;
+}
+:is(button, summary, a):focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
 [hidden] {
   display: none !important;
@@ -62,17 +90,94 @@ body {
   height: 100dvh; /* follows the iOS URL bar */
   touch-action: none;
 }
-@keyframes rise-in {
-  from {
-    transform: translateY(12px);
-    opacity: 0;
-  }
+
+/* ---------- What pieces.css leaves to the browser ---------- */
+.row > *,
+.row-words,
+.columns > * {
+  min-width: 0;
+}
+.fold-arrow {
+  margin-left: auto;
+  transition: rotate 0.2s;
+}
+.fold-inside > p + p,
+.fold-inside > ul + p,
+.fold-inside > p + ul {
+  margin-top: 10px;
+}
+.dots:empty,
+.tag:empty {
+  display: none;
+}
+.tag.go {
+  background: var(--go);
+}
+/* What has to be said, but not read: whose map it is. */
+.small-print {
+  color: var(--quiet);
+  font-size: var(--f-small);
+}
+.small-print a {
+  color: inherit;
+}
+/* How far something is, on a knob you can drag. */
+input[type='range'] {
+  height: 14px;
+  border-radius: var(--pill);
+  background: var(--tint);
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: grab;
+}
+input[type='range']::-webkit-slider-thumb {
+  width: 24px;
+  height: 24px;
+  border: var(--stroke) solid var(--edge);
+  border-bottom-width: 5px;
+  border-radius: 50%;
+  background: var(--bright);
+  -webkit-appearance: none;
+}
+input[type='range']::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border: var(--stroke) solid var(--edge);
+  border-bottom-width: 5px;
+  border-radius: 50%;
+  background: var(--bright);
+}
+/* The round X of every screen: in the middle at the bottom. What scrolls gets ~100 px of padding, so its last row clears it. */
+.close {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(20px + var(--safe-bottom));
+  z-index: 2;
+  margin: 0 auto;
+}
+.spinner {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 8px solid var(--tint);
+  border-top-color: var(--edge);
+  animation: spin 0.9s linear infinite;
 }
 @keyframes spin {
   to {
     transform: rotate(360deg);
   }
 }
+/* What comes in does so with a little spring, like something soft. */
+@keyframes pop-in {
+  from {
+    transform: scale(0.86);
+    opacity: 0;
+  }
+}
+
 /* ---------- Overlays: the photo game, the place card, menus, lost rolls, moment cards. Each has its own background ---------- */
 .overlay {
   position: fixed;
@@ -80,14 +185,8 @@ body {
   z-index: 25;
   display: grid;
   place-items: center;
-  padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+  padding: calc(var(--side) + var(--safe-top)) calc(var(--side) + var(--safe-right)) calc(var(--side) + var(--safe-bottom)) calc(var(--side) + var(--safe-left));
   overflow: auto;
-}
-@keyframes flip-in {
-  from {
-    transform: perspective(600px) rotateY(80deg);
-    opacity: 0;
-  }
 }
 
 /* Less motion (a device setting): nothing bounces, slides, pulses or flips. Spinners still turn, slowly. */
@@ -100,8 +199,7 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
-  .spinner,
-  .mini-spinner {
+  .spinner {
     animation-duration: 3s !important;
     animation-iteration-count: infinite !important;
   }
@@ -116,7 +214,7 @@ body {
     position: fixed;
     inset: 0 0 auto 0;
     height: calc(var(--safe-top) * 1.4);
-    background: linear-gradient(rgba(16, 32, 24, 0.38), rgba(16, 32, 24, 0));
+    background: linear-gradient(var(--veil), transparent);
     pointer-events: none;
     z-index: 40;
   }

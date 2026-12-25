@@ -1,40 +1,31 @@
-// Bag → Items: what you carry. Everything has one use, so a few words say what it's for: pollen fills its ring until flowers open,
-// a lost roll is opened, film takes photos, and a meal is for the animals in your care.
+// Bag → Items: what you carry and how much of it, and the one thing you can do with it here: open a lost roll. Everything has one use; a tap
+// on a row says which.
 
-import { svgIcon } from '../../data/icons.js';
-import { esc } from '../format.js';
+import { metresToRoll } from '../../core/rolls.js';
+import { WORDS } from '../../data/words.js';
+import { esc, km, say } from '../format.js';
 import { drawPage } from '../page.js';
-import { headCard, ring, rollCard } from './parts.js';
+import { bar, foldOf, pebble, rollButton, unfold } from '../pieces.js';
 
-const CARDS = ['pollen', 'roll']; // they have a card of their own
+const W = WORDS.items;
 
 /**
  * @param {{cfg, inventory, progress, movement}} d
  * @param {{openRolls:()=>void}} on
  */
 export function renderItems(el, { cfg, inventory, progress, movement }, on) {
-  const { pollen } = cfg.ITEMS;
-  const { POLLEN } = cfg.BLOOM;
-  const have = inventory.count('pollen');
-  const tile = ([id, it]) => {
+  const row = ([id, it]) => {
     const n = inventory.count(id);
     const locked = (it.minLevel || 0) > progress.level;
-    return `<li class="item${n ? '' : ' none'}" style="--c:${it.color}">
-      <span class="ring-wrap">${ring(n / it.max, it.color, 76)}<span class="item-art">${svgIcon(locked ? 'ui:lock' : it.icon, { size: 32 })}</span></span>
-      <b class="item-count">${n}</b>
-      <b>${esc(it.label)}</b>
-      <span>${esc(locked ? `From level ${it.minLevel}` : it.about.replace(/\.$/, ''))}</span>
-    </li>`;
+    const more = {
+      pollen: () => bar(n / cfg.BLOOM.POLLEN, say(W.of, n, cfg.BLOOM.POLLEN), 'sun'),
+      roll: () => `<p>${say(W.nextRoll, km(metresToRoll(movement.data, cfg.MOVEMENT)))}</p>`,
+    }[id];
+    const line = `${pebble(locked ? 'ui:lock' : it.icon, { size: 28 })}<span>${esc(it.label)}</span>${locked ? `<span class="small">${say(W.level, it.minLevel)}</span>` : `<b class="big">${n}</b>`}`;
+    return `<li class="item${n ? '' : ' none'}">${foldOf(`data-fold="item-${id}"`, line, `<p>${esc(it.about)}</p>${more?.() || ''}`)}</li>`;
   };
-  const html = `
-    ${headCard({
-      color: pollen.color,
-      share: have / POLLEN,
-      mark: svgIcon(pollen.icon, { size: 30, color: pollen.color }),
-      title: `${have.toLocaleString()} ${pollen.label.toLowerCase()}`,
-      sub: have >= POLLEN ? 'Your next photo makes flowers bloom' : `At ${POLLEN}, flowers bloom around you`,
-    })}
-    ${rollCard({ cfg, inventory, movement })}
-    <ul class="items">${Object.entries(cfg.ITEMS).filter(([id]) => !CARDS.includes(id)).map(tile).join('')}</ul>`;
-  drawPage(el, html)?.querySelector('[data-act="rolls"]').addEventListener('click', () => on.openRolls());
+  const page = drawPage(el, `${rollButton(inventory.count('roll'))}<ul class="stack">${Object.entries(cfg.ITEMS).map(row).join('')}</ul>`);
+  if (!page) return;
+  unfold(page);
+  page.addEventListener('click', (e) => e.target.closest('[data-act="rolls"]') && on.openRolls());
 }

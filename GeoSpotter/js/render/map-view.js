@@ -4,10 +4,12 @@
 //     PLAYER_SCREEN_OFFSET below the screen centre so you see more of what's ahead.
 //   • One finger / mouse drag spins the world like a turntable around the player:
 //     the ground under your finger follows it, and a flick keeps spinning (inertia).
-//   • Pinch / scroll wheel / trackpad pinch zoom. The tilt follows the zoom: zoomed in
-//     = low over the ground, zoomed out = more top-down, like Pokémon GO. No tilt drag.
+//   • Pinch / scroll wheel / trackpad pinch zoom, and with one finger: tap, tap again and hold, and slide
+//     (core/tap-zoom.js). The tilt follows the zoom: zoomed in = low over the ground, zoomed out = more
+//     top-down, like Pokémon GO. No tilt drag.
 //   • Two-finger twist rotates too. Desktop: Q / E rotate, + / − zoom.
-//   • A short tap is reported as 'tap' {x, y, lat, lng} (select objects, tap-to-walk).
+//   • A short tap is reported as 'tap' {x, y, lat, lng} (select objects, tap-to-walk); 'zoomtap' says it was
+//     the first of two, so only meant for the camera.
 //   • Every few seconds the colour just under the top edge is reported as 'topcolor' {css}
 //     (the phone's status bar follows it: ui/status-bar.js).
 //
@@ -19,6 +21,7 @@
 import * as maplibregl from 'maplibre-gl';
 import { Emitter } from '../core/events.js';
 import { angleDelta, destinationPoint, smoothDamp, smoothingFactor, wrap360, wrapPi } from '../core/geo.js';
+import { TapZoom } from '../core/tap-zoom.js';
 import { applyPalette, buildMapStyle } from './map-style.js';
 
 const TAP_MAX_MOVE_PX = 10;
@@ -79,6 +82,7 @@ export class MapView extends Emitter {
     this.dragRotateSign = C.DRAG_ROTATE_SIGN;
     this.dragSensitivity = C.DRAG_SENSITIVITY;
     this.zoomSensitivity = C.ZOOM_SENSITIVITY;
+    this.tapZoom = new TapZoom(C.TAP_ZOOM);
 
     this.#installPointerHandling();
     this.#installWheelAndKeys();
@@ -250,6 +254,12 @@ export class MapView extends Emitter {
 
   // --- gestures ----------------------------------------------------------------
 
+  /** Zoom at once, as far as a finger moved. */
+  #zoomTo(zoom) {
+    const { MIN_ZOOM, MAX_ZOOM } = this.cfg.MAP;
+    this.cam.zoom = this.cam.zoomTarget = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+  }
+
   #installPointerHandling() {
     const el = this.map.getCanvasContainer();
     const pointers = new Map(); // id → {x, y}
@@ -279,10 +289,14 @@ export class MapView extends Emitter {
       pointers.set(e.pointerId, p);
       this.cam.bearingVel = 0; // touching stops a spin, like grabbing a turntable
       if (pointers.size === 1) {
-        this.gesture = { start: p, t: performance.now(), last: p, lastT: performance.now(), moved: false, tap: true };
+        const t = performance.now();
+        const zooms = this.tapZoom.down(p.x, p.y, t); // the second tap of two
+        this.gesture = { start: p, t, last: p, lastT: t, moved: false, tap: !zooms, zooms };
+        if (zooms) this.emit('zoomtap');
       } else if (pointers.size === 2) {
         const g = twoFinger();
         this.pinching = { dist: g.dist, angle: g.angle, zoom: this.cam.zoom, bearing: this.cam.bearing };
+        this.tapZoom.cancel();
         if (this.gesture) this.gesture.tap = false;
       }
     });
@@ -291,13 +305,11 @@ export class MapView extends Emitter {
       if (!pointers.has(e.pointerId)) return;
       const p = local(e);
       pointers.set(e.pointerId, p);
-      const M = this.cfg.MAP;
 
       if (pointers.size >= 2 && this.pinching) {
         // Pinch = zoom (log2 of the spread), twist = rotate (world turns with the fingers).
         const g = twoFinger();
-        const z = this.pinching.zoom + Math.log2(g.dist / Math.max(1, this.pinching.dist)) * this.zoomSensitivity;
-        this.cam.zoom = this.cam.zoomTarget = Math.min(M.MAX_ZOOM, Math.max(M.MIN_ZOOM, z));
+        this.#zoomTo(this.pinching.zoom + Math.log2(g.dist / Math.max(1, this.pinching.dist)) * this.zoomSensitivity);
         const twist = (wrapPi(g.angle - this.pinching.angle) * 180) / Math.PI;
         this.cam.bearing = wrap360(this.pinching.bearing - twist * this.dragRotateSign * this.dragSensitivity);
         this.cam.userRotatedAt = performance.now();
@@ -306,6 +318,7 @@ export class MapView extends Emitter {
 
       const g = this.gesture;
       if (!g) return;
+      if (g.zooms) return this.#zoomTo(this.cam.zoom + this.tapZoom.move(p.y) * this.zoomSensitivity);
       if (!g.moved && Math.hypot(p.x - g.start.x, p.y - g.start.y) > TAP_MAX_MOVE_PX) {
         g.moved = true;
         g.tap = false;
@@ -347,7 +360,12 @@ export class MapView extends Emitter {
       if (pointers.size > 0) return;
       this.pinching = null;
       this.gesture = null;
+      if (e.type === 'pointercancel') this.tapZoom.cancel();
       if (!g) return;
+      if (g.zooms) {
+        this.cam.zoomTarget += this.tapZoom.up(performance.now()) * this.zoomSensitivity; // it eases there
+        return;
+      }
       // A finger that stopped before lifting shouldn't fling the map.
       if (performance.now() - g.lastT > 80) this.cam.bearingVel = 0;
       const maxSpin = this.cfg.CAMERA.MAX_SPIN_DEG_PER_S;
@@ -356,6 +374,7 @@ export class MapView extends Emitter {
       this.cam.bearingVel = 0;
       const p = local(e);
       const lngLat = this.map.unproject([p.x, p.y]);
+      this.tapZoom.tapped(p.x, p.y, performance.now());
       this.emit('tap', { x: p.x, y: p.y, lat: lngLat.lat, lng: lngLat.lng });
     };
     el.addEventListener('pointerup', end);

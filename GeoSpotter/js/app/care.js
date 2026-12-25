@@ -9,20 +9,22 @@ import { groupHas } from '../core/groups.js';
 import { regionsAt } from '../core/regions.js';
 import { patientFor, releaseRewards, rescueWaiting as waitingAt, takeIn } from '../core/rescue.js';
 import { REGIONS } from '../data/regions.js';
+import { HUE_OF } from '../data/theme.js';
+import { WORDS } from '../data/words.js';
 import { PATIENT_FROM } from '../data/world-labels.js';
 import { showMoment } from '../ui/moment.js';
 import { buzz } from '../ui/device.js';
-import { km } from '../ui/format.js';
+import { km, say } from '../ui/format.js';
 import { wait } from '../ui/motion.js';
 import { app, collection, game, hud, inventory, menus, movement, progress, world } from './app.js';
 import { kindOf, nearestPlaces } from './places.js';
 import { refreshBadges } from './hud.js';
 import { later } from './feedback-queue.js';
-import { avatarPoint, rewardFlow, rewardIcons } from './rewards.js';
+import { avatarPoint, rewardFlow, rewardIcons, xpIcon } from './rewards.js';
 
 const C = CONFIG.MOVEMENT.CARE;
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-const xpIcon = (xp) => ({ icon: 'ui:star', color: 'var(--green)', count: xp });
+const W = WORDS.moment;
 const isFarmed = (entry) => groupHas(CONFIG.GROUPS, entry, 'farmed');
 
 /** Is an animal waiting to be rescued here? (Captive places, farms and scenes until you free it; sanctuaries once a day.) */
@@ -50,17 +52,17 @@ export function rescue(source, poi = null) {
 /** Its card, when nothing else is going on. */
 export function showRescue({ source, entry: e, patient, xp }) {
   later(async () => {
-    if (!patient && !xp) return hud.toast('Your care is full. This animal waits at the sanctuary until you have room.', { icon: 'ui:hand-heart', ms: 5000 });
+    if (!patient && !xp) return hud.toast(WORDS.toast.careFull, { icon: 'ui:hand-heart', ms: 5000 });
     await showMoment({
       art: `art:${e.art}`,
       tint: e.tint,
-      kicker: PATIENT_FROM[source],
+      hue: HUE_OF.page.care,
       title: e.name,
-      sub: !patient ? 'Your care is full: a sanctuary takes it in.' : !patient.slot ? 'It waits for a free place.' : movement.data.care.released ? '' : 'It gets better as you walk.', // until you've seen that once
-      rewards: patient ? [{ icon: 'ui:footprints', color: 'var(--rose)', count: km(patient.needM) }] : [xpIcon(xp)],
-      button: patient ? 'Take care of it' : 'Wave goodbye',
+      sub: `${PATIENT_FROM[source]}. ${!patient ? W.toSanctuary : !patient.slot ? W.waits : W.toCare}`,
+      rewards: patient ? [{ icon: 'ui:footprints', count: say(W.walkFor, km(patient.needM)) }] : [xpIcon(xp)],
+      button: patient ? W.care : W.wave,
     });
-    return rewardFlow(avatarPoint(), xp, {}, { more: patient ? [{ icon: 'ui:hand-heart', color: 'var(--rose)', count: 1, target: 'bag' }] : [] });
+    return rewardFlow(avatarPoint(), xp, {}, { more: patient ? [{ icon: 'ui:hand-heart', count: 1, target: 'bag' }] : [] });
   });
 }
 
@@ -84,11 +86,12 @@ export async function release(uid) {
   await showMoment({
     art: `art:${e.art}`,
     tint: e.tint,
-    kicker: isFarmed(e) ? 'Off to a sanctuary' : 'Back to the wild',
-    title: e.name,
-    release: true,
+    hue: HUE_OF.page.care,
+    title: isFarmed(e) ? W.home : W.wild,
+    sub: e.name,
+    eager: true,
     rewards: [xpIcon(xp), ...rewardIcons(items)],
-    button: isFarmed(e) ? 'Say goodbye' : 'Let it go',
+    button: isFarmed(e) ? W.wave : W.letGo,
   });
   app.layer?.companions.release(e);
   refreshBadges();
@@ -106,9 +109,10 @@ function rescuePlaces() {
 movement.on('recovered', ({ patient }) => {
   const e = app.byId.get(patient.speciesId);
   refreshBadges();
+  if (!e) return;
   later(() => {
     buzz([20, 30, 20]);
-    return hud.toast(`${e?.name || 'Your patient'} is ready to go: open your bag.`, { icon: 'ui:hand-heart', ms: 5000 });
+    return hud.toast(say(WORDS.toast.ready, e.name), { icon: 'ui:hand-heart', ms: 5000 });
   });
 });
 

@@ -1,15 +1,12 @@
 /* Film (ui/film.js): the collection as strips on a light table. Every column is one strip: its frames touch, and you see the
    table through the sprocket holes. Measured like the frames themselves (render/film/layout.js): one is 100 wide and 126 high,
-   with a picture of 78 × 120 in it that starts at 11, 3. The colour in --hole is --page (base.css). */
+   with a picture of 78 × 120 in it that starts at 11, 3. The colour in --hole is that of the page. */
 
 .film {
-  --hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10.8 18'%3E%3Crect x='2.8' y='5.3' width='5.2' height='7.4' rx='1.1' fill='%23f6fbf4'/%3E%3C/svg%3E");
+  --hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10.8 18'%3E%3Crect x='2.8' y='5.3' width='5.2' height='7.4' rx='1.1' fill='%23fff'/%3E%3C/svg%3E");
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
   column-gap: 7px;
-  margin: 0 -5px;
-  padding: 0;
-  list-style: none;
 }
 .frame {
   min-width: 0;
@@ -17,15 +14,9 @@
 .frame > button {
   position: relative;
   display: block;
+  container-type: inline-size;
   width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  scroll-margin: 64px 0 110px; /* clear of the chips on top and the round X */
+  scroll-margin: 64px 0 110px; /* with some of what's above it, and clear of the round X */
 }
 .frame-film {
   position: relative;
@@ -34,8 +25,8 @@
   background:
     var(--hole) 0 0 / 10.8% calc(100% / 7) repeat-y,
     var(--hole) 100% 0 / 10.8% calc(100% / 7) repeat-y,
-    #1d1b19;
-  box-shadow: 0 1px #1d1b19; /* no light between two frames on a screen where their edges fall between pixels */
+    var(--film-base);
+  box-shadow: 0 1px var(--film-base); /* no light between two frames on a screen where their edges fall between pixels */
 }
 .frame-picture {
   position: absolute;
@@ -55,16 +46,14 @@
   z-index: -1;
   inset: 2.4% 11%;
   border-radius: 3px;
-  background: linear-gradient(transparent 55%, rgba(0, 0, 0, 0.5)), color-mix(in srgb, var(--tint) 72%, #1d1b19);
+  background: color-mix(in srgb, var(--own) 72%, var(--film-base));
 }
 /* Not developed: the film's own colour, with only a shape. */
-.blank > button .frame-picture::before,
-.print-paper.blank .print-photo {
-  background: radial-gradient(circle at 50% 42%, #6d4a30, #3a271b 78%);
+.blank .frame-picture::before {
+  background: var(--film-blank);
 }
-.blank > button .frame-picture,
-.print-paper.blank .print-photo {
-  color: #c79a68;
+.blank .frame-picture {
+  color: var(--film-shape);
 }
 /* A picture fills whatever it's in (ui/film.js drawPage), and develops as it comes in. */
 [data-picture] {
@@ -120,7 +109,7 @@
   filter: brightness(1.15);
 }
 .frame > button:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--bright);
   outline-offset: -3px;
 }
 
@@ -138,9 +127,9 @@
   color: #fff;
 }
 .blank > button .frame-rarity {
-  color: #d9ac79;
+  color: var(--film-hint);
 }
-/* In the corner: what it does for the rest of nature, and under that whether it's a shiny, or one you've only seen on film. */
+/* In the corner: whether you've met a shiny one, or have only seen it on film. */
 .frame-marks {
   position: absolute;
   top: 4%;
@@ -154,11 +143,8 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--c, rgba(20, 18, 16, 0.6));
+  background: rgba(20, 18, 16, 0.6);
   color: #fff;
-}
-.blank > button .frame-marks i {
-  background: color-mix(in srgb, var(--c) 62%, #3a271b);
 }
 .frame-words {
   position: absolute;
@@ -174,7 +160,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
-  font: 800 var(--f-text) / 0.94 var(--display);
+  font: 800 min(var(--f-text), 125cqw / var(--n)) / 0.94 var(--display); /* its longest word fits (--n letters) */
   letter-spacing: -0.01em;
   text-transform: uppercase;
 }
@@ -183,18 +169,18 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--f-label);
+  font-size: var(--f-small);
   font-weight: 700;
 }
 .blank > button .frame-hint {
-  color: #d9ac79;
+  color: var(--film-hint);
 }
 /* Your pick, circled in red pencil. */
 .frame.current .frame-film::after {
   content: '';
   position: absolute;
   inset: 1% -4%;
-  border: 3px solid #ff4f3f;
+  border: 3px solid var(--film-pencil);
   border-radius: 46% 54% 51% 49% / 53% 47% 55% 45%;
   transform: rotate(-3deg);
   pointer-events: none;
@@ -203,7 +189,6 @@
 /* ---------- A few frames cut from their strips (a species' looks): too small to write on ---------- */
 .film.looks {
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  margin: 0;
 }
 .film.looks .frame-film {
   box-shadow: none;
@@ -229,21 +214,38 @@
 .film.looks .frame-words b {
   display: block;
   font-family: inherit;
-  font-size: var(--f-label);
+  font-size: var(--f-small);
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: 0;
   text-transform: none;
 }
 
-/* ---------- Film on its side, with your own photos: the card after a photo, and the top of the collection ---------- */
+/* ---------- Film on its side, with your own photos: the card after a photo, a species' page, and the strip with your last ones ---------- */
 .side-film {
   --photo: min(240px, 62vw, 36dvh);
-  --side-hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 12'%3E%3Crect x='5' y='2' width='10' height='8' rx='2' fill='%23fbfdfa'/%3E%3C/svg%3E");
-  background:
-    var(--side-hole) 0 24px / 20px 12px repeat-x,
-    var(--side-hole) 0 calc(var(--photo) + 40px) / 20px 12px repeat-x,
-    linear-gradient(#1d1b19, #1d1b19) 0 0 / 100% calc(var(--photo) + 76px) no-repeat;
+  position: relative;
+  isolation: isolate;
+}
+/* The film itself, under its pictures: you see whatever it lies on through its holes. (Its parts overlap a pixel, so no light gets between
+   them.) */
+.side-film::before {
+  --row: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 12'%3E%3Cpath fill-rule='evenodd' d='M0 0H20V12H0ZM7 2H13A2 2 0 0 1 15 4V8A2 2 0 0 1 13 10H7A2 2 0 0 1 5 8V4A2 2 0 0 1 7 2Z'/%3E%3C/svg%3E");
+  --part: linear-gradient(#000, #000);
+  --mask:
+    var(--part) 0 0 / 100% 25px no-repeat,
+    var(--row) 0 24px / 20px 12px repeat-x,
+    var(--part) 0 35px / 100% calc(var(--photo) + 6px) no-repeat,
+    var(--row) 0 calc(var(--photo) + 40px) / 20px 12px repeat-x,
+    var(--part) 0 calc(var(--photo) + 51px) / 100% 25px no-repeat;
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: calc(var(--photo) + 76px);
+  background: var(--film-base);
+  -webkit-mask: var(--mask);
+  mask: var(--mask);
 }
 /* What the camera printed on the edge. */
 .film-edge {
@@ -253,8 +255,8 @@
   width: var(--photo);
   height: 24px;
   margin-bottom: 14px;
-  color: #f3a63b;
-  font: 600 var(--f-label) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--film-print);
+  font: 600 var(--f-small) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
   white-space: nowrap;
 }
 .film-edge ~ .film-edge {
@@ -271,7 +273,15 @@
   width: var(--photo);
   aspect-ratio: 1;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--tint, #5ccf6e) 80%, #1d1b19);
+  background: color-mix(in srgb, var(--own) 80%, var(--film-base));
   color: rgba(255, 255, 255, 0.85);
   overflow: hidden;
+}
+/* A frame by itself: you see whatever it lies on through its holes. */
+.frame-film.loose {
+  --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10.8 18'%3E%3Cpath fill-rule='evenodd' d='M0 0H10.8V18H0ZM3.9 5.3H6.9A1.1 1.1 0 0 1 8 6.4V11.6A1.1 1.1 0 0 1 6.9 12.7H3.9A1.1 1.1 0 0 1 2.8 11.6V6.4A1.1 1.1 0 0 1 3.9 5.3Z'/%3E%3C/svg%3E");
+  --mask: var(--cut) 0 0 / 10.8% calc(100% / 7) repeat-y, var(--cut) 100% 0 / 10.8% calc(100% / 7) repeat-y, linear-gradient(#000, #000) 50% 0 / 78.6% 100% no-repeat;
+  background: var(--film-base);
+  -webkit-mask: var(--mask);
+  mask: var(--mask);
 }

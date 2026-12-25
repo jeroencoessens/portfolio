@@ -1,6 +1,6 @@
 // One piece of feedback at a time. Walking, care and stamps produce events in bursts (a km can
 // bring a signpost, a heart and a weekly goal at once), and they shouldn't land on top of the
-// photo game, a menu, a place card, another action or rewards that are still flying. later(fn) queues fn until all is quiet.
+// photo game, a menu, a place card, another action or what you just earned. later(fn) queues fn until all is quiet.
 
 import { flight, overlayOpen } from './app.js';
 import { isActing } from './actions.js';
@@ -12,7 +12,7 @@ let chain = Promise.resolve();
 export function later(fn) {
   chain = chain
     .then(async () => {
-      while (overlayOpen() || isActing() || flight.busy) await wait(150);
+      while (overlayOpen() || isActing() || !flight.quiet) await wait(150);
       await fn();
     })
     .catch((err) => console.error('[feedback]', err));

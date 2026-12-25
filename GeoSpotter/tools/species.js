@@ -16,6 +16,7 @@ import { CATALOG, CATALOG_VERSION } from '../js/data/catalog.js';
 import { svgIcon } from '../js/data/icons.js';
 import { REGIONS } from '../js/data/regions.js';
 import { MEASURES, SPECIES_INFO, STATUS } from '../js/data/species-info.js';
+import { CRAYONS, HUE_OF } from '../js/data/theme.js';
 import { APPROACHES, ROLES } from '../js/data/types.js';
 import { NOT_AT_HOME } from '../js/data/world-labels.js';
 import { darkroom } from '../js/render/film/darkroom.js';
@@ -61,7 +62,7 @@ function library() {
     species,
     continents: placesByContinent(REGIONS).map((c) => ({ name: REGIONS[c.id].name, places: c.places.map(place) })),
     groups: each(GROUPS, (g) => ({ label: g.label, svg: svgIcon(g.icon, { size: 20 }) })),
-    roles: each(ROLES, (r) => ({ label: r.label, color: r.color, about: r.does, svg: svgIcon(r.icon, { size: 17 }) })),
+    roles: Object.fromEntries(Object.entries(ROLES).map(([id, r]) => [id, { label: r.label, color: CRAYONS[HUE_OF.role[id]].deep, about: r.does, svg: svgIcon(r.icon, { size: 17 }) }])),
     approaches: each(APPROACHES, (a) => ({ label: a.mode, about: a.tip, svg: svgIcon(a.icon, { size: 17 }) })),
     rarity: RARITY,
   };

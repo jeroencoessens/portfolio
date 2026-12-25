@@ -1,8 +1,8 @@
 // Goes through the pages of the menus like a player does, and tells what's wrong with them: a frame that lost its animal, a
 // picture that doesn't load, something that sticks out of the screen or ends under the X, a button without a name, a word that
-// was never meant to be read ("undefined"), type too small to read, a page that says too much, an error in the log. And whether
-// the map takes the colours of the time of day and the weather. It runs inside the game (?debug=1), in a window of any size, on
-// what's in the collection, so fill that first:
+// was never meant to be read ("undefined"), type too small to read, a page that says too much, two yellow buttons on one screen
+// (docs/UI.md), an error in the log. And whether the map takes the colours of the time of day and the weather. It runs inside
+// the game (?debug=1), in a window of any size, on what's in the collection, so fill that first:
 //
 //   await geospotter.addSamplePhotos(60)
 //   await (await import('./tools/ui-check.js')).checkPages()      // [] = all is well; about half a minute
@@ -14,12 +14,14 @@ import { refreshWorld } from '../js/app/environment.js';
 import { CONFIG } from '../js/config.js';
 import { SCOPES } from '../js/core/field-guide.js';
 import { groupHas } from '../js/core/groups.js';
+import { FILTERS } from '../js/data/search.js';
+import { TYPE } from '../js/data/theme.js';
 import { consoleLog } from '../js/services/console-log.js';
 
 const PATIENCE_MS = 5000; // for the next picture of a page
-const SMALLEST_PX = 12.8; // --f-label (css/base.css)
-/** How many words may be on the screen when a page opens (390 × 844; a wider screen may have more). What's cut can be a tap away. */
-const MOST_WORDS = { me: 35, buddy: 40, walks: 50, items: 60, care: 70, stamps: 60, collection: 70, species: 100 };
+/** How many words may be on the screen when a page opens (390 × 844; a wider screen may have more). What's cut can be a tap away. The
+ *  collection and the stamps are mostly names: a full screen of them is what they're for. */
+const MOST_WORDS = { me: 40, buddy: 25, walks: 30, items: 35, care: 35, stamps: 60, collection: 60, species: 45 };
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const onScreen = (el, page) => {
   const [r, p] = [el, page].map((e) => e.getBoundingClientRect());
@@ -46,7 +48,7 @@ function reading(page, most) {
     const el = texts.currentNode.parentElement;
     const said = texts.currentNode.textContent.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
     if (!said || !el.checkVisibility({ visibilityProperty: true })) continue;
-    if (parseFloat(getComputedStyle(el).fontSize) < SMALLEST_PX) small.add(texts.currentNode.textContent.trim());
+    if (!el.closest('.frame-words') && parseFloat(getComputedStyle(el).fontSize) < TYPE.small) small.add(texts.currentNode.textContent.trim()); // (a name on film is as wide as its frame)
     if (onScreen(el, page)) words += said;
   }
   const out = [...small].map((text) => `too small to read: "${text}"`);
@@ -61,7 +63,10 @@ const words = (page) => (page.textContent.match(/\b(undefined|NaN|null|Infinity)
 function layout(page) {
   const out = [];
   if (page.scrollWidth > page.clientWidth) out.push(`it's ${page.scrollWidth - page.clientWidth} px too wide`);
-  for (const b of page.querySelectorAll('button')) if (!(b.getAttribute('aria-label') || b.textContent).trim()) out.push(`a button without a name: ${b.outerHTML.slice(0, 80)}`);
+  for (const b of page.querySelectorAll('button')) if (!(b.getAttribute('aria-label') || b.textContent).trim() && b.checkVisibility()) out.push(`a button without a name: ${b.outerHTML.slice(0, 80)}`);
+  // One thing to do now. In a list that can be every row: each animal in Care that's well again.
+  const yellow = new Set([...page.querySelectorAll('.btn.go')].filter((b) => onScreen(b, page)).map((b) => b.closest('ul') || b)).size;
+  if (yellow > 1) out.push(`${yellow} yellow buttons on one screen`);
   const at = page.scrollTop;
   page.scrollTop = page.scrollHeight;
   const last = Math.max(...[...page.querySelectorAll('*')].filter((e) => !e.children.length && e.textContent.trim() && e.checkVisibility()).map((e) => e.getBoundingClientRect().bottom));
@@ -115,6 +120,7 @@ export async function checkPages() {
     for (const what of [...pictures(page), ...words(page), ...reading(page, most), ...(whole ? layout(page) : [])]) found.push(`${where}: ${what}`);
   };
   const tap = (page, selector) => page.querySelector(selector).click();
+  const { sheet } = menus.collection; // all filters, over the collection
   const all = (page, selector, key) => [...page.querySelectorAll(selector)].map((b) => b.dataset[key]);
 
   for (const [open, tabs] of [['openProfile', ['me', 'buddy', 'walks']], ['openBag', ['items', 'care', 'stamps', 'collection']]]) {
@@ -126,12 +132,26 @@ export async function checkPages() {
   for (const view of SCOPES) {
     tap(body, `[data-view="${view}"]`);
     await check(`collection, ${view}`, body, true, MOST_WORDS.collection);
-    for (const one of all(body, '[data-filter]', 'filter').slice(1)) {
-      tap(body, `[data-filter="${one}"]`);
-      await check(`collection, ${view}, ${one}`, body, false);
+    tap(body, '[data-act="filters"]');
+    for (const fold of sheet.querySelectorAll('details')) fold.open = true;
+    if (sheet.scrollWidth > sheet.clientWidth) found.push(`the filters of ${view}: too wide`);
+    for (const word of all(sheet, '[data-word]', 'word')) {
+      tap(sheet, `[data-word="${word}"]`);
+      if (!menus.collection.ids.length) found.push(`collection, ${view}: nothing is "${word}", so it shouldn't be a button`);
+      tap(sheet, `[data-word="${word}"]`);
     }
-    tap(body, '[data-filter]');
+    tap(sheet, '[data-act="found"]');
+    for (const { words } of FILTERS) {
+      const [[word]] = Object.values(words);
+      menus.openCollection(view, word);
+      await check(`collection, ${view}, "${word}"`, body, false);
+    }
+    menus.openCollection(view, 'xyz');
+    await check(`collection, ${view}, nothing found`, body);
   }
+  menus.openCollection('region');
+  tap(body, '[data-act="regions"]');
+  await check('the list of places', body);
 
   for (const [kind, entry] of kinds()) {
     const where = `${entry.id} (${kind})`;

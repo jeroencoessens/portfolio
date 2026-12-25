@@ -2,15 +2,18 @@
 // Each tab is its own module in ui/tabs/; this file only frames them and leads from one to the other.
 //   • Profile (bottom-left): Me · Buddy · Walks
 //   • Bag (bottom-right): Collection (and from there each species' own page) · Items · Care · Stamps
-// The tabs are on top; the round X at the bottom goes one step back: from a species to the collection, then to the map.
-// Plus the level-up card (a moment, ui/moment.js).
+// The tabs are on top, with a number where something waits; the round X at the bottom goes one step back: from a species to the collection,
+// then to the map. Plus the level-up card (a moment, ui/moment.js).
 //
 // Data comes in as services (read-only here); actions go out through handlers registered with on().
 
 import { svgIcon } from '../data/icons.js';
+import { HUE_OF } from '../data/theme.js';
+import { WORDS } from '../data/words.js';
 import { showMoment } from './moment.js';
-import { closeDock } from './close-dock.js';
+import { say } from './format.js';
 import { replay } from './motion.js';
+import { closeButton } from './pieces.js';
 import { renderMe } from './tabs/me.js';
 import { renderBuddy } from './tabs/buddy.js';
 import { renderWalks } from './tabs/walks.js';
@@ -21,7 +24,9 @@ import { CollectionPage } from './tabs/collection.js';
 import { SpeciesPage } from './tabs/species.js';
 
 const $ = (id) => document.getElementById(id);
+const W = WORDS.menus;
 const TURNS = ['from-left', 'from-right']; // how a species page comes in
+const AFTER_TAP_MS = 300; // on a phone the click comes a moment after your finger left
 
 export class Menus {
   /** @param {{cfg, collection, inventory, progress, movement, passport}} services */
@@ -36,19 +41,31 @@ export class Menus {
     this.last = {}; // the tab each menu had open last
     this.el = $('menu');
     this.el.innerHTML = `
-      <div class="menu-tabs" id="menu-tabs" role="tablist"></div>
+      <div class="tabs" id="menu-tabs" role="tablist"></div>
       <div class="menu-body" id="menu-body"></div>
       <div class="menu-body menu-species" id="menu-species" hidden></div>
-      <button class="btn-round btn-sm menu-step menu-prev" id="menu-prev" type="button" aria-label="Previous species" hidden>${svgIcon('ui:chevron-left', { size: 24 })}</button>
-      ${closeDock('menu-close')}
-      <button class="btn-round btn-sm menu-step menu-next" id="menu-next" type="button" aria-label="Next species" hidden>${svgIcon('ui:chevron-right', { size: 24 })}</button>`;
+      <button class="toy round low menu-step menu-prev" id="menu-prev" type="button" aria-label="${W.previous}" hidden>${svgIcon('ui:chevron-left')}</button>
+      ${closeButton('menu-close')}
+      <button class="toy round low menu-step menu-next" id="menu-next" type="button" aria-label="${W.next}" hidden>${svgIcon('ui:chevron-right')}</button>`;
     this.collection = new CollectionPage(services);
     this.species = new SpeciesPage(services);
     this.body = $('menu-body');
     this.page = $('menu-species');
+    $('menu-tabs').addEventListener('click', (e) => {
+      const { tab } = e.target.closest('[data-tab]')?.dataset || {};
+      if (tab) this.#show(tab);
+    });
     $('menu-close').addEventListener('click', () => this.#back());
     $('menu-prev').addEventListener('click', () => this.#step(-1));
     $('menu-next').addEventListener('click', () => this.#step(1));
+    // Nothing is drawn again under a finger: a button that's made anew in between misses the tap.
+    this.el.addEventListener('pointerdown', () => (this.touched = true), true);
+    for (const up of ['pointerup', 'pointercancel']) {
+      window.addEventListener(up, () => {
+        this.touched = false;
+        if (this.late) setTimeout(() => this.refresh(), AFTER_TAP_MS);
+      }, true);
+    }
     this.el.addEventListener('keydown', (e) => {
       e.stopPropagation(); // don't walk the demo player while this is open
       if (e.key === 'Escape') this.#back();
@@ -57,29 +74,30 @@ export class Menus {
       if (e.key === 'ArrowRight') this.#step(1);
     });
 
-    // id → [icon, label, render(bodyElement)]
     const picture = (id, look, size) => this.handlers.picture?.(this.byId.get(id), look, size);
     this.picture = picture;
     const openRolls = () => this.handlers.openRolls?.();
+    const open = (id, look) => this.openSpecies(id, 'from-right', look);
+    // id → [icon, render(bodyElement), how many things wait there]
     this.menus = {
       profile: {
-        me: ['ui:user-round', 'Me', (el) => renderMe(el, { ...this.s, catalog: this.catalog, ctx: this.ctx }, { go: (menu, tab) => (menu === this.menu ? this.#show(tab) : this.#open(menu, tab)) })],
-        buddy: ['ui:paw-print', 'Buddy', (el) => this.#renderBuddy(el)],
-        walks: ['ui:footprints', 'Walks', (el) => renderWalks(el, this.s)],
+        me: ['ui:user-round', (el) => renderMe(el, { ...this.s, catalog: this.catalog, byId: this.byId, picture, ctx: this.ctx }, { go: (menu, tab) => (menu === this.menu ? this.#show(tab) : this.#open(menu, tab)), open })],
+        buddy: ['ui:paw-print', (el) => this.#renderBuddy(el)],
+        walks: ['ui:footprints', (el) => renderWalks(el, this.s)],
       },
       bag: {
-        collection: ['ui:photos', 'Collection', (el) => this.collection.render(el, { ctx: this.ctx, catalog: this.catalog, byId: this.byId, picture, open: (id, look) => this.openSpecies(id, 'from-right', look), openRolls })],
-        items: ['ui:package', 'Items', (el) => renderItems(el, this.s, { openRolls })],
-        care: ['ui:hand-heart', 'Care', (el) => renderCare(el, { ...this.s, byId: this.byId, picture, places: this.handlers.rescuePlaces?.() || [] }, { release: (uid) => this.handlers.release?.(uid), feed: (uid) => this.handlers.feed?.(uid) })],
-        stamps: ['ui:stamp', 'Stamps', (el) => renderStamps(el, { ...this.s, nearby: this.handlers.unstampedNearby?.() || [] })],
+        collection: ['ui:photos', (el) => this.collection.render(el, { ctx: this.ctx, catalog: this.catalog, info: this.info, picture, open, openRolls }), () => this.s.inventory.count('roll')],
+        items: ['ui:backpack', (el) => renderItems(el, this.s, { openRolls })],
+        care: ['ui:hand-heart', (el) => renderCare(el, { ...this.s, byId: this.byId, picture, places: this.handlers.rescuePlaces?.() || [] }, { release: (uid) => this.handlers.release?.(uid), feed: (uid) => this.handlers.feed?.(uid) }), () => this.s.movement.readyCount],
+        stamps: ['ui:stamp', (el) => renderStamps(el, { ...this.s, nearby: this.handlers.unstampedNearby?.() || [] })],
       },
     };
   }
 
   /**
    * Register callbacks: context() → the world now, chooseBuddy(id), release(uid), feed(uid), rescuePlaces() → [...], openRolls(),
-   * holdFrames(id, look), unstampedNearby() → [...], picture(entry, look, size) → Promise<url|null>, opened(), closed(),
-   * speciesOpened(entry).
+   * holdFrames(id, look), unstampedNearby() → [...], picture(entry, look, size) → Promise<url|null>, coloured(hue): the crayon of the page
+   * that's open now (data/theme.js), closed(), speciesOpened(entry).
    */
   on(handlers) {
     Object.assign(this.handlers, handlers);
@@ -113,11 +131,16 @@ export class Menus {
     this.#open('bag', tab);
   }
 
+  /** One view of the collection (core/field-guide.js SCOPES), with these words in its search field. place: a region, or where you are. */
+  openCollection(view, text = '', place = null) {
+    this.#open('bag', 'collection', [view, text, place]);
+  }
+
   close() {
     if (!this.isOpen) return;
     this.el.hidden = true;
     this.#leaveSpecies();
-    this.body.replaceChildren(); // its pictures go too
+    this.#leaveTab();
     this.handlers.closed?.();
   }
 
@@ -131,13 +154,14 @@ export class Menus {
 
   /** There are new frames in the collection: when you look, they're on top. */
   toNewest() {
-    this.collection.toNewest();
+    this.collection.show('mine');
     if (this.tab === 'collection') this.body.scrollTop = 0;
   }
 
   /** Render what's open again (after items change, a level up, a km walked…). */
   refresh() {
-    if (!this.isOpen || this.el.inert) return;
+    this.late = this.touched;
+    if (!this.isOpen || this.el.inert || this.touched) return;
     this.#render();
     if (!this.page.hidden) this.species.draw();
     this.#keepFocus();
@@ -157,7 +181,7 @@ export class Menus {
       $('menu-close').focus({ preventScroll: true });
     }
     this.page.hidden = false;
-    this.body.inert = true; // it's still there, under this page
+    this.body.inert = $('menu-tabs').inert = true; // they're still there, under this page
     this.page.replaceChildren();
     this.page.scrollTop = 0;
     this.species.open(this.page, this.byId.get(id), {
@@ -166,7 +190,7 @@ export class Menus {
       byId: this.byId,
       picture: this.picture,
       hold: (species, shown) => this.handlers.holdFrames?.(species, shown),
-      showRole: (role) => this.#showRole(role),
+      showRole: (role) => this.#sameRole(role),
       chooseBuddy: (buddy) => {
         this.handlers.chooseBuddy?.(buddy);
         this.refresh();
@@ -175,7 +199,14 @@ export class Menus {
     replay(this.page, turn, TURNS);
     this.#drawDock();
     this.#keepFocus();
+    this.#colour();
     this.handlers.speciesOpened?.(this.byId.get(id));
+  }
+
+  /** Who else does that for nature: in the list you came from, otherwise in your film. */
+  #sameRole(role) {
+    const { view, place } = this.collection;
+    this.openCollection(this.tab === 'collection' ? view : 'mine', this.collection.wordOf('role', role), place);
   }
 
   /** The species the arrows step through: the collection's list when you came from there, otherwise everything you know. */
@@ -191,18 +222,11 @@ export class Menus {
     this.openSpecies(list[(list.indexOf(this.speciesId) + by + list.length) % list.length], by < 0 ? 'from-left' : 'from-right');
   }
 
-  /** Everything in the collection with the same role. */
-  #showRole(role) {
-    this.collection.showRole(role);
-    if (this.menu === 'bag') this.#show('collection');
-    else this.#open('bag', 'collection');
-    this.collection.toList(this.body);
-  }
-
   /** One step back: from a species to the list, where you were looking last; from the list to the map. */
   #back() {
     if (this.page.hidden) return this.close();
     this.#leaveSpecies();
+    this.#colour();
     this.#drawDock();
     const frame = this.body.querySelector(`.frame [data-species="${this.speciesId}"]`);
     if (this.speciesId !== this.cameFor) frame?.scrollIntoView({ block: 'nearest' }); // you may have stepped a long way
@@ -213,47 +237,67 @@ export class Menus {
   #leaveSpecies() {
     this.page.hidden = true;
     this.page.replaceChildren();
-    this.body.inert = false;
+    this.body.inert = $('menu-tabs').inert = false;
+  }
+
+  /** The page goes, and its pictures with it. */
+  #leaveTab() {
+    this.collection.rest();
+    this.body.replaceChildren();
+  }
+
+  /** The crayon of the page: a tab has its own, a species that of what it does for nature. */
+  #colour() {
+    const page = HUE_OF.page[this.tab];
+    const role = this.page.hidden ? null : HUE_OF.role[this.byId.get(this.speciesId).role];
+    this.el.className = `overlay menu open hue-${role || page}`;
+    this.handlers.coloured?.(role || page);
   }
 
   #drawDock() {
     const alone = this.page.hidden || this.#list.length < 2;
     $('menu-prev').hidden = alone;
     $('menu-next').hidden = alone;
-    $('menu-close').setAttribute('aria-label', this.page.hidden ? 'Close' : 'Back');
+    $('menu-close').setAttribute('aria-label', this.page.hidden ? W.close : W.back);
   }
 
-  #open(menu, tab) {
+  #open(menu, tab, look) {
     const tabs = this.menus[menu];
     this.menu = menu;
     this.el.hidden = false;
-    this.#leaveSpecies();
-    this.el.setAttribute('aria-label', menu === 'bag' ? 'Bag' : 'Profile');
+    this.el.setAttribute('aria-label', W[menu]);
     $('menu-tabs').innerHTML = Object.entries(tabs)
-      .map(([id, [icon, label]]) => `<button type="button" role="tab" data-tab="${id}">${svgIcon(icon, { size: 20 })}${label}</button>`)
+      .map(([id, [icon]]) => `<button type="button" class="tab" role="tab" data-tab="${id}">${svgIcon(icon, { size: 28 })}${W[id]}<b class="count" hidden></b></button>`)
       .join('');
-    $('menu-tabs').querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => this.#show(b.dataset.tab)));
-    this.#drawDock();
     $('menu-close').focus({ preventScroll: true });
-    this.handlers.opened?.();
-    this.#show(tab || this.last[menu] || Object.keys(tabs)[0]);
+    this.#show(tab || this.last[menu] || Object.keys(tabs)[0], look);
     replay(this.el, 'open');
   }
 
-  #show(tab) {
+  /** @param {string[]} [look]  the collection: its view, what's in its search field, and the region */
+  #show(tab, look) {
     this.#leaveSpecies();
     this.#drawDock();
+    this.#leaveTab();
+    if (look) this.collection.show(...look);
     this.tab = tab;
     this.last[this.menu] = tab;
     this.picking = false;
-    this.body.replaceChildren();
+    this.#colour();
     this.#render();
     this.body.scrollTop = 0;
   }
 
   #render() {
-    $('menu-tabs').querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === this.tab)));
-    this.menus[this.menu][this.tab][2](this.body);
+    const tabs = this.menus[this.menu];
+    for (const b of $('menu-tabs').children) {
+      const { tab } = b.dataset;
+      const waiting = tab !== this.tab && tabs[tab][2]?.();
+      b.setAttribute('aria-selected', String(tab === this.tab));
+      b.lastElementChild.hidden = !waiting;
+      b.lastElementChild.textContent = waiting || '';
+    }
+    tabs[this.tab][1](this.body);
     this.#keepFocus();
   }
 
@@ -276,9 +320,9 @@ export class Menus {
   /**
    * The level-up card; resolves when dismissed (tap) or after a few seconds.
    * @param {number} level
-   * @param {{icon:string, color:string, count:number|string}[]} rewards  what came with it
+   * @param {{icon:string, count:number}[]} rewards  what came with it
    */
   levelUp(level, rewards) {
-    return showMoment({ icon: 'ui:award', tint: 'var(--amber)', kicker: 'Level', title: String(level), big: true, rewards, autoCloseMs: 3600 });
+    return showMoment({ icon: 'ui:award', hue: HUE_OF.page.me, title: say(WORDS.moment.level, level), sub: WORDS.moment.levelSub, rewards, autoCloseMs: 3600 });
   }
 }

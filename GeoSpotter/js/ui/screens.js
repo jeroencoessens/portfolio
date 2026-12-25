@@ -3,17 +3,15 @@
 
 import { MAP_CREDITS_HTML, MORE_CREDITS_HTML } from '../data/credits.js';
 import { svgIcon } from '../data/icons.js';
+import { FIRST_FILM } from '../data/theme.js';
+import { WORDS } from '../data/words.js';
+import { foldOf, pebble } from './pieces.js';
 
+const W = WORDS.intro;
+const NO = WORDS.noPosition;
 const $ = (id) => document.getElementById(id);
 
 const SCREENS = ['screen-intro', 'screen-status', 'screen-error'];
-
-/** What you do in the game, in the words of the first screen. */
-const LEGEND = [
-  ['ui:camera', 'var(--green)', 'Photograph wild animals'],
-  ['ui:footprints', 'var(--accent)', 'Walk with a buddy'],
-  ['ui:lock-open', 'var(--rose)', 'Free the ones locked up'],
-];
 
 function platform() {
   const ua = navigator.userAgent;
@@ -42,15 +40,20 @@ const DENIED_HELP = {
 export class Screens {
   constructor() {
     this.handlers = {};
+    $('intro-film').innerHTML = FIRST_FILM.map(({ icon, color }) => `<span style="background:${color}">${svgIcon(icon, { size: 84, stroke: 1.7 })}</span>`).join('');
+    $('intro').innerHTML = `
+      <p class="title">${W.lead}</p>
+      <button id="btn-start-gps" class="toy btn go wide" type="button">${svgIcon('ui:map-pin')}${W.gps}</button>
+      <button id="btn-start-sim" class="toy btn wide" type="button">${W.demo}</button>
+      <p id="intro-note" class="card"></p>
+      ${foldOf('', W.how, `<div class="steps">${W.steps.map(({ icon, hue, text }) => `<p>${pebble(icon, { hue })}<span>${text}</span></p>`).join('')}</div>`)}
+      ${foldOf('', W.privacy, `<p>${W.privacyText}</p>`)}
+      ${foldOf('', W.credits, `<p>${MORE_CREDITS_HTML}</p>`)}
+      <p class="small-print">${MAP_CREDITS_HTML}</p>`; // in sight at start: the map itself has no (i) button (data/credits.js)
+    for (const id of ['btn-status-sim', 'btn-error-sim']) $(id).textContent = WORDS.loading.demo;
     $('btn-start-gps').addEventListener('click', () => this.handlers.startGps?.());
-    $('btn-start-sim').addEventListener('click', () => this.handlers.startSim?.());
-    $('btn-status-sim').addEventListener('click', () => this.handlers.startSim?.());
-    $('btn-error-sim').addEventListener('click', () => this.handlers.startSim?.());
+    for (const id of ['btn-start-sim', 'btn-status-sim', 'btn-error-sim']) $(id).addEventListener('click', () => this.handlers.startSim?.());
     $('btn-error-retry').addEventListener('click', () => this.handlers.retry?.());
-    $('intro-legend').innerHTML = LEGEND.map(([icon, color, text]) => `<li style="--c:${color}">${svgIcon(icon, { size: 26 })}${text}</li>`).join('');
-    // Data credits at start (the map itself has no (i) button; see data/credits.js).
-    $('intro-credits').innerHTML = MAP_CREDITS_HTML;
-    $('intro-more-credits').innerHTML = MORE_CREDITS_HTML;
   }
 
   /** Register callbacks: startGps, startSim, retry. */
@@ -64,25 +67,28 @@ export class Screens {
 
   /** The world is loading: `part` = 0…1. */
   showLoading(part) {
-    if ($('status-bar').hidden) {
-      this.showStatus('Waking up the wildlife…');
-      $('status-bar').hidden = false;
+    const bar = $('status-bar');
+    if (bar.hidden) {
+      this.showStatus(WORDS.loading.world);
+      bar.hidden = false;
+      $('status-spinner').hidden = true;
     }
-    $('status-bar').value = part;
+    bar.setAttribute('aria-valuenow', Math.round(part * 100));
+    bar.firstElementChild.style.width = `${part * 100}%`;
   }
 
   hideScreens() {
     this.#show(null);
   }
 
-  /**
-   * @param {{canUseGps:boolean, reason?:string, permission?:string}} opts
-   */
-  showIntro({ canUseGps, reason = '', permission = 'unknown' }) {
-    const btn = $('btn-start-gps');
-    btn.disabled = !canUseGps;
-    btn.textContent = permission === 'granted' ? 'Play with my location' : 'Use my location';
+  /** The first screen. Its buttons come with it: they work as soon as you see them. reason: why your position can't be used */
+  showIntro({ canUseGps, reason = '' }) {
+    $('btn-start-gps').disabled = !canUseGps;
+    $('btn-start-gps').classList.toggle('go', !reason);
+    $('btn-start-sim').classList.toggle('go', !!reason);
     $('intro-note').textContent = reason;
+    $('intro-note').hidden = !reason;
+    $('intro').hidden = false;
     this.#show('screen-intro');
   }
 
@@ -91,20 +97,15 @@ export class Screens {
     $('status-sub').textContent = sub;
     $('btn-status-sim').hidden = !offerDemo;
     $('status-bar').hidden = true;
+    $('status-spinner').hidden = false;
     this.#show('screen-status');
   }
 
   /** kind: 'denied' | 'nofix' | 'unsupported' | 'insecure' | 'webgl' */
   showError(kind, detail = '') {
     const content = {
-      denied: ['Location is off', "GeoSpotter can't see where you are.", DENIED_HELP[platform()], 'Try again'],
-      nofix: [
-        "Can't find you yet",
-        'Your device has not reported a position.',
-        `<p>Location can take a while indoors. Step outside or near a window, and make sure
-         location services are on. ${detail ? `<br><small>(${detail})</small>` : ''}</p>`,
-        'Keep trying',
-      ],
+      denied: [NO.off, NO.offText, DENIED_HELP[platform()], NO.again],
+      nofix: [NO.notYet, WORDS.loading.indoors, `<p>${NO.notYetHelp}${detail ? `<br><small>(${detail})</small>` : ''}</p>`, NO.wait],
       unsupported: ['No location support', "This browser can't share your location.", '', null],
       insecure: [
         'Needs a secure page',

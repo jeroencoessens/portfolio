@@ -6,6 +6,7 @@ import { CONFIG } from '../config.js';
 import { flowersOf } from '../core/bloom.js';
 import { haversineM, metersPerDegree } from '../core/geo.js';
 import { coatOf, skinTint } from '../core/skins.js';
+import { WORDS } from '../data/words.js';
 import { wait } from '../ui/motion.js';
 import { app, flight, game, hud, inventory, progress, spawnService } from './app.js';
 import { asNow, asThere, refreshRoamers } from './clearing.js';
@@ -58,9 +59,9 @@ async function bloom() {
   inventory.use('pollen', B.POLLEN);
   const flowers = flowersAt(progress.blooms().at(-1));
   await wait(250); // you see the full ring first
-  flight.scatter(flowers.filter((_, i) => i % 2 === 0).map((f) => groundPoint(f.lat, f.lng)), CONFIG.ITEMS.pollen.color);
+  flight.scatter(flowers.filter((_, i) => i % 2 === 0).map((f) => groundPoint(f.lat, f.lng)));
   await wait(450);
   refreshBlooms();
   refreshRoamers();
-  await hud.toast('Your pollen made flowers bloom!', { icon: 'art:flower', ms: 4000 });
+  await hud.toast(WORDS.toast.bloom, { icon: 'art:flower', ms: 4000 });
 }

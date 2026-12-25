@@ -30,6 +30,8 @@ paths:
 - **MapLibre 6:** ESM-only, WebGL2; `map.transform` is gone; the custom layer uses `args.defaultProjectionData.mainMatrix`.
 - **Its gesture handlers fight our per-frame follow** (jitter). The map is `interactive: false`; `MapView` owns every gesture and applies one `jumpTo` per frame.
 - **Drag direction:** the world turns with the finger (`DRAG_ROTATE_SIGN` 1), settled on a phone.
+- **Zoom with one finger** (`core/tap-zoom.js`, `CAMERA.TAP_ZOOM`; owner: "like googlemaps and pokemon go"): tap, tap again and hold, slide **down = closer**, up = further, 96 px per level; a double tap = one step closer. Such a touch never turns the map or taps
+  something. A tap on a thing works at once; only walking (demo mode) waits those 0.3 s to see whether a second tap comes.
 - **Zoom ↔ tilt** follow one curve (`MAP.PITCH_CURVE`: 79° from z18, 0° at z13.2; the owner asked twice for "earlier"). Start zoom 17.1,
   sensitivities 1.0. The compass only turns the avatar ("camera turns with phone heading" is off by default).
 - **Never use MapLibre `padding`:** with a steep pitch it leaves an undrawn band at the horizon. `lookAheadM()` places the centre ahead,

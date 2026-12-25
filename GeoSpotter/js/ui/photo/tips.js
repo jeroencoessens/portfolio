@@ -3,6 +3,7 @@
 
 import { APPROACHES } from '../../data/types.js';
 import { svgIcon } from '../../data/icons.js';
+import { WORDS } from '../../data/words.js';
 import { esc } from '../format.js';
 import { replay } from '../motion.js';
 
@@ -26,7 +27,7 @@ export class Tips {
     const bonuses = [...(plant ? [] : ['ease', 'moment', 'closeup']), ...(sunny ? ['light'] : [])];
     Object.assign(this, { bonuses, photos, shown: new Set() });
     this.hide();
-    if (photos < 2 && !plant) return this.say('Tap anywhere when the rings meet');
+    if (photos < 2 && !plant) return this.say(WORDS.photo.rings);
     if (plant && photos < 4) return this.say(this.rules.PLANT.TIP);
     if (newApproach || photos < 6) return this.say(APPROACHES[approach].tip, { mode: APPROACHES[approach] });
     if (photos <= KNOWS_IT && bonuses.length) this.say(this.rules.BONUSES[bonuses[photos % bonuses.length]].tip);
@@ -40,10 +41,10 @@ export class Tips {
     this.say(this.rules.BONUSES[bonus].tip);
   }
 
-  /** One line near the bottom; it fades, unless it has to stay. mode: the camera's mode it's about, in front of it. */
+  /** One line near the bottom; it fades, unless it has to stay. mode: the camera's mode it's about, in front of it (data/types.js). */
   say(text, { stay = false, mode = null } = {}) {
     clearTimeout(this.timer);
-    this.el.innerHTML = `${mode ? `<b>${svgIcon(mode.icon, { size: 16 })}${esc(mode.mode)}</b>` : ''}${esc(text)}`;
+    this.el.innerHTML = `${mode ? `<b>${svgIcon(mode.icon, { size: 22 })}${esc(mode.mode)}</b>` : ''}${esc(text)}`;
     replay(this.el, 'show');
     if (!stay) this.timer = setTimeout(() => this.hide(), HINT_MS);
   }

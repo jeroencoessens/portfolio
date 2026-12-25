@@ -1,18 +1,17 @@
-// "Moments": one card in the middle of the screen for things worth a short pause: a level up,
-// a weekly goal, a rescued animal, a release, a new bond level with your buddy. Big icon, few
-// words, the rewards as icons. Tap anywhere to continue. Moments queue up, one at a time.
+// "Moments": one card in the middle of the screen for what's worth a short pause: a new level, a weekly goal, an animal to look after,
+// one that goes home, a closer bond with your buddy. A picture, a few words, what you got, and one button (a tap anywhere does the
+// same). They queue up, one at a time.
 
-import { svgIcon } from '../data/icons.js';
-import { dotsHtml, esc } from './format.js';
+import { WORDS } from '../data/words.js';
+import { esc } from './format.js';
+import { dots, gains, pebble } from './pieces.js';
 
 let queue = Promise.resolve();
 
 /**
- * @param {{icon?:string, art?:string, tint?:string, kicker:string, title:string, big?:boolean, sub?:string,
- *          rewards?:{icon:string, color?:string, count:number|string}[], pips?:boolean[], button?:string,
- *          autoCloseMs?:number, release?:boolean}} o
- *   art: an 'art:*' icon on a tinted disc (an animal); icon: a plain 'ui:*' icon in `tint`.
- *   big: the title is a number (level up). pips: weekly goals reached. release: the animal hops, eager to go.
+ * @param {{icon?:string, art?:string, tint?:string, hue?:string, title:string, sub?:string, dots?:boolean[], rewards?:{icon:string, count:number|string}[],
+ *          button?:string, autoCloseMs?:number, eager?:boolean}} o
+ *   art: an animal ('art:…') on its own colour; icon: a pictogram, on a crayon (hue, data/theme.js); dots: weekly goals reached; eager: the animal hops, ready to go
  * @returns {Promise<void>} resolves when dismissed
  */
 export function showMoment(o) {
@@ -23,26 +22,19 @@ export function showMoment(o) {
 
 function open(o) {
   const el = document.getElementById('moment');
-  const tint = o.tint || 'var(--amber)';
-  const badge = o.art
-    ? `<span class="moment-art${o.release ? ' eager' : ''}" style="--tint:${tint}">${svgIcon(o.art, { size: 52, color: '#fff', stroke: 1.8 })}</span>`
-    : `<span class="moment-icon">${svgIcon(o.icon || 'ui:award', { size: 46, color: tint })}</span>`;
-  const rewards = (o.rewards || [])
-    .map((r) => `<span>${svgIcon(r.icon, { size: 22, color: r.color })}${typeof r.count === 'number' ? `+${r.count}` : esc(r.count)}</span>`)
-    .join('');
+  const picture = pebble(o.art || o.icon, { own: o.art && o.tint, hue: o.hue, size: 82, cls: `moment-art${o.eager ? ' eager' : ''}` });
   el.innerHTML = `
-    <div class="moment-card">
-      ${badge}
-      <p class="moment-kicker">${esc(o.kicker)}</p>
-      <b class="moment-title${o.big ? ' big' : ''}">${esc(o.title)}</b>
-      ${o.sub ? `<p class="moment-sub">${esc(o.sub)}</p>` : ''}
-      ${o.pips ? `<div class="dots moment-pips">${dotsHtml(o.pips)}</div>` : ''}
-      ${rewards ? `<div class="gift">${rewards}</div>` : ''}
-      ${o.button ? `<button class="btn-game" type="button">${esc(o.button)}</button>` : ''}
+    <div class="card moment-card">
+      ${picture}
+      <h2 class="big">${esc(o.title)}</h2>
+      ${o.sub ? `<p>${esc(o.sub)}</p>` : ''}
+      ${dots(o.dots)}
+      ${gains(o.rewards)}
+      <button class="toy btn go wide" type="button">${esc(o.button || WORDS.moment.next)}</button>
     </div>`;
-  el.setAttribute('aria-label', `${o.kicker}: ${o.title}`);
+  el.setAttribute('aria-label', o.title);
   el.hidden = false;
-  (el.querySelector('button') || el).focus({ preventScroll: true });
+  el.querySelector('button').focus({ preventScroll: true });
   return new Promise((resolve) => {
     const timers = [];
     const done = () => {

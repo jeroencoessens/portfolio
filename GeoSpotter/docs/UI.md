@@ -1,52 +1,141 @@
-# The screens: one job each
+# The screens: one style, one job each
 
-What every screen is for, what's on it and what isn't. Made in build 21, when the owner found the game "very busy with a lot of tiny texts". Read this before you put anything on a screen.
-What the screens show is in [FEATURES.md](FEATURES.md); why it went this way in [DECISIONS.md](DECISIONS.md).
+How every screen looks, what it's for, and what isn't on it. Read this before you put anything on a screen. What the screens show is in [FEATURES.md](FEATURES.md); why it went this way in [DECISIONS.md](DECISIONS.md).
+
+Build 21 gave every screen one job. Build 23 gave them all one style. The owner had found them too full and "too AI-looking": "pick a style, colour-theme and font group and stick with it", "make the buttons clear and big on what's important
+for the game, everything else can be hidden behind their respective collapsable fields". And of the first answer, flat black and white trail signs: "a bit stiff", make it "more playful and rounded, like the previous style but more coherent".
+
+## The style: toys
+
+The world of the game is made of small bright toys. So what you press is one too: **thick, round, and it goes down when you press it.** What you can't press lies flat. You see what to do before you've read a word:
+
+| It looks like this | So it's |
+|---|---|
+| **Thick:** a darker edge at its bottom | something to press. While you press it, the edge is at its top |
+| **Down,** in the bright colour | what's chosen: it stays down |
+| **Yellow** and thick | what you can do now. One on a screen at most, or one in each row of a list that's ready; on the map, a thing in reach |
+| **Flat** and white | to read |
+| **Hollow:** an edge at its top | to fill: the search field |
+| **Dark** and flat | words over the map or a photo |
+| **Film** | your photos. Nothing else is black, and nothing else has letters of its own |
+
+- **Colours are crayons:** ten of them, each in five tones. **Every page has its own,** so you know where you are: Me is purple, Walks is blue, the collection is green. A species has the crayon of what it does, a place that of its kind.
+
+  | Tone | For |
+  |---|---|
+  | `bright` | the band of a page, what's chosen, the pebble under a pictogram |
+  | `edge` | the side of something bright; what's done, of a few |
+  | `deep` | words and pictograms in colour, on white |
+  | `tint` | the side of something white; what's still empty |
+  | `wash` | the page itself |
+
+- **Words are ink,** a green so dark it's nearly black, also on a colour. White is only for a pictogram on an animal's own colour.
+- **Nothing is quite straight:** a pebble has four different corners; prints, stamps and film lie a little crooked; what comes in does it with a spring. Words and buttons are straight.
+- **One typeface,** [M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c) (free, SIL Open Font License): its strokes are thick and end round, like those of the pictograms. Two weights, 500 to read and 900 to see from afar;
+  five sizes, 14, 17, 22, 32 and 56 px. Nothing in capitals, nothing spaced out. Film is the exception: its frames keep the narrow capitals and the typewriter numbers of a real film's edge.
+- **Pictograms are thick and one colour.** What you carry is ink: film isn't blue and a meal isn't orange, their shapes tell them apart.
+
+What it stays away from, because every generated page looks like that: gradients, soft shadows, see-through panels, icons in pale circles, little headings in spaced capitals, colours that mean nothing.
+
+### To change it
+
+**[`tools/style.html`](../tools/style.html) shows all of it on one page,** every piece in every crayon, with a knob for each colour, corner and size. It warns when words can't be read any more, and gives you the lines to keep. Both apps are made of the same four files:
+
+| File | Has | The web's | The app's |
+|---|---|---|---|
+| [`js/data/theme.js`](../js/data/theme.js) | the crayons and who has which, corners, sizes, the typeface | `css/theme.css` (`check.py --save`) | `UI/Theme.uss` (`Tools/sync-web.sh`) |
+| [`css/pieces.css`](../css/pieces.css) | what a button, a card, a fold… is made of | this file | `UI/Pieces.uss` (the same) |
+| [`js/data/icons.js`](../js/data/icons.js) | every pictogram, as one path, and how thick its line is | this file | `Data/icons.json` (the same) |
+| [`js/data/words.js`](../js/data/words.js) | every word on the screens and on the film (except which setting to change in which browser or phone) | this file | `Data/words.json` (the same) |
+
+So a rounder card, another green or a thicker button is one change, for both. A sheet of one screen only says where things are.
 
 ## Rules
 
 1. **Every screen has one job.** What it's about is the largest thing on it. If you can't name the job in half a sentence, it's two screens.
-2. **For everything on a screen: keep, icon, move or cut.** *Keep* it when you decide something with it here and now. Make it an *icon* when you have seen it often (film, a star, a heart). *Move* it when there's a better
-   moment or place: a fact belongs on the animal's page, a hint where you need it. *Cut* it when nobody would miss it.
-3. **Six sizes of type** (`--f-label … --f-huge` in `css/base.css`). The smallest is 12.8 px: what doesn't fit at that size doesn't belong there.
-4. **A budget of words** for the first screen of a page, on a phone of 390 × 844 (the table below). What's cut can be one tap away, folded up (`<details class="fold">`).
-5. **It looks like what it is.** Raised, with a hard bottom edge: you can press it (`.btn-game`, `.btn-round`, `.btn-white`, `.btn-pill`). Flat: it tells you something. Gold: you can do this *now*, never something you can't.
-6. **A ring is progress,** everywhere: your level round the profile, pollen round the bag, a patient getting better, this week's walk. Full means something happens.
+2. **One yellow button at most:** what you came for. Everything else you can press is white. In *Care* that's every animal that's ready to go: each has its own.
+3. **For everything on a screen: keep, icon, fold, move or cut.** *Keep* it when you decide something with it here and now. Make it an *icon* when you've seen it often. *Fold* it when some people want to know: facts, how a photo was taken,
+   what a place is. *Move* it when there's a better moment or place. *Cut* it when nobody would miss it.
+4. **A fold says what's in it in two or three words,** and stays open where you left it open, also on the next species.
+5. **A budget of words** for the first screen of a page, on a phone of 390 × 844 (below).
+6. **A bar is progress,** everywhere; round the profile and the bag it's bent into a ring. Full means something happens.
 7. **A number has its icon, never its unit in words:** a star and `+80`, not "80 XP earned".
-8. **A type is a chip** (`ui/types.js`): the role in its own colour, the approach in the grey of a camera. Nothing else looks like that.
-9. **One close button,** the round white X at the bottom centre. Nothing else sits under it.
-10. **A picture that's a control says so to a screen reader** (`aria-label`): every word that became an icon is still there for who can't see it.
+8. **One close button,** the round white X at the bottom centre. Nothing else sits under it.
+9. **A picture that's a control says so to a screen reader** (`aria-label`): every word that became an icon is still there for who can't see it.
+10. **Plain words.** No term of our own where an ordinary one will do, and no line you have to read twice.
 
 ## Screen by screen
 
-*Before* and *now* are the words on the whole page, with the same collection in build 20 and 21. *At most* is the budget for its first screen.
+*Words* are on the whole page as it opens, without what's folded up: in build 20 → 21 → 23. *At most* is the budget for its first screen.
 
-| Screen | Its one job | On it | One tap further | Cut, or moved | Before → now | At most |
-|---|---|---|---|---|---|---|
-| **The map** | go and look | who's in reach and what to do; your level, your bag | everything | the weekly dots under your profile, what a photo costs, "GPS" when all is well | | |
-| **Where and when** (top left) | what's special now | season, time, weather, one sentence, the shapes around you | whose map it is | two of the three sentences, the climate zone, the hemisphere, the region | | |
-| **Photo game** | the moment | the rings, its heart, sparkles, the camera's mode, your film, zoom | | the berry, the landscape's name, the white flash, the sun when it's down; hints stop after a dozen photos | | |
-| **After a photo** | savour it | the photo on film, who it is, its two types, one line, what you got | its page | the Latin name, the group, how rare, its size, how often you've seen it, the bonuses in words | | |
-| **A place** | visit or free | the disc, what to do or how far, what this place is | | what you got: that flies to where it's kept, when the card has closed | | |
-| **Profile · Me** | how far am I? | your level and what the next one brings, six numbers that lead to their page | those pages | eleven of seventeen counters, XP in all | 59 → 25 | 35 |
-| **Profile · Buddy** | who walks with me? | its picture, hearts, the four things your bond brings | its page, another buddy | the level in words, a second bar, the distance together, three of the four explanations | 61 → 20 | 40 |
-| **Profile · Walks** | this week | the ring to the next goal, three goals with their gifts, the month, badges | | the bar under the goals, how counting works (only in your first kilometre) | 130 → 46 | 50 |
-| **Bag · Items** | what can I do with it? | pollen's ring, the roll to open, a ring per thing you carry | | what they do in whole sentences, the maximum in numbers, berries, seeds | 100 → 47 | 60 |
-| **Bag · Care** | who needs me? | every patient with its ring and a meal to give | | burrows and foster places in words, where to find rescues (the beams do that), a card for everybody who waits | 139 → 65 | 70 |
-| **Bag · Stamps** | where have I been? | postmarks, stamps by area, the nearest without one | | three facts on top, how often you've been somewhere, places and species per area, how clearing works | 130 → 73 | 60 |
-| **Bag · Collection** | look back | your last photos on one strip, how many met and at ease, every frame | a species, a group, a role | the statistics card, the words under the filters | | 70 |
-| **A species** | who is it? | your photo, its two types with one line each, one fact, size, food, how it's doing, where and when | this photo, more about it, the two of you | ten rows of numbers, all of them folded | 283 → 100 | 100 |
-| **A lost roll** | who's on it? | the frame | the odds | the price in pollen | | |
+| Screen | Its one job | On it | Folded up, or one tap further | Words | At most |
+|---|---|---|---|---|---|
+| **First screen** | start | the name, one line, **Use my location**, and a way in without it | how it works (four pictures with a line each), your privacy, who made the map | | |
+| **The map** | go and look | who's in reach and what to do, as one sign; your level, your bag | everything | | |
+| **Now** (top left) | what's special now | season, time, weather, one sentence, **See 53 species** (what's out now) | who made the map | | |
+| **Photo game** | the moment | the rings, its name, its heart, your film, how close you are | another film; hints only in your first photos | | |
+| **After a photo** | savour it | the photo on film, who it is, what you got, **Keep it** | how you took it | | |
+| **A place** | visit or free | its name, the disc, what to do or how long to wait | about this place | | |
+| **Profile · Me** | how far am I? | your level, what the next one brings, your last photos on one strip, three numbers that lead to their page | those pages | 59 → 25 → 26 | 40 |
+| **Profile · Buddy** | who walks with me? | its picture, its hearts, how far to the next | what your bond brings; another buddy; its page | 61 → 20 → 16 | 25 |
+| **Profile · Walks** | this week | how far, three goals with their gifts, the next lost roll | the month, badges, what counts | 130 → 46 → 30 | 30 |
+| **Bag · Collection** | find, and look back | the search field, the filters, your film | a species, all filters, another region | – → 63 → 31 | 60 |
+| **Bag · Items** | what can I do with it? | **Open your lost rolls**, and how much of everything | what each thing is for | 100 → 47 → 24 | 35 |
+| **Bag · Care** | who needs me? | every patient with a bar, and one button each: **Feed**, or **Let it go**; who waits for a place, as pictures | where others wait for you | 139 → 65 → 29 | 35 |
+| **Bag · Stamps** | where have I been? | your stamps by area | the nearest places without one | 130 → 73 → 51 | 60 |
+| **A species** | who is it? | your photo, its looks, its name, what it does, how to photograph it, how rare it is | about it, where and when, how to photograph it, this photo, the two of you | 283 → 100 → 29 | 45 |
+| **A lost roll** | who's on it? | the frame | what can be on it (the odds) | | |
 
-The collection has as many words as you have photos, so only its first screen counts: 63.
+- **Me** has your last photos now, from the collection: some of its words are printed on the film. Its numbers fit above the round X, also on a phone with a notch.
+- **The collection and the stamps** are mostly names, on a full screen of them: 20 of the collection's 31. That's what they're for.
+- **A species you don't know** keeps its name to itself: its shape, what it does, how rare it is, and where and when to look.
+
+## Finding something in the collection
+
+As in Pokémon GO's storage: type a name, or words that mean something, or press them.
+
+| You type | You see |
+|---|---|
+| `fox` | everyone with a word in its name that starts with it, the Latin name too |
+| `birds` · `rare` · `night` · `forest` · `hunter` · `shiny` · `only seen` | everyone who is like that. Half a word will do: `mush` finds the mushrooms |
+| `birds, mammals` | either |
+| `birds & rare` | both |
+| `!common` | everyone but those |
+| `golden` | whoever has that look; with none of those on your film, a golden eagle |
+
+- **Two views:** *My film* (what you know, the newest first) and *Around here* (all that lives where you are, or in any other of the 60 regions, and how far you are with it).
+- **The row of buttons** under the field has what you need most: *Now* and the kinds of animals and plants. The button beside the field opens **all filters**, and the order your film lies in. Its yellow button says how many species are left.
+- **Every button writes its word in the field.** So one place says what you're looking at, and you learn the words by pressing them. The cross clears it.
+- **No dead ends:** a filter that would leave nothing isn't there, and while you type it suggests the words it knows.
+- The words are in [`js/data/search.js`](../js/data/search.js), the rules in [`js/core/search.js`](../js/core/search.js): the same in both apps.
 
 ## How it stays that way
 
-- **`python3 tools/check.py`** refuses a font size that isn't one of the six.
-- **`tools/ui-check.js`** goes through every page like a player does and tells which one says too much (`MOST_WORDS`), has type under 12.8 px, sticks out of the screen, ends under the X, or has a button without a name.
+- **`python3 tools/check.py`** refuses a font size that isn't one of the five, a colour that isn't in `theme.js` (only film, the photo game and the darkroom have light of their own), words that can't be read on their colour, a kind or role
+  without a crayon, a piece the app can't make, a `css/theme.css` that doesn't follow from `theme.js`, and a filter word that means two things.
+- **`tools/ui-check.js`** goes through every page as a player does, and says where there are too many words (`MOST_WORDS`), more than one yellow button, type under 14 px, a button without a name, something that sticks out of the screen or
+  ends under the X, or a filter that finds nothing.
 - **Raising a budget is a decision,** not a fix: write down here what the page's job became.
 
 ## Building a page
 
-`js/ui/tabs/parts.js` has the pieces: `hero` (what it's about, large), `goals` (a row of things to reach), `headCard` (the same small, above a list), `ring`, `rewardIcons`, `stat`. Its colours and sizes come from
-`css/base.css`; `.small-print` is for what has to be said but not read (whose map it is).
+[`css/pieces.css`](../css/pieces.css) has the pieces, and [`js/ui/pieces.js`](../js/ui/pieces.js) makes the HTML of those with something in them (the app: `Pieces.uss` and `UI/Pieces.cs`, with the same names):
+
+| Class | Is |
+|---|---|
+| `.toy` | something to press, with one of these shapes: |
+| `.btn` · `.go` · `.low` · `.wide` | a button · the yellow one · a lower one, beside something · as wide as the page |
+| `.round` (`.low`) | goes somewhere: profile, bag, next, close |
+| `.chip` · `.tile` | one of a few, or a filter (`aria-pressed`: it's down) · a card you can press |
+| `.field` | hollow: something to type or to choose |
+| `.card` · `.fold` · `.row` · `.fact` | to read · folded up · a line of a list · a line with a pictogram |
+| `.pebble` (`.low`, `.own`) · `.kind` · `.tag` · `.count` | a pictogram on a crayon (or an animal's own colour) · that with its word · how something is · so many wait there |
+| `.portrait` · `.gifts` | an animal's picture · pictograms with their numbers |
+| `.bar` · `.dots` | how far · how many of a few |
+| `.stack` · `.columns` · `.chips` | under each other · next to each other, all as wide · a row that wraps |
+| `.tabs` · `.label` | the band of a page · words over the map or a photo |
+| `.small` `.title` `.big` `.huge` · `.bold` `.quiet` | sizes and weights of type; without one it's the size to read |
+| `.hue-…` | the crayon of whatever is in it |
+| `.over` | over the map or a photo: toys get a darker edge |
+
+A page is a `.stack` in the crayon of `HUE_OF.page`. Need a new piece? First see whether it isn't one of these; then it goes in `pieces.css`, and on `tools/style.html`.

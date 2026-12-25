@@ -1,21 +1,24 @@
-// The HUD: everything drawn over the map. Buttons (context, debug, profile, bag, the action
-// button), the flat labels (mode tag, loader dot, in-reach pill, badges, toasts). Drawing only:
-// js/app/hud.js decides what to show. Owner's rule: as little text as possible here.
+// The HUD: everything drawn over the map. Three round buttons that go somewhere (where and when, your profile, your bag), the sign
+// for what's in reach, and messages. Drawing only: js/app/hud.js decides what to show. Owner's rule: as little text as possible here.
 
 import { svgIcon } from '../data/icons.js';
-import { dotsHtml, esc } from './format.js';
+import { WORDS } from '../data/words.js';
+import { esc, say, sayMany } from './format.js';
+import { dots, pebble } from './pieces.js';
 
+const W = WORDS.hud;
 const $ = (id) => document.getElementById(id);
-const RING_LENGTH = 2 * Math.PI * 29; // its radius in index.html
+const RING_LENGTH = 2 * Math.PI * 28; // its radius in index.html
 const WEAK_M = 30; // a position this far off gets a warning
+const LONG = 8; // letters: what's longer than "Liberate" is written smaller
 
 export class Hud {
   constructor() {
     this.handlers = {};
     this.toastTimer = null;
     this.toastRead = null; // tells whoever showed the message on screen that it's gone
-    this.inBag = {}; // what waits in there, in words: {film, care, roll}
-    const buttons = { 'btn-debug': 'toggleDebug', 'btn-profile': 'openProfile', 'btn-bag': 'openBag', 'btn-context': 'openContext', 'nearest-action': 'act' };
+    this.inBag = {}; // {film, todo}
+    const buttons = { 'btn-debug': 'toggleDebug', 'btn-profile': 'openProfile', 'btn-bag': 'openBag', 'btn-context': 'openContext', sign: 'act' };
     for (const [id, handler] of Object.entries(buttons)) {
       $(id).addEventListener('click', () => {
         this.used = $(id);
@@ -23,9 +26,7 @@ export class Hud {
       });
     }
     $('btn-debug').innerHTML = svgIcon('ui:bug', { size: 18 });
-    $('profile-icon').innerHTML = svgIcon('ui:user-round', { size: 28 });
-    $('bag-icon').innerHTML = svgIcon('ui:backpack', { size: 28 });
-    $('roll-badge').innerHTML = svgIcon('ui:canister', { size: 15, stroke: 2.4 });
+    $('bag-icon').innerHTML = svgIcon('ui:backpack', { size: 32 });
   }
 
   /** Register callbacks: toggleDebug, openProfile, openBag, openContext, act(key of what's shown). */
@@ -50,54 +51,49 @@ export class Hud {
   /** Small top-right tag: Demo, or how far off your position may be, when that's a lot. */
   setMode(mode, accuracyM = 0) {
     const weak = mode === 'gps' && accuracyM > WEAK_M;
-    const badge = $('mode-badge');
-    badge.hidden = mode === 'gps' && !weak;
-    badge.classList.toggle('weak', weak);
-    badge.textContent = weak ? `GPS ±${Math.round(accuracyM)} m` : 'Demo';
+    const tag = $('mode-badge');
+    tag.hidden = mode === 'gps' && !weak;
+    tag.classList.toggle('hue-coral', weak);
+    tag.textContent = weak ? say(W.weakGps, Math.round(accuracyM)) : W.demoTag;
   }
 
   setDebugOpen(open) {
     $('btn-debug').setAttribute('aria-expanded', String(open));
   }
 
-  /** Context button face: season icon, with daylight (or weather) as a small badge. */
-  setContextButton(mainIcon, badgeIcon) {
-    const key = `${mainIcon}|${badgeIcon}`;
-    if (key === this.ctxKey) return;
-    this.ctxKey = key;
-    $('ctx-icon').innerHTML = svgIcon(mainIcon, { size: 24 });
-    $('ctx-badge').innerHTML = badgeIcon ? svgIcon(badgeIcon, { size: 14, stroke: 2.4 }) : '';
+  /** The one thing to see at a glance about where and when you are (core/world.js signOf). label: in words */
+  setContextButton(icon, label) {
+    if (icon === this.context) return;
+    this.context = icon;
+    $('btn-context').innerHTML = svgIcon(icon, { size: 28 });
+    $('btn-context').setAttribute('aria-label', `${W.now}: ${label}`);
   }
 
   /**
-   * What's in reach, and the one action. Pass null when nothing is in reach: the bottom
-   * centre then stays empty (exploring is the point).
-   * @param {{key:string, art:string, color:string, name:string, label?:string, dots?:boolean[],
-   *          action?:{icon:string, label:string, style:'observe'|'stop'|'bad', cost?:{icon?:string, text?:string}, dim?:boolean}}|null} it
-   *   art: an icon id ('art:…' for wildlife, 'ui:…' for places); cost: what the action uses or a count (×3)
+   * What's in reach, and what you can do with it. null when nothing is: there's no sign then, exploring is the point.
+   * @param {{key:string, art:string, own?:string, hue?:string, name:string, act?:string, can?:boolean, cost?:{icon?:string, text?:string}, dots?:boolean[]}|null} it
+   *   art: an icon id ('art:…' for wildlife, 'ui:…' for places); own: an animal's own colour; hue: the crayon of anything else; act: the verb, or what keeps you from it; can: you can do it now;
+   *   cost: in the corner: your last film, how many are waiting; dots: how much of its area you've done
    */
   setInteraction(it) {
-    const key = it ? JSON.stringify([it.key, it.name, it.label, it.dots, it.action]) : '';
+    const key = it ? JSON.stringify(it) : '';
     if (key === this.interactKey) return;
     this.interactKey = key;
     this.shown = it?.key;
-    $('interact').hidden = !it;
+    const el = $('sign');
+    el.hidden = !it;
     if (!it) return;
-    $('target-art').style.setProperty('--tint', it.color);
-    $('target-art').innerHTML = svgIcon(it.art, { size: it.art.startsWith('art:') ? 20 : 18, color: '#fff' });
-    $('target-name').textContent = it.name;
-    $('target-label').textContent = it.label || '';
-    $('target-dots').innerHTML = dotsHtml(it.dots);
-    const btn = $('nearest-action');
-    btn.hidden = !it.action;
-    if (!it.action) return;
-    btn.className = `btn-game ${it.action.style || ''}${it.action.dim ? ' dim' : ''}`;
-    $('action-icon').innerHTML = svgIcon(it.action.icon, { size: 22 });
-    $('action-label').textContent = it.action.label;
-    const cost = it.action.cost;
-    $('action-cost').hidden = !cost;
-    $('action-cost').innerHTML = cost ? `${cost.icon ? svgIcon(cost.icon, { size: cost.text ? 14 : 16 }) : ''}${esc(cost.text || '')}` : '';
-    btn.setAttribute('aria-label', [it.action.label, it.name, it.label].filter(Boolean).join(' '));
+    el.className = `toy btn sign${it.can ? ' go' : ''}${it.act ? '' : ' still'}${it.act?.length > LONG ? ' long' : ''}`;
+    const { icon, text = '' } = it.cost || {};
+    el.innerHTML = `
+      ${pebble(it.art, { ...it, size: 36 })}
+      <span class="sign-words">
+        <small>${esc(it.name)}</small>
+        ${it.cost ? `<small class="cost">${icon ? svgIcon(icon, { size: 18 }) : ''}${esc(text)}</small>` : ''}
+        ${it.act ? `<b>${esc(it.act)}</b>` : ''}
+        ${dots(it.dots)}
+      </span>`;
+    el.setAttribute('aria-label', [it.act, it.name].filter(Boolean).join(': '));
   }
 
   /** The ring around a button: 0 = empty, 1 = full. */
@@ -105,71 +101,55 @@ export class Hud {
     ring.style.strokeDashoffset = String(RING_LENGTH * (1 - Math.min(1, Math.max(0, fraction))));
   }
 
-  /** Level badge + XP ring around the profile button. */
+  /** Your level, and how far you are with it. */
   setXp(level, fraction) {
     $('level-badge').textContent = String(level);
+    $('btn-profile').setAttribute('aria-label', say(W.profile, level));
     this.#fill($('xp-fill'), fraction);
   }
 
-  /** The ring of pollen around the bag. Full (1), it glows: your next photo makes flowers bloom. */
+  /** The ring of pollen around the bag. Full (1), it beats: your next photo makes flowers open. */
   setPollen(fraction) {
     this.#fill($('pollen-fill'), fraction);
     $('btn-bag').classList.toggle('full-of-pollen', fraction >= 1);
   }
 
-  /**
-   * Your buddy on the profile button: its icon on a small disc, coloured by mood.
-   * @param {{art:string, tint:string, mood:'happy'|'calm'|'sleepy'}|null} b
-   */
-  setBuddyBadge(b) {
-    const key = b ? `${b.art}|${b.tint}|${b.mood}` : '';
-    if (key === this.buddyKey) return;
-    this.buddyKey = key;
-    const el = $('buddy-badge');
-    el.hidden = !b;
-    if (!b) return;
-    el.className = `buddy-badge mood-${b.mood}`;
-    el.style.setProperty('--tint', b.tint);
-    el.innerHTML = svgIcon(b.mood === 'sleepy' ? 'ui:moon' : `art:${b.art}`, { size: 14, color: '#fff', stroke: 2.4 });
+  /** Your buddy in the middle of your profile, or you, when you walk alone. @param {{art:string, mood:'happy'|'calm'|'sleepy'}|null} b */
+  setBuddy(b) {
+    const icon = !b ? 'ui:user-round' : b.mood === 'sleepy' ? 'ui:moon' : `art:${b.art}`;
+    if (icon === this.buddy && b?.mood === this.mood) return;
+    [this.buddy, this.mood] = [icon, b?.mood];
+    $('profile-icon').innerHTML = svgIcon(icon, { size: 36 });
+    $('profile-icon').className = b?.mood === 'happy' ? 'buddy-happy' : '';
   }
 
-  /** Pink heart count on the bag: rescued animals ready to be released. */
-  setCareBadge(n) {
-    $('care-badge').textContent = n ? String(n) : '';
-    this.#sayBag({ care: n && `${n} ${n === 1 ? 'animal' : 'animals'} ready to release` });
+  /** How many things wait in the bag for you to do: a yellow number. */
+  setTodo(todo) {
+    this.#sayBag({ todo });
   }
 
-  /** A little canister on the bag: a lost roll of film to open. */
-  setRollBadge(shown) {
-    $('roll-badge').hidden = !shown;
-    this.#sayBag({ roll: shown && 'a lost roll of film to open' });
+  /** Out of film: a red 0. As long as there's some, the sign says how much. */
+  setFilm(film) {
+    this.#sayBag({ film });
   }
 
-  /** Film count on the bag button (red when out). */
-  setFilm(n) {
-    const b = $('bag-badge');
-    b.textContent = String(n);
-    b.classList.toggle('out', n === 0);
-    this.#sayBag({ film: n ? `${n} film` : 'no film left' });
-  }
-
-  /** The badges on the bag, for who can't see them. */
   #sayBag(part) {
-    const { film, care, roll } = Object.assign(this.inBag, part);
-    $('btn-bag').setAttribute('aria-label', ['Bag', film, care, roll].filter(Boolean).join(', '));
+    const { film = 1, todo = 0 } = Object.assign(this.inBag, part);
+    const el = $('bag-badge');
+    el.hidden = !todo && film > 0;
+    el.classList.toggle('out', !todo);
+    el.innerHTML = todo ? String(todo) : svgIcon('ui:film', { size: 14, stroke: 3 });
+    $('btn-bag').setAttribute('aria-label', [W.bag, sayMany(W.film, film), todo && sayMany(W.todo, todo)].filter(Boolean).join(', '));
   }
 
   /** Tiny spinner top-left while places load; details live in the debug panel. */
   setLoader(info) {
     const el = $('loader');
-    if (!info) {
-      el.hidden = true;
-      return;
-    }
+    el.hidden = !info;
+    if (!info) return;
     el.title = info.detail || info.text;
     el.setAttribute('aria-label', info.text);
     el.classList.toggle('warn', !!info.warn);
-    el.hidden = false;
   }
 
   /**
@@ -181,14 +161,10 @@ export class Hud {
     clearTimeout(this.toastTimer);
     this.toastRead?.();
     this.toastRead = null;
-    if (!text) {
-      el.hidden = true;
-      return Promise.resolve();
-    }
-    el.innerHTML = icon ? `${svgIcon(icon, { size: 18 })}<span></span>` : '<span></span>';
-    el.querySelector('span').textContent = text;
-    el.className = warn ? 'toast warn' : 'toast';
-    el.hidden = false;
+    el.hidden = !text;
+    if (!text) return Promise.resolve();
+    el.innerHTML = `${icon ? svgIcon(icon, { size: 22 }) : ''}<span>${esc(text)}</span>`;
+    el.className = `label toast${warn ? ' warn' : ''}`;
     if (!sticky) this.toastTimer = setTimeout(() => this.toast(''), ms);
     return new Promise((read) => (this.toastRead = read));
   }

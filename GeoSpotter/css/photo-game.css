@@ -1,9 +1,9 @@
-/* The photo game, full screen (ui/photo/ + render/photo/). The card after a photo: photo-reveal.css. */
+/* The photo game, full screen (ui/photo/ + render/photo/): the animal, and over it what a camera shows, on dark labels (.label), so they can be
+   read on any sky. The page after a photo: photo-reveal.css. */
 
-/* ---------- The photo game screen ---------- */
 .overlay.photo {
   padding: 0;
-  background: var(--sky, #0d1f16); /* the sky's colour (set when it opens): iOS 26+ takes the status bar's colour from it */
+  background: var(--sky, var(--ink)); /* the sky's colour (set when it opens): iOS 26+ takes the status bar's colour from it */
   overflow: hidden;
   outline: none; /* it takes the focus for its keys */
 }
@@ -64,22 +64,13 @@
     transform: none;
   }
 }
-/* A soft vignette, darker at the top and bottom so the buttons and words read on a bright sky. */
-.photo-shade {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 120% 90% at 50% 48%, transparent 58%, rgba(0, 0, 0, 0.26) 100%),
-    linear-gradient(rgba(0, 0, 0, 0.34), transparent 17%, transparent 80%, rgba(0, 0, 0, 0.32));
-}
 .photo-ui {
   position: absolute;
   inset: 0;
   touch-action: none; /* we read every gesture: tap = snap, drag = walk around / zoom, pinch = zoom */
   user-select: none;
   -webkit-user-select: none;
-  color: #fff;
+  color: var(--paper);
 }
 /* Corners: those of a viewfinder (a camera, not a map), and the brackets of a macro lens round a plant. */
 .photo-frame,
@@ -101,7 +92,7 @@
 }
 .photo-frame {
   position: absolute;
-  top: calc(70px + var(--safe-top));
+  top: calc(110px + var(--safe-top)); /* clear of the labels */
   bottom: calc(92px + var(--safe-bottom));
   left: calc(14px + var(--safe-left));
   right: calc(14px + var(--safe-right));
@@ -110,99 +101,65 @@
 .photo-top {
   position: absolute;
   top: calc(12px + var(--safe-top));
-  left: calc(14px + var(--safe-left));
-  right: calc(14px + var(--safe-right));
+  left: calc(12px + var(--safe-left));
+  right: calc(12px + var(--safe-right));
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+.photo-top > div {
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) 42px; /* as wide on both sides, so the title stays centred */
-  align-items: center;
-  gap: 10px;
+  justify-items: start;
+  gap: 6px;
 }
-.photo-kicker {
-  grid-column: 2;
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: center;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
-}
-/* The camera's mode for this kind of animal on the left (data/types.js), the sun on the right: lit when it's behind you. */
-.photo-mode,
+/* The sun: lit when it's behind you. */
 .photo-light {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.28);
-  transition: background 0.3s, color 0.3s, box-shadow 0.3s, transform 0.3s;
-}
-.photo-light {
-  color: rgba(255, 255, 255, 0.45);
+  padding: 9px;
+  color: var(--faint);
 }
 .photo.sunless .photo-light {
   visibility: hidden;
 }
 .photo-light.on {
-  background: var(--gold);
-  color: #6b4a00;
-  box-shadow: 0 0 18px rgba(255, 207, 51, 0.7);
-  transform: scale(1.06);
+  background: var(--go);
+  color: var(--ink);
 }
-
-/* How the animal feels about you (ui/photo/overlay.js): a heart under its name, green → amber → red, so the risk shows before the
+/* How the animal feels about you (ui/photo/overlay.js): a heart under its name, green → yellow → red, so the risk shows before the
    shot. As long as it stays in the green part it's at ease, and that's the best bonus there is. Animals only. */
 .photo-nerves {
-  position: absolute;
-  top: calc(60px + var(--safe-top));
-  left: 50%;
-  width: 156px;
-  height: 30px;
-  margin-left: -78px;
-  padding: 0 12px 0 8px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-radius: 15px;
-  background: rgba(0, 0, 0, 0.34);
-  pointer-events: none;
-  transition: background 0.3s;
-}
-.photo-nerves.high {
-  background: rgba(120, 30, 10, 0.5);
+  width: 200px;
+  height: 42px;
 }
 .photo-nerves > i {
   display: grid;
-  border-radius: 50%;
-  color: #5fd36f;
 }
-.photo-nerves.ease > i {
-  box-shadow: 0 0 0 3px rgba(95, 211, 111, 0.35);
+/* Filled as long as it has been at ease all the time. */
+.photo-nerves.ease > i svg {
+  fill: currentColor;
 }
 .photo-nerves > b {
   flex: 1;
-  height: 8px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, rgba(95, 211, 111, 0.55) calc(var(--ease) - 1px), #fff 0 calc(var(--ease) + 1px), rgba(255, 255, 255, 0.28) 0);
+  height: 14px;
+  border-radius: var(--pill);
+  background: linear-gradient(90deg, var(--deep) var(--ease), var(--quiet) 0); /* green up to where it stops being at ease */
   overflow: hidden;
 }
 .photo-nerves > b > i {
   display: block;
-  width: 15%;
+  min-width: 14px;
   height: 100%;
-  border-radius: 4px;
-  background: #5fd36f;
+  border-radius: var(--pill);
 }
 
 /* ---------- The focus ring ----------
    .photo-focus sits on the animal (moved by JS). Inside: the dashed target (its outline) and the
-   breathing ring (scaled by JS). Green = the rings meet, tap now; gold = perfect. --near (0…1)
+   breathing ring (scaled by JS). Green = the rings meet, tap now; yellow = perfect. --near (0…1)
    brightens the target as the ring comes close, so the moment can be seen coming. */
 .photo-focus {
   --near: 0;
-  --ok: #ffffff;
+  --ok: var(--paper);
   position: absolute;
   left: 0;
   top: 0;
@@ -222,29 +179,23 @@
   border-radius: 50%;
 }
 .photo-target {
-  border: 2px dashed var(--ok);
-  opacity: calc(0.32 + var(--near) * 0.5);
+  border: 3px dashed var(--ok);
+  opacity: calc(0.45 + var(--near) * 0.5);
 }
 .photo-ring {
-  border: 3.5px solid var(--ok);
-  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.16), inset 0 0 0 1.5px rgba(0, 0, 0, 0.1);
+  border: 5px solid var(--ok);
+  box-shadow: 0 0 0 1.5px var(--veil), inset 0 0 0 1.5px var(--veil);
   will-change: transform;
 }
 .photo-focus.sharp {
-  --ok: var(--green);
+  --ok: var(--bright);
 }
 .photo-focus.sharp .photo-target {
   border-style: solid;
-  opacity: 0.9;
-}
-.photo-focus.sharp .photo-ring {
-  box-shadow: 0 0 22px rgba(60, 207, 107, 0.65);
+  opacity: 1;
 }
 .photo-focus.perfect {
-  --ok: var(--gold);
-}
-.photo-focus.perfect .photo-ring {
-  box-shadow: 0 0 28px rgba(255, 207, 51, 0.9), inset 0 0 14px rgba(255, 207, 51, 0.45);
+  --ok: var(--go);
 }
 .photo-spark,
 .photo-alert {
@@ -257,7 +208,13 @@
 }
 .photo-spark {
   left: 85%;
-  filter: drop-shadow(0 0 6px rgba(255, 216, 77, 0.9));
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 56% 44% 52% 48%;
+  background: var(--go);
+  color: var(--ink);
 }
 .photo-spark.on {
   opacity: 1;
@@ -266,20 +223,19 @@
 }
 @keyframes twinkle {
   to {
-    transform: translate(-50%, -50%) scale(1.3) rotate(15deg);
+    transform: translate(-50%, -50%) scale(1.15) rotate(12deg);
   }
 }
 .photo-alert {
   left: 15%;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #ff8a3d;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-  color: #fff;
-  font-weight: 900;
+  width: 46px;
+  height: 46px;
+  border-radius: 48% 52% 44% 56%;
+  background: var(--help);
+  font-size: var(--f-title);
+  font-weight: var(--w-bold);
 }
 .photo-alert.on {
   opacity: 1;
@@ -292,37 +248,29 @@
   }
 }
 
-/* Lens zoom: a slim bar on the right edge (gestures work anywhere). */
+/* Lens zoom: a bar on the right edge (gestures work anywhere). Yellow: a close-up. */
 .photo-zoom {
   position: absolute;
-  right: calc(12px + var(--safe-right));
+  right: calc(14px + var(--safe-right));
   top: 50%;
   display: grid;
-  justify-items: center;
-  gap: 6px;
+  align-items: end;
+  width: 20px;
+  height: 150px;
+  border: 4px solid var(--ink);
+  border-radius: var(--pill);
+  background: var(--quiet);
+  overflow: hidden;
   transform: translateY(-50%);
   pointer-events: none;
-  opacity: 0.8;
-}
-.photo-zoom::before {
-  content: '';
-  grid-row: 1;
-  grid-column: 1;
-  width: 6px;
-  height: 120px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.3);
 }
 .photo-zoom i {
-  grid-row: 1;
-  grid-column: 1;
-  align-self: end;
-  width: 6px;
-  border-radius: 999px;
-  background: #fff;
+  min-height: 12px;
+  border-radius: var(--pill);
+  background: var(--paper);
 }
-.photo-zoom.close i {
-  background: var(--gold);
+.photo-zoom.closeup i {
+  background: var(--go);
 }
 
 /* ---------- The shot: shutter, the word, the bonuses. No white flash: that's what you never do to an animal. ---------- */
@@ -336,7 +284,7 @@
   left: 0;
   right: 0;
   height: 50.5%;
-  background: #060b08;
+  background: var(--ink);
   transform: scaleY(0);
 }
 .photo-shutter i:first-child {
@@ -358,18 +306,17 @@
 .photo-pop {
   position: absolute;
   left: 50%;
-  top: calc(19% + var(--safe-top));
-  padding: 7px 20px;
-  border: 3px solid #fff;
-  border-radius: 999px;
-  background: var(--c, #1f9e6e);
-  font-weight: 900;
+  top: calc(21% + var(--safe-top));
+  display: block;
+  padding: 8px 26px;
   font-size: var(--f-big);
-  letter-spacing: 0.01em;
+  line-height: 1.15;
   white-space: nowrap;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
   pointer-events: none;
   transform: translateX(-50%);
+}
+.photo-pop.plain {
+  background: var(--paper);
 }
 .photo-pop.show {
   animation: pop 1.15s ease-out forwards;
@@ -412,42 +359,29 @@
 .photo-bonuses {
   position: absolute;
   left: 50%;
-  top: calc(19% + 58px + var(--safe-top));
+  top: calc(21% + 66px + var(--safe-top));
   display: flex;
   gap: 6px;
   transform: translateX(-50%);
   pointer-events: none;
 }
 .photo-bonuses span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.5);
-  color: #ffd84d;
-  font-size: var(--f-label);
-  font-weight: 800;
+  gap: 7px;
+  font-weight: var(--w-bold);
   white-space: nowrap;
-  animation: rise-in 0.3s ease-out backwards;
+  animation: pop-in 0.3s var(--spring) backwards;
 }
 
 /* ---------- Hints and the bottom bar ---------- */
 .photo-hint {
   position: absolute;
   left: 50%;
-  bottom: calc(110px + var(--safe-bottom)); /* above the viewfinder's bottom corners */
+  bottom: calc(108px + var(--safe-bottom)); /* above the viewfinder's bottom corners */
+  display: block;
   width: max-content;
-  max-width: min(86vw, 420px);
-  margin: 0;
-  padding: 9px 15px;
-  border-radius: 14px;
-  background: rgba(0, 0, 0, 0.5);
-  font-size: var(--f-text);
-  font-weight: 600;
-  line-height: 1.3;
-  text-align: center;
-  text-wrap: balance;
+  max-width: min(100vw - 2 * var(--side), 420px);
+  padding: 12px 18px;
+  text-wrap: pretty; /* as wide as its words, like the app's */
   pointer-events: none;
   opacity: 0;
   transform: translate(-50%, 8px);
@@ -457,59 +391,57 @@
   opacity: 1;
   transform: translate(-50%, 0);
 }
+/* A phone on its side: beside the X, or it lies over the animal. */
+@media (min-aspect-ratio: 1/1) and (max-height: 600px) {
+  .photo-hint,
+  .photo-hint.show {
+    left: auto;
+    right: calc(var(--side) + var(--safe-right));
+    bottom: calc(20px + var(--safe-bottom));
+    max-width: calc(50vw - 70px);
+    transform: none;
+  }
+}
 /* The camera's mode it's about. */
 .photo-hint b {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 3px;
-  color: var(--gold);
-  font-size: var(--f-small);
 }
 .photo-bottom {
   position: absolute;
-  bottom: calc(22px + var(--safe-bottom));
-  min-height: 60px; /* as tall as the close X beside the film, so their centres line up */
-  left: calc(16px + var(--safe-left));
-  right: calc(16px + var(--safe-right));
+  bottom: calc(20px + var(--safe-bottom));
+  left: calc(var(--side) + var(--safe-left));
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  min-height: 68px; /* as high as the X beside it, so their middles line up */
 }
 /* The film in the camera: how fast it is, as on the box, and how much of it you have. */
 .film-pick {
   display: grid;
   justify-items: center;
-  gap: 1px;
-  min-width: 66px;
-  padding: 7px 10px 6px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--c, #4f6b8a);
-  color: #fff;
-  font: inherit;
-  cursor: pointer;
-  box-shadow: 0 4px 0 color-mix(in srgb, var(--c, #4f6b8a) 65%, #000);
-}
-.film-pick b {
-  font-size: var(--f-title);
+  gap: 2px;
+  min-width: 82px;
+  padding: 7px 14px;
+  border-radius: var(--tile);
+  font-weight: var(--w-bold);
   line-height: 1.1;
 }
 .film-pick span {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: var(--f-small);
-  font-weight: 700;
-  line-height: 1.1;
+  gap: 5px;
 }
 .film-pick.out {
-  --c: #c0392b !important;
+  background: var(--help);
+  color: var(--paper);
 }
+/* The only film you have: nothing to change, so it lies flat. */
 .film-pick:disabled {
+  border-bottom-width: var(--stroke);
+  opacity: 1;
   cursor: default;
-  box-shadow: none;
 }
 .film-pick.bump {
   animation: film-bump 0.3s ease-out;
@@ -541,8 +473,7 @@
 }
 @keyframes attention {
   50% {
-    transform: scale(1.1);
-    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.35);
+    transform: scale(1.12);
   }
 }
 
@@ -550,27 +481,15 @@
    Focus brackets (a macro lens) instead of the round rings, no heart, no nervous "!" (CONFIG.SNAP.PLANT). */
 .overlay.photo.plant :is(.photo-target, .photo-ring) {
   --f: var(--ok);
-  --long: 30px;
-  --thick: 4px;
+  --long: 34px;
+  --thick: 6px;
   border: none;
-  border-radius: 10px;
+  border-radius: 0;
   box-shadow: none;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
 }
 .overlay.photo.plant .photo-target {
-  --long: 16px;
-  --thick: 2px;
-}
-.overlay.photo.plant .photo-focus.sharp {
-  --ok: #7ed957;
-}
-.overlay.photo.plant .photo-focus.sharp .photo-ring {
-  box-shadow: none;
-  filter: drop-shadow(0 0 8px rgba(126, 217, 87, 0.75));
-}
-.overlay.photo.plant .photo-focus.perfect .photo-ring {
-  box-shadow: none;
-  filter: drop-shadow(0 0 10px rgba(255, 207, 51, 0.85));
+  --long: 18px;
+  --thick: 3px;
 }
 .overlay.photo.plant .photo-nerves,
 .overlay.photo.plant .photo-alert,
