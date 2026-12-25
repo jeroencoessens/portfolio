@@ -3,26 +3,27 @@
 //
 //   location (GPS / demo) ─► game state ─► places, rescue-places, clearing ─► the map and 3D layer (map)
 //   environment (season, daylight, weather) · hud (what's in reach, badges) · actions (the button)
-//   stops (place cards) · photo (the photo game) · pages, album (the collection) · rolls (lost film) · rewards (bubbles, levels) · stamps
+//   stops (place cards) · photo (the photo game) · pages, album (the collection) · rolls (lost film) · rewards, bloom · stamps
 //   walking · buddy · care (movement rewards) · feedback-queue · saves · debug-hooks, decoys (testing)
 //
 // app/app.js creates every service once. core/ has no idea the DOM, MapLibre or three.js exist.
 
 import './services/console-log.js'; // first: records the console and errors for Debug › Log
 import { CONFIG } from './config.js';
-import { levelProgress } from './core/progress.js';
 import { GpsProvider } from './services/gps-provider.js';
 import { BUILD } from './version.js';
 import {
-  app, contextPopover, debug, game, hud, inventory, menus, movement, overlayOpen, params, photoGame, placeCard, progress, rollView, screens, sources, spawnService, view, world,
+  app, contextPopover, debug, game, hud, menus, movement, overlayOpen, params, photoGame, placeCard, progress, rollView, screens, sources, spawnService, view, world,
 } from './app/app.js';
 import { refreshWorld } from './app/environment.js';
 import { act } from './app/actions.js';
+import { refreshBlooms } from './app/bloom.js';
 import { refreshBadges, updateInteraction } from './app/hud.js';
 import { followAvatar, retry, startGps, startSim } from './app/location.js';
 import { applyDrawRadius, refreshRenderSet, refreshVisualStates, updateLoader } from './app/places.js';
 import { moveRoamers, refreshRoamers } from './app/clearing.js';
 import { openBag, openProfile } from './app/pages.js';
+import { drawHave } from './app/rewards.js';
 import './app/rolls.js';
 import { trackMovement } from './app/walking.js';
 import { settings } from './app/saves.js';
@@ -38,8 +39,7 @@ async function boot() {
     openBag,
     openContext: () => (contextPopover.isOpen ? contextPopover.close() : (menus.close(), contextPopover.open({ ctx: world.ctx, biome: world.biome }))),
   });
-  hud.setXp(progress.level, levelProgress(progress.total));
-  hud.setFilm(inventory.filmTotal);
+  drawHave();
   refreshBadges();
   applyDrawRadius();
   wireDebug();
@@ -132,12 +132,14 @@ function loop(now) {
     slowAt = now;
     refreshVisualStates();
     refreshBadges();
+    drawHave();
     if (movement.dirty) menus.refresh(); // you walked on: the km on the page that's open
     movement.flush();
-    // Roaming animals come back after a reload, and leave when their time is up.
-    if (progress.recentClearCount() && now - roamCheckAt > 10000) {
+    // Roaming animals and your flowers come back after a reload, and leave when their time is up.
+    if ((progress.recentClearCount() || progress.blooms().length) && now - roamCheckAt > 10000) {
       roamCheckAt = now;
       refreshRoamers();
+      refreshBlooms();
     }
   }
 }

@@ -1,4 +1,7 @@
-// The browser and phone around the game: what the page looks like to them, the clipboard, saving a file.
+// The browser and phone around the game: a buzz in your hand, what the page looks like to them, the clipboard, saving a file.
+
+/** Haptic tick (Android; iOS Safari has no vibrate). Browsers block it until the user has tapped the page. */
+export const buzz = (pattern) => navigator.userActivation?.hasBeenActive && navigator.vibrate?.(pattern);
 
 /** For a copied log: screen, home-screen app, safe areas, page colour. */
 export function pageInfo() {

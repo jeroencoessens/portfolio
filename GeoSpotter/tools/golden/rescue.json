@@ -15,6 +15,14 @@
    ["ghostnet",2,"mute-swan"],
    ["ghostnet",3,"mallard"]
   ],
+  "drops": [
+   ["captivity",0,{"meal":[1,2],"roll":[1,1]}],
+   ["captivity",1,{"meal":[1,2]}],
+   ["farm",1,{"meal":[1,2]}],
+   ["green",1,{"film":[2,4],"film800":[0,1]}],
+   ["captivity",24,{"meal":[1,2],"roll":[1,1]}],
+   ["captivity",25,{"meal":[1,2]}]
+  ],
   "farmPools": [
    ["e",["laying-hen"]],
    ["c",["broiler-chicken"]],
@@ -307,7 +315,7 @@
    ],
    ["sanctuary","neotropic",["capybara","great-kiskadee","green-iguana","house-sparrow","rock-pigeon","rufous-hornero","toco-toucan"]]
   ],
-  "release": [["european-robin",{"items":{"pollen":100,"seed":1},"xp":100}],["red-fox",{"items":{"pollen":200},"xp":250}]],
+  "release": [["european-robin",{"items":{"pollen":100},"xp":100}],["red-fox",{"items":{"pollen":200},"xp":250}]],
   "surprise": [["palearctic","european-goldfinch"],["nearctic","eastern-grey-squirrel"],["australasian","laughing-kookaburra"]],
   "takeIn": [
    ["sanctuary","laying-hen:1796644800000",0,false],

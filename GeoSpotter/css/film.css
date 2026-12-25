@@ -125,43 +125,40 @@
 }
 
 /* ---------- On the frame ---------- */
-.frame-no {
-  position: absolute;
-  top: calc(100% / 7);
-  left: 0;
-  width: 10.8%;
-  translate: 0 -50%;
-  font: 700 0.5rem / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: -0.05em;
-  text-align: center;
-  color: #f3a63b; /* the edge print of colour film */
-}
-.frame-rarity {
-  position: absolute;
-  top: 4.8%;
-  left: 14.5%;
-  width: 27%;
+.rarity {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.3;
+}
+.frame-rarity {
+  position: absolute;
+  top: 6.4%;
+  left: 14.5%;
+  width: 30%;
   color: #fff;
 }
 .blank > button .frame-rarity {
   color: #d9ac79;
 }
+/* In the corner: what it does for the rest of nature, and under that whether it's a shiny, or one you've only seen on film. */
 .frame-marks {
   position: absolute;
-  top: 4.4%;
+  top: 4%;
   right: 13%;
   display: grid;
-  gap: 3px;
-  padding: 3px;
-  border-radius: 999px;
-  background: rgba(20, 18, 16, 0.55);
+  gap: 4px;
 }
-.frame-marks span,
-.frame-marks svg {
-  display: block;
+.frame-marks i {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--c, rgba(20, 18, 16, 0.6));
+  color: #fff;
+}
+.blank > button .frame-marks i {
+  background: color-mix(in srgb, var(--c) 62%, #3a271b);
 }
 .frame-words {
   position: absolute;
@@ -177,47 +174,20 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
-  font: 800 0.88rem / 0.94 var(--display);
+  font: 800 var(--f-text) / 0.94 var(--display);
   letter-spacing: -0.01em;
   text-transform: uppercase;
 }
-.frame-sub {
-  font-size: 0.68rem;
-  line-height: 1.15;
-}
-/* Not known yet: where to look. */
+/* Not known yet: where to look. And in the buddy picker: what it loves. */
 .frame-hint {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 0.72rem;
+  gap: 6px;
+  font-size: var(--f-label);
+  font-weight: 700;
+}
+.blank > button .frame-hint {
   color: #d9ac79;
-}
-/* The looks of a species: a dot for each skin, filled once you have it, and a shiny star. */
-.look-dots {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-.look-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.5);
-}
-.look-dot.got {
-  background: var(--c);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75);
-}
-.look-star {
-  margin-left: 1px;
-  font-size: 0.72rem;
-  font-style: normal;
-  line-height: 1;
-  color: rgba(255, 255, 255, 0.45);
-}
-.look-star.got {
-  color: var(--gold);
 }
 /* Your pick, circled in red pencil. */
 .frame.current .frame-film::after {
@@ -242,6 +212,7 @@
   width: 26px;
   translate: none;
 }
+/* Only the one you're looking at says its name. */
 .film.looks .frame-words {
   position: static;
   display: block;
@@ -249,17 +220,54 @@
   color: inherit;
   text-align: center;
   text-shadow: none;
+  white-space: nowrap;
+  visibility: hidden;
+}
+.film.looks .current .frame-words {
+  visibility: visible;
 }
 .film.looks .frame-words b {
   display: block;
   font-family: inherit;
-  font-size: 0.7rem;
+  font-size: var(--f-label);
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: 0;
   text-transform: none;
 }
-.film.looks .blank .frame-words b {
-  font-weight: 500;
-  color: var(--ink-soft);
+
+/* ---------- Film on its side, with your own photos: the card after a photo, and the top of the collection ---------- */
+.side-film {
+  --photo: min(240px, 62vw, 36dvh);
+  --side-hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 12'%3E%3Crect x='5' y='2' width='10' height='8' rx='2' fill='%23fbfdfa'/%3E%3C/svg%3E");
+  background:
+    var(--side-hole) 0 24px / 20px 12px repeat-x,
+    var(--side-hole) 0 calc(var(--photo) + 40px) / 20px 12px repeat-x,
+    linear-gradient(#1d1b19, #1d1b19) 0 0 / 100% calc(var(--photo) + 76px) no-repeat;
+}
+/* What the camera printed on the edge. */
+.film-edge {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: var(--photo);
+  height: 24px;
+  margin-bottom: 14px;
+  color: #f3a63b;
+  font: 600 var(--f-label) / 1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: nowrap;
+}
+.film-edge ~ .film-edge {
+  justify-content: center;
+  margin: 14px 0 0;
+}
+.side-photo {
+  display: grid;
+  place-items: center;
+  width: var(--photo);
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--tint, #5ccf6e) 80%, #1d1b19);
+  color: rgba(255, 255, 255, 0.85);
+  overflow: hidden;
 }

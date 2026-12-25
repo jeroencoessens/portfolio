@@ -1,8 +1,8 @@
 // What the HUD shows (ui/hud.js draws it):
 //   • the bottom-centre pill + action button: only when something is in reach (or while you run
 //     or bike, what still counts)
-//   • the badges: buddy on the profile button, weekly-goal pips; on the bag what waits in it: rescued animals ready to go home,
-//     and a lost roll of film
+//   • the badges: your buddy on the profile button; on the bag what waits in it: rescued animals ready to go home, and a lost roll
+//     of film
 // Also decides what "the thing in reach" is, which the action button acts on.
 
 import { CONFIG } from '../config.js';
@@ -67,7 +67,7 @@ export function updateInteraction() {
         ? { icon: 'ui:film', label: 'No film', style: 'observe', dim: true }
         : tooFast()
           ? { icon: 'ui:footprints', label: 'Slow down', style: 'observe', dim: true }
-          : { icon: plant ? 'ui:leaf' : 'ui:camera', label: plant ? 'Study' : 'Observe', style: 'observe', cost: { icon: 'ui:film', text: '1' } };
+          : { icon: plant ? 'ui:leaf' : 'ui:camera', label: plant ? 'Study' : 'Observe', style: 'observe' };
     return hud.setInteraction({ key: poi.id, art: `art:${e.art}`, color: poi.spawn.tint || e.tint, name: poi.name, action }); // its look's colour, like its ring on the map
   }
   const k = kindOf(poi);
@@ -92,11 +92,10 @@ export function updateInteraction() {
   });
 }
 
-/** Buddy badge + weekly pips on the profile button; on the bag animals ready to go home, and a roll to open. */
+/** Your buddy on the profile button; on the bag animals ready to go home, and a roll to open. */
 export function refreshBadges() {
   const e = buddyEntry();
   hud.setBuddyBadge(e ? { art: e.art, tint: e.tint, mood: buddyMood() } : null);
-  hud.setWeekPips(movement.weekReached().length, CONFIG.MOVEMENT.WEEKLY_KM.length);
   hud.setCareBadge(movement.readyCount);
   hud.setRollBadge(inventory.count('roll') > 0);
 }

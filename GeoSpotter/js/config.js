@@ -7,11 +7,11 @@
 //   2. Location                  GEO, SIM
 //   3. Places                    PROXIMITY, POI_KINDS, MAP_CLASSES, OPEN_LAND, AREAS, SCENES, FARMS, POI, WEATHER, GAME
 //   4. The living world          BIOMES, WORLD, GROUPS, RARITY, SPAWNS, SKINS, SIZES
-//   5. The photo game            SNAP, BERRY_EFFECT
-//   6. Items and levels          ITEMS, LEVEL_UP_GIFT
-//   7. Clearing an area          CLEAR
+//   5. The photo game            SNAP
+//   6. Items and levels          ITEMS, LEVEL_GIFTS
+//   7. Animals that come out     CLEAR (an area you finished), BLOOM (your pollen)
 //   8. Movement rewards          MOVEMENT (walks, buddy, care)
-//   9. Lost rolls of film        ROLLS
+//   9. Film                      FILM (the strip in the collection), ROLLS (lost rolls)
 //  10. Debug                     DEBUG
 // =============================================================================
 
@@ -117,7 +117,13 @@ export const CONFIG = {
     // tell what they are.
     MODEL_GROWTH: 0.3,
     MODEL_MAX_GROWTH: 2.4,
+    // Zooming out makes everything grow (MAP.OBJECT_ZOOM_…), but these only take this share of it, or they'd cover the map: animals
+    // you don't recognise yet, and rescue places without a beam of their own (most enclosures of a zoo).
+    QUIET_GROWTH: 0.4,
     BEAM_SPACING_M: 90, // rescue places closer together than this share one light beam
+    // Further away than this an animal is only a dark shape: you find out who it is by walking there (owner, Dec 2026). The same as
+    // your reach, so it shows itself at the moment you can do something. Plants, trees and fungi always show.
+    KNOW_M: 100,
     // Frames per second: smooth while the view moves or something happens, calmer otherwise (battery, heat).
     MAX_FPS: 60,
     CALM_FPS: 30,
@@ -134,6 +140,8 @@ export const CONFIG = {
     POI_NEAR_EMISSIVE: '#6b4a00', // extra glow while in range
     POI_DONE: '#b9c3c9', // ring colour once liberated
     POI_VISITED: '#b9a6ff', // a stop just after a visit (fades back to its own colour)
+    HIDDEN: '#4b545c', // an animal too far away to tell what it is (RENDER.KNOW_M): a dark shape…
+    HIDDEN_RING: '#838c92', // …with a grey ring, however rare it is
     PLAYER_RANGE_RING: '#ffffff', // ring on the ground showing the proximity radius
     ACCURACY_CIRCLE: '#2f7df6', // GPS accuracy disc
   },
@@ -207,6 +215,7 @@ export const CONFIG = {
   //   icon                – the icon in the in-reach pill, the place card and its stamp
   //   landmark            – a big structure with a light beacon, drawn from far away (POI.LANDMARK_RADIUS_M):
   //                         where animals can be rescued. Like gyms in Pokémon GO.
+  //   drops, daily        – what it gives: every time, and with the first of its kind each day (core/rescue.js dropsHere)
   //   rescue              – where a patient comes from: 'liberated' (until you liberate it) or 'sanctuary' (one a day)
   //   animals, wildlife   – who waits there: farm animals by catalogue id, and/or wild animals of these shapes (`art`)
   //                         and biomes. Neither = any wild animal of the region that can be a patient (core/rescue.js)
@@ -217,82 +226,84 @@ export const CONFIG = {
   // greens = vegetation, blues = water, ochre = wild/geology.
   POI_KINDS: {
     // --- bad for animals: an action, once ---
-    // act: what the action shows: the button's icon and the place card's texts
-    // (open = before, done = after, claimed = the moment it happens).
+    // act: the button's icon, and what the place card says about it: before (open), after (done), and the moment it
+    // happens (claimed).
     captivity: {
-      label: 'Captivity', icon: 'ui:lock', alignment: 'bad', action: 'Liberate', xp: 50, drops: { seed: [1, 2], berry: [1, 2] }, color: '#e0483e', asset: 'cage', scale: 1.5, landmark: true,
+      label: 'Captivity', icon: 'ui:lock', alignment: 'bad', action: 'Liberate', xp: 50, drops: { meal: [1, 2] },
+      daily: { roll: [1, 1] }, // film instead of cages: that's how you see animals from far away
+      color: '#e0483e', asset: 'cage', scale: 1.5, landmark: true,
       rescue: 'liberated', // an animal waits here until you liberate it (the same one for everyone)
-      act: { icon: 'ui:lock-open', open: 'Animals are held here. Press and hold to open the gate.', done: 'You opened the gate here. The animals are free (in the game).', claimed: 'The gate is open!' },
+      act: { icon: 'ui:lock-open', open: 'Animals are held here.', done: 'You opened the gate here. The animals are free (in the game).', claimed: 'The gate is open!' },
     },
     exploitation: {
-      label: 'Exploitation', icon: 'ui:eye', alignment: 'bad', action: 'Bear witness', xp: 30, drops: { seed: [1, 1] }, color: '#8d6e63', asset: 'barn', scale: 1,
-      act: { icon: 'ui:eye', open: 'Animals suffer here. Press and hold to bear witness.', done: 'You bore witness here.', claimed: 'Seen and remembered.' },
+      label: 'Exploitation', icon: 'ui:eye', alignment: 'bad', action: 'Bear witness', xp: 30, drops: { film: [1, 2] }, color: '#8d6e63', asset: 'barn', scale: 1,
+      act: { icon: 'ui:eye', open: 'Animals suffer here. Look, and remember.', done: 'You bore witness here.', claimed: 'Seen and remembered.' },
     },
     // Factory farms from the Animal Farming Atlas (FARMS below): real, verified sites, shown without a name. The
     // animals who wait there follow from the farm's type. You reach one from the public road: nobody has to go in.
     farm: {
-      label: 'Factory farm', icon: 'ui:farm', alignment: 'bad', action: 'Liberate', xp: 60, drops: { seed: [1, 2], berry: [1, 2] }, color: '#c93a30', asset: 'farm', scale: 1.5, landmark: true, reachM: 250,
+      label: 'Factory farm', icon: 'ui:farm', alignment: 'bad', action: 'Liberate', xp: 60, drops: { meal: [1, 2] }, color: '#c93a30', asset: 'farm', scale: 1.5, landmark: true, reachM: 250,
       rescue: 'liberated',
-      act: { icon: 'ui:lock-open', open: 'Many animals are kept indoors here. Stay on the public road; press and hold to free one (in the game).', done: 'You freed an animal here (in the game).', claimed: 'One of them is free!' },
+      act: { icon: 'ui:lock-open', open: 'Many animals are kept indoors here. Stay on the public road: you can free one from there (in the game).', done: 'You freed an animal here (in the game).', claimed: 'One of them is free!' },
     },
     // --- symbolic rescue scenes (SCENES below): kinds of places, never a real business or person ---
     snare: {
-      label: 'Wire snare', icon: 'ui:snare', alignment: 'bad', action: 'Rescue', xp: 30, drops: { berry: [1, 2] }, color: '#f0743a', asset: 'snare', scale: 1.2, landmark: true, symbolic: true,
+      label: 'Wire snare', icon: 'ui:snare', alignment: 'bad', action: 'Rescue', xp: 30, drops: { meal: [1, 2] }, color: '#f0743a', asset: 'snare', scale: 1.2, landmark: true, symbolic: true,
       rescue: 'liberated', wildlife: { art: ON_FOOT, biomes: ['forest', 'mountain', 'meadow', 'farmland'] },
-      act: { icon: 'ui:lock-open', open: 'A wire loop, set to catch whoever walks through. Press and hold to open it.', done: 'You opened this snare.', claimed: 'The snare is open!' },
+      act: { icon: 'ui:lock-open', open: 'A wire loop, set to catch whoever walks through.', done: 'You opened this snare.', claimed: 'The snare is open!' },
     },
     birdtrap: {
-      label: 'Bird trap', icon: 'ui:birdtrap', alignment: 'bad', action: 'Rescue', xp: 30, drops: { berry: [1, 2] }, color: '#f0743a', asset: 'birdtrap', scale: 1.2, landmark: true, symbolic: true,
+      label: 'Bird trap', icon: 'ui:birdtrap', alignment: 'bad', action: 'Rescue', xp: 30, drops: { meal: [1, 2] }, color: '#f0743a', asset: 'birdtrap', scale: 1.2, landmark: true, symbolic: true,
       rescue: 'liberated', wildlife: { art: PERCHING, biomes: ['forest', 'park', 'meadow', 'farmland', 'mountain'] },
-      act: { icon: 'ui:lock-open', open: 'A trap for wild songbirds. Press and hold to open the door.', done: 'You opened this trap.', claimed: 'The door is open!' },
+      act: { icon: 'ui:lock-open', open: 'A trap for wild songbirds.', done: 'You opened this trap.', claimed: 'The door is open!' },
     },
     ghostnet: {
-      label: 'Ghost net', icon: 'ui:net', alignment: 'bad', action: 'Rescue', xp: 30, drops: { berry: [1, 2] }, color: '#f0743a', asset: 'ghostnet', scale: 1.2, landmark: true, symbolic: true,
+      label: 'Ghost net', icon: 'ui:net', alignment: 'bad', action: 'Rescue', xp: 30, drops: { meal: [1, 2] }, color: '#f0743a', asset: 'ghostnet', scale: 1.2, landmark: true, symbolic: true,
       rescue: 'liberated', wildlife: { art: ['otter', 'seal', 'fox', 'wolf', 'cat', 'tiger', 'raccoon', 'reptile', 'turtle', ...ON_THE_SHORE], biomes: ['water', 'wetland', 'beach'] },
-      act: { icon: 'ui:lock-open', open: 'A lost fishing net that still catches animals. Press and hold to cut one loose.', done: 'You cleared this net.', claimed: 'Cut loose!' },
+      act: { icon: 'ui:lock-open', open: 'A lost fishing net that still catches animals.', done: 'You cleared this net.', claimed: 'Cut loose!' },
     },
     shed: {
-      label: 'Closed shed', icon: 'ui:farm', alignment: 'bad', action: 'Rescue', xp: 30, drops: { seed: [1, 1], berry: [0, 1] }, color: '#f0743a', asset: 'shed', scale: 1.2, landmark: true, symbolic: true,
+      label: 'Closed shed', icon: 'ui:farm', alignment: 'bad', action: 'Rescue', xp: 30, drops: { meal: [1, 2] }, color: '#f0743a', asset: 'shed', scale: 1.2, landmark: true, symbolic: true,
       rescue: 'liberated', animals: ['broiler-chicken', 'dairy-cow', 'domestic-duck', 'domestic-turkey', 'laying-hen', 'pig'],
-      act: { icon: 'ui:lock-open', open: 'A long shed without windows: nobody sees who lives inside. Press and hold to open the door.', done: 'You opened this shed.', claimed: 'The door is open!' },
+      act: { icon: 'ui:lock-open', open: 'A long shed without windows: nobody sees who lives inside.', done: 'You opened this shed.', claimed: 'The door is open!' },
     },
     truck: {
-      label: 'Livestock truck', icon: 'ui:truck', alignment: 'bad', action: 'Rescue', xp: 30, drops: { berry: [1, 2] }, color: '#f0743a', asset: 'truck', scale: 1.2, landmark: true, symbolic: true,
+      label: 'Livestock truck', icon: 'ui:truck', alignment: 'bad', action: 'Rescue', xp: 30, drops: { meal: [1, 2] }, color: '#f0743a', asset: 'truck', scale: 1.2, landmark: true, symbolic: true,
       rescue: 'liberated', animals: ['broiler-chicken', 'dairy-cow', 'goat', 'laying-hen', 'pig', 'sheep'],
-      act: { icon: 'ui:lock-open', open: 'Animals on a long, crowded journey. Press and hold to stop the truck.', done: 'You stopped this truck.', claimed: 'The truck has stopped!' },
+      act: { icon: 'ui:lock-open', open: 'Animals on a long, crowded journey.', done: 'You stopped this truck.', claimed: 'The truck has stopped!' },
     },
     pettrade: {
-      label: 'Pet trade', icon: 'ui:birdtrap', alignment: 'bad', action: 'Rescue', xp: 30, drops: { berry: [1, 2] }, color: '#f0743a', asset: 'pettrade', scale: 1.2, landmark: true, symbolic: true,
+      label: 'Pet trade', icon: 'ui:birdtrap', alignment: 'bad', action: 'Rescue', xp: 30, drops: { meal: [1, 2] }, color: '#f0743a', asset: 'pettrade', scale: 1.2, landmark: true, symbolic: true,
       rescue: 'liberated', animals: ['domestic-rabbit'], wildlife: { art: ['reptile', 'turtle', ...PERCHING], biomes: ['forest', 'park', 'meadow', 'wetland'] },
-      act: { icon: 'ui:lock-open', open: 'Animals sold like things, in small cages. Press and hold to open one.', done: 'You opened a cage here.', claimed: 'The cage is open!' },
+      act: { icon: 'ui:lock-open', open: 'Animals sold like things, in small cages.', done: 'You opened a cage here.', claimed: 'The cage is open!' },
     },
     fastfood: {
-      label: 'Fast food', icon: 'ui:burger', alignment: 'bad', action: 'Rescue', xp: 30, drops: { seed: [1, 1], berry: [0, 1] }, color: '#f0743a', asset: 'fastfood', scale: 1.2, landmark: true, symbolic: true,
+      label: 'Fast food', icon: 'ui:burger', alignment: 'bad', action: 'Rescue', xp: 30, drops: { meal: [1, 2] }, color: '#f0743a', asset: 'fastfood', scale: 1.2, landmark: true, symbolic: true,
       rescue: 'liberated', animals: ['broiler-chicken', 'dairy-cow', 'pig'],
-      act: { icon: 'ui:lock-open', open: 'Fast meals come from animals with short lives. Press and hold to take one off the menu.', done: 'You took one off the menu here.', claimed: 'Off the menu!' },
+      act: { icon: 'ui:lock-open', open: 'Fast meals come from animals with short lives.', done: 'You took one off the menu here.', claimed: 'Off the menu!' },
     },
     fishcounter: {
-      label: 'Fish counter', icon: 'art:fish', alignment: 'bad', action: 'Rescue', xp: 30, drops: { berry: [1, 2] }, color: '#f0743a', asset: 'fishcounter', scale: 1.2, landmark: true, symbolic: true,
+      label: 'Fish counter', icon: 'art:fish', alignment: 'bad', action: 'Rescue', xp: 30, drops: { meal: [1, 2] }, color: '#f0743a', asset: 'fishcounter', scale: 1.2, landmark: true, symbolic: true,
       rescue: 'liberated', animals: ['farmed-carp'],
-      act: { icon: 'ui:lock-open', open: 'Fish feel pain too. Press and hold to bring one back to the water.', done: 'You saved a fish here.', claimed: 'Back to the water!' },
+      act: { icon: 'ui:lock-open', open: 'Fish feel pain too.', done: 'You saved a fish here.', claimed: 'Back to the water!' },
     },
     fur: {
-      label: 'Fur and leather', icon: 'ui:coat', alignment: 'bad', action: 'Rescue', xp: 30, drops: { seed: [1, 1], berry: [0, 1] }, color: '#f0743a', asset: 'fur', scale: 1.2, landmark: true, symbolic: true,
+      label: 'Fur and leather', icon: 'ui:coat', alignment: 'bad', action: 'Rescue', xp: 30, drops: { meal: [1, 2] }, color: '#f0743a', asset: 'fur', scale: 1.2, landmark: true, symbolic: true,
       rescue: 'liberated', animals: ['dairy-cow', 'domestic-rabbit', 'farmed-mink', 'sheep'],
-      act: { icon: 'ui:lock-open', open: 'This coat was someone. Press and hold to free the next one in line.', done: 'You freed an animal here.', claimed: 'Free!' },
+      act: { icon: 'ui:lock-open', open: 'This coat was someone.', done: 'You freed an animal here.', claimed: 'Free!' },
     },
     lab: {
-      label: 'Animal testing', icon: 'ui:flask', alignment: 'bad', action: 'Rescue', xp: 30, drops: { seed: [1, 1], berry: [0, 1] }, color: '#f0743a', asset: 'lab', scale: 1.2, landmark: true, symbolic: true,
+      label: 'Animal testing', icon: 'ui:flask', alignment: 'bad', action: 'Rescue', xp: 30, drops: { meal: [1, 2] }, color: '#f0743a', asset: 'lab', scale: 1.2, landmark: true, symbolic: true,
       rescue: 'liberated', animals: ['domestic-rabbit'],
-      act: { icon: 'ui:lock-open', open: 'Animals wait in cages for the next test. Press and hold to open one.', done: 'You opened a cage here.', claimed: 'The cage is open!' },
+      act: { icon: 'ui:lock-open', open: 'Animals wait in cages for the next test.', done: 'You opened a cage here.', claimed: 'The cage is open!' },
     },
     // --- stops: tap Visit for XP + items, then they cool down (Pokéstop-style) ---
-    sanctuary: { label: 'Sanctuary', icon: 'ui:heart', alignment: 'good', stop: true, nature: true, xp: 40, drops: { film: [3, 5], finefilm: [0, 2], profilm: [0, 1], berry: [2, 3] }, color: '#ff6f91', asset: 'heart', scale: 1.4, landmark: true, rescue: 'sanctuary' }, // shelters, reserves, national parks, bird hides; rescue: one patient a day
-    vegan: { label: 'Vegan', icon: 'ui:sprout', alignment: 'good', stop: true, xp: 20, drops: { berry: [2, 4], film: [1, 2] }, color: '#8bc34a', asset: 'sprout', scale: 1 }, // fully vegan places only (diet:vegan=only)
-    forest: { label: 'Forest', icon: 'art:conifer', alignment: 'good', stop: true, nature: true, xp: 25, drops: { film: [2, 4], finefilm: [0, 1], seed: [1, 2], berry: [0, 1] }, color: '#2e8b57', asset: 'pine', scale: 1 },
-    green: { label: 'Park & garden', icon: 'art:tree', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 4], finefilm: [0, 1], seed: [0, 2], berry: [0, 1] }, color: '#5ccf6e', asset: 'tree', scale: 1 }, // parks, gardens, allotments, dog parks, picnic spots
-    water: { label: 'Water', icon: 'ui:waves', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 3], berry: [0, 1] }, color: '#2fa8ef', asset: 'pond', scale: 1 }, // springs, waterfalls, named ponds and lakes
-    wild: { label: 'Wild place', icon: 'ui:mountain', alignment: 'good', stop: true, nature: true, xp: 30, drops: { film: [3, 5], finefilm: [0, 2], profilm: [0, 1], seed: [0, 1], berry: [0, 2] }, color: '#b08d57', asset: 'peak', scale: 1 }, // peaks, caves, beaches, cliffs, notable trees, viewpoints
+    sanctuary: { label: 'Sanctuary', icon: 'ui:heart', alignment: 'good', stop: true, nature: true, xp: 40, drops: { film: [3, 5], film800: [0, 2], film3200: [0, 1], meal: [2, 3] }, color: '#ff6f91', asset: 'heart', scale: 1.4, landmark: true, rescue: 'sanctuary' }, // shelters, reserves, national parks, bird hides; rescue: one patient a day
+    vegan: { label: 'Vegan', icon: 'ui:sprout', alignment: 'good', stop: true, xp: 20, drops: { meal: [2, 4], film: [1, 2] }, color: '#8bc34a', asset: 'sprout', scale: 1 }, // fully vegan places only (diet:vegan=only)
+    forest: { label: 'Forest', icon: 'art:conifer', alignment: 'good', stop: true, nature: true, xp: 25, drops: { film: [2, 4], film800: [0, 1] }, color: '#2e8b57', asset: 'pine', scale: 1 },
+    green: { label: 'Park & garden', icon: 'art:tree', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 4], film800: [0, 1] }, color: '#5ccf6e', asset: 'tree', scale: 1 }, // parks, gardens, allotments, dog parks, picnic spots
+    water: { label: 'Water', icon: 'ui:waves', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 4] }, color: '#2fa8ef', asset: 'pond', scale: 1 }, // springs, waterfalls, named ponds and lakes
+    wild: { label: 'Wild place', icon: 'ui:mountain', alignment: 'good', stop: true, nature: true, xp: 30, drops: { film: [3, 5], film800: [0, 2], film3200: [0, 1] }, color: '#b08d57', asset: 'peak', scale: 1 }, // peaks, caves, beaches, cliffs, notable trees, viewpoints
     fountain: { label: 'Drinking water', icon: 'ui:droplets', alignment: 'neutral', stop: true, xp: 5, drops: { film: [1, 2] }, color: '#5cc8ff', asset: 'fountain', scale: 0.8 },
   },
 
@@ -602,23 +613,25 @@ export const CONFIG = {
   // Full screen with the real 3D animal (ui/photo/ + render/photo/; rules in
   // core/photo.js; flow in app/photo.js). Easy to start: tap anywhere when the rings meet. How
   // close they are decides the shot: the outer third of the window = Clear, middle = Sharp,
-  // centre = Perfect. Depth to discover: three bonuses (below) and the animal's nervousness.
+  // centre = Perfect. Depth to discover: four bonuses (below), the animal's nerves, and how each kind likes to be approached.
   SNAP: {
     TIERS: {
       clear: { label: 'Clear shot', xp: 5, pollen: 1, escape: 1, color: '#5b8def' },
       sharp: { label: 'Sharp shot', xp: 20, pollen: 1.3, escape: 0.6, color: '#1f9e6e' },
-      perfect: { label: 'Perfect shot', xp: 50, pollen: 1.7, escape: 0.3, color: '#e7a800' },
+      perfect: { label: 'Perfect shot', xp: 50, pollen: 1.7, escape: 0.3, color: '#b87900' },
     },
     // Chance an animal startles as the shutter clicks (the shot is lost: "Startled!", try again),
-    // before the multipliers above (shot tier × film × berry × buddy × nervousness). It stays put
+    // before the multipliers above (shot tier × film × buddy × nervousness). It stays put
     // either way: it never runs out of frame. Plants never startle (see PLANT).
     ESCAPE_BASE: { 1: 0.12, 2: 0.2, 3: 0.3, 4: 0.4 },
     POLLEN: { 1: 25, 2: 50, 3: 100, 4: 200 }, // base pollen per photo, by rarity
-    // Bonuses stack on top of the shot tier. `tip` is shown the first times (progressive hints).
+    // Bonuses stack on top of the shot tier. `tip` is shown the first times (progressive hints). At ease is worth the most: a good
+    // photo is one the animal didn't mind.
     BONUSES: {
+      ease: { label: 'At ease', icon: 'ui:heart', xp: 30, pollen: 0.4, tip: 'Keep its heart green the whole time: At ease.' },
       moment: { label: 'Moment', icon: 'ui:sparkles', xp: 25, pollen: 0.3, tip: 'Sparkles: it strikes a pose. Snap now for a Moment.' },
-      closeup: { label: 'Close-up', icon: 'ui:zoom-in', xp: 15, pollen: 0.2, tip: 'Pinch or drag up to get closer. Careful: closeness makes it nervous.' },
-      light: { label: 'Good light', icon: 'ui:sun', xp: 15, pollen: 0.2, tip: 'Drag sideways to walk around it, slowly. Keep the sun behind you for good light.' },
+      closeup: { label: 'Close-up', icon: 'ui:zoom-in', xp: 15, pollen: 0.2, tip: 'Pinch or drag up to come closer. Not every animal likes that.' },
+      light: { label: 'Good light', icon: 'ui:sun', xp: 15, pollen: 0.2, tip: 'Drag sideways to walk around it, slowly, until the sun is behind you.' },
     },
     // The focus ring breathes around the animal and lingers as it passes the dashed target ring
     // (its outline), so you can see the moment coming. Rarer animals breathe faster with a tighter
@@ -633,7 +646,7 @@ export const CONFIG = {
     },
     MOMENT_FIRST_S: 2.5, // a "moment" (it stands tall and alert: sparkles; it doesn't turn): the first comes soon…
     MOMENT_EVERY_S: [4, 9], // …the next ones every 4–9 s…
-    MOMENT_S: 1.2, // …and it lasts this long (longer with a berry)…
+    MOMENT_S: 1.2, // …and it lasts this long…
     MOMENT_GRACE_S: 0.12, // …plus this for a tap that comes just too late
     START_ZOOM: 0.35, // lens zoom 0 (wide) … 1 (close) when the screen opens
     CLOSEUP_ZOOM: 0.7, // from here on it's a close-up
@@ -654,16 +667,33 @@ export const CONFIG = {
       MISS: 0.25, // a blurry shot
       STARTLE: 0.1, // a startle
       SETTLE_RATE: 0.1, // taken off per second while you hold back
-      BERRY: 0.5, // a berry halves it, and halves what closeness and moving add from then on
       EDGY: 0.6, // from here on the screen warns you ("!")
-      METER: [0.45, 0.85], // the meter goes from green to yellow, and to red
+      METER: [0.35, 0.8], // its heart is green up to here (at ease: BONUSES.ease wants it to stay so), then yellow, then red
       NO_MOMENT: 0.75, // from here on it strikes no poses
       ESCAPE_CALM: 0.6,
       ESCAPE_NERVOUS: 1.5,
     },
+    // How each species wants to be photographed (its `approach` in the catalogue; the words are in data/types.js).
+    //   CLOSE, MOVE  how much more, or less, coming close and walking around it add to its nerves
+    //   RING         how fast the focus ring breathes
+    //   LENS_MM      the lens, from wide to close, and F its opening: the camera's part of the photo (core/exposure.js)
+    APPROACH: {
+      wary: { CLOSE: 1.5, MOVE: 1.3, RING: 1, LENS_MM: [300, 600], F: 5.6 },
+      quick: { CLOSE: 1, MOVE: 1, RING: 1.2, LENS_MM: [200, 400], F: 4 },
+      tiny: { CLOSE: 0.4, MOVE: 1, RING: 1, LENS_MM: [60, 100], F: 8 },
+      night: { CLOSE: 1, MOVE: 1.5, RING: 0.9, LENS_MM: [85, 200], F: 2 },
+      calm: { CLOSE: 0.7, MOVE: 0.7, RING: 1, LENS_MM: [50, 135], F: 2.8 },
+      scenic: { CLOSE: 1, MOVE: 1, RING: 1, LENS_MM: [24, 50], F: 8 },
+    },
+    // How long the shutter is open (core/exposure.js): the light there is (in EV), minus what the weather takes away.
+    EXPOSURE: {
+      EV: { day: 15, twilight: 7, night: 3 },
+      LESS_IN: { cloudy: 2, fog: 3, rain: 3, storm: 4, snow: 2 },
+      STOPS: [8000, 4000, 2000, 1000, 500, 250, 125, 60, 30, 15, 8, 4, 2, 1], // 1/8000 s … 1 s: what a camera can be set to
+    },
     // Plants, trees and fungi are studied, not stalked (owner, Dec 2026): a calm mode with focus
     // brackets that pull in and out slowly. Any tap is at least a Clear shot (no blur), nothing
-    // startles, no nervousness, no moments, no berries. Timing still decides the tier, and the
+    // startles, no nervousness, no moments. Timing still decides the tier, and the
     // light still counts (walk around it).
     PLANT: {
       // Which groups: GROUPS[g].still.
@@ -674,32 +704,30 @@ export const CONFIG = {
     },
   },
 
-  // What a berry does: focus window ×1.6, ring at 75 % speed, startle (escape) chance ×0.6, moments ×1.5 as long,
-  // the next one 1.5 s later (and SNAP.NERVOUS.BERRY).
-  BERRY_EFFECT: { WINDOW: 1.6, SPEED: 0.75, ESCAPE: 0.6, MOMENT: 1.5, MOMENT_IN_S: 1.5 },
-
   // ---------------------------------------------------------------------------
   // Items and levels
   // ---------------------------------------------------------------------------
-  // Items from stops (Pokéstop-style). Film is used up when you observe wildlife (one per Snap);
-  // better film (like Great/Ultra Balls) widens the focus window and makes animals less likely to
-  // startle. Berries help one encounter. Seed packets are kept for a future garden.
-  // Pollen is the soft currency (like Stardust): earned per photo, more for better shots. It buys lost rolls of film (ROLLS).
-  // minLevel: drops of this item only start at that level (lower levels get plain film instead).
+  // Everything you carry has one use, and it's used where you'd expect it (owner, build 21: "clearer and understood"):
+  //   film    one per photo. The number is its speed (ISO), as on a real canister: faster film needs less light and less time, so the
+  //           focus window is wider and fewer animals startle. minLevel: until then you get the film `below` it
+  //   meal    food for the animals in your care (MOVEMENT.CARE.MEAL_M). Never for wild ones: nobody should feed those for a photo
+  //   roll    a lost roll of film to open (ROLLS)
+  //   pollen  you carry it away from every photo, as a bee does: it fills the ring around the bag, and then flowers open (BLOOM)
   ITEMS: {
-    film: { label: 'Film', short: 'Film', icon: 'ui:film', color: '#4f6b8a', start: 15, max: 60, film: { window: 1, escape: 1 }, about: 'One per photo when you observe wildlife.' },
-    finefilm: { label: 'Fine-grain film', short: 'Fine', icon: 'ui:film', color: '#1f9e6e', start: 0, max: 40, minLevel: 3, below: 'film', film: { window: 1.35, escape: 0.65 }, about: 'Wider focus window; animals startle less often.' },
-    profilm: { label: 'Pro film', short: 'Pro', icon: 'ui:film', color: '#c98a00', start: 0, max: 30, minLevel: 6, below: 'film', film: { window: 1.75, escape: 0.4 }, about: 'The widest window; rare animals rarely startle.' },
-    berry: { label: 'Berries', icon: 'art:berry', color: '#d94b6a', start: 3, max: 30, about: 'Offer one while observing: the animal calms down and is less likely to startle.' },
-    seed: { label: 'Seed packets', icon: 'ui:sprout', color: '#6fa83a', start: 0, max: 99, about: 'Wildflower and tree seeds, for the garden (coming later).' },
-    roll: { label: 'Lost rolls', icon: 'ui:canister', color: '#b9502f', start: 1, max: 99, about: 'Five photos from far away. What’s on them?' },
-    pollen: { label: 'Pollen', icon: 'ui:flower-2', color: '#e7a800', start: 0, max: 999999, currency: true, about: 'Earned with every photo, more for sharper shots. Trade it for a lost roll of film.' },
+    film: { label: 'Film 200', icon: 'ui:film', color: '#4f6b8a', start: 15, max: 60, film: { iso: 200, window: 1, escape: 1 }, about: 'For daylight.' },
+    film800: { label: 'Film 800', icon: 'ui:film', color: '#1f9e6e', start: 0, max: 40, minLevel: 3, below: 'film', film: { iso: 800, window: 1.35, escape: 0.65 }, about: 'Fast: easier to get sharp.' },
+    film3200: { label: 'Film 3200', icon: 'ui:film', color: '#c98a00', start: 0, max: 30, minLevel: 6, below: 'film', film: { iso: 3200, window: 1.75, escape: 0.4 }, about: 'The fastest: for the rare and the dark.' },
+    meal: { label: 'Meals', icon: 'ui:meal', color: '#d94b6a', start: 0, max: 30, about: 'For the animals in your care.' },
+    roll: { label: 'Lost rolls', icon: 'ui:canister', color: '#b9502f', start: 1, max: 99, about: 'Five photos from far away.' },
+    pollen: { label: 'Pollen', icon: 'ui:flower-2', color: '#e7a800', start: 0, max: 999999, currency: true, about: 'You carry it from photo to photo, like a bee. Enough of it, and flowers open around you.' },
   },
 
-  LEVEL_UP_GIFT: { film: 10, berry: 3, pollen: 200 },
+  // What a new level gives: the row of 1 always, the others with every level that can be divided by their number.
+  // `foster` = an extra care slot.
+  LEVEL_GIFTS: { 1: { film: 10, meal: 3 }, 2: { roll: 1 }, 5: { foster: 1 } },
 
   // ---------------------------------------------------------------------------
-  // Clearing an area (roaming animals)
+  // Animals that come out: a cleared area, and flowers in bloom
   // ---------------------------------------------------------------------------
   // Clearing an area: visit a nature stop and observe every wild spawn within CLEAR_RADIUS_M
   // of it (while the stop still shows as visited). Then animals roam around it for a while.
@@ -709,9 +737,19 @@ export const CONFIG = {
     ROAMERS: [3, 5], // how many
     ROAM_RADIUS_M: [18, 45],
     XP: 100,
-    DROPS: { film: [3, 5], finefilm: [1, 2], profilm: [0, 1], berry: [2, 3], seed: [1, 3], pollen: [150, 250] },
+    DROPS: { film: [3, 5], film800: [1, 2], film3200: [0, 1], meal: [1, 2], pollen: [150, 250] },
     // Roamers are animals (not plants); rarer ones are this much more likely than in normal spawns.
     RARITY_BOOST: { 1: 1, 2: 2, 3: 3, 4: 3 },
+  },
+
+  // What pollen is for: with this much of it, flowers open around you by themselves and animals come to them, as many and as
+  // long as at a cleared area (CLEAR.ROAMERS, ROAM_MIN). That's what 8 to 14 photos pay.
+  BLOOM: {
+    POLLEN: 500,
+    FLOWERS: 46, // how many open…
+    RADIUS_M: [5, 36], // …this far around where you stood…
+    SCALE: 0.72, // …this much smaller than one you can photograph
+    LIKED_BY: { pollinator: 6, nibbler: 2 }, // who comes to them more often than to a cleared area, by role (data/types.js)
   },
 
   // ---------------------------------------------------------------------------
@@ -729,14 +767,14 @@ export const CONFIG = {
     MIN_SPEED_MPS: 0.25, // slower than this is GPS drift while standing still
     FAST_HINT_S: 20, // moving faster than a walk this long shows the running/biking pill
     // Trail markers: a signpost pops up every km with a small reward (one after the other), max per day.
-    MARKER_DROPS: [{ film: 2 }, { berry: 1 }, { film: 2 }, { berry: 1 }, { roll: 1 }],
+    MARKER_DROPS: [{ film: 2 }, { meal: 1 }, { film: 2 }, { meal: 1 }, { roll: 1 }],
     MARKERS_PER_DAY: 15,
     // Weekly goals (Monday 00:00 local). `foster` = an extra care slot.
     WEEKLY_KM: [5, 25, 50],
     WEEKLY_REWARDS: {
-      5: { film: 10, berry: 3, roll: 1 },
-      25: { finefilm: 5, pollen: 300, foster: 1, roll: 1 },
-      50: { profilm: 3, pollen: 800, roll: 2 },
+      5: { film: 10, meal: 3, roll: 1 },
+      25: { film800: 8, foster: 1, roll: 1 },
+      50: { film3200: 5, roll: 2 },
     },
     CALENDAR_KM: [1, 3], // a day in the calendar gets darker from here, and again from here
     LONG_WALK_KM: 5, // a day with this much gets a little badge in the calendar
@@ -756,7 +794,7 @@ export const CONFIG = {
         { icon: 'ui:award', label: 'Best friends: photos you take together get a heart' },
       ],
       GIFT_EVERY_M: 2000,
-      GIFT_DROPS: { film: [1, 3], berry: [0, 2], seed: [0, 1] },
+      GIFT_DROPS: { film: [1, 3], meal: [0, 2] },
       SENSE_RADIUS_M: 160, // well past PROXIMITY.RADIUS_M: what's in reach is gold already
       ESCAPE_FACTOR: 0.8,
       SLEEPY_AFTER_S: 120, // curls up when you stand still this long
@@ -768,24 +806,25 @@ export const CONFIG = {
       // sanctuary (one animal per sanctuary per day, on your first visit) and, now and then, a cleared area.
       CLEAR_CHANCE: 0.3,
       HOME_SLOTS: 3, // permanent care slots: this many animals recover at the same time
-      NEED_M: { 1: 2000, 2: 5000, 3: 10000, 4: 10000 }, // by rarity
+      NEED_M: { 1: 2000, 2: 5000, 3: 10000, 4: 10000 }, // by rarity…
+      MEAL_M: 500, // …and a meal is worth this much of it
       FOSTER_USES: 3, // a foster slot is good for this many recoveries
-      FOSTER_PER_LEVELS: 5, // a level up to a multiple of this gives a foster slot
       MAX_PATIENTS: 8, // in slots plus waiting; when it's full, a sanctuary takes the next one in…
       FULL_XP: 25, // …and you get this extra for the rescue
       RELEASE_XP: { 1: 100, 2: 250, 3: 500, 4: 500 },
       RELEASE_POLLEN: { 1: 100, 2: 200, 3: 400, 4: 600 },
-      RELEASE_SEED_CHANCE: 0.5,
     },
   },
 
   // ---------------------------------------------------------------------------
-  // Lost rolls of film (core/rolls.js; docs/FILM-PACKS.md)
+  // Film: the collection, and lost rolls
   // ---------------------------------------------------------------------------
-  // Somewhere far away a photographer lost a roll of film. You find one on a walk (MARKER_DROPS, WEEKLY_REWARDS) or trade
-  // pollen for one, choose where it was lost, and look at wildlife you may never meet at home. Never for money; they keep.
+  FILM: { LAST_PHOTOS: 36 }, // to look back on, on one strip: as many as fit on a roll
+
+  // Lost rolls of film (core/rolls.js; docs/FILM-PACKS.md). Somewhere far away a photographer lost a roll of film. You find one on
+  // a walk (MARKER_DROPS, WEEKLY_REWARDS), at the first captive place you free each day, or get one with every second level. Choose where it was
+  // lost, and look at wildlife you may never meet at home. Never for money; they keep.
   ROLLS: {
-    PRICE: 500, // pollen: what 8 to 14 photos pay
     FRAMES: 5, // different species on each (the texts say "five" too)
     // Where it was lost: a part of the world (core/world.js realmAt), or 'night': what only comes out after dark, anywhere. Your
     // own part of the world is left out: what lives around you, you photograph yourself. cover: the animal on the pouch;

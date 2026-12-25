@@ -23,11 +23,11 @@ export function ringScale(angle, plant, rules) {
   return 1 + R.AMPLITUDE * Math.sign(s) * Math.abs(s) ** R.DWELL;
 }
 
-/** Ring speed (radians per second) and focus window (before film) for an entry. */
-export function ringFor(entry, plant, rules) {
+/** Ring speed (radians per second) and focus window (before film). An animal's: by its rarity, and by how it is (APPROACH). */
+export function ringFor({ rarity, approach }, plant, rules) {
   return plant
     ? { speed: (2 * Math.PI) / rules.PLANT.FOCUS_PULL_S, window: rules.PLANT.WINDOW }
-    : { speed: rules.RING.SPEED[entry.rarity], window: rules.RING.WINDOW[entry.rarity] };
+    : { speed: rules.RING.SPEED[rarity] * rules.APPROACH[approach].RING, window: rules.RING.WINDOW[rarity] };
 }
 
 /**
@@ -42,10 +42,11 @@ export function shotTier(d, w, plant) {
   return null;
 }
 
-/** Bonuses this shot earns: {moment, zoom, light} → ['moment', 'closeup', 'light'] (plants: light only). */
-export function bonusesFor({ moment, zoom, light }, plant, rules) {
+/** Bonuses this shot earns: {ease, moment, zoom, light} → ['ease', 'moment', 'closeup', 'light'] (plants: light only). */
+export function bonusesFor({ ease, moment, zoom, light }, plant, rules) {
   const allowed = plant ? rules.PLANT.BONUSES : Object.keys(rules.BONUSES);
   const got = [];
+  if (ease) got.push('ease');
   if (moment) got.push('moment');
   if (zoom >= rules.CLOSEUP_ZOOM) got.push('closeup');
   if (light) got.push('light');
@@ -61,36 +62,36 @@ export const goodLight = ({ sunAltitude, sunBehindDeg }, rules) => sunAltitude >
  */
 export const orbitMoving = (degPerS, rules) => Math.min(1, Math.abs(degPerS) / rules.NERVOUS.MOVE_FULL_DEG_S);
 
+/** Is it at ease: is its heart still green? */
+export const atEase = (nervous, rules) => nervous <= rules.NERVOUS.METER[0];
+
 /**
- * Nervousness after dt seconds, 0…1. It rises while close (zoom past CLOSE_FROM) and while moving
- * (moving 0…1, see orbitMoving), each less (× BERRY) with a berry; it settles only while neither close
- * nor moving.
+ * Nervousness after dt seconds, 0…1. It rises while close (zoom past CLOSE_FROM) and while moving (moving 0…1, see
+ * orbitMoving), for some animals more than for others (APPROACH); it settles only while neither close nor moving.
  */
-export function nervousnessStep(nervous, { zoom, berried, moving = 0 }, dt, rules) {
+export function nervousnessStep(nervous, { zoom, moving = 0, approach }, dt, rules) {
   const N = rules.NERVOUS;
+  const { CLOSE, MOVE } = rules.APPROACH[approach];
   const close = Math.max(0, (zoom - N.CLOSE_FROM) / (1 - N.CLOSE_FROM));
   const move = Math.min(1, Math.max(0, moving));
-  const calm = berried ? N.BERRY : 1;
-  const next = nervous + (close * N.CLOSE_RATE * calm + move * N.MOVE_RATE * calm - N.SETTLE_RATE * (1 - close) * (1 - move)) * dt;
+  const next = nervous + (close * N.CLOSE_RATE * CLOSE + move * N.MOVE_RATE * MOVE - N.SETTLE_RATE * (1 - close) * (1 - move)) * dt;
   return Math.min(1, Math.max(0, next));
 }
 
 /**
  * Chance an animal startles as the shutter clicks (that shot is lost, nothing is recorded; try
- * again): base by rarity × shot tier × film × berry × buddy calm × nervousness (×ESCAPE_CALM calm …
+ * again): base by rarity × shot tier × film × buddy calm × nervousness (×ESCAPE_CALM calm …
  * ×ESCAPE_NERVOUS nervous). Plants: 0.
- * @param {{rarity:number, tier:string, filmEscape:number, berried:boolean, calm:number, nervous:number, plant:boolean}} o
- * @param {object} rules      CONFIG.SNAP
- * @param {number} berryEscape CONFIG.BERRY_EFFECT.ESCAPE
+ * @param {{rarity:number, tier:string, filmEscape:number, calm:number, nervous:number, plant:boolean}} o
+ * @param {object} rules  CONFIG.SNAP
  */
-export function escapeChance({ rarity, tier, filmEscape = 1, berried, calm = 1, nervous, plant }, rules, berryEscape) {
+export function escapeChance({ rarity, tier, filmEscape = 1, calm = 1, nervous, plant }, rules) {
   if (plant) return 0;
   const N = rules.NERVOUS;
   return (
     rules.ESCAPE_BASE[rarity] *
     rules.TIERS[tier].escape *
     filmEscape *
-    (berried ? berryEscape : 1) *
     calm *
     (N.ESCAPE_CALM + (N.ESCAPE_NERVOUS - N.ESCAPE_CALM) * nervous)
   );

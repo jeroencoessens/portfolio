@@ -18,7 +18,7 @@ film out of its canister frame by frame, and watch five animals or plants appear
 
 **Try it:** Bag → Collection → **Open**; more rolls with Debug → Tools → **Open 3 lost rolls**. Every species as a frame: `tools/film.html`.
 
-**What's left:** what a roll should cost, more species from far away, and a font: see [What's next](#whats-next).
+**What's left:** more species from far away, and a font: see [What's next](#whats-next).
 
 ---
 
@@ -153,20 +153,21 @@ and Africa to stay exciting.
 |---|---|---|
 | Every 5th signpost (5 km) | 1 | Walking is the heart of the game; no luck involved |
 | Weekly goals (5, 25, 50 km) | 1, 1, 2 | The goals get something to look forward to |
-| **500 pollen** | 1 | Pollen had no use. It's what 8 to 14 photos pay |
+| Every second level | 1 | The first days have something to open; later on levels come slowly |
+| The first captive place you free each day | 1 | *Film instead of cages:* that's how you see animals from the other side of the world. Once a day, because a zoo has dozens of cages on the map |
 
 A spare print gives pollen back (its rarity's, as for a photo), so nothing is wasted and there's no new currency.
 
-**500 pollen is too cheap for what was meant.** The design aimed at about five rolls a week for somebody who walks 15 km and takes 40 photos. Played out with the real numbers it's
-nearly nine, more than half of them for pollen, and that player has seen everything from far away in three weeks. (Pollen from level ups, clearing and letting animals go comes on top.)
+**How many that is.** The design aimed at about five rolls a week for somebody who walks 15 km and takes 40 photos. Played out with the real rules (twelve weeks, forty times):
 
-| A week of… | at 500 pollen (now) | at 1,000 | at 1,500 |
+| Rolls a week for… | the first week | weeks 2 to 4 | after that |
 |---|---|---|---|
-| 5 km and 15 photos | 4 rolls | 3 | 2 to 3 |
-| 15 km and 40 photos | 9 | 6 to 7 | 5 to 6 |
-| 30 km and 100 photos | 21 and more | 15 | 12 |
+| 5 km and 15 photos | 4 | 3 | 3 |
+| 15 km and 40 photos | 7 | 5 | 5 |
+| 30 km and 100 photos | 13 | 10 | 9 |
 
-The price is one number (`ROLLS.PRICE`); every text follows it. What it should be is [for the owner](#decisions).
+**Until build 21 a roll could also be bought,** for 500 pollen. That gave the same player nearly nine a week, more than half of them for pollen, and everything from far away had been seen in three weeks. A higher price would have
+been a longer wait for the same button in a menu. Pollen opens flowers now, outside, where you see it (GAME-STATE.md, the economy).
 
 ### Seen or met: the most important rule
 
@@ -194,7 +195,7 @@ The one who gets it has *seen* the species, and the print says who made it.
 |---|---|
 | `js/core/rolls.js` | the rules: what's on a roll, on which film a frame is, the odds, what a spare gives back (golden case `rolls`) |
 | `js/core/collection.js`, `field-guide.js` | what you met and what you've only seen |
-| `js/app/rolls.js` | opening one, trading pollen for one, holding a frame to the light |
+| `js/app/rolls.js` | opening one, holding a frame to the light |
 | `js/render/film/`: `darkroom`, `studio`, `backdrop`, `words` | make a frame: the animal's portrait, the landscape in layers, the texts |
 | `frame` | a frame as one mesh with one shader: layers, negative, finishes |
 | `strip`, `canister`, `pouches`, `stage` | the film, what it comes out of, the pouches, the canvas they're on |
@@ -212,7 +213,7 @@ S, M, L = how big it is.
 
 | What | How |
 |---|---|
-| **Play it on a phone** | Is a roll a find or a wage? Is the opening too long, or over too soon? Then tune: the price, the pace, the sounds |
+| **Play it on a phone** | Is a roll a find or a wage? Is the opening too long, or over too soon? Then tune: how many, the pace, the sounds |
 | **More species** (M) | 20–30 from South America, Africa and Australia, each with a shape, a coat and facts that a person checks |
 | **Vibration** (S) | The tear, the clicks of the film and the pencil, on an iPhone too: the app needs a small plugin for it |
 | **Giving prints** (M) | A link and a QR code, see above; universal links in the app |
@@ -225,7 +226,7 @@ The owner said **"Build them in"** on 24 Dec 2026, with the recommended choices:
 |---|---|---|
 | 1 | **Seen, not met.** A species from a roll counts as seen; only your own photo counts as met | |
 | 2 | **The collection shows frames:** the portrait on its film. Your own photo is on its back, and large on the species page. Portraits make a beautiful strip; small photos of a distant animal don't | |
-| 3 | **Rolls come from** every 5 km, the weekly goals and pollen; never from money | **The price:** 500 is what was agreed; 1,500 gives the five rolls a week that were meant (see above) |
+| 3 | **Rolls come from** every 5 km, the weekly goals, levels and freeing captive animals. They can't be bought, with money or with pollen (build 21; it was 500 pollen before) | |
 | 4 | **The phone's own narrow font** on film, so it differs a little per phone | A font of our own: National Park and Barlow Condensed are open source (check the licence). One has to be downloaded for both apps |
 | 5 | **More species** come after this, not first | Which ones, and who checks the facts |
 | 6 | **The white photo border** is changed | |

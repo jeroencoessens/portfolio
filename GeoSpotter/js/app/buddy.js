@@ -5,7 +5,7 @@
 
 import { CONFIG } from '../config.js';
 import { BuddyMood, bestFriends as friendsAt, buddyInfo as infoOf, calmFactor as calmAt, senses } from '../core/buddy.js';
-import { app, bubbles, catalogReady, game, hud, inventory, menus, movement } from './app.js';
+import { app, catalogReady, game, hud, inventory, menus, movement } from './app.js';
 import { actionable, refreshVisualStates } from './places.js';
 import { refreshBadges } from './hud.js';
 import { later } from './feedback-queue.js';
@@ -67,7 +67,7 @@ export const bestFriends = () => friendsAt(movement.buddyLevel, buddyEntry());
 
 movement.on('heart', ({ speciesId, level, levelUp }) =>
   later(async () => {
-    await bubbles.burst(buddyPoint(), [{ icon: 'ui:heart', color: 'var(--rose)', count: 1, target: 'profile' }]);
+    await rewardFlow(buddyPoint(), 0, {}, { more: [{ icon: 'ui:heart', color: 'var(--rose)', count: 1, target: 'profile' }] });
     const e = app.byId.get(speciesId); // you may have chosen another one by now
     if (levelUp && e) {
       await showMoment({ art: `art:${e.art}`, tint: e.tint, kicker: `Bond level ${level}`, title: e.name, sub: B.PERKS[level - 1] && perkLabel(B, B.PERKS[level - 1]) });
@@ -77,7 +77,7 @@ movement.on('heart', ({ speciesId, level, levelUp }) =>
 );
 
 movement.on('gift', () => {
-  const items = inventory.add(dropsFor(B.GIFT_DROPS)); // paid now; the bubbles wait for a quiet moment
+  const items = inventory.add(dropsFor(B.GIFT_DROPS)); // paid now; the show waits for a quiet moment
   later(() => rewardFlow(buddyPoint(), 0, items));
 });
 

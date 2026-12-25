@@ -44,18 +44,19 @@ export const canClear = (z) => z.visited && !z.cleared && z.spawns.length > 0 &&
 /**
  * The animals that come out after a clear.
  * @param {{stopId:string, clearedAt:number, as:{biome:string|null, realm:string, season:string, daylight:string},
- *          catalog:object[], groups:object, rules:object, rarityWeight:object, worldSeed?:number, skins?:object}} o
- *   as: the biome and context at clear time; rules = CONFIG.CLEAR; rarityWeight = SPAWNS.RARITY_WEIGHT;
- *   worldSeed = hashString(WORLD_SEED) and skins = CONFIG.SKINS: each roamer gets its seeded `skin` (left out without them)
+ *          catalog:object[], groups:object, rules:object, rarityWeight:object, likes?:object, worldSeed?:number, skins?:object}} o
+ *   as: the biome and context at clear time; rules = CONFIG.CLEAR; rarityWeight = SPAWNS.RARITY_WEIGHT; likes: role → how much
+ *   more often it comes (flowers in bloom: BLOOM.LIKED_BY); worldSeed = hashString(WORLD_SEED) and skins = CONFIG.SKINS: each
+ *   roamer gets its seeded `skin` (left out without them)
  * @returns {{entry:object, instance:string, biome:string, skin?:string, roam:{start:number, r:number, phase:number, speed:number, dir:number}}[]}
  */
-export function roamersFor({ stopId, clearedAt, as, catalog, groups, rules, rarityWeight, worldSeed = 0, skins = null }) {
+export function roamersFor({ stopId, clearedAt, as, catalog, groups, rules, rarityWeight, likes = {}, worldSeed = 0, skins = null }) {
   const biome = !as.biome || as.biome === 'urban' ? 'park' : as.biome;
   const animals = byId(catalog).filter((e) => groupHas(groups, e, 'roams'));
   let pool = animals.filter((e) => fits(e, biome, as));
   if (!pool.length) pool = animals.filter((e) => FALLBACK_BIOMES.some((b) => fits(e, b, as)));
   if (!pool.length) return [];
-  const weights = pool.map((e) => rarityWeight[e.rarity] * rules.RARITY_BOOST[e.rarity]);
+  const weights = pool.map((e) => rarityWeight[e.rarity] * rules.RARITY_BOOST[e.rarity] * (likes[e.role] ?? 1));
   const h = hashString(`${stopId}:${clearedAt}`);
   const n = rules.ROAMERS[0] + (h % (rules.ROAMERS[1] - rules.ROAMERS[0] + 1));
   const [r0, r1] = rules.ROAM_RADIUS_M;

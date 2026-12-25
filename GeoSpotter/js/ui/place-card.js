@@ -2,13 +2,14 @@
 //   • stops: swipe across the disc (any direction, a short flick is enough) and it spins and
 //     pays out, like a Pokéstop. No challenge here (owner, Dec 2026): a swipe always claims.
 //   • places to rescue at: press and hold the disc to open the gate.
+// Then the card closes by itself, and what you got flies from where the disc was (app/stops.js).
 // Out of reach or cooling down, the disc only wobbles and the card says why.
 // The bottom "quick" button on the HUD still claims places in reach without opening this.
 
 import { svgIcon } from '../data/icons.js';
-import { buzz } from './bubbles.js';
-import { dotsHtml, esc } from './format.js';
 import { closeDock } from './close-dock.js';
+import { buzz } from './device.js';
+import { dotsHtml, esc } from './format.js';
 import { reduceMotion } from './motion.js';
 import { wrapPi } from '../core/geo.js';
 
@@ -16,6 +17,7 @@ const $ = (id) => document.getElementById(id);
 
 const SWIPE_PX = 24; // a finger moving this far over the disc is a swipe: the stop spins and pays out
 const HOLD_MS = 1100;
+const DONE_MS = 800; // you see it spin, or the gate open, before the card closes
 const RING_LEN = 2 * Math.PI * 47; // the hold ring's circumference (its r, in the SVG)
 const DO = { spin: 'Visit', hold: 'Free the animal', idle: 'Nothing to do here now' }; // the disc, for who can't see it
 
@@ -30,9 +32,9 @@ export class PlaceCard {
       <div class="place-disc-wrap">
         <svg class="place-hold" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" id="place-hold-ring"/></svg>
         <div class="place-disc" id="place-disc" role="button" aria-describedby="place-status" tabindex="0"><span class="place-disc-art" id="place-art"></span></div>
-        <div class="place-loot" id="place-loot" aria-hidden="true"></div>
       </div>
       <p class="place-status" id="place-status" aria-live="polite"></p>
+      <p class="place-about" id="place-about"></p>
       <div class="place-extra" id="place-extra"></div>
       <p class="place-note" id="place-note"></p>
       ${closeDock('place-close')}`;
@@ -55,14 +57,14 @@ export class PlaceCard {
   }
 
   /**
-   * @param {{name:string, label:string, note:string, icon:string, color:string, mode:'spin'|'hold'|'idle', status:string,
+   * @param {{name:string, label:string, note:string, icon:string, color:string, mode:'spin'|'hold'|'idle', status:string, about:string,
    *          claimedText:string, visited:number, spent:boolean, badges:{icon:string, text:string}[], dots:boolean[],
-   *          onClaim:() => ({items:object, xp:number}|null), itemIcon:(id:string) => {icon:string, color:string},
-   *          onWalk:(() => void)|null}} o
+   *          onClaim:() => object|null, onWalk:(() => void)|null}} o
    *   mode: spin = a stop you can visit; hold = an animal to free; idle = nothing to do right now.
-   *   label: the chip above the name; note: small print at the bottom.
-   *   badges, dots, onWalk: what shows under the status (a rescue badge, the area dots, a "Walk there" button).
-   * @returns {Promise<void>} resolves when it closes (whatever was claimed went through onClaim)
+   *   label: the chip above the name; status: what to do; about: what this place is; note: small print at the bottom.
+   *   badges, dots, onWalk: what shows under that (a rescue badge, how much of the area you photographed, a "Walk there" button).
+   *   onClaim: gives what you got, or null.
+   * @returns {Promise<{x:number, y:number}>} when it closes: the middle of the disc on screen (whatever was claimed went through onClaim)
    */
   open(o) {
     this.o = o;
@@ -75,19 +77,19 @@ export class PlaceCard {
     this.el.classList.toggle('visited', o.visited > 0.02);
     this.el.classList.toggle('spent', o.spent);
     this.el.classList.toggle('idle', o.mode === 'idle');
-    $('place-kind').innerHTML = `${svgIcon(o.icon, { size: 16 })}<span>${esc(o.label)}</span>`;
+    $('place-kind').textContent = o.label;
     $('place-name').textContent = o.name;
     $('place-art').innerHTML = svgIcon(o.icon, { size: 92, color: '#fff', stroke: 1.6 });
     $('place-status').textContent = o.status;
+    $('place-about').textContent = o.about;
     this.disc.setAttribute('aria-label', DO[o.mode]);
     $('place-note').textContent = o.note;
     $('place-extra').innerHTML = [
-      ...o.badges.map((b) => `<span class="place-badge">${svgIcon(b.icon, { size: 16 })}${esc(b.text)}</span>`),
-      o.dots.length ? `<span class="dots place-dots" title="Visit, then observe everything around to clear the area">${dotsHtml(o.dots)}</span>` : '',
-      o.onWalk ? '<button class="btn-quiet" type="button" data-walk>Walk there</button>' : '',
+      ...o.badges.map((b) => `<span class="place-badge">${svgIcon(b.icon, { size: 19 })}${esc(b.text)}</span>`),
+      o.dots.length ? `<span class="place-badge" title="Visit, and photograph everything around it: then more animals come">${svgIcon('ui:camera', { size: 19 })}<span class="dots">${dotsHtml(o.dots)}</span></span>` : '',
+      o.onWalk ? '<button class="btn-white" type="button" data-walk>Walk there</button>' : '',
     ].join('');
     $('place-extra').querySelector('[data-walk]')?.addEventListener('click', () => o.onWalk());
-    $('place-loot').innerHTML = '';
     this.#setHold(0);
     this.#draw();
     this.el.hidden = false;
@@ -99,8 +101,9 @@ export class PlaceCard {
     if (!this.isOpen) return;
     cancelAnimationFrame(this.raf);
     clearTimeout(this.closing);
+    const { left, top, width, height } = this.disc.getBoundingClientRect();
     this.el.hidden = true;
-    this.resolve();
+    this.resolve({ x: left + width / 2, y: top + height / 2 });
   }
 
   // --- gestures ------------------------------------------------------------------------------
@@ -146,7 +149,6 @@ export class PlaceCard {
       if (!this.dragging) return;
       this.dragging = false;
       if (this.mode === 'hold') this.#holdCancel();
-      if (this.mode === 'spin' && !this.claimed) $('place-status').textContent = 'Swipe across the disc to spin it.';
     };
     d.addEventListener('pointerup', up);
     d.addEventListener('pointercancel', up);
@@ -191,20 +193,18 @@ export class PlaceCard {
     this.claimed = true;
     this.dragging = false;
     cancelAnimationFrame(this.raf);
-    const res = this.o.onClaim();
-    if (!res) return this.close();
+    if (!this.o.onClaim()) return this.close();
     const hold = this.mode === 'hold';
     buzz(hold ? [40, 40, 80] : [20, 30, 40]);
     if (hold || reduceMotion()) this.disc.style.transform = '';
     else this.#spinDown();
     this.el.classList.add(hold ? 'spent' : 'visited');
     $('place-status').textContent = this.o.claimedText;
-    $('place-extra').innerHTML = ''; // its badges and dots tell how things were
-    this.#loot(res);
-    this.closing = setTimeout(() => this.close(), reduceMotion() ? 500 : 1400);
+    for (const id of ['place-about', 'place-extra']) $(id).replaceChildren(); // they tell how things were
+    this.closing = setTimeout(() => this.close(), DONE_MS);
   }
 
-  /** The disc keeps spinning down while the loot pops out of it. */
+  /** The disc keeps spinning down until the card closes. */
   #spinDown() {
     this.vel = Math.max(Math.abs(this.vel), 9) * Math.sign(this.vel || 1);
     let last = performance.now();
@@ -217,16 +217,5 @@ export class PlaceCard {
       if (Math.abs(this.vel) > 0.2) this.raf = requestAnimationFrame(step);
     };
     this.raf = requestAnimationFrame(step);
-  }
-
-  /** Item icons burst out of the disc (the real bubbles fly to the bag once the card closes). */
-  #loot({ items, xp }) {
-    const list = [...(xp ? [{ icon: 'ui:star', color: 'var(--green)', n: xp }] : []), ...Object.entries(items).map(([id, n]) => ({ ...this.o.itemIcon(id), n }))];
-    $('place-loot').innerHTML = list
-      .map((it, i) => {
-        const a = -Math.PI / 2 + (i - (list.length - 1) / 2) * 0.55;
-        return `<span style="--x:${Math.cos(a) * 140}px;--y:${Math.sin(a) * 140}px;--d:${i * 70}ms;--c:${it.color}">${svgIcon(it.icon, { size: 24, color: it.color })}<b>+${it.n}</b></span>`;
-      })
-      .join('');
   }
 }

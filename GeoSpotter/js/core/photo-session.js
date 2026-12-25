@@ -1,35 +1,35 @@
-// One encounter in the photo game: where the focus ring is, how nervous the animal gets, its moments, the
-// berry, and what each Snap makes of it. The screen (ui/photo/photo-game.js) draws this and passes in what the
+// One encounter in the photo game: where the focus ring is, how nervous the animal gets, its moments,
+// and what each Snap makes of it. The screen (ui/photo/photo-game.js) draws this and passes in what the
 // player does; the rules it runs on are in core/photo.js and CONFIG.SNAP. Its clock is update(dt), its luck is `rand`.
 // Port 1:1.
 
 import { smoothingFactor } from './geo.js';
-import { bonusesFor, escapeChance, nervousnessStep, orbitMoving, ringFor, ringScale, shotTier } from './photo.js';
+import { atEase, bonusesFor, escapeChance, nervousnessStep, orbitMoving, ringFor, ringScale, shotTier } from './photo.js';
 
 export class PhotoSession {
   /**
-   * @param {{rarity:number, plant:boolean, calm?:number, rules:object, berry:object, rand?:() => number}} o
-   *   plant: studied, not stalked (core/groups.js isStill); calm: the buddy's startle factor (core/buddy.js)
-   *   rules = CONFIG.SNAP, berry = CONFIG.BERRY_EFFECT
+   * @param {{rarity:number, approach:string, plant:boolean, calm?:number, rules:object, rand?:() => number}} o
+   *   approach: how it wants to be photographed (data/types.js); plant: studied, not stalked (core/groups.js isStill);
+   *   calm: the buddy's startle factor (core/buddy.js); rules = CONFIG.SNAP
    */
-  constructor({ rarity, plant, calm = 1, rules, berry, rand = Math.random }) {
+  constructor({ rarity, approach, plant, calm = 1, rules, rand = Math.random }) {
     this.R = rules;
-    this.B = berry;
     this.rand = rand;
     this.rarity = rarity;
+    this.approach = approach;
     this.plant = plant;
     this.calm = calm;
-    ({ speed: this.speed, window: this.window } = ringFor({ rarity }, plant, rules));
+    ({ speed: this.speed, window: this.window } = ringFor({ rarity, approach }, plant, rules));
     this.angle = plant ? 0 : Math.PI / 2; // animals: at its widest and closing in, so the first meeting comes in under a second
     this.t = 0; // seconds since it opened
     this.zoom = rules.START_ZOOM; // 0 wide … 1 close
     this.nervous = plant ? 0 : rules.NERVOUS.START; // 0…1
+    this.ease = !plant; // it has been at ease all this time
     this.orbit = 0; // degrees walked around it since the last frame
     this.orbitSpeed = 0; // degrees per second, smoothed
     this.moving = 0; // …as 0…1 (orbitMoving)
     this.momentUntil = -1;
     this.nextMoment = rules.MOMENT_FIRST_S;
-    this.berried = false;
     this.misses = 0;
     this.readyAt = 0; // the shutter rests a moment after a miss
     this.startled = false;
@@ -75,6 +75,12 @@ export class PhotoSession {
     return this.window * film.window;
   }
 
+  /** From now on it's this nervous. Once its heart isn't green any more, you weren't as careful as you could be. */
+  #feel(nervous) {
+    this.nervous = Math.min(1, nervous);
+    if (!atEase(this.nervous, this.R)) this.ease = false;
+  }
+
   /** A frame of dt seconds. Returns true when a moment starts. */
   update(dt) {
     const R = this.R;
@@ -88,12 +94,12 @@ export class PhotoSession {
       this.moving = orbitMoving(this.orbitSpeed, R);
     }
     if (this.plant) return false;
-    this.nervous = nervousnessStep(this.nervous, this, dt, R);
+    this.#feel(nervousnessStep(this.nervous, this, dt, R));
     if (this.t < this.nextMoment || this.startled) return false;
     // Now and then it strikes a pose, unless it's too nervous.
     const [from, to] = R.MOMENT_EVERY_S;
     const poses = !this.restless;
-    if (poses) this.momentUntil = this.t + R.MOMENT_S * (this.berried ? this.B.MOMENT : 1);
+    if (poses) this.momentUntil = this.t + R.MOMENT_S;
     this.nextMoment = this.t + from + this.rand() * (to - from);
     return poses;
   }
@@ -110,18 +116,6 @@ export class PhotoSession {
     return this.closeup && !was;
   }
 
-  /** Offer a berry (one per encounter, animals only): it calms down and the ring slows and is easier to meet. */
-  offerBerry() {
-    if (this.plant || this.berried) return false;
-    this.berried = true;
-    this.speed *= this.B.SPEED; // the ring carries on from where it is, only slower
-    this.window *= this.B.WINDOW;
-    this.nervous *= this.R.NERVOUS.BERRY;
-    this.momentUntil = -1;
-    this.nextMoment = this.t + this.B.MOMENT_IN_S;
-    return true;
-  }
-
   /** What the player sees right now: the ring at its best in the last moments, and whether it poses. */
   aim() {
     const d = this.seen.reduce((best, frame) => Math.min(best, frame.d), Infinity);
@@ -135,23 +129,24 @@ export class PhotoSession {
    */
   snap(aim, { film, light }) {
     const tier = shotTier(aim.d, this.focusWindow(film), this.plant);
-    if (tier) return { tier, bonuses: bonusesFor({ moment: aim.moment, zoom: this.zoom, light }, this.plant, this.R) };
+    if (tier) return { tier, bonuses: bonusesFor({ ease: this.ease, moment: aim.moment, zoom: this.zoom, light }, this.plant, this.R) };
     this.misses++;
     this.readyAt = this.t + this.R.RING.MISS_COOLDOWN_MS / 1000;
-    this.nervous = Math.min(1, this.nervous + this.R.NERVOUS.MISS);
+    this.#feel(this.nervous + this.R.NERVOUS.MISS);
     return { tier: null, bonuses: [] };
   }
 
   /** Does it startle as the shutter clicks? Then the shot is lost, and settle() is due after SNAP.STARTLE_S. */
   startles(tier, film) {
-    const { rarity, berried, calm, nervous, plant } = this;
-    this.startled = this.rand() < escapeChance({ rarity, tier, filmEscape: film.escape, berried, calm, nervous, plant }, this.R, this.B.ESCAPE);
+    const { rarity, calm, nervous, plant } = this;
+    this.startled = this.rand() < escapeChance({ rarity, tier, filmEscape: film.escape, calm, nervous, plant }, this.R);
+    if (this.startled) this.ease = false;
     return this.startled;
   }
 
   /** It has settled after a startle, a little more on edge: you can try again. */
   settle() {
     this.startled = false;
-    this.nervous = Math.min(1, this.nervous + this.R.NERVOUS.STARTLE);
+    this.#feel(this.nervous + this.R.NERVOUS.STARTLE);
   }
 }

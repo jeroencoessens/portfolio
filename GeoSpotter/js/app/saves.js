@@ -2,7 +2,7 @@
 // Everything that was once saved differently is brought up to date here, before the game reads it.
 
 import { CONFIG } from '../config.js';
-import { renameOldIds } from '../core/old-saves.js';
+import { oneUseEach, renameOldIds } from '../core/old-saves.js';
 import { storage } from '../services/storage.js';
 
 // --- settings (the debug panel's, and the sound) ---------------------------------------------------------------------
@@ -43,15 +43,20 @@ if (settingsWere < SETTINGS_VERSION && storage.get('settings')) saveSettings();
 // --- the game's saves -----------------------------------------------------------------------------------
 
 // What changed in the saves (core/old-saves.js), once each:
-//   v2 (build 15) one id per place and per area
+//   v2 (build 15) one id per place and per area · v3 (build 21) meals, film by its speed, pollen that opens flowers
 // The collection brings itself up to date whenever it's loaded (build 17: a photo for every look of a species).
-const SAVES_VERSION = 2;
+const SAVES_VERSION = 3;
 const savesWere = storage.get('saves')?.data?.v || 1;
 if (savesWere < 2) {
   const { progress, passport } = renameOldIds({ progress: storage.get('progress')?.data, passport: storage.get('passport')?.data });
   if (progress) storage.set('progress', progress);
   if (passport) storage.set('passport', passport);
   storage.clear('weather:'); // the weather was kept per area, for ever
+}
+if (savesWere < 3) {
+  const { inventory, collection } = oneUseEach({ inventory: storage.get('inventory')?.data, collection: storage.get('collection')?.data });
+  if (inventory) storage.set('inventory', inventory);
+  if (collection) storage.set('collection', collection);
 }
 if (savesWere < SAVES_VERSION) storage.set('saves', { v: SAVES_VERSION });
 

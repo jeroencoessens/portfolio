@@ -1,13 +1,17 @@
-// The popover behind the context button (top-left): where and when you are, what it means for
-// wildlife, what's out now, and the data credits (the map has no (i) button; data/credits.js).
+// The popover behind the context button (top-left): the season, the time of day and the weather, what that means for wildlife (one
+// sentence, about what's special now) and which shapes could be around you, which is how you learn to tell the dark ones apart.
+// Below that, whose map it is (the map has no (i) button; data/credits.js).
 
 import { svgIcon } from '../data/icons.js';
-import { CREDITS_HTML } from '../data/credits.js';
-import { DAYLIGHT_ICON, DAYLIGHT_NOTE, REALM_NAMES, SEASON_ICON, SEASON_NOTE, WEATHER_ICON, WEATHER_NOTE, ZONE_NAMES } from '../data/world-labels.js';
+import { MAP_CREDITS_HTML, MORE_CREDITS_HTML } from '../data/credits.js';
+import * as LABELS from '../data/world-labels.js';
 import { esc, cap } from './format.js';
 import { closeDock } from './close-dock.js';
+import { noteFor } from '../core/world.js';
 import { outNow } from '../core/spawns.js';
-import { groupLabel } from '../core/groups.js';
+
+const { DAYLIGHT_ICON, SEASON_ICON, WEATHER_ICON } = LABELS;
+const MOST = 12; // shapes
 
 export class ContextPopover {
   /** @param {{cfg:object}} o */
@@ -15,8 +19,8 @@ export class ContextPopover {
     this.cfg = cfg;
     this.catalog = [];
     this.el = document.getElementById('ctxpop');
-    // A tap anywhere closes it (the bottom X too), except on a credits link; so does Escape.
-    this.el.addEventListener('click', (e) => !e.target.closest('a') && this.close());
+    // A tap anywhere closes it (the bottom X too), except on the credits; so does Escape.
+    this.el.addEventListener('click', (e) => !e.target.closest('.pop-credits') && this.close());
     window.addEventListener('keydown', (e) => e.key === 'Escape' && this.isOpen && this.close());
   }
 
@@ -31,35 +35,27 @@ export class ContextPopover {
   /** @param {{ctx:object, biome:string|null|undefined}} o */
   open({ ctx, biome }) {
     if (!ctx) return;
-    const B = this.cfg.BIOMES[biome];
-    const wet = ctx.weather || 'unknown';
-    const tile = (icon, big, small, cls = '') => `<div class="ctx-tile ${cls}">${svgIcon(icon, { size: 30 })}<b>${esc(big)}</b><span>${esc(small)}</span></div>`;
-    const temp = ctx.tempC !== null && ctx.tempC !== undefined ? `${ctx.tempC} °C` : '';
-    const notes = [SEASON_NOTE[ctx.season], DAYLIGHT_NOTE[ctx.daylight], WEATHER_NOTE[ctx.weather]].filter(Boolean);
-    const row = (icon, label, value) => `<li>${svgIcon(icon, { size: 18 })}<span>${label}</span><b>${esc(value)}</b></li>`;
+    const { icon, label } = this.cfg.BIOMES[biome] || {};
+    const known = ctx.tempC !== null && ctx.tempC !== undefined;
+    const tile = (sign, text, cls) => `<div class="ctx-tile ${cls}">${svgIcon(sign, { size: 34 })}<b>${esc(text)}</b></div>`;
     // One species per shape, out in this realm, season, time and biome.
-    const out = [
-      ...new Map(
-        this.catalog
-          .filter((e) => outNow(e, ctx) && (!biome || e.biomes.includes(biome)))
-          .map((e) => [e.art, e])
-      ).values(),
-    ].slice(0, 10);
+    const out = [...new Map(this.catalog.filter((e) => outNow(e, ctx) && e.biomes.includes(biome)).map((e) => [e.art, e])).values()].slice(0, MOST);
     this.el.innerHTML = `
       <div class="pop-panel" role="dialog" aria-label="Where and when">
         <div class="ctx-tiles">
-          ${tile(SEASON_ICON[ctx.season], cap(ctx.season), ZONE_NAMES[ctx.zone] || '', `season-${ctx.season}`)}
-          ${tile(DAYLIGHT_ICON[ctx.daylight], cap(ctx.daylight), ctx.hemisphere === 'south' ? 'Southern hemisphere' : 'Northern hemisphere', `time-${ctx.daylight}`)}
-          ${tile(WEATHER_ICON[ctx.weather] || 'ui:cloud-sun', temp || cap(wet), temp ? cap(wet) : 'Weather', `weather-${wet}`)}
+          ${tile(SEASON_ICON[ctx.season], cap(ctx.season), `season-${ctx.season}`)}
+          ${tile(DAYLIGHT_ICON[ctx.daylight], cap(ctx.daylight), `time-${ctx.daylight}`)}
+          ${tile(WEATHER_ICON[ctx.weather] || 'ui:cloud-sun', known ? `${ctx.tempC} °C` : cap(ctx.weather) || 'Weather', `weather-${ctx.weather}`)}
         </div>
-        <p class="pop-sub">What this means</p>
-        <ul class="ctx-notes">${notes.map(([icon, text]) => `<li>${svgIcon(icon, { size: 18 })}<span>${esc(text)}</span></li>`).join('')}</ul>
-        <ul class="ctx-rows">
-          ${row(B?.icon || 'ui:map-pin', 'Here', B ? B.label : biome === null ? 'Built-up (no wildlife)' : 'Loading map…')}
-          ${row('ui:globe', 'Region', REALM_NAMES[ctx.realm] || ctx.realm)}
-        </ul>
-        ${out.length ? `<p class="pop-sub">Out now ${B ? `in this ${esc(B.label.toLowerCase())}` : 'here'}</p><div class="out-now">${out.map((e) => `<span style="--tint:${e.tint}" title="${esc(groupLabel(this.cfg.GROUPS, e.group))}">${svgIcon(`art:${e.art}`, { size: 22, color: '#fff' })}</span>`).join('')}</div>` : ''}
-        <p class="pop-credits">${CREDITS_HTML}</p>
+        <p>${esc(noteFor(ctx, LABELS))}</p>
+        ${
+          biome === null
+            ? '<p>Wildlife is where the green and the water are, not between the houses.</p>'
+            : out.length
+              ? `<h3>${svgIcon(icon, { size: 20, title: label })}Around here now</h3><div class="out-now">${out.map((e) => `<span style="--tint:${e.tint}">${svgIcon(`art:${e.art}`, { size: 27, color: '#fff' })}</span>`).join('')}</div>`
+              : ''
+        }
+        <details class="pop-credits small-print"><summary>${MAP_CREDITS_HTML}</summary>${MORE_CREDITS_HTML}</details>
       </div>
       ${closeDock('ctx-close')}`;
     this.el.hidden = false;

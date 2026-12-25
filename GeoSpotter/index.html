@@ -80,18 +80,17 @@
     </div>
     <div class="hud-tr">
       <button id="btn-debug" class="btn-round btn-xs" type="button" aria-label="Debug panel" aria-expanded="false" title="Debug panel"></button>
-      <span id="mode-badge" class="tag tag-mode">GPS</span>
+      <span id="mode-badge" class="tag tag-mode"></span>
     </div>
 
     <div id="fx" class="fx" aria-hidden="true"></div>
 
     <div class="hud-bottom">
       <button id="btn-profile" class="btn-round btn-big" type="button" aria-label="Profile and level" title="Profile">
-        <svg class="xp-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" class="xp-track"/><circle cx="32" cy="32" r="29" class="xp-fill" id="xp-fill"/></svg>
+        <svg class="gain-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><circle cx="32" cy="32" r="29" id="xp-fill"/></svg>
         <span id="profile-icon"></span>
         <span class="level-badge" id="level-badge">1</span>
         <span class="buddy-badge" id="buddy-badge" hidden></span>
-        <span class="dots week-pips" id="week-pips" aria-hidden="true"></span>
       </button>
       <div class="interact" id="interact" hidden>
         <div class="target-pill">
@@ -107,6 +106,7 @@
         </button>
       </div>
       <button id="btn-bag" class="btn-round btn-big" type="button" aria-label="Bag" title="Bag">
+        <svg class="gain-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><circle cx="32" cy="32" r="29" id="pollen-fill"/></svg>
         <span id="bag-icon"></span>
         <span class="btn-badge btn-badge-film" id="bag-badge"></span>
         <span class="btn-badge btn-badge-care" id="care-badge"></span>
@@ -139,20 +139,17 @@
       </div>
       <h1 id="intro-title">GeoSpotter</h1>
       <p class="lead">Walk your city for the animals.</p>
-      <ul class="legend">
-        <li><span class="dot" style="background:#3fbf5f"></span>Parks, forests, water, shelters and vegan places: visit them for points.</li>
-        <li><span class="dot" style="background:#2fa8ef"></span>Wildlife and plants appear in real nature, by season and time of day. Walk up, photograph them and fill your collection.</li>
-        <li><span class="dot" style="background:#e0483e"></span>Light beams mark zoos, factory farms and symbolic scenes: walk up and free an animal (in the game).</li>
-        <li><span class="dot" style="background:#ff6f91"></span>Walk with a buddy: every km with the game open grows your bond and helps rescued animals recover.</li>
-      </ul>
+      <ul class="legend" id="intro-legend"></ul>
       <button id="btn-start-gps" class="btn btn-primary" type="button">Use my location</button>
-      <button id="btn-start-sim" class="btn btn-secondary" type="button">Explore in demo mode</button>
+      <button id="btn-start-sim" class="btn btn-secondary" type="button">Try it without</button>
       <p id="intro-note" class="note"></p>
-      <p class="privacy">
-        Your position stays in your browser. To find nearby places and the weather, the game
-        asks OpenStreetMap, Wikipedia and Open-Meteo about the area around you (weather: rounded to ~10 km).
-      </p>
-      <p class="privacy credits" id="intro-credits"></p>
+      <details class="privacy small-print">
+        <summary>Your position stays in your browser</summary>
+        <p>To find places and the weather, the game asks OpenStreetMap, Wikipedia and Open-Meteo about the area around you, for the
+          weather rounded to about 10 km. Animals are only freed in the game.</p>
+        <p id="intro-more-credits"></p>
+      </details>
+      <p class="small-print" id="intro-credits"></p>
     </div>
   </section>
 
@@ -162,7 +159,7 @@
       <p id="status-text" class="lead">Finding your location…</p>
       <p id="status-sub" class="note"></p>
       <progress id="status-bar" class="load-bar" max="1" value="0" aria-label="Loading the map around you" hidden></progress>
-      <button id="btn-status-sim" class="btn btn-secondary" type="button" hidden>Use demo mode instead</button>
+      <button id="btn-status-sim" class="btn btn-secondary" type="button" hidden>Play without location</button>
     </div>
   </section>
 
@@ -172,7 +169,7 @@
       <p id="error-text" class="lead"></p>
       <div id="error-help" class="help"></div>
       <button id="btn-error-retry" class="btn btn-primary" type="button">Try again</button>
-      <button id="btn-error-sim" class="btn btn-secondary" type="button">Explore in demo mode</button>
+      <button id="btn-error-sim" class="btn btn-secondary" type="button">Play without location</button>
     </div>
   </section>
 

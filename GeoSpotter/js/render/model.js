@@ -17,6 +17,7 @@ function takeMaterial(opacity) {
     m.needsUpdate = true;
   }
   m.opacity = opacity;
+  m.shade.value.w = 0;
   return m;
 }
 
@@ -68,6 +69,11 @@ export class Model {
       m.color.copy(this.color);
       m.emissive.copy(glow);
     }
+  }
+
+  /** Hide its colours behind this one: 0 = as it is, 1 = only a dark shape. */
+  shade(color, amount) {
+    for (const m of this.materials) m.shade.value.set(color.r, color.g, color.b, amount);
   }
 
   /**

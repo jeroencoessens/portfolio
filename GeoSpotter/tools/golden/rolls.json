@@ -289,7 +289,7 @@
     "river-red-gum": ["dusky","classic","golden","frost"],
     "sulphur-crested-cockatoo": ["classic","ember","dusky","golden","frost"]
    },
-   "totals": {"looks":1,"photos":1,"seen":8,"shinies":0,"species":1}
+   "totals": {"atEase":0,"looks":1,"photos":1,"seen":8,"shinies":0,"species":1}
   },
   "finishes": [["european-robin","classic",0,1],["european-robin","shiny",4,4],["eurasian-otter","frost",3,3],["bengal-tiger","classic",3,3]],
   "frames": [
@@ -664,7 +664,7 @@
    ]
   ],
   "seeds": [[1,0,3105453199],[1,1,1010993463],[3141592653,0,2506163852],[3141592653,1000,2511918338]],
-  "signposts": [{"film":2},{"berry":1},{"film":2},{"berry":1},{"roll":1},{"film":2},{"berry":1},{"film":2},{"berry":1},{"roll":1},{"film":2}],
+  "signposts": [{"film":2},{"meal":1},{"film":2},{"meal":1},{"roll":1},{"film":2},{"meal":1},{"film":2},{"meal":1},{"roll":1},{"film":2}],
   "toRoll": [5000,800,5000,0.5]
  }
 }

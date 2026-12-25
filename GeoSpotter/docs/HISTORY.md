@@ -271,3 +271,37 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
    - **Documents:** [FEATURES.md](FEATURES.md) lists every feature with its code in both apps (and is checked: no file without a place), [CONTENT.md](CONTENT.md) lists every species, place, item and reward, made from the data.
    - **The app** has everything the web has now, except hills, a debug panel, buzzes and less motion: lost rolls, frames that shine, the place card, clearing, signposts and a buddy on the map, stamps for places, season and
      weather, places from OpenStreetMap. See FEATURES.md, "What still differs".
+21. **Build 21: a photo is enough (25 Dec 2026):**
+   - **Owner:** hide who an animal is until you're close; cut the tiny texts; what's missing about the species, something like Pokémon's types, tied to photography; let film teach respect; make pollen and the rest clear, and let what you
+     earn fly without holding you up.
+   - **Animals further away than your reach (100 m) are dark shapes.** You see that something is there and what it might be, not who it is; close by it shows its colours. Plants, places and your buddy's kind keep theirs. Once you've
+     recognised one it stays that way. The popover at the top left shows which shapes are around. The distance is in the debug panel ("Know animals") and `RENDER.KNOW_M`.
+   - **Two types for every species** (`data/types.js`):
+     - *what it does for nature*, ten roles: Bee café, Feeder, Pollinator, Seed carrier, Nibbler, Bug catcher, Hunter, Recycler, Home maker, Free. They don't beat each other, they help each other, round in a circle;
+     - *how to photograph it with respect*, six ways that are modes of a real camera: Long lens, Fast shutter, Macro, Night, Portrait, Landscape. An animal that wants distance gets nervous sooner, a quick one moves its ring faster.
+     - They're on the card after a photo, on the species' page, on every frame of film, in the photo game (the icon at the top left) and in the collection, where a tap on a role shows everybody who does the same.
+   - **At ease:** a photo of an animal that didn't mind you, its heart green the whole time, pays more than coming close. The collection counts them. The berry is gone: you don't feed a wild animal for a photo. So is the white flash, and at
+     night a photo is exposed longer instead, so you see on it what you hardly saw through the viewfinder.
+   - **Under a photo are the camera's settings** (lens, opening, time), worked out from the animal, the light and the film: that's how you learn what they do. Film is called by its speed: 200, 800, 3200.
+   - **The collection opens with your last photos on one strip** (36, a whole roll), as they came out of the camera, in place of the statistics. The round buttons filter by group and by role.
+   - **Everything you carry has one use:**
+
+     | | From | For |
+     |---|---|---|
+     | Film | stops, walking | photos |
+     | Meals (new) | places where you free animals, vegan places, sanctuaries | a patient in your care: as good as walking 500 m |
+     | Pollen | photos | fills the ring round your bag; at 500 it empties by itself and flowers open around you. 3 to 5 animals come to them, for half an hour |
+     | XP | everything | the ring round your profile |
+     | Lost rolls | walking, the weekly goals, every second level, the first captive place you free each day | opening |
+
+     Berries, seeds and trading pollen for a roll are gone. In an old save every berry becomes a meal, and seeds and saved pollen become the lost rolls they could have bought (at most 10).
+     Counted with the real rules: about seven rolls in the first week and five a week after that, for 15 km and 40 photos a week.
+   - **What you earn flies in an arc** from where you got it to where it's kept, and that button counts up. It's yours at once, so nothing waits: tap something else and the show is over. Cards (a new level, a rescue) come when all is quiet.
+   - **Every screen has one job** ([UI.md](UI.md)): with the same collection, seven pages went from 902 to 376 words. The profile from 59 to 25, your buddy from 61 to 20, a species from 283 to 100. Six sizes of type instead of 38, and nothing smaller
+     than 12.8 px.
+   - **Fixed, from build 20:** the map kept the colours it started with. Dusk, snow or rain that came later never reached the ground.
+   - **Fixed along the way:** whether the sun is behind you is no longer a hint at night; the button to open a roll looks like a button; "48 m" isn't "48 M"; zoomed out, dark animals don't grow into blots.
+   - **Guards:** `tools/ui-check.js` also counts the words on every page, finds type that's too small, and looks whether the map follows the light and the weather. `tools/check.py` refuses a seventh size of type.
+   - **Golden:** still 31 cases; `collection`, `drawing`, `fieldGuide`, `inventory`, `oldSaves`, `photo`, `photoSession`, `progress`, `rescue`, `rolls`, `stories` and `tables` changed on purpose. New rules: `core/exposure.js`, `core/bloom.js`.
+   - **Performance:** about the same per thing: 10 whole animals, 274 models and 1,906 far ones take 146 draw calls and 0.78 ms a frame on a fast Mac (build 20: 0.73 ms for 1,474).
+   - **The Unity app doesn't have this yet.** What it needs is in [UNITY.md](UNITY.md#5-what-build-21-needs-in-the-app).

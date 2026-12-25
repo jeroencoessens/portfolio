@@ -1,4 +1,4 @@
-// Lost rolls of film (core/rolls.js): opening one, trading pollen for one, and holding the frames you have to the light.
+// Lost rolls of film (core/rolls.js): opening one, and holding the frames you have to the light.
 // What's on a roll is decided, paid for and in the collection as soon as its pouch is torn; the view (ui/rolls/roll-view.js)
 // only shows it. So closing it, or losing the page, costs nothing and changes nothing.
 
@@ -26,7 +26,7 @@ function offer() {
     const pool = poolOf(place, app.catalog, GROUPS);
     return { ...place, entry: app.byId.get(place.cover), species: pool.length, strangers: pool.filter((e) => !collection.knows(e.id)).length };
   });
-  return { rolls: inventory.count('roll'), pollen: inventory.count('pollen'), nextM: metresToRoll(movement.data, MOVEMENT), places };
+  return { rolls: inventory.count('roll'), nextM: metresToRoll(movement.data, MOVEMENT), places };
 }
 
 function open(place) {
@@ -35,12 +35,6 @@ function open(place) {
   const pollen = sparePollen(frames, SNAP.POLLEN);
   inventory.add({ pollen });
   return { frames, pollen };
-}
-
-function trade() {
-  if (!inventory.room('roll') || !inventory.use('pollen', ROLLS.PRICE)) return false;
-  inventory.add({ roll: 1 });
-  return true;
 }
 
 export const openRolls = () => rollView.openRolls();
@@ -71,7 +65,6 @@ export function holdFrames(id, look) {
 rollView.on({
   offer,
   open,
-  trade,
   odds: (place) => rollOdds(from(place)),
   photo: photoFor,
   light: setViewTopColor,

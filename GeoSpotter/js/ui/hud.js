@@ -6,6 +6,8 @@ import { svgIcon } from '../data/icons.js';
 import { dotsHtml, esc } from './format.js';
 
 const $ = (id) => document.getElementById(id);
+const RING_LENGTH = 2 * Math.PI * 29; // its radius in index.html
+const WEAK_M = 30; // a position this far off gets a warning
 
 export class Hud {
   constructor() {
@@ -45,12 +47,13 @@ export class Hud {
     this.setMode(mode);
   }
 
-  /** Small top-right tag: Demo, or GPS with a warning colour when accuracy is poor. */
-  setMode(mode, accuracyM = null) {
+  /** Small top-right tag: Demo, or how far off your position may be, when that's a lot. */
+  setMode(mode, accuracyM = 0) {
+    const weak = mode === 'gps' && accuracyM > WEAK_M;
     const badge = $('mode-badge');
-    badge.classList.toggle('sim', mode === 'sim');
-    badge.classList.toggle('weak', mode === 'gps' && Number.isFinite(accuracyM) && accuracyM > 30);
-    badge.textContent = mode === 'sim' ? 'Demo' : Number.isFinite(accuracyM) ? `GPS ±${Math.round(accuracyM)}` : 'GPS';
+    badge.hidden = mode === 'gps' && !weak;
+    badge.classList.toggle('weak', weak);
+    badge.textContent = weak ? `GPS ±${Math.round(accuracyM)} m` : 'Demo';
   }
 
   setDebugOpen(open) {
@@ -97,11 +100,21 @@ export class Hud {
     btn.setAttribute('aria-label', [it.action.label, it.name, it.label].filter(Boolean).join(' '));
   }
 
+  /** The ring around a button: 0 = empty, 1 = full. */
+  #fill(ring, fraction) {
+    ring.style.strokeDashoffset = String(RING_LENGTH * (1 - Math.min(1, Math.max(0, fraction))));
+  }
+
   /** Level badge + XP ring around the profile button. */
   setXp(level, fraction) {
     $('level-badge').textContent = String(level);
-    const len = 182.2; // 2πr for r = 29
-    $('xp-fill').style.strokeDashoffset = String(len * (1 - Math.min(1, Math.max(0, fraction))));
+    this.#fill($('xp-fill'), fraction);
+  }
+
+  /** The ring of pollen around the bag. Full (1), it glows: your next photo makes flowers bloom. */
+  setPollen(fraction) {
+    this.#fill($('pollen-fill'), fraction);
+    $('btn-bag').classList.toggle('full-of-pollen', fraction >= 1);
   }
 
   /**
@@ -118,14 +131,6 @@ export class Hud {
     el.className = `buddy-badge mood-${b.mood}`;
     el.style.setProperty('--tint', b.tint);
     el.innerHTML = svgIcon(b.mood === 'sleepy' ? 'ui:moon' : `art:${b.art}`, { size: 14, color: '#fff', stroke: 2.4 });
-  }
-
-  /** Three small pips under the profile button: weekly goals reached. */
-  setWeekPips(reached, total) {
-    const key = `${reached}/${total}`;
-    if (key === this.pipsKey) return;
-    this.pipsKey = key;
-    $('week-pips').innerHTML = dotsHtml(Array.from({ length: total }, (_, i) => i < reached));
   }
 
   /** Pink heart count on the bag: rescued animals ready to be released. */

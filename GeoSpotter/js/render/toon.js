@@ -18,22 +18,27 @@ const gradientMap = (() => {
 
 export const toon = (color, extra = {}) => new THREE.MeshToonMaterial({ color, gradientMap, ...extra });
 
-/** paint = the vertex's own colour, and in a how much of the material's colour goes in; glow = light it gives off. */
-function painted(shader) {
+/** paint = the vertex's own colour, and in a how much of the material's colour goes in; glow = light it gives off. `after`: GLSL that follows. */
+function painted(shader, after = '') {
   shader.vertexShader = `attribute vec4 paint;\nattribute vec3 glow;\nvarying vec4 vPaint;\nvarying vec3 vGlow;\n${shader.vertexShader}`.replace(
     '#include <begin_vertex>',
     '#include <begin_vertex>\n\tvPaint = paint;\n\tvGlow = glow;'
   );
   shader.fragmentShader = `varying vec4 vPaint;\nvarying vec3 vGlow;\n${shader.fragmentShader}`.replace(
     '#include <color_fragment>',
-    '#include <color_fragment>\n\tdiffuseColor.rgb = mix(vPaint.rgb, diffuseColor.rgb, vPaint.a);\n\ttotalEmissiveRadiance = totalEmissiveRadiance * vPaint.a + vGlow;'
+    `#include <color_fragment>\n\tdiffuseColor.rgb = mix(vPaint.rgb, diffuseColor.rgb, vPaint.a);\n\ttotalEmissiveRadiance = totalEmissiveRadiance * vPaint.a + vGlow;\n${after}`
   );
 }
 
-/** For one model: `color` is its own colour, `emissive` lights up the parts that take it. */
+/** For one model: `color` is its own colour, `emissive` lights up the parts that take it, `shade` hides all that (a colour, and in w how much). */
 export function paintMaterial() {
   const m = toon('#ffffff');
-  m.onBeforeCompile = painted;
+  m.shade = { value: new THREE.Vector4() };
+  m.onBeforeCompile = (shader) => {
+    painted(shader, 'diffuseColor.rgb = mix(diffuseColor.rgb, uShade.rgb, uShade.a);\ntotalEmissiveRadiance *= 1.0 - uShade.a;');
+    shader.fragmentShader = `uniform vec4 uShade;\n${shader.fragmentShader}`;
+    shader.uniforms.uShade = m.shade;
+  };
   return m;
 }
 

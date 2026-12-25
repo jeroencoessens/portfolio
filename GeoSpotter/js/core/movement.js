@@ -6,7 +6,7 @@
 //   • weekly goals    – 5 / 25 / 50 km, Monday 00:00 local
 //   • calendar        – credited metres per local day; lifetime and per-biome badges
 //   • the buddy       – bond hearts per km (×2 in its favourite biome); levels unlock perks
-//   • care            – rescued patients recover with your km, then you release them
+//   • care            – rescued patients recover with your km (a meal helps), then you release them
 // With the game closed nothing can be counted in a browser; a native app would feed the same
 // `credit()` from HealthKit / Health Connect.
 //
@@ -38,15 +38,6 @@ export function weekKey(d = new Date()) {
 /** What the signpost at a kilometre gives: the drops take turns. rules = CONFIG.MOVEMENT */
 export const markerDrops = (km, rules) => rules.MARKER_DROPS[(km - 1) % rules.MARKER_DROPS.length];
 
-/** What a weekly goal gives: its items, and maybe a foster care slot. rules = CONFIG.MOVEMENT */
-export function weeklyRewards(km, rules) {
-  const { foster = 0, ...items } = rules.WEEKLY_REWARDS[km];
-  return { items, foster: foster > 0 };
-}
-
-/** Does reaching this level give a foster care slot? rules = CONFIG.MOVEMENT.CARE */
-export const fosterAtLevel = (level, rules) => level % rules.FOSTER_PER_LEVELS === 0;
-
 /** Bond level (0–4) for a number of hearts. */
 export const bondLevel = (hearts, levels) => levels.filter((h) => hearts >= h).length;
 
@@ -64,7 +55,7 @@ function blank(rules, totalM, now) {
     badges: [], // 'km10', 'biome:forest'…
     buddyId: null,
     bonds: {}, // speciesId → {hearts, progressM: metres since the last heart, km: metres together, giftAtM: those at the last gift}
-    care: { slots: homeSlots(rules.CARE.HOME_SLOTS), patients: [], released: 0, nextSlot: 1, daily: {} }, // daily: sanctuary id → day
+    care: { slots: homeSlots(rules.CARE.HOME_SLOTS), patients: [], released: 0, nextSlot: 1, daily: {} }, // daily: id → the day you took it (hasToday)
   };
 }
 
@@ -151,14 +142,14 @@ export class Movement extends Emitter {
     return this.data.care.patients.filter((p) => p.slot && p.doneM >= p.needM).length;
   }
 
-  /** Every sanctuary has one animal per local day that needs a walk. Has this one still got it? */
-  sanctuaryReady(placeId, now = new Date()) {
-    return this.data.care.daily?.[placeId] !== dayKey(now);
+  /** Some things are there once per local day: each sanctuary's animal, and what a kind of place gives extra (POI_KINDS[k].daily). Is this one still there? */
+  hasToday(id, now = new Date()) {
+    return this.data.care.daily?.[id] !== dayKey(now);
   }
 
-  /** You took today's patient from this sanctuary. */
-  markSanctuary(placeId, now = new Date()) {
-    (this.data.care.daily ||= {})[placeId] = dayKey(now);
+  /** You took it. */
+  takeToday(id, now = new Date()) {
+    (this.data.care.daily ||= {})[id] = dayKey(now);
     this.#save(now);
   }
 
@@ -200,6 +191,21 @@ export class Movement extends Emitter {
     this.#save(now);
     this.emit('changed', {});
     return p;
+  }
+
+  /** A meal for a patient with a slot: as good as walking CARE.MEAL_M for it. Returns the patient, or null (not in care, or well again). */
+  feed(uid, now = new Date()) {
+    const p = this.inCare.find((x) => x.uid === uid);
+    if (!p || p.doneM >= p.needM) return null;
+    this.#recover(p, this.R.CARE.MEAL_M);
+    this.#save(now);
+    this.emit('changed', {});
+    return p;
+  }
+
+  #recover(p, metres) {
+    p.doneM = Math.min(p.needM, p.doneM + metres);
+    if (p.doneM >= p.needM) this.emit('recovered', { patient: p });
   }
 
   #fillSlots() {
@@ -274,11 +280,7 @@ export class Movement extends Emitter {
     }
 
     // Care: patients with a slot recover.
-    for (const p of this.inCare) {
-      if (p.doneM >= p.needM) continue;
-      p.doneM = Math.min(p.needM, p.doneM + m);
-      if (p.doneM >= p.needM) this.emit('recovered', { patient: p });
-    }
+    for (const p of this.inCare) if (p.doneM < p.needM) this.#recover(p, m);
 
     // Badges.
     for (const km of R.BADGES_KM) {
@@ -306,9 +308,9 @@ export class Movement extends Emitter {
     this.emit('changed', {});
   }
 
-  /** `now` decides which sanctuary visits are still "today" (tests and ports pass their own clock). */
+  /** `now` decides what's still "today" (tests and ports pass their own clock). */
   #save(now) {
-    // Keep about a year of calendar days, and only today's sanctuary visits.
+    // Keep about a year of calendar days, and of what there is once a day only today's.
     const keys = Object.keys(this.data.days).sort();
     for (const k of keys.slice(0, Math.max(0, keys.length - 400))) delete this.data.days[k];
     const today = dayKey(now);

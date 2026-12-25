@@ -1,11 +1,14 @@
 // Film: how your collection is shown (the collection, a species' looks, the buddy picker). Every column is a strip of film with
 // its frames on top of each other: the animal on its backdrop, on the finish that goes with how rare it is (core/rolls.js),
-// with its name written over it. What you don't know yet is a frame that isn't developed: only a shape shows.
+// with its name written over it, and what it does for the rest of nature (data/types.js) in a corner. What you don't know yet is a
+// frame that isn't developed: only a shape shows. Your own photos are on film on its side, with the camera's settings on its edge.
 // Style: css/film.css. The pictures: app/album.js; the same frames, to tilt and turn over: ui/rolls/roll-view.js.
 
+import { cameraOf, exposureText } from '../core/exposure.js';
 import { frameOf } from '../core/rolls.js';
-import { SHINY, allLooks, lookTint, usualLook } from '../core/skins.js';
+import { usualLook } from '../core/skins.js';
 import { svgIcon } from '../data/icons.js';
+import { ROLES } from '../data/types.js';
 import { esc } from './format.js';
 
 /**
@@ -18,19 +21,18 @@ import { esc } from './format.js';
  * @param {string|null} [o.picture]  'species/look' ('species/' = you know it, but have no picture of it); null = undeveloped
  * @param {number} [o.finish]  index of CONFIG.ROLLS.FINISHES: from the second on, light slides over it while you scroll
  * @param {number} [o.rarity]  1–4: as many of its four diamonds are filled
+ * @param {string} [o.role]  of data/types.js
  * @param {string} [o.tint]  its colour until the picture is there
- * @param {string|number} [o.number]  on the edge of the film
  * @param {string[]} [o.marks]  small icons on the picture (HTML)
  * @param {string} [o.cls]  'current' = circled in red pencil
  */
-export function filmFrame({ data, icon, name, sub = '', picture = null, finish = 0, rarity = 0, tint = '#8a9a90', number = '', marks = [], cls = '' }) {
+export function filmFrame({ data, icon, name, sub = '', picture = null, finish = 0, rarity = 0, role = '', tint = '#8a9a90', marks = [], cls = '' }) {
   return `<li class="frame ${picture === null ? 'blank' : ''} ${cls}" style="--tint:${tint}">
     <button type="button" ${data}${cls.includes('current') ? ' aria-current="true"' : ''}>
       <span class="frame-film">
         ${framePicture({ icon, picture, finish })}
-        ${number && `<i class="frame-no" aria-hidden="true">${number}</i>`}
-        ${rarity ? diamonds(rarity) : ''}
-        ${marks.length ? `<span class="frame-marks">${marks.join('')}</span>` : ''}
+        ${rarity ? rarityMark(rarity, 'frame-rarity') : ''}
+        ${role || marks.length ? `<span class="frame-marks">${role && `<i style="--c:${ROLES[role].color}">${svgIcon(ROLES[role].icon, { size: 15 })}</i>`}${marks.map((mark) => `<i>${mark}</i>`).join('')}</span>` : ''}
       </span>
       <span class="frame-words"><b>${esc(name)}</b>${sub}</span>
     </button>
@@ -42,8 +44,8 @@ export const framePicture = ({ icon, picture, finish, size = 'frame' }) =>
   `<span class="frame-picture"${picture === null ? '' : ` data-picture="${esc(picture)}" data-size="${size}" data-finish="${finish}"`}>${svgIcon(icon, { size: size === 'frame' ? 42 : 96, stroke: 1.6 })}</span>`;
 
 /** How rare a species is, as on the frames themselves (render/film/words.js): four diamonds. */
-const diamonds = (rarity) =>
-  `<svg class="frame-rarity" viewBox="0 0 38 12" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<path d="M${5 + i * 9.4} 1.5l3.6 4.5-3.6 4.5-3.6-4.5z"${i < rarity ? ' fill="currentColor"' : ' opacity=".6"'}/>`).join('')}</svg>`;
+export const rarityMark = (rarity, cls = '') =>
+  `<svg class="rarity ${cls}" viewBox="0 0 38 12" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<path d="M${5 + i * 9.4} 1.5l3.6 4.5-3.6 4.5-3.6-4.5z"${i < rarity ? ' fill="currentColor"' : ' opacity=".6"'}/>`).join('')}</svg>`;
 
 /** The frame that stands for a species you know: {picture, finish} for filmFrame. */
 export function coverFrame(collection, entry, { ROLLS, GROUPS, SKINS }) {
@@ -55,11 +57,16 @@ export function coverFrame(collection, entry, { ROLLS, GROUPS, SKINS }) {
 /** The picture that stands for a species: your best photo of it, or its portrait when you only know it from care. */
 export const coverPicture = (collection, id) => `${id}/${collection.cover(id)?.look || ''}`;
 
-/** The looks of a species: a dot in each skin's colour, filled once you have a picture of it, and a shiny star. have: the looks you have. */
-export function lookDots(entry, have, skins) {
-  const dots = allLooks(skins).map((look) => {
-    const got = have.includes(look) ? 'got' : '';
-    return look === SHINY ? `<i class="look-star ${got}">★</i>` : `<i class="look-dot ${got}" style="--c:${lookTint(entry.tint, look, skins)}"></i>`;
-  });
-  return `<span class="look-dots" role="img" aria-label="${have.length} of ${dots.length} looks">${dots.join('')}</span>`;
+/**
+ * What's printed on the edge of a photo's film, as a camera does: {top} the film and the number of the frame (HTML), {bottom} the lens,
+ * how far it was open and for how long. Style: .side-film.
+ * @param {object} photo  as the collection keeps it
+ * @param {number} number  core/field-guide.js frameNumbers
+ */
+export function edgePrint(entry, photo, number, cfg) {
+  const camera = cameraOf(entry, photo, cfg);
+  return {
+    top: `<b>${esc(cfg.ITEMS[photo.film]?.label || '')}</b><b>▸ ${number}</b>`,
+    bottom: camera ? exposureText(camera).split(' · ').slice(0, 3).join('  ·  ') : '', // the speed of the film is on the other edge
+  };
 }

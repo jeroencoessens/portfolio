@@ -5,7 +5,7 @@ import { CONFIG } from '../config.js';
 import { speedBand } from '../core/movement.js';
 import { frameOf } from '../core/rolls.js';
 import {
-  app, collection, debug, filter, game, hud, inventory, menus, movement, params, passport, photoGame, poiService, progress, rollView, sources, spawnService, view, world,
+  app, collection, debug, filter, flight, game, hud, inventory, menus, movement, params, passport, photoGame, poiService, progress, rollView, sources, spawnService, view, world,
 } from './app.js';
 import { lookOverride } from './photo.js';
 import { refreshWorld, topColorInfo } from './environment.js';
@@ -13,6 +13,7 @@ import { consoleLog } from '../services/console-log.js';
 import { BUILD } from '../version.js';
 import { pageInfo } from '../ui/device.js';
 import { act, tapPlace } from './actions.js';
+import { bloomWhenFull } from './bloom.js';
 import { exportGpsLog, goTo, search, speedNow, startGps, startSim, walkFromRealPosition } from './location.js';
 import { setDecoys } from './decoys.js';
 import { applyDrawRadius, publishPlaces, refreshRenderSet, refreshVisualStates } from './places.js';
@@ -34,6 +35,12 @@ const setting = (name, apply) => (v) => {
   apply?.(v);
 };
 
+/** Fill the ring of pollen, and let it go: flowers open here. */
+function bloom() {
+  inventory.add({ pollen: Math.max(0, CONFIG.BLOOM.POLLEN - inventory.count('pollen')) });
+  bloomWhenFull();
+}
+
 export function wireDebug() {
   debug.on({
     mode: (m) => (m === 'gps' ? startGps() : startSim()),
@@ -43,6 +50,12 @@ export function wireDebug() {
     radiusM: (r) => {
       game.setProximityRadius(r);
       if (app.layer) app.layer.player.rangeM = r;
+    },
+    knowM: (m) => {
+      CONFIG.RENDER.KNOW_M = m;
+      view.recognised.clear();
+      refreshRenderSet(true);
+      refreshVisualStates();
     },
     followHeading: setting('followHeading'),
     reverseDrag: setting('reverseDrag', (v) => app.mapView && (app.mapView.dragRotateSign = (v ? -1 : 1) * CONFIG.CAMERA.DRAG_ROTATE_SIGN)),
@@ -86,6 +99,11 @@ export function wireDebug() {
       inventory.add({ roll: 3 });
       openRolls();
     },
+    fillBag: () => {
+      inventory.add({ film: 60, film800: 40, film3200: 30, meal: 10, pollen: Math.max(0, CONFIG.BLOOM.POLLEN - 60 - inventory.count('pollen')) });
+      hud.toast('Film, meals, and nearly enough pollen.');
+    },
+    bloom,
     resetCollection: () => {
       resetCollection();
       hud.toast('Collection reset.');
@@ -244,6 +262,9 @@ function exposeConsoleHelpers() {
     rescue: (source = 'test') => showRescue(rescue(source)),
     release,
     refreshBadges,
+    /** What flies to the bag (ui/flight.js), and flowers here and now. */
+    flight,
+    bloom,
     /** Bag → Collection: a species' own page, and photos to fill it with. */
     openSpecies: (id) => {
       openBag();

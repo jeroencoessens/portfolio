@@ -13,7 +13,7 @@ export const REALM_NAMES = {
   australasian: 'Australia, New Guinea & the Pacific',
 };
 export const SEASON_ICON = { spring: 'ui:sprout', summer: 'ui:sun', autumn: 'ui:leaf', winter: 'ui:snowflake' };
-export const DAYLIGHT_ICON = { day: 'ui:sun', twilight: 'ui:sunset', night: 'ui:moon' };
+export const DAYLIGHT_ICON = { day: 'ui:day', twilight: 'ui:sunset', night: 'ui:moon' };
 /** The times of day as names, in the order of a day. */
 export const DAYLIGHT_NAMES = { day: 'Day', twilight: 'Dawn & dusk', night: 'Night' };
 /** When a species is about… */
@@ -23,27 +23,24 @@ export const WHEN_TAKEN = { ...WHEN_ABOUT, twilight: 'at twilight' };
 export const WEATHER_ICON = { clear: 'ui:sun', cloudy: 'ui:cloud', fog: 'ui:cloud-fog', rain: 'ui:cloud-rain', snow: 'ui:cloud-snow', storm: 'ui:cloud-lightning' };
 /** What the weather that suits a species does (`weather` in the catalogue). */
 export const MORE_IN = { rain: 'More of them come out in the rain', snow: 'More of them come out in the snow', clear: 'More of them come out in the sunshine' };
-// One line each on what the world state means for the game (shown in the context menu).
+/** What's special for wildlife: one of these is shown, of the weather, the time of day or the season (core/world.js noteFor). */
 export const SEASON_NOTE = {
-  spring: ['ui:sprout', 'Spring: birds sing and nest, flowers open, frogs gather at ponds.'],
-  summer: ['ui:sun', 'Summer: long days, butterflies, bees and dragonflies everywhere.'],
-  autumn: ['ui:leaf', 'Autumn: mushrooms and berries; many birds head south.'],
-  winter: ['ui:snowflake', 'Winter: insects hide and hedgehogs and bats sleep; birds and winter fungi are easier to spot.'],
+  spring: 'Birds sing and nest, and frogs gather at ponds.',
+  summer: 'Long days, full of butterflies, bees and dragonflies.',
+  autumn: 'Mushrooms and berries, and many birds head south.',
+  winter: 'Insects hide and hedgehogs sleep, but birds are easy to spot.',
 };
 export const DAYLIGHT_NOTE = {
-  day: ['ui:sun', 'Day: most birds and butterflies are about.'],
-  twilight: ['ui:sunset', 'Dawn and dusk: the bird chorus; deer and bats come out.'],
-  night: ['ui:moon', 'Night: owls, bats, foxes, badgers and moths.'],
+  twilight: 'Birds sing, and deer and bats come out.',
+  night: 'Owls, bats, foxes, badgers and moths are awake now.',
 };
 export const WEATHER_NOTE = {
-  rain: ['ui:cloud-rain', 'Rain: snails, frogs, toads and some mushrooms come out (extra spawns).'],
-  storm: ['ui:cloud-lightning', 'Storm: dark skies and heavy rain. Stay safe out there.'],
-  snow: ['ui:cloud-snow', 'Snow: the ground turns white and ponds freeze. Look for tracks and winter birds.'],
-  clear: ['ui:sun', 'Sunny: butterflies and lizards come out to bask (extra spawns).'],
-  fog: ['ui:cloud-fog', 'Fog: misty views; the usual wildlife for the time of day.'],
+  rain: 'Snails, frogs, toads and mushrooms love this.',
+  storm: 'Stay safe out there.',
+  snow: 'Ponds freeze, and birds need all the food they can find.',
+  clear: 'Butterflies and lizards come out to bask.',
 };
 /** Where a patient came from (core/rescue.js sources), on its card and in Bag → Care. */
 export const PATIENT_FROM = { liberated: 'Rescued', sanctuary: 'From a sanctuary', cleared: 'Found hurt nearby', test: 'Test patient' };
 // Area kinds from the map's place labels (services/area-names.js), for stamps and postmarks.
 export const AREA_NAMES = { city: 'City', town: 'Town', village: 'Village', hamlet: 'Hamlet', suburb: 'Neighbourhood', quarter: 'Quarter' };
-export const ZONE_NAMES = { tropical: 'Tropical', subtropical: 'Subtropical', temperate: 'Temperate', boreal: 'Boreal', polar: 'Polar', alpine: 'Alpine' };

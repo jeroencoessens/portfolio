@@ -1,222 +1,152 @@
 /* Movement tabs: Profile → Buddy and Walks, Bag → Care (ui/tabs/buddy.js, walks.js, care.js). */
 
-.perks {
-  display: grid;
-  gap: 6px;
-  margin: 0 0 8px;
-  padding: 0;
-  list-style: none;
+/* What your bond brings: of the next one, or the one you tapped. */
+.perk {
+  min-height: 2.8em;
+  margin: 14px 0 0;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
 }
-.perks li {
-  display: grid;
-  grid-template-columns: 22px 1fr auto;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 12px;
-  border-radius: 14px;
-  background: #fff;
-  color: var(--ink-soft);
-  font-size: 0.88rem;
+.film.pick {
+  margin-top: 16px;
 }
-.perks li.on {
-  color: var(--ink);
-  font-weight: 700;
-  box-shadow: inset 0 0 0 2px #ffd0dc;
-}
-.perks em {
-  font-style: normal;
-  font-size: 0.75rem;
-  color: var(--ink-soft);
-}
-.week-track {
-  position: relative;
-  height: 14px;
-  margin: 6px 4px 4px;
-  border-radius: 999px;
-  background: var(--track);
-}
-.week-track > i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 999px;
-  background: var(--violet);
-}
-.week-track > b {
-  position: absolute;
-  top: 50%;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #fff;
-  border: 3px solid #c8cfe9;
-  transform: translate(-50%, -50%);
-}
-.week-track > b.on {
-  border-color: var(--violet);
-  background: var(--gold);
-}
-.goals {
-  display: grid;
-  gap: 6px;
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.goals li {
-  display: grid;
-  grid-template-columns: 22px auto 1fr;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 14px;
-  background: #fff;
-  color: var(--ink-soft);
-}
-.goals li.on {
-  color: var(--ink);
-  box-shadow: inset 0 0 0 2px #d6d3ff;
-}
-.goal-gifts {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  font-size: 0.8rem;
-  font-weight: 800;
-}
-.goal-gifts span {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
+/* A month: a square for each day, darker for a longer walk. */
 .cal {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
+  gap: 5px;
   text-align: center;
 }
 .cal > b {
-  font-size: 0.7rem;
+  font-size: var(--f-label);
   color: var(--ink-soft);
 }
 .cal .d {
-  position: relative;
   display: grid;
   place-items: center;
-  aspect-ratio: 1;
-  max-height: 42px;
+  height: 34px;
   border-radius: 10px;
-  background: #fff;
-  font-size: 0.78rem;
-  color: var(--ink-soft);
+  background: #e8efe9;
+  color: #fff;
+}
+.cal .d.later {
+  background: none;
+  box-shadow: inset 0 0 0 2px #e8efe9;
 }
 .cal .d.l1 {
-  background: #cdeed6;
-  color: var(--ink);
+  background: #b5e6c2;
 }
 .cal .d.l2 {
-  background: #8fdca3;
-  color: var(--ink);
+  background: #74d18f;
 }
 .cal .d.l3 {
-  background: var(--green);
-  color: #fff;
-  font-weight: 800;
+  background: #2faa57;
 }
 .cal .d.today {
-  box-shadow: inset 0 0 0 2px var(--ink);
+  box-shadow: inset 0 0 0 3px var(--ink);
 }
-.cal .d i {
-  position: absolute;
-  top: -4px;
-  right: -2px;
-  font-style: normal;
-  font-size: 0.75rem;
-  color: var(--amber);
+.cal .d svg {
+  fill: currentColor;
 }
-.badges {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
+.biome-badges .goals {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 16px 6px;
+  margin-top: 22px;
 }
-.badge {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  padding: 8px 2px;
-  border-radius: 14px;
-  background: #fff;
-  color: #b9c3bd;
-  font-size: 0.72rem;
-}
-.badge.on {
-  color: #b07a00;
-  background: #fff6d6;
-}
+/* The animals in your care. */
 .patients {
   display: grid;
-  gap: 8px;
-  margin: 10px 0 0;
+  gap: 10px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 .patient {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 18px;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 20px;
   background: #fff;
 }
 .patient.ready {
-  box-shadow: inset 0 0 0 2px #9be3b2;
-}
-.patient.waiting {
-  opacity: 0.65;
+  box-shadow: inset 0 0 0 3px #9be3b2;
 }
 .patient-art {
-  width: 46px;
-  height: 46px;
+  width: 56px;
+  height: 56px;
 }
 .patient-info {
   display: grid;
-  gap: 1px;
+  gap: 3px;
   flex: 1;
-  min-width: 140px;
-  font-size: 0.8rem;
-  color: var(--ink-soft);
+  min-width: 0;
 }
 .patient-info b {
-  font-size: 1rem;
-  color: var(--ink);
+  line-height: 1.2;
 }
-.patient-status {
-  font-weight: 700;
-  color: var(--ink);
+.patient-info span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--f-small);
+  color: var(--ink-soft);
 }
 .patient .btn-game {
-  min-height: 46px;
-  padding: 0 18px;
-  font-size: 1rem;
-  margin-left: auto;
+  flex: none;
+  min-height: 48px;
+  padding: 0 20px;
 }
+.patient .feed {
+  flex: none;
+}
+/* Who gets a place when somebody goes home. */
+.queue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0 0;
+  padding: 0 14px;
+  font-size: var(--f-small);
+  color: var(--ink-soft);
+}
+.queue .patient-art {
+  overflow: hidden;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--tint);
+}
+.queue .patient-art:first-of-type {
+  margin-left: 4px;
+}
+/* The nearest places where an animal waits. */
 .rescue-places {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .rescue-places li {
   display: grid;
-  grid-template-columns: 22px 1fr auto;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
-  padding: 9px 12px;
-  border-radius: 14px;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 14px 8px 9px;
+  border-radius: 18px;
   background: #fff;
-  box-shadow: inset 3px 0 0 var(--c);
-  font-size: 0.88rem;
+}
+.rescue-places svg {
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 14%, #fff);
 }
 .rescue-places span {
   overflow: hidden;
@@ -224,5 +154,7 @@
   white-space: nowrap;
 }
 .rescue-places small {
+  display: block;
+  font-size: var(--f-label);
   color: var(--ink-soft);
 }

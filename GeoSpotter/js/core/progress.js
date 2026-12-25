@@ -8,6 +8,7 @@
 //   anything else – no XP.
 //   cleared      – a nature stop whose nearby wildlife was all observed while it was visited
 //                  (app/clearing.js decides; this class just remembers when).
+//   in bloom     – where your pollen opened flowers (app/bloom.js decides; remembered here, like a cleared area).
 //
 // XP used to be called "points": the save keeps the old `points` field, so progress carries over.
 // Persistence goes through a {load(), save(data)} adapter (localStorage here, PlayerPrefs in Unity).
@@ -22,6 +23,7 @@ import { Emitter } from './events.js';
 import { isScene } from './scenes.js';
 
 const DAY_MS = 24 * 3600 * 1000;
+const NO_STATS = { visited: 0, acted: 0, observed: 0, cleared: 0, released: 0, bloomed: 0 };
 
 /** Total XP needed to reach a level: L2 = 200, L3 = 600, L4 = 1200, L5 = 2000… */
 export const xpForLevel = (level) => 100 * level * (level - 1);
@@ -30,6 +32,16 @@ export function levelFor(xp) {
   let L = 1;
   while (xp >= xpForLevel(L + 1)) L++;
   return L;
+}
+
+/** What reaching a level gives: items, and maybe `foster`, a care slot. gifts = CONFIG.LEVEL_GIFTS */
+export function levelGift(level, gifts) {
+  const out = {};
+  for (const [every, items] of Object.entries(gifts)) {
+    if (level % every) continue;
+    for (const [id, n] of Object.entries(items)) out[id] = (out[id] || 0) + n;
+  }
+  return out;
 }
 
 /** 0..1 progress from the current level to the next. */
@@ -52,7 +64,8 @@ export class Progress extends Emitter {
       done: saved.done || {}, // poi id -> time the action was performed
       cleared: saved.cleared || {}, // stop id -> time its area was cleared
       clearedAs: saved.clearedAs || {}, // stop id -> {biome, realm, season, daylight} then (its roamers stay the same)
-      stats: { visited: 0, acted: 0, observed: 0, cleared: 0, released: 0, ...(saved.stats || {}) },
+      blooms: saved.blooms || {}, // id -> {at, lat, lng, as}: where flowers opened, and the moment
+      stats: { ...NO_STATS, ...(saved.stats || {}) },
     };
   }
 
@@ -146,7 +159,12 @@ export class Progress extends Emitter {
     return Object.keys(this.data.cleared).map((id) => [id, this.clearOf(id)]);
   }
 
-  /** Counters for the profile: visited, acted, observed, cleared, released. */
+  /** Every remembered place where your flowers opened: [id, {at, lat, lng, as}][]. */
+  blooms() {
+    return Object.entries(this.data.blooms);
+  }
+
+  /** Counters for the profile: visited, acted, observed, cleared, released, bloomed. */
   get stats() {
     return this.data.stats;
   }
@@ -187,8 +205,20 @@ export class Progress extends Emitter {
     this.#save(now);
   }
 
+  /**
+   * Remember that flowers opened here, and the biome and context then (as in markCleared). Returns its id.
+   * @param {{lat:number, lng:number}} at
+   */
+  markBloom({ lat, lng }, as, now = Date.now()) {
+    const id = `bloom:${now}`;
+    this.data.blooms[id] = { at: now, lat, lng, as };
+    this.data.stats.bloomed++;
+    this.#save(now);
+    return id;
+  }
+
   reset(now = Date.now()) {
-    this.data = { points: 0, visits: {}, done: {}, cleared: {}, clearedAs: {}, stats: { visited: 0, acted: 0, observed: 0, cleared: 0, released: 0 } };
+    this.data = { points: 0, visits: {}, done: {}, cleared: {}, clearedAs: {}, blooms: {}, stats: { ...NO_STATS } };
     this.#save(now);
     this.emit('total', this.#totals());
   }
@@ -210,12 +240,13 @@ export class Progress extends Emitter {
   }
 
   #save(now) {
-    // Keep the save small: forget visits, clears and symbolic scenes whose effect ended long ago.
+    // Keep the save small: forget visits, clears, blooms and symbolic scenes whose effect ended long ago.
     const cutoff = now - this.cooldownMs * 4;
     for (const [id, t] of Object.entries(this.data.visits)) if (t < cutoff) delete this.data.visits[id];
     for (const [id, t] of Object.entries(this.data.cleared)) if (t < now - DAY_MS) delete this.data.cleared[id];
     for (const [id, t] of Object.entries(this.data.done)) if (isScene(id) && t < now - DAY_MS) delete this.data.done[id];
     for (const id of Object.keys(this.data.clearedAs)) if (!(id in this.data.cleared)) delete this.data.clearedAs[id];
+    for (const [id, { at }] of Object.entries(this.data.blooms)) if (at < now - DAY_MS) delete this.data.blooms[id];
     this.store?.save(this.data);
   }
 }

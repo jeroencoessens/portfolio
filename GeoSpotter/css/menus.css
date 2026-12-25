@@ -1,5 +1,5 @@
-/* The full-screen pages behind the profile and bag buttons (ui/menus.js), and what most tabs share: level card, stats, bars,
-   items, rings, empty states. The collection has its own files: film.css, collection.css, species.css. */
+/* The full-screen pages behind the profile and bag buttons (ui/menus.js), and what the tabs share (ui/tabs/parts.js): the large ring or the card
+   a page opens with, rows of goals, tiles, lists, rings, empty states. The collection has its own files: film.css, collection.css, species.css. */
 
 .overlay.menu {
   --pad: 14px; /* left and right of the page; film runs over it, to the edges of the screen */
@@ -43,7 +43,7 @@
   background: #f1f6f1;
   color: var(--ink-soft);
   font: inherit;
-  font-size: 0.74rem;
+  font-size: var(--f-label);
   font-weight: 700;
   box-shadow: 0 3px 0 var(--edge);
   cursor: pointer;
@@ -95,72 +95,187 @@
 .menu h3 {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 20px 0 8px;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-soft);
+  gap: 8px;
+  margin: 26px 2px 10px;
+  font-size: var(--f-text);
+}
+.menu h3:first-child {
+  margin-top: 8px;
 }
 .menu h3 > span {
   margin-left: auto;
-}
-.chip-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  min-height: 38px;
-  padding: 6px 13px;
-  border: 0;
-  border-radius: 999px;
-  background: #fff;
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 700;
-  box-shadow: 0 3px 0 var(--edge);
-  cursor: pointer;
-}
-.chip-btn small {
   font-weight: 600;
   color: var(--ink-soft);
 }
-.chip-btn[aria-selected='true'] {
-  background: var(--ink);
-  color: #fff;
-  box-shadow: 0 3px 0 #0d1f15;
+.two-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 18px 0 24px;
 }
-.chip-btn[aria-selected='true'] small {
-  color: #bfd6c8;
-}
-/* A small raised button inside a card. */
-.btn-pill {
-  flex: none;
-  min-height: 40px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--rose);
-  color: #fff;
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 800;
-  box-shadow: 0 4px 0 #c94a69;
-  cursor: pointer;
-}
-.btn-pill:active,
-.menu-tabs button:active,
-.chip-btn:active {
+.tile:active,
+.menu-tabs button:active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 rgba(20, 60, 40, 0.3);
 }
 .muted {
-  margin: 4px 0;
-  font-size: 0.85rem;
+  margin: 16px 6px 0;
+  font-size: var(--f-small);
+  text-align: center;
   color: var(--ink-soft);
 }
-/* The card every tab opens with (ui/tabs/parts.js headCard): a ring or a disc, a title, and small facts. */
+/* What a page is about, large. */
+.hero {
+  display: grid;
+  justify-items: center;
+  padding: 18px 0 20px;
+  text-align: center;
+}
+.hero h2 {
+  margin: 10px 0 0;
+  font-size: var(--f-big);
+  line-height: 1.15;
+}
+.hero p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+  margin: 6px 0 0;
+  color: var(--ink-soft);
+}
+.hero p i,
+.goals b i {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-style: normal;
+}
+.ring-wrap > .hero-mark {
+  align-content: center;
+  width: 122px;
+  height: 122px;
+  background: #fff;
+  font-size: var(--f-huge);
+  font-weight: 800;
+  line-height: 1;
+}
+.ring-wrap > .hero-mark[data-picture] {
+  background: var(--track);
+}
+.hero-mark small {
+  margin-bottom: 2px;
+  font-size: var(--f-text);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+/* A row of things to reach: grey until you're there. */
+.goals {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+.goals li,
+.goals button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 7px;
+}
+.goals button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.goals b {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 7px;
+  font-size: var(--f-small);
+  color: var(--ink-soft);
+}
+.goals b i {
+  gap: 2px;
+}
+.goals .on b {
+  color: var(--ink);
+}
+.ring-wrap > .goal-mark {
+  position: static;
+  align-content: center;
+  width: 60px;
+  height: 60px;
+  background: #e3ebe5;
+  color: #7f9288;
+  font-size: var(--f-title);
+  font-weight: 800;
+  line-height: 1;
+}
+.goals .on .ring-wrap > .goal-mark {
+  background: var(--c);
+  color: #fff;
+}
+.goal-mark small {
+  font-size: var(--f-label);
+}
+.ring-wrap > .goal-mark.in-ring {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  background: color-mix(in srgb, var(--c) 15%, #fff);
+  color: var(--c);
+}
+.goals .on .ring-wrap > .goal-mark.in-ring {
+  background: var(--c);
+  color: #fff;
+}
+/* Six numbers, each a way to its own page. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.tile {
+  display: grid;
+  grid-template-columns: 27px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 13px;
+  min-height: 74px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  box-shadow: 0 3px 0 var(--edge);
+  cursor: pointer;
+}
+.tile svg {
+  grid-row: 1 / 3;
+  color: var(--c);
+}
+.tile b {
+  align-self: end;
+  font-size: var(--f-title);
+  line-height: 1.15;
+}
+.tile span {
+  align-self: start;
+  font-size: var(--f-small);
+  color: var(--ink-soft);
+}
+/* The card a page opens with where a list follows (headCard): a ring or a disc, a title, and small facts. */
 .head-card {
   display: flex;
   align-items: center;
@@ -172,7 +287,7 @@
 }
 .ring-wrap > .head-mark {
   background: none;
-  font-size: 1.35rem;
+  font-size: var(--f-title);
   font-weight: 800;
 }
 .ring-wrap > .head-mark.disc {
@@ -182,35 +297,26 @@
   background: color-mix(in srgb, var(--c) 15%, #fff);
   color: var(--c);
 }
-.ring-wrap > .head-mark.photo {
-  width: 66px;
-  height: 66px;
-  background: var(--track);
-}
 .head-text {
   flex: 1;
   min-width: 0;
 }
 .head-text > b {
-  font-size: 1.08rem;
+  font-size: var(--f-text);
   line-height: 1.2;
 }
 .head-text p {
-  margin: 1px 0 0;
-  font-size: 0.82rem;
+  margin: 2px 0 0;
+  font-size: var(--f-small);
   line-height: 1.35;
   color: var(--ink-soft);
-}
-.head-text .level-bar {
-  height: 9px;
-  margin: 6px 0 2px;
 }
 .head-facts {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 13px;
   margin-top: 6px;
-  font-size: 0.8rem;
+  font-size: var(--f-small);
   color: var(--ink-soft);
 }
 .head-facts span {
@@ -220,22 +326,6 @@
 }
 .head-facts svg {
   flex: none;
-}
-.head-facts b {
-  color: var(--ink);
-}
-.level-bar {
-  height: 12px;
-  margin: 8px 0 6px;
-  border-radius: 999px;
-  background: var(--track);
-  overflow: hidden;
-}
-.level-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--green);
 }
 .stats {
   display: grid;
@@ -254,85 +344,50 @@
   text-align: center;
 }
 .stat b {
-  font-size: 1.15rem;
+  font-size: var(--f-title);
 }
 .stat span {
-  font-size: 0.72rem;
+  font-size: var(--f-label);
   color: var(--ink-soft);
 }
-.bars {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.bars li {
-  display: grid;
-  grid-template-columns: 18px 76px 1fr auto;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 0;
-  font-size: 0.85rem;
-}
-.bars i {
-  height: 10px;
-  border-radius: 999px;
-}
-.bars em {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-style: normal;
-  color: var(--ink-soft);
-}
+/* What you carry: how full each pocket is, and how much is in it. */
 .items {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-  gap: 8px;
-  margin: 10px 0;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
 }
 .item {
   display: grid;
-  grid-template-columns: 52px 1fr auto;
-  grid-template-rows: auto auto;
-  column-gap: 10px;
-  align-items: center;
-  padding: 10px;
-  border-radius: 16px;
+  justify-items: center;
+  align-content: start;
+  padding: 16px 10px 14px;
+  border-radius: 20px;
   background: #fff;
+  text-align: center;
 }
-.item.empty {
-  opacity: 0.6;
-}
-.item-art {
-  grid-row: 1 / 3;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
+.ring-wrap > .item-art {
+  width: 60px;
+  height: 60px;
   background: color-mix(in srgb, var(--c) 14%, #fff);
+  color: var(--c);
 }
-.item > b {
-  grid-column: 3;
-  grid-row: 1;
-  font-size: 1.2rem;
+.item .item-count {
+  margin: 6px 0 2px;
+  font-size: var(--f-big);
+  line-height: 1;
 }
-.item > b small {
-  font-size: 0.7rem;
+.item > span:last-child {
+  margin-top: 1px;
+  font-size: var(--f-small);
+  line-height: 1.3;
   color: var(--ink-soft);
 }
-.item-name {
-  grid-column: 2;
-  grid-row: 1;
-  font-weight: 800;
-}
-.item-about {
-  grid-column: 2 / 4;
-  grid-row: 2;
-  font-size: 0.75rem;
-  color: var(--ink-soft);
+.item.none .ring-wrap,
+.item.none .item-count {
+  opacity: 0.45;
 }
 /* Progress rings (ui/tabs/parts.js ring()). */
 .ring-track,
@@ -361,31 +416,20 @@
   border-radius: 50%;
   background: var(--tint);
 }
-.chip-line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 10px 0 2px;
-}
-.chip-line .chip {
-  background: #fff;
-}
 .empty-card {
   display: grid;
   justify-items: center;
-  gap: 4px;
-  margin: 6px 0;
-  padding: 18px;
-  border-radius: 18px;
+  gap: 12px;
+  margin: 14px 0;
+  padding: 34px 26px;
+  border-radius: 24px;
   background: #fff;
   text-align: center;
   color: var(--ink-soft);
 }
 .empty-card p {
+  max-width: 300px;
   margin: 0;
-  font-size: 0.9rem;
-}
-.menu .btn-quiet {
-  display: block;
-  margin: 6px auto 0;
+  line-height: 1.4;
+  text-wrap: balance;
 }

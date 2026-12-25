@@ -23,132 +23,88 @@
 .reveal .btn-game {
   animation: none;
 }
-/* Your photo: a print that drops in and develops. */
-.reveal-photo {
-  margin: -4px auto 10px;
+/* The frame you just took, still on its strip (.side-film in film.css): the film runs on past the card. */
+.reveal-film {
+  display: grid;
+  justify-items: center;
+  margin: -22px -20px 14px;
 }
-.reveal-photo img {
+.reveal-film img {
   display: block;
-  width: min(240px, 66vw);
-  aspect-ratio: 1;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  border: 8px solid #fff;
-  border-radius: 3px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-  transform: rotate(-2deg);
-  margin: 0 auto;
-  animation: print-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards, develop 1.6s ease-out 0.15s backwards;
-}
-@keyframes print-in {
-  from {
-    opacity: 0;
-    transform: translateY(-26px) rotate(7deg) scale(1.12);
-  }
+  animation: develop 1.5s ease-out backwards;
 }
 @keyframes develop {
   from {
     filter: brightness(1.9) saturate(0.15) contrast(0.7);
   }
 }
-.reveal-art {
-  display: grid;
-  place-items: center;
-  width: 112px;
-  height: 112px;
-  margin: -2px auto 10px;
-  border-radius: 50%;
-  background: var(--tint, #5ccf6e);
-  box-shadow: 0 0 0 6px #fff, 0 0 0 8px color-mix(in srgb, var(--tint, #5ccf6e) 35%, transparent);
-}
-.reveal h2 {
-  margin: 6px 0 2px;
-  font-size: 1.5rem;
-}
-.reveal-sci {
-  margin: 0;
-  font-style: italic;
-  color: var(--ink-soft);
-}
-.reveal-meta {
-  margin: 8px 0;
-  font-size: 0.9rem;
-  color: var(--ink-soft);
-}
-/* How big this one was. */
-.reveal-size {
-  display: flex;
-  justify-content: center;
-  gap: 16px;
-  margin: 0 0 8px;
-  font-weight: 700;
-}
-.reveal-size span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.reveal-fact {
-  margin: 10px 0 12px;
-  font-size: 1rem;
-  line-height: 1.45;
-}
-.reveal-chips {
+.reveal-tags {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
   gap: 6px;
 }
+.reveal-bonus {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #5a3f00;
+}
+.reveal h2 {
+  margin: 8px 0;
+  font-size: var(--f-big);
+  line-height: 1.12;
+}
+.reveal-types {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+}
+.reveal-line {
+  margin: 12px 0 0;
+  font-size: var(--f-text);
+  line-height: 1.4;
+  text-wrap: balance;
+}
 .reveal-rewards {
-  margin: 12px 0;
-  padding: 8px 12px;
-  border-radius: 14px;
-  background: #f3f8f4;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  margin: 14px 0 16px;
+  padding: 0;
   list-style: none;
-  text-align: left;
 }
 .reveal-rewards li {
-  display: grid;
-  grid-template-columns: 20px 1fr auto;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 3px 0;
-  font-size: 0.9rem;
+  gap: 6px;
+  font-size: var(--f-title);
   animation: rise-in 0.3s ease-out backwards;
-}
-.reveal-rewards b {
-  color: var(--ink);
-}
-/* A species you've met before: a shorter card, quicker to tap through. */
-.reveal.compact .reveal-sci,
-.reveal.compact .reveal-fact,
-.reveal.compact .reveal-chips {
-  display: none;
-}
-.reveal.compact h2 {
-  margin-top: 4px;
 }
 .tag-shot {
   background: var(--c);
   color: #fff;
-  margin-right: 6px;
 }
 .tag-new {
   background: var(--gold);
   color: #4a3500;
 }
 .tag-size {
-  margin-left: 6px;
   background: var(--violet);
   color: #fff;
 }
-.tag-seen {
-  background: var(--secondary);
-  color: var(--ink-soft);
-}
-/* Its look (core/skins.js): a new skin, a shiny, and the skin's name with a dot in its colour. */
+/* Its look (core/skins.js): a new skin, or a shiny. */
 .tag-look,
 .tag-shiny {
-  margin-left: 6px;
   background: var(--c);
   color: #fff;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
@@ -164,14 +120,4 @@
   to {
     box-shadow: 0 0 0 2px #ffd84d, 0 0 16px rgba(255, 216, 77, 1);
   }
-}
-.look-name::before {
-  content: '';
-  display: inline-block;
-  width: 0.7em;
-  height: 0.7em;
-  margin-right: 4px;
-  border-radius: 50%;
-  background: var(--c);
-  vertical-align: -0.05em;
 }

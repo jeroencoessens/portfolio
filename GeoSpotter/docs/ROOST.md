@@ -1,6 +1,6 @@
 # Roost: what it is, and what GeoSpotter can learn from it
 
-**Status:** research and recommendations (6 Dec 2026). Facts come from public sources listed at the end; anything marked *(unverified)* could not be confirmed. **Built so far:** recommendation 3 as **Stamps** (build 9: place stamps and area postmarks; country stamps not yet), and the collection that tells you who's still out there (build 17). Pollen buys lost rolls of film since build 19 ([FILM-PACKS.md](FILM-PACKS.md)), so camera gear (recommendation 1) would be a second use for it. What comes when: [PROJECT.md](PROJECT.md#7-the-plan).
+**Status:** research and recommendations (6 Dec 2026). Facts come from public sources listed at the end; anything marked *(unverified)* could not be confirmed. **Built so far:** recommendation 3 as **Stamps** (build 9: place stamps and area postmarks; country stamps not yet), and the collection that tells you who's still out there (build 17). **Overtaken in build 21:** pollen makes flowers bloom around you now, and berries and seed packets are gone, so camera gear (recommendation 1) has no currency and the garden no seeds. What a camera can do is told by the animals themselves: every species has its own mode (long lens, macro, night…). What comes when: [PROJECT.md](PROJECT.md#7-the-plan).
 
 ---
 

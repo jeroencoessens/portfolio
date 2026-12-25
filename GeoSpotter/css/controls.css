@@ -1,4 +1,5 @@
-/* Controls shared by every screen. Two kinds that must never look alike: BUTTONS (.btn-game, .btn-round, .btn-quiet) are raised with a hard bottom edge and take taps; LABELS (.tag, .chip) are flat. */
+/* Controls shared by every screen. Two kinds that must never look alike: BUTTONS (.btn-game, .btn-round, .btn-white) are raised with a
+   hard bottom edge and take taps; LABELS (.tag, .type) are flat. */
 
 /* Round buttons: raised discs. */
 .btn-round {
@@ -46,11 +47,35 @@
     transform: scale(1.22);
   }
 }
-/* How rare a species is (ui/format.js stars). */
-.stars {
-  font-style: normal;
-  letter-spacing: 1px;
-  color: var(--amber);
+/* The two types of a species (ui/types.js): what it does for the rest of nature, in its own colour, and how to photograph it, as a
+   mode on the screen of a camera. */
+.type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 13px 0 9px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--c);
+  color: #fff;
+  font: inherit;
+  font-size: var(--f-small);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.type-approach {
+  border-radius: 9px;
+  background: var(--camera);
+}
+button.type {
+  min-height: 38px;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 70%, #000);
+  cursor: pointer;
+}
+button.type:active {
+  transform: translateY(2px);
+  box-shadow: none;
 }
 /* Small flat labels (never tappable) */
 .tag {
@@ -58,7 +83,7 @@
   display: inline-block;
   padding: 2px 8px;
   border-radius: 6px;
-  font-size: 0.7rem;
+  font-size: var(--f-label);
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -71,7 +96,7 @@
   height: 24px;
   padding: 0 6px;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: var(--f-label);
   font-weight: 800;
   line-height: 24px;
   text-align: center;
@@ -81,6 +106,7 @@
   top: -6px;
   left: -6px;
   background: var(--primary);
+  font-style: normal;
 }
 .btn-badge:empty {
   display: none;
@@ -97,7 +123,7 @@
   background: var(--primary);
   color: #fff;
   font: inherit;
-  font-size: 1.1rem;
+  font-size: var(--f-text);
   font-weight: 800;
   box-shadow: 0 5px 0 var(--primary-edge), 0 10px 24px rgba(194, 16, 90, 0.35);
   cursor: pointer;
@@ -128,7 +154,7 @@
   padding: 3px 9px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.25);
-  font-size: 0.9rem;
+  font-size: var(--f-small);
 }
 @keyframes nudge {
   50% {
@@ -142,6 +168,27 @@
 }
 .btn-game svg {
   flex: none;
+}
+/* A white button, for what's beside the point: with an icon, or two on a row. */
+.btn-white {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 50px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--edge);
+  cursor: pointer;
+}
+.btn-white:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(20, 60, 40, 0.3);
 }
 /* A row of progress dots, filled by dotsHtml() (ui/format.js). Whoever shows them sets the size and colours. */
 .dots {
@@ -160,32 +207,17 @@
 .dots i.on {
   background: var(--on, var(--green));
 }
-/* Low-emphasis text button (still a button: underlined, pointer). */
-.btn-quiet {
-  border: 0;
-  background: none;
+/* Small print: one line of it, and the rest folded in. */
+.small-print {
+  font-size: var(--f-label);
+  line-height: 1.45;
   color: var(--ink-soft);
-  font: inherit;
-  font-size: 0.9rem;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+}
+.small-print a {
+  color: inherit;
+}
+.small-print summary {
   cursor: pointer;
-  padding: 6px 10px;
-}
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--secondary);
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-.btn-small-round {
-  flex: none;
-  width: 42px;
-  height: 42px;
 }
 /* The bottom-centre close button (ui/close-dock.js): every close / leave, Pokémon GO style. A raised
    .btn-round, 60 px, centred without a transform (so .btn-round's :active press still works).

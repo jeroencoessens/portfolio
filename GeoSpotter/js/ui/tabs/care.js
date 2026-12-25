@@ -1,68 +1,59 @@
-// Bag → Care: rescued animals recovering with your km, care slots, their goodbye, and the nearest rescue places. Glue: js/app/care.js.
+// Bag → Care: the animals you rescued, getting better as you walk (and sooner with a meal), their goodbye, and where others wait.
+// Glue: js/app/care.js.
 
 import { groupHas } from '../../core/groups.js';
 import { svgIcon } from '../../data/icons.js';
-import { PATIENT_FROM } from '../../data/world-labels.js';
 import { coverPicture } from '../film.js';
 import { esc, km } from '../format.js';
 import { drawPage } from '../page.js';
-import { counted, headCard, ring } from './parts.js';
+import { ring } from './parts.js';
 
 /**
- * @param {{cfg, movement, collection, byId:Map<string, object>, places:{name:string, kind:string, distanceM:number, direction:string}[], picture:Function}} d
- *   places: the nearest rescue places with an animal waiting; picture: see drawPage in ui/page.js
- * @param {{release:(uid:string)=>void}} on
+ * @param {{cfg, movement, collection, inventory, byId:Map<string, object>, picture:Function,
+ *          places:{name:string, kind:string, distanceM:number, direction:string}[]}} d
+ *   places: the nearest places where an animal waits; picture: see drawPage in ui/page.js
+ * @param {{release:(uid:string)=>void, feed:(uid:string)=>void}} on
  */
-export function renderCare(el, { cfg, movement, collection, byId, places, picture }, on) {
-  const C = movement.data.care;
-  const R = cfg.MOVEMENT.CARE;
+export function renderCare(el, { cfg, movement, collection, inventory, byId, places, picture }, on) {
+  const { slots } = movement.data.care;
+  const meals = inventory.count('meal');
+  const MEAL = cfg.ITEMS.meal;
+
+  const portrait = (e) => `<span class="patient-art" style="--tint:${e.tint}" data-picture="${esc(coverPicture(collection, e.id))}">${svgIcon(`art:${e.art}`, { size: 28, color: '#fff', stroke: 2 })}</span>`;
   const card = (p) => {
     const e = byId.get(p.speciesId);
     if (!e) return '';
-    const ready = p.slot && p.doneM >= p.needM;
-    const farmed = groupHas(cfg.GROUPS, e, 'farmed'); // it moves to a sanctuary instead of into the wild
-    const status = !p.slot ? 'Waiting for a free care slot' : !ready ? `${km(p.needM - p.doneM)} of walking to go` : farmed ? 'Recovered: a sanctuary has room' : 'Recovered: ready to go home';
-    return `<li class="patient${ready ? ' ready' : ''}${p.slot ? '' : ' waiting'}" style="--tint:${e.tint}">
-      <div class="ring-wrap">${ring(p.doneM / p.needM, ready ? 'var(--green)' : 'var(--rose)', 62)}<span class="patient-art" data-picture="${esc(coverPicture(collection, e.id))}">${svgIcon(`art:${e.art}`, { size: 26, color: '#fff', stroke: 2 })}</span></div>
-      <div class="patient-info"><b>${esc(e.name)}</b><span>${PATIENT_FROM[p.source] || ''}</span><span class="patient-status">${status}</span></div>
-      ${ready ? `<button class="btn-game observe" type="button" data-release="${esc(p.uid)}">${svgIcon('ui:heart', { size: 20 })}<span>${farmed ? 'Rehome' : 'Release'}</span></button>` : ''}
+    const well = p.doneM >= p.needM;
+    const goes = groupHas(cfg.GROUPS, e, 'farmed') ? ['To a sanctuary', 'Rehome'] : ['Ready to go home', 'Release'];
+    const button = well
+      ? `<button class="btn-game observe" type="button" data-release="${esc(p.uid)}">${goes[1]}</button>`
+      : meals
+        ? `<button class="btn-round btn-sm feed" type="button" data-feed="${esc(p.uid)}" aria-label="Give a meal: ${km(cfg.MOVEMENT.CARE.MEAL_M)} less to go">${svgIcon(MEAL.icon, { size: 24, color: MEAL.color })}<i class="btn-badge">${meals}</i></button>`
+        : '';
+    return `<li class="patient${well ? ' ready' : ''}">
+      <div class="ring-wrap">${ring(p.doneM / p.needM, well ? 'var(--green)' : 'var(--rose)', 72)}${portrait(e)}</div>
+      <div class="patient-info"><b>${esc(e.name)}</b><span>${well ? goes[0] : `${svgIcon('ui:footprints', { size: 17 })}${km(p.needM - p.doneM)}`}</span></div>
+      ${button}
     </li>`;
   };
-  const n = C.patients.length;
-  const foster = C.slots.filter((s) => !s.permanent);
-  const uses = foster.reduce((sum, s) => sum + s.uses, 0);
+  const queue = movement.waiting.map((p) => byId.get(p.speciesId)).filter(Boolean);
+  const place = (pl) => {
+    const { color, icon, symbolic } = cfg.POI_KINDS[pl.kind];
+    return `<li style="--c:${color}">${svgIcon(icon, { size: 22, color })}<span>${esc(pl.name)}${symbolic ? `<small>${cfg.SCENES.LABEL}</small>` : ''}</span><b>${km(pl.distanceM)} ${pl.direction}</b></li>`;
+  };
+
   const html = `
-    ${headCard({
-      color: 'var(--rose)',
-      share: movement.inCare.length / C.slots.length,
-      mark: n,
-      title: n ? `${n} ${n === 1 ? 'animal' : 'animals'} in your care` : 'Nobody in your care',
-      sub: 'They recover while you walk.',
-      facts: [
-        ['ui:house', counted(C.slots.length - foster.length, 'home burrow')],
-        ...(foster.length ? [['ui:hand-heart', `${counted(foster.length, 'foster place')} (for ${uses} more)`]] : []),
-        ...(C.released ? [['ui:sprout', `${counted(C.released, 'animal')} helped so far`]] : []),
-      ],
-    })}
     ${
-      C.patients.length
-        ? `<ul class="patients">${[...movement.inCare, ...movement.waiting].map(card).join('')}</ul>`
-        : `<div class="empty-card">${svgIcon('ui:hand-heart', { size: 34 })}<p>Animals you rescue recover here while you walk. Look for the tall light beams on the map: <b>red</b> at zoos and factory farms, <b>orange</b> at symbolic scenes (new ones every few hours), <b>pink</b> at sanctuaries (one animal a day).</p></div>`
+      movement.inCare.length
+        ? `<h3>In your care <span>${movement.inCare.length} of ${slots.length} places</span></h3><ul class="patients">${movement.inCare.map(card).join('')}</ul>${
+            queue.length ? `<p class="queue" aria-label="Waiting for a place: ${esc(queue.map((e) => e.name).join(', '))}">${svgIcon('ui:hourglass', { size: 20 })}Next${queue.map(portrait).join('')}</p>` : ''
+          }`
+        : `<div class="empty-card">${svgIcon('ui:hand-heart', { size: 40, color: 'var(--rose)' })}<p>Animals you rescue get better here as you walk. Follow a beam of light on the map to find one.</p></div>`
     }
-    <h3>Rescue places nearby <span>beams on the map</span></h3>
-    ${
-      places.length
-        ? `<ul class="rescue-places">${places
-            .map((pl) => {
-              const K = cfg.POI_KINDS[pl.kind];
-              return `<li style="--c:${K.color}">${svgIcon(K.icon, { size: 18, color: K.color })}<span>${esc(pl.name)}${K.symbolic ? ` <small>${cfg.SCENES.LABEL}</small>` : ''}</span><b>${km(pl.distanceM)} ${pl.direction}</b></li>`;
-            })
-            .join('')}</ul>`
-        : '<p class="muted">None loaded around you yet. Zoom out on the map to look for beams further away.</p>'
-    }
-    <p class="muted">More room: every ${R.FOSTER_PER_LEVELS} levels and the ${Object.keys(cfg.MOVEMENT.WEEKLY_REWARDS).find((k) => cfg.MOVEMENT.WEEKLY_REWARDS[k].foster)} km weekly goal (each foster place helps ${R.FOSTER_USES} animals).</p>`;
+    ${places.length ? `<h3>They need you</h3><ul class="rescue-places">${places.map(place).join('')}</ul>` : ''}`;
   drawPage(el, html, picture)?.addEventListener('click', (e) => {
-    const patient = e.target.closest('[data-release]');
-    if (patient) on.release(patient.dataset.release);
+    const { release, feed } = e.target.closest('button')?.dataset || {};
+    if (release) on.release(release);
+    if (feed) on.feed(feed);
   });
 }

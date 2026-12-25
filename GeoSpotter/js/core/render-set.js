@@ -1,5 +1,5 @@
-// What to draw around the player, in how much detail (CONFIG.RENDER explains the levels), and which rescue
-// places get a light beam. Pure; port 1:1.
+// What to draw around the player, in how much detail (CONFIG.RENDER explains the levels), which animals you recognise,
+// and which rescue places get a light beam. Pure; port 1:1.
 //
 //   • Chosen: every landmark (rescue place) within `landmarkM`, plus at most `max` other things within
 //     `radiusM`, nearest first: places get at least half of that (you navigate by them), wildlife the rest.
@@ -45,10 +45,25 @@ export function renderSet(items, { radiusM, landmarkM, max }, rules, before = ne
 }
 
 /**
+ * Which animals you recognise; the others are dark shapes until you walk up to them (owner, build 21). You don't forget: whoever
+ * you recognised once stays recognised as long as it's around, so nothing flickers at the edge.
+ * @param {{id:string, d:number, sure?:boolean}[]} animals  d = metres from the player; sure = in reach, or your buddy senses it
+ * @param {object} rules  CONFIG.RENDER
+ * @param {Set<string>} [before]  the previous result
+ * @returns {Set<string>} their ids
+ */
+export const recognised = (animals, rules, before = new Set()) =>
+  new Set(animals.filter(({ id, d, sure }) => sure || d <= rules.KNOW_M || before.has(id)).map(({ id }) => id));
+
+/**
  * How much bigger than life something is drawn, so you can still tell what it is: for its distance (`d` metres) or
  * because the map is zoomed out (`zoomScale` ≥ 1), whichever is more. Never both, or far things would look bigger than near ones.
+ * `quiet`: 1 for what doesn't have to stand out from above, 0 for what does. It grows less when you zoom out.
  */
-export const sizeAt = (d, zoomScale, rules) => Math.max(zoomScale, Math.min(rules.MODEL_MAX_GROWTH, Math.max(1, (d / rules.FULL_M) ** rules.MODEL_GROWTH)));
+export function sizeAt(d, zoomScale, rules, quiet = 0) {
+  const far = Math.min(rules.MODEL_MAX_GROWTH, Math.max(1, (d / rules.FULL_M) ** rules.MODEL_GROWTH));
+  return Math.max(far, 1 + (zoomScale - 1) * (1 - quiet * (1 - rules.QUIET_GROWTH)));
+}
 
 /**
  * Which rescue places get a light beam: one per `spacingM`, or a zoo with thirty enclosures would be a wall of

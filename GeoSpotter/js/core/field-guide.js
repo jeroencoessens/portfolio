@@ -1,5 +1,6 @@
-// How the collection is laid out: which species each of its three views lists, in what order, how far you are, and whether
-// a species could be around you right now. Pure; port 1:1. The screens: ui/tabs/collection.js, ui/tabs/species.js.
+// How the collection is laid out: which species each of its three views lists, in what order, what you can narrow them down to,
+// how far you are, the strip with your last photos, and whether a species could be around you right now. Pure; port 1:1. The
+// screens: ui/tabs/collection.js, ui/tabs/species.js.
 //
 //   • mine   – everything you know, as one long film: the newest first, numbered in the order you first saw them. That's what
 //              you've met, and what you've only seen on a lost roll (core/rolls.js); only what you met counts in "how far"
@@ -57,6 +58,21 @@ export function guideSections(entries, collection, groups) {
     .filter((s) => s.entries.length)
     .map((s) => ({ ...s, ...howFar(s.entries, collection) }));
 }
+
+/** Is this species in a group, or does it have a role (data/types.js)? No id is both. */
+export const isOne = (entry, id) => entry.group === id || entry.role === id;
+
+/** What a list can be narrowed down to: its groups, then its roles, in the order of their own tables: [{id, met, seen, total}]. */
+export const guideFilters = (entries, collection, groups, roles) =>
+  [...Object.keys(groups), ...Object.keys(roles)].map((id) => ({ id, ...howFar(entries.filter((e) => isOne(e, id)), collection) })).filter((f) => f.total);
+
+/** Your photos as they come off the roll, the last one first: [{id, look, photo}]. most: as many as fit on one. */
+export const lastPhotos = (collection, most) =>
+  collection.knownIds
+    .flatMap((id) => Object.entries(collection.looks(id)).map(([look, { photo }]) => ({ id, look, photo })))
+    .filter(({ photo }) => photo)
+    .sort((a, b) => b.photo.at - a.photo.at || code(a.id, b.id) || code(a.look, b.look))
+    .slice(0, most);
 
 /** Every region with how far you are: [{realm, met, seen, total}]. */
 export const regionProgress = (realms, { catalog, groups, collection }) =>

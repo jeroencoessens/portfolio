@@ -1,7 +1,7 @@
 // The sounds of film, made on the spot: foil, the clicks of its holes, the fizz of developer, and a chord that's fuller for a
 // rarer finish. Quiet by nature: paper and metal, not a slot machine. Each comes with a tick you can feel (Android only).
 
-import { buzz } from './bubbles.js';
+import { buzz } from './device.js';
 
 const SCALE = [0, 7, 12, 16, 19, 24, 28]; // semitones above BASE
 const BASE = 330;

@@ -1,6 +1,16 @@
 {
  "catalogVersion": 4,
  "output": {
+  "bags": [
+   [
+    {"berry":8,"film":12,"finefilm":3,"pollen":1520,"profilm":1,"roll":2,"seed":4},
+    {"film":12,"film3200":1,"film800":3,"meal":8,"pollen":120,"roll":5}
+   ],
+   [{"berry":0,"film":12,"pollen":499,"roll":0,"seed":0},{"film":12,"meal":0,"pollen":499,"roll":0}],
+   [{"film":15,"pollen":480,"seed":1},{"film":15,"pollen":5,"roll":2}],
+   [{"pollen":99000},{"pollen":0,"roll":11}],
+   [{},{"pollen":0}]
+  ],
   "both": {
    "passport": {
     "areas": {
@@ -25,7 +35,21 @@
     "visits": {"osm:way/102375226":1796644805000,"tile:77":1796644802000,"wiki:en/1":1796644803000}
    }
   },
+  "films": {
+   "looks": {
+    "mallard": {
+     "dusky": {"count":1,"firstAt":1796644800000,"photo":{"at":1796644800000,"film":"film3200","tier":"clear"}},
+     "frost": {"count":1,"firstAt":1796644800000,"photo":{"at":1796644800000}}
+    },
+    "red-fox": {
+     "classic": {"count":1,"firstAt":1796644800000,"photo":{"at":1796644800000,"film":"film800","tier":"clear"}},
+     "shiny": {"count":1,"firstAt":1796644800000,"photo":{"at":1796644800000,"film":"film","tier":"clear"}}
+    }
+   },
+   "species": {}
+  },
   "noStickers": null,
+  "nobody": {"collection":null,"inventory":null},
   "nothing": {"passport":null,"progress":null},
   "stickers": {
    "instances": {"1_1:5":1796644800000},

@@ -4,9 +4,9 @@
 
 import { CONFIG } from '../config.js';
 import { haversineM } from '../core/geo.js';
-import { groupNoun } from '../core/groups.js';
+import { groupNoun, isStill } from '../core/groups.js';
 import { mergePlaces, withoutFarmSheds } from '../core/places.js';
-import { FULL, renderSet } from '../core/render-set.js';
+import { FULL, recognised, renderSet } from '../core/render-set.js';
 import { coatOf, skinTint } from '../core/skins.js';
 import { app, collection, game, hud, poiService, progress, sources, spawnService, view } from './app.js';
 import { isSensed } from './buddy.js';
@@ -35,6 +35,9 @@ export const actionable = (poi) => (poi.spawn ? !collection.isCollected(poi.spaw
 // A visited stop in reach is NOT "near": it stays lavender until it's ready again.
 const readyHere = (poi) => game.isNear(poi.id) && actionable(poi);
 
+/** An animal too far away to tell what it is: a dark shape (core/render-set.js). */
+export const isHidden = ({ spawn }) => !!spawn?.who && !view.recognised.has(spawn.who);
+
 /**
  * How a place or animal looks right now: the three states, plus the buddy's shimmer on wildlife it
  * senses and a bright beacon on landmarks where an animal waits to be rescued.
@@ -44,11 +47,13 @@ const visualState = (poi) => ({
   spent: progress.isSpent(poi),
   visited: progress.visitedFraction(poi),
   sensed: isSensed(poi),
+  hidden: isHidden(poi),
   rescue: rescueWaiting(poi),
 });
 
 game.on('poi:enter', ({ poi }) => {
-  app.layer?.objects.setState(poi.id, { near: actionable(poi) });
+  if (poi.spawn) view.recognised.add(poi.spawn.who);
+  app.layer?.objects.setState(poi.id, { near: actionable(poi), hidden: false });
   if (view.levels.get(poi.id) !== FULL) view.renderSetAt = null; // in reach: a full model from the next frame on
 });
 game.on('poi:exit', ({ poi }) => app.layer?.objects.setState(poi.id, { near: false }));
@@ -60,6 +65,7 @@ game.on('poi:exit', ({ poi }) => app.layer?.objects.setState(poi.id, { near: fal
  *   • Its name stays "Unknown bird" until you know the species: you met it, or saw it on a lost roll of film.
  *   • Its colours are the species' in its seeded skin (core/skins.js): `coat` for the model, `tint` for its ring and its
  *     icon. A shiny shows only in the photo scene, for the player who rolled it: a surprise up close.
+ *   • `who` is this one animal, whether you know its species or not; null for what grows, which never hides (isHidden).
  *   • Its id changes with the time slot, the species (dusk can change the pick), "known" and "met" (until then it has a
  *     gem), so the model is rebuilt whenever what it shows changes.
  * @param {{instance:string, entry:object, lat:number, lng:number, skin:string, roam?:boolean}} w
@@ -78,7 +84,7 @@ export function wildlifePoi(w) {
     kind: 'spawn',
     name: known ? entry.name : `Unknown ${groupNoun(CONFIG.GROUPS, entry)}`,
     source: 'spawn',
-    spawn: { ...w, known, met, coat: skinTint(coatOf(entry), skin, false, CONFIG.SKINS), tint: skinTint(entry.tint, skin, false, CONFIG.SKINS) },
+    spawn: { ...w, known, met, who: isStill(CONFIG.GROUPS, entry) ? null : `${instance}:${entry.id}`, coat: skinTint(coatOf(entry), skin, false, CONFIG.SKINS), tint: skinTint(entry.tint, skin, false, CONFIG.SKINS) },
   };
   made.set(w, poi);
   return poi;
@@ -181,7 +187,7 @@ export const refreshVisualState = (poi) => app.layer?.objects.setState(poi.id, v
 
 /**
  * Choose what to draw and in how much detail (core/render-set.js): the nearest `maxDrawn` things within
- * `drawRadiusM` (debug panel → Objects), plus every rescue place within POI.LANDMARK_RADIUS_M.
+ * `drawRadiusM` (debug panel → Objects), plus every rescue place within POI.LANDMARK_RADIUS_M. And which animals you recognise.
  * Runs every frame, but only does something when you moved a bit or were asked to (force).
  */
 export function refreshRenderSet(force = false) {
@@ -191,10 +197,15 @@ export function refreshRenderSet(force = false) {
   if (!force && view.renderSetAt && haversineM(p.lat, p.lng, view.renderSetAt.lat, view.renderSetAt.lng) < 20) return;
   view.renderSetAt = { lat: p.lat, lng: p.lng };
   const things = new Map();
-  const add = (poi, d) =>
-    things.set(poi.id, { poi, id: poi.id, d, place: !poi.spawn, landmark: !poi.spawn && !!kindOf(poi).landmark, live: !!poi.moving || game.isNear(poi.id) || isSensed(poi) });
+  const animals = [];
+  const add = (poi, d) => {
+    const sure = game.isNear(poi.id) || isSensed(poi);
+    things.set(poi.id, { poi, id: poi.id, d, place: !poi.spawn, landmark: !poi.spawn && !!kindOf(poi).landmark, live: !!poi.moving || sure });
+    if (poi.spawn?.who) animals.push({ id: poi.spawn.who, d, sure });
+  };
   for (const poi of game.pois.values()) add(poi, game.distances.get(poi.id));
   for (const poi of sources.decoys) add(poi, haversineM(p.lat, p.lng, poi.lat, poi.lng));
+  view.recognised = recognised(animals, CONFIG.RENDER, view.recognised);
   view.levels = renderSet([...things.values()], { radiusM: settings.drawRadiusM, landmarkM: CONFIG.POI.LANDMARK_RADIUS_M, max: settings.maxDrawn }, CONFIG.RENDER, view.levels);
   layer.objects.sync([...view.levels].map(([id, level]) => ({ ...things.get(id), level })), visualState);
 }

@@ -2,7 +2,6 @@
 //   data-act a button · data-check a checkbox · data-slider a slider · data-override a world override
 //   data-f a read-out that panel.js fills
 
-import { CREDITS_HTML } from '../../data/credits.js';
 import { BUILD } from '../../version.js';
 import { esc } from '../format.js';
 
@@ -17,6 +16,7 @@ export const SLIDERS = {
   drawRadiusM: { ...logarithmic(100, 2400), text: (v) => `${v} m`, late: true },
   decoys: { to: (x) => nice(3000 * (x / 100) ** 2), from: (v) => 100 * Math.sqrt(v / 3000), text: String, late: true }, // fine steps near zero
   radiusM: { ...linear(5, 150, 1), text: (v) => `${v} m` },
+  knowM: { ...linear(100, 1100, 25), text: (v) => `${v} m`, late: true },
   dragSensitivity: { ...linear(0.2, 1.5, 0.05), text: (v) => v.toFixed(2) },
   zoomSensitivity: { ...linear(0.2, 1.5, 0.05), text: (v) => v.toFixed(2) },
 };
@@ -28,7 +28,7 @@ const override = (name, label, options) => `
     <select id="dbg-${name}" data-override="${name}"><option value="">Real</option>${options.map((o) => `<option value="${o[0]}">${o[1]}</option>`).join('')}</select></div>`;
 const same = (list) => list.map((v) => [v, v]);
 
-/** @param {object} o  the settings, plus radiusM, decoys and presets */
+/** @param {object} o  the settings, plus radiusM, knowM, decoys and presets */
 export function debugTemplate(o) {
   const slider = (name, label) => `
     <div class="row">
@@ -101,6 +101,7 @@ export function debugTemplate(o) {
     <details>
       <summary>Map &amp; game</summary>
       ${slider('radiusM', 'Reach')}
+      ${slider('knowM', 'Know animals')}
       ${slider('dragSensitivity', 'Drag sens.')}
       ${slider('zoomSensitivity', 'Zoom sens.')}
       ${check('followHeading', 'Camera turns with phone heading')}
@@ -123,13 +124,14 @@ export function debugTemplate(o) {
         ${button('reload', 'Reload places')}
         ${button('clearCache', 'Clear cache')}
         ${button('reset', 'Reset points')}
+        ${button('fillBag', 'Fill the bag')}
+        ${button('bloom', 'Flowers bloom here')}
         ${button('fillCollection', 'Add 60 test photos')}
         ${button('addRolls', 'Open 3 lost rolls')}
         ${button('resetCollection', 'Reset collection')}
         ${button('resetStamps', 'Reset stamps')}
         ${button('exportGps', 'Export GPS log')}
       </div>
-      <p class="note credits">${CREDITS_HTML}</p>
       <div class="keys">Demo: tap/click the map to walk · WASD/arrows · Shift = run · Q/E rotate · +/− zoom · \` toggles this panel · URL: ?sim=1&amp;lat=…&amp;lng=…&amp;debug=1</div>
     </details>`;
 }

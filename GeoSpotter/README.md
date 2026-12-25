@@ -16,6 +16,7 @@ A location-based nature game prototype (Pokémon GO meets a field guide) about w
 | [AGENTS.md](AGENTS.md) | project memory for AI agents: rules that must not drift, gotchas, test tricks (CLAUDE.md imports it) |
 | [docs/HISTORY.md](docs/HISTORY.md) | what changed in each build |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | research and design reasoning, data-source comparison |
+| [docs/UI.md](docs/UI.md) | every screen: its one job, what's on it, what was cut and why |
 | [docs/GAME-STATE.md](docs/GAME-STATE.md) | how it plays: the experience step by step, the economy, gaps, and how to investigate the UX |
 | [docs/MOVEMENT-REWARDS.md](docs/MOVEMENT-REWARDS.md) | the design for rewarding walking, running and biking (web phase built, native phase planned) |
 | [docs/UNITY.md](docs/UNITY.md) | the native Unity app: what must stay the same, what native adds |
@@ -28,19 +29,21 @@ A location-based nature game prototype (Pokémon GO meets a field guide) about w
 
 ### What you do
 
-- **Photograph wildlife.** Animals and plants stand in real natural areas, picked by **region, biome, season, time of day and weather**; everyone sees the same ones in the same spots. Walk up and tap **Observe**: the photo game opens full screen with the animal's 3D model at eye level, lit by the real sun. **Tap anywhere** when the breathing focus ring meets the dashed one. The photo goes into your **collection**.
+- **Photograph wildlife.** Animals and plants stand in real natural areas, picked by **region, biome, season, time of day and weather**; everyone sees the same ones in the same spots. An animal further away than 100 m is a **dark shape**: walk up to find out who it is. Then tap **Observe**: the photo game opens full screen with the animal's 3D model at eye level, lit by the real sun. **Tap anywhere** when the breathing focus ring meets the dashed one. The photo goes into your **collection**.
   - **Shots:** Clear, Sharp or Perfect. Better shots pay more and make it less likely that the animal startles ("Startled!": the shot is lost, the film is used, you try again).
-  - **Bonuses to discover:** a **Moment** (it strikes a pose), a **Close-up** (pinch or drag up; closeness makes it nervous) and **Good light** (drag sideways to walk around it until the sun is behind you; slowly, or it gets nervous). A berry calms it down.
+  - **Bonuses to discover:** **At ease** (its heart stayed green the whole time: it didn't mind you, and that pays most), a **Moment** (it strikes a pose), a **Close-up** (pinch or drag up; closeness makes it nervous) and **Good light** (drag sideways to walk around it, slowly, until the sun is behind you).
   - **Looks:** five colours per species (Classic, Golden, Dusky, and the rarer Ember and Frost), the same for everyone at a spot. Very rarely (1 in 256) an encounter is **shiny**, for you alone. Every animal and plant also has its own **size and weight**.
   - **Plants, trees and mushrooms are studied**: a calm version with no blur, nothing running off and no nerves.
-  - **Film:** every Snap uses one. Fine-grain (level 3+) and Pro (level 6+) film widen the focus window.
-- **Collect them all on film.** The bag opens on your collection, as strips of film. Every species is a frame with its portrait, and the kind of film says how rare it is, from Colour film to a Silver mirror. Three views: **My film** (newest first), **Region** (everything that lives in a part of the world; what you don't know yet is a frame that isn't developed) and **Here & now**. Tap a frame for that species' own page:
+  - **Every species has its way:** a long lens for who wants distance, a fast shutter for who never sits still, macro, night, portrait, landscape. The icon at the top left says which, and under the photo you read what the camera was set to.
+  - **Film:** every Snap uses one. Faster film (800 from level 3, 3200 from level 6) widens the focus window and startles less.
+- **Collect them all on film.** The bag opens on your last photos, on one strip to look back on; under it is every species as a frame with its portrait, and the kind of film says how rare it is, from Colour film to a Silver mirror. Three views: **My film** (newest first), **Region** (everything that lives in a part of the world; what you don't know yet is a frame that isn't developed) and **Here & now**. The round buttons show one group, or one **role**: what a species does for the rest of nature (Pollinator, Seed carrier, Recycler…). Tap a frame for that species' own page:
   - your own photo, with its frame against it (**Hold to the light** to tilt it, turn it over and read its back), and the film of its **six looks** (five colours and the shiny): one photo each, your best, so no duplicates;
-  - **this photo:** when and where, the weather, the shot, the film, who walked with you, how big and heavy it was;
-  - **about it:** three facts, its size, food, life span, family, how it's doing in the wild, how to find it;
-  - **where and when** to look, and whether it could be around you right now; your history together; a button to walk with it.
-- **Open lost rolls of film.** Somewhere far away a photographer lost one, and you find it on a walk: every 5 km and at the weekly goals, or for 500 pollen. Choose where it was lost, tear the pouch open and pull out five animals or plants, many of which you'd never meet at home. Each is a negative first, with a clue to guess by. They count as *seen*; only your own photo counts as *met*. Never for money, and they don't expire.
-- **Visit stops.** Parks, forests, water, wild places, sanctuaries, vegan food, and drinking water. Tap one on the map and swipe across its disc, or use the quick **Visit** button. Film, berries, seeds and XP fly into your bag; the stop turns lavender and fades back over 10 minutes.
+  - its **two types**: what it does for nature, and how to photograph it with respect;
+  - at a glance: a fact, how big it gets, what it eats, how it's doing in the wild, **where and when** to look, and whether it could be around you right now; a button to walk with it;
+  - folded up, for who wants more: everything about this photo, more about the species, and the two of you.
+- **Open lost rolls of film.** Somewhere far away a photographer lost one, and you find it on a walk: every 5 km, at the weekly goals, with every second level, and at the first captive place you free each day. Choose where it was lost, tear the pouch open and pull out five animals or plants, many of which you'd never meet at home. Each is a negative first, with a clue to guess by. They count as *seen*; only your own photo counts as *met*. Never for money, and they don't expire.
+- **Visit stops.** Parks, forests, water, wild places, sanctuaries, vegan food, and drinking water. Tap one on the map and swipe across its disc, or use the quick **Visit** button. Film, meals and XP fly to where they're kept; the stop turns lavender and fades back over 10 minutes.
+- **Carry pollen.** Every photo gives some, like a bee's visit, and fills the ring round your bag. When it's full it empties by itself: **flowers open around you**, and 3–5 animals come to them for half an hour.
 - **Clear an area.** Visit a nature stop and photograph everything within 50 m of it: 3–5 animals come out and roam there for 30 minutes.
 - **Rescue animals.** Open the place and **press and hold** (symbolic, in the game only). Where an animal waits, a beam of light stands on the map:
   - **captive places:** zoos, aquariums and enclosures from OpenStreetMap;
@@ -48,24 +51,24 @@ A location-based nature game prototype (Pokémon GO meets a field guide) about w
   - **symbolic scenes:** a snare in the woods, a ghost net by the water, a livestock truck in town… They stand for places like that everywhere, **not for anything at that spot**, and say so. There are about three within 500 m of you, wherever you are, and they change every three hours;
   - **sanctuaries** (pink): one animal a day needs you.
 - **Bear witness** at slaughterhouses, hunting stands, fish farms and farm sheds on the map. They're shown by what they are, never by a company's name.
-- **Take care of them.** A rescued animal recovers while you walk (2, 5 or 10 km by rarity). Then wild animals go back to the wild; hens, pigs, cows, sheep and other **farm animals move to a sanctuary**. You can care for three at a time (more with foster slots).
+- **Take care of them.** A rescued animal recovers while you walk (2, 5 or 10 km by rarity); a **meal** is as good as 500 m. Then wild animals go back to the wild; hens, pigs, cows, sheep and other **farm animals move to a sanctuary**. You can care for three at a time (more with foster slots).
 - **Walk with a buddy.** Pick an animal from your collection. It walks beside you, and every kilometre adds to your bond: gifts, a sense for its kind, calmer encounters, a heart on the photos you take together.
 - **Collect stamps** for every real place, and postmarks for every neighbourhood, village or town.
 - **Walks:** a signpost every km with a small reward (every fifth one has a roll of film), weekly goals at 5 / 25 / 50 km, a calendar with no streak to lose, distance badges.
-- **XP and levels:** every action gives XP; each level gives film, berries and pollen.
+- **XP and levels:** every action gives XP; each level gives film and meals, every second one a lost roll, every fifth a foster place.
 
 Real businesses, brands, buildings and monuments are left out on purpose: the game is about nature and animals. The one exception: fully vegan places keep their names, as friendly stops.
 
 ### What you see
 
-The main view is almost text-free. Things you can tap are raised, with a hard bottom edge; everything else is a flat label.
+The main view is almost text-free. Things you can tap are raised, with a hard bottom edge; everything else is a flat label. What every screen is for: [docs/UI.md](docs/UI.md).
 
 | Where | What |
 |---|---|
-| Top-left | **Context**: season, with a time-of-day or weather badge. Tap it for the details, what's out now and the data credits. |
-| Top-right | A small **debug** button and the mode tag (Demo, or GPS with accuracy). |
-| Bottom-left | **Profile**: level, XP ring, your buddy, this week's goals as three pips. Tabs: Me, Buddy, Walks. |
-| Bottom-right | **Bag**: film count, a pink count when a patient is ready to go, and a little canister when there's a lost roll to open. Tabs: Collection, Items, Care, Stamps. |
+| Top-left | **Context**: season, with a time-of-day or weather badge. Tap it for what that means now, the shapes around you and whose map it is. |
+| Top-right | A small **debug** button; next to it **Demo**, or how far off your position may be when that's a lot. |
+| Bottom-left | **Profile**: your level in a ring of XP, and your buddy. Tabs: Me, Buddy, Walks. |
+| Bottom-right | **Bag**: in a ring of pollen, with your film, a pink count when a patient is ready to go, and a little canister when there's a lost roll to open. Tabs: Collection, Items, Care, Stamps. |
 | Bottom-centre | Only when something is in reach (100 m): what it is, and one action button. |
 
 - **Three looks** for everything you can act on: its own colour (out of reach), gold with a bobbing chevron (ready), lavender or washed out (done).
@@ -118,36 +121,40 @@ Commit and push `GeoSpotter/` **and** `data/geospotter-farms/` (the farms file);
 
 ### A. On your computer (10 minutes)
 
-Open the demo URL above. The debug panel's header should say **build 20**. A short **Waking up the wildlife…** card shows first, while the map around you loads.
+Open the demo URL above. The debug panel's header should say **build 21**. A short **Waking up the wildlife…** card shows first, while the map around you loads.
 
-1. **Real models everywhere.** Look around, then scroll out and in: trees, animals and places stand all the way to the horizon, simpler from 600 m on. **Debug → Objects & performance** shows how many of each (full, model, low-res), and the draw calls (110 to 140).
+1. **Who's that?** Animals further away than 100 m are dark shapes; plants and places keep their colours. Walk towards one: it shows itself when it's in reach, and stays that way when you walk back. **Debug → Objects & performance → Know animals** changes the distance.
+   - **Real models everywhere:** scroll out and in: trees, animals and places stand all the way to the horizon, simpler from 600 m on. The same part of the panel shows how many of each (full, model, low-res), and the draw calls (110 to 150).
    - **Open land only:** look at the lake in Regent's Park or go to Hyde Park (`51.5057,-0.1650`): the water is empty, ducks stand on the banks. Wellington Barracks (`51.5003,-0.1370`) and Pentonville prison (`51.5450,-0.1160`) are empty too.
 2. **Rescue places.** From the start position you should see a few light beams. Click one with a symbolic scene (a truck, a snare, a shop front…): the card says **Symbolic scene** and what that means. Click **Walk there**, press and hold the disc: a rescued animal's card follows.
    - **Farms:** **Go to → Umbria · two factory farms**. The farm can be freed from 250 m away.
-   - **Bag → Care:** your patients, and the nearest places where an animal waits.
-3. **Care.** **Debug → Walks, buddy & care → +1 km walked** a few times: a pink count appears on the bag. A farm animal's button says **Rehome** (it moves to a sanctuary), a wild one's **Release**. **Bag → Collection → Region → Farm animals** fills up.
-4. **Stops.** Click one and swipe across its disc: items fly into the bag, a stamp follows. The dots on the pill show how far you are with clearing the area; photograph everything around it and animals come out to roam.
-5. **Photos.** Observe an animal: tap when the rings meet. Try a miss (the picture blurs for a moment), a Moment, a Close-up and Good light (**Debug → World → Time of day: day** if it's dark outside). Study a plant: calm, and any tap is at least Clear. Closing works at any moment.
-   - The card after a photo says how big it was, and on which film it's kept when that's new. **Add to collection** puts it in your collection.
+   - **A captive place** (the zoo next to the park): the first one you free each day also gives a lost roll of film.
+3. **Care.** **Bag → Care**: every patient has a ring and a button with a **meal** (free a scene first, they come from there): it fills the ring by 500 m. **Debug → Walks, buddy & care → +1 km walked** a few times: a pink count appears on the bag. A farm animal's button says **Rehome** (it moves to a sanctuary), a wild one's **Release**. **Bag → Collection → Region → Farm animals** fills up.
+4. **Stops, and what you earn.** Click one and swipe across its disc: what you get flies in an arc to the bag and the profile, and a number there counts up. **Click something else while it flies:** it lands at once and your click counts. The dots on the card show how far you are with clearing the area; photograph everything around it and animals come out to roam.
+5. **Photos.** Observe an animal: tap when the rings meet. The icon at the top left is the camera's mode; the first time it says what to do. Keep the heart green for **At ease**; come close too fast to see it turn. Try a miss (the picture blurs for a moment), a Moment, a Close-up and Good light (**Debug → World → Time of day: day** if it's dark outside). Study a plant: calm, and any tap is at least Clear. Closing works at any moment.
+   - **The card after a photo** shows it on film, with the camera's settings on the edge, the animal's two types and one line. **Keep it** puts it in your collection.
+   - **At night** (time of day: night) there's no flash and no sun icon, and the photo is lighter than what you saw through the viewfinder.
+   - **Flowers:** `geospotter.bloom()` in the console opens them around you, as a full ring of pollen does after a photo (every seven photos or so).
    - **Every animal in its own colours:** a robin has a red breast, a blue tit is blue and yellow, a mallard has a green head; on the map, in the photo and in the collection.
    - Rare things on demand (console): `geospotter.forceLook({shiny: true})` or `forceLook({skin: 'ember'})` before observing; `geospotter.photoGame.session.calm = 1000` with the screen open forces a startle.
 6. **The collection.** Open the **bag** (bottom right): it starts on **Collection**. With little in it yet, use **Debug → Tools → Add 60 test photos** first (**Reset collection** takes them out again, with your own).
-   - **My film, Region, Here & now:** switch between them, pick a group, open the list of regions with the round arrow. Scroll: pictures develop as they come in, and light slides over the rarer films.
-   - **A species:** tap a frame. Tap the looks on the film or swipe across the picture; read down the page; step through the others with the arrows (or the arrow keys). The X or Escape goes back to where you were.
+   - **Your last photos** lie on one strip at the top: drag it sideways, click one to open it. A green heart = it didn't mind you.
+   - **My film, Region, Here & now:** switch between them, pick a group or a role with the round buttons, open the list of regions with the round arrow. A role says what it does and whom it helps: click on to the next. Scroll: pictures develop as they come in, and light slides over the rarer films.
+   - **A species:** tap a frame. Tap the looks on the film or swipe across the picture; tap its role to see who does the same; unfold **This photo**, **More about it** and **The two of you**. Step through the others with the arrows (or the arrow keys). The X or Escape goes back to where you were.
    - **Every look keeps its picture** (the bug of build 19): on a species with two or more looks, tap them one after the other: each time the frame on top shows the animal, never only a colour.
    - **Hold to the light** (on a species' page): tilt the frame with the mouse, turn it over with a click for the notes and your own photo on its back. Scroll for its other looks.
    - **Not met yet:** tap an undeveloped frame: no name, only where and when to look. A farm animal says where to rescue one.
    - Reload the page: your own photos are still there.
-   - **The other tabs** (Items, Care, Stamps; and Me, Buddy, Walks behind the profile button) have the same look now.
+   - **The other tabs** (Items, Care, Stamps; and Me, Buddy, Walks behind the profile button): one thing large on top, few words. Is anything gone that you miss?
 7. **Lost rolls of film.** On top of the collection lies **A lost roll of film** (for more: **Debug → Tools → Open 3 lost rolls**). Click **Open**, with the sound on.
    - Drag the pouches to choose where it was lost; **What can be on it?** shows the odds. Drag along the dotted line to tear it, or just click it.
    - **Pull the film up** (drag, or scroll). Every frame is a negative first, with a clue: keep holding to guess who it is, let go and it develops. **Show all** skips to the end.
    - **The light table:** click a frame to pick it up, move the mouse to tilt it, click to turn it over. Escape puts it back; once more closes the view.
    - The new frames are on top of **My film**. Open one: it says **Seen on film, not met yet**, and there's no buddy button.
-   - Close one halfway: all five are in the collection anyway. Without rolls the card says how far the next one is; with 500 pollen you can trade for one.
+   - Close one halfway: all five are in the collection anyway. Without rolls the card says how far the next one is.
    - **Keys:** arrows, Enter or Space, Escape.
 8. **Weather and seasons.** **Debug → World**: temperature −5 °C (snow and ice), 3 °C (frost), weather rain, snow, fog or storm, time of day night. Observe something in each: the photo scene follows.
-9. **Walking.** Pick a buddy (**Profile → Buddy**), then **+1 km walked** five times: a signpost per km, hearts, and the weekly goal's card. The fifth signpost and the 5 km goal each give a roll of film. Hold Shift while walking for 20 s: the pill says what still counts.
+9. **Walking.** Pick a buddy (**Profile → Buddy**; tap its four discs to read what your bond brings), then **+1 km walked** five times: a signpost per km, hearts, and the weekly goal's card. The fifth signpost and the 5 km goal each give a roll of film. Hold Shift while walking for 20 s: the pill says what still counts.
 10. **Performance.** Raise **Decoys** until the frame rate drops. **Save battery** draws 30 frames a second while nothing much moves.
 11. **Everything that needs no browser** (macOS, one second; all lines should say **ok**):
     ```bash
@@ -156,8 +163,8 @@ Open the demo URL above. The debug panel's header should say **build 20**. A sho
     After a deliberate change to a rule or the data, look at the differences it names, then run it with `--save` and commit the changed files with the rule. The golden outputs alone are also on
     http://localhost:8000/GeoSpotter/tools/golden.html: all **31** cases should say **pass**.
 12. **Shapes and film:** http://localhost:8000/GeoSpotter/tools/models.html: every animal and plant from all sides, with its icon and the species that share it. http://localhost:8000/GeoSpotter/tools/film.html: all 159 species as frames of film; pick a group, a look and a finish.
-13. **All pages at once:** with the game open, in the browser's console: `await geospotter.addSamplePhotos(60)`, then `await (await import('./tools/ui-check.js')).checkPages()`. After about half a minute it answers `[]`: no picture
-    missing, no text cut off, no button under another.
+13. **All pages at once:** with the game open, in the browser's console: `await geospotter.addSamplePhotos(60)`, then `await (await import('./tools/ui-check.js')).checkPages()`. After about a minute (keep the window in view) it answers `[]`: no picture
+    missing, no text cut off or too small, no page that says too much, no button under another, and the map follows the light and the weather.
 
 ### B. On your phone (after deploying)
 
@@ -165,8 +172,11 @@ Open the demo URL above. The debug panel's header should say **build 20**. A sho
 2. **The loading card:** how long does it stay on mobile data (7 s at most)? Does anything still pop in after it? **Debug → Log** has a line `[start] the world was ready after … s`.
 3. **Is it smooth?** Walk a few hundred metres: things should grow into view quietly, never flicker, and the screen shouldn't hang. Then pan and zoom in a busy park: about 1,700 things are drawn now, most of them low-res. Note the FPS in the debug panel, and whether the phone gets hot. If it stutters: lower **Max drawn** or **Draw radius** and tell which value felt fine.
 4. **Rescue places:** is there nearly always a beam in view? Do the symbolic scenes read as symbols, not as an accusation of the shop next to them? Is about three within 500 m right?
-5. **Photos:** does the timing feel fair? Is a miss clear (a short blur)? Take ten in a row. Can you tell every animal by its shape, on the map and in your collection?
-   - **The collection:** your species from earlier builds should all be there, as frames of film (drawn the first time you see them). Does it scroll smoothly? Does every look of a species show its animal when you tap through them? Is your own photo on a species' page nice enough to look at again? Close the app, open it a day later: are they still there at once?
+5. **Photos:** does the timing feel fair? Is a miss clear (a short blur)? Take ten in a row. Do you notice when an animal is at ease, and when it isn't? Is a wary one a challenge or a nuisance? Is a photo at night light enough on your screen?
+   - **Who's that?** Do the dark shapes make you curious? Do you guess right? Should they show themselves sooner, or later?
+   - **What you earn:** do you see where it goes? Tap the next animal while it flies: does anything hold you up? When flowers open: did you understand why?
+   - **The collection:** your species from earlier builds should all be there, as frames of film (drawn the first time you see them), and your berries are meals now. Do you linger over the strip with your last photos? Does it scroll smoothly? Do the two types tell you something, or are they decoration? Close the app, open it a day later: are the pictures still there at once?
+   - **Every screen:** what do you still have to read that you'd rather see? What do you miss?
 6. **A real walk** of a kilometre: signpost, hearts, a patient recovering, stamps with the right neighbourhood names.
 7. **A lost roll** (there's one in your bag): does the tear follow your finger? Is pulling the film smooth? Does the light move when you lean the phone (on an iPhone only if you allowed the compass at the start)? How do the sounds feel? Does it take too long, or is it over too soon? After a week: is a roll a find, or a wage?
 8. **Home-screen app:** if there's still a coloured bar behind the clock, delete the icon, add it again, then **Debug → Log → Copy log** and paste it: its header says how iOS treats the bar.
@@ -198,13 +208,14 @@ GeoSpotter/
 │   │   ├── game-state.js, open-land.js           who's in reach; ★ where things may stand: never in water or on closed ground
 │   │   ├── render-set.js                         what to draw, in how much detail; which places get a beam
 │   │   ├── photo.js, photo-session.js, skins.js  the photo game: rules, one encounter, looks and shinies
+│   │   ├── exposure.js                           what the camera was set to: lens, opening, time
 │   │   ├── groups.js, inventory.js, progress.js  groups of life, the bag, XP and levels
 │   │   ├── collection.js, field-guide.js         ★ what you met and saw, in which looks; how the collection is laid out
 │   │   ├── rolls.js                              ★ lost rolls of film: what's on one, and which film a frame is on
 │   │   ├── size.js, passport.js                  how big and heavy each one is; stamps
-│   │   ├── clearing.js, rescue.js                cleared areas and roamers, who waits where
+│   │   ├── clearing.js, bloom.js, rescue.js      cleared areas and roamers, flowers for your pollen, who waits where
 │   │   ├── distance.js, movement.js, buddy.js    ★ what counts as walked; markers, goals, care, bonds
-│   │   └── old-saves.js                          brings saves from before builds 15 and 17 up to date
+│   │   └── old-saves.js                          brings saves from before builds 15, 17 and 21 up to date
 │   ├── services/            THE OUTSIDE WORLD
 │   │   ├── gps-provider.js, sim-provider.js      real location and compass; demo walking
 │   │   ├── poi-service.js, poi-sources.js        OpenStreetMap (Overpass) and Wikipedia, cached per grid cell
@@ -219,27 +230,29 @@ GeoSpotter/
 │   │   ├── places.js, rescue-places.js           everything on the map you can walk up to
 │   │   ├── hud.js, actions.js, stops.js, photo.js   what's in reach; the button; claiming; photographing
 │   │   ├── pages.js, album.js                    opening the menus; the collection's pictures, made again if needed
-│   │   ├── rolls.js                              opening a lost roll, trading for one, holding a frame to the light
-│   │   ├── clearing.js, care.js, buddy.js, walking.js, stamps.js
-│   │   ├── rewards.js, feedback-queue.js         bubbles and level ups; one piece of feedback at a time
+│   │   ├── rolls.js                              opening a lost roll, holding a frame to the light
+│   │   ├── clearing.js, bloom.js, care.js, buddy.js, walking.js, stamps.js
+│   │   ├── rewards.js, feedback-queue.js         what you earn and where it flies; cards wait for a quiet moment
 │   │   └── debug-hooks.js, decoys.js, sample-photos.js   the debug panel's knobs; test objects and photos
 │   ├── render/              DRAWING: the map and 3D
 │   │   ├── map-view.js, map-style.js             camera and gestures; the map's layers and their colours
 │   │   ├── three-layer.js                        the 3D scene inside MapLibre
 │   │   ├── model-kit.js, model.js, many.js, toon.js   models from data: one close by, many far away; the cel look
-│   │   ├── map-objects.js, companions.js, player-marker.js, decals.js, weather-fx.js
+│   │   ├── map-objects.js, companions.js, player-marker.js, blooms.js, decals.js, weather-fx.js
 │   │   ├── photo/                                the photo scene: viewfinder, sky, ground, landscape, water, scenery…
 │   │   └── film/                                 frames of film: portrait, backdrop, finishes; the strip, its canister, the pouches
 │   ├── ui/                  DRAWING: the DOM
 │   │   ├── menus.js, tabs/, film.js              the full-screen menus: collection, species, care…; strips of film
 │   │   ├── page.js                               draws a page, and again without a blink; its pictures, those you look at first
-│   │   ├── screens.js, hud.js, context-popover.js, place-card.js, moment.js, bubbles.js
+│   │   ├── screens.js, hud.js, context-popover.js, place-card.js, moment.js
+│   │   ├── flight.js, types.js                   what you earned, on its way; the chips of a species' two types
 │   │   ├── photo/                                the photo game's screen: gestures, overlay, tips, reveal card
 │   │   ├── rolls/, sound.js                      opening a lost roll of film; its sounds, made in code
 │   │   ├── debug/                                the debug panel (template + behaviour)
 │   │   └── close-dock.js, motion.js, format.js, device.js, status-bar.js   small shared pieces
 │   └── data/                shared with the app
 │       ├── catalog.js       ★ 159 species: region, biomes, seasons, time of day, rarity, their own colours, a fact
+│       ├── types.js         ★ what a species does for nature, and how to photograph it: the words, colours and icons
 │       ├── species-info.js  ★ what the collection tells about them: size, weight, food, family, status…
 │       ├── models.js        ★ every 3D model as data: 77 animals and plants, 20 places, signposts, and you
 │       ├── atmosphere.js    ★ how the world looks by season, weather and time of day
@@ -254,7 +267,7 @@ GeoSpotter/
 │   ├── golden.js, golden-tables.js, golden-stories.js, golden-tile.js, golden/   ★ the rules' expected outputs, shared with the app
 │   ├── golden.html          the same in a browser
 │   ├── mutate.py            which changes to a rule would nobody notice?
-│   ├── ui-check.js          goes through every page of the menus, in the browser
+│   ├── ui-check.js          goes through every page of the menus, in the browser: pictures, words, layout
 │   ├── models.html          every shape, from all sides
 │   └── film.html            every species on film, by group, look and finish
 ├── AGENTS.md                project memory for AI agents
@@ -295,6 +308,8 @@ Which animal waits at a place is seeded by the place's id, so it's the same for 
 *On a summer's day, when more plants are out: build 16 had 85 draw calls and 255,000 triangles there, build 18 has 420,000. **With build 16's circle, before the chunks.
 
 Build 20 against build 19, at the same spot and moment: 2.00 → 1.91 ms per frame, 115 → 110 draw calls, and the longest step after a jump to another part of town 30 → 7 ms.
+
+Build 21 costs about the same per thing: 10 whole animals, 274 models and 1,906 far ones in 146 draw calls and 0.78 ms (build 20, fewer things: 1,474 in 134 calls and 0.73 ms).
 
 Not measured on a phone yet.
 
@@ -352,10 +367,10 @@ Everything lives in [js/config.js](js/config.js):
 | `OPEN_LAND`, `LOADING` | which ground is closed and how far around it; how long the loading card may stay |
 | `SCENES`, `FARMS` | symbolic scenes (density, how often they change, what fits where); farm types and their animals |
 | `BIOMES`, `WORLD`, `WEATHER`, `GROUPS`, `RARITY`, `SPAWNS`, `SKINS`, `SIZES` | labels, snow and frost temperatures, how often the weather is asked, groups of life, spawn density and rarity, looks, size classes |
-| `SNAP`, `BERRY_EFFECT` | the photo game |
-| `ITEMS`, `LEVEL_UP_GIFT`, `CLEAR` | the bag, level gifts, clearing areas |
+| `SNAP`, `FILM` | the photo game: shots, bonuses, nerves, how each kind likes to be approached, the camera's settings; how many photos on the strip |
+| `ITEMS`, `LEVEL_GIFTS`, `CLEAR`, `BLOOM` | the bag, what a level gives, clearing areas, flowers for your pollen |
 | `MOVEMENT` | speed bands, markers, goals, badges, buddy, care |
-| `ROLLS` | lost rolls of film: their price, the places, how often a species comes up, the finishes |
+| `ROLLS` | lost rolls of film: the places, how often a species comes up, the finishes |
 
 To add a species, append to [js/data/catalog.js](js/data/catalog.js) (its header explains the fields; ids are permanent) and its facts to [js/data/species-info.js](js/data/species-info.js). It uses one of the 77 shapes in [js/data/models.js](js/data/models.js) (see them all in `tools/models.html`), painted in its own colours when you give it a `coat`. Look at it in `tools/film.html`. A new shape needs an icon with the same name in `js/data/icons.js`. Then `python3 tools/check.py --save`: it says what doesn't fit yet, and writes the species into [docs/CONTENT.md](docs/CONTENT.md).
 
@@ -367,7 +382,7 @@ None are needed. If you add a keyed provider later: treat any key in the page as
 
 ## Attribution
 
-There's no (i) button on the map. The credits (`js/data/credits.js`) are on the intro screen, at the bottom of the "where and when" popover and in the debug panel, which the OSM attribution guideline allows. Map data © OpenStreetMap contributors (ODbL), tiles by OpenFreeMap / OpenMapTiles, terrain © Mapterhorn, places from OpenStreetMap and Wikipedia (CC BY-SA), farms from the Animal Farming Atlas, weather from Open-Meteo (CC BY 4.0), conservation status after the IUCN Red List. Icons are from Lucide (ISC) and Tabler (MIT), plus our own; licences in `assets/icons/LICENSES.md`.
+There's no (i) button on the map. The credits (`js/data/credits.js`) are on the intro screen and at the bottom of the "where and when" popover, which the OSM attribution guideline allows. Map data © OpenStreetMap contributors (ODbL), tiles by OpenFreeMap / OpenMapTiles, terrain © Mapterhorn, places from OpenStreetMap and Wikipedia (CC BY-SA), farms from the Animal Farming Atlas, weather from Open-Meteo (CC BY 4.0), conservation status after the IUCN Red List. Icons are from Lucide (ISC) and Tabler (MIT), plus our own; licences in `assets/icons/LICENSES.md`.
 
 ## Known limitations
 
@@ -381,6 +396,7 @@ There's no (i) button on the map. The credits (`js/data/credits.js`) are on the 
 - **Overpass:** public servers are slow or down at times; a big park is one *place* point (wildlife spawns all over it).
 - **Lost rolls run dry:** somebody in Europe who chooses well has seen all 42 species from far away after about 20 rolls. The catalogue needs more of them.
 - **The letters on film** are in the narrow font the phone happens to have, so they differ a little per phone.
-- **Economy:** numbers are first guesses; seeds have no use yet.
+- **Economy:** the numbers are counted, not played: there may be more film and meals than anybody needs ([docs/GAME-STATE.md](docs/GAME-STATE.md#2-the-economy)).
+- **The two types** of every species are drafts, like the facts.
 
 What comes next, and what's still to decide: [docs/PROJECT.md](docs/PROJECT.md#7-the-plan).

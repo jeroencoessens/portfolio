@@ -1,11 +1,19 @@
 // The full-page screens before the game: intro, "finding your location", and errors (with
 // platform-specific help for blocked location). No game logic here.
 
-import { CREDITS_HTML } from '../data/credits.js';
+import { MAP_CREDITS_HTML, MORE_CREDITS_HTML } from '../data/credits.js';
+import { svgIcon } from '../data/icons.js';
 
 const $ = (id) => document.getElementById(id);
 
 const SCREENS = ['screen-intro', 'screen-status', 'screen-error'];
+
+/** What you do in the game, in the words of the first screen. */
+const LEGEND = [
+  ['ui:camera', 'var(--green)', 'Photograph wild animals'],
+  ['ui:footprints', 'var(--accent)', 'Walk with a buddy'],
+  ['ui:lock-open', 'var(--rose)', 'Free the ones locked up'],
+];
 
 function platform() {
   const ua = navigator.userAgent;
@@ -39,8 +47,10 @@ export class Screens {
     $('btn-status-sim').addEventListener('click', () => this.handlers.startSim?.());
     $('btn-error-sim').addEventListener('click', () => this.handlers.startSim?.());
     $('btn-error-retry').addEventListener('click', () => this.handlers.retry?.());
+    $('intro-legend').innerHTML = LEGEND.map(([icon, color, text]) => `<li style="--c:${color}">${svgIcon(icon, { size: 26 })}${text}</li>`).join('');
     // Data credits at start (the map itself has no (i) button; see data/credits.js).
-    $('intro-credits').innerHTML = CREDITS_HTML;
+    $('intro-credits').innerHTML = MAP_CREDITS_HTML;
+    $('intro-more-credits').innerHTML = MORE_CREDITS_HTML;
   }
 
   /** Register callbacks: startGps, startSim, retry. */

@@ -16,7 +16,7 @@ import { SHINY, lookOf } from './skins.js';
 const KEEP_INSTANCES_MS = 2 * 24 * 3600 * 1000; // forget collected spawn instances after 2 days
 const TIER_SCORE = { clear: 1, sharp: 2, perfect: 3 };
 
-/** How good a photo is: the tier (1–3) plus one per bonus (moment, close-up, good light): 1–6. 0 = no photo. */
+/** How good a photo is: the tier (1–3) plus one per bonus (at ease, moment, close-up, good light): 1–7. 0 = no photo. */
 export const shotScore = (shot) => (TIER_SCORE[shot?.tier] || 0) + (shot?.bonuses?.length || 0);
 
 /** Only what's known: a save holds no empty fields. */
@@ -45,8 +45,9 @@ export const viewOf = ({ facing, yaw, zoom, seed, zone, ground, sun }) =>
   });
 
 const blank = () => ({
-  // species id → {count, firstAt, firstBiome, firstSeason, firstRealm, lastAt, smallest?, largest?, withBuddy?, released?}
-  //   count: photos taken (0 = only met in care) · smallest, largest: sizes 0–1 (core/size.js)
+  // species id → {count, firstAt, firstBiome, firstSeason, firstRealm, lastAt, atEase?, smallest?, largest?, withBuddy?, released?}
+  //   count: photos taken (0 = only met in care) · atEase: how many of those times it didn't mind you · smallest, largest: sizes
+  //   0–1 (core/size.js)
   species: {},
   // species id → look → {count, firstAt, photo, perfect?}
   //   photo: {at, tier, bonuses, film, buddy, size, build, biome, realm, season, daylight, weather, tempC, lat, lng, area, view}
@@ -151,15 +152,17 @@ export class Collection extends Emitter {
     return Object.keys(this.data.species).length;
   }
 
-  /** What you have altogether: {species, seen, looks, shinies, photos}. seen: species you know from lost rolls, but haven't met. */
+  /** What you have altogether. seen: species you know from lost rolls, but haven't met; atEase: photos of animals that didn't mind you. */
   get totals() {
     const looks = Object.values(this.data.looks);
+    const met = Object.values(this.data.species);
     return {
       species: this.speciesCount,
       seen: this.knownIds.length - this.speciesCount,
       looks: looks.reduce((n, l) => n + Object.keys(l).length, 0),
       shinies: looks.filter((l) => l[SHINY]).length,
-      photos: Object.values(this.data.species).reduce((n, s) => n + s.count, 0),
+      photos: met.reduce((n, s) => n + s.count, 0),
+      atEase: met.reduce((n, s) => n + (s.atEase || 0), 0),
     };
   }
 
@@ -186,6 +189,7 @@ export class Collection extends Emitter {
       record.smallest = Math.min(record.smallest ?? 1, spawn.size);
       record.largest = Math.max(record.largest ?? 0, spawn.size);
     }
+    if (shot.bonuses?.includes('ease')) record.atEase = (record.atEase || 0) + 1;
     this.data.species[entry.id] = record;
 
     const look = lookOf(spawn.skin, spawn.shiny, this.skins);

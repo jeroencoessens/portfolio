@@ -168,9 +168,9 @@ export class MapView extends Emitter {
 
   /** Recolour the map for a new season / daylight (core/atmosphere.js paletteFor). */
   setPalette(palette) {
-    const id = `${palette.key}|${palette.daylight}|${palette.weather}`;
-    if (id === this.paletteId) return;
-    this.paletteId = id;
+    const colours = JSON.stringify(palette); // (asked every few seconds: only paint what changed)
+    if (colours === this.painted) return;
+    this.painted = colours;
     if (this.styleReady) applyPalette(this.map, palette);
     else this.pendingPalette = palette; // applied once the style has loaded
   }

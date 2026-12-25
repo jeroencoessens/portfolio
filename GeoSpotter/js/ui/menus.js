@@ -9,7 +9,6 @@
 
 import { svgIcon } from '../data/icons.js';
 import { showMoment } from './moment.js';
-import { itemLook } from './format.js';
 import { closeDock } from './close-dock.js';
 import { replay } from './motion.js';
 import { renderMe } from './tabs/me.js';
@@ -64,21 +63,21 @@ export class Menus {
     const openRolls = () => this.handlers.openRolls?.();
     this.menus = {
       profile: {
-        me: ['ui:user-round', 'Me', (el) => renderMe(el, { ...this.s, catalog: this.catalog, ctx: this.ctx })],
+        me: ['ui:user-round', 'Me', (el) => renderMe(el, { ...this.s, catalog: this.catalog, ctx: this.ctx }, { go: (menu, tab) => (menu === this.menu ? this.#show(tab) : this.#open(menu, tab)) })],
         buddy: ['ui:paw-print', 'Buddy', (el) => this.#renderBuddy(el)],
         walks: ['ui:footprints', 'Walks', (el) => renderWalks(el, this.s)],
       },
       bag: {
-        collection: ['ui:photos', 'Collection', (el) => this.collection.render(el, { ctx: this.ctx, catalog: this.catalog, picture, open: (id) => this.openSpecies(id), openRolls })],
+        collection: ['ui:photos', 'Collection', (el) => this.collection.render(el, { ctx: this.ctx, catalog: this.catalog, byId: this.byId, picture, open: (id, look) => this.openSpecies(id, 'from-right', look), openRolls })],
         items: ['ui:package', 'Items', (el) => renderItems(el, this.s, { openRolls })],
-        care: ['ui:hand-heart', 'Care', (el) => renderCare(el, { ...this.s, byId: this.byId, picture, places: this.handlers.rescuePlaces?.() || [] }, { release: (uid) => this.handlers.release?.(uid) })],
+        care: ['ui:hand-heart', 'Care', (el) => renderCare(el, { ...this.s, byId: this.byId, picture, places: this.handlers.rescuePlaces?.() || [] }, { release: (uid) => this.handlers.release?.(uid), feed: (uid) => this.handlers.feed?.(uid) })],
         stamps: ['ui:stamp', 'Stamps', (el) => renderStamps(el, { ...this.s, nearby: this.handlers.unstampedNearby?.() || [] })],
       },
     };
   }
 
   /**
-   * Register callbacks: context() → the world now, chooseBuddy(id), release(uid), rescuePlaces() → [...], openRolls(),
+   * Register callbacks: context() → the world now, chooseBuddy(id), release(uid), feed(uid), rescuePlaces() → [...], openRolls(),
    * holdFrames(id, look), unstampedNearby() → [...], picture(entry, look, size) → Promise<url|null>, opened(), closed(),
    * speciesOpened(entry).
    */
@@ -149,11 +148,14 @@ export class Menus {
     if (document.activeElement === document.body) this.el.focus({ preventScroll: true });
   }
 
-  /** A species' own page, over whatever is open. Its arrows step through the list on screen. */
-  openSpecies(id, turn = 'from-right') {
+  /** A species' own page, over whatever is open. Its arrows step through the list on screen. look: the one to show first. */
+  openSpecies(id, turn = 'from-right', look = null) {
     if (!this.byId.has(id)) return;
     this.speciesId = id;
-    if (this.page.hidden) $('menu-close').focus({ preventScroll: true });
+    if (this.page.hidden) {
+      this.cameFor = id;
+      $('menu-close').focus({ preventScroll: true });
+    }
     this.page.hidden = false;
     this.body.inert = true; // it's still there, under this page
     this.page.replaceChildren();
@@ -163,12 +165,13 @@ export class Menus {
       info: this.info,
       byId: this.byId,
       picture: this.picture,
-      hold: (species, look) => this.handlers.holdFrames?.(species, look),
+      hold: (species, shown) => this.handlers.holdFrames?.(species, shown),
+      showRole: (role) => this.#showRole(role),
       chooseBuddy: (buddy) => {
         this.handlers.chooseBuddy?.(buddy);
         this.refresh();
       },
-    });
+    }, look);
     replay(this.page, turn, TURNS);
     this.#drawDock();
     this.#keepFocus();
@@ -188,13 +191,21 @@ export class Menus {
     this.openSpecies(list[(list.indexOf(this.speciesId) + by + list.length) % list.length], by < 0 ? 'from-left' : 'from-right');
   }
 
+  /** Everything in the collection with the same role. */
+  #showRole(role) {
+    this.collection.showRole(role);
+    if (this.menu === 'bag') this.#show('collection');
+    else this.#open('bag', 'collection');
+    this.collection.toList(this.body);
+  }
+
   /** One step back: from a species to the list, where you were looking last; from the list to the map. */
   #back() {
     if (this.page.hidden) return this.close();
     this.#leaveSpecies();
     this.#drawDock();
-    const frame = this.body.querySelector(`[data-species="${this.speciesId}"]`);
-    frame?.scrollIntoView({ block: 'nearest' }); // you may have stepped a long way
+    const frame = this.body.querySelector(`.frame [data-species="${this.speciesId}"]`);
+    if (this.speciesId !== this.cameFor) frame?.scrollIntoView({ block: 'nearest' }); // you may have stepped a long way
     frame?.focus({ preventScroll: true });
     this.#keepFocus();
   }
@@ -265,11 +276,9 @@ export class Menus {
   /**
    * The level-up card; resolves when dismissed (tap) or after a few seconds.
    * @param {number} level
-   * @param {Record<string, number>} gift  items added
-   * @param {{icon:string, color:string, count:number|string}[]} extra  e.g. a foster care slot
+   * @param {{icon:string, color:string, count:number|string}[]} rewards  what came with it
    */
-  levelUp(level, gift, extra = []) {
-    const rewards = Object.entries(gift).map(([id, n]) => ({ ...itemLook(this.cfg.ITEMS, id), count: n }));
-    return showMoment({ icon: 'ui:award', tint: 'var(--amber)', kicker: 'Level', title: String(level), big: true, rewards: [...rewards, ...extra], autoCloseMs: 3600 });
+  levelUp(level, rewards) {
+    return showMoment({ icon: 'ui:award', tint: 'var(--amber)', kicker: 'Level', title: String(level), big: true, rewards, autoCloseMs: 3600 });
   }
 }

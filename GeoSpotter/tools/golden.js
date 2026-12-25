@@ -16,6 +16,7 @@
 
 import { CONFIG } from '../js/config.js';
 import { CATALOG, CATALOG_VERSION } from '../js/data/catalog.js';
+import { ROLES } from '../js/data/types.js';
 import { angleDelta, bearingDeg, destinationPoint, haversineM, smoothDamp, wrap360, wrapPi } from '../js/core/geo.js';
 import { climateZone, contextAt, daylightAt, groundCover, realmAt, seasonAt, sunPositionDeg } from '../js/core/world.js';
 import { hash32, hashString, unit } from '../js/core/hash.js';
@@ -26,24 +27,24 @@ import { farmsAround } from '../js/core/farms.js';
 import { mergePlaces, osmIdOf, withoutFarmSheds } from '../js/core/places.js';
 import { beamsFor, renderSet, sizeAt } from '../js/core/render-set.js';
 import { canBeBuddy, groupHas, groupNoun, isStill, kinOf } from '../js/core/groups.js';
-import { bonusesFor, escapeChance, goodLight, nervousnessStep, orbitMoving, photoRewards, ringFor, ringScale, shotTier } from '../js/core/photo.js';
+import { atEase, bonusesFor, escapeChance, goodLight, nervousnessStep, orbitMoving, photoRewards, ringFor, ringScale, shotTier } from '../js/core/photo.js';
 import { PhotoSession } from '../js/core/photo-session.js';
 import { allLooks, coatOf, isShiny, lookOdds, lookOf, lookTint, skinOf, skinTint } from '../js/core/skins.js';
 import { lengthRange, lengthText, measure, sizeClass, sizeOf, weightRange, weightText } from '../js/core/size.js';
 import { Progress, levelFor, xpForLevel } from '../js/core/progress.js';
 import { Inventory, dropsAtLevel, rollDrops } from '../js/core/inventory.js';
 import { Collection, shotScore, viewOf } from '../js/core/collection.js';
-import { SCOPES, chanceNow, frameNumbers, guideEntries, guideSections, howFar, inRegion, nextSeason, regionProgress, rescuedFrom } from '../js/core/field-guide.js';
+import { SCOPES, chanceNow, frameNumbers, guideEntries, guideFilters, guideSections, howFar, inRegion, isOne, lastPhotos, nextSeason, regionProgress, rescuedFrom } from '../js/core/field-guide.js';
 import { Movement, bondLevel, dayKey, markerDrops, speedBand, weekKey } from '../js/core/movement.js';
 import { bestFinish, finishOf, frameOf, metresToRoll, placesFor, poolOf, rollOdds, rollSeed, sparePollen, whatsOnIt } from '../js/core/rolls.js';
 import { DistanceTracker } from '../js/core/distance.js';
 import { canClear, roamerAt, roamersFor, roamOnLand, spotDone, zoneStatus } from '../js/core/clearing.js';
-import { patientFor, patientPool, releaseRewards, rescueHappens, rescueWaiting, takeIn } from '../js/core/rescue.js';
+import { dropsHere, patientFor, patientPool, releaseRewards, rescueHappens, rescueWaiting, takeIn } from '../js/core/rescue.js';
 import { BuddyMood, bestFriends, buddyInfo, calmFactor, senses } from '../js/core/buddy.js';
 import { PositionFilter } from '../js/core/position-filter.js';
 import { GameState } from '../js/core/game-state.js';
 import { Passport } from '../js/core/passport.js';
-import { looksFromSkins, renameOldIds } from '../js/core/old-saves.js';
+import { looksFromSkins, oneUseEach, renameOldIds } from '../js/core/old-saves.js';
 import { ENTRY, MIN, T0, canonical, mulberry32, noon, spawnsAround } from './golden-kit.js';
 import { stories } from './golden-stories.js';
 import { tables } from './golden-tables.js';
@@ -270,7 +271,7 @@ function drawing() {
     budget: list(renderSet(items, limits, R)),
     mostlyPlaces: list(renderSet(items.filter((it) => it.place), limits, R)),
     everything: list(renderSet(items, { ...limits, max: 100 }, R)),
-    sizes: [0, 130, 400, 1000, 2400, 5000].flatMap((d) => [1, 1.5, 3].map((zoom) => [d, zoom, sizeAt(d, zoom, R)])),
+    sizes: [0, 130, 400, 1000, 2400, 5000].flatMap((d) => [1, 1.5, 3].map((zoom) => [d, zoom, sizeAt(d, zoom, R), sizeAt(d, zoom, R, 1), sizeAt(d, zoom, R, 0.5)])),
     fullCap: list(renderSet(crowd, { ...limits, max: 100 }, R)),
     edges: [R.FULL_M, R.MODEL_M].flatMap((m) => [-30, -10, 10, 30].flatMap((dm) => ['full', 'model', 'low'].map((was) => [m + dm, was, renderSet(edge(m + dm), { ...limits, radiusM: 5000 }, R, new Map([['x', was]])).get('x')]))),
   };
@@ -288,36 +289,32 @@ function groups() {
 function photo() {
   const S = CONFIG.SNAP;
   const angles = Array.from({ length: 17 }, (_, i) => (i * Math.PI) / 8);
-  const nervous = [];
-  let n = 0.15;
-  for (const zoom of [0.35, 0.8, 0.8, 0.8, 1, 0.2, 0.2]) nervous.push((n = nervousnessStep(n, { zoom, berried: false }, 0.5, S)));
-  // Build 13: walking around it (moving 0…1) raises nervousness too; it settles only while neither close nor moving.
-  const nervousMoving = [];
-  let m = 0.15;
-  for (const [zoom, moving, berried] of [[0.35, 0, false], [0.35, 0.5, false], [0.35, 1, false], [0.35, 1, true], [0.8, 1, false], [0.8, 0.5, true], [0.35, 0.25, false], [0.35, 0.1, false], [0.2, 0, false], [0.35, 0, false]]) {
-    nervousMoving.push([zoom, moving, berried, (m = nervousnessStep(m, { zoom, berried, moving }, 0.5, S))]);
-  }
+  // How each kind of animal takes it (build 21): coming close, walking around it (moving 0…1), both, and holding back again.
+  const walk = [[0.35, 0], [0.8, 0], [0.8, 0], [1, 0], [0.35, 0.5], [0.35, 1], [0.8, 1], [0.35, 0.1], [0.2, 0], [0.35, 0]];
+  const nervous = Object.keys(S.APPROACH).map((approach) => {
+    let n = S.NERVOUS.START;
+    return [approach, walk.map(([zoom, moving]) => [zoom, moving, (n = nervousnessStep(n, { zoom, moving, approach }, 0.5, S)), atEase(n, S)])];
+  });
   return {
     ring: { animal: angles.map((a) => ringScale(a, false, S)), plant: angles.map((a) => ringScale(a, true, S)) },
-    ringFor: [1, 2, 3, 4].map((r) => [r, ringFor({ rarity: r }, false, S)]).concat([[1, ringFor({ rarity: 1 }, true, S)]]),
+    ringFor: [[1, 'calm'], [2, 'calm'], [3, 'calm'], [4, 'calm'], [1, 'quick'], [3, 'night']].map(([rarity, approach]) => [rarity, approach, ringFor({ rarity, approach }, false, S), ringFor({ rarity, approach }, true, S)]),
     tiers: [0, 0.03, 0.06, 0.1, 0.15, 0.2, 0.3].flatMap((d) => [[d, 0.16, false, shotTier(d, 0.16, false)], [d, 0.16, true, shotTier(d, 0.16, true)]]),
     bonuses: [
-      [{ moment: true, zoom: 0.8, light: true }, false],
-      [{ moment: true, zoom: 0.8, light: true }, true],
-      [{ moment: false, zoom: 0.5, light: false }, false],
+      [{ ease: true, moment: true, zoom: 0.8, light: true }, false],
+      [{ ease: true, moment: true, zoom: 0.8, light: true }, true],
+      [{ ease: false, moment: false, zoom: 0.5, light: false }, false],
     ].map(([a, plant]) => [a, plant, bonusesFor(a, plant, S)]),
     nervous,
-    nervousMoving,
     orbitMoving: [0, 30, 60, 119.9, 120, 240, -90].map((d) => [d, orbitMoving(d, S)]),
     goodLight: [[40, 0], [40, 59], [40, 60], [-3.9, 10], [-4, 10]].map(([sunAltitude, sunBehindDeg]) => [sunAltitude, sunBehindDeg, goodLight({ sunAltitude, sunBehindDeg }, S)]),
     escape: [
-      { rarity: 1, tier: 'clear', filmEscape: 1, berried: false, calm: 1, nervous: 0 },
-      { rarity: 4, tier: 'perfect', filmEscape: 0.4, berried: true, calm: 0.8, nervous: 1 },
-      { rarity: 2, tier: 'sharp', filmEscape: 0.65, berried: false, calm: 1, nervous: 0.5, plant: true },
-    ].map((o) => [o, escapeChance(o, S, CONFIG.BERRY_EFFECT.ESCAPE)]),
+      { rarity: 1, tier: 'clear', filmEscape: 1, calm: 1, nervous: 0 },
+      { rarity: 4, tier: 'perfect', filmEscape: 0.4, calm: 0.8, nervous: 1 },
+      { rarity: 2, tier: 'sharp', filmEscape: 0.65, calm: 1, nervous: 0.5, plant: true },
+    ].map((o) => [o, escapeChance(o, S)]),
     rewards: [
       { rarity: 1, first: true, tier: 'clear', bonuses: [] },
-      { rarity: 3, first: false, tier: 'perfect', bonuses: ['moment', 'closeup', 'light'] },
+      { rarity: 3, first: false, tier: 'perfect', bonuses: ['ease', 'moment', 'closeup', 'light'] },
     ].map((o) => [o, photoRewards(o, S, CONFIG.SPAWNS.POINTS[o.rarity])]),
   };
 }
@@ -327,7 +324,7 @@ function photoSession() {
   const S = CONFIG.SNAP;
   const play = (id, frames, script) => {
     const entry = ENTRY(id);
-    const s = new PhotoSession({ rarity: entry.rarity, plant: isStill(CONFIG.GROUPS, entry), rules: S, berry: CONFIG.BERRY_EFFECT, rand: mulberry32(11) });
+    const s = new PhotoSession({ ...entry, plant: isStill(CONFIG.GROUPS, entry), rules: S, rand: mulberry32(11) });
     const log = [];
     let settleAt = Infinity;
     for (let i = 1; i <= frames; i++) {
@@ -340,7 +337,6 @@ function photoSession() {
       for (const [what, arg, light = false] of script[i] || []) {
         if (what === 'orbit') s.orbitBy(arg);
         else if (what === 'zoom') log.push([i, what, s.zoomBy(arg), s.zoom]);
-        else if (what === 'berry') log.push([i, what, s.offerBerry(), s.nervous]);
         else if (what === 'snap') {
           const film = CONFIG.ITEMS[arg].film;
           const aim = s.aim();
@@ -354,15 +350,15 @@ function photoSession() {
           log.push([i, what, aim, shot, startled, s.nervous]);
         }
       }
-      if (i % 15 === 0) log.push([i, 'now', { ring: s.ring, nervous: s.nervous, moving: s.moving, moment: s.moment, edgy: s.edgy, closeup: s.closeup, ready: s.ready, window: s.focusWindow(CONFIG.ITEMS.film.film) }]);
+      if (i % 15 === 0) log.push([i, 'now', { ring: s.ring, nervous: s.nervous, ease: s.ease, moving: s.moving, moment: s.moment, edgy: s.edgy, closeup: s.closeup, ready: s.ready, window: s.focusWindow(CONFIG.ITEMS.film.film) }]);
     }
     return log;
   };
   const walkRound = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [60 + i, [['orbit', i % 2 ? 5 : -5]]]));
   return {
-    calm: play('european-robin', 240, { 24: [['snap', 'film', true]], 40: [['snap', 'film']], 44: [['snap', 'film']], 90: [['berry'], ['berry']], 150: [['snap', 'finefilm', true]], 200: [['zoom', 0.5], ['snap', 'profilm']] }),
-    hasty: play('grey-wolf', 345, { ...walkRound, 30: [['zoom', 0.6]], 52: [['snap', 'film']], 130: [['snap', 'film']], 135: [['snap', 'film']], 146: [['snap', 'film']], 177: [['snap', 'film']], 209: [['snap', 'film']], 240: [['snap', 'film', true]], 271: [['snap', 'profilm']], 302: [['snap', 'film']] }),
-    plant: play('english-oak', 120, { 5: [['snap', 'film']], 30: [['snap', 'film', true]], 60: [['berry'], ['snap', 'film', true]] }),
+    calm: play('european-robin', 240, { 24: [['snap', 'film', true]], 40: [['snap', 'film']], 44: [['snap', 'film']], 150: [['snap', 'film800', true]], 200: [['zoom', 0.5], ['snap', 'film3200']] }),
+    hasty: play('grey-wolf', 345, { ...walkRound, 30: [['zoom', 0.6]], 52: [['snap', 'film']], 130: [['snap', 'film']], 135: [['snap', 'film']], 146: [['snap', 'film']], 177: [['snap', 'film']], 209: [['snap', 'film']], 240: [['snap', 'film', true]], 271: [['snap', 'film3200']], 302: [['snap', 'film']] }),
+    plant: play('english-oak', 120, { 5: [['snap', 'film']], 30: [['snap', 'film', true]], 60: [['snap', 'film', true]] }),
   };
 }
 
@@ -441,10 +437,10 @@ function progress() {
 
 function inventory() {
   const rand = mulberry32(42);
-  const table = { film: [2, 4], finefilm: [0, 2], profilm: [0, 1], berry: [0, 2] };
+  const table = { film: [2, 4], film800: [0, 2], film3200: [0, 1], meal: [0, 2] };
   const inv = new Inventory({ items: CONFIG.ITEMS, store: null });
-  const added = inv.add({ film: 100, berry: 2, nope: 3 });
-  const used = [inv.use('film'), inv.use('profilm')];
+  const added = inv.add({ film: 100, meal: 2, nope: 3 });
+  const used = [inv.use('film'), inv.use('film3200')];
   return {
     roll: Array.from({ length: 5 }, () => rollDrops(table, rand)),
     atLevel: [1, 3, 6].map((L) => [L, Array.from({ length: 4 }, () => dropsAtLevel(table, L, CONFIG.ITEMS, rand))]),
@@ -464,7 +460,7 @@ function collection() {
   const steps = [
     ['first', robin, { ...at(20), skin: 'dusky', size: 0.512, build: 0.25 }, ctx, { tier: 'clear', bonuses: [], film: 'film', lat: 51.531349, lng: -0.16, view }],
     ['same one again', robin, at(20), ctx, { tier: 'perfect', bonuses: ['moment'] }],
-    ['better photo', robin, { ...at(21), skin: 'dusky', size: 0.1, build: 0.9 }, night, { tier: 'sharp', bonuses: ['light', 'closeup'], film: 'finefilm', buddy: 'red-fox', lat: 51.53126, lng: -0.16005, view }],
+    ['better photo', robin, { ...at(21), skin: 'dusky', size: 0.1, build: 0.9 }, night, { tier: 'sharp', bonuses: ['light', 'closeup'], film: 'film800', buddy: 'red-fox', lat: 51.53126, lng: -0.16005, view }],
     ['worse photo', robin, { ...at(22), skin: 'dusky', size: 0.9, build: 0.5 }, ctx, { tier: 'clear', bonuses: [] }],
     ['equal photo', robin, { ...at(23), skin: 'dusky' }, ctx, { tier: 'perfect', bonuses: ['moment'] }],
     ['another look', robin, { ...at(24), skin: 'ember', size: 0.4, build: 0 }, ctx, { tier: 'perfect', bonuses: ['moment'] }],
@@ -520,6 +516,9 @@ function fieldGuide() {
     region: sections(list('region', here, 'neotropic')),
     now: [here, summer].map((ctx) => sections(list('now', ctx))),
     howFar: [howFar(list('region', here), c), howFar([], c)],
+    filters: [guideFilters(list('mine', here), c, CONFIG.GROUPS, ROLES), guideFilters(list('region', here), c, CONFIG.GROUPS, ROLES)],
+    hunters: list('region', here).filter((e) => isOne(e, 'hunter')).map((e) => e.id),
+    lastPhotos: [lastPhotos(c, CONFIG.FILM.LAST_PHOTOS), lastPhotos(c, 2)].map((photos) => photos.map(({ id, look, photo }) => [id, look, photo.at])),
     regions: regionProgress(realms, base),
     inRegion: about.map((id) => [id, realms.filter((r) => inRegion(ENTRY(id), r, CONFIG.GROUPS))]),
     chance: about.map((id) => [id, chanceNow(ENTRY(id), here, CONFIG.GROUPS), chanceNow(ENTRY(id), summer, CONFIG.GROUPS)]),
@@ -591,8 +590,8 @@ function movement() {
   for (let i = 0; i < 20; i++) walk(1000, 'walk', 'meadow', new Date(tuesday.getTime() + i * 60e3)); // the daily marker cap
   const released = m.release(patient.uid, tuesday);
   m.addFosterSlot(tuesday);
-  m.markSanctuary('osm:node/9', tuesday);
-  const sanctuary = [m.sanctuaryReady('osm:node/9', tuesday), m.sanctuaryReady('osm:node/9', noon(2026, 12, 9))];
+  m.takeToday('osm:node/9', tuesday);
+  const sanctuary = [m.hasToday('osm:node/9', tuesday), m.hasToday('osm:node/9', noon(2026, 12, 9))];
   m.flush(tuesday);
   // Care fills up: HOME_SLOTS + the foster slot recover, the rest waits, then there is no room (null).
   const full = Array.from({ length: CONFIG.MOVEMENT.CARE.MAX_PATIENTS + 1 }, (_, i) => m.admit(ENTRY('laying-hen'), 'liberated', tuesday.getTime() + i)?.slot);
@@ -676,7 +675,7 @@ function rescue() {
     happens: ['liberated', 'sanctuary', 'cleared', 'cleared', 'cleared', 'cleared'].map((s) => [s, rescueHappens(s, C, rand)]),
     liberated: ['osm:way/42', 'osm:way/43', 'osm:way/42'].map((id) => [id, pick({ realm: 'palearctic', source: 'liberated', placeId: id })]),
     surprise: ['palearctic', 'nearctic', 'australasian'].map((realm) => [realm, pick({ realm, source: 'sanctuary' })]),
-    release: ['european-robin', 'red-fox'].map((id) => [id, releaseRewards(ENTRY(id), C, rand)]),
+    release: ['european-robin', 'red-fox'].map((id) => [id, releaseRewards(ENTRY(id), C)]),
     // Who waits where (build 15): farm animals by id, wildlife by shape and biome.
     pools: Object.entries(K).filter(([, k]) => k.rescue).flatMap(([id, from]) => ['palearctic', 'neotropic'].map((realm) => [id, realm, patientPool({ catalog: CATALOG, groups: CONFIG.GROUPS, realm, from }).map((e) => e.id)])),
     farmPools: Object.entries(CONFIG.FARMS.TYPES).map(([type, from]) => [type, patientPool({ catalog: CATALOG, groups: CONFIG.GROUPS, realm: 'palearctic', from }).map((e) => e.id)]),
@@ -688,11 +687,17 @@ function rescue() {
       const hen = ENTRY('laying-hen');
       const go = (source, i, placeId = `osm:node/${i}`) => {
         const { patient, xp } = takeIn(m, hen, { source, placeId, care: C, now: T0 + i });
-        return [source, patient?.uid ?? null, xp, m.sanctuaryReady(placeId, new Date(T0))];
+        return [source, patient?.uid ?? null, xp, m.hasToday(placeId, new Date(T0))];
       };
       return ['sanctuary', ...Array(C.MAX_PATIENTS - 1).fill('liberated'), 'liberated', 'cleared', 'sanctuary'].map((source, i) => go(source, i));
     })(),
     nothingFits: pick({ realm: 'palearctic', source: 'liberated', placeId: 'osm:way/42', from: { wildlife: { art: ['fish'], biomes: ['water'] } } }),
+    // Two cages today and one tomorrow: a lost roll with the first of each day. Other places give the same every time.
+    drops: (() => {
+      const m = new Movement({ rules: CONFIG.MOVEMENT, store: null });
+      m.reset(new Date(T0));
+      return [['captivity', 0], ['captivity', 1], ['farm', 1], ['green', 1], ['captivity', 24], ['captivity', 25]].map(([kind, hours]) => [kind, hours, dropsHere(kind, K, m, new Date(T0 + hours * 3600000))]);
+    })(),
   };
 }
 
@@ -769,7 +774,7 @@ function passport() {
   return { steps, unnamed: p.unnamed, areasWith: [p.areasWith('red-fox'), p.areasWith('mallard')], counts: [p.placeCount, p.areaCount], has: [p.hasPlace('osm:way/2'), p.hasPlace('osm:way/3')], data: p.data };
 }
 
-/** Older saves: one id per place and area (build 15), one photo per look (build 17). */
+/** Older saves: one id per place and area (build 15), one photo per look (build 17), one use for everything in the bag (build 21). */
 function oldSaves() {
   const place = (area, firstS, lastS, count) => ({ name: 'Zoo', kind: 'captivity', area, firstAt: T0 + firstS * 1000, lastAt: T0 + lastS * 1000, count });
   const area = (name, firstS, lastS, places, species) => ({ name, kind: 'quarter', city: 'London', firstAt: T0 + firstS * 1000, lastAt: T0 + lastS * 1000, places, species });
@@ -805,7 +810,18 @@ function oldSaves() {
     shiny: { 'red-fox': T0 + 30000, 'eurasian-otter': T0 + 8000 },
     walked: { total: 1200 },
   });
-  return { both, nothing: renameOldIds({}), twice: renameOldIds(both), stickers, noStickers: looksFromSkins(null), stickersTwice: looksFromSkins(stickers) };
+  // Berries, seed packets and pollen to spend; and the film a photo was taken on.
+  const bag = (counts) => oneUseEach({ inventory: { counts } }).inventory.counts;
+  const photo = (film) => ({ count: 1, firstAt: T0, photo: { at: T0, tier: 'clear', film } });
+  const bags = [
+    { film: 12, finefilm: 3, profilm: 1, berry: 8, seed: 4, roll: 2, pollen: 1520 }, // 1,620 with the seeds: three rolls
+    { film: 12, berry: 0, seed: 0, roll: 0, pollen: 499 },
+    { film: 15, pollen: 480, seed: 1 }, // from before there were rolls: the one you start with, and one more
+    { pollen: 99000 },
+    {},
+  ].map((counts) => [counts, bag(counts)]);
+  const films = oneUseEach({ collection: { species: {}, looks: { 'red-fox': { classic: photo('finefilm'), shiny: photo('film') }, mallard: { dusky: photo('profilm'), frost: { count: 1, firstAt: T0, photo: { at: T0 } } } } } }).collection;
+  return { both, nothing: renameOldIds({}), twice: renameOldIds(both), stickers, noStickers: looksFromSkins(null), stickersTwice: looksFromSkins(stickers), bags, films, nobody: oneUseEach({}) };
 }
 
 /** Run every case. */

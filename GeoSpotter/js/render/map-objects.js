@@ -4,6 +4,7 @@
 //          haven't met, a gold chevron and ripple when you can act on it, your buddy's shimmer
 //   model  one copy in a crowd of the same model (render/many.js)
 //   low    the same in its simplest version, without anything around it
+// An animal you can't make out yet is a dark shape at every level, until it shows its colours (`hidden`, core/render-set.js).
 // Rescue places get a light beam at any distance (one per cluster, core/render-set.js). What looks alike is drawn together, so hundreds
 // of objects cost a few dozen draw calls.
 //
@@ -16,7 +17,7 @@ import { beamsFor, FULL, LOW, sizeAt } from '../core/render-set.js';
 import { Beams, Decals } from './decals.js';
 import { ManyModels } from './many.js';
 import { Model } from './model.js';
-import { creatureRecipe, farGeometry, heightOf, MARKS, placeRecipe } from './model-kit.js';
+import { creatureRecipe, farGeometry, heightOf, MARKS, placeRecipe, shadeRecipe } from './model-kit.js';
 
 const FULL_HEIGHTS_EVERY_S = 0.5; // terrain tiles stream in, so ground heights are measured again now and then
 const FAR_HEIGHTS_EVERY_S = 0.25; // …for a part of the far objects at a time
@@ -25,6 +26,7 @@ const GROW_S = 0.45;
 const SHRINK_S = 0.3;
 const GROW_SPREAD_S = 0.5; // things that arrive together don't start at the same moment
 const BEAM_FADE = 3; // per second
+const REVEAL_S = 0.5; // from a dark shape to its own colours
 const WHITE = new THREE.Color('#ffffff');
 const LAVENDER = new THREE.Color('#d9d0ff');
 const GREY = new THREE.Color('#b0b6ba'); // a place that's done looks washed out
@@ -42,7 +44,8 @@ export class MapObjects {
     this.layer = layer;
     this.cfg = layer.cfg;
     const C = this.cfg.COLORS;
-    this.colors = { gold: new THREE.Color(C.POI_NEAR), goldGlow: new THREE.Color(C.POI_NEAR_EMISSIVE), done: new THREE.Color(C.POI_DONE), visited: new THREE.Color(C.POI_VISITED) };
+    const colors = { gold: C.POI_NEAR, goldGlow: C.POI_NEAR_EMISSIVE, done: C.POI_DONE, visited: C.POI_VISITED, hidden: C.HIDDEN, hiddenRing: C.HIDDEN_RING };
+    this.colors = Object.fromEntries(Object.entries(colors).map(([name, color]) => [name, new THREE.Color(color)]));
     /** @type {Map<string, object>} everything drawn, by POI id (see #create) */
     this.all = new Map();
     this.list = []; // …the same, in drawing order
@@ -121,7 +124,7 @@ export class MapObjects {
     const o = this.#create(poi, state);
     for (const [id, was] of this.leaving) {
       if (was.poi.lat !== poi.lat || was.poi.lng !== poi.lng || was.recipe !== o.recipe || !was.own.equals(o.own)) continue;
-      Object.assign(o, { show: was.show, model: was.model, yaw: was.yaw, phase: was.phase, glow: was.glow });
+      Object.assign(o, { show: was.show, model: was.model, yaw: was.yaw, phase: was.phase, glow: was.glow, dark: was.dark });
       this.leaving.delete(id);
       if (o.model) this.#look(o);
       break;
@@ -163,7 +166,8 @@ export class MapObjects {
       landmark: !spawn && !!kind.landmark,
       show: -((seed % 97) / 97) * (GROW_SPREAD_S / GROW_S), // 0…1 while it grows (below 0 = not yet)
       glow: 0, // its beam, 0…1
-      pop: 0, // a short bounce after a reward (1 → 0)
+      pop: 0, // a short bounce after a reward, or when it shows itself (1 → 0)
+      dark: 0, // how much of its colours is hidden (1 → 0 when it shows itself)
       when: { snowy: this.snowy, freed: !!state.spent },
       farGeometry: null,
     };
@@ -189,11 +193,12 @@ export class MapObjects {
   // --- how it looks --------------------------------------------------------------------------------
 
   /**
-   * Change part of an object's look: {near, spent, visited, sensed, rescue}.
+   * Change part of an object's look: {near, spent, visited, sensed, hidden, rescue}.
    *   near    in reach AND you can act on it (js/app decides): gold, a pulse, a chevron and a ripple
    *   spent   liberated: washed out, the animals out of their cage
    *   visited a stop: 1 right after a visit, fading to 0 when it's ready again
    *   sensed  wildlife your buddy senses: a soft lavender shimmer
+   *   hidden  an animal too far away to tell what it is: a dark shape
    *   rescue  an animal waits here: the beam shines (dim otherwise, off once liberated)
    */
   setState(id, patch) {
@@ -201,23 +206,29 @@ export class MapObjects {
     if (!o) return;
     const was = o.state;
     const now = { ...was, ...patch };
-    const same = ['near', 'spent', 'sensed', 'rescue'].every((k) => !!was[k] === !!now[k]) && Math.abs((now.visited || 0) - (was.visited || 0)) < 0.02;
+    const same = ['near', 'spent', 'sensed', 'hidden', 'rescue'].every((k) => !!was[k] === !!now[k]) && Math.abs((now.visited || 0) - (was.visited || 0)) < 0.02;
     if (same) return;
     o.state = now;
+    if (was.hidden && !now.hidden) {
+      if (o.model) o.pop = 1;
+      else o.dark = 0; // a copy shows its colours at once, and doesn't do it again when you come closer
+    }
     if (o.landmark) this.lit = null;
     this.#look(o);
   }
 
   #look(o) {
-    const { near, spent, visited = 0 } = o.state;
-    const { gold, goldGlow, done } = this.colors;
+    const { near, spent, hidden, visited = 0 } = o.state;
+    const { gold, goldGlow, done, hiddenRing } = this.colors;
     const fade = Math.min(1, Math.max(0, visited));
     // Wildlife keeps its own colour (its ring turns gold); a place takes the state's colour.
     if (o.poi.spawn) o.color.copy(o.own);
     else if (near) o.color.copy(gold);
     else if (spent) o.color.copy(o.own).lerp(GREY, 0.6);
     else o.color.copy(o.own).lerp(this.colors.visited, fade * 0.9);
-    if (near) o.ringColor.copy(gold);
+    if (hidden) o.dark = 1;
+    if (hidden) o.ringColor.copy(hiddenRing);
+    else if (near) o.ringColor.copy(gold);
     else if (spent) o.ringColor.copy(done);
     else o.ringColor.copy(o.ownRing).lerp(this.colors.visited, fade);
     this.#setWhen(o, { freed: !!spent });
@@ -250,6 +261,7 @@ export class MapObjects {
   /** @param {Decals} decals  this frame's ground marks (ThreeLayer clears and draws them) */
   update(dt, t, decals) {
     const zoom = this.layer.objectScale;
+    this.lit ??= this.#chooseBeams();
     this.#refreshHeights(dt);
     this.#grow(dt);
     if (this.farDirty || this.farScale !== zoom) this.#drawFar(zoom);
@@ -261,7 +273,6 @@ export class MapObjects {
     this.moving.end();
     this.marks.end();
     this.beams.begin();
-    this.lit ??= this.#chooseBeams();
     for (const o of this.landmarks) this.#drawBeam(o, dt, t, decals, this.lit.has(o.poi.id));
     for (const o of this.leaving.values()) if (o.glow > 0) this.#drawBeam(o, dt, t, decals, false);
     this.beams.end();
@@ -285,6 +296,13 @@ export class MapObjects {
     }
   }
 
+  /** How big it's drawn. From above, what doesn't matter yet doesn't stand out: dark shapes, and landmarks without a beam. */
+  #sizeOf(o, zoom) {
+    const { near, hidden } = o.state;
+    const quiet = o.landmark ? !near && !this.lit.has(o.poi.id) : o.model ? o.dark : !!hidden;
+    return o.base * sizeAt(o.d, zoom, this.cfg.RENDER, Number(quiet)) * shown(o);
+  }
+
   #drawFull(o, dt, t, zoom, decals) {
     const { model, poi, state, marks } = o;
     if (poi.moving) {
@@ -292,11 +310,15 @@ export class MapObjects {
       o.yaw = (-(poi.heading || 0) * Math.PI) / 180;
     }
     model.animate(t, dt, { walking: poi.moving, spin: state.near ? 2.5 : 0.6 });
-    let k = o.base * sizeAt(o.d, zoom, this.cfg.RENDER) * shown(o);
+    let k = this.#sizeOf(o, zoom);
     if (state.near) k *= 1.08 + Math.sin(t * 6) * 0.06;
     if (o.pop > 0) {
       k *= 1 + Math.sin(o.pop * Math.PI) * 0.35;
       o.pop = Math.max(0, o.pop - dt * 1.8);
+    }
+    if (o.dark > 0) {
+      if (!state.hidden) o.dark = Math.max(0, o.dark - dt / REVEAL_S);
+      model.shade(this.colors.hidden, o.dark);
     }
     o.size = k;
     model.root.visible = k > 0;
@@ -308,7 +330,7 @@ export class MapObjects {
     decals.shadow(o.x, o.y, o.z, marks.shadow * k);
     decals.add(o.x, o.y, o.z, marks.ring * k, o.ringColor, 0.85, marks.inner);
     const top = o.y + o.lift + o.height * k;
-    if (o.gem) this.marks.add(this.geo.gem, o.x, top + 0.7 * k, o.z, 0, k, WHITE, o.phase);
+    if (o.gem && !state.hidden) this.marks.add(this.geo.gem, o.x, top + 0.7 * k, o.z, 0, k, WHITE, o.phase);
     if (state.near) {
       const bounce = Math.abs(Math.sin(t * 3.2)) * 0.8;
       this.marks.add(this.geo.chevron, o.x, top + (1.4 + bounce) * k, o.z, t * 1.5, k, WHITE);
@@ -352,14 +374,15 @@ export class MapObjects {
 
   /** One of many: a copy of its model, with its marks when it's not too far away. */
   #drawCopy(o, zoom, models, decals) {
-    const k = (o.size = o.base * sizeAt(o.d, zoom, this.cfg.RENDER) * shown(o));
+    const { hidden } = o.state;
+    const k = (o.size = this.#sizeOf(o, zoom));
     if (k <= 0) return;
-    o.farGeometry ??= farGeometry(o.recipe, o.when, o.level === LOW);
-    models.add(o.farGeometry, o.x, o.y + o.lift, o.z, o.yaw, k, o.color, o.phase);
+    o.farGeometry ??= farGeometry(hidden ? shadeRecipe(o.poi.spawn.entry) : o.recipe, o.when, o.level === LOW);
+    models.add(o.farGeometry, o.x, o.y + o.lift, o.z, o.yaw, k, hidden ? this.colors.hidden : o.color, o.phase);
     if (o.level === LOW) return;
     decals.shadow(o.x, o.y, o.z, o.marks.shadow * k);
     decals.add(o.x, o.y, o.z, o.marks.ring * k, o.ringColor, 0.7, o.marks.inner);
-    if (o.gem) models.add(this.geo.gem, o.x, o.y + o.lift + (o.height + 0.7) * k, o.z, 0, k, WHITE, o.phase);
+    if (o.gem && !hidden) models.add(this.geo.gem, o.x, o.y + o.lift + (o.height + 0.7) * k, o.z, 0, k, WHITE, o.phase);
   }
 
   #refreshHeights(dt) {

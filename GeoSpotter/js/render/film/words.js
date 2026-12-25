@@ -1,5 +1,6 @@
-// The words on a frame, drawn once on a canvas each: the front (its name, how big it gets, when you can meet it, and the print on
-// the edge of the film) and the back (the field notes: facts, and where your own photo goes).
+// The words on a frame, drawn once on a canvas each: the front (its name, what it does for the rest of nature, how big it gets, when
+// you can meet it, and the print on the edge of the film) and the back (the field notes: a fact, its two types, where to look, and
+// where your own photo goes).
 
 import { DISPLAY, FRAME } from './layout.js';
 
@@ -66,6 +67,15 @@ function icon(g, svg, x, y, size, colour) {
   g.restore();
 }
 
+/** What a species does (data/types.js): its icon on a disc in its own colour, where the pages have it too (ui/film.js). */
+function role(g, { svg, color }, x, y, r) {
+  g.fillStyle = color;
+  g.beginPath();
+  g.arc(x, y, r, 0, 7);
+  g.fill();
+  icon(g, svg, x - r * 0.64, y - r * 0.64, r * 1.28, '#ffffff');
+}
+
 const diamonds = (g, x, y, r, filled, colour) => {
   for (let i = 0; i < 4; i++) {
     const cx = x + i * r * 2.5;
@@ -84,8 +94,8 @@ const diamonds = (g, x, y, r, filled, colour) => {
 };
 
 /**
- * @param {{name:string, sci:string, look?:string, rarity:number, number:string, finish:{name:string}, plain:boolean,
- *          facts:{svg:string, text:string}[]}} o   look: Golden, Shiny…; plain: the usual film, so it doesn't say so
+ * @param {{name:string, sci:string, look?:string, rarity:number, role:{svg:string, color:string}, number:string, finish:{name:string},
+ *          plain:boolean, facts:{svg:string, text:string}[]}} o   look: Golden, Shiny…; plain: the usual film, so it doesn't say so
  */
 export const front = (o) =>
   sheet((g) => {
@@ -102,12 +112,13 @@ export const front = (o) =>
     g.shadowColor = 'rgba(0,0,0,0.45)';
     g.shadowBlur = 1.2 * PX;
     diamonds(g, 17, 9.6, 1.9, o.rarity, '#ffffff');
+    role(g, o.role, 82.2, 9.9, 4.2);
     if (!o.plain) {
       g.font = `800 3.5px ${DISPLAY}`;
       g.letterSpacing = '0.45px';
       g.textAlign = 'right';
       g.fillStyle = '#ffffff';
-      g.fillText(o.finish.name.toUpperCase(), 85.5, 10.8);
+      g.fillText(o.finish.name.toUpperCase(), 75.8, 11.1);
       g.textAlign = 'left';
     }
 
@@ -137,8 +148,8 @@ export const front = (o) =>
   });
 
 /**
- * @param {{name:string, facts:string[], food:[string, string|undefined], spot:[string, string|undefined], finish:{name:string, about:string}, number:string,
- *          tint:string, photo?:CanvasImageSource}} o   food, spot: a title and the words; photo: the one you took; without it there's a place for it
+ * @param {{name:string, notes:{title:string, text?:string, color?:string}[], finish:{name:string, about:string}, number:string, tint:string,
+ *          photo?:CanvasImageSource}} o   notes: the first ones matter most; photo: the one you took; without it there's a place for it
  */
 export const back = (o) =>
   sheet((g) => {
@@ -185,16 +196,16 @@ export const back = (o) =>
     }
     g.restore();
 
-    // As many notes as fit; the second fact is the first to go.
+    // As many notes as fit.
     g.font = `500 3.55px ${TEXT}`;
-    const notes = [['Did you know', o.facts[0]], ['And this', o.facts[1]], o.food, o.spot].filter(([, text]) => text).map(([title, text]) => ({ title, rows: lines(g, text, 68) }));
+    const notes = o.notes.filter(({ text }) => text).map((note) => ({ ...note, rows: lines(g, note.text, 68) }));
     const tall = () => notes.reduce((sum, n) => sum + n.rows.length * 4.9 + 6.6, -6.6);
-    while (tall() > 57 && notes.length > 1) notes.splice(notes.length > 2 ? 1 : notes.length - 1, 1);
+    while (tall() > 57 && notes.length > 1) notes.pop();
     y = 46;
-    for (const { title, rows: text } of notes) {
+    for (const { title, color, rows: text } of notes) {
       g.font = `800 3.1px ${DISPLAY}`;
       g.letterSpacing = '0.4px';
-      g.fillStyle = '#b0502c';
+      g.fillStyle = color || '#b0502c';
       g.fillText(title.toUpperCase(), 16, y);
       g.letterSpacing = '0px';
       g.font = `500 3.55px ${TEXT}`;

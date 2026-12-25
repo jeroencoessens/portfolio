@@ -5,7 +5,7 @@ the same rules as this web version, which stays live and stays the reference. Th
 only a native app can do. The vision, the plan and the open decisions are the same for both: [PROJECT.md](PROJECT.md). Which feature is where, and what still differs:
 [FEATURES.md](FEATURES.md). How the app itself is built is in its own `Docs/` (start with `Docs/AGENTS.md`).
 
-**Both are at build 20.**
+**The web is at build 21, the app at build 20.** What the app needs for 21: [below](#5-what-build-21-needs-in-the-app).
 
 ## 1. One set of rules
 
@@ -82,3 +82,21 @@ were away" card. Health data stays on the device.
 The app writes the same fields as the web's `progress`, `inventory`, `collection`, `movement`, `passport` and `player` saves, with the same
 version number (`saves`), so a web player's progress can be imported later. Photos are kept as pictures plus what it takes to take them again; a
 picture that isn't there is made anew, so only the save has to move.
+
+## 5. What build 21 needs in the app
+
+Build 21 changed the rules, the bag and every screen ([HISTORY.md](HISTORY.md), 21). In this order:
+
+1. **Sync.** `Tools/sync-web.sh`, then the core tests: they name what follows. New in `Data/`: `types.json` (add `types.js` to the export), `role` and `approach` per species, `LEVEL_GIFTS`, `BLOOM`, `FILM`, `SNAP.APPROACH`, `SNAP.EXPOSURE`,
+   `RENDER.KNOW_M` and `QUIET_GROWTH`. Changed: `labels.json` has one sentence per season, time and weather, and no zone names; the credits are in three parts; item ids `film800`, `film3200` and `meal`, without `berry` and `seed`.
+2. **Rules** (`js/core/`):
+   - new: `exposure.js` (what the camera was set to), `bloom.js` (flowers);
+   - changed: `photo.js` and `photo-session.js` (At ease, an approach, no berry), `render-set.js` (`recognised`, `sizeAt` with `quiet`), `progress.js` (`levelGift`, blooms), `movement.js` (`feed`, `hasToday` and `takeToday` instead of the sanctuary's own,
+     no `fosterAtLevel` and `weeklyRewards`), `rescue.js` (`dropsHere`), `collection.js` (`atEase`, `totals`, what `observe` returns), `field-guide.js` (`guideFilters`, `isOne`, `lastPhotos`, `frameNumbers`), `rolls.js` (no price),
+     `world.js` (`noteFor`), `old-saves.js` (`oneUseEach`; `SAVES_VERSION` 3).
+3. **The map:** dark animals beyond 100 m, flowers (`render/blooms.js`), rings round both buttons, what you earn in arcs (`ui/flight.js`), and a tap that ends it.
+4. **The photo game:** the mode at the top left, the heart's green part, no berry button and no flash, the longer exposure at night, the card after a photo as film.
+5. **Film:** the two types and the camera line on a frame and its back; count the app's own number for its pictures on.
+6. **The pages:** [UI.md](UI.md) has the job of each and the words that may be on it.
+
+Buzzes, less motion, hills and a debug panel were missing before and still are.

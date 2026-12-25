@@ -21,7 +21,7 @@ import { DebugPanel } from '../ui/debug/panel.js';
 import { PhotoGame } from '../ui/photo/photo-game.js';
 import { Menus } from '../ui/menus.js';
 import { ContextPopover } from '../ui/context-popover.js';
-import { RewardBubbles } from '../ui/bubbles.js';
+import { RewardFlight } from '../ui/flight.js';
 import { PlaceCard } from '../ui/place-card.js';
 import { RollView } from '../ui/rolls/roll-view.js';
 import { savedIn, settings } from './saves.js';
@@ -65,11 +65,11 @@ export const areaNames = new AreaNames({ tileJsonUrl: CONFIG.MAP.TILEJSON_URL, r
 
 export const screens = new Screens(); // intro, status and error screens
 export const hud = new Hud(); // everything drawn over the map
-export const debug = new DebugPanel(document.getElementById('debug'), { ...settings, radiusM: CONFIG.PROXIMITY.RADIUS_M, decoys: 0, presets: CONFIG.SIM.PRESETS });
+export const debug = new DebugPanel(document.getElementById('debug'), { ...settings, radiusM: CONFIG.PROXIMITY.RADIUS_M, knowM: CONFIG.RENDER.KNOW_M, decoys: 0, presets: CONFIG.SIM.PRESETS });
 export const photoGame = new PhotoGame(CONFIG, inventory);
 export const menus = new Menus({ cfg: CONFIG, collection, inventory, progress, movement, passport });
 export const contextPopover = new ContextPopover({ cfg: CONFIG });
-export const bubbles = new RewardBubbles();
+export const flight = new RewardFlight();
 export const placeCard = new PlaceCard();
 export const rollView = new RollView(CONFIG, { sound: settings.sound });
 
@@ -116,6 +116,7 @@ export const view = {
   selected: null, // {id, at}: something the player tapped
   renderSetAt: null, // {lat, lng} where what's drawn was last chosen (app/places.js); null = choose again
   levels: new Map(), // …and the result: POI id → level of detail (core/render-set.js)
+  recognised: new Set(), // the animals you've been near enough to; the others are dark shapes (app/places.js isHidden)
 };
 
 // The catalogue is a big static list: load it after the first paint.

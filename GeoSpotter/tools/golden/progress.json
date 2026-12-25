@@ -6,11 +6,12 @@
   "before": ["ready","open"],
   "clear": {"as":{"biome":"park","daylight":"day","realm":"palearctic","season":"winter"},"at":1796644804000},
   "data": {
+   "blooms": {},
    "cleared": {},
    "clearedAs": {},
    "done": {"osm:way/2":1796644801000},
    "points": 800,
-   "stats": {"acted":2,"cleared":1,"observed":1,"released":1,"visited":1},
+   "stats": {"acted":2,"bloomed":0,"cleared":1,"observed":1,"released":1,"visited":1},
    "visits": {}
   },
   "dayLater": ["open",["osm:way/2"],2],

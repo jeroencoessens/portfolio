@@ -1,7 +1,7 @@
-// Rescue & recovery: animals that need care come from rescue places, recover with your km, and then go
-// back to the wild, or to a sanctuary if they're farm animals. The rules are in core/rescue.js (who, where,
-// what it pays) and core/movement.js (patients, slots, recovery); this runs and shows it. Rescue places
-// are landmarks on the map (big, with a light beam while an animal waits).
+// Rescue & recovery: animals that need care come from rescue places, recover with your km, and then go back to the wild, or to a
+// sanctuary if they're farm animals. A meal helps them along. The rules are in core/rescue.js (who, where, what it pays) and
+// core/movement.js (patients, slots, recovery); this runs and shows it. Rescue places are landmarks on the map (big, with a light
+// beam while an animal waits).
 
 import { CONFIG } from '../config.js';
 import { bearingDeg } from '../core/geo.js';
@@ -9,10 +9,10 @@ import { groupHas } from '../core/groups.js';
 import { patientFor, releaseRewards, rescueWaiting as waitingAt, takeIn } from '../core/rescue.js';
 import { PATIENT_FROM } from '../data/world-labels.js';
 import { showMoment } from '../ui/moment.js';
-import { buzz } from '../ui/bubbles.js';
+import { buzz } from '../ui/device.js';
 import { km } from '../ui/format.js';
 import { wait } from '../ui/motion.js';
-import { app, bubbles, collection, game, hud, inventory, menus, movement, progress, world } from './app.js';
+import { app, collection, game, hud, inventory, menus, movement, progress, world } from './app.js';
 import { kindOf, nearestPlaces } from './places.js';
 import { refreshBadges } from './hud.js';
 import { later } from './feedback-queue.js';
@@ -20,14 +20,14 @@ import { avatarPoint, rewardFlow, rewardIcons } from './rewards.js';
 
 const C = CONFIG.MOVEMENT.CARE;
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-const xpIcon = (xp) => ({ icon: 'ui:star', color: 'var(--green)', count: `+${xp} XP` });
+const xpIcon = (xp) => ({ icon: 'ui:star', color: 'var(--green)', count: xp });
 const isFarmed = (entry) => groupHas(CONFIG.GROUPS, entry, 'farmed');
 
 /** Is an animal waiting to be rescued here? (Captive places, farms and scenes until you free it; sanctuaries once a day.) */
 export function rescueWaiting(poi) {
   if (poi.spawn) return false;
   const kind = kindOf(poi);
-  return waitingAt(kind, { done: progress.stateOf(poi) !== 'open', sanctuaryReady: kind.rescue === 'sanctuary' && movement.sanctuaryReady(poi.id) });
+  return waitingAt(kind, { done: progress.stateOf(poi) !== 'open', sanctuaryReady: kind.rescue === 'sanctuary' && movement.hasToday(poi.id) });
 }
 
 /**
@@ -53,13 +53,19 @@ export function showRescue({ source, entry: e, patient, xp }) {
       tint: e.tint,
       kicker: PATIENT_FROM[source],
       title: e.name,
-      sub: !patient ? 'Your care is full, so a sanctuary takes it in.' : patient.slot ? `It needs ${km(patient.needM)} of walking with you to recover.` : 'It waits for a free care slot.',
-      rewards: xp ? [xpIcon(xp)] : [],
+      sub: !patient ? 'Your care is full: a sanctuary takes it in.' : !patient.slot ? 'It waits for a free place.' : movement.data.care.released ? '' : 'It gets better as you walk.', // until you've seen that once
+      rewards: patient ? [{ icon: 'ui:footprints', color: 'var(--rose)', count: km(patient.needM) }] : [xpIcon(xp)],
       button: patient ? 'Take care of it' : 'Wave goodbye',
     });
-    if (patient) await bubbles.burst(avatarPoint(), [{ icon: 'ui:hand-heart', color: 'var(--rose)', count: 1, target: 'bag' }]);
-    else await rewardFlow(avatarPoint(), xp);
+    return rewardFlow(avatarPoint(), xp, {}, { more: patient ? [{ icon: 'ui:hand-heart', color: 'var(--rose)', count: 1, target: 'bag' }] : [] });
   });
+}
+
+/** Give a patient something to eat: it's better sooner (core/movement.js). Only in care: a wild animal finds its own. */
+function feed(uid) {
+  if (!inventory.count('meal') || !movement.feed(uid)) return;
+  inventory.use('meal');
+  buzz(20);
 }
 
 /** The goodbye: rewards, a mark in the collection, and off it goes. */
@@ -82,9 +88,9 @@ export async function release(uid) {
     button: isFarmed(e) ? 'Say goodbye' : 'Let it go',
   });
   app.layer?.companions.release(e);
-  await wait(900);
-  await rewardFlow(avatarPoint(), xp, items);
   refreshBadges();
+  await wait(900);
+  rewardFlow(avatarPoint(), xp, items);
 }
 
 /** The nearest places with an animal waiting, for the Care tab ("640 m NE"). */
@@ -96,12 +102,11 @@ function rescuePlaces() {
 
 movement.on('recovered', ({ patient }) => {
   const e = app.byId.get(patient.speciesId);
-  const next = e && isFarmed(e) ? 'A sanctuary has room for it: open your bag.' : 'Let it go from your bag!';
   refreshBadges();
   later(() => {
     buzz([20, 30, 20]);
-    return hud.toast(`${e?.name || 'Your patient'} has recovered. ${next}`, { icon: 'ui:hand-heart', ms: 5000 });
+    return hud.toast(`${e?.name || 'Your patient'} is ready to go: open your bag.`, { icon: 'ui:hand-heart', ms: 5000 });
   });
 });
 
-menus.on({ release, rescuePlaces });
+menus.on({ release, feed, rescuePlaces });

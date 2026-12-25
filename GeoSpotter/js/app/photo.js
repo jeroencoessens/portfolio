@@ -1,19 +1,19 @@
 // Observing wildlife: the photo game (ui/photo/photo-game.js) with the animal in its look and size, its biome and the real
-// sun. A photo goes in the collection and pays (rarity, shot, bonuses) as soon as it's taken; the reveal card and the
-// reward bubbles only show it.
+// sun. A photo goes in the collection and pays (rarity, shot, bonuses) as soon as it's taken; the card after it, and what flies
+// to your bag, only show it.
 
 import { CONFIG } from '../config.js';
 import { viewOf } from '../core/collection.js';
+import { frameNumbers } from '../core/field-guide.js';
 import { hashString } from '../core/hash.js';
 import { photoRewards } from '../core/photo.js';
 import { bestFinish } from '../core/rolls.js';
 import { SHINY, coatOf, isShiny, lookName, lookOf, lookTint, usualLook } from '../core/skins.js';
-import { measure, sizeClass, sizeOf } from '../core/size.js';
+import { sizeClass, sizeOf } from '../core/size.js';
 import { sunPositionDeg } from '../core/world.js';
-import { DAYLIGHT_ICON, SEASON_ICON } from '../data/world-labels.js';
-import { cap } from '../ui/format.js';
 import { keepPicture, sceneWorld } from './album.js';
 import { app, collection, game, hud, inventory, photoGame, progress, spawnService, world } from './app.js';
+import { bloomWhenFull } from './bloom.js';
 import { bestFriends, buddyEntry, calmFactor } from './buddy.js';
 import { checkClears, refreshRoamers } from './clearing.js';
 import { setViewTopColor } from './environment.js';
@@ -52,51 +52,42 @@ function seenAs({ entry, skin: seeded, instance }) {
   };
 }
 
-/** Put the photo in the collection and pay for it. Returns what the reveal card shows, and what it paid. */
+/** Have you photographed anything yet that wants to be photographed this way (data/types.js)? */
+const knowsApproach = (approach) => app.catalog.some((e) => e.approach === approach && collection.record(e.id)?.count);
+
+/** Put the photo in the collection and pay for it. Returns what the card after it shows, and what it paid. */
 function keepPhoto(poi, look, scene, { tier, bonuses, photo, film, yaw, zoom }) {
   const { entry, instance, biome } = poi.spawn;
   const { ctx } = world;
-  const { SNAP, SPAWNS, ITEMS, BIOMES, SIZES, ROLLS } = CONFIG;
+  const { SNAP, SPAWNS, ITEMS, SIZES, ROLLS } = CONFIG;
   const own = sizeOf(spawnService.seed, instance);
   const finishNow = () => bestFinish(entry, look.id, collection.picturesOf(entry.id, look.id), ROLLS);
   const before = finishNow();
-  const kept = collection.observe(entry, { instance, biome, skin: look.skin, shiny: look.shiny, ...own }, ctx, {
-    tier, bonuses, film, buddy: buddyEntry()?.id, lat: poi.lat, lng: poi.lng, view: viewOf({ ...scene, yaw, zoom }),
-  });
+  const shot = { tier, bonuses, film, view: viewOf({ ...scene, yaw, zoom }) };
+  const kept = collection.observe(entry, { instance, biome, skin: look.skin, shiny: look.shiny, ...own }, ctx, { ...shot, buddy: buddyEntry()?.id, lat: poi.lat, lng: poi.lng });
   if (!kept) return null; // already photographed
-  const { record, first, newLook } = kept;
+  const { record, first } = kept;
   if (kept.kept) keepPicture(entry, kept.look, record.lastAt, photo);
   if (bestFriends()) collection.tagWithBuddy(entry.id);
   documentSpecies(entry, poi, kept.kept ? { look: kept.look, at: record.lastAt } : null);
 
-  const { base, xp, pollen } = photoRewards({ rarity: entry.rarity, first, tier, bonuses }, SNAP, SPAWNS.POINTS[entry.rarity]);
+  const { xp, pollen } = photoRewards({ rarity: entry.rarity, first, tier, bonuses }, SNAP, SPAWNS.POINTS[entry.rarity]);
   inventory.add({ pollen });
   progress.grant(poi, xp, 'observed');
 
-  const shot = SNAP.TIERS[tier];
   const finish = finishNow();
-  const habitat = BIOMES[biome];
-  const info = app.info.SPECIES_INFO?.[entry.id];
   const card = {
     entry,
-    count: record.count,
-    first,
-    newBest: kept.kept && !newLook,
-    tier,
+    shot: { ...shot, daylight: ctx.daylight, weather: ctx.weather },
     photo,
-    look: { ...look, isNew: newLook },
-    size: info && { ...measure(info, own, SIZES), ...sizeClass(own.size, SIZES) },
+    news: kept,
+    number: frameNumbers(collection)[entry.id],
+    look,
+    size: sizeClass(own.size, SIZES),
     rewards: [
-      { icon: 'ui:star', label: first ? 'New species (×2)' : 'Observation', value: `+${base} XP`, color: 'var(--green)' },
-      { icon: 'ui:camera', label: shot.label, value: `+${shot.xp} XP`, color: shot.color },
-      ...bonuses.map((b) => ({ icon: SNAP.BONUSES[b].icon, label: SNAP.BONUSES[b].label, value: `+${SNAP.BONUSES[b].xp} XP`, color: 'var(--amber)' })),
+      { icon: 'ui:star', label: 'XP', value: `+${xp}`, color: 'var(--green)' },
       { icon: ITEMS.pollen.icon, label: ITEMS.pollen.label, value: `+${pollen}`, color: ITEMS.pollen.color },
-      finish > before && { icon: 'ui:canister', label: 'Kept on', value: ROLLS.FINISHES[finish].name, color: ITEMS.roll.color },
-    ].filter(Boolean),
-    chips: [
-      habitat && { icon: habitat.icon, label: habitat.label },
-      { icon: SEASON_ICON[ctx.season], label: cap(ctx.season) },
-      { icon: DAYLIGHT_ICON[ctx.daylight], label: cap(ctx.daylight) },
+      finish > before && !first && { icon: 'ui:canister', label: 'A finer frame in your collection', value: ROLLS.FINISHES[finish].name, color: ITEMS.roll.color },
     ].filter(Boolean),
   };
   return { card, xp, pollen };
@@ -112,16 +103,17 @@ export async function observe(poi) {
   const scene = { seed: hashString(poi.id), facing: app.mapView?.bearing ?? 0, zone, ground, sun: sunNow() };
   const env = sceneWorld({ ...world.ctx, ...scene, biome });
   let kept = null;
+  let print = null; // the photo as it lay on the card: it flies to your bag
   setViewTopColor(env.sky); // the status bar matches the photo's sky while it's open
   try {
     const shot = await photoGame.open({
       entry,
       known,
-      biomeLabel: CONFIG.BIOMES[biome]?.label || 'wild',
       calm: calmFactor(entry),
       yawDeg: scene.facing,
       seed: scene.seed,
       photos: progress.stats.observed || 0,
+      newApproach: !knowsApproach(entry.approach),
       tint: look.coat,
       shiny: look.shiny,
       env,
@@ -131,7 +123,7 @@ export async function observe(poi) {
       const closed = photoGame.reveal(kept.card);
       spawnService.invalidate(); // take it off the map, and name the others of its species
       refreshRoamers();
-      await closed;
+      ({ print } = await closed);
     }
   } catch (err) {
     console.error('[photo]', err);
@@ -141,6 +133,7 @@ export async function observe(poi) {
     setViewTopColor(null);
   }
   if (!kept) return;
-  await rewardFlow(screenPointOf(poi.id), kept.xp, { pollen: kept.pollen });
+  rewardFlow(screenPointOf(poi.id), kept.xp, { pollen: kept.pollen }, { print });
   checkClears();
+  bloomWhenFull();
 }

@@ -1,20 +1,21 @@
 // The one action button (and taps on the map): Observe wildlife in reach, or quickly Visit /
-// Liberate the place in reach. Only one action plays at a time.
+// Liberate the place in reach. Only one action plays at a time, but the show of what it paid isn't part of it: you can go on at once.
 
-import { game, overlayOpen } from './app.js';
+import { flight, game, overlayOpen } from './app.js';
 import { focusInteraction } from './hud.js';
 import { observe } from './photo.js';
 import { claimQuick, openPlace } from './stops.js';
 
 let acting = false;
 
-/** True while an action (and its reward bubbles) is playing. */
+/** True while an action is playing. */
 export const isActing = () => acting;
 
 /** Run one action at a time; anything else is ignored meanwhile. */
 async function exclusive(fn) {
   if (acting || overlayOpen()) return;
   acting = true;
+  flight.land(); // what the last one paid
   try {
     await fn();
   } finally {

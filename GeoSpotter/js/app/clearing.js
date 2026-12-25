@@ -2,12 +2,14 @@
 // it (a spot counts once photographed after the visit, even if it re-rolled since). Then 3–5
 // animals come out and roam around the stop for a while (derived from the stop and the time it
 // was cleared, so they survive a reload; personal to this player). Sometimes a hurt animal is
-// found there too (app/care.js).
+// found there too (app/care.js). The same animals come to flowers in bloom (app/bloom.js).
 
 import { CONFIG } from '../config.js';
 import { canClear, roamerAt, roamersFor, roamOnLand, zoneStatus as zoneOf } from '../core/clearing.js';
 import { rescueHappens } from '../core/rescue.js';
 import { app, collection, game, hud, inventory, progress, sources, spawnService, world } from './app.js';
+import { openBlooms } from './bloom.js';
+import { later } from './feedback-queue.js';
 import { kindOf, publish, wildlifePoi } from './places.js';
 import { rescue, showRescue } from './care.js';
 import { dropsFor, rewardFlow, screenPointOf } from './rewards.js';
@@ -26,7 +28,7 @@ export function zoneStatus(stop) {
 }
 
 /** What decides which animals come out (roamersFor): the land the stop is on, and the moment. */
-const asNow = ({ lat, lng }) => ({ biome: spawnService.biomeAt(lat, lng) ?? null, realm: world.ctx.realm, season: world.ctx.season, daylight: world.ctx.daylight });
+export const asNow = ({ lat, lng }) => ({ biome: spawnService.biomeAt(lat, lng) ?? null, realm: world.ctx.realm, season: world.ctx.season, daylight: world.ctx.daylight });
 
 /** Clear every finished area around the player: XP, items, roaming animals, maybe a patient. */
 export function checkClears() {
@@ -39,30 +41,35 @@ export function checkClears() {
     const items = inventory.add(dropsFor(CONFIG.CLEAR.DROPS));
     const found = rescueHappens('cleared', CONFIG.MOVEMENT.CARE) ? rescue('cleared', poi) : null;
     refreshRoamers();
-    hud.toast('Animals are coming out to play!', { icon: 'ui:paw-print', ms: 3500 });
-    rewardFlow(screenPointOf(poi.id), CONFIG.CLEAR.XP, items).then(() => found && showRescue(found));
+    later(() => {
+      hud.toast('All seen here: animals come out!', { icon: 'ui:paw-print' });
+      return rewardFlow(screenPointOf(poi.id), CONFIG.CLEAR.XP, items);
+    });
+    if (found) showRescue(found);
   }
 }
 
 // --- roaming animals ---------------------------------------------------------------------------
 
 /**
- * Roaming animals around cleared areas (core/clearing.js roamersFor): the same after a reload;
- * personal to this player (clearing is). They wander on loops around the stop.
+ * Roaming animals around cleared areas and flowers in bloom (core/clearing.js roamersFor): the same after a reload;
+ * personal to this player (both are). They wander on loops around the middle of it.
  */
 export function refreshRoamers() {
   const now = Date.now();
   const list = [];
   if (world.ctx && app.catalog.length) {
-    for (const [stopId, clear] of progress.clears()) {
-      if (now - clear.at > CONFIG.CLEAR.ROAM_MIN * 60000) continue;
-      const stop = game.pois.get(stopId);
-      if (!stop) continue;
+    const cleared = progress.clears().filter(([id, { at }]) => now - at < CONFIG.CLEAR.ROAM_MIN * 60000 && game.pois.has(id));
+    const around = [
+      ...cleared.map(([id, { at, as }]) => ({ id, at, as, spot: game.pois.get(id) })),
+      ...openBlooms(now).map(([id, { at, as, lat, lng }]) => ({ id, at, as, spot: { lat, lng }, likes: CONFIG.BLOOM.LIKED_BY })),
+    ];
+    for (const { id, at, as, spot, likes } of around) {
       const roamers = roamersFor({
-        stopId, clearedAt: clear.at, as: clear.as || asNow(stop), catalog: app.catalog, groups: CONFIG.GROUPS, rules: CONFIG.CLEAR, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT,
+        stopId: id, clearedAt: at, as: as || asNow(spot), catalog: app.catalog, groups: CONFIG.GROUPS, rules: CONFIG.CLEAR, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT, likes,
         worldSeed: spawnService.seed, skins: CONFIG.SKINS,
       });
-      const center = { lat: stop.lat, lng: stop.lng };
+      const center = { lat: spot.lat, lng: spot.lng };
       for (const { entry, instance, biome, skin, roam } of roamers) {
         if (collection.isCollected(instance)) continue;
         list.push({ ...wildlifePoi({ entry, instance, biome, skin, ...center, roam: true, bonus: false }), moving: true, heading: 0, roam: { ...roamOnLand(roam, center, spawnService.groundAt), center } });

@@ -23,7 +23,7 @@ import { collection, menus, photoGame, rollView } from './app.js';
 
 const WIDE = { frame: 360, slide: 640 }; // of a picture of film, in pixels
 const PAGE = '#f6fbf4'; // css/base.css --page: what you see through the holes of film
-const FILM = 2; // the drawing in render/film/: count on when frames look different, so they're made again
+const FILM = 3; // the drawing in render/film/: count on when frames look different, so they're made again
 const USUAL = usualLook(CONFIG.SKINS); // of a portrait
 const store = new PhotoStore();
 const shown = new Map(); // "species/look/size" → {at, url: Promise<string|null>} of what the open page shows

@@ -13,7 +13,7 @@ export function summary(frames) {
 }
 
 /** What can be on a roll from a place. species, strangers: how many, and how many of them you don't know yet. */
-export const aboutPlace = ({ species, strangers }) => `${species} species can be on it, ${strangers === species ? 'all' : strangers || 'none'} of them new to you.`;
+export const aboutPlace = ({ species, strangers }) => `${species} species, ${strangers === species ? 'all' : strangers || 'none'} new to you`;
 
 /**
  * What can be on a roll.
@@ -30,7 +30,7 @@ export function oddsHtml(place, odds, { ROLLS, RARITY }) {
     <p>Always ${ROLLS.FRAMES} different species, and something new to you as long as there is. The rarer the species, the rarer the film. Of all frames from here:</p>
     <table>${rows.join('')}</table>
     <p>1 in ${Math.round(1 / ROLLS.STEP_UP)} came out one film better, and 1 in ${Math.round(1 / ROLLS.SHINY_CHANCE)} is a shiny. What doesn’t live around here comes up ${ROLLS.FAR_AWAY} times as often.</p>
-    <p>You find rolls on your walks, or trade pollen for them: never money, and they don’t expire.</p>
+    <p>You find rolls as you walk, level up and free captive animals: never for money, and they don’t expire.</p>
     <form method="dialog"><button type="submit" class="btn-game">Got it</button></form>
   </div>`;
 }

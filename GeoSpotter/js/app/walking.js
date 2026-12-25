@@ -6,17 +6,16 @@
 
 import { CONFIG } from '../config.js';
 import { DistanceTracker } from '../core/distance.js';
-import { markerDrops, weeklyRewards } from '../core/movement.js';
+import { markerDrops } from '../core/movement.js';
 import { showMoment } from '../ui/moment.js';
-import { buzz } from '../ui/bubbles.js';
+import { buzz } from '../ui/device.js';
 import { wait } from '../ui/motion.js';
-import { FOSTER_LOOK } from '../ui/format.js';
 import { app, game, hud, inventory, menus, movement, world } from './app.js';
 import { buddyEntry, buddyInfo, updateMood } from './buddy.js';
 import { refreshBadges } from './hud.js';
 import { later } from './feedback-queue.js';
 import { speedNow } from './location.js';
-import { avatarPoint, objectPoint, rewardFlow, rewardIcons } from './rewards.js';
+import { avatarPoint, objectPoint, payGift, rewardFlow } from './rewards.js';
 
 const M = CONFIG.MOVEMENT;
 const tracker = new DistanceTracker(M);
@@ -49,14 +48,12 @@ movement.on('marker', ({ km: k }) => {
     buzz(30);
     await wait(500); // let it pop up first
     await rewardFlow(objectPoint(post), 0, items);
-    if (items.roll) hud.toast('Somebody lost a roll of film here! Open it in your bag.', { icon: 'ui:canister', ms: 5000 });
+    if (items.roll) hud.toast('You found a lost roll of film!', { icon: 'ui:canister', ms: 5000 });
   });
 });
 
 movement.on('weekly', ({ km: k }) => {
-  const { foster, items: gift } = weeklyRewards(k, M);
-  const items = inventory.add(gift);
-  if (foster) movement.addFosterSlot();
+  const { items, icons } = payGift(M.WEEKLY_REWARDS[k]);
   later(async () => {
     await showMoment({
       icon: 'ui:route',
@@ -64,7 +61,7 @@ movement.on('weekly', ({ km: k }) => {
       kicker: 'Weekly goal',
       title: `${k} km this week`,
       pips: M.WEEKLY_KM.map((g) => movement.weekReached().includes(g)),
-      rewards: [...rewardIcons(items), ...(foster ? [{ ...FOSTER_LOOK, count: '+1 care slot' }] : [])],
+      rewards: icons,
     });
     await rewardFlow(avatarPoint(), 0, items);
   });

@@ -9,7 +9,7 @@ const km = (m) => (m / 1000).toFixed(2);
 export class DebugPanel {
   /**
    * @param {HTMLElement} el
-   * @param {object} opts  the settings (app/saves.js), plus radiusM, decoys and presets [{name, lat, lng}]
+   * @param {object} opts  the settings (app/saves.js), plus radiusM, knowM, decoys and presets [{name, lat, lng}]
    */
   constructor(el, opts) {
     this.el = el;

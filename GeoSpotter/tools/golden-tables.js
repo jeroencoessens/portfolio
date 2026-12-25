@@ -11,24 +11,27 @@ import { CONFIG } from '../js/config.js';
 import { ATMOSPHERE } from '../js/data/atmosphere.js';
 import { CATALOG } from '../js/data/catalog.js';
 import { SPECIES_INFO } from '../js/data/species-info.js';
+import * as LABELS from '../js/data/world-labels.js';
 import { areaOf, cityOf } from '../js/core/areas.js';
 import { backdropFor, mapLight, paletteFor, photoLight } from '../js/core/atmosphere.js';
+import { flowerPool, flowersOf } from '../js/core/bloom.js';
 import { calmFactor, senses } from '../js/core/buddy.js';
 import { roamerAt, roamersFor, roamOnLand, zoneStatus } from '../js/core/clearing.js';
 import { hexOf } from '../js/core/colour.js';
+import { cameraOf, exposureOf, exposureText } from '../js/core/exposure.js';
 import { farmsAround } from '../js/core/farms.js';
 import { angleDelta, bboxAround, smoothDamp, smoothingFactor } from '../js/core/geo.js';
 import { foodLabel, groupHas, homeOf } from '../js/core/groups.js';
 import { hashString, pickWeighted } from '../js/core/hash.js';
 import { dropsAtLevel, rollDrops } from '../js/core/inventory.js';
 import { biomeOf, overpassFilters, placeOfElement, placeOfTags, placeOfTile, placeOfTitle } from '../js/core/map-classes.js';
-import { bondLevel, fosterAtLevel, markerDrops, speedBand, weeklyRewards } from '../js/core/movement.js';
+import { bondLevel, markerDrops, speedBand } from '../js/core/movement.js';
 import { openSpot } from '../js/core/open-land.js';
 import { bonusesFor, goodLight, photoRewards, shotTier } from '../js/core/photo.js';
 import { blockOf, cellAt, cellDistanceM, cellsAround, nextCells } from '../js/core/place-cells.js';
 import { mergePlaces, osmIdOf, tilePlaceId, withoutFarmSheds } from '../js/core/places.js';
-import { levelFor, levelProgress } from '../js/core/progress.js';
-import { beamsFor, renderSet } from '../js/core/render-set.js';
+import { levelFor, levelGift, levelProgress } from '../js/core/progress.js';
+import { beamsFor, recognised, renderSet } from '../js/core/render-set.js';
 import { patientFor, releaseRewards, rescueHappens } from '../js/core/rescue.js';
 import { clueOf } from '../js/core/rolls.js';
 import { generateScenes } from '../js/core/scenes.js';
@@ -36,7 +39,7 @@ import { lengthText, sizeClass, weightText } from '../js/core/size.js';
 import { lookOdds, lookTint } from '../js/core/skins.js';
 import { chunksAround, habitatAt } from '../js/core/spawns.js';
 import { inTiles, pixelsPerMetre, tilePixelToLatLng, tileXY, tilesAway, tilesWithin } from '../js/core/tile-math.js';
-import { climateZone, daylightAt, groundCover, realmAt, seasonAt, weatherOf } from '../js/core/world.js';
+import { climateZone, daylightAt, groundCover, noteFor, realmAt, seasonAt, weatherOf } from '../js/core/world.js';
 import { ENTRY, T0, canonical, luck, spawnsAround, stubMap } from './golden-kit.js';
 
 const SEED = hashString(CONFIG.SPAWNS.WORLD_SEED);
@@ -145,6 +148,10 @@ const TABLES = {
   },
 
   // Every code there is.
+  'world.noteFor': {
+    ask: (season, daylight, weather) => noteFor({ season, daylight, weather }, LABELS),
+    rows: [['spring', 'day', 'clear'], ['spring', 'night', 'clear'], ['summer', 'twilight', 'rain'], ['autumn', 'day', 'fog'], ['winter', 'night', 'cloudy'], ['winter', 'day', null]],
+  },
   'world.weatherOf': { ask: (codes) => changes(codes, weatherOf), rows: [[100]] },
 
   // --- how it looks: the colours of the map, the light, and what's around a photo ---
@@ -357,13 +364,23 @@ const TABLES = {
     ],
   },
   'clearing.roamersFor': {
-    ask: (stopId, clearedAt, as) =>
-      roamersFor({ stopId, clearedAt, as, catalog: CATALOG, groups: CONFIG.GROUPS, rules: CONFIG.CLEAR, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT, worldSeed: SEED, skins: CONFIG.SKINS }).map((r) => [r.entry.id, r.skin, r.roam.dir]),
+    ask: (stopId, clearedAt, as, likes = {}) =>
+      roamersFor({ stopId, clearedAt, as, likes, catalog: CATALOG, groups: CONFIG.GROUPS, rules: CONFIG.CLEAR, rarityWeight: CONFIG.SPAWNS.RARITY_WEIGHT, worldSeed: SEED, skins: CONFIG.SKINS }).map((r) => [r.entry.id, r.skin, r.roam.dir]),
     rows: [
       ...['a', 'b', 'c', 'd', 'e'].map((id) => [`osm:node/${id}`, T0, { ...SPRING_DAY, biome: 'forest' }]),
       ['osm:node/f', T0, { ...SPRING_DAY, biome: null }], // unknown: like a park
       ['osm:node/g', T0, { biome: 'water', realm: 'australasian', season: 'winter', daylight: 'night' }], // nothing roams there: what lives on land nearby
+      ...[1, 2, 3].map((n) => [`bloom:${T0 + n}`, T0 + n, { ...SPRING_DAY, biome: 'meadow' }, CONFIG.BLOOM.LIKED_BY]), // flowers in bloom: bees and butterflies first
     ],
+  },
+  'bloom.flowerPool': {
+    ask: (realm, season) => flowerPool({ catalog: CATALOG, groups: CONFIG.GROUPS, realm, season }),
+    // In summer a water lily is in flower, and where the lotus grows it is all year: neither opens on dry land.
+    rows: [['palearctic', 'spring'], ['palearctic', 'summer'], ['palearctic', 'winter'], ['nearctic', 'winter'], ['nearctic', 'summer'], ['indomalayan', 'summer'], ['nowhere', 'summer']],
+  },
+  'bloom.flowersOf': {
+    ask: (id, season) => flowersOf({ id, as: { ...SPRING_DAY, season }, catalog: CATALOG, groups: CONFIG.GROUPS, rules: { ...CONFIG.BLOOM, FLOWERS: 6 }, worldSeed: SEED, skins: CONFIG.SKINS }),
+    rows: [[`bloom:${T0}`, 'spring'], [`bloom:${T0 + 1}`, 'winter']],
   },
   // The loop shrinks until it's on open land: a strip of water, a closed field, or an island that is too small for any.
   'clearing.roamOnLand': {
@@ -387,8 +404,8 @@ const TABLES = {
     rows: [['liberated', 'osm:way/7', 0.1], ['liberated', 'osm:way/7', 0.9], ['cleared', 'osm:way/7', 0.1], ['cleared', 'osm:way/7', 0.9], ['liberated', null, 0.9], ['sanctuary', 'osm:way/7', 0.5]],
   },
   'rescue.releaseRewards': {
-    ask: (id, lucky) => releaseRewards(ENTRY(id), CONFIG.MOVEMENT.CARE, luck([lucky])),
-    rows: [['european-robin', 0.49], ['european-robin', 0.5], ['red-fox', 0], ['eurasian-otter', 0.9], ['bengal-tiger', 0.1]],
+    ask: (id) => releaseRewards(ENTRY(id), CONFIG.MOVEMENT.CARE),
+    rows: [['european-robin'], ['red-fox'], ['eurasian-otter'], ['bengal-tiger']],
   },
 
   // --- the photo game ---
@@ -396,11 +413,34 @@ const TABLES = {
     ask: shotTier,
     rows: [false, true].flatMap((plant) => [[0.0499, 0.15], [0.05, 0.15], [0.0999, 0.15], [0.1, 0.15], [0.1499, 0.15], [0.15, 0.15], [0.5, 0.15]].map(([d, w]) => [d, w, plant])),
   },
-  'photo.bonusesFor': { ask: (moment, zoom, light, plant) => bonusesFor({ moment, zoom, light }, plant, CONFIG.SNAP), rows: [[true, 0.7, true, false], [false, 0.69, false, false], [true, 1, true, true], [true, 1, false, true]] },
+  'photo.bonusesFor': { ask: (ease, moment, zoom, light, plant) => bonusesFor({ ease, moment, zoom, light }, plant, CONFIG.SNAP), rows: [[true, true, 0.7, true, false], [false, false, 0.69, false, false], [true, false, 0.5, false, false], [true, true, 1, true, true], [false, true, 1, false, true]] },
   'photo.goodLight': { ask: (sunAltitude, sunBehindDeg) => goodLight({ sunAltitude, sunBehindDeg }, CONFIG.SNAP), rows: [[-4, 0], [-3.9, 0], [40, 59.9], [40, 60], [40, 180]] },
   'photo.photoRewards': {
     ask: (rarity, first, tier, bonuses) => photoRewards({ rarity, first, tier, bonuses }, CONFIG.SNAP, CONFIG.SPAWNS.POINTS[rarity]),
-    rows: [1, 2, 3, 4].flatMap((rarity) => [[rarity, true, 'clear', []], [rarity, false, 'sharp', ['light']], [rarity, false, 'perfect', ['moment', 'closeup', 'light']]]),
+    rows: [1, 2, 3, 4].flatMap((rarity) => [[rarity, true, 'clear', []], [rarity, false, 'sharp', ['light']], [rarity, false, 'perfect', ['ease', 'moment', 'closeup', 'light']]]),
+  },
+  // What the camera did: every approach by day, wide and close, and one of them in every light, weather and film.
+  'exposure.exposureOf': {
+    ask: (approach, zoom, daylight, weather, iso) => {
+      const e = exposureOf({ approach, zoom, daylight, weather, iso }, CONFIG.SNAP);
+      return [e, exposureText(e)];
+    },
+    rows: [
+      ...Object.keys(CONFIG.SNAP.APPROACH).flatMap((approach) => [[approach, 0, 'day', 'clear', 200], [approach, 0.73, 'day', 'clear', 200]]),
+      ...['day', 'twilight', 'night'].flatMap((daylight) => [200, 800, 3200].map((iso) => ['wary', 0.35, daylight, null, iso])),
+      ...['cloudy', 'fog', 'rain', 'storm', 'snow'].map((weather) => ['quick', 0.35, 'twilight', weather, 200]),
+      ['scenic', 1, 'night', 'storm', 200],
+    ],
+  },
+
+  'exposure.cameraOf': {
+    ask: (id, photo) => cameraOf(ENTRY(id), photo, CONFIG),
+    rows: [
+      ['red-fox', { film: 'film800', daylight: 'twilight', weather: 'rain', view: { zoom: 0.5 } }],
+      ['red-fox', { film: 'film', daylight: 'day', view: { zoom: 0.5 } }],
+      ['red-fox', { film: 'film', daylight: 'day' }], // from before the view was kept…
+      ['red-fox', { daylight: 'day', view: { zoom: 0.5 } }], ['red-fox', { film: 'film', view: { zoom: 0.5 } }], // …or the film, or the time of day
+    ],
   },
 
   // --- looks and sizes ---
@@ -411,17 +451,16 @@ const TABLES = {
   'size.weightText': { ask: weightText, rows: [[0.04], [99.94], [100], [999.6], [1000], [9999], [10000], [99999], [100000], [372500]] },
 
   // --- the bag, levels and walking ---
-  'inventory.rollDrops': { ask: (table, numbers) => rollDrops(table, luck(numbers)), rows: [0, 0.333, 0.334, 0.667, 0.999].map((u) => [{ film: [2, 4], berry: [0, 2], seed: [0, 0] }, [u]]) },
+  'inventory.rollDrops': { ask: (table, numbers) => rollDrops(table, luck(numbers)), rows: [0, 0.333, 0.334, 0.667, 0.999].map((u) => [{ film: [2, 4], meal: [0, 2], roll: [0, 0] }, [u]]) },
   'inventory.dropsAtLevel': {
     ask: (table, level, numbers) => dropsAtLevel(table, level, CONFIG.ITEMS, luck(numbers)),
-    rows: [1, 2, 3, 5, 6].map((level) => [{ film: [2, 4], finefilm: [1, 2], profilm: [1, 1], berry: [0, 2] }, level, [0.5]]),
+    rows: [1, 2, 3, 5, 6].map((level) => [{ film: [2, 4], film800: [1, 2], film3200: [1, 1], meal: [0, 2] }, level, [0.5]]),
   },
   'progress.levelFor': { ask: levelFor, rows: [[0], [199], [200], [599], [600], [1199], [1200], [123456]] },
+  'progress.levelGift': { ask: (level) => levelGift(level, CONFIG.LEVEL_GIFTS), rows: [[2], [3], [4], [5], [9], [10], [25]] },
   'progress.levelProgress': { ask: levelProgress, rows: [[0], [100], [199], [200], [400], [599], [123456]] },
   'movement.speedBand': { ask: (mps) => speedBand(mps, CONFIG.MOVEMENT.BANDS), rows: [[-1], [0], [2], [2.01], [5.5], [5.51], [8.3], [8.31], [40]] },
   'movement.markerDrops': { ask: (km) => markerDrops(km, CONFIG.MOVEMENT), rows: [[1], [2], [3], [4], [5], [6], [105]] },
-  'movement.weeklyRewards': { ask: (km) => weeklyRewards(km, CONFIG.MOVEMENT), rows: CONFIG.MOVEMENT.WEEKLY_KM.map((km) => [km]) },
-  'movement.fosterAtLevel': { ask: (level) => fosterAtLevel(level, CONFIG.MOVEMENT.CARE), rows: [[2], [4], [5], [6], [10], [25]] },
   'movement.bondLevel': { ask: (hearts) => bondLevel(hearts, CONFIG.MOVEMENT.BUDDY.LEVELS), rows: [[0], [4], [5], [14], [15], [39], [40], [99], [100], [101]] },
   'buddy.senses': {
     ask: (level, buddy, id, distanceM) => senses({ level, buddy: buddy && ENTRY(buddy), entry: ENTRY(id), distanceM }, CONFIG.MOVEMENT.BUDDY),
@@ -452,6 +491,15 @@ const TABLES = {
       [[['L1', 900], ['L2', 1000.1]], { radiusM: 1000, landmarkM: 500, max: 9 }, {}],
       [[['L1', 100], ['p1', 200], ['w1', 200], ['w2', 210], ['w3', 220], ['w4', 230], ['w5', 1100]], { radiusM: 1000, landmarkM: 1000, max: 4 }, {}], // only what's within the circle counts
       [[['w1', 115], ['w2', 115.1], ['w3', 145], ['w4', 145.1], ['w5', 575], ['w6', 575.1], ['w7', 625], ['w8', 625.1], ['w9', 900, true]], { radiusM: 1000, landmarkM: 1000, max: 99 }, { w3: 'full', w4: 'full', w7: 'model', w8: 'full' }],
+    ],
+  },
+  // Which animals you recognise: near enough, for sure, or known from before.
+  'renderSet.recognised': {
+    ask: (animals, before) => [...recognised(animals.map(([id, d, sure]) => ({ id, d, sure: !!sure })), CONFIG.RENDER, new Set(before))],
+    rows: [
+      [[['a', 0], ['b', CONFIG.RENDER.KNOW_M], ['c', CONFIG.RENDER.KNOW_M + 0.1], ['d', 900, true]], []],
+      [[['a', 900], ['b', 900]], ['b', 'gone']],
+      [[], ['b']],
     ],
   },
   'renderSet.beamsFor': {

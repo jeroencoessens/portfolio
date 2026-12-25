@@ -5,6 +5,7 @@ import { CONFIG } from '../js/config.js';
 import { CATALOG, CATALOG_VERSION } from '../js/data/catalog.js';
 import { CREATURES } from '../js/data/models.js';
 import { SPECIES_INFO } from '../js/data/species-info.js';
+import { APPROACHES, ROLES } from '../js/data/types.js';
 import { REALM_NAMES } from '../js/data/world-labels.js';
 import { poolOf } from '../js/core/rolls.js';
 import { allLooks, lookOdds } from '../js/core/skins.js';
@@ -18,7 +19,7 @@ const count = (test) => CATALOG.filter(test).length;
 const livesIn = (e, realm) => e.realms.includes(realm) || e.realms.includes('*');
 const name = (id) => CATALOG.find((e) => e.id === id).name;
 const range = ([from, to]) => (from === to ? from : `${from}–${to}`);
-const ONE = { berry: 'berry', seed: 'seed packet', roll: 'lost roll', foster: 'care slot' };
+const ONE = { meal: 'meal', roll: 'lost roll', foster: `care slot for ${CONFIG.MOVEMENT.CARE.FOSTER_USES} animals` };
 const items = (drops = {}) =>
   Object.entries(drops)
     .map(([id, n]) => [id, Array.isArray(n) ? range(n) : n])
@@ -32,6 +33,8 @@ function speciesTables() {
   const row = (e) => [
     e.name,
     RARITY[e.rarity].toLowerCase(),
+    ROLES[e.role].label.toLowerCase(),
+    e.approach,
     e.realms.includes('*') ? 'everywhere' : e.realms.join(', ') || 'only in care',
     e.biomes.join(', '),
     which(e.seasons, SEASONS, 'all year'),
@@ -40,8 +43,15 @@ function speciesTables() {
   ];
   return Object.entries(GROUPS).map(([id, group]) => {
     const own = CATALOG.filter((e) => e.group === id).sort((a, b) => a.rarity - b.rarity || (a.name < b.name ? -1 : 1));
-    return `### ${group.label} (${own.length})\n\n${table(['Species', 'Rarity', 'Lives in', 'Biomes (its favourite first)', 'Season', 'Time', 'Shape'], own.map(row))}`;
+    return `### ${group.label} (${own.length})\n\n${table(['Species', 'Rarity', 'Role', 'Approach', 'Lives in', 'Biomes (its favourite first)', 'Season', 'Time', 'Shape'], own.map(row))}`;
   });
+}
+
+/** The two types (data/types.js). */
+function types() {
+  const roles = Object.entries(ROLES).map(([id, r]) => [r.label, count((e) => e.role === id), r.does, r.helps.map((h) => ROLES[h].label.toLowerCase()).join(', ') || '–']);
+  const approaches = Object.entries(APPROACHES).map(([id, a]) => [a.label, count((e) => e.approach === id), a.mode, a.tip, a.why]);
+  return `${table(['Role', 'Species', 'What it does', 'It helps'], roles)}\n\n${table(['Approach', 'Species', 'On the camera', 'Before the shot', 'With the photo'], approaches)}`;
 }
 
 /** How many species there are to meet, per part of the world and moment: small numbers are where the game needs content. */
@@ -63,7 +73,7 @@ function places() {
     const some = [...(k.animals || []).map(name), ...(k.wildlife ? [`wild: ${k.wildlife.art.map((a) => `\`${a}\``).join(' ')}`] : [])];
     return `${k.rescue === 'sanctuary' ? 'one a day: ' : ''}${some.join(', ') || 'any animal of the region that can be cared for'}`;
   };
-  const row = ([id, k]) => [`${k.label} (\`${id}\`)`, k.stop ? 'Visit' : k.action, k.xp, items(k.drops), `${k.reachM || CONFIG.PROXIMITY.RADIUS_M} m`, waits(k)];
+  const row = ([id, k]) => [`${k.label} (\`${id}\`)`, k.stop ? 'Visit' : k.action, k.xp, items(k.drops) + (k.daily ? `, once a day ${items(k.daily)}` : ''), `${k.reachM || CONFIG.PROXIMITY.RADIUS_M} m`, waits(k)];
   const heads = ['Place', 'What you do', 'XP', 'You get', 'Reach', 'Who waits there'];
   const kinds = Object.entries(POI_KINDS);
   const part = (test) => table(heads, kinds.filter(([, k]) => test(k)).map(row));
@@ -92,15 +102,17 @@ function rewards() {
   return table(
     ['What', 'How', 'What you get'],
     [
-      ['Level up', '100 · L · (L − 1) XP', `${items(CONFIG.LEVEL_UP_GIFT)}; every ${C.FOSTER_PER_LEVELS}th level a care slot for ${C.FOSTER_USES} animals`],
+      ['Level up', '100 · L · (L − 1) XP', Object.entries(CONFIG.LEVEL_GIFTS).map(([every, gift]) => `${every > 1 ? `every ${every} levels ` : ''}${items(gift)}`).join('; ')],
       ['Clearing an area', `photograph everything within ${CONFIG.CLEAR.RADIUS_M} m of a nature stop you visited`, `${CONFIG.CLEAR.XP} XP, ${items(CONFIG.CLEAR.DROPS)}; ${range(CONFIG.CLEAR.ROAMERS)} animals come out for ${CONFIG.CLEAR.ROAM_MIN} minutes`],
+      ['Flowers in bloom', `${CONFIG.BLOOM.POLLEN} pollen, by themselves after a photo`, `${CONFIG.BLOOM.FLOWERS} flowers open around you; ${range(CONFIG.CLEAR.ROAMERS)} animals come to them for ${CONFIG.CLEAR.ROAM_MIN} minutes, pollinators first`],
       ['Signposts', `every km, ${MOVEMENT.MARKERS_PER_DAY} a day at most, in turns`, MOVEMENT.MARKER_DROPS.map(items).join(' → ')],
       ...MOVEMENT.WEEKLY_KM.map((km) => [`Weekly goal ${km} km`, 'from Monday to Sunday', items(MOVEMENT.WEEKLY_REWARDS[km])]),
       ['Distance badges', 'in your whole life', MOVEMENT.BADGES_KM.map((km) => `${km} km`).join(', ')],
       ['Biome badges', `${MOVEMENT.BIOME_BADGE_KM} km in one biome`, Object.values(BIOMES).map((b) => b.label).join(', ')],
       ['Buddy: a heart', `every ${byRarity(B.M_PER_HEART)} m by rarity, twice as fast in its favourite biome`, B.PERKS.map((p, i) => `${B.LEVELS[i]} hearts: ${perk(p)}`).join(' · ')],
       ['Buddy: a gift', `every ${B.GIFT_EVERY_M / 1000} km`, items(B.GIFT_DROPS)],
-      ['Care', `${C.HOME_SLOTS} slots, ${C.MAX_PATIENTS} animals at most; they recover in ${byRarity(C.NEED_M)} m by rarity`, `${byRarity(C.RELEASE_XP)} XP and ${byRarity(C.RELEASE_POLLEN)} pollen by rarity, 1 in ${1 / C.RELEASE_SEED_CHANCE} a seed packet`],
+      ['Care', `${C.HOME_SLOTS} slots, ${C.MAX_PATIENTS} animals at most; they recover in ${byRarity(C.NEED_M)} m by rarity`, `${byRarity(C.RELEASE_XP)} XP and ${byRarity(C.RELEASE_POLLEN)} pollen by rarity`],
+      ['Care: a meal', 'for an animal that has a slot', `${C.MEAL_M} m less to go`],
     ]
   );
 }
@@ -112,7 +124,7 @@ function rolls() {
 
 ${table(['Finish', 'For', 'What it is'], ROLLS.FINISHES.map((f, i) => [f.name, RARITY[Object.keys(ROLLS.FINISH_OF).find((r) => ROLLS.FINISH_OF[r] === i)]?.toLowerCase() ?? 'every shiny', f.about]))}
 
-One better for 1 in ${1 / ROLLS.STEP_UP} frames, and for good for a species you once took a Perfect shot of. ${ROLLS.FRAMES} frames on a roll, 1 in ${Math.round(1 / ROLLS.SHINY_CHANCE)} a shiny, ${ROLLS.PRICE} pollen.`;
+One better for 1 in ${1 / ROLLS.STEP_UP} frames, and for good for a species you once took a Perfect shot of. ${ROLLS.FRAMES} frames on a roll, 1 in ${Math.round(1 / ROLLS.SHINY_CHANCE)} a shiny. You find them: they can't be bought.`;
 }
 
 function shapes() {
@@ -147,6 +159,10 @@ web and the app use. What the game *does* with it all is in [FEATURES.md](FEATUR
 How many species you can meet, and how many of those are animals (in brackets), per part of the world and moment.
 
 ${gaps()}
+
+## Types
+
+${types()}
 
 ## Species
 

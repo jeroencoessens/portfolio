@@ -13,8 +13,16 @@
   --green: #3ccf6b; /* done, XP, the focus ring when it meets */
   --violet: #6c63ff; /* stops and weekly goals */
   --rose: #ff6f91; /* care: rescued animals and your buddy */
+  --camera: #23272a; /* the camera and its settings */
   --secondary: #e9f6ee;
   --page: #f6fbf4; /* a page of the menus; app/album.js puts it behind the pictures of film */
+  /* The six sizes of type. Nothing is smaller than a label: what doesn't fit at that size doesn't belong on the screen. */
+  --f-label: 0.8rem; /* under an icon, on film */
+  --f-small: 0.9rem; /* a second line */
+  --f-text: 1rem; /* to read */
+  --f-title: 1.2rem; /* of a card */
+  --f-big: 1.6rem; /* of a page */
+  --f-huge: 2.6rem; /* your new level, the name of the game */
   --display: 'Avenir Next Condensed', 'Roboto Condensed', sans-serif-condensed, 'Arial Narrow', sans-serif; /* on film; also in render/film/layout.js */
   --accent: #2fb6ff;
   --track: #e6eee8; /* the empty part of a bar or ring */

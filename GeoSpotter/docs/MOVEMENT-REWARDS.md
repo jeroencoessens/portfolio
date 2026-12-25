@@ -2,7 +2,8 @@
 
 **Status:** the web phase (§9 step 1) is **built** (5 Dec 2026): walking buddy, trail markers, weekly goals, walking calendar, distance badges, rescue & recovery from in-game distance, speed bands and the running/biking pill. The rules live in `js/core/movement.js`, the glue in `js/app/walking.js`, `buddy.js` and `care.js`, the screens in `js/ui/tabs/` (`buddy.js`, `walks.js`, `care.js`), every number in `CONFIG.MOVEMENT`. The app has all of that too since build 20. The native phase (closed-app distance, steps, "while you were away") is its 1.0: see [PROJECT.md](PROJECT.md#7-the-plan) and [UNITY.md](UNITY.md).
 **Question:** how should walking, running and biking be rewarded, both with the game open and with it closed?
-**Reading tip:** this is the proposal of 4 Dec 2026. Where it says stickers, the game has a collection on film since build 17. Since build 19 every 5th signpost and the weekly goals also give lost rolls of film ([FILM-PACKS.md](FILM-PACKS.md)).
+**Reading tip:** this is the proposal of 4 Dec 2026. Where it says stickers, the game has a collection on film since build 17. Since build 19 every 5th signpost and the weekly goals also give lost rolls of film ([FILM-PACKS.md](FILM-PACKS.md)). Where it says berries, read **meals** (for your patients), and seed packets are gone (build 21).
+What everything pays now is in [CONTENT.md](CONTENT.md).
 
 ---
 
@@ -274,7 +275,8 @@ There's no backend, so this keeps honest players honest rather than stopping det
 - **No step milestones** (no step API in browsers) and **no "while you were away" card** (nothing to count while closed).
 - **Rarity 4 patients need 10 km** like rarity 3 (the proposal had 2 / 5 / 10 km for three tiers).
 - **Foster slots** come from every fifth level and the 25 km weekly goal; each is good for 3 recoveries.
-- **Instead of a "rare-sticker frame"** the 50 km goal gives two lost rolls of film, next to pro film and pollen (build 19); the 5 and 25 km goals give one each, and so does every 5th signpost.
+- **Instead of a "rare-sticker frame"** the 50 km goal gives two lost rolls of film, next to the fastest film (build 19); the 5 and 25 km goals give one each, and so does every 5th signpost.
+- **A meal** helps a patient along as much as walking 500 m (build 21).
 - **Recovery has no 25 km/day cap** yet (in-game distance only, so it's not needed until native).
 
 ---

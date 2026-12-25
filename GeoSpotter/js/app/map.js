@@ -3,11 +3,12 @@
 
 import { CONFIG } from '../config.js';
 import { away } from '../ui/format.js';
-import { app, game, hud, screens } from './app.js';
+import { app, flight, game, hud, screens } from './app.js';
 import { applyEnvironment, paletteNow, refreshWorld, setTopColor } from './environment.js';
 import { act, tapPlace } from './actions.js';
 import { select } from './hud.js';
 import { syncBuddy } from './buddy.js';
+import { isHidden } from './places.js';
 import { settings } from './saves.js';
 
 let creating = null;
@@ -65,6 +66,7 @@ async function create(lat, lng) {
  * reach says how far it is. Empty ground: walk there in demo mode.
  */
 function onTap({ x, y, lat, lng }) {
+  flight.land(); // you're on to the next thing
   const hit = app.layer.objects.pick(x, y);
   if (hit && hit.source !== 'decoy') {
     if (!hit.spawn) return tapPlace(hit);
@@ -72,7 +74,7 @@ function onTap({ x, y, lat, lng }) {
       select(hit.id);
       act();
     } else {
-      hud.toast(away(game.distances.get(hit.id)), { icon: 'ui:footprints', ms: 1600 });
+      hud.toast(`${isHidden(hit) ? 'Who’s there? ' : ''}${away(game.distances.get(hit.id))}`, { icon: 'ui:footprints', ms: 1600 });
       if (app.mode === 'sim') app.sim.walkTo(hit.lat, hit.lng);
     }
     return;

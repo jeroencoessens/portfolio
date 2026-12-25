@@ -29,6 +29,14 @@ export function creatureRecipe({ id, art, coat }) {
 }
 const painted = new Map(); // species id → its recipe, always the same object, so what's built from it is kept
 
+/** The same shape in one colour, the one that comes with the copy: an animal too far away to tell what it is. */
+export function shadeRecipe({ art }) {
+  if (!shades.has(art)) shades.set(art, { ...CREATURES[art], paint: ONE_COLOR });
+  return shades.get(art);
+}
+const shades = new Map(); // shape → its recipe
+const ONE_COLOR = Object.fromEntries(Object.keys(PAINT).map((name) => [name, { tint: 1 }]));
+
 export const placeRecipe = (asset) => PLACES[asset];
 export { MARKS };
 

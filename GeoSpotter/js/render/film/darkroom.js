@@ -11,6 +11,7 @@ import { coatOf, lookName, lookTint, usualLook } from '../../core/skins.js';
 import { MIRROR, TEXTURE_OF } from '../../data/film.js';
 import { svgIcon } from '../../data/icons.js';
 import { SPECIES_INFO } from '../../data/species-info.js';
+import { APPROACHES, ROLES } from '../../data/types.js';
 import { DAYLIGHT_ICON, WHEN_TAKEN } from '../../data/world-labels.js';
 import { backdrop, palette } from './backdrop.js';
 import { Frame, copyOf } from './frame.js';
@@ -50,11 +51,19 @@ class Darkroom {
       g && { svg: svgIcon('ui:weight'), text: weightText(g) },
       entry.time.length < 3 && { svg: svgIcon(DAYLIGHT_ICON[daylight]), text: WHEN_TAKEN[daylight] },
     ].filter(Boolean);
-    const spot = [groupHas(CONFIG.GROUPS, entry, 'farmed') ? 'At a sanctuary' : 'Where to look', info.spot];
+    const role = ROLES[entry.role];
+    const approach = APPROACHES[entry.approach];
+    const notes = [
+      { title: 'Did you know', text: info.facts[0] },
+      { title: role.label, text: role.does, color: role.color },
+      { title: approach.mode, text: approach.tip },
+      { title: groupHas(CONFIG.GROUPS, entry, 'farmed') ? 'At a sanctuary' : 'Where to look', text: info.spot },
+      { title: foodLabel(CONFIG.GROUPS, entry), text: info.food },
+    ];
     const words = { name: entry.name, sci: entry.sci, number: String(print.number), finish: FINISHES[finish] };
     return this.#develop(print, {
-      words: front({ ...words, rarity: entry.rarity, plain: !finish, facts, look: look === USUAL ? '' : lookName(look, CONFIG.SKINS) }),
-      back: () => back({ ...words, tint: lookTint(entry.tint, look, CONFIG.SKINS), facts: [...info.facts, entry.fact], food: [foodLabel(CONFIG.GROUPS, entry), info.food], spot, photo: print.photo }),
+      words: front({ ...words, rarity: entry.rarity, role: { svg: svgIcon(role.icon), color: role.color }, plain: !finish, facts, look: look === USUAL ? '' : lookName(look, CONFIG.SKINS) }),
+      back: () => back({ ...words, tint: lookTint(entry.tint, look, CONFIG.SKINS), notes, photo: print.photo }),
     });
   }
 

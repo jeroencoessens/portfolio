@@ -182,7 +182,7 @@ export const ATMOSPHERE = {
       GRASS_COLOR: '#55704f',
       NIGHT_SKY_COLOR: '#9fb3e0',
       NIGHT_GRASS_COLOR: '#1d2a24',
-      EXPOSURE_AT_NIGHT: 1.9, // a photo is exposed longer when the sun is down: it shows more than you saw through the viewfinder
+      EXPOSURE_AT_NIGHT: 4, // a photo is exposed longer when the sun is down: it shows what you hardly saw through the viewfinder
     },
   },
 };

@@ -10,16 +10,19 @@ marked *(unverified)*. What's still to decide is in [PROJECT.md](PROJECT.md#8-de
 | Camera and feel | updates 2 to 5, 7 |
 | The seeded world, wildlife | updates 3, 11, 15 |
 | Which places, businesses, vegan places, open land | updates 3, 14, 15 |
-| Rescue, farms, symbolic scenes, care | updates 6, 7, 14 |
-| The photo game | updates 5, 7, 9, 10, 12, 13 |
-| Collection, looks, size, facts | updates 12, 16 |
+| Rescue, farms, symbolic scenes, care | updates 6, 7, 14, 20 |
+| The photo game | updates 5, 7, 9, 10, 12, 13, 20 |
+| Collection, looks, size, facts | updates 12, 16, 20 |
+| The two types of a species, respect for wildlife | update 20 |
+| Film, meals, pollen, XP: what each is for | update 20 |
+| What's on a screen | update 20, and [UI.md](UI.md) |
 | Shapes and colours of the animals | update 17 |
 | Drawing and performance | updates 11, 14, 15, 17 |
 | Walking, stamps | updates 6, 8, and [MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md) |
 | Lost rolls, frames of film, seen or met | updates 17, 18, and [FILM-PACKS.md](FILM-PACKS.md) |
 | How web and app stay the same | update 19 |
 
-**Overtaken since:** the photo as an instant print and the film pack as a page of its own (build 19), pins for far things (models to the horizon, build 16), the sticker book (the collection, build 17), animals that run off (they startle and stay, build 13),
+**Overtaken since:** berries, seed packets, rolls for pollen and the bubbles that carried rewards (build 21), the photo as an instant print and the film pack as a page of its own (build 19), pins for far things (models to the horizon, build 16), the sticker book (the collection, build 17), animals that run off (they startle and stay, build 13),
 butcher and organic shops (gone, builds 15 and 16), overpass-api.de (left out, build 11), `.glb` models (models are data, build 15).
 
 ## 1. POI data source
@@ -583,3 +586,77 @@ question was each time: how do we make sure this doesn't have to be found out ag
 | Light in the app | No lamps in the scene: every shader asks one function | The map, the photo and the film each have their own light, as on the web; a lamp would shine on all three |
 | Sharpness in the app | As many pixels as the web draws (`MAP.MAX_PIXEL_RATIO`), with 4× anti-aliasing | At 0.8 of the pixels without it, the app looked rougher than the web. With fewer draw calls it's still faster than before |
 | Models from the animal pack | Five stay, six are gone | Only where it's the right animal in its right colours: a black house cat isn't a wildcat |
+
+---
+
+## Update 20 / build 21 (25 Dec 2026): a photo is enough
+
+The owner played build 20 on a phone and asked six things: hide who an animal is until you're close, cut the tiny texts, something like Pokémon's types that also teaches photography, film that teaches respect for wildlife, currencies
+that explain themselves, and rewards that fly without holding you up. They're one idea, really: *slow down, look, and let the photo be enough*. What was decided:
+
+### Who's that?
+
+| Topic | Decision | Why |
+|---|---|---|
+| Dark from where | 100 m, your reach (`RENDER.KNOW_M`) | It shows itself at the moment you can do something. Nothing to explain, one distance to learn |
+| How dark | Its own shape in dark grey, with a grey ring | You can guess, and guessing is looking: is that a heron or a stork? One general shape for all would hide more, but teach nothing. The owner decides on the phone |
+| What stays visible | Plants, trees, fungi, places, and your buddy's kind further out (*Senses its own kind*) | As asked. A buddy's sense finally does something you see |
+| Once recognised, always recognised | For as long as it's there | An animal that goes dark again when you step back would look like a fault |
+| From high above | Dark animals grow less when you zoom out (`QUIET_GROWTH`), and so do zoo enclosures without a beam | Two thousand grey blots hid the map |
+
+### Two types for every species
+
+| Topic | Decision | Why |
+|---|---|---|
+| Strong against, weak against | No. A role says what a species does for the others: it feeds, pollinates, hunts, recycles, builds a home | Pokémon's types are for fighting. In nature the interesting question is who needs whom, and that's what we want to teach. Together they go round in a circle, so no role is worth more |
+| How many | Ten roles | Few enough to know by heart, enough to say something. Each has 9 to 27 species, so a filter always shows a good handful |
+| Farm animals | A role of their own: **Free**. "Owes nobody anything" | Every other word would say what they're for. That's the point of the game in one chip |
+| The second type | How you photograph it with respect, as a mode of a real camera (long lens, fast shutter, macro, night, portrait, landscape) | It ties the animal to the camera: whoever learns the animals learns to photograph. And it's what a wildlife photographer asks first: how close may I come? |
+| It changes how it plays | `SNAP.APPROACH`: a wary animal gets nervous sooner when you come close, a tiny one hardly; a quick one has a faster ring | A label that does nothing isn't learned |
+| Next to rarity and group | The chips took the place of other words, on every screen | It had to get calmer, not fuller |
+| The words | Drafts, like the facts. A poppy has no nectar, so "Nectar bar" became "Bee café" | A person has to check them |
+| Kept for later | Who belongs with whom (nettle and peacock butterfly, jay and oak), native or brought here, sounds, tracks and signs | The next layer: first know what each one does, then see it happen. It needs facts that somebody checked |
+
+### Film that teaches respect
+
+| Topic | Decision | Why |
+|---|---|---|
+| **At ease**, the bonus that pays most of the four | Its heart stayed green from the first moment to the shot | The best photo is the one the animal didn't mind. The game now pays for distance and patience, and the collection counts it: how many didn't mind you |
+| Berries | Gone | Feeding a wild animal for a photo is what a photographer shouldn't do. It was the strongest button on the screen |
+| The white flash | Gone | We say "no flash" and then flashed |
+| At night | The photo is exposed longer than what you see (`EXPOSURE_AT_NIGHT` 4) | That's what a camera does. You see on the photo what you hardly saw through the viewfinder, and that's a small wonder |
+| The camera's settings under every photo | Worked out from the approach, the zoom, the light, the weather and the film (`core/exposure.js`), not saved | "420 mm · f/5.6 · 1/500 s" under a heron on a grey day, "130 mm · f/2 · 1/60 s · ISO 3200" under an owl at night: after twenty photos you see the pattern. Old photos have it too |
+| Film by its speed | 200, 800, 3200, instead of Film, Fine and Pro | The better film was called "fine-grain", which is the opposite of what fast film is. Now it's true, and the number means something |
+| The collection opens on your last photos | One strip of 36, a whole roll, in place of the statistics | Looking back is the reward. The numbers were asking for more |
+| Freeing animals gives film | The first captive place each day has a lost roll | *Film instead of cages:* that's how you see animals from the other side of the world. Once a day, because a zoo has dozens of enclosures on the map |
+| Kept for later | Watching without taking a photo, an exhibition of your favourites, giving a print away | Good ideas for the same goal; first see whether this lands |
+
+### One use for everything
+
+| Topic | Decision | Why |
+|---|---|---|
+| Pollen | Fills a ring round the bag. At 500 it empties by itself and flowers open around you, and animals come | It was a number that bought rolls in a menu. Now you carry it from photo to photo, like a bee, and see on the map what it's for. Nothing to press, nothing to explain |
+| Where and when flowers open | Only after a photo on the map, on open land. A full ring waits, and glows | A bloom you can't see is a bloom wasted |
+| Berries and seeds | Gone. **Meals** are for the animals in your care | Two things nobody understood, against one that says what it is. Feeding a patient is right, feeding a wild animal isn't |
+| Lost rolls | From walking, the weekly goals, every second level, and once a day from a captive place; not for sale any more | Counted with the real rules: 7 in the first week, then 5 a week for somebody who walks 15 km and takes 40 photos. That's what the design wanted; with pollen it was 9 |
+| What a level gives | A table (`LEVEL_GIFTS`): always film and meals, every 2nd level a roll, every 5th a foster place | A roll with every level emptied the catalogue in under three weeks. The profile shows what the next level brings |
+| Old saves | A berry becomes a meal; seeds and saved pollen become the lost rolls they could have bought, 10 at most | Nobody loses what they had |
+
+### What flies, and doesn't hold you up
+
+| Topic | Decision | Why |
+|---|---|---|
+| Paid first, shown after | Everything is yours before the show starts. `rewardFlow` starts it, nobody waits for it | The map was blocked for up to three seconds after every photo |
+| A tap ends it | On the map, a button, or when anything opens: it all lands at once | The owner: "should skip the animation" |
+| How it looks | XP as sparks into the ring round your profile, pollen as grains into the ring round the bag, film and meals as things, in arcs, with one number that counts up | Bubbles with "+40" were labels that moved. Now you see where it goes and what it fills |
+| Cards | A new level, a rescue, a stamp wait for a quiet moment (`later()`) | One message at a time |
+
+### Fewer words
+
+[UI.md](UI.md) has the rules and every screen. Why a budget: every line was good on its own, and together they were noise. A number per page, checked by a script, makes whoever adds a line take one away. Counted with the same collection in
+both versions, the seven pages that aren't a list went from 902 to 376 words.
+
+**A bug from build 20, found on the way:** the map kept the colours it started with, whatever the light or the weather did later. The colours had moved to a rule that no longer said which light they were for, and the check "did they change?" compared exactly
+that. `tools/ui-check.js` looks at it now.
+
+Checked in a desktop browser at 390 × 844, 320 × 568 and 844 × 390; not on a phone.

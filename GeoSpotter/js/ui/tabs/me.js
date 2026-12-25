@@ -1,48 +1,42 @@
-// Profile → Me: your level, and how far you are with everything else.
+// Profile → Me: your level and what comes with the next one, and six numbers, each a way to the page that's about it.
 
-import { xpForLevel } from '../../core/progress.js';
+import { levelGift, xpForLevel } from '../../core/progress.js';
 import { regionProgress } from '../../core/field-guide.js';
+import { svgIcon } from '../../data/icons.js';
 import { km } from '../format.js';
 import { drawPage } from '../page.js';
-import { counted, headCard, stat } from './parts.js';
+import { hero, rewardIcons } from './parts.js';
 
-/** @param {{cfg, progress, movement, collection, passport, catalog:object[], ctx:object}} d */
-export function renderMe(el, { cfg, progress, movement, collection, passport, catalog, ctx }) {
+/**
+ * @param {{cfg, progress, movement, collection, passport, catalog:object[], ctx:object}} d
+ * @param {{go:(menu:string, tab:string)=>void}} on
+ */
+export function renderMe(el, { cfg, progress, movement, collection, passport, catalog, ctx }, on) {
   const L = progress.level;
   const from = xpForLevel(L);
   const need = xpForLevel(L + 1) - from;
   const got = progress.total - from;
-  const s = progress.stats;
   const [here] = regionProgress([ctx.realm], { catalog, groups: cfg.GROUPS, collection });
-  const { photos, looks, shinies } = collection.totals;
-  const group = (title, stats) => `<h3>${title}</h3><div class="stats">${stats.join('')}</div>`;
+  const { photos, atEase } = collection.totals;
+  const tile = (icon, color, value, label, go) =>
+    `<button type="button" class="tile" style="--c:${color}" data-go="${go}">${svgIcon(icon, { size: 27 })}<b>${value}</b><span>${label}</span></button>`;
   drawPage(el, `
-    ${headCard({
+    ${hero({
       color: 'var(--green)',
       share: got / need,
-      mark: L,
-      title: `Level ${L}`,
-      sub: `${(need - got).toLocaleString()} XP to level ${L + 1}`,
-      facts: [['ui:star', `${counted(progress.total, 'XP', 'XP')} in all`]],
+      mark: `<small>Level</small>${L}`,
+      title: `${(need - got).toLocaleString()} XP to go`,
+      sub: rewardIcons(cfg, levelGift(L + 1, cfg.LEVEL_GIFTS)),
     })}
-    ${group('Wildlife', [
-      stat('ui:globe', `${here.met}/${here.total}`, 'species in this region'),
-      stat('ui:camera', photos, 'photos'),
-      stat('ui:photos', looks, 'looks'),
-      stat('ui:sparkles', shinies, 'shinies'),
-      stat('ui:paw-print', s.cleared || 0, 'areas cleared'),
-    ])}
-    ${group('Animals helped', [
-      stat('ui:lock-open', s.acted || 0, 'places liberated'),
-      stat('ui:hand-heart', movement.data.care.patients.length, 'in your care'),
-      stat('ui:sprout', s.released || 0, 'released'),
-    ])}
-    ${group('Out and about', [
-      stat('ui:footprints', km(movement.data.totalM), 'walked'),
-      stat('ui:route', km(movement.weekM()), 'this week'),
-      stat('ui:medal', movement.data.badges.length, 'badges'),
-      stat('ui:hand', s.visited || 0, 'stops visited'),
-      stat('ui:stamp', passport.placeCount, 'places stamped'),
-      stat('ui:map', passport.areaCount, 'areas stamped'),
-    ])}`);
+    <div class="tiles">
+      ${tile('ui:globe', 'var(--violet)', `${here.met}/${here.total}`, 'species here', 'bag/collection')}
+      ${tile('ui:camera', 'var(--ink)', photos, 'photos', 'bag/collection')}
+      ${tile('ui:heart', 'var(--green)', atEase, 'at ease', 'bag/collection')}
+      ${tile('ui:sprout', 'var(--rose)', progress.stats.released || 0, 'set free', 'bag/care')}
+      ${tile('ui:footprints', 'var(--accent)', km(movement.data.totalM), 'walked', 'profile/walks')}
+      ${tile('ui:stamp', '#c0392b', passport.placeCount, passport.placeCount === 1 ? 'place' : 'places', 'bag/stamps')}
+    </div>`)?.addEventListener('click', (e) => {
+    const { go } = e.target.closest('button')?.dataset || {};
+    if (go) on.go(...go.split('/'));
+  });
 }

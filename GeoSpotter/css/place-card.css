@@ -20,21 +20,16 @@
   justify-content: center;
 }
 .place-kind {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
+  padding: 6px 15px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
-  font-size: 0.8rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: var(--f-small);
+  font-weight: 700;
 }
 .place-name {
   max-width: min(90vw, 420px);
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--f-big);
   line-height: 1.2;
 }
 .place-disc-wrap {
@@ -100,86 +95,48 @@
   stroke-width: 5;
   stroke-linecap: round;
 }
-.place-loot {
-  position: absolute;
-  inset: 50% auto auto 50%;
-  pointer-events: none;
-}
-.place-loot span {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  margin: -26px 0 0 -26px;
-  border-radius: 50%;
-  background: #fff;
-  border: 3px solid var(--c);
-  color: var(--ink);
-  opacity: 0;
-  animation: loot-out 0.7s cubic-bezier(0.2, 1.4, 0.5, 1) var(--d) forwards;
-}
-.place-loot b {
-  position: absolute;
-  right: -10px;
-  bottom: -8px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--ink);
-  color: #fff;
-  font-size: 0.72rem;
-}
-@keyframes loot-out {
-  from {
-    transform: translate(0, 0) scale(0.2);
-    opacity: 0;
-  }
-  to {
-    transform: translate(var(--x), var(--y)) scale(1);
-    opacity: 1;
-  }
-}
 .place-status {
-  max-width: min(86vw, 380px);
   margin: 0;
+  font-size: var(--f-title);
   font-weight: 700;
-  font-size: 1rem;
-  opacity: 0.92;
+}
+.place-about {
+  max-width: min(80vw, 330px);
+  margin: 0;
+  line-height: 1.4;
+  text-wrap: balance;
 }
 .place-extra {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 8px;
+  max-width: 340px;
 }
-.place-extra:empty {
+.place-card > :empty {
   display: none;
 }
 .place-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
   border-radius: 999px;
-  background: var(--rose);
-  font-size: 0.85rem;
-  font-weight: 800;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: var(--f-small);
+  font-weight: 700;
 }
-.place-dots {
+.place-badge .dots {
   --size: 11px;
   --gap: 5px;
   --off: rgba(255, 255, 255, 0.3);
 }
-.place-card .btn-quiet {
-  color: #fff;
-}
 .place-note {
   max-width: min(80vw, 320px);
-  margin: 4px 0 0;
-  font-size: 0.8rem;
+  margin: 6px 0 0;
+  font-size: var(--f-small);
   line-height: 1.35;
-  opacity: 0.7;
-}
-.place-note:empty {
-  display: none;
+  opacity: 0.72;
 }

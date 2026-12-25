@@ -2,6 +2,7 @@
 // light and the coordinates; what's in the scene is drawn by:
 //   map-objects.js  places and wildlife      player-marker.js  you, your range and the GPS accuracy
 //   companions.js   the buddy, signposts, released animals     weather-fx.js  rain and snow
+//   blooms.js       the flowers your pollen made
 //
 // Coordinates of the scene: metres, local to `origin`:
 //   +X = east, +Y = up (metres above sea level), +Z = south   ("north" is −Z, three.js's usual "forward")
@@ -17,6 +18,7 @@ import { MercatorCoordinate } from 'maplibre-gl';
 import { mapLight } from '../core/atmosphere.js';
 import { haversineM } from '../core/geo.js';
 import { ATMOSPHERE } from '../data/atmosphere.js';
+import { Blooms } from './blooms.js';
 import { Companions } from './companions.js';
 import { DECAL_LAYER, Decals } from './decals.js';
 import { MapObjects } from './map-objects.js';
@@ -53,6 +55,7 @@ export class ThreeLayer {
     this.player = new PlayerMarker(this.scene, cfg);
     this.objects = new MapObjects(this);
     this.companions = new Companions(this);
+    this.blooms = new Blooms(this);
     this.weather = new WeatherFX(this.scene);
   }
 
@@ -116,6 +119,7 @@ export class ThreeLayer {
       .scale(new THREE.Vector3(s, -s, s))
       .multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
     this.objects.replace();
+    this.blooms.replace();
     if (moved) this.companions.shift(moved.x, moved.z);
   }
 
@@ -180,13 +184,14 @@ export class ThreeLayer {
     this.decals.begin();
     this.objects.update(dt, this.time, this.decals);
     this.companions.update(dt, this.time, this.objectScale, this.decals);
+    this.blooms.update(dt, this.objectScale, this.decals);
     this.player.update(this.time, this.objectScale, this.decals);
     this.decals.end();
     this.weather.update(dt, this.player.root.position, this.objectScale < ATMOSPHERE.FALLING.MAX_SCALE);
   }
 
-  /** Something on the map moves that deserves a smooth frame rate (a bounce, a signpost, a release). */
+  /** Something on the map moves that deserves a smooth frame rate (a bounce, a signpost, a release, flowers that open). */
   get busy() {
-    return this.objects.busy || this.companions.busy;
+    return this.objects.busy || this.companions.busy || this.blooms.busy;
   }
 }

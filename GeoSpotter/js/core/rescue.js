@@ -1,5 +1,5 @@
-// Rescue & recovery rules (the patients and care slots live in core/movement.js): whether an
-// animal waits at a rescue place, which animal it is, and what releasing one pays. Pure; port 1:1.
+// Rescue & recovery rules (the patients and care slots live in core/movement.js): whether an animal waits at a rescue place,
+// which animal it is, what a place gives, and what releasing one pays. Pure; port 1:1.
 //   • a captive place, a farm or a symbolic scene (rescue: 'liberated'): until you liberate it, always
 //     the same animal there
 //   • a sanctuary (rescue: 'sanctuary'): one patient a day, on your first visit
@@ -57,13 +57,22 @@ export function patientFor({ catalog, realm, groups, rarityWeight, source, from,
  */
 export function takeIn(movement, entry, { source, placeId = null, care, now = Date.now() }) {
   const patient = movement.admit(entry, source, now);
-  if (patient && source === 'sanctuary') movement.markSanctuary(placeId, new Date(now));
+  if (patient && source === 'sanctuary') movement.takeToday(placeId, new Date(now));
   return { patient, xp: patient || source === 'sanctuary' ? 0 : care.FULL_XP };
 }
 
-/** What releasing a recovered animal pays: XP by rarity, pollen, and sometimes a seed packet. */
-export function releaseRewards(entry, care, rand = Math.random) {
-  const items = { pollen: care.RELEASE_POLLEN[entry.rarity] };
-  if (rand() < care.RELEASE_SEED_CHANCE) items.seed = 1;
-  return { xp: care.RELEASE_XP[entry.rarity], items };
+/**
+ * What a place gives: its `drops`, and with the first of its kind each day also its `daily`. A zoo has dozens of cages, and a
+ * lost roll from every one of them would show you the whole world in an afternoon.
+ * @param {string} kindId  its key in POI_KINDS
+ * @param {import('./movement.js').Movement} movement  remembers that you had today's
+ */
+export function dropsHere(kindId, kinds, movement, now = new Date()) {
+  const { drops, daily } = kinds[kindId];
+  if (!daily || !movement.hasToday(kindId, now)) return drops;
+  movement.takeToday(kindId, now);
+  return { ...drops, ...daily };
 }
+
+/** What releasing a recovered animal pays: XP and pollen by rarity. */
+export const releaseRewards = ({ rarity }, care) => ({ xp: care.RELEASE_XP[rarity], items: { pollen: care.RELEASE_POLLEN[rarity] } });

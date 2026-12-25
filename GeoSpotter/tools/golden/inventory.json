@@ -2,23 +2,23 @@
  "catalogVersion": 4,
  "output": {
   "atLevel": [
-   [1,[{"film":5},{"berry":2,"film":2},{"berry":2,"film":3},{"berry":1,"film":5}]],
-   [3,[{"berry":1,"film":3},{"film":2,"finefilm":1},{"film":5,"finefilm":2},{"berry":1,"film":2}]],
-   [6,[{"film":4,"finefilm":2,"profilm":1},{"film":4,"finefilm":1,"profilm":1},{"berry":1,"film":2},{"berry":2,"film":3,"finefilm":2}]]
+   [1,[{"film":5},{"film":2,"meal":2},{"film":3,"meal":2},{"film":5,"meal":1}]],
+   [3,[{"film":3,"meal":1},{"film":2,"film800":1},{"film":5,"film800":2},{"film":2,"meal":1}]],
+   [6,[{"film":4,"film3200":1,"film800":2},{"film":4,"film3200":1,"film800":1},{"film":2,"meal":1},{"film":3,"film800":2,"meal":2}]]
   ],
   "bag": {
-   "added": {"berry":2,"film":45},
-   "counts": {"berry":5,"film":59,"finefilm":0,"pollen":0,"profilm":0,"roll":1,"seed":0},
+   "added": {"film":45,"meal":2},
+   "counts": {"film":59,"film3200":0,"film800":0,"meal":2,"pollen":0,"roll":1},
    "filmTotal": 59,
-   "films": ["film","finefilm","profilm"],
+   "films": ["film","film800","film3200"],
    "used": [true,false]
   },
   "roll": [
-   {"berry":2,"film":3,"finefilm":1,"profilm":1},
-   {"berry":1,"film":2,"finefilm":1},
-   {"berry":2,"film":4,"finefilm":1},
-   {"berry":1,"film":4},
-   {"berry":1,"film":4,"finefilm":1}
+   {"film":3,"film3200":1,"film800":1,"meal":2},
+   {"film":2,"film800":1,"meal":1},
+   {"film":4,"film800":1,"meal":2},
+   {"film":4,"meal":1},
+   {"film":4,"film800":1,"meal":1}
   ]
  }
 }

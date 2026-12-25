@@ -1,4 +1,5 @@
-/* One species' own page (ui/tabs/species.js): the picture on top and the frames of its looks, and what there is to tell. */
+/* One species' own page (ui/tabs/species.js): the picture on top and the frames of its looks, what you want to know at a glance, and
+   the rest folded up. */
 
 .menu-species {
   z-index: 1;
@@ -60,10 +61,13 @@
   -webkit-user-drag: none;
   pointer-events: none;
 }
+.hero-pictures {
+  position: relative;
+}
 .hold {
   position: absolute;
   right: -2%;
-  bottom: 28px;
+  bottom: -14px;
   width: 36%;
   padding: 0;
   border: 0;
@@ -92,26 +96,16 @@
 }
 .hold-hint {
   position: absolute;
-  left: 50%;
-  bottom: -9px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: 999px;
+  right: -10px;
+  bottom: -10px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
   background: #fff;
-  color: var(--ink);
-  font-size: 0.72rem;
-  font-weight: 700;
-  white-space: nowrap;
-  translate: -50% 0;
-  box-shadow: 0 2px 0 var(--edge);
-}
-.alone .hold-hint {
-  bottom: -17px; /* clear of what's written at the bottom of the frame */
-}
-.hold.alone + figcaption {
-  padding-top: 26px;
+  color: #c98a00;
+  box-shadow: 0 3px 0 var(--edge);
 }
 .hold:active .hold-hint {
   transform: translateY(2px);
@@ -119,11 +113,12 @@
 }
 .hero-picture figcaption {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: center;
-  gap: 10px;
-  padding: 20px 4px 0;
-  font-size: 0.82rem;
+  gap: 2px 9px;
+  padding-top: 18px;
+  font-size: var(--f-small);
   color: var(--ink-soft);
 }
 .hero-picture figcaption b {
@@ -134,6 +129,16 @@
 }
 .hero-picture figcaption span {
   flex: none;
+}
+/* How the camera was set. */
+.hero-picture figcaption p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  margin: 2px 0 0;
+  white-space: nowrap;
 }
 .hero-picture.swap-next {
   animation: picture-next 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
@@ -154,38 +159,86 @@
   }
 }
 .species-text header {
-  padding-top: 18px;
+  padding-top: 16px;
 }
 .species-text h2 {
   margin: 0;
-  font-size: 1.7rem;
+  font-size: var(--f-big);
   line-height: 1.12;
 }
-.species-no {
-  margin: 0 0 2px;
-  font-size: 0.78rem;
-  font-weight: 700;
+.species-text header p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  margin: 3px 0 0;
   color: var(--ink-soft);
 }
-.species-sci {
-  margin: 2px 0 0;
-  font-style: italic;
-  color: var(--ink-soft);
+.species-text header span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.species-text header .rarity {
+  width: 42px;
+  color: var(--amber);
 }
 .species-note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 14px 0 0;
-  padding: 12px 14px;
-  border-radius: 16px;
+  margin: 12px 0 0;
+  padding: 11px 14px;
+  border-radius: 14px;
   background: #fff;
-  font-size: 0.9rem;
+  font-size: var(--f-small);
   line-height: 1.4;
 }
-.species-note svg {
-  flex: none;
-  color: var(--rose);
+/* Its two types, each with what it means. */
+.species-types {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 14px;
+  border-radius: 20px;
+  background: #fff;
+  list-style: none;
+}
+.species-types li {
+  display: contents;
+}
+.species-types .type {
+  align-self: center;
+  justify-self: start;
+}
+.species-types span:not(.type) {
+  align-self: center;
+  font-size: var(--f-small);
+  line-height: 1.35;
+}
+.species-fact {
+  margin: 18px 4px 14px;
+  font-size: var(--f-title);
+  line-height: 1.38;
+  text-wrap: pretty;
+}
+/* Lines with an icon instead of a label. */
+.glance {
+  display: grid;
+  margin: 0;
+  padding: 3px 14px;
+  border-radius: 20px;
+  background: #fff;
+  list-style: none;
+  line-height: 1.35;
+}
+.glance li {
+  display: grid;
+  grid-template-columns: 21px minmax(0, 1fr);
+  align-items: center;
+  gap: 13px;
+  padding: 10px 0;
+}
+.glance li + li {
+  box-shadow: inset 0 1px 0 var(--track);
 }
 /* This photo: where, when, how. */
 .photo-facts {
@@ -206,28 +259,24 @@
   background: #fff;
 }
 .photo-facts li > svg {
-  grid-row: 1 / 4;
-  margin-top: 3px;
-}
-.photo-facts span {
-  font-size: 0.7rem;
-  color: var(--ink-soft);
+  grid-row: 1 / 3;
+  margin-top: 2px;
 }
 .photo-facts li > b {
-  font-size: 0.9rem;
-  line-height: 1.2;
+  font-size: var(--f-small);
+  line-height: 1.3;
 }
-.photo-facts small {
+.photo-facts li > span {
   grid-column: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 1px 8px;
   margin-top: 1px;
-  font-size: 0.76rem;
+  font-size: var(--f-label);
   color: var(--ink-soft);
 }
-.photo-facts small i {
+.photo-facts span i {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -248,22 +297,9 @@
   gap: 6px 18px;
 }
 .gauge-values span {
-  display: inline-grid;
-  grid-template-columns: auto auto;
+  display: inline-flex;
   align-items: center;
-  column-gap: 7px;
-}
-.gauge-values svg {
-  grid-row: 1 / 3;
-}
-.gauge-values b {
-  font-size: 1.1rem;
-  line-height: 1.15;
-}
-.gauge-values small {
-  grid-column: 2;
-  font-size: 0.72rem;
-  color: var(--ink-soft);
+  gap: 7px;
 }
 .gauge-values em {
   margin-left: auto;
@@ -293,74 +329,74 @@
 .gauge-ends {
   display: flex;
   justify-content: space-between;
-  font-size: 0.72rem;
+  font-size: var(--f-label);
   color: var(--ink-soft);
 }
-/* About: facts, then one row for each thing worth knowing. */
+/* Folded up: what's there for whoever wants to know more. */
+.fold {
+  margin-top: 8px;
+}
+.fold summary {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 20px;
+  background: #fff;
+  font-weight: 700;
+  list-style: none;
+  box-shadow: 0 3px 0 var(--edge);
+  cursor: pointer;
+}
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+.fold summary svg:last-child {
+  margin-left: auto;
+  transition: transform 0.2s;
+}
+.fold[open] summary {
+  margin-bottom: 11px;
+}
+.fold[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.fold .species-note {
+  margin: 0 0 8px;
+}
+.fold[open] {
+  margin-bottom: 18px;
+}
 .species-facts {
   display: grid;
-  gap: 8px;
-  margin: 0;
+  gap: 10px;
+  margin: 0 0 8px;
   padding: 14px 16px 14px 34px;
-  border-radius: 16px;
+  border-radius: 20px;
   background: #fff;
-  font-size: 0.95rem;
   line-height: 1.42;
 }
 .species-facts li::marker {
   color: color-mix(in srgb, var(--tint) 80%, #1f3b2c);
 }
-.facts {
-  margin: 8px 0 0;
-  border-radius: 16px;
+/* Where and when: whether you could meet it now, then only signs. */
+.where {
+  margin-top: 8px;
+  padding: 6px 6px 12px;
+  border-radius: 20px;
   background: #fff;
-  overflow: hidden;
 }
-.facts > div {
-  display: grid;
-  grid-template-columns: 128px minmax(0, 1fr);
-  gap: 10px;
-  padding: 10px 14px;
-  font-size: 0.88rem;
-  line-height: 1.35;
-}
-.facts > div + div {
-  box-shadow: inset 0 1px 0 var(--track);
-}
-.facts dt {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  color: var(--ink-soft);
-}
-.facts dt svg {
-  flex: none;
-}
-.facts dd {
-  margin: 0;
-  font-weight: 600;
-}
-.facts [style*='--c'] dt svg,
-.facts [style*='--c'] dd {
-  color: var(--c);
-}
-.facts em {
-  font-style: normal;
-  font-weight: 500;
-  color: var(--ink-soft);
-}
-/* Where and when. */
 .chance {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin: 0;
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: #fff;
-  font-size: 0.95rem;
+  padding: 10px 12px;
+  border-radius: 15px;
+  background: var(--secondary);
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.3;
 }
 .chance svg {
   flex: none;
@@ -373,58 +409,52 @@
   background: #ffe9ee;
   color: #8d2f47;
 }
-.steps {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+.signs {
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  margin: 8px 0 0;
-  padding: 0;
+  margin: 10px 0 0;
+  padding: 0 8px;
   list-style: none;
 }
-.steps li {
+.signs li {
   display: grid;
-  justify-items: center;
-  gap: 2px;
-  padding: 8px 2px 6px;
-  border-radius: 14px;
-  color: #a5b3aa;
-  font-size: 0.74rem;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: #b4c0b8;
 }
-.steps li.on {
-  background: #fff;
-  color: var(--ink);
-  font-weight: 700;
+.signs li.on {
+  background: color-mix(in srgb, var(--c) 14%, #fff);
+  color: var(--c);
 }
-.steps li.now {
+.signs li.now {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
-.menu-species .chip-line .chip svg {
-  flex: none;
+.signs li.between {
+  width: 2px;
+  height: 24px;
+  margin: 7px 4px;
+  border-radius: 1px;
+  background: var(--track);
 }
-.species-buddy {
+.species-walk {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 10px;
-  padding: 12px 14px;
-  border-radius: 16px;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 52px;
+  margin: 8px 0 0;
+  border-radius: 20px;
   background: #fff;
+  color: #b8385a;
+  font-size: var(--f-text);
+  font-weight: 700;
 }
-.species-buddy > svg {
-  flex: none;
-}
-.species-buddy p {
-  flex: 1;
-  margin: 0;
-  font-size: 0.82rem;
-  line-height: 1.35;
-  color: var(--ink-soft);
-}
-.species-buddy b {
-  display: block;
-  font-size: 0.95rem;
-  color: var(--ink);
+button.species-walk {
+  box-shadow: 0 3px 0 var(--edge);
 }
 /* A phone on its side, or anything wider: the print and the text next to each other. */
 @media (min-width: 700px) {

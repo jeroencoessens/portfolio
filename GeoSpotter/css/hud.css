@@ -1,4 +1,4 @@
-/* The HUD over the map (ui/hud.js): corner buttons, badges, XP ring, toasts, the in-reach pill and action button, reward bubbles (ui/bubbles.js). */
+/* The HUD over the map (ui/hud.js): corner buttons, badges, rings, toasts, the in-reach pill and action button, and what flies to your bag and profile (ui/flight.js). */
 
 /* ---------- HUD ----------
    Two kinds of element, and they must never look alike:
@@ -69,19 +69,16 @@
   animation: spin 0.8s linear infinite;
 }
 .tag-mode {
-  background: rgba(255, 255, 255, 0.75);
-  color: var(--ink-soft);
-}
-.tag-mode.sim {
   background: rgba(255, 226, 138, 0.95);
   color: #5c4500;
 }
 .tag-mode.weak {
   background: rgba(255, 196, 140, 0.95);
   color: #6a3300;
+  text-transform: none; /* 48 m, not 48 M */
 }
-/* Profile: a ring of XP around the button, level number badge. */
-.xp-ring {
+/* A ring around a button that fills: XP around your profile, pollen around the bag. */
+.gain-ring {
   position: absolute;
   inset: -5px;
   width: calc(100% + 10px);
@@ -89,20 +86,28 @@
   transform: rotate(-90deg);
   pointer-events: none;
 }
-.xp-track,
-.xp-fill {
+.gain-ring circle {
   fill: none;
+  stroke: rgba(255, 255, 255, 0.7);
   stroke-width: 5;
 }
-.xp-track {
-  stroke: rgba(255, 255, 255, 0.7);
-}
-.xp-fill {
+.gain-ring circle + circle {
   stroke: var(--green);
   stroke-linecap: round;
-  stroke-dasharray: 182.2;
+  stroke-dasharray: 182.2; /* its length: ui/hud.js RING_LENGTH */
   stroke-dashoffset: 182.2;
   transition: stroke-dashoffset 0.6s ease-out;
+}
+#btn-bag .gain-ring circle + circle {
+  stroke: var(--gold);
+}
+.full-of-pollen .gain-ring {
+  animation: glow 1.6s ease-in-out infinite;
+}
+@keyframes glow {
+  50% {
+    filter: drop-shadow(0 0 7px var(--gold));
+  }
 }
 .level-badge {
   top: -6px;
@@ -120,7 +125,7 @@
   right: -6px;
   background: var(--rose);
 }
-/* Profile button: your buddy (coloured by mood) and three weekly-goal pips. On the bag: a lost roll of film. */
+/* On the profile button your buddy, coloured by mood; on the bag a lost roll of film. */
 .buddy-badge,
 .roll-badge {
   position: absolute;
@@ -157,19 +162,6 @@
     transform: translateY(-5px);
   }
 }
-.week-pips {
-  --size: 7px;
-  --off: rgba(255, 255, 255, 0.85);
-  --on: var(--violet);
-  position: absolute;
-  left: 50%;
-  bottom: -14px;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-.week-pips i {
-  box-shadow: 0 1px 2px rgba(20, 60, 40, 0.3);
-}
 /* Messages: short, above the bottom bar, and above whatever page is open. */
 .toast {
   position: fixed;
@@ -187,7 +179,7 @@
   border-radius: 12px;
   background: rgba(31, 59, 44, 0.86);
   color: #fff;
-  font-size: 0.85rem;
+  font-size: var(--f-small);
   text-align: center;
 }
 .toast.warn {
@@ -253,7 +245,7 @@
 .target-label {
   color: #b4511a;
   font-weight: 700;
-  font-size: 0.64rem;
+  font-size: var(--f-label);
   line-height: 1.1;
   letter-spacing: 0.03em;
 }
@@ -266,40 +258,58 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: var(--f-small);
 }
-/* Reward bubbles flying into the bag / profile. */
+/* What you earned flies to your bag and profile (ui/flight.js): one canvas for all of it, your photo, and beside each button
+   what came in, counting up. */
 .fx {
   position: fixed;
   inset: 0;
-  pointer-events: none;
   z-index: 15;
+  pointer-events: none;
 }
-.bubble {
-  position: fixed;
-  display: grid;
-  place-items: center;
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  background: #fff;
-  border: 3px solid var(--c, #5ccf6e);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+.flight {
+  width: 100%;
+  height: 100%;
 }
-.bubble-xp {
-  background: var(--green);
-  border-color: #fff;
-  color: #fff;
-  font-size: 0.85rem;
-}
-.bubble-count {
+.flight-print {
   position: absolute;
-  bottom: -8px;
-  right: -10px;
-  padding: 1px 6px;
+  object-fit: cover;
+  border: 4px solid #fff;
+  border-radius: 6px;
+  box-shadow: 0 10px 26px rgba(10, 30, 20, 0.35);
+}
+.gains {
+  position: absolute;
+  bottom: calc(98px + var(--safe-bottom)); /* above the button and its ring */
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity 0.35s, transform 0.35s;
+}
+.gains-profile {
+  left: calc(14px + var(--safe-left));
+  justify-items: start;
+}
+.gains-bag {
+  right: calc(14px + var(--safe-right));
+  justify-items: end;
+}
+.gains li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px 4px 8px;
   border-radius: 999px;
-  background: var(--ink);
-  color: #fff;
-  font-size: 0.75rem;
-  font-weight: 800;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(20, 60, 40, 0.2);
+  font-size: var(--f-text);
+  font-variant-numeric: tabular-nums;
+  animation: rise-in 0.2s ease-out;
+}
+.gains.read {
+  opacity: 0;
+  transform: translateY(-12px);
 }

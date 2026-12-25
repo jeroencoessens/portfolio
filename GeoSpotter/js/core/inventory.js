@@ -1,4 +1,4 @@
-// The bag: counts of resource items (film, berries, seed packets…), each with a cap.
+// The bag: how much you have of everything (film, meals, pollen…), each with a cap.
 // Engine-agnostic; persistence goes through a {load, save} adapter.
 //
 // Items are defined in CONFIG.ITEMS: {id: {label, start, max, …}}.
@@ -84,7 +84,7 @@ export function dropsAtLevel(table, level, items, rand = Math.random) {
   return out;
 }
 
-/** Roll a drop table like {film: [2, 4], berry: [0, 2]} into counts. `rand` = () => [0, 1). */
+/** Roll a drop table like {film: [2, 4], meal: [0, 2]} into counts. `rand` = () => [0, 1). */
 export function rollDrops(table = {}, rand = Math.random) {
   const out = {};
   for (const [id, [min, max]] of Object.entries(table)) {

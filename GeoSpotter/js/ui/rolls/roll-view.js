@@ -36,19 +36,17 @@ export class RollView {
       <div class="rolls-foot" id="rolls-foot">
         <p class="rolls-hint" id="rolls-hint"></p>
         <div class="rolls-pills">
-          <button type="button" class="btn-game" data-do="trade">${svgIcon('ui:flower-2', { size: 20 })}Trade ${cfg.ROLLS.PRICE} pollen</button>
           <button type="button" class="btn-game" data-do="again">${svgIcon('ui:canister', { size: 20 })}Another roll</button>
-          <button type="button" class="chip-btn" data-do="odds">What can be on it?</button>
+          <button type="button" class="btn-white" data-do="odds">What can be on it?</button>
         </div>
       </div>
       <button type="button" class="btn-round btn-sm rolls-sound" data-do="sound"></button>
-      <button type="button" class="chip-btn rolls-all" data-do="all">Show all</button>
+      <button type="button" class="btn-white rolls-all" data-do="all">Show all</button>
       <span class="rolls-left" id="rolls-left"></span>
       ${closeDock('rolls-close')}
       <dialog class="rolls-odds" id="rolls-odds" aria-label="What can be on it?"></dialog>`;
 
     const act = {
-      trade: () => this.#trade(),
       again: () => this.#choose(),
       all: () => this.strip.showAll(),
       odds: () => this.#odds(),
@@ -80,9 +78,8 @@ export class RollView {
   }
 
   /**
-   * Register callbacks: offer() → {rolls, pollen, nextM, places}, odds(place) → shares, open(place) → {frames, pollen}|null,
-   * trade() → boolean, photo(entry, look) → Promise<url|null>, light(colour), sound(on), opened(),
-   * closed({found, halfway}), failed(error).
+   * Register callbacks: offer() → {rolls, nextM, places}, odds(place) → shares, open(place) → {frames, pollen}|null,
+   * photo(entry, look) → Promise<url|null>, light(colour), sound(on), opened(), closed({found, halfway}), failed(error).
    *   places: CONFIG.ROLLS.PLACES, each with its `entry` (the animal on the pouch), `species` and `strangers` (how many)
    *   found: you opened a roll; halfway: and didn't see all of it
    */
@@ -212,7 +209,6 @@ export class RollView {
     const { step, offer = {} } = this;
     const picked = this.strip?.picked >= 0;
     const shown = {
-      trade: step === 'choose' && !offer.rolls && offer.pollen >= this.cfg.ROLLS.PRICE,
       again: step === 'table' && !picked && offer.rolls > 0,
       odds: step === 'choose',
       all: step === 'pull' && this.strip.slots.length > 0, // the film is there
@@ -262,8 +258,7 @@ export class RollView {
     this.pouches.locked = !this.offer.rolls;
     this.#go('choose');
     this.#light(DARK);
-    if (this.offer.rolls) this.#say('Lost and found', 'Somebody lost this roll of film. What’s on it?');
-    else this.#say('Lost and found', 'You have no rolls to open.');
+    this.#say('Lost and found', this.offer.rolls ? 'Somebody lost this roll of film. What’s on it?' : `The next one is ${km(this.offer.nextM)} of walking away.`);
     this.#tellPlace();
     this.#fit();
   }
@@ -273,21 +268,12 @@ export class RollView {
   }
 
   #tellPlace() {
-    const { rolls, pollen, nextM } = this.offer;
-    const { PRICE } = this.cfg.ROLLS;
-    const how = rolls ? 'Tear along the line.' : `You’ll find the next one in ${km(nextM)} of walking${pollen >= PRICE ? '.' : `, or for ${PRICE} pollen (you have ${pollen}).`}`;
-    this.#hint(`${aboutPlace(this.#place)} ${how}`);
+    this.#hint(aboutPlace(this.#place));
   }
 
   #refuse() {
     replay($('rolls-hint'), 'no');
     this.sound.slide();
-  }
-
-  #trade() {
-    if (!this.handlers.trade()) return;
-    this.sound.gate();
-    this.#choose();
   }
 
   #odds() {

@@ -104,6 +104,16 @@ export function contextAt({ lat, lng, date = new Date(), elevationM = 0, weather
   return ctx;
 }
 
+/**
+ * What's special for wildlife here and now, in one sentence: the weather when it matters, else the time of day, else the season.
+ * @param {{season:string, daylight:string, weather:string|null}} ctx
+ * @param {{SEASON_NOTE:object, DAYLIGHT_NOTE:object, WEATHER_NOTE:object}} notes  data/world-labels.js
+ */
+export function noteFor({ season, daylight, weather }, { SEASON_NOTE, DAYLIGHT_NOTE, WEATHER_NOTE }) {
+  const basking = weather !== 'clear' || daylight === 'day'; // a clear sky warms nobody at night
+  return (basking && WEATHER_NOTE[weather]) || DAYLIGHT_NOTE[daylight] || SEASON_NOTE[season];
+}
+
 /** The weather in a word, from the code weather services answer with (WMO 4677): 'clear' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'storm'. */
 export function weatherOf(code) {
   if (code === 0 || code === 1) return 'clear';

@@ -146,6 +146,18 @@ def unused():
     return found
 
 
+def type_sizes():
+    """Type has six sizes (css/base.css), so nothing gets too small to read. The debug panel is for us, and keeps its own."""
+    found = []
+    for file, sheet in styles.items():
+        if file == 'css/debug.css':
+            continue
+        for size in re.findall(r'(?<![\w-])font(?:-size)?:\s*([^;}]+)', sheet):
+            if 'var(--f-' not in size and size not in ('inherit', '0'):
+                found.append(f'{file}: "{size}" is not one of the six sizes of type (--f-label … --f-huge)')
+    return found
+
+
 # --- data, rules, documents ----------------------------------------------------------------------------
 
 
@@ -211,6 +223,7 @@ def main():
     report(f'{len(modules)} modules can be read', syntax())
     report('imports and layers', imports())
     report('nothing unused', unused())
+    report('six sizes of type', type_sizes())
     results = json.loads(jsc('-m', 'tools/check.js'))
     report('species, models, icons, places and rewards fit together', results['wrong'])
     changed = golden(results['golden'], save)

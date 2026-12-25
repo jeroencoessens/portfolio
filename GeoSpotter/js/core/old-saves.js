@@ -3,6 +3,8 @@
 //     by its name in the phone's language. Both have one id now (core/places.js, core/passport.js): renameOldIds
 //   • before build 17 the collection kept one best shot per species and only the names of the skins you had met. Every
 //     look has a photo of its own now (core/collection.js): looksFromSkins
+//   • before build 21 there were berries, seed packets and film with other names, and pollen bought lost rolls. Everything has
+//     one use now (CONFIG.ITEMS): oneUseEach
 
 import { osmIdOf } from './places.js';
 import { SHINY } from './skins.js';
@@ -78,4 +80,28 @@ export function looksFromSkins(collection) {
     });
   }
   return out;
+}
+
+const FILM_NOW = { finefilm: 'film800', profilm: 'film3200' };
+const WAS = { SEED: 25, ROLL: 500 }; // in pollen: what a seed packet is worth now it's gone, and what a roll cost
+const MOST_ROLLS = 10; // from pollen that was saved up
+
+/**
+ * Berries become meals and the better films get their speed for a name. Seed packets, which had no use, become pollen, and the
+ * pollen you had saved up becomes the lost rolls it could buy: from now on it opens flowers (CONFIG.BLOOM).
+ * @param {{inventory?: {counts:object}|null, collection?: object|null}} saves  Inventory's and Collection's data as saved
+ * @returns {{inventory: object|null, collection: object|null}} new objects, the same shape
+ */
+export function oneUseEach({ inventory = null, collection = null }) {
+  const { berry, seed = 0, finefilm, profilm, pollen = 0, ...counts } = inventory?.counts || {};
+  const saved = pollen + seed * WAS.SEED;
+  const rolls = Math.min(MOST_ROLLS, Math.floor(saved / WAS.ROLL));
+  const more = { meal: berry, film800: finefilm, film3200: profilm, pollen: saved % WAS.ROLL, ...(rolls && { roll: (counts.roll ?? 1) + rolls }) };
+  for (const [id, n] of Object.entries(more)) if (n !== undefined) counts[id] = n;
+  const renameFilm = ({ photo, ...look }) => ({ ...look, photo: photo && { ...photo, ...(FILM_NOW[photo.film] && { film: FILM_NOW[photo.film] }) } });
+  const everyLook = (looks) => Object.fromEntries(Object.entries(looks).map(([look, l]) => [look, renameFilm(l)]));
+  return {
+    inventory: inventory && { ...inventory, counts },
+    collection: collection?.looks ? { ...collection, looks: Object.fromEntries(Object.entries(collection.looks).map(([id, looks]) => [id, everyLook(looks)])) } : collection,
+  };
 }

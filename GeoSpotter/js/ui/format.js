@@ -21,9 +21,6 @@ export function timeLeft(ms) {
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`;
 }
 
-/** How rare a species is: ★★☆☆. */
-export const stars = (rarity) => `<i class="stars" aria-hidden="true">${'★'.repeat(rarity)}${'☆'.repeat(4 - rarity)}</i>`;
-
 /** Progress dots, filled when done (the `.dots` style): a stop's area, weekly goals. */
 export const dotsHtml = (dots = []) => dots.map((on) => `<i class="${on ? 'on' : ''}"></i>`).join('');
 
@@ -31,7 +28,7 @@ export const dotsHtml = (dots = []) => dots.map((on) => `<i class="${on ? 'on' :
 export const perkLabel = (B, perk) => perk.label.replace('{gift}', km(B.GIFT_EVERY_M)).replace('{sense}', km(B.SENSE_RADIUS_M));
 
 /** The look of the foster care slot, a reward that isn't an item. */
-export const FOSTER_LOOK = { icon: 'ui:hand-heart', color: 'var(--rose)' };
+const FOSTER_LOOK = { icon: 'ui:hand-heart', color: 'var(--rose)' };
 
 /** Icon and colour of a reward: an item from CONFIG.ITEMS, or the foster care slot. */
 export const itemLook = (items, id) => (id === 'foster' ? FOSTER_LOOK : items[id] || { icon: 'ui:gift' });

@@ -7,12 +7,12 @@ import { mixHex } from '../../core/colour.js';
 const RING_MIN_PX = 96;
 const RING_MAX = 0.78; // × the screen's narrow side
 
-// The nervousness meter: from calm to uneasy to on edge.
+// Its heart: green as long as it's at ease, then from uneasy to on edge.
 const CALM = '#5fd36f';
 const UNEASY = '#ffc43d';
 const ON_EDGE = '#ff5a3c';
-const [YELLOW_AT, RED_AT] = CONFIG.SNAP.NERVOUS.METER;
-const moodColour = (n) => (n < YELLOW_AT ? mixHex(CALM, UNEASY, n / YELLOW_AT) : mixHex(UNEASY, ON_EDGE, Math.min(1, (n - YELLOW_AT) / (RED_AT - YELLOW_AT))));
+const [GREEN_TO, RED_FROM] = CONFIG.SNAP.NERVOUS.METER;
+const moodColour = (n) => (n <= GREEN_TO ? CALM : mixHex(UNEASY, ON_EDGE, Math.min(1, (n - GREEN_TO) / (RED_FROM - GREEN_TO))));
 
 export class PhotoOverlay {
   /** @param {Record<string, HTMLElement>} dom  the screen's parts, by name (photo-game.js) */
@@ -61,9 +61,13 @@ export class PhotoOverlay {
     ring.style.transform = `scale(${scale.toFixed(3)})`;
   }
 
-  /** Green to red as it gets nervous, its heart beating faster; it shakes while you walk around it fast. */
-  #meter({ nervous, edgy, moving, t }) {
+  /**
+   * Green to red as it gets nervous, its heart beating faster; it shakes while you walk around it fast. A ring around the heart as
+   * long as it has been at ease all the time.
+   */
+  #meter({ nervous, edgy, ease, moving, t }) {
     const { nerves, 'nerves-icon': heart, 'nerves-fill': fill } = this.dom;
+    nerves.classList.toggle('ease', ease);
     const n = Math.round(nervous * 100) / 100;
     if (n !== this.mood) {
       this.mood = n;

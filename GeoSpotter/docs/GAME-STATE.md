@@ -1,6 +1,7 @@
 # GeoSpotter: how it plays, and how to make it better
 
-**Snapshot:** 24 Dec 2026, build 20. The experience step by step, the economy, what may go wrong, and a way to investigate and improve it. It holds for both apps.
+**Snapshot:** 25 Dec 2026, web build 21. The experience step by step, the economy, what may go wrong, and a way to investigate and improve it. The app is still at build 20: berries, seeds, pollen for rolls,
+fuller screens ([FEATURES.md](FEATURES.md#what-still-differs)).
 
 What it has is listed elsewhere: every feature and its state in [FEATURES.md](FEATURES.md), every species, place, item and reward in [CONTENT.md](CONTENT.md). The vision and the plan are in
 [PROJECT.md](PROJECT.md).
@@ -12,33 +13,39 @@ listed in [AGENTS.md](../AGENTS.md), "Open threads".
 
 ## 1. The experience today, step by step
 
-1. **Intro:** a card with four lines of what the game is, "Use my location" or "Explore in demo mode", a privacy note and the data credits. Then a short loading card ("Waking up the wildlife…", 7 s at most).
+1. **Intro:** four pictures with a few words, "Use my location" or "Try it without", and whose map it is. What happens to your position is one tap away. Then a short loading card ("Waking up the wildlife…", 7 s at most).
 2. **The map:** a tilted, stylised 3D map around you, coloured by biome, season, weather and time of day. Pinch zooms along one curve, from the horizon to a bird's-eye view. Drag spins the world.
 3. **What's around:** everything within 2,400 m is its real low-poly model, in its own colours (simpler from 600 m on), on open land only: never in water, on military land, at a prison or police station…
    - animals and plants in natural areas, and a small crowd around every stop;
    - stops (trees, pines, ponds, peaks, hearts, sprouts, fountains);
    - rescue places with a **light beam**: zoos and enclosures, factory farms, symbolic scenes, sanctuaries (pink). About three symbolic scenes within 500 m, wherever you are.
+   - **an animal further away than 100 m is a dark shape:** you see that something is there and what it might be, not who it is.
 4. **In reach (100 m; farms 250 m):** things you can act on turn gold with a bobbing chevron, and a pill plus one button appear at the bottom: Observe, Study, Visit (×N when several stops wait), Liberate, Rescue or Bear witness.
 5. **Tap a place:** it opens full screen. Stops: swipe across the disc. Rescue places: press and hold. Symbolic scenes say that they're symbols. Out of reach, the card says how far it is.
-6. **Tap an animal in reach:** the **photo game** opens full screen: tap anywhere when the rings meet; Moment, Close-up and Good light are bonuses to discover; a card shows your photo, the species, a fact and the rewards.
-7. **Rewards:** items and XP fly as bubbles into the bag and profile; bigger moments (level up, rescue, goodbye, weekly goal, bond level) each get one card.
-8. **Walking:** a signpost every km, a buddy that collects hearts, patients that recover with your km, weekly goals as pips under the profile button.
-9. **A lost roll of film:** one in the bag to start with, then every 5 km, at the weekly goals or for 500 pollen. Choose where it was lost, tear the pouch, pull out five frames, guess who's on the negative, look at them on the light table.
-10. **Menus:** full screen. Bag (Collection, Items, Care, Stamps) opens on your collection, as film; a tap on a frame opens that species' own page. Profile (Me, Buddy, Walks). And the small Context card (season, time, weather, region, what's out now, credits).
+6. **Tap an animal in reach:** the **photo game** opens full screen: tap anywhere when the rings meet. How you go about it depends on who it is (long lens, fast shutter, macro…), and the best photo is the one it didn't mind (**At ease**). Then the
+   photo on film: who it is, what it does for nature, and what the camera was set to.
+7. **Rewards:** what you earn flies to where it's kept: XP into the ring round your profile, pollen into the ring round your bag, the rest into the bag. Nothing waits for it: tap the next thing and it's over. Bigger moments (a new level,
+   a rescue, a goodbye, a weekly goal, a bond level) each get one card, when all is quiet.
+8. **Flowers:** when the ring of pollen is full, your next photo makes flowers open around you, and animals come to them for half an hour.
+9. **Walking:** a signpost every km, a buddy that collects hearts, patients that recover with your km (a meal helps), weekly goals.
+10. **A lost roll of film:** one in the bag to start with, then every 5 km, at the weekly goals, with every second level and at the first captive place you free each day. Choose where it was lost, tear the pouch, pull out five frames, guess who's on the negative, look at them on the light table.
+11. **Menus:** full screen, one job each ([UI.md](UI.md)). Bag (Collection, Items, Care, Stamps) opens on your last photos, with every species under them; a tap on a frame opens that species' own page. Profile (Me, Buddy, Walks). And the
+    small card at the top left: season, time, weather, one sentence about now, the shapes around you.
 
 ---
 
 ## 2. The economy
 
-| Resource | Comes from | Goes to | Note |
-|---|---|---|---|
-| **Film** | 15 at the start, stops, trail markers, level ups, clearing, buddy gifts, weekly goal | 1 per Snap (misses too) | Balance untested outdoors |
-| **Fine / Pro film** | stops (level 3+ / 6+), clearing, weekly goals | Snaps (wider window, fewer startles) | |
-| **Berries** | 3 at the start, stops, rescues, markers, level ups, gifts | 1 per encounter (optional) | |
-| **Seed packets** | stops, clearing, rescues, releases | **nothing yet** | A garden (ROOST.md) |
-| **Pollen** | every photo, level ups, clearing, releases, spare frames | a lost roll for 500 | That's cheap: 8 to 14 photos (FILM-PACKS.md). Later: camera gear (ROOST.md §4.1) |
-| **Lost rolls** | 1 at the start, every 5th signpost, weekly goals (1, 1, 2), 500 pollen | opening them | About nine a week for a regular player; everything from far away seen after about 20 |
-| **XP** | everything (a symbolic rescue 30, a farm 60) | levels | level 5 at 2,000 XP |
+Everything you carry has **one use**, and you see where it goes. How much there is of it, for somebody who walks 15 km a week and takes 40 photos (counted with the real rules, twelve weeks, forty times):
+
+| Resource | Comes from | Goes to | In a week | Note |
+|---|---|---|---|---|
+| **Film 200** | 15 at the start, stops, signposts, level ups, clearing, buddy gifts, weekly goal | 1 per Snap (misses too) | about 110 of all kinds, and you use 50 | Plenty. That's kind, but a stop has little to offer who has a full bag |
+| **Film 800 / 3200** | stops (level 3+ / 6+), clearing, weekly goals | Snaps: faster film gives a wider window and fewer startles | | |
+| **Meals** | places where you free animals, vegan places, sanctuaries, signposts, level ups, clearing, gifts | a patient in care: as good as walking 500 m | about 25: 12 km for your patients, against 45 km from walking | |
+| **Pollen** | photos, clearing, releases, spare frames | at 500 flowers open around you, and 3 to 5 animals come | 6 times: about once every 7 photos | Is that special enough? |
+| **Lost rolls** | 1 at the start, every 5th signpost, weekly goals (1, 1, 2), every 2nd level, the first captive place each day | opening them | 5, and 7 in the first week | Everything from far away is seen after about 20 |
+| **XP** | everything (a symbolic rescue 30, a farm 60) | levels: film, meals, sometimes a lost roll or a foster place | level 7 after a week, 11 after four | |
 
 ---
 
@@ -47,12 +54,13 @@ listed in [AGENTS.md](../AGENTS.md), "Open threads".
 1. **Phone performance:** about 2,000 things around you (most of them low-res) in 110 to 140 draw calls, twice the map tiles and memory of build 15. Fast on a computer; on a phone, watch the frame rate, heat and battery first. Loading is spread over frames now (build 16); if it still stutters, reading the map tiles is the first suspect.
 2. **Do the symbolic scenes work?** Are they read as symbols (not as an accusation of the shop next door)? Is one every few minutes of walking welcome, or too heavy next to the wildlife? With about three within 500 m that change every three hours, are three care slots enough?
 3. **Reach is 100 m** (Pokémon GO: 80 m for stops since 2021, 40 m before 2020): the world feels generous, but many things are always "in reach", so the gold state loses meaning and you hardly need to walk.
-4. **No use for seed packets:** the number grows without meaning. Pollen buys lost rolls now, maybe too many (see the economy above).
+4. **Film is never scarce** (see the economy above): kind to beginners, but it makes stops less worth a detour. Decide after the phone test.
 5. **Content:** nights and winters outside plants, regions outside Europe, no snow-weather species. Who never travels can only see 42 of the species on film, and has seen them all after about 20 rolls.
-6. **Learnability of the photo game:** do players find the bonuses? Does "tap anywhere" cause accidental snaps while dragging? Is nervousness readable?
-7. **Interruptions:** cards for rescues, weekly goals, bond levels and level ups can follow each other after a burst of walking.
-8. **Data reliability:** public Overpass servers fail often; map tiles and Wikipedia fill in.
-9. **Single device:** no accounts, so progress is lost with the browser's data, or with the app.
+6. **Learnability of the photo game:** do players find the bonuses? Does "tap anywhere" cause accidental snaps while dragging? Is the heart readable: do they step back when it isn't green any more?
+7. **Interruptions:** cards for rescues, weekly goals, bond levels and level ups can follow each other after a burst of walking. They wait for a quiet moment since build 21.
+8. **The types** are drafts, and a role is only a sentence so far: does anybody remember what a Recycler does the next day? Who belongs with whom comes later (PROJECT.md, plan 9).
+9. **Data reliability:** public Overpass servers fail often; map tiles and Wikipedia fill in.
+10. **Single device:** no accounts, so progress is lost with the browser's data, or with the app.
 
 ---
 
@@ -65,7 +73,8 @@ listed in [AGENTS.md](../AGENTS.md), "Open threads".
 | **Get started without help** | Can a first-time player find and photograph an animal within 3 minutes? Do they understand the gold state and the button? |
 | **Walk more, and to nature** | Do players walk further or to different places than they would anyway? What share of distance is in nature biomes? |
 | **Understand rescue** | Do players notice beams, know what they mean, and go to one? |
-| **Find depth** | Within 3 sessions, how many players found each bonus (Moment, Close-up, Good light)? |
+| **Find depth** | Within 3 sessions, how many players found each bonus (At ease, Moment, Close-up, Good light)? |
+| **Learn respect** | Do players step back when the heart isn't green? Can they say afterwards what an animal does for nature, or why you don't use a flash? Do they look back at photos without wanting something? |
 | **Feel calm, not nagged** | How many cards or toasts per 10 minutes? Do players skip them? |
 | **Come back** | Do players return the next day? What brings them back (buddy, care, goals, collection)? |
 
@@ -108,10 +117,13 @@ Score each finding 1–5 on each axis and work top-down. Prefer changes that rem
 | H1 | 100 m reach makes the world feel generous without killing exploration | km walked per session, objects collected without moving | Back to 50–60 m, or larger reach only for stops |
 | H2 | Beams make rescue places obvious, and players understand that a symbolic scene is a symbol | first-session: "what are the beams?"; share who visit one; what they say about the place next to it | Beam pulse/colour, a one-time tip, a clearer label |
 | H3 | Tap-anywhere lowers misses for new players | misses per photo, first vs later sessions | A short "hold steady" ring phase, larger tolerance for the first photos |
-| H4 | Players discover bonuses by themselves within 3 sessions | share of shots with each bonus over time | Earlier tips, a one-time "pro tip" card after 3 photos |
+| H4 | Players discover bonuses by themselves within 3 sessions | share of shots with each bonus over time | Earlier tips |
 | H5 | Spinning the stop disc feels good and fast enough | time per visit via card vs quick button | Shorter spin, tap-to-spin fallback |
-| H6 | Cards don't feel like nagging | cards per 10 min, time to dismiss | Merge cards (one summary card after a burst), more bubbles |
-| H7 | A lost roll is something to look forward to, and doesn't take over from walking | rolls opened a week and what they were paid with; do people use *Show all*; what they say when they get one | Price, fewer from pollen, a shorter opening |
+| H6 | Cards don't feel like nagging | cards per 10 min, time to dismiss | Merge cards (one summary card after a burst) |
+| H7 | A lost roll is something to look forward to, and doesn't take over from walking | rolls opened a week and where they came from; do people use *Show all*; what they say when they get one | Fewer of them, a shorter opening |
+| H8 | A dark shape makes you walk up to it | share of dark animals somebody walks to; do they say a name before they're there? | A shorter or longer distance (`RENDER.KNOW_M`), one general shape for all |
+| H9 | A stricter animal teaches patience, not frustration | startles per approach, how often people give up on a wary one | A slower `CLOSE` and `MOVE` in `SNAP.APPROACH` |
+| H10 | You see where pollen goes, and are glad when flowers open | "what's the yellow ring?" after half an hour | A word on the first one, more or fewer flowers |
 
 ---
 
@@ -121,13 +133,13 @@ Score each finding 1–5 on each axis and work top-down. Prefer changes that rem
 |---|---|
 | **Map** | Can you tell, without reading, what's in reach, what's done, and where to go next? Are beams and gold distinguishable for colour-blind players (motion, shape)? Thumb reach of the bottom buttons on large phones? |
 | **Place card** | Is "spin" obvious without the text? Does a flick claim reliably? Is "out of reach" clear and does it say how far? |
-| **Photo game** | Is the ring readable on bright and dark scenes? Does dragging ever trigger a snap? Are the controls (film, berry, leave) out of the way of thumbs? Is the sun icon understood? |
-| **Reveal** | Is the photo the hero? Is the reward list short enough? One clear "continue" button? |
-| **Profile / Bag** | Are tabs reachable with one hand? Do empty states say what to do next and where? |
-| **Collection** | Does the film read as "what I found"? Is the difference between *seen* and *met* clear? Do people find the three views, the other regions, and the looks of one species? Is an undeveloped frame an invitation or a gap? |
+| **Photo game** | Is the ring readable on bright and dark scenes? Does dragging ever trigger a snap? Are the controls (film, leave) out of the way of thumbs? Are the sun and the heart understood? Does the mode at the top left say anything? |
+| **After a photo** | Is the photo the hero? Do people look at the two types, and at the camera's settings? |
+| **Profile / Bag** | Are tabs reachable with one hand? Do empty states say what to do next and where? Does anybody miss what was cut? |
+| **Collection** | Do people linger over their last photos? Do they find the filters, and what a role means? Does the film read as "what I found"? Is the difference between *seen* and *met* clear? Do people find the three views, the other regions, and the looks of one species? Is an undeveloped frame an invitation or a gap? |
 | **Lost roll** | Do people understand what to tear, pull and hold without reading? Is the wait before a frame develops exciting or slow? Do they turn a frame over? |
 | **Cards** | One message each; can be dismissed anywhere; never two at once |
-| **Walking** | Can everything be ignored safely while walking? Are haptics and bubbles enough to know something happened? |
+| **Walking** | Can everything be ignored safely while walking? Are a buzz and what flies to your bag enough to know something happened? |
 
 ---
 

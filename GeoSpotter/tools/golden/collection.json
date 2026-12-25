@@ -47,7 +47,7 @@
        "buddy": "red-fox",
        "build": 0.9,
        "daylight": "night",
-       "film": "finefilm",
+       "film": "film800",
        "lat": 51.5313,
        "lng": -0.16,
        "realm": "palearctic",
@@ -247,7 +247,7 @@
     "classic"
    ]
   ],
-  "totals": {"looks":4,"photos":7,"seen":0,"shinies":1,"species":3},
+  "totals": {"atEase":0,"looks":4,"photos":7,"seen":0,"shinies":1,"species":3},
   "views": [
    {"facing":0,"ground":"frost","seed":77,"sun":{"altitude":-3,"azimuth":206},"yaw":348,"zone":"temperate","zoom":0.46},
    {"facing":0,"seed":4000000000,"sun":{"altitude":62,"azimuth":12},"yaw":6,"zone":"tropical","zoom":1}

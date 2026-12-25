@@ -55,7 +55,7 @@ const CLASSES = {
     events: ['marker', 'weekly', 'heart', 'gift', 'recovered', 'badge', 'changed'],
     credit: (it, metres, band, biome, buddy, now) => it.credit(metres, { band, biome, buddy: buddyInfo(ENTRY(buddy)) }, new Date(now)),
     admit: (it, id, ...given) => it.admit(ENTRY(id), ...given),
-    ...dated('setBuddy', 'todayM', 'weekM', 'weekReached', 'sanctuaryReady', 'markSanctuary', 'addFosterSlot', 'release', 'flush', 'reset'),
+    ...dated('setBuddy', 'todayM', 'weekM', 'weekReached', 'hasToday', 'takeToday', 'addFosterSlot', 'release', 'feed', 'flush', 'reset'),
     calendar: (it) => { const days = Object.keys(it.data.days).sort(); return [days.length, days[0], days.at(-1)]; },
   },
   DistanceTracker: { new: () => new DistanceTracker(CONFIG.MOVEMENT) },
@@ -76,7 +76,7 @@ const CLASSES = {
   },
   PhotoSession: {
     new: (store, id, calm, numbers) =>
-      new PhotoSession({ rarity: ENTRY(id).rarity, plant: isStill(CONFIG.GROUPS, ENTRY(id)), calm, rules: CONFIG.SNAP, berry: CONFIG.BERRY_EFFECT, rand: luck(numbers) }),
+      new PhotoSession({ ...ENTRY(id), plant: isStill(CONFIG.GROUPS, ENTRY(id)), calm, rules: CONFIG.SNAP, rand: luck(numbers) }),
     focusWindow: (it, id) => it.focusWindow(film(id)),
     snap: (it, id, light) => it.snap(it.aim(), { film: film(id), light }),
     startles: (it, tier, id) => it.startles(tier, film(id)),
@@ -135,6 +135,14 @@ const STORIES = [
     ],
   },
   {
+    title: 'Where flowers opened',
+    of: 'Progress',
+    steps: [
+      ['blooms'], ['markBloom', { lat: 51.5, lng: -0.1 }, THEN, T0], ['markBloom', { lat: 51.6, lng: -0.1 }, THEN, T0 + 1], ['blooms'], ['stats'],
+      ['grant', null, 0, 'rescued', T0 + DAY], ['blooms'], ['grant', null, 0, 'rescued', T0 + DAY + 1], ['blooms'], ['reset', T0 + DAY + 2], ['blooms'], ['stats'],
+    ],
+  },
+  {
     title: 'Places from an older save',
     of: 'Progress',
     save: { points: 650, visits: { [PARK.id]: T0 }, done: { a: 1, b: 2, c: 3 }, cleared: { [LAKE.id]: T0 }, stats: { visited: 4, acted: 1 } },
@@ -143,11 +151,11 @@ const STORIES = [
   {
     title: 'The bag',
     of: 'Inventory',
-    save: { counts: { film: 58, berry: 0, pollen: 5, compass: 1 } },
+    save: { counts: { film: 58, meal: 0, pollen: 5, compass: 1 } },
     steps: [
-      ...['film', 'berry', 'roll', 'seed', 'compass'].map((id) => ['count', id]), ['filmTotal'], ['films'], ['room', 'film'], ['room', 'compass'],
-      ['add', { film: 5, berry: 0, seed: -1, compass: 3 }], ['add', { film: 1 }], ['add', { finefilm: 2, berry: 40 }], ['filmTotal'],
-      ['use', 'profilm'], ['use', 'film'], ['use', 'film', 60], ['use', 'film', 59], ['use', 'pollen', 5], ['reset'],
+      ...['film', 'meal', 'roll', 'film800', 'compass'].map((id) => ['count', id]), ['filmTotal'], ['films'], ['room', 'film'], ['room', 'compass'],
+      ['add', { film: 5, meal: 0, roll: -1, compass: 3 }], ['add', { film: 1 }], ['add', { film800: 2, meal: 40 }], ['filmTotal'],
+      ['use', 'film3200'], ['use', 'film'], ['use', 'film', 60], ['use', 'film', 59], ['use', 'pollen', 5], ['reset'],
     ],
   },
   {
@@ -258,9 +266,18 @@ const STORIES = [
       ['release', 'd', T0], ['waiting'], ['credit', 9.5, 'walk', null, null, T0], ['readyCount'], ['credit', 9.5, 'walk', null, null, T0], ['credit', 9.5, 'walk', null, null, T0], ['readyCount'],
       ['release', 'a', T0], ['waiting'], ['inCare'], ['credit', 5000, 'walk', null, null, T0], ['readyCount'], ['release', 'e', T0], ['addFosterSlot', T0], // its last use: the slot is gone
       ...[1, 2, 3, 4, 5, 6].map((n) => ['admit', 'eurasian-otter', 'cleared', T0 + n]), ['waiting'],
-      ['sanctuaryReady', 'osm:way/9', T0], ['markSanctuary', 'osm:way/9', T0], ['sanctuaryReady', 'osm:way/9', T0], ['sanctuaryReady', 'osm:way/9', T0 + DAY], ['markSanctuary', 'osm:way/8', T0 + DAY],
-      ['sanctuaryReady', 'osm:way/9', T0],
+      ['hasToday', 'osm:way/9', T0], ['takeToday', 'osm:way/9', T0], ['hasToday', 'osm:way/9', T0], ['hasToday', 'osm:way/9', T0 + DAY], ['takeToday', 'osm:way/8', T0 + DAY],
+      ['hasToday', 'osm:way/9', T0],
     ],
+  },
+  {
+    title: 'Meals: half a kilometre each, and only for who is in care',
+    of: 'Movement',
+    save: {
+      totalM: 0, biomes: {}, days: {}, week: { key: '2026-12-07', m: 0, claimed: [] }, markers: { nextAtM: 1000, day: '2026-12-07', count: 0 }, badges: [], buddyId: null, bonds: {},
+      care: { slots: [{ id: 'home', permanent: true }, { id: 'home2', permanent: true }, { id: 'home3', permanent: true }], patients: [patient('a', 'home', 1400), patient('b', 'home2', 0), patient('c', 'home3', 1500), patient('d', null, 0)], released: 0, nextSlot: 1, daily: {} },
+    },
+    steps: [['new', T0], ['feed', 'a', T0], ['readyCount'], ['feed', 'a', T0], ['feed', 'a', T0], ['feed', 'c', T0], ['readyCount'], ['feed', 'd', T0], ['feed', 'z', T0], ['release', 'a', T0], ['feed', 'd', T0], ['inCare']],
   },
   {
     title: 'A save from when there was one place to recover',
@@ -338,18 +355,17 @@ const STORIES = [
     ],
   },
   {
-    title: 'A fox: zoom, nerves, a miss, a moment and a berry',
+    title: 'A fox: zoom, nerves, a miss and a moment',
     of: 'PhotoSession',
     steps: [ // steps of an eighth of a second and more, so their sums are exact
       ['new', 'red-fox', 1, [0.5]],
       ['ready'], ['aim'], ['zoomBy', 0.3], ['zoomBy', 0.05], ['zoomBy', 0.05], ['zoomBy', 9], ['zoom'], ['zoomBy', -9], ['zoom'], ['zoomBy', 0.5], ['zoomBy', 0.5], ['closeup'],
-      ['orbitBy', 10], ['orbitBy', -10], ['update', 0], ['moving'], ['update', 0.125], ['orbitSpeed'], ['moving'], ['nervous'], ['update', 0.125], ['moving'], ['nervous'],
-      ['snap', 'film', false], ['misses'], ['nervous'], ['ready'], { do: ['update', 0.125], times: 3 }, ['ready'], ['update', 0.125], ['ready'],
+      ['orbitBy', 10], ['orbitBy', -10], ['update', 0], ['moving'], ['update', 0.125], ['orbitSpeed'], ['moving'], ['nervous'], ['update', 0.125], ['moving'], ['nervous'], ['ease'],
+      ['snap', 'film', false], ['misses'], ['nervous'], ['ease'], ['ready'], { do: ['update', 0.125], times: 3 }, ['ready'], ['update', 0.125], ['ready'],
       ['zoomBy', -1], { do: ['update', 0.125], times: 13 }, ['moment'], ['update', 0.125], ['moment'], { do: ['update', 0.125], times: 9 }, ['moment'], ['update', 0.125], ['moment'], ['aim'], ['update', 0.125], ['aim'], ['nextMoment'],
       ['zoomBy', 1], ['edgy'], ...[1, 2, 3, 4, 5].flatMap(() => [['orbitBy', 90], ['update', 0.25]]), ['nervous'], ['edgy'], ['restless'],
       { do: ['update', 0.25], times: 16 }, ['nervous'], ['restless'], ['moment'], ['nextMoment'], // too nervous for the moment that was due
-      ['focusWindow', 'film'], ['offerBerry'], ['nervous'], ['focusWindow', 'film'], ['focusWindow', 'profilm'], ['offerBerry'], ['nextMoment'], ['zoomBy', -1],
-      { do: ['update', 0.25], times: 6 }, ['moment'], { do: ['update', 0.25], times: 7 }, ['moment'], ['update', 0.25], ['moment'],
+      ['focusWindow', 'film'], ['focusWindow', 'film3200'], ['zoomBy', -1], { do: ['update', 0.25], times: 30 }, ['nervous'], ['ease'], // calm again, but you did worry it
       ['startles', 'clear', 'film'], ['ready'],
     ],
   },
@@ -359,11 +375,19 @@ const STORIES = [
     steps: [['new', 'red-fox', 0.8, [0.13]], ['startles', 'clear', 'film'], ['new', 'red-fox', 1, [0.13]], ['startles', 'clear', 'film']],
   },
   {
+    title: 'A robin, and a deer: how close is too close',
+    of: 'PhotoSession',
+    steps: ['european-robin', 'roe-deer'].flatMap((id) => [
+      ['new', id, 1, [0.99]], ['zoomBy', 0.35], { do: ['update', 0.25], times: 8 }, ['nervous'], ['ease'], { do: ['update', 0.25], times: 12 }, ['nervous'], ['ease'],
+      ['zoomBy', -0.5], { do: ['update', 0.25], times: 8 }, ['ring'], ['snap', 'film3200', false],
+    ]),
+  },
+  {
     title: 'A fox that startles',
     of: 'PhotoSession',
     steps: [
       ['new', 'red-fox', 0.8, [0]],
-      ['startles', 'perfect', 'profilm'], ['ready'], { do: ['update', 0.25], times: 12 }, ['moment'], ['settle'], ['nervous'], ['ready'], ['update', 0.25], ['moment'],
+      ['ease'], ['startles', 'perfect', 'film3200'], ['ease'], ['ready'], { do: ['update', 0.25], times: 12 }, ['moment'], ['settle'], ['nervous'], ['ready'], ['update', 0.25], ['moment'],
       ...[1, 2, 3, 4, 5, 6].flatMap(() => [{ do: ['update', 0.03125], times: 4 }, ['ring'], ['snap', 'film', true]]),
     ],
   },
@@ -372,7 +396,7 @@ const STORIES = [
     of: 'PhotoSession',
     steps: [
       ['new', 'english-oak', 1, [0]],
-      ['ring'], ['distance'], ['snap', 'film', true], ['zoomBy', 1], ['closeup'], ['orbitBy', 200], { do: ['update', 0.1], times: 30 }, ['nervous'], ['moment'], ['offerBerry'], ['startles', 'clear', 'film'], ['snap', 'film', false], ['misses'],
+      ['ring'], ['distance'], ['snap', 'film', true], ['zoomBy', 1], ['closeup'], ['orbitBy', 200], { do: ['update', 0.1], times: 30 }, ['nervous'], ['ease'], ['moment'], ['startles', 'clear', 'film'], ['snap', 'film', false], ['misses'],
       { do: ['update', 0.1], times: 10 }, ['ring'], ['snap', 'film', true],
     ],
   },

@@ -10,8 +10,61 @@
    ["peacock-butterfly","season","now"],
    ["rock-pigeon","time","now"]
   ],
+  "filters": [
+   [
+    {"id":"bird","met":1,"seen":0,"total":1},
+    {"id":"mammal","met":2,"seen":1,"total":3},
+    {"id":"farm","met":1,"seen":0,"total":1},
+    {"id":"tree","met":1,"seen":0,"total":1},
+    {"id":"feeder","met":1,"seen":0,"total":1},
+    {"id":"nibbler","met":1,"seen":0,"total":1},
+    {"id":"catcher","met":1,"seen":0,"total":1},
+    {"id":"hunter","met":1,"seen":1,"total":2},
+    {"id":"free","met":1,"seen":0,"total":1}
+   ],
+   [
+    {"id":"bird","met":1,"seen":0,"total":29},
+    {"id":"mammal","met":1,"seen":0,"total":17},
+    {"id":"insect","met":0,"seen":0,"total":10},
+    {"id":"spider","met":0,"seen":0,"total":1},
+    {"id":"mollusc","met":0,"seen":0,"total":2},
+    {"id":"amphibian","met":0,"seen":0,"total":3},
+    {"id":"reptile","met":0,"seen":0,"total":2},
+    {"id":"fish","met":0,"seen":0,"total":3},
+    {"id":"farm","met":1,"seen":0,"total":11},
+    {"id":"plant","met":0,"seen":0,"total":19},
+    {"id":"tree","met":1,"seen":0,"total":11},
+    {"id":"fungus","met":0,"seen":0,"total":9},
+    {"id":"blossom","met":0,"seen":0,"total":14},
+    {"id":"feeder","met":1,"seen":0,"total":12},
+    {"id":"pollinator","met":0,"seen":0,"total":6},
+    {"id":"sower","met":0,"seen":0,"total":3},
+    {"id":"nibbler","met":0,"seen":0,"total":14},
+    {"id":"catcher","met":1,"seen":0,"total":21},
+    {"id":"hunter","met":1,"seen":0,"total":14},
+    {"id":"recycler","met":0,"seen":0,"total":12},
+    {"id":"builder","met":0,"seen":0,"total":10},
+    {"id":"free","met":1,"seen":0,"total":11}
+   ]
+  ],
   "frames": {"bengal-tiger":4,"capybara":5,"english-oak":6,"european-robin":1,"laying-hen":2,"red-fox":3},
   "howFar": [{"met":4,"seen":0,"total":117},{"met":0,"seen":0,"total":0}],
+  "hunters": [
+   "common-buzzard",
+   "common-kestrel",
+   "eurasian-oystercatcher",
+   "grey-heron",
+   "tawny-owl",
+   "barn-owl",
+   "common-kingfisher",
+   "red-fox",
+   "european-wildcat",
+   "harbour-seal",
+   "eurasian-otter",
+   "grey-wolf",
+   "glow-worm",
+   "european-perch"
+  ],
   "inRegion": [
    ["european-robin",["palearctic"]],
    ["common-swift",["palearctic"]],
@@ -20,6 +73,15 @@
    ["capybara",["neotropic"]],
    ["peacock-butterfly",["palearctic"]],
    ["rock-pigeon",["palearctic","nearctic","neotropic","afrotropic","indomalayan","australasian"]]
+  ],
+  "lastPhotos": [
+   [
+    ["english-oak","classic",1796644980000],
+    ["capybara","classic",1796644920000],
+    ["red-fox","classic",1796644860000],
+    ["european-robin","classic",1796644800000]
+   ],
+   [["english-oak","classic",1796644980000],["capybara","classic",1796644920000]]
   ],
   "mine": ["english-oak","capybara","bengal-tiger","red-fox","laying-hen","european-robin"],
   "mineSections": [
