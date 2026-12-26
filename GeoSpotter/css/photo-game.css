@@ -70,9 +70,8 @@
   touch-action: none; /* we read every gesture: tap = snap, drag = walk around / zoom, pinch = zoom */
   color: var(--paper);
 }
-/* Corners: those of a viewfinder (a camera, not a map), and the brackets of a macro lens round a plant. */
-.photo-frame,
-.overlay.photo.plant :is(.photo-target, .photo-ring) {
+/* Corners: those of a viewfinder (a camera, not a map). */
+.photo-frame {
   --f: rgba(255, 255, 255, 0.5);
   --long: 26px;
   --thick: 2px;
@@ -87,8 +86,6 @@
     var(--line) bottom right / var(--long) var(--thick),
     var(--line) bottom right / var(--thick) var(--long);
   background-repeat: no-repeat;
-}
-.photo-frame {
   position: absolute;
   top: calc(110px + var(--safe-top)); /* clear of the labels */
   bottom: calc(92px + var(--safe-bottom));
@@ -152,17 +149,12 @@
 }
 
 /* ---------- The focus ring ----------
-   .photo-focus sits on the animal (moved by JS). Inside: the dashed target (its outline) and the
-   breathing ring (scaled by JS). Green = the rings meet, tap now; yellow = perfect. --near (0…1)
-   brightens the target as the ring comes close, so the moment can be seen coming. */
+   .photo-focus sits on the animal, as big as the target around it; the target and the ring are drawn on the paper in the middle of it
+   (ui/photo/overlay.js). */
 .photo-focus {
-  --near: 0;
-  --ok: var(--paper);
   position: absolute;
   left: 0;
   top: 0;
-  width: 160px;
-  height: 160px;
   pointer-events: none;
   will-change: transform;
   transition: opacity 0.2s;
@@ -170,30 +162,11 @@
 .photo-focus.hidden {
   opacity: 0;
 }
-.photo-target,
 .photo-ring {
   position: absolute;
-  inset: 0;
-  border-radius: 50%;
-}
-.photo-target {
-  border: 3px dashed var(--ok);
-  opacity: calc(0.45 + var(--near) * 0.5);
-}
-.photo-ring {
-  border: 5px solid var(--ok);
-  box-shadow: 0 0 0 1.5px var(--veil), inset 0 0 0 1.5px var(--veil);
-  will-change: transform;
-}
-.photo-focus.sharp {
-  --ok: var(--bright);
-}
-.photo-focus.sharp .photo-target {
-  border-style: solid;
-  opacity: 1;
-}
-.photo-focus.perfect {
-  --ok: var(--go);
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
 }
 /* Next to the ring: a pose worth a photo (right), or it has noticed you (left). */
 .photo-spark,
@@ -285,6 +258,64 @@
     transform: scaleY(1);
   }
 }
+/* The film in the camera closes round what you took: it winds on out of its canister, and the photo is in its frame (--x, --y, --photo: where it
+   was on the screen). What's around it goes dark, and what you don't need for a moment goes away. */
+.photo-ui::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--veil);
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+.photo-ui.taken::before {
+  opacity: 1;
+}
+.photo-ui > :is(.photo-top, .photo-frame, .photo-zoom) {
+  transition: opacity 0.2s;
+}
+.photo-ui.taken > :is(.photo-top, .photo-frame, .photo-zoom) {
+  opacity: 0;
+}
+.photo .photo-gate {
+  --photo: inherit;
+  position: absolute;
+  top: calc(var(--y) - 38px);
+  left: 0;
+  right: 0;
+  padding-left: var(--x);
+  pointer-events: none;
+  animation: fade-in 0.05s 0.08s backwards;
+}
+.photo-gate::before {
+  left: -320px; /* more of it than you see: it moves */
+}
+.photo-gate::before,
+.photo-gate .film-edge {
+  animation: wind-on 0.42s 0.08s cubic-bezier(0.1, 0.8, 0.25, 1) backwards;
+}
+.photo-gate .side-can {
+  animation: can-in 0.3s 0.08s var(--spring) backwards;
+}
+@keyframes wind-on {
+  from {
+    transform: translateX(-320px);
+  }
+}
+@keyframes can-in {
+  from {
+    transform: translateX(-110%);
+  }
+}
+/* It startled: what you see is a smear, and the film winds on without it. */
+.photo-gate.lost {
+  translate: 200% 0;
+  transition: translate 0.45s 0.6s ease-in;
+}
+.photo-gate.lost img {
+  animation: startled 0.9s ease-out;
+}
 .photo-pop {
   position: absolute;
   left: 50%;
@@ -296,6 +327,10 @@
   white-space: nowrap;
   pointer-events: none;
   transform: translateX(-50%);
+}
+/* On the edge of the film, and what you did well under it. */
+.photo-ui.taken .photo-pop {
+  top: max(calc(12px + var(--safe-top)), calc(var(--y) - 66px));
 }
 .photo-pop.plain {
   background: var(--paper);
@@ -341,7 +376,7 @@
 .photo-bonuses {
   position: absolute;
   left: 50%;
-  top: calc(21% + 66px + var(--safe-top));
+  top: calc(var(--y) + var(--photo) + 48px);
   display: flex;
   gap: 6px;
   transform: translateX(-50%);
@@ -373,8 +408,11 @@
   opacity: 1;
   transform: translate(-50%, 0);
 }
-/* A phone on its side: beside the X, or it lies over the animal. */
+/* A phone on its side: beside the X, or it lies over the animal. And the film reaches down to its canister. */
 @media (min-aspect-ratio: 1/1) and (max-height: 600px) {
+  .photo-ui.taken .film-pick {
+    visibility: hidden;
+  }
   .photo-hint,
   .photo-hint.show {
     left: auto;
@@ -399,31 +437,46 @@
   align-items: center;
   min-height: 68px; /* as high as the X beside it, so their middles line up */
 }
-/* The film in the camera: how fast it is, as on the box, and how much of it you have. */
+/* The film in the camera: its canister, with how much of it you have on the film that sticks out. Behind it the next kind: a press puts
+   that in. */
 .film-pick {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  min-width: 82px;
-  padding: 7px 14px;
-  border-radius: var(--tile);
-  font-weight: var(--w-bold);
-  line-height: 1.1;
-}
-.film-pick span {
-  display: inline-flex;
+  position: relative;
+  display: flex;
   align-items: center;
-  gap: 5px;
+  height: 84px;
+  padding: 8px 0 0;
 }
-.film-pick.out {
-  background: var(--help);
-  color: var(--paper);
+.film-pick:not(:disabled):active {
+  translate: 0 4px;
 }
-/* The only film you have: nothing to change, so it lies flat. */
+.film-pick .leader {
+  min-width: 46px;
+  margin-left: -3px;
+}
+.film-pick > i.can {
+  position: absolute;
+  left: 10px;
+  top: -5px;
+}
+/* The only film you have: nothing to change. */
 .film-pick:disabled {
-  border-bottom-width: var(--stroke);
   opacity: 1;
   cursor: default;
+}
+.film-pick.out .can {
+  background-color: var(--quiet);
+  color: var(--paper);
+}
+.film-pick.out .leader {
+  color: var(--film-print);
+}
+.film-pick.load > span {
+  animation: load-film 0.35s var(--spring);
+}
+@keyframes load-film {
+  from {
+    transform: translateY(70px) rotate(-14deg);
+  }
 }
 /* Out of film: the ring fades and the way out asks for attention. */
 .overlay.photo.no-film .photo-focus {
@@ -433,20 +486,7 @@
   animation: bump 1.2s ease-in-out infinite;
 }
 
-/* ---------- Plants, trees and fungi: a calm study mode ----------
-   Focus brackets (a macro lens) instead of the round rings, no heart, no nervous "!" (CONFIG.SNAP.PLANT). */
-.overlay.photo.plant :is(.photo-target, .photo-ring) {
-  --f: var(--ok);
-  --long: 34px;
-  --thick: 6px;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-}
-.overlay.photo.plant .photo-target {
-  --long: 18px;
-  --thick: 3px;
-}
+/* Plants, trees and fungi are studied: no heart (CONFIG.SNAP.PLANT). */
 .overlay.photo.plant .photo-nerves {
   display: none;
 }

@@ -172,15 +172,27 @@
 .blank > button .frame-hint {
   color: var(--film-hint);
 }
-/* Your pick, circled in red pencil. */
-.frame.current .frame-film::after {
-  content: '';
-  position: absolute;
-  inset: 1% -4%;
-  border: 3px solid var(--film-pencil);
-  border-radius: 46% 54% 51% 49% / 53% 47% 55% 45%;
-  transform: rotate(-3deg);
-  pointer-events: none;
+/* On what's new to you: a golden flower with a word on it. */
+.sticker {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  aspect-ratio: 1;
+  color: var(--ink);
+  font-size: var(--f-title);
+  font-weight: var(--w-bold);
+  rotate: 12deg;
+}
+.sticker > * {
+  grid-area: 1 / 1;
+}
+.sticker span {
+  z-index: 1; /* a filter lifts the flower over it */
+}
+.sticker svg {
+  width: 100%;
+  fill: var(--go);
+  filter: drop-shadow(0 4px 0 var(--go-edge)) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.4));
 }
 
 /* ---------- A few frames cut from their strips (a species' looks): too small to write on ---------- */
@@ -189,6 +201,11 @@
 }
 .film.looks .frame-film {
   box-shadow: none;
+}
+/* The one you're looking at. */
+.film.looks .current .frame-film {
+  border-radius: 3px;
+  box-shadow: 0 0 0 3px var(--wash), 0 0 0 7px var(--bright);
 }
 .film.looks .frame-picture > svg {
   width: 26px;
@@ -223,6 +240,7 @@
   --photo: min(240px, 62vw, 36dvh);
   position: relative;
   isolation: isolate;
+  margin: 0;
 }
 /* The film itself, under its pictures: you see whatever it lies on through its holes. (Its parts overlap a pixel, so no light gets between
    them.) */
@@ -244,7 +262,10 @@
   -webkit-mask: var(--mask);
   mask: var(--mask);
 }
-/* What the camera printed on the edge. */
+/* What the camera printed on the edge, in the colour of its kind of film. */
+.film-edge[class*='hue-'] {
+  --film-print: color-mix(in oklab, var(--bright) 62%, #fff);
+}
 .film-edge {
   display: flex;
   justify-content: space-between;
@@ -273,6 +294,74 @@
   background: color-mix(in srgb, var(--own) 80%, var(--film-base));
   color: rgba(255, 255, 255, 0.85);
   overflow: hidden;
+}
+.side-photo > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The canister a strip comes out of, seen from close by: at the left of it, as high as the film. */
+.side-can {
+  position: absolute;
+  z-index: 1;
+  top: -7px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: calc(var(--photo) + 90px);
+  border: solid var(--ink);
+  border-width: 14px 5px 14px 0;
+  border-radius: 0 9px 9px 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.22), transparent 45%, rgba(0, 0, 0, 0.28)), var(--bright);
+  color: var(--on);
+}
+.side-can b {
+  font-size: var(--f-title);
+  line-height: 1;
+  writing-mode: vertical-rl;
+  rotate: 180deg; /* from the bottom up */
+}
+/* …and as it stands in your hand: its label says how fast the film is, as on a real one. */
+.can {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 72px;
+  border: solid var(--ink);
+  border-width: 8px 0 11px;
+  border-radius: 9px 9px 12px 12px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.2), rgba(255, 255, 255, 0.3) 26%, transparent 55%, rgba(0, 0, 0, 0.24)) var(--bright);
+  color: var(--on);
+  font: var(--w-bold) var(--f-title) / 1 var(--font);
+  letter-spacing: -0.03em;
+}
+.can::before {
+  content: '';
+  position: absolute;
+  top: -14px;
+  width: 22px;
+  height: 8px;
+  border-radius: 4px 4px 0 0;
+  background: var(--ink);
+}
+/* What sticks out of it. */
+.leader {
+  --hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath fill-rule='evenodd' d='M0 0H12V10H0ZM4 3H8A1 1 0 0 1 9 4V7A1 1 0 0 1 8 8H4A1 1 0 0 1 3 7V4A1 1 0 0 1 4 3Z'/%3E%3C/svg%3E");
+  --film-print: color-mix(in oklab, var(--bright) 62%, #fff);
+  --mask: var(--hole) 0 0 / 12px 10px repeat-x, var(--hole) 0 100% / 12px 10px repeat-x, linear-gradient(#000, #000) 0 50% / 100% calc(100% - 19px) no-repeat;
+  display: grid;
+  place-items: center;
+  height: 46px;
+  padding: 0 9px 0 7px;
+  border-radius: 0 5px 14px 0;
+  background: var(--film-base);
+  color: var(--film-print);
+  font-weight: var(--w-bold);
+  -webkit-mask: var(--mask);
+  mask: var(--mask);
 }
 /* A frame by itself: you see whatever it lies on through its holes. */
 .frame-film.loose {

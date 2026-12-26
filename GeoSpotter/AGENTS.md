@@ -62,7 +62,7 @@ from the portfolio's **Field tests** section (`../index.html`, `../styles.css`, 
 This web version is the **reference**; the **Unity app** (repository `geospotter_unity`) follows it. A rule or design direction changes here first: the number in `js/config/`, the rule in
 `js/core/` with its golden answer, and the rule file that describes it. Then `Tools/sync-web.sh` in the Unity project copies the config, everything in `js/data/`, the golden outputs and the farms
 file, and the C# port has to match the golden outputs. Native-only things (HealthKit, notifications) stay in the app.
-**Both are at build 24.** What still differs is in docs/FEATURES.md; how a build gets to the app in docs/UNITY.md.
+**The web is at build 25, the app at 24** (owner: "Focus on the web for now to allow for faster prototyping"): don't port 25 before they say so. What it still has to get, and what differs, is in docs/FEATURES.md; how a build gets there in docs/UNITY.md.
 
 - **Only drawing and the network are written twice.** A colour, a word, a number, a shape, a query, "which of these is a park": data in `js/data/` or `js/config/`, or a rule in `core/`. Never in `render/`, `ui/` or
   `services/`, where the app would need its own copy.
@@ -124,7 +124,7 @@ Claude Code loads these by itself when a file they're about is opened. With any 
 - **Nothing stands in water or on closed ground**, symbolic scenes always say they are one, and only verified farms are shown.
 - **Never for sale, never expiring, no streaks:** lost rolls, rewards, a day without playing.
 - **One use for each thing you carry, one job for each screen, as little text as possible on the map.** A new one replaces one of these, or it's one too many.
-- **One style** (docs/UI.md): toys. What you press is thick and round, every page has its own colour, one yellow button for what you can do now; the rest folded up. Its colours, sizes and pieces are in two files, for both apps.
+- **One style** (docs/UI.md): toys. What you press is thick and round, in the calm colours of a walk: every page has its own, one gold button for what you can do now; the rest folded up. Its colours, sizes and pieces are in two files, for both apps.
 - **Smooth, never harsh:** never the whole circle in one frame, never replace what didn't change; nothing you earned holds you up.
 - **What's saved keeps working:** a change to a save comes with the step that brings old ones up to date, in both apps.
 
@@ -135,7 +135,7 @@ After touching a page or film, also the page check in the browser. How to open t
 
 ## Open threads
 
-- **On a phone:** the last build the owner reported on is 20. Not confirmed yet: everything new in 23 (every screen in the sun, the one-finger zoom, typing in the collection), in 22 (other wildlife per region, the collection by region) and in 21 (dark animals, the two types, At ease, flowers, tapping on while rewards fly, how light a photo at
+- **On a phone:** the last build the owner reported on is 20. Not confirmed yet: everything new in 25 (are the colours calm and still clear outside, the ring, swiping, the pace of a roll), in 23 (every screen in the sun, the one-finger zoom, typing in the collection), in 22 (other wildlife per region, the collection by region) and in 21 (dark animals, the two types, At ease, flowers, tapping on while rewards fly, how light a photo at
   night is), frame rate and battery on a long walk, how long the loading card stays on mobile data, whether iOS keeps the collection's pictures, the light on film when you lean the phone, the sounds.
 - **Species are drafts:** where all 739 live, their facts, types and pictures were drafted with an AI. A person has to check them in `tools/species.html` (a tick or a note each, one button copies the notes); the notes come back to you.
 - **Film and meals are plentiful** (twice what anybody uses, counted): does a stop still have something to offer? (GAME-STATE, the economy)

@@ -4,10 +4,14 @@
 /* One large number, and what it is. */
 .lead {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 12px;
+  gap: 4px 12px;
   margin-bottom: 12px;
   font-size: var(--f-title);
+}
+.lead b {
+  white-space: nowrap; /* a number and its unit */
 }
 /* Under a bar: how far to go, and what you get then. */
 .lead-line {
@@ -97,6 +101,7 @@
 }
 .week-goals .on {
   background: var(--bright);
+  color: var(--on);
 }
 .week-goals .gifts {
   flex-direction: column;
@@ -124,8 +129,9 @@
 .day.l1 {
   background: var(--tint);
 }
-.day.l2 {
+.day:is(.l2, .l3) {
   background: var(--bright);
+  color: var(--on);
 }
 .day.l3 {
   background: var(--edge);
@@ -226,6 +232,7 @@
   aspect-ratio: 4 / 3;
   margin-bottom: 4px;
   background: var(--bright);
+  color: var(--on);
 }
 /* None yet. */
 .stamp.blank {

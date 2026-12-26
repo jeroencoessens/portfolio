@@ -1,7 +1,7 @@
 # GeoSpotter, part by part
 
 *What the game does in both apps, where its code is, and how to add to it. What's **in** the game (species, places, items, rewards) is in [CONTENT.md](CONTENT.md), which is made
-from the data; every species with its picture is in `tools/species.html`. State: both apps at build 24, 26 Dec 2026.*
+from the data; every species with its picture is in `tools/species.html`. State: the web at build 25, the app at build 24, 26 Dec 2026.*
 
 [How it's laid out](#how-its-laid-out) · [What still differs](#what-still-differs) · [Base](#base) · [World](#world) · [Map](#map) · [Wildlife](#wildlife) · [Places](#places) · [Photo](#photo) ·
 [Care](#care) · [Walking](#walking) · [Film](#film) · [Progress](#progress) · [Collection](#collection) · [Models](#models) · [Screens](#screens) · [Debug](#debug) · [Not built yet](#not-built-yet)
@@ -30,7 +30,18 @@ you forgot; the same with `--save` once only the differences you meant are left;
 
 ## What still differs
 
-**Everything a player can do on the web can be done in the app,** with the same rules, the same species in the same places and the same words. What isn't the same:
+**What build 25 gave the web, the app gets when the owner is happy with it** ("Focus on the web for now to allow for faster prototyping and iterating"):
+
+| What | Comes along by itself (`Tools/sync-web.sh`) | To be written in C# |
+|---|---|---|
+| **The calm colours** | screens, map, places, models, photo scene | words on a dark crayon are cream: `on` in the crayons, in the theme and in the emblem on film; the app's icon |
+| **The ring you can trust** | its golden questions | `hold` and `release` in the photo session; the target to scale; the ring that stands still |
+| **The film in the camera** | its colour (`HUE_OF.film`) | the canister as the button, the strip that closes round the animal, the canister beside the photo |
+| **Swiping** in the menus | — | `ui/base/swipe.js`: tabs and species |
+| **Lost rolls** that don't wait | their words | how a strip runs and develops (`render/film/strip.js`) |
+| **The golden flower** on new finds | its words (`rolls.sticker`) | a line for its shape in `Tools/export-web-data.mjs` (`STICKER` in `theme.js`); drawing it on film and on a page |
+
+**Everything else a player can do on the web can be done in the app,** with the same rules, the same species in the same places and the same words. What isn't the same:
 
 | | Web | App | Why, or what to do |
 |---|---|---|---|
@@ -114,10 +125,10 @@ field. Count `CATALOG_VERSION` on. Look at it in `tools/species.html`. **A role 
 *The photo game.* Read [photo-game.md](../.claude/rules/photo-game.md).
 
 - The animal's own model in a small world of its biome, season, weather and real sun. The same spot gives the same surroundings in both apps.
-- Tap when the rings meet: Clear, Sharp, Perfect, or a blur. Bonuses to discover: **At ease** (it never minded you), a Moment, a Close-up, Good light. One hint at a time.
+- Tap when the ring is on the target: in its gold middle it's Perfect, next to that Sharp, at its edges Clear, past it a blur. It's drawn to scale, and what you see when your finger comes down is what counts. Bonuses to discover: **At ease** (it never minded you), a Moment, a Close-up, Good light. One hint at a time.
 - It gets nervous when you come close or move fast, a shy one sooner than a tame one, and can startle. A heart shows how it feels. Plants, trees and mushrooms are studied: calm, nothing to miss.
-- Film of three speeds, 200, 800 and 3200: a faster one forgives more.
-- A card with your photo on film, what the camera did (lens, opening, time), its two types, one line to learn from, and what it paid.
+- Film of three speeds, 200, 800 and 3200, each with a canister of its own colour: a faster one forgives more, and you see the target get wider. The one in the camera is the button for another; a strip of it closes round the animal as you take the photo.
+- A card with your photo on that film, what the camera did (lens, opening, time), its two types, one line to learn from, and what it paid.
 
 **To change what a shot needs or pays, a bonus, when a hint comes:** `SNAP` in `config/photo.js`. **What stands around the animal:** `data/photo/surroundings.js` says which things in which biome,
 `render/photo/scenery-kinds.js` and the app's `PhotoSceneryKinds` draw each.
@@ -149,7 +160,7 @@ field. Count `CATALOG_VERSION` on. Look at it in `tools/species.html`. **A role 
 
 - Every picture is a frame of film, made on the phone from a few words of data. Five finishes show how rare it is; a Perfect shot gets a better one. Hold it to the light, tilt it, turn it over and read its back.
 - **Lost rolls:** found every 5 km, at the weekly goals, with every second level, and at the first captive place you free each day; one to start with. Choose where it was lost, tear the pouch, pull out five frames; each is
-  a negative with a clue before it develops. Then the light table. You've *seen* these, not *met* them.
+  a negative with a clue for a moment, and develops by itself, however fast you go on. Then the light table, where what's new wears a golden flower. You've *seen* these, not *met* them.
 - The odds are on screen, counted with the rule itself; closing halfway loses nothing. Sounds made in code.
 
 **To add a place where rolls are lost, or a finish:** `ROLLS.PLACES`, `ROLLS.FINISHES` in `config/film.js`. **Poses, the studio's light, the colours of the backdrop:** `data/film/film.js`.
@@ -193,10 +204,10 @@ that's there. Look at it in `tools/models.html`.
 *The pages, the map's buttons, and one style.* Read [screens.md](../.claude/rules/screens.md) and [UI.md](UI.md), which has every screen's one job.
 
 - Hardly any text on the map: season and weather, profile, bag, and one sign only when something is in reach.
-- Full-screen menus: the bag (Collection, Items, Care, Stamps) and your profile (Me, Buddy, Walks). One close button, always at the same place.
+- Full-screen menus: the bag (Collection, Items, Care, Stamps) and your profile (Me, Buddy, Walks). Swipe from tab to tab, and from species to species. One close button, always at the same place.
 - "Now": the season, light and weather, what they mean, who's out, and the credits. Intro, loading card (7 s at most), a clear message when location is off.
 - One message at a time: big moments get a card, small ones a line. Short buzzes at the big ones (web, Android).
-- One style: toys. What you press is thick, round and goes down; every page has its own colour; one yellow for what you can do now.
+- One style: toys of painted wood. What you press is thick, round and goes down; every page has its own colour; one gold for what you can do now.
 
 **To change a colour, a size, a corner:** `data/screens/theme.js`. **What a button or a card is made of:** `css/pieces.css`. **A word:** `data/screens/words.js`. **An icon:** `data/screens/icons.js`. All for both apps; try them in
 `tools/style.html`. **To add a page:** a function that returns it, in `ui/<part>/`, and a row in `TABS` (`ui/screens/menus.js`); in the app a `…Page` with `Draw` and a row in `MenuPresenter`.

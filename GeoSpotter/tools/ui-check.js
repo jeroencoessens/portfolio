@@ -1,20 +1,23 @@
-// Goes through the pages of the menus like a player does, and tells what's wrong with them: a frame that lost its animal, a
-// picture that doesn't load, something that sticks out of the screen or ends under the X, a button without a name, a word that
-// was never meant to be read ("undefined"), type too small to read, a page that says too much, two yellow buttons on one screen
-// (docs/UI.md), an error in the log. And whether the map takes the colours of the time of day and the weather. It runs inside
-// the game (?debug=1), in a window of any size, on what's in the collection, so fill that first:
+// Goes through the pages of the menus like a player does, and the card of a place of each kind, and tells what's wrong with them: a
+// frame that lost its animal, a picture that doesn't load, something that sticks out of the screen or ends under the X, a button
+// without a name, a word that was never meant to be read ("undefined"), type too small to read or in a colour you can't tell from
+// what's behind it, a page that says too much, two yellow buttons on one screen (docs/UI.md), an error in the log. And whether the
+// map takes the colours of the time of day and the weather. It runs inside the game (?debug=1), in a window of any size, on what's
+// in the collection, so fill that first:
 //
 //   await geospotter.addSamplePhotos(60)
 //   await (await import('./tools/ui-check.js')).checkPages()      // [] = all is well; about half a minute
 //
 // The app's counterpart: PlayModeCheck.RunMenus (Code/Editor/Checks/MenuSteps.cs).
 
-import { app, collection, menus, world } from '../js/app/app.js';
+import { app, collection, game, menus, placeCard, world } from '../js/app/app.js';
+import { tapPlace } from '../js/app/screens/actions.js';
 import { refreshWorld } from '../js/app/world/environment.js';
 import { CONFIG } from '../js/config.js';
 import { SCOPES } from '../js/core/collection/field-guide.js';
 import { groupHas } from '../js/core/wildlife/groups.js';
 import { FILTERS } from '../js/data/collection/search.js';
+import { contrast } from '../js/data/screens/crayons.js';
 import { TYPE } from '../js/data/screens/theme.js';
 import { consoleLog } from '../js/services/debug/console-log.js';
 
@@ -39,19 +42,50 @@ function pictures(page) {
   return out;
 }
 
+const FAINT = '.frame, .side-film, .film-edge, .off'; // on film (that's a picture: tools/check.js knows its colours), or meant to be
+const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+/** Any colour of css, as [r, g, b, a]. */
+function rgba(colour) {
+  pen.clearRect(0, 0, 1, 1);
+  pen.fillStyle = colour;
+  pen.fillRect(0, 0, 1, 1);
+  return [...pen.getImageData(0, 0, 1, 1).data];
+}
+
+/** How well you can tell a colour from what's behind it (crayons.js): the first one up the tree you can't see through, of a gradient the one it starts with. */
+function clearness(el, colour) {
+  let back;
+  for (let up = el; !back; up = up.parentElement) {
+    const { backgroundImage, backgroundColor } = getComputedStyle(up);
+    back = [backgroundImage.match(/(rgb|color|okl)\w*\([^)]+\)/)?.[0], backgroundColor, up.parentElement ? '' : 'white'].filter(Boolean).map(rgba).find((c) => c[3] === 255);
+  }
+  const [r, g, b, a] = rgba(colour);
+  const [front, ground] = [[r, g, b].map((v, i) => (v * a + back[i] * (255 - a)) / 255), back].map((c) => `#${c.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`);
+  return contrast(front, ground);
+}
+
 /** How it reads: the type, and how much there is of it on the first screen. most: a budget from MOST_WORDS */
 function reading(page, most) {
   let words = 0;
   const small = new Set();
+  const faint = new Set();
   const texts = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) {
     const el = texts.currentNode.parentElement;
     const said = texts.currentNode.textContent.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
     if (!said || !el.checkVisibility({ visibilityProperty: true })) continue;
-    if (!el.closest('.frame-words') && parseFloat(getComputedStyle(el).fontSize) < TYPE.small) small.add(texts.currentNode.textContent.trim()); // (a name on film is as wide as its frame)
+    const { color, fontSize } = getComputedStyle(el);
+    if (!el.closest('.frame-words') && parseFloat(fontSize) < TYPE.small) small.add(texts.currentNode.textContent.trim()); // (a name on film is as wide as its frame)
+    if (!el.closest(FAINT) && clearness(el, color) < (parseFloat(fontSize) < TYPE.title ? 4.5 : 3)) faint.add(`"${texts.currentNode.textContent.trim()}"`);
     if (onScreen(el, page)) words += said;
   }
-  const out = [...small].map((text) => `too small to read: "${text}"`);
+  for (const svg of page.querySelectorAll('svg')) {
+    const { fill, stroke } = getComputedStyle(svg);
+    const ink = fill === 'none' ? stroke : fill;
+    if (ink === 'none' || svg.closest(FAINT) || !svg.checkVisibility({ visibilityProperty: true })) continue;
+    if (clearness(svg, ink) < 3) faint.add(`the picture in ${svg.parentElement.outerHTML.slice(0, 60)}`);
+  }
+  const out = [...[...small].map((text) => `too small to read: "${text}"`), ...[...faint].map((what) => `you can hardly see ${what}`)];
   if (words > most && innerWidth <= 390) out.push(`${words} words on the screen, at most ${most}`);
   return out;
 }
@@ -74,6 +108,15 @@ function layout(page) {
   if (under > 0) out.push(`it ends ${Math.round(under)} px under the X`);
   page.scrollTop = at;
   return out;
+}
+
+/** A finger that slides over the page: way 1 to the right, −1 to the left. */
+async function swipe(page, way) {
+  const finger = (type, at) => page.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, clientX: innerWidth * (0.5 + 0.3 * way * at), clientY: 300 }));
+  finger('pointerdown', -1);
+  for (const at of [-0.5, 0, 0.5, 1]) finger('pointermove', at);
+  finger('pointerup', 1);
+  await pause(100); // right after a swipe nothing is a tap
 }
 
 /** One species for every way to know one. */
@@ -110,7 +153,6 @@ function colours() {
 export async function checkPages() {
   const found = colours();
   const before = consoleLog.counts().errors;
-  const { body, page: species } = menus;
   const check = async (where, page, whole = true, most = Infinity) => {
     for (let left = Infinity, since = performance.now(); performance.now() - since < PATIENCE_MS; await pause(50)) {
       const now = pictures(page).length;
@@ -126,13 +168,20 @@ export async function checkPages() {
   for (const [menu, tabs] of [['profile', ['me', 'buddy', 'walks']], ['bag', ['items', 'care', 'stamps', 'collection']]]) {
     for (const tab of tabs) {
       menus.open(menu, tab);
-      await check(tab, body, true, MOST_WORDS[tab]);
+      await check(tab, menus.body, true, MOST_WORDS[tab]);
+    }
+    const names = [...document.getElementById('menu-tabs').children].map((b) => b.dataset.tab);
+    menus.open(menu, names[0]);
+    for (const [way, tab] of [...names.slice(1).map((n) => [-1, n]), [-1, names.at(-1)], ...names.toReversed().slice(1).map((n) => [1, n])]) {
+      await swipe(menus.body, way);
+      if (menus.tab !== tab) found.push(`a swipe to ${tab}: it's on ${menus.tab}`);
+      await check(`${tab}, swiped to`, menus.body, false);
     }
   }
   for (const view of SCOPES) {
-    tap(body, `[data-view="${view}"]`);
-    await check(`collection, ${view}`, body, true, MOST_WORDS.collection);
-    tap(body, '[data-act="filters"]');
+    tap(menus.body, `[data-view="${view}"]`);
+    await check(`collection, ${view}`, menus.body, true, MOST_WORDS.collection);
+    tap(menus.body, '[data-act="filters"]');
     for (const fold of sheet.querySelectorAll('details')) fold.open = true;
     if (sheet.scrollWidth > sheet.clientWidth) found.push(`the filters of ${view}: too wide`);
     for (const word of all(sheet, '[data-word]', 'word')) {
@@ -144,31 +193,44 @@ export async function checkPages() {
     for (const { words } of FILTERS) {
       const [[word]] = Object.values(words);
       menus.openCollection(view, word);
-      await check(`collection, ${view}, "${word}"`, body, false);
+      await check(`collection, ${view}, "${word}"`, menus.body, false);
     }
     menus.openCollection(view, 'xyz');
-    await check(`collection, ${view}, nothing found`, body);
+    await check(`collection, ${view}, nothing found`, menus.body);
   }
   menus.openCollection('region');
-  tap(body, '[data-act="regions"]');
-  await check('the list of places', body);
+  tap(menus.body, '[data-act="regions"]');
+  await check('the list of places', menus.body);
 
   for (const [kind, entry] of kinds()) {
     const where = `${entry.id} (${kind})`;
     menus.openSpecies(entry.id);
-    await check(where, species, true, MOST_WORDS.species);
-    for (const fold of species.querySelectorAll('details')) fold.open = true;
-    await check(`${where}, unfolded`, species);
-    for (const look of all(species, '[data-look]', 'look')) {
-      tap(species, `[data-look="${look}"]`);
-      await check(`${where}, its look ${look}`, species, false);
+    await check(where, menus.page, true, MOST_WORDS.species);
+    for (const fold of menus.page.querySelectorAll('details')) fold.open = true;
+    await check(`${where}, unfolded`, menus.page);
+    for (const look of all(menus.page, '[data-look]', 'look')) {
+      tap(menus.page, `[data-look="${look}"]`);
+      await check(`${where}, its look ${look}`, menus.page, false);
       menus.refresh(); // as it's drawn again while you walk
-      for (const what of pictures(species)) found.push(`${where}, ${look}, drawn again: ${what}`);
+      for (const what of pictures(menus.page)) found.push(`${where}, ${look}, drawn again: ${what}`);
     }
     document.getElementById('menu-next').click();
-    await check(`the one after ${where}`, species, false);
+    await check(`the one after ${where}`, menus.page, false);
+    const { entry: next } = menus.speciesPage;
+    for (const way of [-1, 1]) await swipe(menus.page, way);
+    if (menus.speciesPage.entry !== next) found.push(`a swipe on from ${next.id} and back: it's ${menus.speciesPage.entry.id}`);
   }
   menus.close();
+
+  for (const [kind, poi] of new Map([...game.pois.values()].filter((p) => !p.spawn).map((p) => [p.kind, p]))) {
+    const where = `the card of a place (${kind})`;
+    tapPlace(poi);
+    await pause(20);
+    if (!placeCard.isOpen) found.push(`${where}: it doesn't open`);
+    await check(where, placeCard.el, false);
+    placeCard.close();
+    await pause(20); // the next one opens when this one is done
+  }
   const errors = consoleLog.counts().errors - before;
   if (errors) found.push(`${errors} errors in the log; the end of it: ${consoleLog.tail(5)}`);
   return found;

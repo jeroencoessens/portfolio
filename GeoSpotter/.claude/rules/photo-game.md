@@ -14,6 +14,9 @@ paths:
 
 - **Shot:** how close the ring is to the target at touch-down (the best of the last 60 ms) → Clear / Sharp / Perfect. One film per Snap,
   misses and startles too; a shot counts with the film it used. After a miss the shutter rests 380 ms.
+- **What you see is what counts** (owner: "it doesn't always seem accurate"): a finger stops the ring where it was at its best (`hold`), lifting it takes the shot, dragging lets it go (`release`), and after a miss it stands still while the shutter rests.
+  The target is drawn from the rule's own number (`window`; `overlay.js`): gold = Perfect, green = Sharp, its pale edges = Clear, wider with a faster film. Round a plant it's four corners. The ring is cream with an edge of ink, and gold on the gold; never the colour of the part it's over, or you don't see where it stopped.
+- **Which film is in the camera** you see before, during and after (owner: "like in pokemon go you can see which pokeball"): its canister is the button for the next kind, a strip of it closes round the animal (`#wind`), and it lies beside the photo. Its colour: `HUE_OF.film`.
 - **Bonuses:** **At ease** (its heart stayed green from the first moment to the shot: `METER[0]`; no startle, and it pays the most), Moment (it poses), Close-up (zoom ≥ 0.7), Good light
   (`goodLight`: the sun within 60° of straight behind you). The collection counts At ease (`atEase`).
 - **Nervousness** 0…1 rises with closeness, fast orbiting and misses, settles when you keep still and away; it
@@ -25,7 +28,7 @@ paths:
 - **Plants, trees and fungi are studied** (owner; `SNAP.PLANT`): any tap is at least Clear, no nerves, moments or startles.
 - **Pay:** XP = `POINTS[rarity]` (×2 for your first photo of a species) + tier XP + bonus XP; pollen = `POLLEN[rarity] × (tier.pollen + Σ bonus.pollen)`.
 - No observing above 3.4 m/s in GPS mode.
-- **On the screen:** the rings, its name, its heart, how close you are, your film. The approach is said once, by a hint, when it's new to you (`ui/photo/tips.js`); after a dozen photos there are no hints. **After a photo:** the photo, the name, what you got, **Keep it**.
+- **On the screen:** the ring, its name, its heart, how close you are, your film. The approach is said once, by a hint, when it's new to you (`ui/photo/tips.js`); after a dozen photos there are no hints. **After a photo:** the photo, the name, what you got, **Keep it**.
   A farm animal's page has nothing about photographing it: you only meet one in care.
 - **Looks:** five seeded colour skins (the same for everyone at a spot) and a **shiny** only you see: `playerSeed`, a random
   uint32 made once per device, never derived from the world. `skinTint` is exact integer maths (halves up). No XP for looks.

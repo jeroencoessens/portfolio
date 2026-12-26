@@ -9,8 +9,8 @@ what must always pass is in [PROJECT.md](PROJECT.md#what-must-always-pass).
   together, whether the app can make every piece of `css/pieces.css`, the golden outputs, docs/CONTENT.md, links, and whether docs/FEATURES.md has every part and names only files that exist. A deliberate change: read the differences it names, then `--save`, mention it in the history,
   sync the app. The golden outputs alone: `/GeoSpotter/tools/golden.html` (`window.goldenSummary`).
 - **After touching a page, its CSS, or how film is drawn:** `await addSamplePhotos(60)`, then `await (await import('./tools/ui-check.js')).checkPages()` in the game: it opens every page and
-  every look (a minute; the window has to be in view), `[]` = all well. It also counts words (`MOST_WORDS`) and yellow buttons, tries every filter, and looks at the map's colours. Also at 320 × 568 and in landscape. Add a few rolls and
-  `rescue('sanctuary')` first for more to look at.
+  every look (a minute; the window has to be in view, and the map there), `[]` = all well. It also counts words (`MOST_WORDS`) and gold buttons, tries every filter, swipes, opens a place of every kind, measures whether you can tell each word and pictogram
+  from what's behind it, and looks at the map's colours. Also at 320 × 568 and in landscape. Add a few rolls and `rescue('sanctuary')` first for more to look at. Changed that script? Put a mistake in on purpose and see whether it says so.
 - **After touching the style:** [`tools/style.html`](../tools/style.html) shows every piece in every crayon; `check.py --save` writes `css/theme.css`, and says it when a word can't be read on its colour.
 - **Is a rule guarded?** `python3 GeoSpotter/tools/mutate.py photo` changes the rules in `js/core/photo/` one bit at a time and lists what no golden answer notices.
 
@@ -40,13 +40,14 @@ what must always pass is in [PROJECT.md](PROJECT.md#what-must-always-pass).
 
 ## By subject
 
-- **Photo game:** `select(id)`, `act()`, wait for `photoGame.session.ready`; dispatch `pointerdown`/`pointerup` on `#photo-ui` when `#photo-focus` has the
-  class `sharp` or `perfect`; `WheelEvent`s zoom, a horizontal drag orbits. `photoGame.session` has `nervous, moving, orbitSpeed, seen, calm`
+- **Photo game:** `select(id)`, `act()`, wait for `photoGame.session.ready`; dispatch `pointerdown`/`pointerup` on `#photo-ui` when
+  `photoGame.overlay.tier` is `sharp` or `perfect` (`null` = a miss); `WheelEvent`s zoom, a horizontal drag orbits. `photoGame.session` has `nervous, moving, orbitSpeed, seen, calm`
   (`calm = 1000` forces a startle, 0 prevents one); `photoGame.phase`; `photoGame.vf.memory`. `photoGame.open({entry, known, biomeLabel, calm, yawDeg,
   seed, photos, tint, shiny, env})` shows any species in any biome, season, weather and light; `env` is what `sceneWorld()` in `app/collection/album.js` gives, all of it.
 - **Lost rolls:** `inventory.add({roll: 3})`, `await openRolls()`. `rollView.stage.run(seconds)` plays on without frames (the hidden pane); `rollView.pouches.choose(i)` and `.tear()`, wait for `rollView.strip.slots.length`, then
-  `rollView.strip.next(1)` or `.showAll()`; `rollView.step` says where you are. `holdFilm('red-fox', 'shiny')` or `holdFilm(id, 'classic', finish)` holds any frame. Less motion:
+  `rollView.strip.next(1)`, or a click on `[data-do=all]`; `rollView.step` says where you are, `rollView.strip.slots` how far each frame is (`develop`, 1 = done). `holdFilm('red-fox', 'shiny')` or `holdFilm(id, 'classic', finish)` holds any frame. Less motion:
   `const { calm } = await import('./js/render/film/stage.js'); Object.defineProperty(calm, 'matches', { value: true, configurable: true })`.
+- **Swiping:** `PointerEvent`s on what's under the finger in `#menu` (`isPrimary: true`), or a `WheelEvent` with `deltaX`. `menus.body` and `menus.page` are another element after each one: ask for them again. A click within 80 ms after a swipe is its end, not a tap.
 - **Collection:** `await addSamplePhotos(60)`, then `openSpecies('red-fox')`; `collection.data`. A search: `const { menus } = await import('./js/app/app.js'); menus.openCollection('region', 'birds & rare')`. An old save: edit the keys `geospotter:v1:…` on `tools/golden.html`, then open the game.
   Pictures come in as they scroll into view (about one a second in the hidden pane). Taken again the same? Take one from the side (`photoGame.yaw += 110`), delete its
   records in IndexedDB (`geospotter` → `photos`), open the page.

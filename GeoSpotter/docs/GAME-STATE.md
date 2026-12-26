@@ -20,9 +20,9 @@ listed in [AGENTS.md](../AGENTS.md), "Open threads".
    - stops (trees, pines, ponds, peaks, hearts, sprouts, fountains);
    - rescue places with a **light beam**: zoos and enclosures, factory farms, symbolic scenes, sanctuaries (pink). About three symbolic scenes within 500 m, wherever you are.
    - **an animal further away than 100 m is a dark shape:** you see that something is there and what it might be, not who it is.
-4. **In reach (100 m; farms 250 m):** things you can act on turn gold with a bobbing chevron, and one yellow sign appears at the bottom, with what it is and what you can do: Photograph, Visit (×N when several stops wait), Liberate, Rescue or Bear witness.
+4. **In reach (100 m; farms 250 m):** things you can act on turn gold with a bobbing chevron, and one gold sign appears at the bottom, with what it is and what you can do: Photograph, Visit (×N when several stops wait), Liberate, Rescue or Bear witness.
 5. **Tap a place:** it opens full screen. Stops: swipe across the disc. Rescue places: press and hold. Symbolic scenes say that they're symbols. Out of reach, it says how far it is.
-6. **Tap an animal in reach:** the **photo game** opens full screen: tap anywhere when the rings meet. How you go about it depends on who it is (long lens, fast shutter, macro…), and the best photo is the one it didn't mind (**At ease**). Then the
+6. **Tap an animal in reach:** the **photo game** opens full screen: tap anywhere when the ring is on the gold of its target. The canister at the bottom is the film you shoot with. How you go about it depends on who it is (long lens, fast shutter, macro…), and the best photo is the one it didn't mind (**At ease**). Then the
    photo on film: who it is and what you got. How you took it is folded up.
 7. **Rewards:** what you earn flies to where it's kept: XP into the ring round your profile, pollen into the ring round your bag, the rest into the bag. Nothing waits for it: tap the next thing and it's over. Bigger moments (a new level,
    a rescue, a goodbye, a weekly goal, a bond level) each get one card, when all is quiet.
@@ -124,7 +124,7 @@ Score each finding 1–5 on each axis and work top-down. Prefer changes that rem
 | H7 | A lost roll is something to look forward to, and doesn't take over from walking | rolls opened a week and where they came from; do people use *Show all*; what they say when they get one | Fewer of them, a shorter opening |
 | H8 | A dark shape makes you walk up to it | share of dark animals somebody walks to; do they say a name before they're there? | A shorter or longer distance (`RENDER.KNOW_M`), one general shape for all |
 | H9 | A stricter animal teaches patience, not frustration | startles per approach, how often people give up on a wary one | A slower `CLOSE` and `MOVE` in `SNAP.APPROACH` |
-| H10 | You see where pollen goes, and are glad when flowers open | "what's the yellow ring?" after half an hour | A word on the first one, more or fewer flowers |
+| H10 | You see where pollen goes, and are glad when flowers open | "what's the gold ring?" after half an hour | A word on the first one, more or fewer flowers |
 | H11 | You find what's folded up when you want it, and don't miss it when you don't | which folds people open, and on their how manieth species; what they ask you instead | Another word on the fold, or back on the page |
 | H12 | Searching with words is found and used | do people type a name, press a filter, or only scroll? which words did it not know? | Other words in `data/collection/search.js`, fewer filters |
 
@@ -136,11 +136,11 @@ Score each finding 1–5 on each axis and work top-down. Prefer changes that rem
 |---|---|
 | **Map** | Can you tell, without reading, what's in reach, what's done, and where to go next? Are beams and gold distinguishable for colour-blind players (motion, shape)? Thumb reach of the bottom buttons on large phones? |
 | **Place card** | Is "spin" obvious without the text? Does a flick claim reliably? Is "out of reach" clear and does it say how far? |
-| **Photo game** | Is the ring readable on bright and dark scenes? Does dragging ever trigger a snap? Are the controls (film, leave) out of the way of thumbs? Are the sun and the heart understood? |
+| **Photo game** | Is the ring readable on bright and dark scenes? Is the shot you get the one you saw? Do people know which film they used? Does dragging ever trigger a snap? Are the controls (film, leave) out of the way of thumbs? Are the sun and the heart understood? |
 | **After a photo** | Is the photo the hero? Does anybody unfold how they took it? |
-| **Profile / Bag** | Are tabs reachable with one hand? Do empty states say what to do next and where? Does anybody miss what was folded up? |
+| **Profile / Bag** | Are tabs reachable with one hand? Do people find out that they can swipe? Do empty states say what to do next and where? Does anybody miss what was folded up? |
 | **Collection** | Do they find the search field and the filters? Do people linger over their last photos (Profile)? Does the film read as "what I found"? Is the difference between *seen* and *met* clear? Do people find *Around here*, the other regions, and the looks of one species? Is an undeveloped frame an invitation or a gap? |
-| **Lost roll** | Do people understand what to tear, pull and hold without reading? Is the wait before a frame develops exciting or slow? Do they turn a frame over? |
+| **Lost roll** | Do people understand what to tear and pull without reading? Is there time to guess before a frame develops, and is it still quick enough? Do they turn a frame over? |
 | **Cards** | One message each; can be dismissed anywhere; never two at once |
 | **Walking** | Can everything be ignored safely while walking? Are a buzz and what flies to your bag enough to know something happened? |
 

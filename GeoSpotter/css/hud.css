@@ -30,6 +30,7 @@
 }
 #btn-debug[aria-expanded='true'] {
   background: var(--bright);
+  color: var(--on);
 }
 /* Places are being looked up; red: it didn't work, yet. */
 .loader {
@@ -116,6 +117,7 @@
 }
 #level-badge {
   background: var(--bright);
+  color: var(--on);
 }
 #bag-badge.out {
   display: grid;

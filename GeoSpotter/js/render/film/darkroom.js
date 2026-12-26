@@ -66,7 +66,7 @@ class Darkroom {
     ];
     const words = { name: entry.name, sci: entry.sci, number: String(print.number), finish: FINISHES[finish] };
     return this.#develop(print, {
-      words: front({ ...words, rarity: entry.rarity, role: { icon: role.icon, color: crayon.bright }, plain: !finish, facts, look: look === USUAL ? '' : lookName(look, CONFIG.SKINS) }),
+      words: front({ ...words, rarity: entry.rarity, role: { icon: role.icon, crayon }, plain: !finish, facts, look: look === USUAL ? '' : lookName(look, CONFIG.SKINS) }),
       back: () => back({ ...words, tint: lookTint(entry.tint, look, CONFIG.SKINS), notes, photo: print.photo }),
     });
   }

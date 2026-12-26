@@ -3,7 +3,6 @@
 // where your own photo goes).
 
 import { drawIcon } from '../../data/screens/icons.js';
-import { COLORS } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
 import { box, disc, paper } from '../base/paper.js';
 import { DISPLAY, FRAME } from './layout.js';
@@ -42,9 +41,9 @@ export function fitted(g, text, { width, size, least, step, one = Infinity, tigh
 }
 
 /** What a species does (data/wildlife/types.js): its pictogram on its crayon, as on the pages. */
-function role(g, { icon, color }, x, y, r) {
-  disc(g, color, x, y, r);
-  drawIcon(g, icon, x - r * 0.64, y - r * 0.64, r * 1.28, COLORS.ink, LINE);
+function role(g, { icon, crayon }, x, y, r) {
+  disc(g, crayon.bright, x, y, r);
+  drawIcon(g, icon, x - r * 0.64, y - r * 0.64, r * 1.28, crayon.on, LINE);
 }
 
 const diamonds = (g, x, y, r, filled, colour) => {
@@ -65,7 +64,7 @@ const diamonds = (g, x, y, r, filled, colour) => {
 };
 
 /**
- * @param {{name:string, sci:string, look?:string, rarity:number, role:{icon:string, color:string}, number:string, finish:{name:string},
+ * @param {{name:string, sci:string, look?:string, rarity:number, role:{icon:string, crayon:object}, number:string, finish:{name:string},
  *          plain:boolean, facts:{icon:string, text:string}[]}} o   look: Golden, Shiny…; plain: the usual film, so it doesn't say so
  */
 export const front = (o) =>

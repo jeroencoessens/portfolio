@@ -10,7 +10,7 @@ paths:
 # Film, lost rolls and the collection
 
 - **`app/collection/album.js`**: the collection's pictures: your photo (`thumb`, `print`) and its frame on film (`frame`, `slide`). Keeps them, and makes one again when it isn't there or the animal was
-  redrawn since. **When frames start to look different, count its `FILM` on.** **`app/screens/pages.js`** opens the menus.
+  redrawn since. **When frames start to look different, count its `FILM` on:** also for an emblem on them, or another paper behind their holes. **`app/screens/pages.js`** opens the menus.
 - **`app/film/rolls.js`**: opening lost rolls, holding a frame to the light. **`ui/film/roll-view.js`** has the flow and the words, `render/film/` what moves (loaded the first time):
   `darkroom.js` makes a frame from a few words of data (`frame()` = one you can tilt, `still()` = a flat picture for the pages) with `studio.js` (the animal), `backdrop.js`, `words.js` and
   `frame.js` (the shader); `strip.js`, `canister.js` and `pouches.js` move on a `stage.js`.
@@ -27,6 +27,8 @@ paths:
 - **Seen, not met:** `collection.knows()` = you know its name and facts; `collection.has()` = you met it. Only `has` counts for XP, a buddy, "how far you are" and the gem on the map. Your own photo
   takes the frame's place; the finer finish of the two stays. A frame you already had as fine gives its rarity's pollen back.
 - **Everything is decided, paid and saved when the pouch is torn;** the view only plays it. So closing it halfway costs nothing.
+- **It never waits for you, and always develops** (owner): how long you've seen a frame is what counts (`out` in `strip.js`), wherever it is by then and also under your finger; what's still a negative develops on the light table. One pull = one frame, counted from where the strip was going.
+- **What's new wears a golden flower** (`render/film/sticker.js`, on a page `sticker()`; its shape is `STICKER` in `theme.js`), never a coloured edge or a glow: how rare it is, the film says.
 - **The clue never says the name** (`clueOf` skips facts that do; `tools/check.py` wants at least one that doesn't). **No hint of how rare it is before the reveal.** The odds on screen are
   counted with the rule itself (`rollOdds`), so they're always true.
 - **The light on a frame follows the tilt, never the clock:** a frame that lies still is still, and nothing is drawn while nothing moves.

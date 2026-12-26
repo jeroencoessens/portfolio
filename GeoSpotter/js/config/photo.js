@@ -1,15 +1,15 @@
 // The photo game.
 
 // Full screen with the real 3D animal (ui/photo/ + render/photo/; rules in
-// core/photo/photo.js; flow in app/photo/photo.js). Easy to start: tap anywhere when the rings meet. How
-// close they are decides the shot: the outer third of the window = Clear, middle = Sharp,
+// core/photo/photo.js; flow in app/photo/photo.js). Easy to start: tap anywhere when the ring is on the target. How
+// close to its middle decides the shot: the outer third of the window = Clear, middle = Sharp,
 // centre = Perfect. Depth to discover: four bonuses (below), the animal's nerves, and how each kind likes to be approached.
 // `hue`: the crayon of its word (data/screens/theme.js); none: white.
 export const SNAP = {
   TIERS: {
     clear: { label: 'Clear shot', xp: 5, pollen: 1, escape: 1 },
     sharp: { label: 'Sharp shot', xp: 20, pollen: 1.3, escape: 0.6, hue: 'leaf' },
-    perfect: { label: 'Perfect shot', xp: 50, pollen: 1.7, escape: 0.3, hue: 'sun' },
+    perfect: { label: 'Perfect shot', xp: 50, pollen: 1.7, escape: 0.3, hue: 'gold' },
   },
   // Chance an animal startles as the shutter clicks (the shot is lost: "Startled!", try again),
   // before the multipliers above (shot tier × film × buddy × nervousness). It stays put
@@ -24,12 +24,12 @@ export const SNAP = {
     closeup: { label: 'Close-up', icon: 'ui:zoom-in', xp: 15, pollen: 0.2, tip: 'Pinch or drag up to come closer. Not every animal likes that.' },
     light: { label: 'Good light', icon: 'ui:sun', xp: 15, pollen: 0.2, tip: 'Drag sideways to walk around it, slowly, until the sun is behind you.' },
   },
-  // Hints (core/photo/hints.js): that you tap when the rings meet for your first photos, what's different about a plant, and how each
+  // Hints (core/photo/hints.js): when to tap for your first photos, what's different about a plant, and how each
   // kind likes to be photographed; then a bonus at a time, each from so many photos on; and after LAST the game leaves you alone.
   HINTS: { RINGS: 2, PLANT: 4, APPROACH: 6, LAST: 12, FROM: { moment: 1, ease: 2, closeup: 2, light: 3 } },
-  // The focus ring breathes around the animal and lingers as it passes the dashed target ring
-  // (its outline), so you can see the moment coming. Rarer animals breathe faster with a tighter
-  // window. Within the window: the outer third is Clear, the middle Sharp, the inner Perfect.
+  // The focus ring breathes around the animal and lingers as it passes the target (its outline), so you can
+  // see the moment coming. The target is as wide as the window, drawn to scale: a better film makes it wider. Rarer animals breathe
+  // faster with a tighter window. Within the window: the outer third is Clear, the middle Sharp, the inner Perfect.
   RING: {
     AMPLITUDE: 0.55, // how far the ring swings in and out (× the target's size)
     DWELL: 1.5, // > 1: slows down near the target (1 = a plain sine)
@@ -94,6 +94,6 @@ export const SNAP = {
     FOCUS_PULL_S: 4, // one full pull in and out
     WINDOW: 0.2, // focus window (wider than for animals)
     BONUSES: ['light'],
-    TIP: 'Plants hold still: tap anywhere when the brackets frame it.',
+    TIP: 'Plants hold still: tap anywhere when the corners are on the gold.',
   },
 };

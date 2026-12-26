@@ -175,20 +175,16 @@ input[type='range'] {
     opacity: 0;
   }
 }
-/* A page comes up from below, the next one from its own side (--from). */
+/* A page comes up from below, or from the right (--from). */
 @keyframes slide-in {
   from {
     translate: var(--from, 0 48px);
     opacity: 0;
   }
 }
-.from-right,
-.from-left {
+.from-right {
   --from: 64px;
   animation: slide-in 0.28s var(--spring);
-}
-.from-left {
-  --from: -64px;
 }
 /* Look here. */
 @keyframes bump {

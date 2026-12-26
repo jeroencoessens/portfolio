@@ -11,9 +11,9 @@ export const WORDS = {
     how: 'How it works',
     steps: [
       { icon: 'ui:camera', hue: 'leaf', text: 'Walk up to an animal and take its picture. The best photo is the one it didn’t mind.' },
-      { icon: 'ui:footprints', hue: 'sky', text: 'Bring a buddy, and look after hurt animals: they get better as you walk.' },
-      { icon: 'ui:lock-open', hue: 'coral', text: 'Free the ones that are locked up (in the game).' },
-      { icon: 'ui:zoom-in', hue: 'tangerine', text: 'Drag to look around. To zoom with one finger: tap, tap again and hold, and slide.' },
+      { icon: 'ui:footprints', hue: 'river', text: 'Bring a buddy, and look after hurt animals: they get better as you walk.' },
+      { icon: 'ui:lock-open', hue: 'auburn', text: 'Free the ones that are locked up (in the game).' },
+      { icon: 'ui:zoom-in', hue: 'amber', text: 'Drag to look around. To zoom with one finger: tap, tap again and hold, and slide.' },
     ],
     privacy: 'Your exact position stays on this device',
     privacyText: 'To find places and the weather, the game asks OpenStreetMap, Wikipedia and Open-Meteo about the area around you, for the weather rounded to about 10 km.',
@@ -122,8 +122,8 @@ export const WORDS = {
   photo: {
     leave: 'Leave it be',
     film: 'Change film',
-    rings: 'Tap anywhere when the rings meet',
-    wait: 'Take your time: wait until the rings meet.',
+    rings: 'Tap anywhere when the ring is on the gold',
+    wait: 'Take your time: wait until the ring is on the gold.',
     out: 'No film left. Visit a park or another stop.',
     blurry: 'Blurry',
     startled: 'Startled!',
@@ -145,13 +145,13 @@ export const WORDS = {
     pull: 'Pull the film up',
     more: 'Pull again for the next one',
     last: 'The last one. Pull once more.',
-    guess: '{0} of {1}: who’s this?',
     count: '{0} of {1}',
     // what a frame is to you
     species: 'New species',
     look: 'New look',
     better: 'Finer print',
     spare: 'You had this one',
+    sticker: { species: 'New', look: 'New', better: 'Finer' }, // on the light table
     // the light table: what was on it
     allNew: 'All five are new to you!',
     sum: { species: ['{0} new species', '{0} new species'], look: ['{0} new look', '{0} new looks'], better: ['{0} finer print', '{0} finer prints'], spare: ['{0} you had', '{0} you had'] },

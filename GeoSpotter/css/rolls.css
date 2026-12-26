@@ -95,7 +95,7 @@
   font-size: var(--f-text);
   line-height: 1.3;
 }
-.rolls-say.new > * {
+.rolls-say > .new {
   animation: pop-in 0.3s var(--spring) backwards;
 }
 .rolls-hint {

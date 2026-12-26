@@ -53,7 +53,7 @@ export class Hud {
     const weak = mode === 'gps' && accuracyM > WEAK_M;
     const tag = $('mode-badge');
     tag.hidden = mode === 'gps' && !weak;
-    tag.classList.toggle('hue-coral', weak);
+    tag.classList.toggle('hue-auburn', weak);
     tag.textContent = weak ? say(W.weakGps, Math.round(accuracyM)) : W.demoTag;
   }
 

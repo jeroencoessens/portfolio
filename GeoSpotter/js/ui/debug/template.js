@@ -58,7 +58,7 @@ export function debugTemplate(o) {
         <input class="field" id="dbg-search-q" type="search" placeholder="Place or lat, lng" aria-label="Search a place" autocomplete="off" />
         <button type="submit" class="toy btn low">Go</button>
       </form>
-      ${buttons({ fromGps: 'Walk virtually from my real position' })}`, 'open')}
+      ${buttons({ fromGps: 'Start where I really am' })}`, 'open')}
     ${part('Status', readouts({ pos: 'lat, lng', acc: 'accuracy', heading: 'heading', speed: 'speed', nearest: 'nearest', inrange: 'in range', pois: 'places', rescues: 'rescues', source: 'source', points: 'points', fps: 'FPS' }), 'open')}
     ${part('World', `
       ${readouts({ biome: 'biome', world: 'context', weather: 'weather', spawns: 'spawns', guide: 'guide' })}

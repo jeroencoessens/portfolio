@@ -26,7 +26,7 @@ import { collection, menus, photoGame, rollView } from '../app.js';
 
 const WIDE = { frame: 360, slide: 640 }; // of a picture of film, in pixels
 const PAGE = COLORS.paper; // what you see through the holes of film
-const FILM = 5; // the drawing in render/film/: count on when frames look different, so they're made again
+const FILM = 6; // the drawing in render/film/: count on when frames look different, so they're made again
 const USUAL = usualLook(CONFIG.SKINS); // of a portrait
 const store = new PhotoStore();
 const shown = new Map(); // "species/look/size" → {at, url: Promise<string|null>} of what the open page shows

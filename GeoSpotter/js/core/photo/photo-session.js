@@ -33,8 +33,9 @@ export class PhotoSession {
     this.nextMoment = rules.MOMENT_FIRST_S;
     this.misses = 0;
     this.readyAt = 0; // the shutter rests a moment after a miss
+    this.stillUntil = 0; // the ring stands still: a finger is down, or you see what a shot made of it
     this.startled = false;
-    this.seen = []; // {t, d}: how far the ring was from the target in the last frames (RING.GRACE_S)
+    this.seen = []; // {t, d, angle}: how far the ring was from the target in the last frames (RING.GRACE_S)
   }
 
   /** The ring's size next to the target ring: 1 when they meet. */
@@ -86,8 +87,8 @@ export class PhotoSession {
   update(dt) {
     const R = this.R;
     this.t += dt;
-    this.angle += dt * this.speed;
-    this.seen.push({ t: this.t, d: this.distance });
+    if (this.t >= this.stillUntil) this.angle += dt * this.speed;
+    this.seen.push({ t: this.t, d: this.distance, angle: this.angle });
     while (this.seen.length > 2 && this.t - this.seen[0].t > R.RING.GRACE_S) this.seen.shift();
     if (dt > 0) {
       this.orbitSpeed += (this.orbit / dt - this.orbitSpeed) * smoothingFactor(R.NERVOUS.MOVE_SMOOTH, dt);
@@ -117,22 +118,34 @@ export class PhotoSession {
     return this.closeup && !was;
   }
 
-  /** What the player sees right now: the ring at its best in the last moments, and whether it poses. */
-  aim() {
-    const d = this.seen.reduce((best, frame) => Math.min(best, frame.d), Infinity);
-    return { d: d === Infinity ? this.distance : d, moment: this.t < this.momentUntil + this.R.MOMENT_GRACE_S };
+  /**
+   * A finger comes down. The ring stops where you saw it (at its best of the last moments: screen and finger lag) until the finger lifts
+   * (snap) or turns out to do something else (release), so what you see is what counts. Returns that, or null while the shutter rests.
+   */
+  hold() {
+    if (!this.ready) return null;
+    const { d, angle } = this.seen.reduce((best, frame) => (frame.d < best.d ? frame : best), { d: this.distance, angle: this.angle });
+    this.angle = angle;
+    this.stillUntil = Infinity;
+    return { d, moment: this.t < this.momentUntil + this.R.MOMENT_GRACE_S };
+  }
+
+  /** It wasn't a shot: the ring breathes on. */
+  release() {
+    this.stillUntil = this.readyAt;
   }
 
   /**
-   * A Snap: which shot it is (tier null = blurry; then the shutter rests a moment and the animal gets uneasy).
-   * @param {{d:number, moment:boolean}} aim  aim() when the finger came down
+   * A Snap: which shot it is (tier null = blurry; then the shutter rests a moment and the animal gets uneasy). The ring stays where it was:
+   * for good after a shot, for that moment after a miss.
+   * @param {{d:number, moment:boolean}} aim  hold() when the finger came down
    * @param {{film:{window:number}, light:boolean}} o  light: goodLight() of core/photo/photo.js
    */
   snap(aim, { film, light }) {
     const tier = shotTier(aim.d, this.focusWindow(film), this.plant);
     if (tier) return { tier, bonuses: bonusesFor({ ease: this.ease, moment: aim.moment, zoom: this.zoom, light }, this.plant, this.R) };
     this.misses++;
-    this.readyAt = this.t + this.R.RING.MISS_COOLDOWN_MS / 1000;
+    this.readyAt = this.stillUntil = this.t + this.R.RING.MISS_COOLDOWN_MS / 1000;
     this.#feel(this.nervous + this.R.NERVOUS.MISS);
     return { tier: null, bonuses: [] };
   }
@@ -145,9 +158,11 @@ export class PhotoSession {
     return this.startled;
   }
 
-  /** It has settled after a startle, a little more on edge: you can try again. */
+  /** It has settled after a startle, a little more on edge: you can try again, and the ring closes in anew. */
   settle() {
     this.startled = false;
+    this.angle = Math.PI / 2;
+    this.release();
     this.#feel(this.nervous + this.R.NERVOUS.STARTLE);
   }
 }

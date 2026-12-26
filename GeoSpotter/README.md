@@ -22,18 +22,18 @@ A location-based nature game prototype (Pokémon GO meets a field guide) about w
 
 ### What you do
 
-- **Photograph wildlife.** Animals and plants stand in real natural areas, picked by **region, biome, season, time of day and weather**; everyone sees the same ones in the same spots. **739 species, and really local ones:** in Lapland mostly Lapland's own, then those of the Nordic countries, now and then Europe's, and once in a while somebody on its way. An animal further away than 100 m is a **dark shape**: walk up to find out who it is. Then tap **Photograph**: the photo game opens full screen with the animal's 3D model at eye level, lit by the real sun. **Tap anywhere** when the breathing focus ring meets the dashed one. The photo goes into your **collection**.
+- **Photograph wildlife.** Animals and plants stand in real natural areas, picked by **region, biome, season, time of day and weather**; everyone sees the same ones in the same spots. **739 species, and really local ones:** in Lapland mostly Lapland's own, then those of the Nordic countries, now and then Europe's, and once in a while somebody on its way. An animal further away than 100 m is a **dark shape**: walk up to find out who it is. Then tap **Photograph**: the photo game opens full screen with the animal's 3D model at eye level, lit by the real sun. **Tap anywhere** when the breathing ring is on the gold of its target: what you see is what counts. The photo goes into your **collection**.
   - **Shots:** Clear, Sharp or Perfect. Better shots pay more and make it less likely that the animal startles ("Startled!": the shot is lost, the film is used, you try again).
   - **Bonuses to discover:** **At ease** (its heart stayed green the whole time: it didn't mind you, and that pays most), a **Moment** (it strikes a pose), a **Close-up** (pinch or drag up; closeness makes it nervous) and **Good light** (drag sideways to walk around it, slowly, until the sun is behind you).
   - **Looks:** five colours per species (Classic, Golden, Dusky, and the rarer Ember and Frost), the same for everyone at a spot. Very rarely (1 in 256) an encounter is **shiny**, for you alone. Every animal and plant also has its own **size and weight**.
   - **Plants, trees and mushrooms are studied**: a calm version with no blur, nothing running off and no nerves.
   - **Every species has its way:** a long lens for who wants distance, a fast shutter for who never sits still, macro, night, portrait, landscape. Its page says which, and unfolds what the camera was set to for your photo.
-  - **Film:** every Snap uses one. Faster film (800 from level 3, 3200 from level 6) widens the focus window and startles less.
+  - **Film:** every Snap uses one, and the canister at the bottom shows which: tap it for another. Faster film (800 from level 3, 3200 from level 6) makes the target wider and startles less.
 - **Collect them all on film.** Every species is a frame with its portrait, and the kind of film says how rare it is, from Colour film to a Silver mirror. Two views: **My film** (newest first, by name, or the rarest first) and **Around here** (everything that lives where you are, or in any other of the 60 regions; what you don't know yet is a frame that isn't developed). **Search** by name, or with words: `birds & rare`, `night`, `!common`; the filter buttons write those same words for you. Tap a frame for that species' own page:
   - your own photo, with its frame against it (**Hold to the light** to tilt it, turn it over and read its back), and the film of its **six looks** (five colours and the shiny): one photo each, your best, so no duplicates;
   - its **two types**: what it does for nature (Pollinator, Seed carrier, Recycler…), and how to photograph it with respect; and a button to walk with it;
   - folded up, for who wants to know: **About it**, **Where and when**, **How to photograph it**, **This photo** and **The two of you**. What you open stays open on the next animal.
-- **Open lost rolls of film.** Somewhere far away a photographer lost one, and you find it on a walk: every 5 km, at the weekly goals, with every second level, and at the first captive place you free each day. Choose where it was lost, tear the pouch open and pull out five animals or plants, many of which you'd never meet at home. Each is a negative first, with a clue to guess by. They count as *seen*; only your own photo counts as *met*. Never for money, and they don't expire.
+- **Open lost rolls of film.** Somewhere far away a photographer lost one, and you find it on a walk: every 5 km, at the weekly goals, with every second level, and at the first captive place you free each day. Choose where it was lost, tear the pouch open and pull out five animals or plants, many of which you'd never meet at home. Each is a negative for a moment, with a clue to guess by; go as fast as you like, they all develop, and what's new wears a golden flower. They count as *seen*; only your own photo counts as *met*. Never for money, and they don't expire.
 - **Visit stops.** Parks, forests, water, wild places, sanctuaries, vegan food, and drinking water. Tap one on the map and swipe across its disc, or use the quick **Visit** button. Film, meals and XP fly to where they're kept; the stop turns lavender and fades back over 10 minutes.
 - **Carry pollen.** Every photo gives some, like a bee's visit, and fills the ring round your bag. When it's full it empties by itself: **flowers open around you**, and 3–5 animals come to them for half an hour.
 - **Clear an area.** Visit a nature stop and photograph everything within 50 m of it: 3–5 animals come out and roam there for 30 minutes.
@@ -53,18 +53,18 @@ Real businesses, brands, buildings and monuments are left out on purpose: the ga
 
 ### What you see
 
-The main view is almost text-free. What you can press is a toy: thick, round, and it goes down when you press it. What's chosen stays down, every page has its own colour, and one yellow means *you can do this now*. What every screen is for: [docs/UI.md](docs/UI.md).
+The main view is almost text-free. What you can press is a toy: thick, round, and it goes down when you press it. What's chosen stays down, every page has its own colour, and one gold means *you can do this now*. In the menus you swipe from tab to tab, and from species to species. What every screen is for: [docs/UI.md](docs/UI.md).
 
 | Where | What |
 |---|---|
 | Top-left | **Now**: the weather, the time of day or the season, whichever matters most. Tap it for what that means, how many species are out, and whose map it is. |
 | Top-right | A small **debug** button; next to it **Demo**, or how far off your position may be when that's a lot. |
 | Bottom-left | **Profile**: your level in a ring of XP, and your buddy. Tabs: Me, Buddy, Walks. |
-| Bottom-right | **Bag**: in a ring of pollen, with a yellow count of what waits for you in it: a patient that can go home, a lost roll to open. Tabs: Collection, Items, Care, Stamps. |
-| Bottom-centre | Only when something is in reach (100 m): one sign with what it is and what you can do. Yellow when you can do it now. |
+| Bottom-right | **Bag**: in a ring of pollen, with a gold count of what waits for you in it: a patient that can go home, a lost roll to open. Tabs: Collection, Items, Care, Stamps. |
+| Bottom-centre | Only when something is in reach (100 m): one sign with what it is and what you can do. Gold when you can do it now. |
 
 - **Three looks** for everything you can act on: its own colour (out of reach), gold with a bobbing chevron (ready), lavender or washed out (done).
-- **Closing:** every card and full-screen view has the same round white X at the bottom centre. From a species' page it goes back to the collection, then to the map. Escape works too.
+- **Closing:** every card and full-screen view has the same round X at the bottom centre. From a species' page it goes back to the collection, then to the map. Escape works too.
 - **The world looks like outside:** snow and ice follow the real weather, not the calendar; rain and snow fall in 3D; nights are dark and blue.
 - **What you see is what is there:** everything within 2,400 m is drawn as its own model, from about 600 m on in a simple low-res version, so there's something on the horizon in every direction.
 - **You can get there:** nothing stands in water or on closed ground (military land, prisons, police stations, government buildings, railways, airfields, schools…). Water birds and fish wait on the bank.
@@ -104,6 +104,7 @@ moved, as in build 24, it can also stay on the loading card, with half of each: 
 | Zoom (tilt follows) | scroll wheel, trackpad pinch, + / − | pinch; or with **one finger**: tap, tap again and hold, then slide down (closer) or up (further) |
 | One step closer | double-click | double tap |
 | Act on what's in reach | the bottom button, or click the object | the bottom button, or tap the object |
+| The next tab, the next species | drag sideways, two fingers on a trackpad, the ← → keys, the tabs and the arrows | swipe, or tap the tabs and the arrows |
 | Close | the X at the bottom centre, or Escape | the X at the bottom centre |
 | Debug panel | `` ` `` key or the bug button | bug button |
 
@@ -115,16 +116,16 @@ moved, as in build 24, it can also stay on the loading card, with half of each: 
 
 ### A. On your computer (10 minutes)
 
-Open the demo URL above. The debug panel's header should say **build 24**. It should look and play exactly like build 23: what changed is how the code is divided. A short **Waking up the wildlife…** card shows first, while the map around you loads.
+Open the demo URL above. The debug panel's header should say **build 25**. New in it: the colours, the photo ring and its film (step 3), swiping (6 and 8) and the lost rolls (7). A short **Waking up the wildlife…** card shows first, while the map around you loads.
 
 1. **The map.** Scroll out and in: trees, animals and places stand all the way to the horizon. Click the ground, click again and hold, slide down and up: the camera comes closer and goes away, and nobody walks. The lake in Regent's Park is empty; ducks stand on its banks.
 2. **Who's that?** Animals further away than 100 m are dark shapes. Walk towards one: it shows itself, and stays that way when you walk back.
-3. **A photo.** Click **Photograph**, then tap when the rings meet. Keep the heart green for **At ease**; come close too fast to see it turn. Then you see it on film: **How you took it** has the rest, **Keep it** goes on. Try a plant too: calm, and any tap is at least Clear.
+3. **A photo.** Click **Photograph**, then click when the ring is on the gold: it turns gold itself. On the green it's Sharp, on the pale edge Clear, past that a miss. Press and hold: it stops where you saw it, and that's your shot when you let go. Click the canister at the bottom for another film (**Debug → Tools → Fill the bag** gives you all three): the target gets wider. As the photo is taken, a strip of that film closes round it, and its canister is beside the photo afterwards. Keep the heart green for **At ease**; come close too fast to see it turn. Then you see it on film: **How you took it** has the rest, **Keep it** goes on. Try a plant too: calm, and any tap is at least Clear.
 4. **What you earn.** Click a stop and swipe across its disc: what you get flies to the bag and the profile. **Click something else while it flies:** it lands at once and your click counts.
 5. **Rescue and care.** Click a light beam with a symbolic scene (a truck, a snare, a shop front…): **Walk there**, then press and hold its disc. **Bag → Care:** **Feed** the animal, then **Debug → Walks, buddy & care → +1 km walked** a few times, and **Let it go**. A farm: **Debug → Go to → Umbria · two factory farms**; a captive place: the zoo next to the park.
-6. **The collection.** With little in it, use **Debug → Tools → Add 60 test photos** first (**Reset collection** takes them out again, with your own). Type `fox`, `birds & rare`, `birds !swan`; click the filters; look at **Around here**, and at another region by clicking its name. Click a frame, then its looks one after the other: each shows the animal, never only a colour. **Hold to the light** tilts it, a click turns it over. Reload the page: your photos are still there.
-7. **A lost roll.** The yellow button on top of the collection (for more: **Debug → Tools → Open 3 lost rolls**), with the sound on. Drag along the dotted line to tear it, pull the film up, let go of a frame and it develops. On the light table, click one to pick it up. The arrows, Enter, Space and Escape work too.
-8. **Your profile.** **Me**, **Buddy** and **Walks**: one thing large, few words, the rest folded up. Pick a buddy, then **+1 km walked** five times: a signpost per km, hearts, the weekly goal's card, and a roll of film at the fifth.
+6. **The collection.** With little in it, use **Debug → Tools → Add 60 test photos** first (**Reset collection** takes them out again, with your own). Type `fox`, `birds & rare`, `birds !swan`; click the filters; look at **Around here**, and at another region by clicking its name. Click a frame, then its looks one after the other: each shows the animal, never only a colour. Then drag the page sideways, or use two fingers on a trackpad: the next species comes along, and back again is the one you came from. **Hold to the light** tilts it, a click turns it over. Reload the page: your photos are still there.
+7. **A lost roll.** The gold button on top of the collection (for more: **Debug → Tools → Open 3 lost rolls**), with the sound on. Drag along the dotted line to tear it and pull the film up: each frame develops within a second or so. Open another and pull as fast as you can, or press **Show all** at once: on the light table all five are developed, and only the new ones have a golden flower. Click one to pick it up. The arrows, Enter, Space and Escape work too.
+8. **Your profile.** **Me**, **Buddy** and **Walks**, by dragging from one to the next: one thing large, few words, the rest folded up. Pick a buddy, then **+1 km walked** five times: a signpost per km, hearts, the weekly goal's card, and a roll of film at the fifth.
 9. **Elsewhere, another season, other weather.** **Debug → Go to → What lives in: Lapland**, then **Japan** and **East Africa**: other animals and trees each time. **Debug → World:** winter, −5 °C, rain, snow, fog, night. Take a photo in each: its scene follows.
 10. **Performance.** Raise **Decoys** until the frame rate drops. The same part of the panel shows how many things stand around you, and the draw calls (110 to 150).
 
@@ -134,7 +135,7 @@ On demand, in the browser's console: `geospotter.forceLook({shiny: true})` befor
 
 - `python3 GeoSpotter/tools/check.py` (macOS, two seconds): every line should say **ok**. After a deliberate change to a rule or the data, look at the differences it names, then run it with `--save` and commit the changed files with the rule. Without a Mac: http://localhost:8000/GeoSpotter/tools/golden.html, where
   every rule should say **pass**.
-- **All pages at once:** in the console, `await geospotter.addSamplePhotos(60)`, then `await (await import('./tools/ui-check.js')).checkPages()`. After about a minute (keep the window in view) it answers `[]`: no picture missing, no text cut off or too small, no page that says too much or has two yellow buttons, no filter that finds nothing.
+- **All pages at once:** in the console, `await geospotter.addSamplePhotos(60)`, then `await (await import('./tools/ui-check.js')).checkPages()`. After about a minute (keep the window in view) it answers `[]`: no picture missing, no text cut off or too small, no word or pictogram that fades into its background, no page that says too much or has two gold buttons, no swipe that ends elsewhere, no filter that finds nothing.
 - **To look at:** [every species](http://localhost:8000/GeoSpotter/tools/species.html) with its picture and texts, by region (tick what's right, write down what isn't, **Copy my notes**) · [every shape](http://localhost:8000/GeoSpotter/tools/models.html) from all sides · [every species on film](http://localhost:8000/GeoSpotter/tools/film.html) ·
   [the style](http://localhost:8000/GeoSpotter/tools/style.html), with a knob for every colour, size and corner.
 
@@ -142,16 +143,16 @@ On demand, in the browser's console: `geospotter.forceLook({shiny: true})` befor
 
 1. Open the portfolio → **Field tests** → **Play** → **Use my location**. Check the build number.
 2. **The loading card:** how long does it stay on mobile data (7 s at most)? Does anything still pop in after it? **Debug → Log** has a line `[start] the world was ready after … s`.
-3. **Is everything still there?** Your photos, stamps, film, patients and buddy, and the level you had. Anything that looks or works differently from build 23 is a fault: tell me.
+3. **Is everything still there?** Your photos, stamps, film, patients and buddy, and the level you had. The frames in your collection are drawn again once, as you come across them.
 4. **One finger:** tap, tap again and hold, slide your thumb down and up. Is it the right way round for you? Fast enough? Do you ever zoom when you wanted to tap something?
-5. **Every screen, outside:** can you read them in the sun, at arm's length? Do you find what to do without reading (it's yellow)? Playful enough, or too much? What do you miss, and did you find it folded up?
-6. **Your collection:** look for a species by typing, and with the filters. Does the keyboard get in the way? Which word did you try that it didn't know?
+5. **Every screen, outside:** can you read them in the sun, at arm's length? Are the colours calm, and still clear enough? Do you find what to do without reading (it's gold)? Playful enough, or too much? What do you miss, and did you find it folded up?
+6. **Swiping:** from tab to tab and from species to species. Does it go where you meant, also while you scroll? Does your browser go back a page when you start at the very edge of the screen? **Your collection:** look for a species by typing, and with the filters. Does the keyboard get in the way? Which word did you try that it didn't know?
 7. **Is it smooth?** Walk a few hundred metres: things should grow into view quietly, never flicker. Then pan and zoom in a busy park. Note the FPS in the debug panel, and whether the phone gets hot. If it stutters: lower **Max drawn** or **Draw radius** and tell which value felt fine.
 8. **Really local?** Is what you meet what lives where you are? Who stands there that you'd never see on that walk, and who is missing? Do the dark shapes make you curious, and should they show themselves sooner, or later?
-9. **Photos:** does the timing feel fair? Do you notice when an animal is at ease, and when it isn't? Is a photo at night light enough on your screen? Do you see where what you earn goes, and does anything hold you up while it flies? When flowers open: did you understand why?
+9. **Photos:** is the shot you get the one you saw? Is the ring clear on every background? Do you see at a glance which film is in your camera? Do you notice when an animal is at ease, and when it isn't? Is a photo at night light enough on your screen? Do you see where what you earn goes, and does anything hold you up while it flies? When flowers open: did you understand why?
 10. **Rescue places:** is there nearly always a beam in view? Do the symbolic scenes read as symbols, not as an accusation of the shop next to them?
 11. **A real walk** of a kilometre: signpost, hearts, a patient recovering, stamps with the right neighbourhood names. Can you get everywhere things stand? The map data doesn't know every fence.
-12. **A lost roll:** does the tear follow your finger? Is pulling the film smooth? Does the light move when you lean the phone (on an iPhone only if you allowed the compass at the start)? How do the sounds feel? After a week: is a roll a find, or a wage?
+12. **A lost roll:** does the tear follow your finger? Is pulling the film smooth, and is the pace right now: too quick to guess, still too slow? Is anything ever a negative on the light table? Does the light move when you lean the phone (on an iPhone only if you allowed the compass at the start)? How do the sounds feel? After a week: is a roll a find, or a wage?
 13. **A day later:** are the pictures in your collection still there at once?
 14. **Home-screen app:** if there's still a coloured bar behind the clock, delete the icon, add it again, then **Debug → Log → Copy log** and paste it: its header says how iOS treats the bar.
 15. Anything odd: **Debug → Log → Copy log**. Movement feels off: **Debug → Tools → Export GPS log**.

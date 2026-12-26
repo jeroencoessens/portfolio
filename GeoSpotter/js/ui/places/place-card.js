@@ -157,7 +157,7 @@ export class PlaceCard extends Overlay {
   }
 
   #setHold(f) {
-    $('place-hold-ring').style.strokeDashoffset = String(1 - f);
+    Object.assign($('place-hold-ring').style, { strokeDashoffset: String(1 - f), visibility: f ? '' : 'hidden' }); // its round end would show as a dot
   }
 
   #wobble() {

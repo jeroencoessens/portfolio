@@ -140,16 +140,16 @@ export const RENDER = {
 // Player avatar.
 export const PLAYER = {
   scale: 1.5, // relative to WORLD_SCALE; a bit larger than POIs so you never lose yourself
-  bodyColor: '#ff5a5f',
+  bodyColor: '#b5503a',
 };
 
 export const COLORS = {
-  POI_NEAR: '#ffcf33', // material colour of a POI while the player is in range (gold = "you can act")
-  POI_NEAR_EMISSIVE: '#6b4a00', // extra glow while in range
-  POI_DONE: '#b9c3c9', // ring colour once liberated
-  POI_VISITED: '#b9a6ff', // a stop just after a visit (fades back to its own colour)
-  HIDDEN: '#4b545c', // an animal too far away to tell what it is (RENDER.KNOW_M): a dark shape…
-  HIDDEN_RING: '#838c92', // …with a grey ring, however rare it is
-  PLAYER_RANGE_RING: '#ffffff', // ring on the ground showing the proximity radius
-  ACCURACY_CIRCLE: '#2f7df6', // GPS accuracy disc
+  POI_NEAR: '#eab94e', // material colour of a POI while the player is in range (gold = "you can act")
+  POI_NEAR_EMISSIVE: '#5a3d08', // extra glow while in range
+  POI_DONE: '#c3c1b0', // ring colour once liberated
+  POI_VISITED: '#a79ac0', // a stop just after a visit (fades back to its own colour)
+  HIDDEN: '#4c5248', // an animal too far away to tell what it is (RENDER.KNOW_M): a dark shape…
+  HIDDEN_RING: '#868b7d', // …with a grey ring, however rare it is
+  PLAYER_RANGE_RING: '#fffcf3', // ring on the ground showing the proximity radius
+  ACCURACY_CIRCLE: '#416e8d', // GPS accuracy disc
 };

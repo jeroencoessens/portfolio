@@ -5,8 +5,9 @@
    tools/check.py says so when the app can't do something. What only one screen has is in that screen's own sheet. To see every piece, and
    to try other colours and corners: tools/style.html.
 
-   TOYS. What you can press is thick: it has a base, a darker edge at its bottom, and it goes down when you press it (then the edge is at
-   its top). What's chosen stays down, in the bright colour. What lies flat is there to read, and what's hollow you fill. */
+   TOYS OF PAINTED WOOD. What you can press is thick: it has a base, a darker edge at its bottom, and it goes down when you press it (then the edge is at
+   its top). What's chosen stays down, in the bright colour. What lies flat is there to read, and what's hollow you fill.
+   Words on a crayon's bright tone are --on: ink on a light one, paper on a dark one. */
 
 /* ---------- words ---------- */
 .small {
@@ -52,6 +53,7 @@
 .toy[aria-pressed='true'] {
   border-color: var(--edge);
   background: var(--bright);
+  color: var(--on);
 }
 .toy:active,
 .toy[aria-pressed='true'] {
@@ -144,6 +146,7 @@
   padding: 18px;
   border-radius: var(--card);
   background: var(--paper);
+  color: var(--ink);
 }
 /* What isn't needed to play is one tap away: a card with only its name, until you press it. Open, it lies flat. */
 .fold {
@@ -217,7 +220,7 @@
   height: 44px;
   border-radius: 56% 44% 52% 48%;
   background: var(--bright);
-  color: var(--ink);
+  color: var(--on);
 }
 .pebble.low {
   width: 34px;
@@ -244,7 +247,7 @@
   padding: 3px 11px;
   border-radius: var(--pill);
   background: var(--bright);
-  color: var(--ink);
+  color: var(--on);
   font-size: var(--f-small);
   font-weight: var(--w-bold);
   line-height: 1.35;
@@ -346,13 +349,14 @@
   padding: 10px 2px 8px;
   border-radius: var(--tile) var(--tile) 0 0;
   background: none;
-  color: var(--ink);
+  color: var(--on);
   font-size: var(--f-small);
   font-weight: var(--w-bold);
   line-height: 1.2;
 }
 .tab[aria-selected='true'] {
   background: var(--wash);
+  color: var(--ink);
 }
 
 /* ---------- over the map or a photo ---------- */

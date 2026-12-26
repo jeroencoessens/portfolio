@@ -11,20 +11,20 @@ marked *(unverified)*. What's still to decide is in [PROJECT.md](PROJECT.md#8-de
 | The seeded world, wildlife | updates 3, 11, 15 |
 | Which places, businesses, vegan places, open land | updates 3, 14, 15 |
 | Rescue, farms, symbolic scenes, care | updates 6, 7, 14, 20 |
-| The photo game | updates 5, 7, 9, 10, 12, 13, 20 |
+| The photo game | updates 5, 7, 9, 10, 12, 13, 20, 24 |
 | Collection, looks, size, facts, searching | updates 12, 16, 20, 22 |
 | The two types of a species, respect for wildlife | update 20 |
 | Film, meals, pollen, XP: what each is for | update 20 |
-| What's on a screen, and how it looks: style, colours, typeface | updates 20, 22, and [UI.md](UI.md) |
+| What's on a screen, and how it looks: style, colours, typeface, swiping | updates 20, 22, 24, and [UI.md](UI.md) |
 | Shapes and colours of the animals | update 17 |
 | Drawing and performance | updates 11, 14, 15, 17 |
 | Walking, stamps | updates 6, 8, and [MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md) |
-| Lost rolls, frames of film, seen or met | updates 17, 18, and [FILM-PACKS.md](FILM-PACKS.md) |
+| Lost rolls, frames of film, seen or met | updates 17, 18, 24, and [FILM-PACKS.md](FILM-PACKS.md) |
 | Where a species lives, how many there are, what they cost | update 21 |
 | How web and app stay the same | updates 19, 23 |
 | How the code is divided, what's left out of it | update 23 |
 
-**Overtaken since:** one long `config.js`, golden cases in four files, a feature per file in `app/` that calls the others (build 24), colours and edges chosen screen by screen, three views of the collection (one style, search and filters, build 23), six parts of the world as the only regions (rings, build 22), berries, seed packets, rolls for pollen and the bubbles that carried rewards (build 21), the photo as an instant print and the film pack as a page of its own (build 19), pins for far things (models to the horizon, build 16), the sticker book (the collection, build 17), animals that run off (they startle and stay, build 13),
+**Overtaken since:** crayons as bright as they go with ink on all of them, a dashed target round the animal, a red pencil ring round what's new, negatives you could leave behind (build 25), one long `config.js`, golden cases in four files, a feature per file in `app/` that calls the others (build 24), colours and edges chosen screen by screen, three views of the collection (one style, search and filters, build 23), six parts of the world as the only regions (rings, build 22), berries, seed packets, rolls for pollen and the bubbles that carried rewards (build 21), the photo as an instant print and the film pack as a page of its own (build 19), pins for far things (models to the horizon, build 16), the sticker book (the collection, build 17), animals that run off (they startle and stay, build 13),
 butcher and organic shops (gone, builds 15 and 16), overpass-api.de (left out, build 11), `.glb` models (models are data, build 15).
 
 ## 1. POI data source
@@ -850,3 +850,25 @@ the play-through. Afterwards they were laid next to each other. What differs is 
 | In the repository | 3.2 MB | 3.0 MB | 71 MB | 40 MB |
 
 **Longer than most, and left so:** the 3D scenes (`scenery.js`, `strip.js`, `map-objects.js`: 430 to 450 lines each) and their twins in the app. Each is one thing that only makes sense together.
+
+## Update 24 / build 25 (26 Dec 2026): calmer, clearer, quicker
+
+The owner, about builds 23 and 24: the colours are "a bit too bright and harsh and don't fit well together, find a suitable calming nature-inspired palette with colours that complement each other and the font(s)"; the circle of the photo game "doesn't always seem accurate", and it should
+"showcase somehow which film-type was used (like in pokemon go you can see which pokeball you're throwing)"; "swiping between tabs in the inventory screen and swiping between species one by one"; the negatives of a lost roll take "too long to switch and can have some bugs where it doesn't switch"; the red line round what's new "looks amateurish".
+
+| Topic | Decision | Why |
+|---|---|---|
+| Why the colours were harsh | Every crayon had as much colour as a screen can show, at nearly the same lightness | Ten colours that all want to be looked at first. Bright green next to pink next to orange is a toy shop, not a walk |
+| The palette | Leaf, moss, gold, amber, auburn, blossom, bramble, heather, river, lake: a third to two thirds of the colour, and from dark to light instead of all alike | They come from the same place, so they go together. Gold has the most colour left, because that's the one you look for |
+| Cream, not white | The paper, the pages and the words on dark crayons | White next to soft colours is the harshest thing on the screen. Build 23 had left cream out, as part of a field guide with thin serif letters; under these thick round buttons it's paper to draw on |
+| Words on a colour | Cream on a dark crayon, ink on a light one; which, follows from the colour | "Always ink" only worked because every crayon was light. `check.py` still measures every pair |
+| Pokémon GO's ball | The canister of the film, in its colour, is the button to change it; a strip of it closes round the animal as you shoot; it lies beside the photo afterwards | You see the choice before, during and after. Film is what this game throws, and it winds instead of flying at the animal |
+| Why the ring didn't seem accurate | Three reasons. It breathed on while your finger was down, so you saw another moment than the one that counted. The target was a dashed line, without a width. And a better film made the window wider without showing it | The sums were right all along; the picture wasn't |
+| The ring now | It holds still from the moment you touch, where it was at its best in the last 60 ms. The target is drawn from the same number as the rule (`window`), in its three parts. The ring is cream with a dark edge, and gold only on the gold | What you see is what counts, so a miss is yours, and you can learn from it. First the ring took the colour of the part it was over: then you couldn't see where in it the ring had stopped |
+| Which way a swipe on a species goes | To the next species. A look is chosen by tapping its frame | The owner asked for "one by one". Two kinds of swipes on one picture would each be right half the time |
+| A swipe, or a jump | The page follows your finger, with the next one drawn right beside it | You see where you're going before you let go, and can change your mind |
+| How fast a negative develops | 0.2 s as a negative, then 0.5 to 1.1 s, by finish | Long enough to see what it is about, and short enough to do five times in a row. A finer frame may still take a little longer |
+| When it develops | From when you've seen it, wherever it goes next; what's left does so on the light table | It used to depend on being in the gate at the right time, with no finger on it. Every way to be quick was a way to break it |
+| What's new | A golden flower with one word, like a sticker on fruit | Gold means "look here" everywhere else, and a flower is what this game gives you. Left out: a glow (harsh), a ribbon (a shop), a coloured edge (that's how film says how rare it is) |
+| Contrast, measured in the browser | Every word and pictogram on every page, against what's really behind it | `check.py` knows which colours *may* go together, not which ones do. It found pictures in cream on cream |
+| The app waits | Only the web gets this now | The owner: "focus on the web for now to allow for faster prototyping and iterating" |

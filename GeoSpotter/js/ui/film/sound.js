@@ -119,9 +119,10 @@ export class Sound {
     this.#burst({ at, length: 0.09, hz: 1300, q: 0.7, gain: 0.12, slide: 0.6 });
   }
 
-  /** A ring around it, in grease pencil. */
-  pencil(at = 0) {
-    this.#burst({ at, length: 0.26, hz: 2100, q: 1.6, gain: 0.07, slide: 1.5 });
+  /** A sticker on it. */
+  stick() {
+    this.#burst({ length: 0.05, hz: 560, q: 2.2, gain: 0.26, slide: 2 });
+    buzz(8);
   }
 
   turn() {

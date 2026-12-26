@@ -48,7 +48,7 @@ export function walksPage({ movement }) {
     </div>
     ${fold('month', cap(esc(now.toLocaleDateString(undefined, { month: 'long' }))), calendar(D.days, now, M))}
     ${fold('badges', W.badges, `<p>${say(W.total, km(D.totalM))}</p><ul class="badges">
-      ${M.BADGES_KM.map((k) => badge('ui:medal', `${k} km`, D.badges.includes(`km${k}`), 'sun')).join('')}
+      ${M.BADGES_KM.map((k) => badge('ui:medal', `${k} km`, D.badges.includes(`km${k}`), 'gold')).join('')}
       ${biomes.map(([b, m]) => badge(CONFIG.BIOMES[b].icon, km(m), D.badges.includes(`biome:${b}`), HUE_OF.biome[b])).join('')}
     </ul>`)}
     ${fold('counts', W.how, `<p>${W.counts}</p>`)}`;

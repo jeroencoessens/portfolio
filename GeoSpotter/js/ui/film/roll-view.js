@@ -54,7 +54,7 @@ export class RollView extends Overlay {
 
     const act = {
       again: () => this.#choose(),
-      all: () => this.strip.showAll(),
+      all: () => this.#end(),
       odds: () => this.#odds(),
       sound: () => {
         this.sound.muted = this.sound.on;
@@ -163,12 +163,15 @@ export class RollView extends Overlay {
     this.#dock();
   }
 
-  /** One line at the top, and over it the words that say how it is. */
+  /** One line at the top, and over it the words that say how it is: gold is what's new. What was there already doesn't move. */
   #say(text, tags = []) {
-    const el = $('rolls-say');
-    el.firstElementChild.innerHTML = tags.map((t) => tag(esc(t), 'sun')).join('');
-    el.lastElementChild.textContent = text;
-    replay(el, 'new');
+    const isNew = [W.species, W.look, W.better];
+    const html = [tags.map((t) => tag(esc(t), isNew.includes(t) ? 'gold' : '')).join(''), esc(text)];
+    [...$('rolls-say').children].forEach((el, i) => {
+      if (el.html === html[i]) return;
+      el.html = el.innerHTML = html[i];
+      replay(el, 'new');
+    });
   }
 
   #hint(text) {
@@ -287,7 +290,7 @@ export class RollView extends Overlay {
     const canister = new this.film.Canister(this.stage, place);
     this.coming = setTimeout(() => {
       canister.drop();
-      this.strip.load(roll.frames.map((f) => ({ ...f, keep: f.news !== 'spare' })), { canister, gate: GATE.pull });
+      this.strip.load(roll.frames.map((f) => ({ ...f, sticker: W.sticker[f.news] })), { canister, gate: GATE.pull });
       this.#lamp();
       this.#dock();
       this.#hint(W.pull);
@@ -296,32 +299,28 @@ export class RollView extends Overlay {
 
   /** A frame is in the gate. */
   #arrive(i) {
-    const { print, state } = this.strip.slots[i];
+    const { slots } = this.strip;
+    const { print, develop } = slots[i];
     this.#fetchPhoto(print);
+    this.#lightOf(print);
+    this.el.classList.add('lit');
     if (this.step === 'hold') {
-      this.#lightOf(print);
-      this.el.classList.add('lit');
       this.#say(print.note, this.#kindOf(print));
-      return this.#hint(this.strip.slots.length > 1 ? W.lightMore : W.light);
+      return this.#hint(slots.length > 1 ? W.lightMore : W.light);
     }
     this.#hint('');
-    this.el.classList.add('lit');
-    if (state !== 'negative') return this.#show(i);
-    this.#light(ROOMS.dark);
-    this.#say(this.#clue(print), [say(W.guess, i + 1, this.strip.slots.length)]);
+    if (develop === 1) return this.#seen(i);
+    this.#say(this.#clue(print), [say(W.count, i + 1, slots.length)]);
   }
 
   /** …and you can see what it is. */
   #seen(i) {
-    if (this.step !== 'pull' || i !== this.strip.current) return;
-    this.#show(i);
-    this.#hint(i === this.strip.slots.length - 1 ? W.last : i ? '' : W.more);
-  }
-
-  #show(i) {
-    const { print } = this.strip.slots[i];
-    this.#lightOf(print);
-    this.#say(this.#clue(print), [say(W.count, i + 1, this.strip.slots.length), W[print.news], ...(print.news === 'spare' ? [say(W.pollen, CONFIG.SNAP.POLLEN[print.entry.rarity])] : [])]);
+    const { slots, current } = this.strip;
+    if (this.step !== 'pull' || i !== current) return;
+    const { print } = slots[i];
+    const spare = print.news === 'spare' ? [say(W.pollen, CONFIG.SNAP.POLLEN[print.entry.rarity])] : [];
+    this.#say(this.#clue(print), [say(W.count, i + 1, slots.length), W[print.news], ...spare]);
+    this.#hint(i === slots.length - 1 ? W.last : i ? '' : W.more);
   }
 
   #clue({ entry }) {

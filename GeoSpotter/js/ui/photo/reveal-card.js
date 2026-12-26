@@ -1,17 +1,19 @@
-// The page after a photo, like the species' own: the frame of film you just took, with the camera's settings printed on its edge as on a
-// real one, who it is, and what it pays. Folded up: the first time something about the animal; after that how you took it.
+// The page after a photo, like the species' own: the frame of film you just took, still on its strip, with the camera's settings printed on its
+// edge as on a real one, who it is, and what it pays. Folded up: the first time something about the animal; after that how you took it.
 
 import { CONFIG } from '../../config.js';
 import { cameraOf, exposureText } from '../../core/photo/exposure.js';
 import { HUE_OF } from '../../data/screens/theme.js';
 import { APPROACHES } from '../../data/wildlife/types.js';
 import { WORDS } from '../../data/screens/words.js';
-import { shotWords, sideFilm } from '../film/film.js';
-import { esc, say } from '../base/format.js';
+import { canister, shotWords, sideFilm, sticker } from '../film/film.js';
+import { esc } from '../base/format.js';
+import { reduceMotion } from '../base/motion.js';
 import { foldOf, gains, tag } from '../base/pieces.js';
 
 const { SNAP } = CONFIG;
 const W = WORDS.after;
+const MOVE = { duration: 520, easing: 'cubic-bezier(0.3, 0.9, 0.3, 1)' };
 
 export class RevealCard {
   /** @param {HTMLElement} el  @param {() => void} onDone */
@@ -34,22 +36,23 @@ export class RevealCard {
    * @param {object} o
    * @param {object} o.entry
    * @param {object} o.shot  the photo as the collection keeps it: {tier, bonuses, film, daylight, weather, view} (core/collection/collection.js)
-   * @param {{print:string}|null} o.photo  the picture
    * @param {{first:boolean, newLook:boolean, kept:boolean}} o.news  what's new about it (Collection.observe)
    * @param {number} o.number  of its frame
    * @param {{shiny:boolean, name:string}} o.look  its name '' for the usual one
    * @param {{icon:string, count:number|string}[]} o.rewards
+   * @param {HTMLElement} strip  the strip it's on now, over the scene: that becomes the one on the page, and moves to its place there
+   * @returns {Promise}  it lies there
    */
-  show({ entry, shot, photo, news, number, look, rewards }) {
-    const isNew = look.shiny && news.newLook ? W.shiny : news.first ? W.isNew : news.newLook ? look.name || W.newLook : '';
+  async show({ entry, shot, news, number, look, rewards }, strip) {
+    const isNew = news.first || news.newLook;
+    const which = isNew && (look.shiny ? W.shiny : look.name || (news.first ? '' : W.newLook));
     const camera = cameraOf(entry, shot, CONFIG);
-    const img = photo && `<img src="${photo.print}" alt="${esc(say(W.yours, entry.name))}" />`;
     this.el.style.setProperty('--own', entry.tint);
     this.el.className = `reveal hue-${HUE_OF.role[entry.role]}`;
     this.el.innerHTML = `
-      <div class="reveal-film"><figure class="side-film">${sideFilm(entry, shot, number, { img })}</figure></div>
+      <div class="reveal-film"><figure class="side-film">${sideFilm(entry, shot, number)}${canister(shot.film)}${isNew ? sticker(W.isNew) : ''}</figure></div>
       <div class="reveal-text">
-        <div class="reveal-tags">${isNew && tag(esc(isNew), 'sun')}${shot.bonuses.includes('ease') ? tag(SNAP.BONUSES.ease.label, 'leaf', SNAP.BONUSES.ease.icon) : ''}</div>
+        <div class="reveal-tags">${which ? tag(esc(which), 'gold') : ''}${shot.bonuses.includes('ease') ? tag(SNAP.BONUSES.ease.label, 'leaf', SNAP.BONUSES.ease.icon) : ''}</div>
         <h2 class="big">${esc(entry.name)}</h2>
         ${gains(rewards)}
         ${news.kept ? '' : `<p class="quiet">${W.best}</p>`}
@@ -59,5 +62,17 @@ export class RevealCard {
     this.el.hidden = false;
     this.el.scrollTop = 0;
     this.el.querySelector('#reveal-done').focus({ preventScroll: true });
+    const film = this.el.querySelector('.side-film');
+    const [from, to] = [strip, film].map((el) => el.querySelector('.side-photo'));
+    const { left, top, width, height } = from.getBoundingClientRect();
+    const there = to.getBoundingClientRect();
+    const x = left + width / 2 - there.left - there.width / 2;
+    const y = top + height / 2 - there.top - there.height / 2;
+    to.replaceChildren(...from.childNodes); // the picture itself: a copy would have to load
+    strip.hidden = true;
+    if (reduceMotion()) return;
+    this.el.classList.add('moving');
+    await film.animate({ translate: [`${x}px ${y}px`, '0 0'], rotate: ['0deg', getComputedStyle(film).rotate], scale: [width / to.offsetWidth, 1] }, MOVE).finished;
+    this.el.classList.remove('moving');
   }
 }

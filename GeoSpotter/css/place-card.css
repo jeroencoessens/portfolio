@@ -8,6 +8,7 @@
   gap: 18px;
   padding-bottom: calc(108px + var(--safe-bottom)); /* the content stays clear of the close X */
   background: var(--bright);
+  color: var(--on);
 }
 .place-head {
   display: grid;
@@ -44,12 +45,13 @@
   border-radius: 50%;
   border: 16px solid var(--go);
   background: radial-gradient(var(--paper) 0 52%, transparent 52.5%), repeating-conic-gradient(var(--tint) 0 15deg, var(--paper) 15deg 30deg); /* spokes, so you see it spin */
+  color: var(--ink);
   touch-action: none;
   cursor: grab;
   will-change: transform;
 }
 .place-disc:focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--on);
   outline-offset: 5px;
 }
 .place-disc span {
@@ -73,11 +75,11 @@
   position: absolute;
   inset: -14px;
   transform: rotate(-90deg);
+  fill: none;
   pointer-events: none;
 }
 .place-hold circle {
-  fill: none;
-  stroke: var(--ink);
+  stroke: var(--on);
   stroke-width: 4;
   stroke-linecap: round;
   stroke-dasharray: 1; /* of its pathLength (ui/places/place-card.js) */

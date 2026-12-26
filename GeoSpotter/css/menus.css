@@ -9,6 +9,7 @@
   background: var(--wash);
   overflow: hidden;
   outline: 0; /* it can have the focus, so the keys work after a tap on plain text */
+  touch-action: pan-y; /* sideways is a swipe (ui/base/swipe.js) */
 }
 .menu.open {
   animation: slide-in 0.28s var(--spring);
@@ -39,8 +40,10 @@
   grid-area: 2 / 1;
   min-width: 0;
   padding: 16px calc(var(--pad) + var(--safe-right)) calc(112px + var(--safe-bottom)) calc(var(--pad) + var(--safe-left));
+  background: var(--wash);
   overflow: hidden auto;
   overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 .menu-step {
   position: fixed;

@@ -30,9 +30,7 @@ import { facts, fold, kind, pebble, tag } from '../base/pieces.js';
 
 const { BIOMES, GROUPS, ITEMS, POI_KINDS, RARITY, ROLLS, SIZES, SKINS } = CONFIG;
 const W = WORDS.species;
-const SWIPE_PX = 36; // across the picture: the next look
 const PLAIN = ['length', 'height']; // sizes that need no word: "wingspan" does
-const SWAPS = ['from-right', 'from-left'];
 
 const list = (words, last = W.or) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} ${last} ${words[words.length - 1]}` : words[0] || '');
 /** Regions in a sentence: "Lapland, the Alps and Siberia"; most: this many, and the rest as a number. */
@@ -55,7 +53,6 @@ export class SpeciesPage {
   constructor(el, { collection, passport, movement, care }, on) {
     Object.assign(this, { el, collection, passport, movement, care, on });
     el.addEventListener('click', (e) => this.#tap(e.target.closest('button')));
-    this.#swipe();
   }
 
   /** @param {object} entry  the species  @param {string|null} look  the one to show first; null: its best  @param {object} d  see draw() */
@@ -86,46 +83,20 @@ export class SpeciesPage {
   }
 
   #tap(button) {
-    if (!button || performance.now() - this.swipedAt < 80) return; // the click that ends a swipe
+    if (!button) return;
     const { look, role, act } = button.dataset;
     const again = look === this.look && !this.collection.looksOf(this.entry.id).includes(look); // one you haven't met: back to what you have
-    if (look) this.#choose(again ? this.#best : look, 'from-right');
+    if (look) this.#choose(again ? this.#best : look);
     if (role) this.on.role(role);
     if (act === 'hold') this.on.hold(this.entry.id, this.look);
     if (act === 'buddy') this.on.buddy(this.entry.id);
   }
 
-  #choose(look, swap) {
+  #choose(look) {
     if (look === this.look) return;
     this.look = look;
     this.draw();
-    replay(this.el.querySelector('.species-film > *'), swap, SWAPS);
-  }
-
-  /** Swipe across the picture for the next look you have. */
-  #swipe() {
-    let from = null;
-    this.el.addEventListener('pointerdown', (e) => (from = e.target.closest('.species-film') && e.clientX));
-    this.el.addEventListener('pointercancel', () => (from = null)); // it became a scroll
-    this.el.addEventListener('pointerup', (e) => {
-      const d = from === null ? 0 : e.clientX - from;
-      from = null;
-      if (Math.abs(d) < SWIPE_PX) return;
-      this.swipedAt = performance.now();
-      this.#choose(this.#lookNextTo(d < 0 ? 1 : -1), d < 0 ? 'from-right' : 'from-left');
-    });
-  }
-
-  /** The nearest look you have, that way along the film and round again; null (the portrait) without any. */
-  #lookNextTo(by) {
-    const looks = allLooks(SKINS);
-    const mine = this.collection.looksOf(this.entry.id);
-    const at = looks.indexOf(this.look);
-    for (let i = 1; i <= looks.length; i++) {
-      const look = looks[(at + i * by + 2 * looks.length) % looks.length];
-      if (mine.includes(look)) return look;
-    }
-    return null;
+    replay(this.el.querySelector('.species-film > *'), 'from-right');
   }
 
   // --- what you see ---------------------------------------------------------------------------------------
@@ -166,7 +137,7 @@ export class SpeciesPage {
         ${buddy === 'can' ? `<button type="button" class="toy btn wide" data-act="buddy">${paw}${W.walk}</button>` : ''}
         ${buddy === 'is' ? `<p class="kind">${paw}<b>${W.isBuddy}</b></p>` : ''}
         <div class="stack">
-          ${known && info ? fold('about', W.about, this.#about(), status ? tag(status, 'coral') : '') : ''}
+          ${known && info ? fold('about', W.about, this.#about(), status ? tag(status, 'auburn') : '') : ''}
           ${known ? fold('where', W.where, this.#where(), now) : `<div class="card">${this.#where()}</div>`}
           ${farmed ? '' : fold('camera', W.camera, this.#camera(look, have))}
           ${have.photo ? fold('photo', W.photo, this.#photo(look, have.photo)) : ''}

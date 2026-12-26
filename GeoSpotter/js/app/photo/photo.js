@@ -82,7 +82,6 @@ function keepPhoto(poi, look, scene, { tier, bonuses, photo, film, yaw, zoom }) 
   const card = {
     entry,
     shot: { ...shot, daylight: ctx.daylight, weather: ctx.weather },
-    photo,
     news: kept,
     number: frameNumbers(collection)[entry.id],
     look,

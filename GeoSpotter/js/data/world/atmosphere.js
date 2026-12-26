@@ -14,22 +14,22 @@ export const ATMOSPHERE = {
 
   // What grows: fresh in spring, golden in autumn. A mild winter keeps normal green grass, dark woods and resting fields.
   NATURE: {
-    spring: { land: '#a9e394', forest: '#4fb866', park: '#7fdc78', meadow: '#b4e88a', wetland: '#6cc7a5', farmland: '#cde69a', scrub: '#9fd98a' },
-    summer: { land: '#9fdc88', forest: '#3a9f57', park: '#6fd472', meadow: '#a6dc78', wetland: '#5fbfa0', farmland: '#dfe396', scrub: '#8fcf78' },
-    autumn: { land: '#bccf8a', forest: '#c98a3a', park: '#a9c95a', meadow: '#cfc676', wetland: '#8fb17a', farmland: '#dcbc72', scrub: '#c9a85a' },
-    winter: { land: '#a1d68b', forest: '#4f8a5f', park: '#79c97a', meadow: '#a3d27f', wetland: '#6bb59a', farmland: '#cfd7a0', scrub: '#91c27e' },
-    frost: { land: '#c9e0cc', forest: '#5d8270', park: '#b9d8bd', meadow: '#d2e4d3', wetland: '#acd0c8', farmland: '#dadfcf', scrub: '#bdd5bd' },
-    snow: { land: '#f4f8fb', forest: '#4a7a62', park: '#eef5f9', meadow: '#fbfdff', wetland: '#e0eef6', farmland: '#f1f5f8', scrub: '#e6eef3' },
-    lush: { land: '#86d57e', forest: '#1f9a55', park: '#52cf6b', meadow: '#93d661', wetland: '#3fb594', farmland: '#c6e07e', scrub: '#71c565' },
+    spring: { land: '#bbd69d', forest: '#7fa866', park: '#a4cc81', meadow: '#c2dc9b', wetland: '#94b992', farmland: '#ceddab', scrub: '#b1cc94' },
+    summer: { land: '#b2cf93', forest: '#6a9055', park: '#9ac379', meadow: '#b5cf8c', wetland: '#8bb18b', farmland: '#d9dcaa', scrub: '#a4c284' },
+    autumn: { land: '#b9c599', forest: '#b38a5b', park: '#aabe79', meadow: '#c4bf8d', wetland: '#94a681', farmland: '#ccb789', scrub: '#b9a474' },
+    winter: { land: '#b2c69a', forest: '#687c5d', park: '#9cb784', meadow: '#b0c394', wetland: '#8da58a', farmland: '#c9ceb0', scrub: '#a1b38b' },
+    frost: { land: '#d2ddcc', forest: '#6d7e6b', park: '#c5d4bd', meadow: '#d9e1d4', wetland: '#bbccbe', farmland: '#dbded3', scrub: '#c6d2be' },
+    snow: { land: '#f5f8fa', forest: '#59775e', park: '#eff5f8', meadow: '#fbfdff', wetland: '#e2edf4', farmland: '#f2f5f7', scrub: '#e7eef2' },
+    lush: { land: '#a4c685', forest: '#628b4f', park: '#8ebd6e', meadow: '#a8c879', wetland: '#7ba77c', farmland: '#c6d798', scrub: '#92b670' },
   },
   // Everything else. Nature is saturated; streets and buildings are muted, so they recede.
   MAP: {
-    sand: '#f1df9c', rock: '#c9c4b8', ice: '#f4f9fc', water: '#3fb6ec', waterLine: '#71cff4',
-    captive: '#d9a59c', // zoos: a dull, uneasy red
-    urban: '#c4d3c1', building: '#d6dccf', buildingOutline: '#bcc5b6',
-    roadCasing: '#a9b8a6', roadMinor: '#f7f5ec', roadMajor: '#f3e7bd', path: '#fbf7e6', rail: '#a9b4ac',
-    hillShadow: '#3f6f52', hillLight: '#f2ffe6',
-    train: '#4f5d63', metro: '#2f6fe0', tram: '#ff7a1a', lightRail: '#9b51e0',
+    sand: '#e8d9a8', rock: '#c4bcab', ice: '#f1f5f4', water: '#7fb2c6', waterLine: '#a3cad6',
+    captive: '#c99a86', // zoos: a dull, uneasy red
+    urban: '#d3cfba', building: '#dfdac7', buildingOutline: '#c3bda6',
+    roadCasing: '#b0ab93', roadMinor: '#f8f3e4', roadMajor: '#efdfb4', path: '#f9f2dd', rail: '#aba893',
+    hillShadow: '#5c6b45', hillLight: '#fbf7e2',
+    train: '#5e6657', metro: '#416e8d', tram: '#c9753f', lightRail: '#7b6391',
   },
   // What else changes: white snow has clear light-blue ice, and darker slate streets so the town still reads.
   MAP_IN: {
@@ -46,9 +46,9 @@ export const ATMOSPHERE = {
   DARK: { INK: '#101c33', BY: { day: 0, twilight: 0.2, night: 0.45 } },
 
   SKY: {
-    day: { sky: '#7ccfff', horizon: '#e4f8ff', fog: '#d4f2e2' },
-    twilight: { sky: '#6f7fc4', horizon: '#ffc58f', fog: '#f2c9a8' },
-    night: { sky: '#0e1d3a', horizon: '#2a3f6e', fog: '#1d2c4a' },
+    day: { sky: '#a3cbdc', horizon: '#eef2e6', fog: '#e2e8d3' },
+    twilight: { sky: '#7f84ab', horizon: '#f0c096', fog: '#e4c4a4' },
+    night: { sky: '#141f33', horizon: '#33455f', fog: '#232f41' },
   },
   // The weather's own sky by day; later it goes this far towards the one above.
   WEATHER_SKY: {
@@ -70,7 +70,7 @@ export const ATMOSPHERE = {
     STEPS: [110, 190, 255], // turned away from the sun, from the side, towards it (255 = all of it)
     FROM: [-0.6, 1, 0.4], // x east, y up, z south: high in the west, a little to the south
     SKY_COLOR: '#ffffff',
-    GRASS_COLOR: '#6fae7a',
+    GRASS_COLOR: '#8fa566',
     BY: { day: { SKY: 2.2, SUN: 2.4, COLOR: '#ffffff' }, twilight: { SKY: 1.7, SUN: 1.6, COLOR: '#ffd2a8' }, night: { SKY: 1.1, SUN: 0.7, COLOR: '#9db4ff' } },
     SNOW_COLOR: '#eef4ff', // the sun by day over snow
     DIM: { cloudy: 0.85, fog: 0.8, rain: 0.7, snow: 0.85, storm: 0.55, any: 1 }, // the sun behind clouds…

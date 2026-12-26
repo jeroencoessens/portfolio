@@ -295,12 +295,21 @@ export class Viewfinder {
     for (const light of lights) light.intensity /= this.exposure;
   }
 
+  /** What of a screen of this size gets on a photo: a square around the animal. */
+  #squareOn(w, h) {
+    return squareIn({ x: 0, y: 0, w, h }, this.#subjectOn(w, h), Math.min(w, h) * CROP);
+  }
+
+  /** …of this screen: {x, y, w} in CSS px. */
+  get square() {
+    return this.#squareOn(this.canvas.clientWidth, this.canvas.clientHeight);
+  }
+
   /** The photo you just took: {print, thumb}, two squares around the animal as JPEGs (data URLs), or null. */
   capture() {
     this.#expose();
     const { width, height } = this.canvas;
-    const subject = this.#subjectOn(width, height);
-    return this.#prints(squareIn({ x: 0, y: 0, w: width, h: height }, subject, Math.min(width, height) * CROP), subject);
+    return this.#prints(this.#squareOn(width, height), this.#subjectOn(width, height));
   }
 
   /** Cut both out of what's on the canvas. null: this browser won't let us, or took the canvas away (the card then shows an icon). */

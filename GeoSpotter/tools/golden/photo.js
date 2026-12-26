@@ -77,7 +77,10 @@ export const classes = {
     new: (store, id, calm, numbers) =>
       new PhotoSession({ ...ENTRY(id), plant: isStill(CONFIG.GROUPS, ENTRY(id)), calm, rules: CONFIG.SNAP, rand: luck(numbers) }),
     focusWindow: (it, id) => it.focusWindow(film(id)),
-    snap: (it, id, light) => it.snap(it.aim(), { film: film(id), light }),
+    snap: (it, id, light) => {
+      const seen = it.hold(); // null: the shutter rests
+      return seen && it.snap(seen, { film: film(id), light });
+    },
     startles: (it, tier, id) => it.startles(tier, film(id)),
   },
 };
@@ -88,10 +91,10 @@ export const stories = [
     of: 'PhotoSession',
     steps: [ // steps of an eighth of a second and more, so their sums are exact
       ['new', 'red-fox', 1, [0.5]],
-      ['ready'], ['aim'], ['zoomBy', 0.3], ['zoomBy', 0.05], ['zoomBy', 0.05], ['zoomBy', 9], ['zoom'], ['zoomBy', -9], ['zoom'], ['zoomBy', 0.5], ['zoomBy', 0.5], ['closeup'],
+      ['ready'], ['hold'], ['update', 0.125], ['ring'], ['release'], ['update', 0.125], ['ring'], ['zoomBy', 0.3], ['zoomBy', 0.05], ['zoomBy', 0.05], ['zoomBy', 9], ['zoom'], ['zoomBy', -9], ['zoom'], ['zoomBy', 0.5], ['zoomBy', 0.5], ['closeup'],
       ['orbitBy', 10], ['orbitBy', -10], ['update', 0], ['moving'], ['update', 0.125], ['orbitSpeed'], ['moving'], ['nervous'], ['update', 0.125], ['moving'], ['nervous'], ['ease'],
       ['snap', 'film', false], ['misses'], ['nervous'], ['ease'], ['ready'], { do: ['update', 0.125], times: 3 }, ['ready'], ['update', 0.125], ['ready'],
-      ['zoomBy', -1], { do: ['update', 0.125], times: 13 }, ['moment'], ['update', 0.125], ['moment'], { do: ['update', 0.125], times: 9 }, ['moment'], ['update', 0.125], ['moment'], ['aim'], ['update', 0.125], ['aim'], ['nextMoment'],
+      ['zoomBy', -1], { do: ['update', 0.125], times: 13 }, ['moment'], ['update', 0.125], ['moment'], { do: ['update', 0.125], times: 9 }, ['moment'], ['update', 0.125], ['moment'], ['hold'], ['release'], ['update', 0.125], ['hold'], ['release'], ['nextMoment'],
       ['zoomBy', 1], ['edgy'], ...[1, 2, 3, 4, 5].flatMap(() => [['orbitBy', 90], ['update', 0.25]]), ['nervous'], ['edgy'], ['restless'],
       { do: ['update', 0.25], times: 16 }, ['nervous'], ['restless'], ['moment'], ['nextMoment'], // too nervous for the moment that was due
       ['focusWindow', 'film'], ['focusWindow', 'film3200'], ['zoomBy', -1], { do: ['update', 0.25], times: 30 }, ['nervous'], ['ease'], // calm again, but you did worry it
@@ -117,7 +120,7 @@ export const stories = [
     steps: [
       ['new', 'red-fox', 0.8, [0]],
       ['ease'], ['startles', 'perfect', 'film3200'], ['ease'], ['ready'], { do: ['update', 0.25], times: 12 }, ['moment'], ['settle'], ['nervous'], ['ready'], ['update', 0.25], ['moment'],
-      ...[1, 2, 3, 4, 5, 6].flatMap(() => [{ do: ['update', 0.03125], times: 4 }, ['ring'], ['aim'], ['snap', 'film', true]]),
+      ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap(() => [{ do: ['update', 0.03125], times: 4 }, ['ring'], ['snap', 'film', true]]), // a miss: the ring stands still
     ],
   },
   {

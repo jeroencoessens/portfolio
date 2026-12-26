@@ -6,7 +6,6 @@
   z-index: 1;
   padding-top: 0;
   border-top: var(--safe-top) solid var(--bright);
-  background: var(--wash);
 }
 /* The arrows and the X have a band of their own, so no word ends up under them. On a phone on its side there's no room for one. */
 @media (min-height: 540px) {
@@ -21,11 +20,6 @@
   padding: 16px 0 22px;
   overflow: hidden;
   background: var(--bright);
-  touch-action: pan-y; /* a swipe across it is for the next look */
-}
-.species-film img {
-  -webkit-user-drag: none;
-  pointer-events: none;
 }
 .species-film > button {
   position: relative;

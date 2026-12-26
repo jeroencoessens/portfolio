@@ -18,8 +18,8 @@ const W = WORDS.hud;
 
 const FAST = {
   run: { art: 'ui:footprints', hue: 'leaf', name: W.run },
-  bike: { art: 'ui:bike', hue: 'sky', name: W.bike },
-  vehicle: { art: 'ui:hourglass', hue: 'grape', name: W.vehicle },
+  bike: { art: 'ui:bike', hue: 'river', name: W.bike },
+  vehicle: { art: 'ui:hourglass', hue: 'heather', name: W.vehicle },
 };
 
 /** The sign at the bottom. Called a few times a second. */

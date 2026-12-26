@@ -3,8 +3,8 @@
 //   • Bag (bottom-right): Collection (and from there each species' own page) · Items · Care · Stamps
 // A page is a function in the part of the game it's about: the saves go in, its HTML comes out. This file draws it, listens to its buttons and
 // leads from one page to the other; only the collection and a species' page keep something themselves, so those are classes.
-// The tabs are on top, with a number where something waits; the round X at the bottom goes one step back: from a species to the collection,
-// then to the map.
+// The tabs are on top, with a number where something waits; swipe for the next one, or for the next species (ui/base/swipe.js). The round X at
+// the bottom goes one step back: from a species to the collection, then to the map.
 
 import { svgIcon } from '../../data/screens/icons.js';
 import { HUE_OF } from '../../data/screens/theme.js';
@@ -13,6 +13,7 @@ import { replay } from '../base/motion.js';
 import { Overlay } from '../base/overlay.js';
 import { drawPage } from '../base/page.js';
 import { closeButton } from '../base/pieces.js';
+import { Swipe } from '../base/swipe.js';
 import { carePage } from '../care/care.js';
 import { CollectionPage } from '../collection/collection.js';
 import { SpeciesPage } from '../collection/species.js';
@@ -24,7 +25,6 @@ import { walksPage } from '../walking/walks.js';
 
 const $ = (id) => document.getElementById(id);
 const W = WORDS.menus;
-const TURNS = ['from-left', 'from-right']; // how a species page comes in
 const AFTER_TAP_MS = 300; // on a phone the click comes a moment after your finger left
 
 /** The tabs of each menu: a pictogram, the page (the collection draws itself), and how many things wait there. */
@@ -53,31 +53,38 @@ export class Menus extends Overlay {
     super('menu');
     this.saves = saves;
     this.species = { catalog: [], byId: new Map(), info: {} }; // see know()
+    this.list = []; // the species you step through
     this.picking = false; // Buddy tab: showing the picker
     this.last = {}; // the tab each menu had open last
     this.el.innerHTML = `
       <div class="tabs" id="menu-tabs" role="tablist"></div>
-      <div class="menu-body" id="menu-body"></div>
-      <div class="menu-body menu-species" id="menu-species" hidden></div>
+      ${'<div class="menu-body" hidden></div>'.repeat(4)}
       <button class="toy round low menu-step menu-prev" id="menu-prev" type="button" aria-label="${W.previous}" hidden>${svgIcon('ui:chevron-left')}</button>
       ${closeButton('menu-close')}
       <button class="toy round low menu-step menu-next" id="menu-next" type="button" aria-label="${W.next}" hidden>${svgIcon('ui:chevron-right')}</button>`;
-    this.body = $('menu-body');
-    this.page = $('menu-species');
     this.collection = new CollectionPage(saves);
-    this.speciesPage = new SpeciesPage(this.page, saves, {
+    // Two of each: the one you're on, and the one that comes in from the side.
+    const [body, nextBody, ...species] = this.el.querySelectorAll('.menu-body');
+    Object.assign(this, { body, nextBody });
+    [this.speciesPage, this.nextSpecies] = species.map((el) => new SpeciesPage(el, saves, {
       hold: (id, look) => this.handlers.holdFrames(id, look),
       role: (role) => this.#sameRole(role),
       buddy: (id) => this.handlers.chooseBuddy(id),
+    }));
+    this.swipe = new Swipe(this.el, {
+      page: () => (this.page.hidden ? this.body : this.page),
+      beside: (way, tab) => (this.page.hidden ? this.#tabBeside(way, tab) : this.#speciesBeside(way)),
+      turned: () => (this.page.hidden ? this.#turnTab() : this.#turnSpecies()),
+      left: (page) => this.#clear(page),
     });
     $('menu-tabs').addEventListener('click', (e) => {
       const { tab } = e.target.closest('[data-tab]')?.dataset || {};
-      if (tab) this.#show(tab);
+      if (tab) this.#toTab(tab);
     });
-    this.body.addEventListener('click', (e) => this.#tap(e.target.closest('button')?.dataset || {}));
+    for (const el of [body, nextBody]) el.addEventListener('click', (e) => this.#tap(e.target.closest('button')?.dataset || {}));
     $('menu-close').addEventListener('click', () => this.back());
-    $('menu-prev').addEventListener('click', () => this.#step(-1));
-    $('menu-next').addEventListener('click', () => this.#step(1));
+    $('menu-prev').addEventListener('click', () => this.swipe.go(-1));
+    $('menu-next').addEventListener('click', () => this.swipe.go(1));
     // Nothing is drawn again under a finger: a button that's made anew in between misses the tap.
     this.el.addEventListener('pointerdown', () => (this.touched = true), true);
     for (const up of ['pointerup', 'pointercancel']) {
@@ -91,6 +98,11 @@ export class Menus extends Overlay {
   /** The species, once they're loaded: {catalog, byId}, and later {info} (data/wildlife/species-info.js), long before you can open a page. */
   know(species) {
     Object.assign(this.species, species);
+  }
+
+  /** The species' page, over the tab you came from; hidden: there's none open. */
+  get page() {
+    return this.speciesPage.el;
   }
 
   /** What a page gets: the saves, the species, the callbacks, and the world now, which may change while it's open. */
@@ -122,7 +134,7 @@ export class Menus extends Overlay {
     if (!this.isOpen) return;
     this.el.hidden = true;
     this.#leaveSpecies();
-    this.#leaveTab();
+    this.#clear(this.body);
     this.handlers.closed();
   }
 
@@ -146,7 +158,6 @@ export class Menus extends Overlay {
     if (!this.isOpen || this.el.inert || this.touched) return;
     this.#draw();
     if (!this.page.hidden) this.speciesPage.draw(this.#all);
-    this.#keepFocus();
   }
 
   /** The keyboard stays in here, also when what had the focus is gone. */
@@ -158,7 +169,7 @@ export class Menus extends Overlay {
   #tap({ go, species, look, buddy, release, feed, act }) {
     const { handlers } = this;
     if (go) this.open(...go.split('/'));
-    if (species) this.openSpecies(species, 'from-right', look);
+    if (species) this.openSpecies(species, look);
     if (release) handlers.release(release);
     if (feed) handlers.feed(feed);
     if (act === 'rolls') handlers.openRolls();
@@ -175,25 +186,40 @@ export class Menus extends Overlay {
     this.#draw();
   }
 
-  /** A species' own page, over whatever is open. Its arrows step through the list on screen. look: the one to show first. */
-  openSpecies(id, turn = 'from-right', look = null) {
-    const entry = this.species.byId.get(id);
+  /**
+   * A species' own page, over whatever is open. Swiping and its arrows step through the collection's list when it's in there, otherwise
+   * through everything you know. look: the one to show first.
+   */
+  openSpecies(id, look = null) {
+    const { byId, catalog } = this.species;
+    const entry = byId.get(id);
     if (!entry) return;
-    this.speciesId = id;
+    this.swipe.settle();
+    const { ids } = this.collection;
+    this.list = this.tab === 'collection' && ids.includes(id) ? ids : catalog.filter((e) => this.saves.collection.knows(e.id)).map((e) => e.id);
     if (this.page.hidden) {
       this.cameFor = id;
       $('menu-close').focus({ preventScroll: true });
     }
-    this.page.hidden = false;
     this.body.inert = $('menu-tabs').inert = true; // they're still there, under this page
-    this.page.replaceChildren();
+    this.#clear(this.page);
+    this.#drawSpecies(this.speciesPage, entry, look);
+    this.page.hidden = false;
     this.page.scrollTop = 0;
-    this.speciesPage.open(entry, look, this.#all);
-    replay(this.page, turn, TURNS);
+    replay(this.page, 'from-right');
+    this.#onSpecies();
+  }
+
+  #drawSpecies(page, entry, look = null) {
+    page.el.className = `menu-body menu-species hue-${HUE_OF.role[entry.role]}`;
+    page.open(entry, look, this.#all);
+  }
+
+  #onSpecies() {
     this.#drawDock();
     this.#keepFocus();
     this.#colour();
-    this.handlers.speciesOpened(entry);
+    this.handlers.speciesOpened(this.speciesPage.entry);
   }
 
   /** Who else does that for nature: in the list you came from, otherwise in your film. */
@@ -202,23 +228,23 @@ export class Menus extends Overlay {
     this.openCollection(this.tab === 'collection' ? view : 'mine', this.collection.wordOf('role', role), place);
   }
 
-  /** The species the arrows step through: the collection's list when you came from there, otherwise everything you know. */
-  get #list() {
-    const { ids } = this.collection;
-    if (this.tab === 'collection' && ids.includes(this.speciesId)) return ids;
-    return this.species.catalog.filter((e) => this.saves.collection.knows(e.id)).map((e) => e.id);
+  /** The species on that side; after the last one the first. */
+  #speciesBeside(way) {
+    const { list } = this;
+    if (list.length < 2) return null;
+    this.#drawSpecies(this.nextSpecies, this.species.byId.get(list.at((list.indexOf(this.speciesPage.entry.id) + way) % list.length)));
+    return this.nextSpecies.el;
   }
 
-  #step(by) {
-    const list = this.#list;
-    if (list.length < 2) return;
-    this.openSpecies(list[(list.indexOf(this.speciesId) + by + list.length) % list.length], by < 0 ? 'from-left' : 'from-right');
+  #turnSpecies() {
+    [this.speciesPage, this.nextSpecies] = [this.nextSpecies, this.speciesPage];
+    this.#onSpecies();
   }
 
+  /** The arrow keys do what the arrows and a swipe do. */
   key(e) {
-    if (this.page.hidden) return;
-    if (e.key === 'ArrowLeft') this.#step(-1);
-    if (e.key === 'ArrowRight') this.#step(1);
+    const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (way && !e.target.closest('input')) this.swipe.go(way);
   }
 
   /** One step back: from a species to the list, where you were looking last; from the list to the map. */
@@ -227,65 +253,100 @@ export class Menus extends Overlay {
     this.#leaveSpecies();
     this.#colour();
     this.#drawDock();
-    const frame = this.body.querySelector(`.frame [data-species="${this.speciesId}"]`);
-    if (this.speciesId !== this.cameFor) frame?.scrollIntoView({ block: 'nearest' }); // you may have stepped a long way
+    const { id } = this.speciesPage.entry;
+    const frame = this.body.querySelector(`.frame [data-species="${id}"]`);
+    if (id !== this.cameFor) frame?.scrollIntoView({ block: 'nearest' }); // you may have stepped a long way
     frame?.focus({ preventScroll: true });
     this.#keepFocus();
   }
 
   #leaveSpecies() {
+    this.swipe.settle();
     this.page.hidden = true;
-    this.page.replaceChildren();
+    this.#clear(this.page);
     this.body.inert = $('menu-tabs').inert = false;
   }
 
-  /** The page goes, and its pictures with it. */
-  #leaveTab() {
-    this.collection.rest();
-    this.body.replaceChildren();
+  /** A page goes, and its pictures with it. */
+  #clear(page) {
+    if (page.contains(this.collection.page)) this.collection.rest();
+    page.replaceChildren();
+    this.#keepFocus();
   }
 
   /** The crayon of the page: a tab has its own, a species that of what it does for nature. */
   #colour() {
-    const hue = this.page.hidden ? HUE_OF.page[this.tab] : HUE_OF.role[this.species.byId.get(this.speciesId).role];
+    const hue = this.page.hidden ? HUE_OF.page[this.tab] : HUE_OF.role[this.speciesPage.entry.role];
     this.el.className = `overlay menu open hue-${hue}`;
     this.handlers.coloured(hue);
   }
 
   #drawDock() {
-    const alone = this.page.hidden || this.#list.length < 2;
+    const alone = this.page.hidden || this.list.length < 2;
     $('menu-prev').hidden = alone;
     $('menu-next').hidden = alone;
     $('menu-close').setAttribute('aria-label', this.page.hidden ? W.close : W.back);
   }
 
-  /** @param {string[]|null} [look]  the collection: its view, what's in its search field, and the region */
+  /** A tab, at once. @param {string[]|null} [look]  the collection: its view, what's in its search field, and the region */
   #show(tab, look = null) {
     this.#leaveSpecies();
-    this.#drawDock();
-    this.#leaveTab();
+    this.#clear(this.body);
     if (look) this.collection.show(...look);
-    this.tab = tab;
-    this.last[this.menu] = tab;
-    this.picking = false;
-    this.#colour();
-    this.#draw();
+    this.body.hidden = false;
+    this.#onTab(tab);
     this.body.scrollTop = 0;
   }
 
-  #draw() {
+  /** You tapped a tab: it comes in from its own side. The one you're on: from the top again. */
+  #toTab(tab) {
+    const all = Object.keys(TABS[this.menu]);
+    const way = Math.sign(all.indexOf(tab) - all.indexOf(this.tab));
+    if (way) this.swipe.go(way, tab);
+    else this.#show(tab);
+  }
+
+  /** The tab on that side, or this one further on. */
+  #tabBeside(way, tab) {
+    const all = Object.keys(TABS[this.menu]);
+    this.nextTab = tab || all[all.indexOf(this.tab) + way];
+    if (!this.nextTab) return null;
+    this.#drawTab(this.nextBody, this.nextTab);
+    return this.nextBody;
+  }
+
+  #turnTab() {
+    [this.body, this.nextBody] = [this.nextBody, this.body];
+    this.#onTab(this.nextTab);
+  }
+
+  #onTab(tab) {
+    this.tab = this.last[this.menu] = tab;
+    this.picking = false;
+    this.#drawDock();
+    this.#colour();
+    this.#draw();
+  }
+
+  #drawTab(el, tab) {
     const all = this.#all;
+    const { page } = TABS[this.menu][tab];
+    el.className = `menu-body hue-${HUE_OF.page[tab]}`;
+    if (page) drawPage(el, page(all), all.picture);
+    else this.collection.draw(el, all);
+  }
+
+  /** The tab you're on, and the band with all of them. */
+  #draw() {
     const tabs = TABS[this.menu];
     for (const b of $('menu-tabs').children) {
       const { tab } = b.dataset;
-      const waiting = tab !== this.tab && tabs[tab].waiting?.(all);
+      const waiting = tab !== this.tab && tabs[tab].waiting?.(this.saves);
       b.setAttribute('aria-selected', String(tab === this.tab));
       b.lastElementChild.hidden = !waiting;
       b.lastElementChild.textContent = waiting || '';
     }
-    const { page } = tabs[this.tab];
-    if (page) drawPage(this.body, page(all), all.picture);
-    else this.collection.draw(this.body, all);
+    this.#drawTab(this.body, this.tab);
     this.#keepFocus();
   }
 }

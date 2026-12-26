@@ -84,7 +84,7 @@ build 19; now all four sides are the same. Stay away from the yellow and green o
 2. **Nothing expires.** No streaks, no timers.
 3. **A roll never replaces your own photo.**
 4. **The tear follows the finger** along a line you can see; a hint when you wait; a tap or a key works too.
-5. **You choose the suspense:** hold a negative and study it, or let go and it develops. No colour gives the rarity away.
+5. **It never waits for you, and you never for it:** a moment as a negative, then it develops, whatever your finger does. No colour gives the rarity away. (Until build 25 you could hold a negative to study it. It made every frame take twice as long.)
 6. **One frame at a time,** with a click, a count and a fact; the best is last; then the contact sheet.
 7. **Short by default,** and there's always *Show all*.
 8. **The shine follows tilt or drag, never the clock.** With reduced motion it stands still.
@@ -124,10 +124,9 @@ scales, fish scales, leaf veins, spores.
 
 1. **Choose** one of six pouches: the parts of the world you're not in, and "After dark". *What can be on it?* shows the odds.
 2. **Tear** it open along the line (or tap it). From that moment on it's in your collection: closing halfway loses nothing.
-3. **Pull** the film up. Every frame comes out as a **negative** with a **clue** ("guess who"). Hold it to look, let go and it develops. Every species has a clue that
-   doesn't give its name away.
+3. **Pull** the film up, a frame at a time and as fast as you like. Every frame comes out as a **negative** with a **clue** ("guess who"), and develops within about a second. Every species has a clue that doesn't give its name away.
 4. **Five frames,** the best one last. *Show all* skips to the end.
-5. **The light table:** all five together. New ones have a red grease-pencil ring, as on a real contact sheet. Pick one up, turn it over, read.
+5. **The light table:** all five together, and what was still a negative develops there. New ones have a golden flower with a word on it. Pick one up, turn it over, read.
 6. **Back in the collection** the new frames are on top.
 
 ### What's on a roll
@@ -217,7 +216,7 @@ S, M, L = how big it is.
 |---|---|
 | **Play it on a phone** | Is a roll a find or a wage? Is the opening too long, or over too soon? Then tune: how many, the pace, the sounds |
 | **More species** (M) | 20–30 from South America, Africa and Australia, each with a shape, a coat and facts that a person checks |
-| **Vibration** (S) | The tear, the clicks of the film and the pencil, on an iPhone too: the app needs a small plugin for it |
+| **Vibration** (S) | The tear, the clicks of the film and a sticker that lands, on an iPhone too: the app needs a small plugin for it |
 | **Giving prints** (M) | A link and a QR code, see above; universal links in the app |
 
 ## Decisions

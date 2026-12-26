@@ -10,7 +10,7 @@ const ON_THE_SHORE = ['waterbird', 'duck', 'heron', 'wader', 'rail', 'gull', 'pe
 
 /** A symbolic scene: what they all have in common. Each only says what it is, who waits there, and what its card says. */
 const symbolic = ({ label, icon, asset, open, done, claimed, ...who }) => ({
-  label, icon, alignment: 'bad', action: 'Rescue', xp: 30, drops: { meal: [1, 2] }, color: '#f0743a', asset, scale: 1.2, landmark: true, symbolic: true,
+  label, icon, alignment: 'bad', action: 'Rescue', xp: 30, drops: { meal: [1, 2] }, color: '#d59051', asset, scale: 1.2, landmark: true, symbolic: true,
   rescue: 'liberated', ...who, act: { icon: 'ui:lock-open', open, done, claimed },
 });
 
@@ -46,18 +46,18 @@ export const POI_KINDS = {
   captivity: {
     label: 'Captivity', icon: 'ui:lock', alignment: 'bad', action: 'Liberate', xp: 50, drops: { meal: [1, 2] },
     daily: { roll: [1, 1] }, // film instead of cages: that's how you see animals from far away
-    color: '#e0483e', asset: 'cage', scale: 1.5, landmark: true,
+    color: '#a8442f', asset: 'cage', scale: 1.5, landmark: true,
     rescue: 'liberated', // an animal waits here until you liberate it (the same one for everyone)
     act: { icon: 'ui:lock-open', open: 'Animals are held here.', done: 'You opened the gate here. The animals are free (in the game).', claimed: 'The gate is open!' },
   },
   exploitation: {
-    label: 'Exploitation', icon: 'ui:eye', alignment: 'bad', action: 'Bear witness', xp: 30, drops: { film: [1, 2] }, color: '#8d6e63', asset: 'barn', scale: 1,
+    label: 'Exploitation', icon: 'ui:eye', alignment: 'bad', action: 'Bear witness', xp: 30, drops: { film: [1, 2] }, color: '#8a6b57', asset: 'barn', scale: 1,
     act: { icon: 'ui:eye', open: 'Animals suffer here. Look, and remember.', done: 'You bore witness here.', claimed: 'Seen and remembered.' },
   },
   // Factory farms from the Animal Farming Atlas (FARMS below): real, verified sites, shown without a name. The
   // animals who wait there follow from the farm's type. You reach one from the public road: nobody has to go in.
   farm: {
-    label: 'Factory farm', icon: 'ui:farm', alignment: 'bad', action: 'Liberate', xp: 60, drops: { meal: [1, 2] }, color: '#c93a30', asset: 'farm', scale: 1.5, landmark: true, reachM: 250,
+    label: 'Factory farm', icon: 'ui:farm', alignment: 'bad', action: 'Liberate', xp: 60, drops: { meal: [1, 2] }, color: '#8d3b2b', asset: 'farm', scale: 1.5, landmark: true, reachM: 250,
     rescue: 'liberated',
     act: { icon: 'ui:lock-open', open: 'Many animals are kept indoors here. Stay on the public road: you can free one from there (in the game).', done: 'You freed an animal here (in the game).', claimed: 'One of them is free!' },
   },
@@ -103,13 +103,13 @@ export const POI_KINDS = {
     open: 'Animals wait in cages for the next test.', done: 'You opened a cage here.', claimed: 'The cage is open!',
   }),
   // --- stops: tap Visit for XP + items, then they cool down (Pokéstop-style) ---
-  sanctuary: { label: 'Sanctuary', icon: 'ui:heart', alignment: 'good', stop: true, nature: true, xp: 40, drops: { film: [3, 5], film800: [0, 2], film3200: [0, 1], meal: [2, 3] }, color: '#ff6f91', asset: 'heart', scale: 1.4, landmark: true, rescue: 'sanctuary' }, // shelters, reserves, national parks, bird hides; rescue: one patient a day
-  vegan: { label: 'Vegan', icon: 'art:sprout', alignment: 'good', stop: true, xp: 20, drops: { meal: [2, 4], film: [1, 2] }, color: '#8bc34a', asset: 'sprout', scale: 1 }, // fully vegan places only (diet:vegan=only)
-  forest: { label: 'Forest', icon: 'art:conifer', alignment: 'good', stop: true, nature: true, xp: 25, drops: { film: [2, 4], film800: [0, 1] }, color: '#2e8b57', asset: 'pine', scale: 1 },
-  green: { label: 'Park & garden', icon: 'art:tree', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 4], film800: [0, 1] }, color: '#5ccf6e', asset: 'tree', scale: 1 }, // parks, gardens, allotments, dog parks, picnic spots
-  water: { label: 'Water', icon: 'ui:waves', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 4] }, color: '#2fa8ef', asset: 'pond', scale: 1 }, // springs, waterfalls, named ponds and lakes
+  sanctuary: { label: 'Sanctuary', icon: 'ui:heart', alignment: 'good', stop: true, nature: true, xp: 40, drops: { film: [3, 5], film800: [0, 2], film3200: [0, 1], meal: [2, 3] }, color: '#d98088', asset: 'heart', scale: 1.4, landmark: true, rescue: 'sanctuary' }, // shelters, reserves, national parks, bird hides; rescue: one patient a day
+  vegan: { label: 'Vegan', icon: 'art:sprout', alignment: 'good', stop: true, xp: 20, drops: { meal: [2, 4], film: [1, 2] }, color: '#a3b055', asset: 'sprout', scale: 1 }, // fully vegan places only (diet:vegan=only)
+  forest: { label: 'Forest', icon: 'art:conifer', alignment: 'good', stop: true, nature: true, xp: 25, drops: { film: [2, 4], film800: [0, 1] }, color: '#4f7d4b', asset: 'pine', scale: 1 },
+  green: { label: 'Park & garden', icon: 'art:tree', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 4], film800: [0, 1] }, color: '#7ba656', asset: 'tree', scale: 1 }, // parks, gardens, allotments, dog parks, picnic spots
+  water: { label: 'Water', icon: 'ui:waves', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 4] }, color: '#5a93b5', asset: 'pond', scale: 1 }, // springs, waterfalls, named ponds and lakes
   wild: { label: 'Wild place', icon: 'ui:mountain', alignment: 'good', stop: true, nature: true, xp: 30, drops: { film: [3, 5], film800: [0, 2], film3200: [0, 1] }, color: '#b08d57', asset: 'peak', scale: 1 }, // peaks, caves, beaches, cliffs, notable trees, viewpoints
-  fountain: { label: 'Drinking water', icon: 'ui:droplets', alignment: 'neutral', stop: true, xp: 5, drops: { film: [1, 2] }, color: '#5cc8ff', asset: 'fountain', scale: 0.8 },
+  fountain: { label: 'Drinking water', icon: 'ui:droplets', alignment: 'neutral', stop: true, xp: 5, drops: { film: [1, 2] }, color: '#74b0b8', asset: 'fountain', scale: 0.8 },
 };
 
 export const GAME = {

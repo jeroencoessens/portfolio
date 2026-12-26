@@ -30,8 +30,8 @@ const GROW_SPREAD_S = 0.5; // things that arrive together don't start at the sam
 const BEAM_FADE = 3; // per second
 const REVEAL_S = 0.5; // from a dark shape to its own colours
 const WHITE = new THREE.Color('#ffffff');
-const LAVENDER = new THREE.Color('#d9d0ff');
-const GREY = new THREE.Color('#b0b6ba'); // a place that's done looks washed out
+const LAVENDER = new THREE.Color('#d6cfe0');
+const GREY = new THREE.Color('#b5b3a6'); // a place that's done looks washed out
 
 // Ground marks per sort of object, in the model's own units: shadow radius, ring radius, the ring's inner edge.
 const SPAWN_MARKS = { shadow: 1.2, ring: 1.42, inner: 0.81 };

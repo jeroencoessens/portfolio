@@ -1,6 +1,6 @@
-// The one style of both apps: TOYS. The world of the game is made of small bright toys, so what you press is one too: thick, round, and
-// it goes down when you press it. What you can't press lies flat. The rules: docs/UI.md. To see all of it and try other values:
-// tools/style.html.
+// The one style of both apps: TOYS OF PAINTED WOOD. What you press is one: thick, round, and it goes down when you press it. What you can't
+// press lies flat. The colours are those of a walk: leaf, moss, gold, amber, auburn, bark, a lake; calm, on cream paper, so your film and the
+// animals are the brightest things there are. The rules: docs/UI.md. To see all of it and try other values: tools/style.html.
 //
 // Another colour, corner, size or typeface: change it here and nowhere else. The web's css/theme.css is written from this
 // (tools/check.py --save), and so is the app's UI/Theme.uss (its Tools/sync-web.sh). What a button or a card is made of is in
@@ -10,67 +10,70 @@ import { boxOf, mixed } from './crayons.js';
 
 // ---------- colours: a box of crayons ----------
 
-/** Each crayon: where it is on the colour circle (degrees), and how light it is where it's brightest (0…1). */
+/** Each crayon as it is at its brightest: [how light, how much colour, its place on the circle] (crayons.js). The dark ones have paper-coloured
+ *  words on them, the light ones ink: which, follows. */
 export const HUES = {
-  sun: [90, 0.88],
-  tangerine: [62, 0.8],
-  coral: [28, 0.75],
-  rose: [8, 0.76],
-  berry: [345, 0.78],
-  grape: [298, 0.76],
-  sky: [243, 0.79],
-  lagoon: [192, 0.83],
-  leaf: [150, 0.82],
-  lime: [126, 0.86],
+  gold: [0.81, 0.135, 84],
+  amber: [0.71, 0.115, 62],
+  auburn: [0.46, 0.115, 33],
+  blossom: [0.77, 0.075, 20],
+  bramble: [0.5, 0.095, 356],
+  heather: [0.54, 0.075, 308],
+  river: [0.52, 0.07, 240],
+  lake: [0.52, 0.06, 195],
+  leaf: [0.54, 0.11, 133],
+  moss: [0.74, 0.1, 112],
 };
 
-/** …and the tones each of them comes in: `darker` than its brightest or as `light` as this, with as much `colour` (or as much as a screen can
- *  show), and turned to violet by so many degrees of `shade`. */
+/** …and the tones each of them comes in: so much darker, or as light as this with no more colour than `most`, or only this much of it in linen. */
 export const TONES = {
-  bright: { darker: 0, colour: 0.18 }, // a band, what's chosen, the pebble under a pictogram. Ink reads on it
-  edge: { darker: 0.14, colour: 0.18, shade: 12 }, // the side of something bright
-  deep: { light: 0.5, colour: 0.15 }, // words and pictograms of this colour, on white
-  tint: { light: 0.9, colour: 0.08 }, // the side of something white; what's still empty
-  wash: { light: 0.96, colour: 0.035 }, // a page
+  bright: {}, // a band, what's chosen, the pebble under a pictogram
+  edge: { darker: 0.11 }, // the side of something bright
+  deep: { light: 0.42, most: 0.11 }, // words and pictograms of this colour, on paper
+  tint: { in: 0.32 }, // the side of something white; what's still empty
+  wash: { in: 0.07 }, // a page
 };
 
-/** crayon → its tones: '#rrggbb' each. On a screen the class `hue-…` gives them to whatever is in it, as --bright, --edge… */
-export const CRAYONS = boxOf(HUES, TONES);
+/** What's under the colours: the words, a card, and the linen every page is made of. */
+export const GROUND = { ink: mixed([0.31, 0.03, 135]), paper: mixed([0.99, 0.012, 90]), linen: [0.965, 0.018, 88] };
+
+/** crayon → its tones: '#rrggbb' each, and `on`: the colour of the words on its bright one. On a screen the class `hue-…` gives them to whatever is
+ *  in it, as --bright, --edge… */
+export const CRAYONS = boxOf(HUES, TONES, GROUND);
 
 /** Whose crayon is which. A page has one of its own, so you know where you are before you've read a word. */
 export const HUE_OF = {
   game: 'leaf', // what isn't on a page: the map, the first screen
-  page: { me: 'grape', buddy: 'berry', walks: 'sky', collection: 'leaf', items: 'tangerine', care: 'coral', stamps: 'lagoon' },
-  role: { blossom: 'berry', feeder: 'leaf', pollinator: 'sun', sower: 'tangerine', nibbler: 'lime', catcher: 'lagoon', hunter: 'coral', recycler: 'grape', builder: 'sky', free: 'rose' },
-  biome: { forest: 'leaf', park: 'lime', meadow: 'berry', wetland: 'lagoon', water: 'sky', beach: 'sun', farmland: 'tangerine', mountain: 'grape', urban: 'rose' },
+  page: { me: 'heather', buddy: 'bramble', walks: 'river', collection: 'leaf', items: 'amber', care: 'auburn', stamps: 'lake' },
+  role: { blossom: 'bramble', feeder: 'leaf', pollinator: 'gold', sower: 'amber', nibbler: 'moss', catcher: 'lake', hunter: 'auburn', recycler: 'heather', builder: 'river', free: 'blossom' },
+  biome: { forest: 'leaf', park: 'moss', meadow: 'bramble', wetland: 'lake', water: 'river', beach: 'gold', farmland: 'amber', mountain: 'heather', urban: 'blossom' },
   // Places are close to their colour on the map (CONFIG.POI_KINDS): red where animals are held, orange for what's only a symbol.
   kind: {
-    captivity: 'coral', exploitation: 'coral', farm: 'coral',
-    snare: 'tangerine', birdtrap: 'tangerine', ghostnet: 'tangerine', shed: 'tangerine', truck: 'tangerine', pettrade: 'tangerine', fastfood: 'tangerine', fishcounter: 'tangerine', fur: 'tangerine', lab: 'tangerine',
-    sanctuary: 'rose', vegan: 'lime', forest: 'leaf', green: 'leaf', water: 'sky', wild: 'sun', fountain: 'lagoon',
+    captivity: 'auburn', exploitation: 'auburn', farm: 'auburn',
+    snare: 'amber', birdtrap: 'amber', ghostnet: 'amber', shed: 'amber', truck: 'amber', pettrade: 'amber', fastfood: 'amber', fishcounter: 'amber', fur: 'amber', lab: 'amber',
+    sanctuary: 'blossom', vegan: 'moss', forest: 'leaf', green: 'leaf', water: 'river', wild: 'gold', fountain: 'lake',
   },
-  season: { spring: 'lime', summer: 'sun', autumn: 'tangerine', winter: 'sky' },
-  daylight: { day: 'sun', twilight: 'rose', night: 'grape' },
-  weather: { clear: 'sun', cloudy: 'sky', fog: 'grape', rain: 'sky', snow: 'lagoon', storm: 'grape' },
+  film: { film: 'amber', film800: 'river', film3200: 'heather' }, // the label of a canister: for the day, for shade, for the night
+  season: { spring: 'moss', summer: 'gold', autumn: 'amber', winter: 'river' },
+  daylight: { day: 'gold', twilight: 'blossom', night: 'heather' },
+  weather: { clear: 'gold', cloudy: 'river', fog: 'heather', rain: 'river', snow: 'lake', storm: 'heather' },
 };
-
-const INK = mixed(0.3, 0.06, 200);
 
 /** What has one meaning, everywhere. */
 export const COLORS = {
-  ink: INK, // words, pictograms, what lies over the map or a photo
-  veil: `${INK}80`, // over whatever is under a card
-  paper: '#ffffff', // a card, a button
-  quiet: mixed(0.5, 0.04, 200), // words that come second
-  faint: mixed(0.8, 0.03, 200), // …on ink
-  go: CRAYONS.sun.bright, // you can do this now: one button on a screen, a thing in reach (CONFIG.COLORS.POI_NEAR)
-  goEdge: CRAYONS.sun.edge,
-  help: CRAYONS.coral.deep, // something ran out, or went wrong
+  ink: GROUND.ink, // words, pictograms, what lies over the map or a photo
+  veil: `${GROUND.ink}80`, // over whatever is under a card
+  paper: GROUND.paper, // a card, a button, words on something dark
+  quiet: mixed([0.5, 0.025, 130]), // words that come second
+  faint: mixed([0.83, 0.02, 120]), // …on ink
+  go: CRAYONS.gold.bright, // you can do this now: one button on a screen, a thing in reach (CONFIG.COLORS.POI_NEAR)
+  goEdge: CRAYONS.gold.edge,
+  help: CRAYONS.auburn.bright, // something ran out, or went wrong
 };
 
-/** Film: its black edge, the letters the camera prints on it, a frame that isn't developed yet with what's drawn on it, and the red pencil
- *  round your pick. The rest of a frame is in film.js. */
-export const FILM = { base: '#1d1b19', print: '#f3a63b', blank: '#5a3c28', shape: '#c79a68', hint: '#d9ac79', pencil: '#ff4f3f' };
+/** Film: its black edge, the letters the camera prints on it, and a frame that isn't developed yet with what's drawn on it. The rest of a
+ *  frame is in film.js. */
+export const FILM = { base: '#1d1b19', print: '#f3a63b', blank: '#5a3c28', shape: '#c79a68', hint: '#d9ac79' };
 
 /** The light in the room where you open a lost roll, from the middle out: a darkroom's red lamp, and then the light table. In between it
  *  takes the colours of the frame you look at. */
@@ -124,3 +127,8 @@ export const SHAPES = {
   stroke: 2, // an outline
   button: 58, // how high a button is
 };
+
+const PETALS = 11;
+const around = (r, petal) => [Math.sin, Math.cos].map((f, i) => (12 + (i ? -r : r) * f((petal / PETALS) * 2 * Math.PI)).toFixed(2)).join(' ');
+/** The sticker on what's new to you: a golden flower with a word on it. Its outline, on a grid of 24. */
+export const STICKER = `M${around(9.9, 0)} ${Array.from({ length: PETALS }, (_, i) => `Q${around(13.6, i + 0.5)} ${around(9.9, i + 1)}`).join(' ')} Z`;

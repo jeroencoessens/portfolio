@@ -3,6 +3,7 @@
 
 import { CONFIG } from '../../config.js';
 import { metresToRoll } from '../../core/walking/movement.js';
+import { HUE_OF } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
 import { esc, km, say } from '../base/format.js';
 import { bar, foldOf, pebble, rollButton } from '../base/pieces.js';
@@ -14,10 +15,10 @@ export function itemsPage({ inventory, progress, movement }) {
     const n = inventory.count(id);
     const locked = (it.minLevel || 0) > progress.level;
     const more = {
-      pollen: () => bar(n / CONFIG.BLOOM.POLLEN, say(W.of, n, CONFIG.BLOOM.POLLEN), 'sun'),
+      pollen: () => bar(n / CONFIG.BLOOM.POLLEN, say(W.of, n, CONFIG.BLOOM.POLLEN), 'gold'),
       roll: () => `<p>${say(W.nextRoll, km(metresToRoll(movement.data, CONFIG.MOVEMENT)))}</p>`,
     }[id];
-    const line = `${pebble(locked ? 'ui:lock' : it.icon, { size: 28 })}<span>${esc(it.label)}</span>${locked ? `<span class="small">${say(W.level, it.minLevel)}</span>` : `<b class="big">${n}</b>`}`;
+    const line = `${pebble(locked ? 'ui:lock' : it.icon, { size: 28, hue: HUE_OF.film[id] })}<span>${esc(it.label)}</span>${locked ? `<span class="small">${say(W.level, it.minLevel)}</span>` : `<b class="big">${n}</b>`}`;
     return `<li class="item${n ? '' : ' none'}">${foldOf(`data-fold="item-${id}"`, line, `<p>${esc(it.about)}</p>${more?.() || ''}`)}</li>`;
   };
   return `${rollButton(inventory.count('roll'))}<ul class="stack">${Object.entries(CONFIG.ITEMS).map(row).join('')}</ul>`;

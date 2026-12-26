@@ -41,26 +41,26 @@ export const PAINT = {
   main: { tint: 1, color: '#ffffff' },
   dark: { tint: 0.55, color: '#1d2b24' },
   light: { tint: 0.5, color: '#ffffff' },
-  sunlit: { tint: 0.86, color: '#ffe79a' }, // the top of a tree or plant: warm, because pale reads as snow
+  sunlit: { tint: 0.86, color: '#f5dc98' }, // the top of a tree or plant: warm, because pale reads as snow
   // animals and plants. A head is as the body, its cheeks and crest as the head, a wing bar and a tail as the wing, unless the
   // species says otherwise (PAINT_LIKE)
   head: { tint: 1, color: '#ffffff' }, cheek: { tint: 1, color: '#ffffff' }, crest: { tint: 1, color: '#ffffff' },
   bar: { tint: 0.55, color: '#1d2b24' }, plume: { tint: 0.55, color: '#1d2b24' }, leg: { color: '#e39a3c' },
   eye: { color: '#1d1d1f' }, beak: { color: '#f2a93b' }, comb: { color: '#d8412f' }, white: { color: '#f7f7f2' },
-  pink: { color: '#ff9bb3' }, yellow: { color: '#ffd23f' }, stem: { color: '#4e9a3a' }, leaf: { color: '#5fae4f' },
+  pink: { color: '#e3a0a4' }, yellow: { color: '#e9bd4f' }, stem: { color: '#658f45' }, leaf: { color: '#79a052' },
   wood: { color: '#8a5a3c' }, rock: { color: '#a39e93' }, sand: { color: '#ecd9a0' }, cream: { color: '#f3e6c9' },
-  skin: { color: '#c9b38f' }, nut: { color: '#9b6a3c' }, water: { color: '#5cc8ff' },
-  gold: { color: '#ffcf33', glow: '#6b4a00' },
+  skin: { color: '#c9b38f' }, nut: { color: '#9b6a3c' }, water: { color: '#8fc0cf' },
+  gold: { color: '#eab94e', glow: '#5a3d08' },
   lantern: { tint: 0.25, color: '#dcff5e', glow: '#7fb800' }, // a glow-worm's light
   snow: { color: '#ffffff', glow: '#7d8c99' },
   ice: { color: '#b4e2f7', glow: '#2e5f78' },
   // places
-  stone: { color: '#dfe7ee' }, wall: { color: '#e8ddd3' }, door: { color: '#5d4037' }, clay: { color: '#d9825b' },
-  fur: { color: '#c9a27e' }, metal: { color: '#9aa7b0' }, ink: { color: '#2b3036' }, glass: { color: '#9fd3e8' },
+  stone: { color: '#e6e2d6' }, wall: { color: '#e8ddd3' }, door: { color: '#5d4037' }, clay: { color: '#d9825b' },
+  fur: { color: '#c9a27e' }, metal: { color: '#a3a79f' }, ink: { color: '#2b3036' }, glass: { color: '#a9c9cd' },
   bun: { color: '#dd9f4e' },
-  heart: { color: '#ff6f91', glow: '#5a0a22' },
+  heart: { color: '#d98088', glow: '#4a1218' },
   // marks
-  spark: { color: '#ffffff', glow: '#8f7dff' }, sign: { color: '#5ccf6e' },
+  spark: { color: '#ffffff', glow: '#8f7dff' }, sign: { color: '#7ba656' },
   face: { color: '#ffd8b8' }, gear: { color: '#ffffff' }, arrow: { color: '#ffffff', glow: '#8a8a8a' },
 };
 /** What a coat doesn't mention is as something it does. */

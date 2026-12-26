@@ -1,49 +1,27 @@
 // The strip of film. Pull it up frame by frame, out of its canister or through what you have of one species. What comes out of
-// a canister is still a negative: hold on and you can study it, let go and it develops. At the end the frames lie on the
-// light table, where you pick one up and turn it over.
+// a canister is still a negative. It develops from the moment you see it, by itself: also when you pull on, and also on the light table,
+// where the frames lie at the end and you pick one up and turn it over.
 
 import * as THREE from 'three';
 import { clamp } from '../../core/base/maths.js';
-import { paper } from '../base/paper.js';
 import { Blank, clearFrames } from './frame.js';
 import { HOLES, PITCH } from './layout.js';
 import { spring, still } from './spring.js';
 import { calm } from './stage.js';
+import { sticker } from './sticker.js';
 
 const LEADER = 0.95; // its length
 const TONGUE = 0.6; // of which this much is cut narrow
 const TAIL = 0.6;
-const LOOK_S = 0.7; // a negative waits this long before it develops by itself
-const DEVELOP_S = [0.95, 1.05, 1.3, 1.7, 2.2]; // per finish
+const NEAR = 0.3; // this close to the gate you see a frame…
+const LOOK_S = 0.2; // …this long as a negative…
+const DEVELOP_S = [0.5, 0.55, 0.65, 0.85, 1.1]; // …and in this time it develops, per finish
+const IN_GATE = 0.12; // from here on it's the one you look at
+const PULL = 0.15; // this far, or as fast, and the next one comes
+const FLING_S = 0.16; // how long it goes on when you let go
+const STICK_S = 0.5; // after a frame landed on the light table
 const KEEP = 2; // frames that exist on each side of the one you look at: you never see further
 const STEADY = 0.006; // a phone in your hand always trembles: less than this isn't leaning
-
-/** What a photographer does on a contact sheet: a red grease pencil around the ones to keep. */
-const AROUND = [[40, 26], [170, 18], [298, 30], [306, 110], [300, 280], [304, 384], [180, 392], [34, 386], [24, 300], [30, 120], [22, 14]];
-let pencil; // drawn once, for all of them
-function mark() {
-  pencil ??= {
-    plane: new THREE.PlaneGeometry(1.06, 1.317),
-    map: new THREE.CanvasTexture(paper(330, 410, (g) => {
-      g.strokeStyle = '#e5352b';
-      g.lineCap = g.lineJoin = 'round';
-      for (const [wide, seen, off] of [[8, 0.95, 0], [4, 0.5, 4]]) {
-        g.lineWidth = wide;
-        g.globalAlpha = seen;
-        g.beginPath();
-        g.moveTo(AROUND[0][0] - 22, AROUND[0][1] + off);
-        for (let i = 0; i < AROUND.length - 1; i++) {
-          const [x, y] = AROUND[i];
-          const [nx, ny] = AROUND[i + 1];
-          g.quadraticCurveTo(x + off, y + off * 0.6, (x + nx) / 2, (y + ny) / 2);
-        }
-        g.lineTo(26 + off, 4);
-        g.stroke();
-      }
-    })),
-  };
-  return new THREE.Mesh(pencil.plane, new THREE.MeshBasicMaterial({ map: pencil.map, transparent: true, depthTest: false }));
-}
 
 export class Strip {
   /**
@@ -63,9 +41,9 @@ export class Strip {
   }
 
   clear() {
-    for (const { frame, ring } of this.slots || []) {
+    for (const { frame, sticker: s } of this.slots || []) {
       frame?.dispose();
-      for (const part of ring ? [ring.geometry, ring.material.map, ring.material] : []) part.dispose();
+      for (const part of s ? [s.geometry, s.material.map, s.material] : []) part.dispose(); // its picture too, though it's shared: see clearFrames
     }
     this.leader?.dispose();
     this.tail?.dispose();
@@ -81,7 +59,7 @@ export class Strip {
   }
 
   /**
-   * @param {object[]} prints  (darkroom.js) `keep`: it gets the red pencil on the light table
+   * @param {object[]} prints  (darkroom.js) `sticker`: the word on the one it gets on the light table
    * @param {{canister?:object, gate?:number, start?:number}} o  canister: they come out of it, undeveloped; gate: where you look
    *   at them (height); start: the first one you see
    */
@@ -89,7 +67,7 @@ export class Strip {
     this.clear();
     this.can = canister;
     this.gate = gate;
-    this.slots = prints.map((print) => ({ print, frame: null, state: canister ? 'negative' : 'done', develop: canister ? 0 : 1, turn: still() }));
+    this.slots = prints.map((print) => ({ print, frame: null, out: null, develop: canister ? 0 : 1, turn: still() })); // out: how long you've seen it
     if (canister) {
       this.leader = new Blank(LEADER, TONGUE);
       this.tail = new Blank(TAIL);
@@ -109,7 +87,6 @@ export class Strip {
 
   down() {
     this.held = true;
-    this.from = this.run.x;
     this.speed = 0;
     this.dragged = { x: 0, y: 0 };
   }
@@ -137,22 +114,19 @@ export class Strip {
     this.tilt.x.to = this.tilt.y.to = 0;
     if (this.mode !== 'strip') return;
     if (rested) this.speed = 0;
-    const [lo, hi] = this.#ends();
-    const far = this.run.x + this.speed * 0.16;
     this.run.v = this.speed;
-    if (this.can) {
-      if (this.run.x > this.slots.length - 0.86) return this.on.end();
-      // One frame at a time, however hard you pull.
-      const next = this.from < -0.5 ? (far > this.first + 0.12 ? 0 : this.first) : clamp(Math.round(far + (far > this.from ? 0.2 : -0.2)), Math.round(this.from) - 1, Math.round(this.from) + 1);
-      this.run.to = clamp(next, this.from < -0.5 ? this.first : 0, this.slots.length - 1);
-    } else this.run.to = clamp(Math.round(far), lo, hi);
+    const further = this.speed * FLING_S;
+    if (!this.can) return void (this.run.to = clamp(Math.round(this.run.x + further), ...this.#ends()));
+    // One frame for each pull, however hard, and also when the last one is still on its way.
+    const pulled = further - this.dragged.y / this.stage.px / PITCH;
+    if (Math.abs(pulled) > PULL) this.next(Math.sign(pulled));
   }
 
   #ends() {
     return [this.can && this.run.x < 0 ? this.first : 0, this.slots.length - 1];
   }
 
-  /** The tap does what's next: develop, go on, pick up, turn over. */
+  /** The tap does what's next: go on, pick up, turn over. */
   tap(x, y) {
     if (this.mode === 'table') return this.#tapTable(x, y);
     if (this.can) return this.next();
@@ -161,17 +135,16 @@ export class Strip {
 
   next(step = 1) {
     if (this.mode !== 'strip') return;
-    if (this.can && this.run.x < -0.5) return (this.run.to = 0);
-    const s = this.slots[this.current];
-    if (this.can && step > 0 && s.state !== 'done' && this.arrived === this.current) return s.state === 'negative' ? this.#start(s) : this.#finish(this.current);
-    const to = Math.round(this.run.to) + step;
+    const from = this.run.to;
+    if (from < 0 && step < 0) return; // nothing is out yet
+    const to = from < 0 ? 0 : Math.round(from) + step;
     if (this.can && to >= this.slots.length) return this.on.end();
     this.run.to = clamp(to, 0, this.slots.length - 1);
   }
 
   turnOver(i) {
     const s = this.slots[i];
-    if (!s?.frame || s.state !== 'done') return;
+    if (!s?.frame || s.develop < 1) return;
     s.frame.needBack();
     s.turn.to = s.turn.to ? 0 : 1;
     this.sound.turn();
@@ -199,26 +172,21 @@ export class Strip {
 
   // --- developing ----------------------------------------------------------------------------------------------------------
 
-  #start(s) {
-    s.state = 'developing';
-    this.sound.develop(s.print.finish, DEVELOP_S[s.print.finish]);
-  }
-
-  #finish(i) {
-    const s = this.slots[i];
-    if (s.state === 'done') return;
-    s.state = 'done';
-    s.develop = 1;
-    if (s.frame) s.frame.develop = 1;
-    this.on.seen(i);
-    // The light swings past, so you see what it's made of.
-    if (!calm.matches) this.tilt.x.v += (i % 2 ? -1 : 1) * (6 + s.print.finish * 2.2);
-  }
-
-  /** Straight to the light table. */
-  showAll() {
-    this.slots.forEach((_, i) => this.#finish(i));
-    this.on.end();
+  /** Every negative you've seen goes on developing, wherever it is. */
+  #develop(s, i, dt) {
+    if (s.out === null || s.develop === 1) return false;
+    const seconds = DEVELOP_S[s.print.finish];
+    const was = s.develop;
+    s.out += dt;
+    s.develop = clamp((s.out - LOOK_S) / seconds, 0, 1);
+    if (s.frame) s.frame.develop = s.develop;
+    if (!was && s.develop) this.sound.develop(s.print.finish, seconds);
+    if (s.develop === 1) {
+      this.on.seen(i);
+      // The light swings past, so you see what it's made of.
+      if (!calm.matches && (this.mode === 'table' || i === this.current)) this.tilt.x.v += (i % 2 ? -1 : 1) * (6 + s.print.finish * 2.2);
+    }
+    return true;
   }
 
   // --- the light table -----------------------------------------------------------------------------------------------------
@@ -233,14 +201,11 @@ export class Strip {
       s.wait = calm.matches ? 0 : 0.09 * i;
       this.sound.slide(s.wait);
       s.frame.cut = -1e6;
-      if (s.print.keep) {
-        s.ring = mark();
-        s.ring.position.z = 0.02;
-        s.ring.rotation.z = (i % 3) * 0.03 - 0.03;
-        s.ring.visible = false;
-        s.frame.group.add(s.ring);
-        s.ringed = still(0);
-        this.sound.pencil(s.wait + 0.55);
+      if (s.print.sticker) {
+        s.sticker = sticker(s.print.sticker);
+        s.sticker.visible = false;
+        s.frame.group.add(s.sticker);
+        s.stuck = still(0);
       }
     });
     this.mode = 'table';
@@ -313,12 +278,7 @@ export class Strip {
     const tilt = [clamp(this.tilt.x.x + this.lean.x, -1.3, 1.3), clamp(this.tilt.y.x + this.lean.y, -1.3, 1.3)];
     this.slots.forEach((s, i) => {
       if (!s.frame) return;
-      if (s.state === 'developing') {
-        s.develop += dt / DEVELOP_S[s.print.finish];
-        s.frame.develop = Math.min(1, s.develop);
-        if (s.develop >= 1) this.#finish(i);
-        moved = true;
-      }
+      moved = this.#develop(s, i, dt) || moved;
       moved = spring(s.turn, dt, 11, 0.75) || moved;
       const looked = this.mode === 'strip' ? i === this.current : i === this.picked;
       s.frame.tilt = looked || this.mode === 'table' ? tilt : [0, 0];
@@ -368,21 +328,14 @@ export class Strip {
     if (hole !== this.hole && Math.abs(hole - this.hole) < 5) this.sound.tick();
     this.hole = hole;
 
-    const i = Math.round(at);
-    const s = this.slots[i];
-    if (this.arrived !== null && Math.abs(at - this.arrived) > 0.3) this.arrived = null;
-    if (s && !this.held && Math.abs(at - i) < 0.02 && this.arrived !== i) {
+    const i = this.current;
+    if (i !== this.arrived && Math.abs(at - i) < IN_GATE) {
       this.arrived = i;
-      this.waited = 0;
       this.sound.gate();
       this.on.arrive(i);
     }
-    if (s?.state === 'negative' && this.arrived === i && s.frame) {
-      moved = true;
-      if (!this.held && (this.waited += dt) > LOOK_S) this.#start(s);
-    }
     this.slots.forEach((slot, k) => {
-      if (this.can && k < at - 0.4) this.#finish(k); // you pulled on before it was done
+      if (at > k - NEAR) slot.out ??= 0;
       if (!slot.frame) return;
       const off = at - k;
       slot.frame.group.position.set(0, off * PITCH, slot.frame.group.position.z);
@@ -405,6 +358,7 @@ export class Strip {
     this.time += dt;
     this.slots.forEach((s, i) => {
       if (this.time < s.wait) return void (moved = true);
+      s.out ??= 0; // you pulled so fast that you haven't seen it yet
       const up = this.picked === i;
       const goal = up ? { x: 0, y: 0.04, size: 0.96, turn: 0, z: 0.5 } : { ...s.lies, z: 0 };
       for (const [k, v] of Object.entries(s.place)) {
@@ -420,12 +374,14 @@ export class Strip {
       g.renderOrder = up ? 2 : 0;
       s.lit = (s.lit ?? 1) + ((this.picked < 0 || up ? 1 : 0.35) - (s.lit ?? 1)) * Math.min(1, dt * 12);
       s.frame.dim = s.lit;
-      if (s.ring) {
-        s.ringed.to = up || this.time < s.wait + 0.5 ? 0 : 1;
-        moved = spring(s.ringed, dt, 16, 0.55) || moved;
-        s.ring.scale.setScalar(Math.max(0.001, 1.25 - s.ringed.x * 0.25));
-        s.ring.material.opacity = clamp(s.ringed.x, 0, 1) * s.lit * s.lit;
-        s.ring.visible = s.ringed.x > 0.02;
+      if (s.sticker) {
+        const on = !up && s.develop === 1 && this.time > s.wait + STICK_S;
+        if (on && !s.stuck.to) this.sound.stick();
+        s.stuck.to = Number(on); // not over the one you're looking at
+        moved = spring(s.stuck, dt, 18, 0.5) || moved;
+        s.sticker.visible = s.stuck.x > 0.02;
+        s.sticker.scale.setScalar(Math.max(0.02, s.stuck.x));
+        s.sticker.material.color.setScalar(s.lit);
       }
     });
     return moved || this.time < 1.5;

@@ -1,7 +1,7 @@
 # GeoSpotter: the whole project
 
 *Start here. What the game wants to be, what's there, how both apps are built, how the work goes, what comes next and what still has to be decided.
-Last updated: 26 Dec 2026, both at build 24. Update it with every build that changes the direction, the structure or the plan.*
+Last updated: 26 Dec 2026, the web at build 25, the app at build 24. Update it with every build that changes the direction, the structure or the plan.*
 
 [1. In one minute](#1-in-one-minute) · [2. The vision](#2-the-vision) · [3. The game](#3-the-game) · [4. Where it stands](#4-where-it-stands) ·
 [5. How it's built](#5-how-its-built) · [6. How the work goes](#6-how-the-work-goes) · [7. The plan](#7-the-plan) ·
@@ -18,8 +18,9 @@ live where they would in nature, by season, weather and time of day. You meet th
   heal while you walk, and then you let them go.
 - **Two apps, one world.** The **web version** is live and leads: every idea and rule starts there. The **Unity app** (iPhone first) follows the same
   rules. It exists because only an app can count your walks with the phone in your pocket.
-- **Status:** both can be played from start to end, and both have everything of build 24. The app has only run on a Mac and in the iPhone simulator so far.
-- **Newest:** nothing you see: both apps are divided in the same fourteen parts now, so one part can be changed or grow by itself ([FEATURES.md](FEATURES.md), build 24). Before that, one style for every screen, *toys*: thick round buttons, a colour for every page, and
+- **Status:** both can be played from start to end, and both have everything of build 24. Build 25 is on the web only: there the look is tried out, and the app gets it when it's settled. The app has only run on a Mac and in the iPhone simulator so far.
+- **Newest:** calmer colours, those of a walk; a ring in the photo game that shows exactly what counts, and which film is in your camera; swiping from tab to tab and from species to species; lost rolls that never wait for you (build 25). Both apps are divided in the same fourteen parts, so one part can be
+  changed or grow by itself ([FEATURES.md](FEATURES.md), build 24). Before that, one style for every screen, *toys*: thick round buttons, a colour for every page, and
   what you don't need to play folded up ([UI.md](UI.md)); search and filters in the collection; zoom with one finger (build 23). 739 species, each where it really lives: your own landscape's most of the time, then your country's, your continent's, and now and then a rare visitor (build 22). Animals far away are dark shapes, every species has two types, and the best photo is the one the
   animal didn't mind (build 21). What still differs between the two: [FEATURES.md](FEATURES.md#what-still-differs).
 - **Next:** play it on a phone, and put the app on an iPhone. Then comparing collections, and walks that count while the app is closed.
@@ -43,8 +44,8 @@ changes it.)*
 
 **It isn't** a hunt, a quiz, an app that recognises animals through the camera, or a map that points at people.
 
-**How it should look and feel:** a bright, tilted toy world of simple shapes that you recognise at once. The buttons over it are **toys** too: thick, round, and they
-go down when you press them. Every page has its own colour, and one yellow always says "you can do this now". Everything you collect is **film**: dark, with amber numbers. The rules: [UI.md](UI.md); all of it on
+**How it should look and feel:** a tilted toy world of simple shapes that you recognise at once, in the calm colours of a walk. The buttons over it are **toys** of painted wood: thick, round, and they
+go down when you press them. Every page has its own colour, and one gold always says "you can do this now". Everything you collect is **film**: dark, with amber numbers. The rules: [UI.md](UI.md); all of it on
 one page, with knobs to try something else: `tools/style.html`.
 
 ## 3. The game
@@ -77,7 +78,7 @@ The game part by part, with its code in both apps and how to add to it: [FEATURE
 
 ✅ works · 🟡 partly · ⬜ not yet · — can't
 
-| | Web (build 24) | App (build 24) |
+| | Web (build 25) | App (build 24) |
 |---|---|---|
 | Map, camera, zoom with one finger, walking; season, weather and night | ✅ | ✅ |
 | Wildlife and places, to the horizon, on open land only | ✅ | ✅ |
@@ -91,11 +92,12 @@ The game part by part, with its code in both apps and how to add to it: [FEATURE
 | Dark animals far away, two types per species, At ease, the camera's settings, your last photos on a strip | ✅ | ✅ |
 | One use for everything you carry: film speeds, meals, flowers for pollen; rewards that never hold you up | ✅ | ✅ |
 | Calm screens: one job each, one style for all | ✅ | ✅ |
+| Calm colours, a ring that shows what counts, the film in your camera, swiping in the menus, rolls that never wait | ✅ | ⬜ after the owner's yes |
 | Hills | ✅ | ⬜ |
 | A debug panel on the phone | ✅ | ✅ |
 | Short buzzes · less motion | 🟡 not on iPhones · ✅ | ⬜ · ⬜ both need a small native plugin |
 | Counting walks while closed | — | ⬜ the reason for the app |
-| **Played on a real phone** | 🟡 up to build 20 by the owner; builds 21 to 24 still to be judged | ⬜ only in the iPhone simulator |
+| **Played on a real phone** | 🟡 up to build 20 by the owner; builds 21 to 25 still to be judged | ⬜ only in the iPhone simulator |
 
 Part by part: [FEATURES.md](FEATURES.md). What the app does next: `Docs/ROADMAP.md` in its repository.
 
@@ -251,8 +253,8 @@ In this order, with the reason. S, M, L = how big it is.
 
 | # | What | Why first |
 |---|---|---|
-| 1 | **Play it on a phone** (README, testing B): can you read every screen in the sun, do you find what's folded up, does the one-finger zoom feel right? And from 21 and 22: is what you meet really from where you are, do dark animals make you curious, do you notice At ease? | Builds 21 to 23 change how the game feels and looks more than any before, and a computer can't tell. Build 24 should look and play exactly like 23: anything that doesn't is a fault |
-| 2 | **The app on a real iPhone** (M; needs the Apple team). Its debug panel is ready: be anywhere, call any animal, see how much the phone can take, copy the log | It has only run in the simulator. Whatever that brings up comes before new features |
+| 1 | **Play it on a phone** (README, testing B): can you read every screen in the sun, do you find what's folded up, does the one-finger zoom feel right? From 25: are these colours calm *and* clear enough outside, do you trust the ring, does a swipe go where you meant? And from 21 and 22: is what you meet really from where you are, do dark animals make you curious, do you notice At ease? | Builds 21 to 23 change how the game feels and looks more than any before, and a computer can't tell. Build 24 should look and play exactly like 23: anything that doesn't is a fault |
+| 2 | **The app on a real iPhone** (M; needs the Apple team), with build 25 in it once its look is settled. Its debug panel is ready: be anywhere, call any animal, see how much the phone can take, copy the log | It has only run in the simulator. Whatever that brings up comes before new features |
 | 3 | **Check the species** in `tools/species.html`: the homes, the pictures, the facts and the two types, a region at a time. Start with your own | They're drafts, 739 of them. A game that teaches must be right, and this is what limits how many we can have |
 
 ### Next: finish the loop

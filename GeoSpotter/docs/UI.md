@@ -4,36 +4,39 @@ How every screen looks, what it's for, and what isn't on it. Read this before yo
 
 Build 21 gave every screen one job. Build 23 gave them all one style. The owner had found them too full and "too AI-looking": "pick a style, colour-theme and font group and stick with it", "make the buttons clear and big on what's important
 for the game, everything else can be hidden behind their respective collapsable fields". And of the first answer, flat black and white trail signs: "a bit stiff", make it "more playful and rounded, like the previous style but more coherent".
+Build 25 took the shouting out of its colours: they were "a bit too bright and harsh and don't fit well together". The app still has those of build 23 ([FEATURES.md](FEATURES.md#what-still-differs)).
 
 ## The style: toys
 
-The world of the game is made of small bright toys. So what you press is one too: **thick, round, and it goes down when you press it.** What you can't press lies flat. You see what to do before you've read a word:
+The world of the game is made of small toys of painted wood. So what you press is one too: **thick, round, and it goes down when you press it.** What you can't press lies flat. You see what to do before you've read a word:
 
 | It looks like this | So it's |
 |---|---|
 | **Thick:** a darker edge at its bottom | something to press. While you press it, the edge is at its top |
 | **Down,** in the bright colour | what's chosen: it stays down |
-| **Yellow** and thick | what you can do now. One on a screen at most, or one in each row of a list that's ready; on the map, a thing in reach |
-| **Flat** and white | to read |
+| **Gold** and thick | what you can do now. One on a screen at most, or one in each row of a list that's ready; on the map, a thing in reach |
+| **Flat** and cream | to read |
 | **Hollow:** an edge at its top | to fill: the search field |
 | **Dark** and flat | words over the map or a photo |
 | **Film** | your photos. Nothing else is black, and nothing else has letters of its own |
+| **A golden flower** with a word on it | new: a find you didn't have yet |
 
-- **Colours are crayons:** ten of them, each in five tones. **Every page has its own,** so you know where you are: Me is purple, Walks is blue, the collection is green. A species has the crayon of what it does, a place that of its kind.
+- **The colours are those of a walk:** ten crayons, leaf and moss, gold and amber, auburn, blossom, bramble, heather, river and lake, on cream paper. **None of them shouts:** they're about as strong as each other, and gold is the strongest, because that's the one you look for.
+  Your film and the animals are the brightest things on a screen. **Every page has its own,** so you know where you are: Me is heather, Walks is river blue, the collection is green. A species has the crayon of what it does, a place that of its kind, a film that of its canister.
 
   | Tone | For |
   |---|---|
   | `bright` | the band of a page, what's chosen, the pebble under a pictogram |
   | `edge` | the side of something bright; what's done, of a few |
-  | `deep` | words and pictograms in colour, on white |
-  | `tint` | the side of something white; what's still empty |
+  | `deep` | words and pictograms in colour, on cream |
+  | `tint` | the side of something cream; what's still empty |
   | `wash` | the page itself |
 
-- **Words are ink,** a green so dark it's nearly black, also on a colour. White is only for a pictogram on an animal's own colour.
+- **Words are ink,** a green so dark it's nearly black. On a dark crayon they're cream: which of the two a crayon takes is `on`, and follows from the colour itself.
 - **Nothing is quite straight:** a pebble has four different corners; prints, stamps and film lie a little crooked; what comes in does it with a spring. Words and buttons are straight.
 - **One typeface,** [M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c) (free, SIL Open Font License): its strokes are thick and end round, like those of the pictograms. Two weights, 500 to read and 900 to see from afar;
   five sizes, 14, 17, 22, 32 and 56 px. Nothing in capitals, nothing spaced out. Film is the exception: its frames keep the narrow capitals and the typewriter numbers of a real film's edge.
-- **Pictograms are thick and one colour.** What you carry is ink: film isn't blue and a meal isn't orange, their shapes tell them apart.
+- **Pictograms are thick and one colour.** What you carry is ink, and its shape tells it apart. Only film comes in three kinds that look the same, so each has the colour of its canister: 200 amber, for the day; 800 blue, for the shade; 3200 purple, for the night.
 
 What it stays away from, because every generated page looks like that: gradients, soft shadows, see-through panels, icons in pale circles, little headings in spaced capitals, colours that mean nothing.
 
@@ -53,16 +56,18 @@ So a rounder card, another green or a thicker button is one change, for both. A 
 ## Rules
 
 1. **Every screen has one job.** What it's about is the largest thing on it. If you can't name the job in half a sentence, it's two screens.
-2. **One yellow button at most:** what you came for. Everything else you can press is white. In *Care* that's every animal that's ready to go: each has its own.
+2. **One gold button at most:** what you came for. Everything else you can press is cream. In *Care* that's every animal that's ready to go: each has its own.
 3. **For everything on a screen: keep, icon, fold, move or cut.** *Keep* it when you decide something with it here and now. Make it an *icon* when you've seen it often. *Fold* it when some people want to know: facts, how a photo was taken,
    what a place is. *Move* it when there's a better moment or place. *Cut* it when nobody would miss it.
 4. **A fold says what's in it in two or three words,** and stays open where you left it open, also on the next species.
 5. **A budget of words** for the first screen of a page, on a phone of 390 × 844 (below).
 6. **A bar is progress,** everywhere; round the profile and the bag it's bent into a ring. Full means something happens.
 7. **A number has its icon, never its unit in words:** a star and `+80`, not "80 XP earned".
-8. **One close button,** the round white X at the bottom centre. Nothing else sits under it.
+8. **One close button,** the round X at the bottom centre. Nothing else sits under it.
 9. **A picture that's a control says so to a screen reader** (`aria-label`): every word that became an icon is still there for who can't see it.
 10. **Plain words.** No term of our own where an ordinary one will do, and no line you have to read twice.
+11. **What lies next to each other, you can swipe to:** a tab, a species. It follows your finger, and the button or the arrow for it is still there. What scrolls sideways itself (the filters, a strip) keeps its own.
+12. **Show it as it is.** What you aim at is as wide as what counts, the odds are counted with the rule itself, a bar is as full as it is. Never a picture that only looks like it.
 
 ## Screen by screen
 
@@ -73,8 +78,8 @@ So a rounder card, another green or a thicker button is one change, for both. A 
 | **First screen** | start | the name, one line, **Use my location**, and a way in without it | how it works (four pictures with a line each), your privacy, who made the map | | |
 | **The map** | go and look | who's in reach and what to do, as one sign; your level, your bag | everything | | |
 | **Now** (top left) | what's special now | season, time, weather, one sentence, **See 53 species** (what's out now) | who made the map | | |
-| **Photo game** | the moment | the rings, its name, its heart, your film, how close you are | another film; hints only in your first photos | | |
-| **After a photo** | savour it | the photo on film, who it is, what you got, **Keep it** | how you took it | | |
+| **Photo game** | the moment | the ring and its target, its name, its heart, the canister of your film, how close you are | another film: tap the canister; hints only in your first photos | | |
+| **After a photo** | savour it | the photo on film, beside the canister it came from; who it is, what you got, **Keep it** | how you took it | | |
 | **A place** | visit or free | its name, the disc, what to do or how long to wait | about this place | | |
 | **Profile · Me** | how far am I? | your level, what the next one brings, your last photos on one strip, three numbers that lead to their page | those pages | 59 → 25 → 26 | 40 |
 | **Profile · Buddy** | who walks with me? | its picture, its hearts, how far to the next | what your bond brings; another buddy; its page | 61 → 20 → 16 | 25 |
@@ -104,7 +109,7 @@ As in Pokémon GO's storage: type a name, or words that mean something, or press
 | `golden` | whoever has that look; with none of those on your film, a golden eagle |
 
 - **Two views:** *My film* (what you know, the newest first) and *Around here* (all that lives where you are, or in any other of the 60 regions, and how far you are with it).
-- **The row of buttons** under the field has what you need most: *Now* and the kinds of animals and plants. The button beside the field opens **all filters**, and the order your film lies in. Its yellow button says how many species are left.
+- **The row of buttons** under the field has what you need most: *Now* and the kinds of animals and plants. The button beside the field opens **all filters**, and the order your film lies in. Its gold button says how many species are left.
 - **Every button writes its word in the field.** So one place says what you're looking at, and you learn the words by pressing them. The cross clears it.
 - **No dead ends:** a filter that would leave nothing isn't there, and while you type it suggests the words it knows.
 - The words are in [`js/data/collection/search.js`](../js/data/collection/search.js), the rules in [`js/core/collection/search.js`](../js/core/collection/search.js): the same in both apps.
@@ -113,8 +118,8 @@ As in Pokémon GO's storage: type a name, or words that mean something, or press
 
 - **`python3 tools/check.py`** refuses a font size that isn't one of the five, a colour that isn't in `theme.js` (only film, the photo game and the darkroom have light of their own), words that can't be read on their colour, a kind or role
   without a crayon, a piece the app can't make, a `css/theme.css` that doesn't follow from `theme.js`, and a filter word that means two things.
-- **`tools/ui-check.js`** goes through every page as a player does, and says where there are too many words (`MOST_WORDS`), more than one yellow button, type under 14 px, a button without a name, something that sticks out of the screen or
-  ends under the X, or a filter that finds nothing.
+- **`tools/ui-check.js`** goes through every page as a player does, swiping too, opens a place of every kind, and says where there are too many words (`MOST_WORDS`), more than one gold button, type under 14 px, a word or pictogram you can hardly tell from
+  what's behind it, a button without a name, something that sticks out of the screen or ends under the X, or a filter that finds nothing.
 - **Raising a budget is a decision,** not a fix: write down here what the page's job became.
 
 ## Building a page
@@ -124,7 +129,7 @@ As in Pokémon GO's storage: type a name, or words that mean something, or press
 | Class | Is |
 |---|---|
 | `.toy` | something to press, with one of these shapes: |
-| `.btn` · `.go` · `.low` · `.wide` | a button · the yellow one · a lower one, beside something · as wide as the page |
+| `.btn` · `.go` · `.low` · `.wide` | a button · the gold one · a lower one, beside something · as wide as the page |
 | `.round` (`.low`) | goes somewhere: profile, bag, next, close |
 | `.chip` · `.tile` | one of a few, or a filter (`aria-pressed`: it's down) · a card you can press |
 | `.field` | hollow: something to type or to choose |
@@ -137,5 +142,7 @@ As in Pokémon GO's storage: type a name, or words that mean something, or press
 | `.small` `.title` `.big` `.huge` · `.bold` `.quiet` | sizes and weights of type; without one it's the size to read |
 | `.hue-…` | the crayon of whatever is in it |
 | `.over` | over the map or a photo: toys get a darker edge |
+
+What only film has is in [`css/film.css`](../css/film.css): a photo between its holes, its canister (`.side-can`), the golden flower (`.sticker`).
 
 A page is a `.stack` in the crayon of `HUE_OF.page`. Need a new piece? First see whether it isn't one of these; then it goes in `pieces.css`, and on `tools/style.html`.

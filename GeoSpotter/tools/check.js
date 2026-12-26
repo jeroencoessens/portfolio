@@ -16,6 +16,7 @@ import { SEASONS } from '../js/core/world/world.js';
 import { HAS, SearchWords } from '../js/core/collection/search.js';
 import { FILTERS, LETTERS, THREATENED } from '../js/data/collection/search.js';
 import { MEASURES, SPECIES_INFO, STATUS } from '../js/data/wildlife/species-info.js';
+import { contrast } from '../js/data/screens/crayons.js';
 import { COLORS, CRAYONS, HUE_OF } from '../js/data/screens/theme.js';
 import { APPROACHES, ROLES } from '../js/data/wildlife/types.js';
 import { WORDS } from '../js/data/screens/words.js';
@@ -23,7 +24,7 @@ import * as LABELS from '../js/data/world/world-labels.js';
 import { BUILD } from '../js/version.js';
 import { contentPage } from './content.js';
 import { ENTRY, printed } from './golden/kit.js';
-import { contrast, fontFiles, themeCss } from './theme.js';
+import { fontFiles, themeCss } from './theme.js';
 import { runGolden } from './golden.js';
 import { piecesUss } from './uss.js';
 
@@ -231,7 +232,7 @@ function style() {
 
   const { ink, paper, quiet, faint, go, help } = COLORS;
   const words = [['faint on ink', faint, ink], ['ink on go', ink, go], ['help on paper', help, paper], ['quiet on paper', quiet, paper]];
-  for (const [name, { bright, deep, tint, wash }] of Object.entries(CRAYONS)) words.push([`ink on ${name}`, ink, bright], [`ink on the tint of ${name}`, ink, tint], [`deep ${name} on paper`, deep, paper], [`quiet on a page of ${name}`, quiet, wash]);
+  for (const [name, { bright, deep, tint, wash, on }] of Object.entries(CRAYONS)) words.push([`the words on ${name}`, on, bright], [`ink on the tint of ${name}`, ink, tint], [`deep ${name} on paper`, deep, paper], [`quiet on a page of ${name}`, quiet, wash]);
   for (const [what, a, b] of words) expect(contrast(a, b) >= 4.5, `theme.js: you can't read ${what} (${contrast(a, b).toFixed(1)}, it takes 4.5)`);
 
   wrong.push(...piecesUss(read('css/pieces.css')).wrong.map((w) => `css/pieces.css: ${w}`));

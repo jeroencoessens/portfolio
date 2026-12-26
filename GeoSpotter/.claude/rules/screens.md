@@ -19,12 +19,14 @@ Read [docs/UI.md](../../docs/UI.md) before you add a button or a line of text an
   `js/data/screens/words.js`,** filled in by `say` and `sayMany` (`ui/base/format.js`). See and try all of it: `tools/style.html`.
 - **What a button, a card, a fold… is made of: `css/pieces.css`, for both apps** (`tools/uss.js` makes the app's `Pieces.uss` from it). So it only has what Unity knows too: classes, flex rows and columns with a `gap`, plain colours; no gradient, shadow, `calc`,
   `:first-child`, `::before` or grid. `check.py` says when it doesn't. What only the web does (the finger's cursor, a spring) is in `base.css` or the screen's own sheet, which otherwise only says where things are.
-- **A class `hue-…` gives a crayon to whatever is in it** (`--bright`, `--edge`, `--deep`, `--tint`, `--wash`); an animal's own colour is `--own`. **Words on a colour are ink,** never white. Over the map or a photo: `.over`, for a darker edge.
-- **Yellow (`.go`) = you can do this now.** At most one `.btn.go` on a screen (in a list, one in each row that's ready), never for what's chosen.
+- **A class `hue-…` gives a crayon to whatever is in it** (`--bright`, `--edge`, `--deep`, `--tint`, `--wash`); an animal's own colour is `--own`. **Words on a colour are `--on`:** ink on a light crayon, cream on a dark one. So what lies on paper inside something in colour needs
+  `color: var(--ink)` of its own, or it's cream on cream. Over the map or a photo: `.over`, for a darker edge.
+- **Calm** (owner: "too bright and harsh"): a new crayon is about as strong as the others, never stronger than gold.
+- **Gold (`.go`) = you can do this now.** At most one `.btn.go` on a screen (in a list, one in each row that's ready), never for what's chosen.
 - **No** gradient, shadow, blur or see-through panel. Info that you can't press has `pointer-events: none`.
 - **Five sizes of type** (`--f-small … --f-huge`), nothing under 14 px, two weights, no capitals, no letter-spacing. Only film has letters of its own (`--display`).
 - **What isn't needed to play is folded up** (`fold()`; owner), under two or three words, and stays open on the next page (`unfold`).
-- `tools/check.py` and `tools/ui-check.js` guard the sizes, the colours, whether words can be read, the yellow buttons and the names of pictograms.
+- `tools/check.py` and `tools/ui-check.js` guard the sizes, the colours, whether words and pictograms can be told from what's really behind them, the gold buttons, swiping and the names of pictograms.
 
 ## The HUD and the pages
 
@@ -33,11 +35,13 @@ Read [docs/UI.md](../../docs/UI.md) before you add a button or a line of text an
 - **A bar is progress,** and full means something happens; round the profile (XP) and the bag (pollen) it's a ring. **What you earn flies there,** and never holds you up.
 - **Three looks** for everything you can act on: out of reach (its own colour), ready (gold, chevron, ripple), done (lavender fading
   back, or washed out). Never gold while cooling down.
-- **One close button:** the round white X at the bottom centre (`closeButton`; owner, both apps).
+- **One close button:** the round X at the bottom centre (`closeButton`; owner, both apps).
   Nothing else sits under it (scrolling content gets ~100 px of padding). Cards with their own Continue button have none. Escape and
   tapping outside still work. In the menus it goes one level back: species → collection → map.
 - **Menus are full screen** (Bag, Profile): a band with the tabs in the page's crayon, then what the page is about, large (`.lead`, `.big`, `.huge`), its list, and what's folded up. A species' page lies over it, with a band of its own at the bottom for the
   arrows and the X (from 540 px high).
+- **You swipe to what's next to it** (`ui/base/swipe.js`; owner): a tab, a species. The menus have two bodies and two pages for a species, and draw the next one beside this one as soon as a swipe starts, so `menus.body` and `menus.page` are another element after each. What you slide along, drag or type in keeps its finger (`.swipe`, `input`,
+  `dialog`: give a new strip that class), and the end of a swipe isn't a tap. The list of species you step through is decided when you open one (`menus.list`): sorted again at every step, back wasn't where you came from.
 - **Full-screen views make what's under them `inert`** (the HUD, the menu under a species' page), so keys and screen readers don't end up there. Toasts lie over everything, and wait until the numbers of what you just earned are gone (`flight.quiet`).
 - **Credits instead of an (i) button** (owner): on the intro screen and in the context popover.
 - **Shared parts:** `ui/base/pieces.js` (the pieces as HTML: `closeButton`, `fold`, `pebble`, `kind`, `bar`, `facts`, `gifts`…), `ui/base/overlay.js` (`Overlay`: what everything that lies over the map is made from: is it open, whom it tells, Escape and the other keys), `ui/base/page.js` (`drawPage`: draws a
