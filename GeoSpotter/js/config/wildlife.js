@@ -27,6 +27,8 @@ export const GROUPS = {
 };
 
 export const RARITY = { 1: 'Common', 2: 'Uncommon', 3: 'Rare', 4: 'Very rare' };
+export const QUIRKS = { EVERY_S: 9, LASTS_S: 1.6 }; // on the map each animal you recognise does its own thing now and then (data/models/quirks.js)
+export const RARE_FROM = 3; // from here on finding one is something: gold, a light on the map, a word as you meet it
 
 // Seeded spawns (core/wildlife/spawns.js): the same for every player, no server.
 export const SPAWNS = {

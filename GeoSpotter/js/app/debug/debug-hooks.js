@@ -192,7 +192,7 @@ export function readings() {
     world: ctx ? `${ctx.season} · ${ctx.daylight} · ${ctx.zone} · ${ctx.regions.map((r) => r.id).join(', ')}` : '—',
     weather: ctx?.weather ? `${ctx.weather}${ctx.tempC !== null ? ` · ${ctx.tempC} °C` : ''}` : 'unknown',
     spawns: `${sources.spawns.length} around you${spawnService.pending ? ` · ${spawnService.pending} waiting for map data` : ''} · seed "${CONFIG.SPAWNS.WORLD_SEED}"`,
-    guide: `${collection.speciesCount} species found · catalogue v${app.catalogVersion ?? '?'} (${app.catalog.length} species)`,
+    guide: `${collection.totals.species} species met · catalogue v${app.catalogVersion ?? '?'} (${app.catalog.length} species)`,
     band: `${speedBand(mps, CONFIG.MOVEMENT.BANDS)} at ${mps.toFixed(1)} m/s${fast ? ` · pill: ${fast}` : ''}`,
     walked: `${km(movement.todayM())} today · ${km(movement.weekM())} this week · ${km(movement.data.totalM)} total`,
     buddy: buddy ? `${buddy.name} · ${movement.buddyBond?.hearts || 0} ♥ · level ${movement.buddyLevel} · ${buddyMood()}` : 'none (Profile › Buddy)',

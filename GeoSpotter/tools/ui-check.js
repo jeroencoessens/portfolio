@@ -219,6 +219,8 @@ export async function checkPages() {
     const { entry: next } = menus.speciesPage;
     for (const way of [-1, 1]) await swipe(menus.page, way);
     if (menus.speciesPage.entry !== next) found.push(`a swipe on from ${next.id} and back: it's ${menus.speciesPage.entry.id}`);
+    for (const fold of menus.page.querySelectorAll('details')) fold.open = false; // the game remembers what you had open
+    await pause(20);
   }
   menus.close();
 

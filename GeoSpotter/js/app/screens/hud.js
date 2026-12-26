@@ -38,7 +38,7 @@ function wildlife({ name, spawn }) {
   const act = !film ? W.noFilm : tooFast() ? W.slowDown : W.photograph;
   const can = act === W.photograph;
   const cost = can && film <= CONFIG.FILM.LOW ? { icon: 'ui:film', text: String(film) } : undefined;
-  return { art: `art:${spawn.entry.art}`, own: spawn.tint || spawn.entry.tint, name, act, can, cost };
+  return { art: `art:${spawn.entry.art}`, own: spawn.tint || spawn.entry.tint, name, rarity: spawn.entry.rarity, act, can, cost };
 }
 
 /** A place: visit it, free who's there, or wait until it's ready again. */

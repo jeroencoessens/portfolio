@@ -1,11 +1,13 @@
 // The HUD: everything drawn over the map. Three round buttons that go somewhere (where and when, your profile, your bag), the sign
 // for what's in reach, and messages. Drawing only: js/app/screens/hud.js decides what to show. Owner's rule: as little text as possible here.
 
+import { CONFIG } from '../../config.js';
 import { clamp } from '../../core/base/maths.js';
 import { svgIcon } from '../../data/screens/icons.js';
 import { WORDS } from '../../data/screens/words.js';
 import { esc, say, sayMany } from '../base/format.js';
 import { dots, pebble } from '../base/pieces.js';
+import { rarityMark } from '../film/film.js';
 
 const W = WORDS.hud;
 const $ = (id) => document.getElementById(id);
@@ -71,8 +73,8 @@ export class Hud {
 
   /**
    * What's in reach, and what you can do with it. null when nothing is: there's no sign then, exploring is the point.
-   * @param {{key:string, art:string, own?:string, hue?:string, name:string, act?:string, can?:boolean, cost?:{icon?:string, text?:string}, dots?:boolean[]}|null} it
-   *   art: an icon id ('art:…' for wildlife, 'ui:…' for places); own: an animal's own colour; hue: the crayon of anything else; act: the verb, or what keeps you from it; can: you can do it now;
+   * @param {{key:string, art:string, own?:string, hue?:string, name:string, rarity?:number, act?:string, can?:boolean, cost?:{icon?:string, text?:string}, dots?:boolean[]}|null} it
+   *   art: an icon id ('art:…' for wildlife, 'ui:…' for places); own: an animal's own colour; hue: the crayon of anything else; rarity: of wildlife; act: the verb, or what keeps you from it; can: you can do it now;
    *   cost: in the corner: your last film, how many are waiting; dots: how much of its area you've done
    */
   setInteraction(it) {
@@ -88,6 +90,7 @@ export class Hud {
     el.innerHTML = `
       ${pebble(it.art, { ...it, size: 36 })}
       <span class="sign-words">
+        ${it.rarity >= CONFIG.RARE_FROM ? rarityMark(it.rarity) : ''}
         <small class="two-lines">${esc(it.name)}</small>
         ${it.cost ? `<small class="cost">${icon ? svgIcon(icon, { size: 18 }) : ''}${esc(text)}</small>` : ''}
         ${it.act ? `<b>${esc(it.act)}</b>` : ''}

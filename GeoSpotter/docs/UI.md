@@ -4,7 +4,7 @@ How every screen looks, what it's for, and what isn't on it. Read this before yo
 
 Build 21 gave every screen one job. Build 23 gave them all one style. The owner had found them too full and "too AI-looking": "pick a style, colour-theme and font group and stick with it", "make the buttons clear and big on what's important
 for the game, everything else can be hidden behind their respective collapsable fields". And of the first answer, flat black and white trail signs: "a bit stiff", make it "more playful and rounded, like the previous style but more coherent".
-Build 25 took the shouting out of its colours: they were "a bit too bright and harsh and don't fit well together". The app still has those of build 23 ([FEATURES.md](FEATURES.md#what-still-differs)).
+Build 25 took the shouting out of its colours: they were "a bit too bright and harsh and don't fit well together". Build 27 put the animals, rare finds and progress first, and learning where you find it when you feel like it. The app still has the colours of build 23 ([FEATURES.md](FEATURES.md#what-still-differs)).
 
 ## The style: toys
 
@@ -53,6 +53,20 @@ What it stays away from, because every generated page looks like that: gradients
 
 So a rounder card, another green or a thicker button is one change, for both. A sheet of one screen only says where things are.
 
+## What comes first
+
+The owner (build 27): the game is about "the satisfying, quirky, cute animals and species collecting and feeling the dopamine of finding rare stuff and progressing". Facts are "just for the curious few", never "shoved down anyone's throat, it comes off as condescending". So everything on a screen has one of three places:
+
+| | What it is | How it looks | For example |
+|---|---|---|---|
+| **1. The animal** | who is it, how rare is it, is it new? | first and largest: its picture, then the four diamonds and its name | *Rare!* as the photo screen opens, the gold light on the map, the golden flower, your finest finds on *Me* |
+| **2. What's next** | what you can do now, what you're getting further with, what gets you more | thick, or a pictogram, a number or a bar; a word or two | **Keep it**, the shot list, how much you've met of what lives around you |
+| **3. For who's curious** | facts, how it's doing, how the photo was taken | folded up, last, and quiet | *Field notes*, *This photo* |
+
+- **The third never comes by itself:** no pop-up, no quiz, nothing you get for reading, no "did you know?". On a small phone it's what goes first.
+- **It moves up when you can do something with it, and only then:** how to come near one that minds you (the first time you meet such an animal), what would have helped (after a smear), where and when to look (on the page of one you don't have yet). That's how you learn: it gets you a better photo or a rarer find.
+- **It never says what you should do.** What isn't going well comes with what helps, as something that's true, not as a task.
+
 ## Rules
 
 1. **Every screen has one job.** What it's about is the largest thing on it. If you can't name the job in half a sentence, it's two screens.
@@ -72,27 +86,28 @@ So a rounder card, another green or a thicker button is one change, for both. A 
 
 ## Screen by screen
 
-*Words* are on the whole page as it opens, without what's folded up: in build 20 → 21 → 23. *At most* is the budget for its first screen.
+*Words* are on the whole page as it opens, without what's folded up: in build 20 → 21 → 23 (→ 27, where it changed). *At most* is the budget for its first screen.
 
 | Screen | Its one job | On it | Folded up, or one tap further | Words | At most |
 |---|---|---|---|---|---|
 | **First screen** | start | the name, one line, **Use my location**, and a way in without it | how it works (four pictures with a line each), your privacy, who made the map | | |
 | **The map** | go and look | who's in reach and what to do, as one sign; your level, your bag | everything | | |
 | **Now** (top left) | what's special now | season, time, weather, one sentence, **See 53 species** (what's out now) | who made the map | | |
-| **Photo game** | the moment | the ring that lands on its line, in the colour of your chance; its name and how shy it is, its heart, how close you are; your film and your scents | another film: tap the canister; the lens by hand: turn the ring; hints only in your first photos | | |
-| **After a photo** | savour it | the photo on film, beside the canister it came from; who it is, what you got, **Keep it** | how you took it | | |
+| **Photo game** | the moment | the ring that lands on its line, in the colour of your chance; its name, how rare and how shy it is, its heart, how close you are; your film and your scents | another film: tap the canister; drawing a circle: a hand shows it until you've done it once; hints only in your first photos | | |
+| **After a photo** | savour it | the photo on film, beside the canister it came from; how rare, who it is, what you got, and one thing you're getting further with (your region, or its shot list), **Keep it** | field notes: a fact, and how you took it | | |
 | **A place** | visit or free | its name, the disc, what to do or how long to wait | about this place | | |
-| **Profile · Me** | how far am I? | your level, what the next one brings, your last photos on one strip, three numbers that lead to their page; in a corner the sound, on or off | those pages | 59 → 25 → 26 | 40 |
+| **Profile · Me** | how far am I? | your level, what the next one brings, your twelve finest finds, four numbers: species met, at ease, your best circle, set free; in a corner the sound, on or off | those pages | 59 → 25 → 26 → 46 | 40 |
 | **Profile · Buddy** | who walks with me? | its picture, its hearts, how far to the next | what your bond brings; another buddy; its page | 61 → 20 → 16 | 25 |
 | **Profile · Walks** | this week | how far, three goals with their gifts, the next lost roll | the month, badges, what counts | 130 → 46 → 30 | 30 |
 | **Bag · Collection** | find, and look back | the search field, the filters, your film | a species, all filters, another region | – → 63 → 31 | 60 |
 | **Bag · Items** | what can I do with it? | **Open your lost rolls**, and how much of everything | what each thing is for | 100 → 47 → 24 | 35 |
 | **Bag · Care** | who needs me? | every patient with a bar, and one button each: **Feed**, or **Let it go**; who waits for a place, as pictures | where others wait for you | 139 → 65 → 29 | 40 |
 | **Bag · Stamps** | where have I been? | your stamps by area | the nearest places without one | 130 → 73 → 51 | 60 |
-| **A species** | who is it? | your photo, its looks, its name, what it does, how to photograph it, how rare it is | about it, where and when, how to photograph it, this photo, the two of you | 283 → 100 → 29 | 45 |
+| **A species** | who is it, and what's left to get of it? | your photo, its looks, how rare it is, its name, its shot list, what it does, **Walk with it** | where and when, this photo, the two of you, field notes | 283 → 100 → 29 → 44 | 45 |
 | **A lost roll** | who's on it? | the frame | what can be on it (the odds) | | |
 
-- **Me** has your last photos now, from the collection: some of its words are printed on the film. Its numbers fit above the round X, also on a phone with a notch.
+- **Me** has your finest finds since build 27, where your last photos were (those are on top of the collection). More than half of its words are the names on that film. Its first numbers fit above the round X, also on a phone with a notch.
+- **A species** says what's left to get of it before it says anything about it: six pictograms, and one line about the one you tap.
 - **Care** may have 40: four patients whose names are two words long make 36 (build 26), and who they are is what the page is for.
 - **The collection and the stamps** are mostly names, on a full screen of them: 20 of the collection's 31. That's what they're for.
 - **A species you don't know** keeps its name to itself: its shape, what it does, how rare it is, and where and when to look.
@@ -136,10 +151,10 @@ As in Pokémon GO's storage: type a name, or words that mean something, or press
 | `.chip` · `.tile` | one of a few, or a filter (`aria-pressed`: it's down) · a card you can press |
 | `.field` | hollow: something to type or to choose |
 | `.card` · `.fold` · `.row` · `.fact` | to read · folded up · a line of a list · a line with a pictogram |
-| `.pebble` (`.low`, `.own`) · `.kind` · `.tag` · `.count` | a pictogram on a crayon (or an animal's own colour) · that with its word · how something is · so many wait there |
+| `.pebble` (`.low`, `.own`) · `.kind` · `.tag` (`.low`) · `.count` | a pictogram on a crayon (or an animal's own colour) · that with its word · how something is (quietly) · so many wait there |
 | `.portrait` · `.gifts` | an animal's picture · pictograms with their numbers |
 | `.bar` · `.dots` | how far · how many of a few |
-| `.stack` · `.columns` · `.chips` | under each other · next to each other, all as wide · a row that wraps |
+| `.stack` · `.columns` · `.chips` · `.tags` | under each other · next to each other, all as wide · a row that wraps · a row of tags |
 | `.tabs` · `.label` | the band of a page · words over the map or a photo |
 | `.small` `.title` `.big` `.huge` · `.bold` `.quiet` | sizes and weights of type; without one it's the size to read |
 | `.hue-…` | the crayon of whatever is in it |

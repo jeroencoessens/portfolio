@@ -22,7 +22,7 @@ import { Emitter } from '../base/events.js';
 import { isScene } from '../places/scenes.js';
 
 const DAY_MS = 24 * 3600 * 1000;
-const NO_STATS = { visited: 0, acted: 0, observed: 0, cleared: 0, released: 0, bloomed: 0, byHand: 0, scented: 0 };
+const NO_STATS = { visited: 0, acted: 0, observed: 0, cleared: 0, released: 0, bloomed: 0, drawn: 0, bestCircle: 0, scented: 0 };
 
 /** Total XP needed to reach a level: L2 = 200, L3 = 600, L4 = 1200, L5 = 2000… */
 export const xpForLevel = (level) => 100 * level * (level - 1);
@@ -163,14 +163,22 @@ export class Progress extends Emitter {
     return Object.entries(this.data.blooms);
   }
 
-  /** Counters: visited, acted, observed, cleared, released, bloomed, byHand (photos), scented (scents used). */
+  /** Counters: visited, acted, observed, cleared, released, bloomed, drawn (photos taken with a circle), scented (scents used); and bestCircle, in percents. */
   get stats() {
     return this.data.stats;
   }
 
-  /** Count one more, of what isn't counted by what you did here: 'byHand' or 'scented'. */
-  count(what, now = Date.now()) {
-    this.data.stats[what]++;
+  /** You used a scent. */
+  scented(now = Date.now()) {
+    this.data.stats.scented++;
+    this.#save(now);
+  }
+
+  /** You drew a circle, this round (percents). */
+  drew(round, now = Date.now()) {
+    const { stats } = this.data;
+    stats.drawn++;
+    stats.bestCircle = Math.max(stats.bestCircle, round);
     this.#save(now);
   }
 

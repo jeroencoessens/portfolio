@@ -7,6 +7,8 @@ import { CREDITS } from '../js/data/screens/credits.js';
 import { DARK, DARKER, DAY, POSES, TEXTURE_OF } from '../js/data/film/film.js';
 import { ICONS } from '../js/data/screens/icons.js';
 import { CREATURES, MARKS, PAINT, PAINT_LIKE, PLACES } from '../js/data/models/models.js';
+import { QUIRKS } from '../js/data/models/quirks.js';
+import { isStill } from '../js/core/wildlife/groups.js';
 import { ATMOSPHERE } from '../js/data/world/atmosphere.js';
 import { paletteFor } from '../js/core/world/atmosphere.js';
 import { REGIONS } from '../js/data/world/regions.js';
@@ -15,7 +17,7 @@ import { clueOf } from '../js/core/film/rolls.js';
 import { SEASONS } from '../js/core/world/world.js';
 import { HAS, SearchWords } from '../js/core/collection/search.js';
 import { FILTERS, LETTERS, THREATENED } from '../js/data/collection/search.js';
-import { MEASURES, SPECIES_INFO, STATUS } from '../js/data/wildlife/species-info.js';
+import { MEASURES, SPECIES_INFO, STATUS, THREATS } from '../js/data/wildlife/species-info.js';
 import { contrast } from '../js/data/screens/crayons.js';
 import { COLORS, CRAYONS, HUE_OF } from '../js/data/screens/theme.js';
 import { APPROACHES, ROLES } from '../js/data/wildlife/types.js';
@@ -83,8 +85,18 @@ function species() {
     expect(!info.weight || (info.weight[0] > 0 && info.weight[0] < info.weight[1]), `${id}: weight ${info.weight}`);
     expect(ENTRY(id)?.group !== 'tree' || info.size[2] > 200, `${id}: a tree of ${info.size[2]} cm (sizes are in centimetres)`);
     expect(!info.status || STATUS[info.status], `${id}: status ${info.status}`);
+    const [why, unwell] = [info.threats?.length || 0, info.status === 'NT' || THREATENED.includes(info.status)];
+    expect(unwell ? why === 1 || why === 2 : !why, `threats.js: ${id} (${info.status}) is in ${why} of them`);
     expect(!info.family.startsWith('undefined') && info.food && info.spot && [1, 2].includes(info.facts.length), `${id}: a family, what it eats, a tip and one or two facts`);
     for (const text of [info.spot, ...info.facts]) expect(text.length <= 170 && SENTENCE.test(text), `${id}: too long, or no full stop: ${text}`);
+  }
+}
+
+/** Why some of them aren't doing well: ids that exist, a pictogram, and what helps in the same line. */
+function threats() {
+  for (const [id, { icon, text, of }] of Object.entries(THREATS)) {
+    expect(ICONS[icon] && /\bhelps?\b/.test(text) && text.length <= 100, `threats.js ${id}: ${text}`);
+    allOf(of, Object.keys(SPECIES_INFO), `threats.js ${id}`);
   }
 }
 
@@ -135,6 +147,16 @@ function models() {
       expect(!part.a || part.at, `model ${name}: a moving part without a pivot`);
       allOf(Object.keys(part), PART, `model ${name}`);
     }
+  }
+  for (const art of new Set(CATALOG.filter((e) => !isStill(CONFIG.GROUPS, e)).map((e) => e.art))) {
+    expect(Object.values(QUIRKS).filter(({ of }) => of.includes(art)).length === 1, `quirks.js: ${art} needs one quirk`);
+  }
+  for (const [name, { of, keys }] of Object.entries(QUIRKS)) {
+    const [times, poses] = [0, 1].map((i) => keys.map((key) => key[i]));
+    allOf(of, Object.keys(CREATURES), `quirk ${name}`);
+    expect(times[0] === 0 && times.at(-1) === 1 && times.every((t, i) => !i || t > times[i - 1]), `quirk ${name}: from 0 to 1, in order`);
+    for (const pose of [poses[0], poses.at(-1)]) expect(!Object.keys(pose).length, `quirk ${name}: begins and ends as always`);
+    allOf(poses.flatMap(Object.keys), ['up', 'nod', 'tilt', 'turn', 'wide', 'tall'], `quirk ${name}`);
   }
   const drawn = Object.keys(ICONS).filter((key) => key.startsWith('art:')).map((key) => key.slice(4));
   for (const art of Object.keys(CREATURES)) expect(drawn.includes(art), `no icon art:${art}`);
@@ -248,6 +270,7 @@ function style() {
 species();
 regions();
 types();
+threats();
 models();
 places();
 words();

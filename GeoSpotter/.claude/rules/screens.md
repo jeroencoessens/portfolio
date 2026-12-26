@@ -30,6 +30,7 @@ Read [docs/UI.md](../../docs/UI.md) before you add a button or a line of text an
 
 ## The HUD and the pages
 
+- **What comes first** (owner, build 27; UI.md): 1. the animal: who, how rare, is it new; 2. what's next: what you can do, what you're getting further with; 3. what there is to read: folded, last, never by itself. A fact on a card, a toast or the map is one too many.
 - **As little text as possible on the main view.** Context top-left, debug and mode tag top-right (only "Demo", or "±48 m" when it's more than 30 m off), profile bottom-left, bag
   bottom-right; bottom-centre one sign, with what it is and what you can do, **only when something is in reach**. The film you have left is on it only from `FILM.LOW` down.
 - **A bar is progress,** and full means something happens; round the profile (XP) and the bag (pollen) it's a ring. **What you earn flies there,** and never holds you up.

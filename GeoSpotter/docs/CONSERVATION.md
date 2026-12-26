@@ -1,8 +1,19 @@
 # From looking to caring: learning about species, and saving them
 
-**Status:** a proposal (26 Dec 2026), nothing built. The owner asked how the game can teach more and make people excited about the animals of their own region and about saving them, with rewards and longer
-stories for the buddy, the animals in care and the ones in the collection. The owner picks what comes first ([which first?](#which-first)). Every text about an animal on this page is an example of
-the tone: a person has to check it before it goes in the game. Facts have their sources at the end; *(summary only)* means read in a search result, not on the page itself.
+**Status (build 27):** a source of ideas, not a plan to work through. It was written for the owner's question of build 26: how can the game teach more, and make people excited about saving the animals of their own region? Their answer to it sets the tone for everything below:
+
+> What there is to learn is "mostly there just for the curious few who want to see content when they feel like it, but it shouldn't be shoved down anyone's throat, it comes off as condescending". What the game is about: "the satisfying, quirky, cute animals and species collecting and feeling the dopamine of finding rare stuff and progressing". And learning may "guide in the right direction … to earn more rewards".
+
+| | |
+|---|---|
+| **Built** (27) | *Field notes*, folded up at the bottom of a species' page and on the card after a photo. For the 131 species that aren't doing well one line for each thing that's wrong, with what helps in the same line (`data/wildlife/threats.js`: nine causes) |
+| **Built instead of notes that open one by one** | The **shot list**: another way to photograph it, and finer film for all of them. What you do with the animal is the goal, and what there is to read is never locked |
+| **Next, and why** | **Who belongs together** and **rolls with a story** ([PROJECT](PROJECT.md#7-the-plan), plan 4): both are something to find and complete first, and something to read second |
+| **Later, if anybody asks for it** | your patient's story, your buddy's year, a place you bring back |
+| **Not** | *At risk here* as a list to work through, *One small thing for real* (a promise): that's the game telling you what to do |
+
+Every text about an animal on this page is an example of the tone: a person has to check it before it goes in the game. Facts have their sources at the end; *(summary only)* means read in a search result, not on the page itself.
+**Everything from here on is the proposal as it was.**
 
 ---
 
@@ -145,7 +156,7 @@ You choose one green stop near home. Pollen now opens flowers for a while; here 
 **Do we notice that it works?** Ask five to ten players, before and after two weeks: name five wild animals from around here; what threatens one of them; what can you do; did you do anything? If the third answer doesn't get better, the texts are nice, but they don't work.
 
 **To decide (owner):**
-1. **Which one first?** My advice: 1, then 2.
+1. **Which one first?** My advice was: 1, then 2. (Now: pairs, then 2. See the top of this page.)
 2. **Which region do we begin with?** The one where you walk: then you can check it yourself.
 3. **For whom is it** (PROJECT, decision 1)? For children the texts, the questions and the privacy rules are stricter.
 

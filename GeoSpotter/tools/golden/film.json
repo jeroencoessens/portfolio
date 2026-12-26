@@ -20,6 +20,26 @@
      ],
      1
     ],
+    [
+     [
+      "european-robin",
+      "classic",
+      {"complete":true,"photo":{"at":1796644800000,"biome":"park","build":0.6,"daylight":"night","size":0.4,"tier":"sharp","view":{"seed":77}}}
+     ],
+     1
+    ],
+    [
+     [
+      "european-robin",
+      "classic",
+      {
+       "complete": true,
+       "perfect": true,
+       "photo": {"at":1796644800000,"biome":"park","build":0.6,"daylight":"night","size":0.4,"tier":"sharp","view":{"seed":77}}
+      }
+     ],
+     2
+    ],
     [["european-robin","classic",{"found":{"at":1796644800000,"biome":"forest","build":0.2,"daylight":"twilight","finish":3,"seed":99,"size":0.1}}],3],
     [
      [
@@ -35,14 +55,18 @@
     ]
    ],
    "finish.finishOf": [
-    [["european-robin","classic",false],0],
-    [["european-robin","classic",true],1],
-    [["european-robin","shiny",false],4],
-    [["european-robin","shiny",true],4],
-    [["eurasian-otter","frost",false],3],
-    [["eurasian-otter","frost",true],3],
-    [["bengal-tiger","classic",false],3],
-    [["bengal-tiger","classic",true],3]
+    [["european-robin","classic",0],0],
+    [["european-robin","classic",1],1],
+    [["european-robin","classic",2],2],
+    [["european-robin","shiny",0],4],
+    [["european-robin","shiny",1],4],
+    [["european-robin","shiny",2],4],
+    [["eurasian-otter","frost",0],3],
+    [["eurasian-otter","frost",1],3],
+    [["eurasian-otter","frost",2],3],
+    [["bengal-tiger","classic",0],3],
+    [["bengal-tiger","classic",1],3],
+    [["bengal-tiger","classic",2],3]
    ],
    "finish.frameOf": [
     [

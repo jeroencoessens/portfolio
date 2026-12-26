@@ -2,8 +2,8 @@
 // the real sun. ui/photo/ owns the game; this only draws:
 //   • an eye-level camera, like a wildlife photographer's, that orbits the animal and zooms. The distance fits the
 //     animal's size, so a robin and a deer fill the frame alike
-//   • the animal, which stays put: it keeps the heading it opened with and idles in place; in a "moment" it
-//     stands tall, and a nervous one fidgets. It never turns, wanders or runs: a startle is shown by the game
+//   • the animal, which stays put: it keeps the heading it opened with and idles in place; in a "moment" it does its
+//     quirk (data/models/quirks.js), and a nervous one fidgets. It never turns, wanders or runs: a startle is shown by the game
 //   • its look: its coat in that skin (core/wildlife/skins.js), and twinkling stars around a shiny
 //   • light from the real sun: put it behind you and the animal's face is lit ("Good light")
 //   • the sky (sky.js) and everything around it (backdrop.js), with a haze toward the horizon
@@ -16,6 +16,7 @@ import { RAD, TAU } from '../../core/base/maths.js';
 import { photoLight } from '../../core/world/atmosphere.js';
 import { smoothingFactor as damp, wrapPi } from '../../core/base/geo.js';
 import { coatOf } from '../../core/wildlife/skins.js';
+import { PEAK } from '../../data/models/quirks.js';
 import { ATMOSPHERE } from '../../data/world/atmosphere.js';
 import { creatureRecipe } from '../models/model-kit.js';
 import { Model } from '../models/model.js';
@@ -38,7 +39,7 @@ const THUMB_ROOM = 3.1; // …this many times the radius of its focus ring wide,
 const THUMB_MIN = 0.4; // …at least this much of the photo, or it gets blurry
 const HEADROOM = 0.05; // free space above its head, as a share of the photo
 const JPEG = 0.86; // its quality
-// The lens turned by hand is wide open: so many points on it, spread as the seeds of a sunflower. A light far away becomes a disc of this radius (a share of the photo).
+// For a photo with a good circle round it the lens is wide open: so many points on it, spread as the seeds of a sunflower. A light far away becomes a disc of this radius (a share of the photo).
 const OPEN = { POINTS: 32, RADIUS: 0.042 };
 const LENS = Array.from({ length: OPEN.POINTS }, (_, i) => [Math.cos, Math.sin].map((of) => of(i * 2.4) * Math.sqrt(i / OPEN.POINTS) * OPEN.RADIUS));
 const PHONE_SHAPE = 844 / 390; // the screen a developed photo is cut from
@@ -196,7 +197,7 @@ export class Viewfinder {
     this.camera.updateProjectionMatrix();
   }
 
-  /** @param {{moment:boolean, restless:boolean}} mood  it poses; it fidgets */
+  /** @param {{posing:number|null, restless:boolean}} mood  how far it is with its quirk (core/wildlife/quirks.js); it fidgets */
   update(dt, mood) {
     if (!this.animal) return;
     this.t += dt;
@@ -210,12 +211,9 @@ export class Viewfinder {
     this.#render();
   }
 
-  #pose(dt, { moment, restless }) {
+  #pose(dt, { posing, restless }) {
     const { t, animal } = this;
     const { root, body, motion } = animal;
-    body.position.set(0, 0, 0);
-    body.rotation.set(0, 0, 0);
-    body.scale.set(1, 1, 1);
     animal.animate(t, dt);
     if (motion === 'jump') {
       // Fish leap now and then (lower than on the map, so the ring doesn't jump about); between leaps they stay
@@ -233,7 +231,7 @@ export class Viewfinder {
       body.position.x *= 0.5; // it flutters around less than on the map, so it stays in frame
       body.position.z *= 0.5;
     }
-    if (moment) body.scale.set(1.04, 1.1, 1.04);
+    animal.quirk(posing);
     if (restless) body.position.x += Math.sin(t * 40) * 0.025;
     if (this.stars.parent) this.#twinkle();
 
@@ -285,7 +283,7 @@ export class Viewfinder {
   /** The same on a screen of this size. */
   #subjectOn(w, h) {
     const p = this.animal.body.getWorldPosition(tmp);
-    p.y += this.h * 0.5;
+    p.y += this.h * 0.5 - this.animal.leap; // it jumps in the ring, not with it
     const d = p.distanceTo(this.camera.position);
     p.project(this.camera);
     const px = h / 2 / (d * TAN); // px per metre, that far away
@@ -305,15 +303,15 @@ export class Viewfinder {
   /**
    * The photo you just took: {print, thumb}, two squares around the animal as JPEGs (data URLs), or null: this browser won't let us, or took the canvas
    * away (the card then shows an icon).
-   * @param {boolean} byHand  the lens was turned by hand: what's nearer or further than the animal melts away
+   * @param {boolean} soft  with a good circle round it: what's nearer or further than the animal melts away
    */
-  capture(byHand) {
+  capture(soft) {
     const { width, height } = this.canvas;
     const square = this.#squareOn(width, height);
-    return this.#prints(square, this.#subjectOn(width, height), byHand && square.w / height);
+    return this.#prints(square, this.#subjectOn(width, height), soft && square.w / height);
   }
 
-  /** open: (by hand) how much of the height you see the photo is wide. */
+  /** open: with a wide-open lens; how much of the height you see the photo is wide. */
   #prints(square, subject, open) {
     if (this.renderer.getContext().isContextLost()) return null; // it would be a black picture
     const close = squareIn(square, subject, Math.min(square.w, Math.max(square.w * THUMB_MIN, subject.r * THUMB_ROOM)));
@@ -357,7 +355,7 @@ export class Viewfinder {
   /**
    * Take one photo of a scene without showing it (this canvas may be hidden), framed like one taken on a phone.
    * @param {object} o  as open(): the scene as you met it; at: {yawDeg, zoom} where you stood when you took the photo
-   *   (setView); moment: it poses; hand: as in capture()
+   *   (setView); moment: it does its quirk; hand: with a circle round it, soft as in capture()
    * @returns {{print:string, thumb:string}|null}  as capture()
    */
   develop(o) {
@@ -375,7 +373,7 @@ export class Viewfinder {
       this.animal.phase = 0;
       this.t = still;
     }
-    this.#pose(0, { moment: !!o.moment, restless: false });
+    this.#pose(0, { posing: o.moment ? PEAK : null, restless: false });
     this.#aimCamera(0);
     this.sky.update(0, camera);
     this.backdrop.weather.update(0, camera);

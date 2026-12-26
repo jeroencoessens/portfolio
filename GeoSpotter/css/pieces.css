@@ -253,6 +253,14 @@
   line-height: 1.35;
   white-space: nowrap;
 }
+.tag.low {
+  background: var(--tint);
+  color: var(--ink);
+}
+.tags {
+  display: flex;
+  gap: 6px;
+}
 /* So many things wait there. */
 .count {
   min-width: 26px;

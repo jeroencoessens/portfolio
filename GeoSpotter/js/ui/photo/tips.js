@@ -17,20 +17,22 @@ export class Tips {
     this.el = el;
   }
 
-  /** An encounter starts. @param {object} at  core/photo/hints.js firstHint, and its `approach` */
+  /** An encounter starts. @param {object} at  core/photo/hints.js firstHint, and its `approach`. Returns which hint it is */
   open(at) {
-    Object.assign(this, { at, shown: new Set() });
-    this.hide();
     const hint = firstHint(at, CONFIG.SNAP);
-    if (hint === 'approach') return this.say(APPROACHES[at.approach].tip, { mode: APPROACHES[at.approach] });
+    Object.assign(this, { at, told: new Set() });
+    this.teaches = hint === 'circle'; // a hand shows it (drawing.js), so its words stay, and nothing comes in between
+    this.hide();
     const { rings, red, scentTip: scent } = WORDS.photo;
-    if (hint) this.say({ rings, red, scent, plant: PLANT.TIP }[hint] || BONUSES[hint].tip);
+    if (hint === 'approach') this.say(APPROACHES[at.approach].tip, { mode: APPROACHES[at.approach] });
+    else if (hint) this.say({ rings, red, scent, plant: PLANT.TIP, circle: BONUSES.hand.tip }[hint] || BONUSES[hint].tip, { stay: this.teaches });
+    return hint;
   }
 
   /** Explain a bonus as it comes up, once per encounter. */
   once(bonus) {
-    if (this.shown.has(bonus) || !explains(bonus, this.at, CONFIG.SNAP)) return;
-    this.shown.add(bonus);
+    if (this.teaches || this.told.has(bonus) || !explains(bonus, this.at, CONFIG.SNAP)) return;
+    this.told.add(bonus);
     this.say(BONUSES[bonus].tip);
   }
 

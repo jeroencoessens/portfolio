@@ -1,46 +1,48 @@
-// What fingers, mouse and wheel do on the photo screen: a tap takes the photo; a drag that goes along the lens turns it, and letting go takes the photo
-// as well; any other drag walks around the animal (sideways) or zooms (up and down); a pinch or the wheel zooms.
+// What fingers, mouse and wheel do on the photo screen: a tap takes the photo, and so does a circle, the moment it closes; any other drag walks around
+// the animal (sideways) or zooms (up and down); a pinch or the wheel zooms. A circle starts like a drag, so until it's clear which of the two it is, what
+// you see hardly moves: then it catches up, or goes back (core/photo/circle.js).
 
-import { RAD } from '../../core/base/maths.js';
-import { wrapPi } from '../../core/base/geo.js';
+import { CONFIG } from '../../config.js';
+import { Stroke } from '../../core/photo/circle.js';
 
 const TAP_MOVE_PX = 12; // a press that moves less than this is a tap, however long it takes
 const DEG_PER_PX = 0.4; // sideways: degrees walked around the animal
 const DRAG_PX = 320; // up or down: this far takes the lens from wide to close…
 const PINCH_PX = 260; // …and so do two fingers moving this far apart…
 const WHEEL_PX = 600; // …or the wheel turning this much
-const HUB_PX = 26; // a finger this near the middle doesn't turn the lens: there it goes round too fast
+const FOLLOWS = { drag: 1, circle: 0, null: 0.15 }; // how much of the finger's way the view goes along, by what it looks like (Stroke.is)…
+const CATCHES_UP = 0.3; // …and how much nearer to that it gets each time the finger moves
 
 /**
  * @param {HTMLElement} el
- * @param {{ready:() => boolean, press:() => object, tap:(seen:object) => void, release:() => void, orbit:(deg:number) => void, zoom:(d:number) => void,
- *          grips:(x:number, y:number) => {x:number, y:number}|null, turn:(deg:number) => void, turned:(lifted:boolean) => void}} on
+ * @param {{ready:() => boolean, press:() => object, tap:(seen:object) => void, release:() => void, line:(stroke:Stroke|null) => void,
+ *          circle:(stroke:Stroke) => void, orbit:(deg:number) => void, zoom:(d:number) => void}} on
  *   press: a finger comes down; what it returns goes to tap() if the press turns out to be one. If it doesn't: release();
- *   grips: is this on the lens? Then where its middle is; turned: the finger lifts, or something came between (false)
+ *   line: it draws one, from now on; null: it's gone, and it was no circle; circle: it was
  */
 export function photoGestures(el, on) {
   const fingers = new Map();
-  let press = null; // may still become a tap
-  let lens = null; // what the finger turns round: {x, y, angle}
+  let line = null; // of one finger: {x, y: where it began, stroke, seen, moved, tap: it may still be one, follows, went: how far the view went along}
   let spread = 0; // how far two fingers are apart
   const apart = () => {
     const [a, b] = [...fingers.values()];
     return Math.hypot(a.x - b.x, a.y - b.y);
   };
-  const angleOf = ({ x, y }, middle) => Math.atan2(y - middle.y, x - middle.x);
-  const release = () => {
-    if (press) on.release();
-    if (lens) on.turned(false);
-    press = lens = null;
+  /** Where the finger has been since the last time: on a slow phone that's more than one place. */
+  const add = (e) => {
+    const side = Math.min(innerWidth, innerHeight);
+    const all = e.getCoalescedEvents?.() || [];
+    for (const { clientX, clientY } of all.length ? all : [e]) line.stroke.add(clientX / side, clientY / side);
   };
-
-  /** It's a drag. Along the lens? Then it turns that, from where the finger came down. */
-  const drag = ({ middle, x, y }, finger) => {
-    release();
-    if (!middle) return;
-    const angle = angleOf({ x, y }, middle);
-    const [dx, dy] = [finger.x - x, finger.y - y];
-    if (Math.abs(dy * Math.cos(angle) - dx * Math.sin(angle)) > Math.abs(dx * Math.cos(angle) + dy * Math.sin(angle))) lens = { ...middle, angle };
+  const view = (dx, dy) => {
+    on.orbit(dx * DEG_PER_PX);
+    on.zoom(-dy / DRAG_PX);
+  };
+  /** Something else happens: whatever it was going to be, it isn't any more. */
+  const drop = () => {
+    if (line?.tap) on.release();
+    else if (line) on.line(null);
+    line = null;
   };
 
   el.addEventListener('pointerdown', (e) => {
@@ -51,13 +53,13 @@ export function photoGestures(el, on) {
     } catch {
       /* a synthetic event, or the finger is already gone */
     }
-    const [x, y] = [e.clientX, e.clientY];
-    fingers.set(e.pointerId, { x, y });
-    if (fingers.size === 1) press = { x, y, moved: 0, seen: on.press(), middle: on.grips(x, y) };
-    else {
-      release();
-      spread = apart();
-    }
+    const finger = { x: e.clientX, y: e.clientY };
+    fingers.set(e.pointerId, finger);
+    drop();
+    if (fingers.size === 1) {
+      line = { ...finger, stroke: new Stroke(CONFIG.SNAP.CIRCLE), seen: on.press(), moved: 0, tap: true, follows: 0, went: { x: 0, y: 0 } };
+      add(e);
+    } else spread = apart();
   });
 
   el.addEventListener('pointermove', (e) => {
@@ -73,34 +75,38 @@ export function photoGestures(el, on) {
       spread = now;
       return;
     }
-    if (press) {
-      press.moved += Math.hypot(dx, dy);
-      if (press.moved <= TAP_MOVE_PX) return;
-      drag(press, finger);
+    if (!line) return view(dx, dy); // what's left of a pinch
+    add(e);
+    line.moved += Math.hypot(dx, dy);
+    if (line.tap) {
+      if (line.moved <= TAP_MOVE_PX) return;
+      line.tap = false;
+      on.release();
+      on.line(line.stroke);
     }
-    if (lens) {
-      if (Math.hypot(finger.x - lens.x, finger.y - lens.y) < HUB_PX) return;
-      const angle = angleOf(finger, lens);
-      on.turn(wrapPi(angle - lens.angle) / RAD);
-      lens.angle = angle;
-      return;
+    const { stroke, went } = line;
+    if (stroke.closed) {
+      fingers.delete(e.pointerId); // where it goes from here means nothing
+      line = null;
+      return on.circle(stroke);
     }
-    on.orbit(dx * DEG_PER_PX);
-    on.zoom(-dy / DRAG_PX);
+    line.follows += (FOLLOWS[stroke.is] - line.follows) * CATCHES_UP;
+    line.went = { x: (finger.x - line.x) * line.follows, y: (finger.y - line.y) * line.follows };
+    view(line.went.x - went.x, line.went.y - went.y);
   });
 
   el.addEventListener('pointerup', (e) => {
-    if (!fingers.delete(e.pointerId) || fingers.size) return;
-    const { seen } = press || {};
-    const turned = !!lens;
-    press = lens = null;
-    if (seen) on.tap(seen);
-    if (turned) on.turned(true);
+    if (!fingers.delete(e.pointerId) || fingers.size || !line) return;
+    const { tap, seen, stroke } = line;
+    if (!tap && !stroke.enough) return drop();
+    line = null;
+    if (!tap) on.circle(stroke);
+    else if (seen) on.tap(seen);
   });
 
   el.addEventListener('pointercancel', (e) => {
     fingers.delete(e.pointerId);
-    release();
+    drop();
   });
 
   el.addEventListener(

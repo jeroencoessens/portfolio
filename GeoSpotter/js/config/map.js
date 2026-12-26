@@ -129,6 +129,7 @@ export const RENDER = {
   // you don't recognise yet, and rescue places without a beam of their own (most enclosures of a zoo).
   QUIET_GROWTH: 0.4,
   BEAM_SPACING_M: 90, // rescue places closer together than this share one light beam
+  RARE_SPACING_M: 400, // and the rarest animal within this has one of its own, a slim gold one: something to walk to, before you know what it is
   // Further away than this an animal is only a dark shape: you find out who it is by walking there (owner, Dec 2026). The same as
   // your reach, so it shows itself at the moment you can do something. Plants, trees and fungi always show.
   KNOW_M: 100,
@@ -149,7 +150,7 @@ export const COLORS = {
   POI_DONE: '#c3c1b0', // ring colour once liberated
   POI_VISITED: '#a79ac0', // a stop just after a visit (fades back to its own colour)
   HIDDEN: '#4c5248', // an animal too far away to tell what it is (RENDER.KNOW_M): a dark shape…
-  HIDDEN_RING: '#868b7d', // …with a grey ring, however rare it is
+  HIDDEN_RING: '#868b7d', // …with a grey ring; only a light can say it's a rare one
   PLAYER_RANGE_RING: '#fffcf3', // ring on the ground showing the proximity radius
   ACCURACY_CIRCLE: '#416e8d', // GPS accuracy disc
 };

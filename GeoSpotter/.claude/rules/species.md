@@ -30,6 +30,7 @@ paths:
 - **`data/wildlife/species/*.js`**: a file for each part of the world, and one with what goes with it (`…-info.js`: size, food, family, facts). `data/wildlife/catalog.js` and `data/wildlife/species-info.js` join them, and their headers explain every field.
   Sizes are in centimetres, trees too; weights in grams.
 - **Ids are permanent,** and picks go by them in plain code-unit order. Count `CATALOG_VERSION` on when species come, go or move: the seeded picks change with it.
+- **How it's doing:** a species that's at least nearly threatened is in one or two lists of `data/wildlife/threats.js`. Each says in one line what's wrong **and what helps**, never one without the other, no blame and nothing you must do. It's in the field notes, for who's curious, and nowhere else (owner, build 27).
 - **Facts:** own words, no gore, no shaky numbers; a status only where sources agree. At least one that doesn't say the name (the clue on a roll). They're drafts until a person has checked them, in
   `tools/species.html` (a tick and a note for each, and a button that copies the notes).
 - **Two types for every species** (`data/wildlife/types.js`; owner: "a sort of typing system … how can it relate to film and photography"): **`role`** = what it does for the rest of nature (ten), **`approach`** =
@@ -43,7 +44,7 @@ paths:
 ## Shapes and colours
 
 - **A closed list of 128 shapes** (`data/models/shapes/{birds,mammals,small,plants}.js`, joined in `data/models/models.js`), named after the animal it shows (`fox`, never "carnivore"): one per kind of animal, not per species (the
-  Unity app has its own models for some). A new one needs its 2D icon (`art:` in `data/screens/icons.js`) and its model together, and its name in the rescue lists it
+  Unity app has its own models for some). A new one needs its 2D icon (`art:` in `data/screens/icons.js`) and its model together, an animal also **its quirk** (`data/models/quirks.js`: one of eleven little movements, as a few keys), and its name in the rescue lists it
   belongs to (`ON_FOOT`, `PERCHING`, `ON_THE_SHORE`… in `config/places.js`), or no animal of that shape waits there.
 - **Colours:** `coat` is what a species' model really looks like (`main` plus what differs: `light`, `head`, `cheek`, `dark`, `bar`, `beak`, `plume`…); `tint` is its
   accent in icons, dots and rings. A skin or shiny changes `main` only. Ask for a species' model with `creatureRecipe(entry)`, never for a shape by name.

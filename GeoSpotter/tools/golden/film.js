@@ -38,8 +38,8 @@ export const tables = {
     ],
   },
   'finish.printColours': { ask: (biome, daylight) => printColours(biome, daylight, FILM), rows: [['forest', 'day'], ['forest', 'night'], ['beach', 'twilight'], ['urban', 'night']] },
-  'finish.finishOf': { ask: (id, look, better) => finishOf(ENTRY(id), look, better, CONFIG.ROLLS), rows: [['european-robin', 'classic'], ['european-robin', 'shiny'], ['eurasian-otter', 'frost'], ['bengal-tiger', 'classic']].flatMap((f) => [[...f, false], [...f, true]]) },
-  'finish.bestFinish': { ask: (id, look, have) => bestFinish(ENTRY(id), look, have, CONFIG.ROLLS), rows: [{}, { photo: PHOTO }, { photo: PHOTO, perfect: true }, { found: FOUND }, { photo: PHOTO, perfect: true, found: FOUND }].map((have) => ['european-robin', 'classic', have]) },
+  'finish.finishOf': { ask: (id, look, better) => finishOf(ENTRY(id), look, better, CONFIG.ROLLS), rows: [['european-robin', 'classic'], ['european-robin', 'shiny'], ['eurasian-otter', 'frost'], ['bengal-tiger', 'classic']].flatMap((f) => [0, 1, 2].map((better) => [...f, better])) },
+  'finish.bestFinish': { ask: (id, look, have) => bestFinish(ENTRY(id), look, have, CONFIG.ROLLS), rows: [{}, { photo: PHOTO }, { photo: PHOTO, perfect: true }, { photo: PHOTO, complete: true }, { photo: PHOTO, perfect: true, complete: true }, { found: FOUND }, { photo: PHOTO, perfect: true, found: FOUND }].map((have) => ['european-robin', 'classic', have]) },
   'finish.frameOf': {
     ask: (id, look, have) => frameOf(ENTRY(id), look, have, { rules: CONFIG.ROLLS, groups: CONFIG.GROUPS }),
     rows: [{ photo: PHOTO, perfect: true }, { photo: PHOTO, found: FOUND }, { found: FOUND }].map((have) => ['european-robin', 'dusky', have]).concat([['bengal-tiger', 'classic', { photo: { at: T0 } }], ['laying-hen', 'classic', {}]]),

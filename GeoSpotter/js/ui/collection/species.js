@@ -1,6 +1,6 @@
-// One species' own page, over everything else: your photo of each of its looks on film (tap it to hold it to the light), its name, what it
-// does for nature, how you photograph it, and how rare it is. What there's to read is folded up by what you'd want to know: about it,
-// where and when to look, how to photograph it, this photo, and the two of you.
+// One species' own page, over everything else. In front: your photo of each of its looks on film (tap it to hold it to the light), its name, how rare
+// it is, and its shot list (tap one: how you get it). Folded up, what helps you to find the next one, and what you did together. Last, for who's
+// curious: field notes, with everything there is to know about it.
 //
 // What you've only seen on a lost roll shows that frame. What you don't know keeps its name to itself: only its shape, how rare it is, its
 // types, and where and when to look.
@@ -8,6 +8,7 @@
 import { CONFIG } from '../../config.js';
 import { bondLevel } from '../../core/walking/movement.js';
 import { cameraOf, exposureText } from '../../core/photo/exposure.js';
+import { shotList } from '../../core/photo/hints.js';
 import { chanceNow, frameNumbers, nextSeason, rescuedFrom } from '../../core/collection/field-guide.js';
 import { canBeBuddy, groupHas, groupNoun } from '../../core/wildlife/groups.js';
 import { homeHere } from '../../core/world/regions.js';
@@ -22,13 +23,13 @@ import { HUE_OF } from '../../data/screens/theme.js';
 import { APPROACHES, ROLES } from '../../data/wildlife/types.js';
 import { WORDS } from '../../data/screens/words.js';
 import { DAYLIGHT_ICON, DAYLIGHT_NAMES, MORE_IN, SEASON_ICON, WEATHER_ICON, WHEN_ABOUT, WHEN_TAKEN } from '../../data/world/world-labels.js';
-import { filmFrame, framePicture, rarityMark, shotWords, sideFilm } from '../film/film.js';
+import { filmFrame, framePicture, rarityTag, shotSigns, shotWords, sideFilm } from '../film/film.js';
 import { cap, day, esc, say, sayMany } from '../base/format.js';
 import { replay } from '../base/motion.js';
 import { drawPage } from '../base/page.js';
 import { facts, fold, kind, pebble, tag } from '../base/pieces.js';
 
-const { BIOMES, GROUPS, ITEMS, POI_KINDS, RARITY, ROLLS, SIZES, SKINS } = CONFIG;
+const { BIOMES, GROUPS, ITEMS, POI_KINDS, ROLLS, SIZES, SKINS, SNAP } = CONFIG;
 const W = WORDS.species;
 const PLAIN = ['length', 'height']; // sizes that need no word: "wingspan" does
 
@@ -59,6 +60,7 @@ export class SpeciesPage {
   open(entry, look, d) {
     this.entry = entry;
     this.look = look || this.#best;
+    this.shot = null; // of its shot list: the one you tapped
     this.draw(d);
   }
 
@@ -84,9 +86,13 @@ export class SpeciesPage {
 
   #tap(button) {
     if (!button) return;
-    const { look, role, act } = button.dataset;
+    const { look, shot, role, act } = button.dataset;
     const again = look === this.look && !this.collection.looksOf(this.entry.id).includes(look); // one you haven't met: back to what you have
     if (look) this.#choose(again ? this.#best : look);
+    if (shot) {
+      this.shot = shot === this.shot ? null : shot;
+      this.draw();
+    }
     if (role) this.on.role(role);
     if (act === 'hold') this.on.hold(this.entry.id, this.look);
     if (act === 'buddy') this.on.buddy(this.entry.id);
@@ -130,18 +136,18 @@ export class SpeciesPage {
         ${known && !farmed ? `<ul class="film looks">${strip.join('')}</ul>` : ''}
       </div>
       <div>
+        <div class="tags">${rarityTag(e.rarity)}${now}</div>
         <h2 class="big">${esc(known ? e.name : say(W.unknown, groupNoun(GROUPS, e)))}</h2>
-        ${known ? `<p class="quiet"><i>${esc(e.sci)}</i></p>` : ''}
-        <div class="kinds">${kind(role.icon, role.label, { attributes: `data-role="${e.role}"` })}${kind(approach.icon, approach.mode)}<span class="kind">${rarityMark(e.rarity)}${RARITY[e.rarity]}</span></div>
         ${known && !have.photo ? `<p>${this.#why(look, have)}</p>` : ''}
+        ${this.record?.count && !farmed ? this.#shots() : ''}
+        <div class="kinds">${kind(role.icon, role.label, { attributes: `data-role="${e.role}"` })}${farmed ? '' : kind(approach.icon, approach.mode)}</div>
         ${buddy === 'can' ? `<button type="button" class="toy btn wide" data-act="buddy">${paw}${W.walk}</button>` : ''}
         ${buddy === 'is' ? `<p class="kind">${paw}<b>${W.isBuddy}</b></p>` : ''}
         <div class="stack">
-          ${known && info ? fold('about', W.about, this.#about(), status ? tag(status, 'auburn') : '') : ''}
-          ${known ? fold('where', W.where, this.#where(), now) : `<div class="card">${this.#where()}</div>`}
-          ${farmed ? '' : fold('camera', W.camera, this.#camera(look, have))}
-          ${have.photo ? fold('photo', W.photo, this.#photo(look, have.photo)) : ''}
+          ${known ? fold('where', W.where, this.#where()) : `<div class="card">${this.#where()}</div>`}
+          ${have.photo ? fold('photo', W.photo, this.#photo(look, have)) : ''}
           ${this.record ? fold('you', W.you, this.#together()) : ''}
+          ${known && info ? fold('notes', W.notes, this.#notes(), status ? tag(status, 'auburn') : '') : ''}
         </div>
       </div>
     </article>`;
@@ -167,21 +173,35 @@ export class SpeciesPage {
 
   // --- what there's to read ---------------------------------------------------------------------------------
 
-  /** A fact, what it does, how big it gets, what it eats, how long it lives, how it's doing, and more facts. */
-  #about() {
+  /** What there is to get of it, and how: that depends on how it wants to be photographed. */
+  #shots() {
+    const { entry: e, collection, shot } = this;
+    const [list, have] = [shotList(e, CONFIG), collection.shotsOf(e.id)];
+    const got = list.filter((b) => have.includes(b)).length;
+    const how = shot && [`<b>${SNAP.BONUSES[shot].label}.</b>`, SNAP.BONUSES[shot].tip, shot === 'ease' && APPROACHES[e.approach].tip].filter(Boolean).join(' ');
+    return `<div class="shot-list">
+      <p><b>${W.shots}</b><b>${got}/${list.length}</b></p>
+      ${shotSigns({ list, have }, (b) => `data-shot="${b}" aria-pressed="${b === shot}"`)}
+      <p>${how || (got < list.length ? W.shotsTo : W.shotsDone)}</p>
+    </div>`;
+  }
+
+  /** A fact, what it does, how big it gets, what it eats, how long it lives, how it's doing (if that isn't well: why, and what helps), and more facts. */
+  #notes() {
     const { entry: e, info: i, d } = this;
-    const { MEASURES, STATUS } = d.info;
+    const { MEASURES, STATUS, THREATS } = d.info;
     const [what, ...size] = i.size;
     const role = ROLES[e.role];
     const big = [`${lengthRange(size)}${PLAIN.includes(what) ? '' : ` ${MEASURES[what].toLowerCase()}`}`, i.weight && weightRange(i.weight)];
-    return `<p>${esc(e.fact)}</p>
+    return `<p><i>${esc(e.sci)}</i></p><p>${esc(e.fact)}</p>
       ${facts([
         [role.icon, esc(role.does)],
         ['ui:ruler', big.filter(Boolean).join(' · ')],
         ['ui:apple', i.food && esc(i.food)],
         ['ui:hourglass', i.life && esc(i.life)],
-        ['ui:shield', STATUS[i.status]],
         ['ui:family', esc(i.family)],
+        ['ui:shield', STATUS[i.status]],
+        ...(i.threats || []).map((t) => [THREATS[t].icon, esc(THREATS[t].text)]),
       ])}
       ${i.facts.map((f) => `<p>${esc(f)}</p>`).join('')}`;
   }
@@ -206,52 +226,42 @@ export class SpeciesPage {
     }[chance];
     // The region it's at home in for someone here comes first: that's how local it is.
     const homes = [...e.lives].sort((a, b) => (b === home?.region) - (a === home?.region));
-    const rare = known ? [
+    const places = [
+      homes.length && ['ui:map-pin', esc(homes.includes('*') ? W.world : say(W.home, regionList(homes, known ? Infinity : 3)))],
       e.winters?.length && ['ui:snowflake', esc(say(W.winters, regionList(e.winters)))],
       e.brought?.length && ['ui:footprints', esc(say(W.brought, regionList(e.brought)))],
       e.visits && ['ui:sparkles', esc(say(W.visitor, regionList(e.visits.regions)))],
-      ...(e.weather || []).map((w) => [WEATHER_ICON[w], MORE_IN[w]]),
-      info && ['ui:eye', esc(info.spot)],
-    ] : [];
+    ].filter(Boolean);
+    const more = [...(e.weather || []).map((w) => [WEATHER_ICON[w], MORE_IN[w]]), info && ['ui:eye', esc(info.spot)]];
     return `<p><b>${esc(text)}</b></p>
-      ${facts([['ui:map-pin', esc(e.lives.includes('*') ? W.world : say(W.home, regionList(homes, known ? Infinity : 3)))], ...rare])}
+      ${facts(known ? [...places, ...more] : places.slice(0, 1))}
       ${signs(e.biomes.map((b) => [BIOMES[b].icon, BIOMES[b].label, HUE_OF.biome[b]]))}
       ${signs(SEASONS.map((s) => [SEASON_ICON[s], cap(s), HUE_OF.season[s], seasons.includes(s), s === ctx.season]))}
       ${signs(Object.entries(DAYLIGHT_NAMES).map(([t, label]) => [DAYLIGHT_ICON[t], label, HUE_OF.daylight[t], e.time.includes(t), t === ctx.daylight]))}`;
   }
 
-  /** What to do, and what the camera did when you took this one. */
-  #camera(look, { photo, ...have }) {
-    const { entry: e } = this;
-    const { icon, tip, why } = APPROACHES[e.approach];
-    const camera = photo && cameraOf(e, photo, CONFIG);
-    const finish = this.#finish(look, { photo, ...have });
-    return facts([
-      [icon, tip],
-      camera && ['ui:camera', `${exposureText(camera)}<br>${why}`],
-      photo && ['ui:focus', shotWords(photo)],
-      photo && ['ui:film', [ITEMS[photo.film]?.label, ROLLS.FINISHES[finish].name].filter(Boolean).join(' · ')],
-    ]);
-  }
-
-  /** Where and when you took this photo, in what weather, and how big the animal was. */
-  #photo(look, p) {
-    const { entry, info, d, collection } = this;
+  /** How well you did it, and where and when; in what weather, how big the animal was, and what the camera did. */
+  #photo(look, have) {
+    const { entry, info, d } = this;
+    const { photo: p } = have;
+    const camera = cameraOf(entry, p, CONFIG);
     const buddy = p.buddy && d.byId.get(p.buddy);
     const { cm, g } = info && p.size !== undefined ? measure(info, p, SIZES) : {};
     const biome = BIOMES[p.biome];
     const when = [p.season && cap(p.season), WHEN_TAKEN[p.daylight]].filter(Boolean).join(', ');
     return facts([
+      ['ui:focus', shotWords(p)],
+      [look === SHINY ? 'ui:sparkles' : 'ui:photos', `${lookName(look, SKINS)}: ${say(W.odds, lookOdds(look, SKINS)).toLowerCase()}`],
       ['ui:calendar', `${day(p.at, 'short')}, ${time(p.at)}`],
       ['ui:map-pin', p.area && esc([p.area.name, p.area.city].filter(Boolean).join(', '))],
       biome && [biome.icon, biome.label],
       p.season && [SEASON_ICON[p.season], when],
       [WEATHER_ICON[p.weather] || 'ui:thermometer', [p.weather && cap(p.weather), p.tempC !== undefined && degrees(p.tempC)].filter(Boolean).join(', ')],
       cm && ['ui:ruler', [lengthText(cm), g !== null && weightText(g), sizeClass(p.size, SIZES).label.toLowerCase()].filter(Boolean).join(' · ')],
-      [look === SHINY ? 'ui:sparkles' : 'ui:photos', `${lookName(look, SKINS)}: ${say(W.odds, lookOdds(look, SKINS)).toLowerCase()}`],
       p.shy && ['ui:heart', WORDS.photo.shy[p.shy - 1]],
       buddy && ['ui:paw-print', esc(buddy.name)],
-      ['ui:camera', sayMany(W.photos, collection.looks(entry.id)[look].count)],
+      ['ui:film', [ITEMS[p.film]?.label, ROLLS.FINISHES[this.#finish(look, have)].name].filter(Boolean).join(' · ')],
+      camera && ['ui:camera', `${exposureText(camera)}<br>${APPROACHES[entry.approach].why}`],
     ]);
   }
 

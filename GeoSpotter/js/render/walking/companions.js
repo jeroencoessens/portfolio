@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../../config.js';
 import { clamp } from '../../core/base/maths.js';
 import { smoothingFactor, wrapPi } from '../../core/base/geo.js';
+import { quirkAt } from '../../core/wildlife/quirks.js';
 import { coatOf } from '../../core/wildlife/skins.js';
 import { Model } from '../models/model.js';
 import { creatureRecipe, MARKS } from '../models/model-kit.js';
@@ -61,12 +62,15 @@ export class Companions {
     // Face where it's going; at rest, look the same way as you.
     const want = moving ? Math.atan2(-dx, -dz) : player.rotation.y;
     root.rotation.y += wrapPi(want - root.rotation.y) * smoothingFactor(5, dt);
-    const asleep = this.mood === 'sleepy' && !moving;
-    body.scale.set(...(asleep ? [1.1, 0.7, 1.1] : [1, 1, 1])); // curled up
     const hops = this.mood === 'happy' && !moving && b.recipe.motion !== 'float';
     b.motion = hops ? 'hop' : b.recipe.motion;
-    if (asleep) b.rest();
-    else b.animate(t, dt, { walking: moving });
+    if (this.mood === 'sleepy' && !moving) {
+      b.rest();
+      body.scale.set(1.1, 0.7, 1.1); // curled up
+    } else {
+      b.animate(t, dt, { walking: moving });
+      if (!moving) b.quirk(quirkAt(t, b.phase, CONFIG.QUIRKS));
+    }
     const k = this.animalScale * CONFIG.MOVEMENT.BUDDY.SCALE * zoom;
     root.scale.setScalar(k);
     decals.shadow(root.position.x, player.position.y, root.position.z, 1.2 * k);

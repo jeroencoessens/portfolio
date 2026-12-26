@@ -176,7 +176,8 @@
   font-weight: var(--w-bold);
 }
 .sign b,
-.sign .dots {
+.sign .dots,
+.sign .rarity {
   grid-column: 1 / -1;
 }
 .sign.long b,

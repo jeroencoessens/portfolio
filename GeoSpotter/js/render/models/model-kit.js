@@ -10,6 +10,8 @@ import * as THREE from 'three';
 import { TAU } from '../../core/base/maths.js';
 import { CONFIG } from '../../config.js';
 import { CREATURES, MARKS, PAINT, PAINT_LIKE, PLACES } from '../../data/models/models.js';
+import { QUIRKS } from '../../data/models/quirks.js';
+import { quirkOf } from '../../core/wildlife/quirks.js';
 import { MOVES } from './toon.js';
 
 /**
@@ -34,7 +36,7 @@ const painted = new Map(); // species id → its recipe, always the same object,
 
 /** A shape without the parts that only some species have. */
 function plainRecipe(art) {
-  if (!plain.has(art)) plain.set(art, { ...CREATURES[art], parts: CREATURES[art].parts.filter((p) => !p.only) });
+  if (!plain.has(art)) plain.set(art, { ...CREATURES[art], quirk: quirkOf(art, QUIRKS), parts: CREATURES[art].parts.filter((p) => !p.only) });
   return plain.get(art);
 }
 const plain = new Map(); // shape → its recipe

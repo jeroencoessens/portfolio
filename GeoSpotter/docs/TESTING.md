@@ -40,11 +40,11 @@ what must always pass is in [PROJECT.md](PROJECT.md#what-must-always-pass).
 
 ## By subject
 
-- **Photo game:** `select(id)`, `act()`, wait for `photoGame.session.ready`; dispatch `pointerdown`/`pointerup` on `#photo-ui` when
-  `photoGame.overlay.tier` is `sharp` or `perfect` (`null` = a miss); `WheelEvent`s zoom, a horizontal drag orbits. `photoGame.session` has `nervous, moving, orbitSpeed, seen, calm, shy, scented, byHand`;
+- **Photo game:** `select(id)`, `act()`, wait for `photoGame.phase === 'aim'` and `photoGame.overlay.radius`; dispatch `pointerdown`/`pointerup` on `#photo-ui` as the ring lands (`Math.abs(photoGame.session.ring - 1) < 0.05`);
+  `WheelEvent`s zoom, a horizontal drag orbits. `photoGame.session` has `nervous, moving, orbitSpeed, seen, calm, shy, scented, moment, posing`; `session.momentUntil = session.t + 1.6` starts a moment;
   `session.rand = () => 0` makes every photo sharp, `() => 0.999` lets the animal move, `session.chance(aim)` is what the ring shows. `photoGame.phase`: `aim`, `shutter`, `moved`, `done`, `closed`; `photoGame.vf.memory`.
-  **By hand:** `photoGame.overlay` has `at` (the middle) and `radius`: go round it with `pointermove`s along the line, a few degrees each and at least one a frame, for 340°; wait for the tier, then `pointerup` on the same spot.
-  `photoGame.open({entry, known, shy, calm, yawDeg, seed, photos, byHand, scented, newApproach, tint, shiny, env, onScent})` shows any species in any biome, season, weather and light (its comment says what each is); `env` is what `sceneWorld()` in `app/collection/album.js` gives, all of it.
+  **A circle:** `photoGame.overlay` has `at` (the middle) and `radius`: `pointerdown` on it, then `pointermove`s all the way round, some 60 of them in 0.6 to 1 s, by a timer and not by frames (a hidden pane has too few). It's taken as it closes. Make it an oval, or shake it, for a lower grade.
+  `photoGame.open({entry, known, shy, calm, yawDeg, seed, photos, drawn, best, scented, newApproach, tint, shiny, env, onScent})` shows any species in any biome, season, weather and light (its comment says what each is); `env` is what `sceneWorld()` in `app/collection/album.js` gives, all of it.
 - **Lost rolls:** `inventory.add({roll: 3})`, `await openRolls()`. `rollView.stage.run(seconds)` plays on without frames (the hidden pane); `rollView.pouches.choose(i)` and `.tear()`, wait for `rollView.strip.slots.length`, then
   `rollView.strip.next(1)`, or a click on `[data-do=all]`; `rollView.step` says where you are, `rollView.strip.slots` how far each frame is (`develop`, 1 = done). `holdFilm('red-fox', 'shiny')` or `holdFilm(id, 'classic', finish)` holds any frame. Less motion:
   `const { calm } = await import('./js/render/film/stage.js'); Object.defineProperty(calm, 'matches', { value: true, configurable: true })`.

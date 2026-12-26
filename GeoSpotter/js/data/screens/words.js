@@ -127,17 +127,19 @@ export const WORDS = {
     out: 'No film left. Visit a park or another stop.',
     early: 'Too soon',
     late: 'Too late',
-    letGo: 'Now let go when the ring lands on the line',
+    best: 'Your best!', // circle
+    shiny: 'Shiny!',
     shy: ['Bold', 'Curious', 'Careful', 'Shy', 'Very shy'], // CONFIG.SHYNESS
     red: 'The redder the ring, the less it holds still. The greener, the surer.',
     // it moved: what would have helped (core/photo/hints.js whatHelps)
     moved: 'It moved!',
     helps: {
       space: 'Too close, or too fast. Give it some space.',
-      film: 'It moved just as you took it. Faster film would have frozen it.',
-      scent: 'It moved just as you took it. A scent calms it: tap the leaf.',
-      hand: 'It moved just as you took it. Turn the lens by hand: that’s surer.',
-      moment: 'It moved just as you took it. Wait until it strikes a pose.',
+      film: 'Faster film would have frozen it.',
+      scent: 'A scent calms it: tap the leaf.',
+      circle: 'Draw a circle round it: that’s surer.',
+      round: 'The rounder your circle, the surer.',
+      moment: 'Wait until it strikes a pose.',
     },
     // a scent
     scent: 'Smell of the place',
@@ -145,7 +147,7 @@ export const WORDS = {
     smellOf: 'You smell of {0} now.',
     smells: { forest: 'pine', park: 'cut grass', meadow: 'wild flowers', wetland: 'water mint', water: 'wet reeds', beach: 'salt and sea holly', farmland: 'clover', mountain: 'thyme', urban: 'lavender' },
   },
-  after: { keep: 'Keep it', isNew: 'New', newLook: 'New look', shiny: 'Shiny', yours: 'Your photo: {0}', how: 'How you took it', best: 'You had a better one: that stays in your collection.' },
+  after: { keep: 'Keep it', isNew: 'New', newLook: 'New look', shiny: 'Shiny', yours: 'Your photo: {0}', best: 'You had a better one: that stays in your collection.' },
 
   // --- lost rolls of film ---
   rolls: {
@@ -224,11 +226,13 @@ export const WORDS = {
     light: 'Hold its film to the light',
     walk: 'Walk with it',
     isBuddy: 'Your buddy',
-    about: 'About it',
-    camera: 'How to photograph it',
+    shots: 'Shot list',
+    shotsTo: 'All of these, and its film gets finer.',
+    shotsDone: 'You have them all: its film is finer for good.',
     where: 'Where and when',
     photo: 'This photo',
     you: 'The two of you',
+    notes: 'Field notes',
     outNow: 'Out now',
     // under a picture you didn't take
     fromRoll: 'From a lost roll. Now meet one yourself!',
@@ -264,7 +268,7 @@ export const WORDS = {
     bond: 'Bond level {0}',
     seenIn: 'Seen in {0}',
   },
-  me: { level: 'Level', toGo: '{0} XP to level {1}', photos: ['photo', 'photos'], atEase: 'at ease', free: 'set free' },
+  me: { level: 'Level', toGo: '{0} XP to level {1}', species: 'species met', atEase: 'at ease', circle: 'best circle', free: 'set free' },
   buddy: {
     toHeart: '{0} to the next heart',
     twice: 'Hearts come twice as fast here: {0}',

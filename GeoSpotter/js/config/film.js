@@ -1,7 +1,7 @@
-// Film: the strip of your last photos, and the lost rolls.
+// Film: your finest finds on your profile, and the lost rolls.
 
 export const FILM = {
-  LAST_PHOTOS: 36, // to look back on, on one strip: as many as fit on a roll
+  FINEST: 12, // your finest finds, on your own page
   LOW: 5, // from here on the sign on the map says how many you have left
 };
 

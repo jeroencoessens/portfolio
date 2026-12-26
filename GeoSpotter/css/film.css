@@ -115,6 +115,8 @@
 
 /* ---------- On the frame ---------- */
 .rarity {
+  flex: none;
+  width: 42px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.3;
@@ -193,6 +195,38 @@
   width: 100%;
   fill: var(--go);
   filter: drop-shadow(0 4px 0 var(--go-edge)) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.4));
+}
+
+/* ---------- A species' shot list: in colour when you have it ---------- */
+.shots {
+  display: flex;
+  gap: 6px;
+}
+.shots li {
+  flex: 0 1 52px;
+}
+.shots .pebble {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.shots .off {
+  background: var(--tint);
+  color: var(--quiet);
+}
+.shots .round {
+  width: 100%;
+  border-color: var(--edge);
+  background: var(--bright);
+  color: var(--on);
+}
+.shots .round.off {
+  border-color: var(--tint);
+  background: var(--paper);
+  color: var(--quiet);
+}
+.shots .fresh {
+  animation: stick 0.4s 0.7s var(--spring) backwards;
 }
 
 /* ---------- A few frames cut from their strips (a species' looks): too small to write on ---------- */

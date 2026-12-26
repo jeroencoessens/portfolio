@@ -1,7 +1,7 @@
 # GeoSpotter: the whole project
 
 *Start here. What the game wants to be, what's there, how both apps are built, how the work goes, what comes next and what still has to be decided.
-Last updated: 26 Dec 2026, the web at build 26, the app at build 24. Update it with every build that changes the direction, the structure or the plan.*
+Last updated: 26 Dec 2026, the web at build 27, the app at build 24. Update it with every build that changes the direction, the structure or the plan.*
 
 [1. In one minute](#1-in-one-minute) · [2. The vision](#2-the-vision) · [3. The game](#3-the-game) · [4. Where it stands](#4-where-it-stands) ·
 [5. How it's built](#5-how-its-built) · [6. How the work goes](#6-how-the-work-goes) · [7. The plan](#7-the-plan) ·
@@ -18,12 +18,12 @@ live where they would in nature, by season, weather and time of day. You meet th
   heal while you walk, and then you let them go.
 - **Two apps, one world.** The **web version** is live and leads: every idea and rule starts there. The **Unity app** (iPhone first) follows the same
   rules. It exists because only an app can count your walks with the phone in your pocket.
-- **Status:** both can be played from start to end, and both have everything of build 24. Builds 25 and 26 are on the web only: there the look and the photo game are tried out, and the app gets them when they're settled. The app has only run on a Mac and in the iPhone simulator so far.
-- **Newest:** a photo you feel (build 26): a ring that lands at a steady beat, in the colour of your chance; shy and bold animals; the lens you turn by hand; scents from plants; a photo that develops on its film. Before that calmer colours, those of a walk; swiping from tab to tab and from species to species; lost rolls that never wait for you (build 25). Both apps are divided in the same fourteen parts, so one part can be
+- **Status:** both can be played from start to end, and both have everything of build 24. Builds 25 to 27 are on the web only: there the look and the photo game are tried out, and the app gets them when they're settled. The app has only run on a Mac and in the iPhone simulator so far.
+- **Newest:** the animals first (build 27): you draw a circle round one and it's graded; every kind has a quirk of its own; something rare has a light over it and says so; a shot list for every species; facts only for who's curious. Before that a photo you feel: a ring that lands at a steady beat, in the colour of your chance; shy and bold animals; scents from plants; a photo that develops on its film (build 26). Calmer colours, those of a walk; swiping from tab to tab and from species to species; lost rolls that never wait for you (build 25). Both apps are divided in the same fourteen parts, so one part can be
   changed or grow by itself ([FEATURES.md](FEATURES.md), build 24). Before that, one style for every screen, *toys*: thick round buttons, a colour for every page, and
   what you don't need to play folded up ([UI.md](UI.md)); search and filters in the collection; zoom with one finger (build 23). 739 species, each where it really lives: your own landscape's most of the time, then your country's, your continent's, and now and then a rare visitor (build 22). Animals far away are dark shapes, every species has two types, and the best photo is the one the
   animal didn't mind (build 21). What still differs between the two: [FEATURES.md](FEATURES.md#what-still-differs).
-- **Next:** play it on a phone, and put the app on an iPhone. Then learning what threatens an animal and what helps ([CONSERVATION.md](CONSERVATION.md)), comparing collections, and walks that count while the app is closed.
+- **Next:** play it on a phone, and put the app on an iPhone. Then pairs and sets (who belongs together, lost rolls with a story), comparing collections, and walks that count while the app is closed.
 
 ## 2. The vision
 
@@ -37,6 +37,7 @@ changes it.)*
 | **The content is outside** | Real parks, water, seasons, weather and daylight decide who's there. Nothing stands where you can't or shouldn't go |
 | **One world for everyone** | A seed decides, not a server. The heron at the pond is there for everybody, with the same size and colours |
 | **Your own photos are the heart** | The collection keeps what *you* met apart from what you've only *seen* on a lost roll, and you learn by looking: how big it was, what it eats, how it's doing in the wild |
+| **The animals come first; learning is for who's curious** (owner, build 27) | Cute, quirky animals, rare finds and getting further are what a screen shows. Facts are folded up, never pushed, and reading them pays nothing. What you learn pays off by itself: a better photo, a rarer find ([UI.md](UI.md#what-comes-first)) |
 | **Reward walking, never punish rest** | No streak to lose, no energy, no timers, no sad buddy |
 | **Honest** | No real businesses, brands or monuments; the exception is fully vegan places. Symbolic scenes say what they are. Farms only when verified, never with a name |
 | **Calm and cosy** | Every screen has one job and few words. One message at a time. No leaderboards, no shop |
@@ -78,7 +79,7 @@ The game part by part, with its code in both apps and how to add to it: [FEATURE
 
 ✅ works · 🟡 partly · ⬜ not yet · — can't
 
-| | Web (build 26) | App (build 24) |
+| | Web (build 27) | App (build 24) |
 |---|---|---|
 | Map, camera, zoom with one finger, walking; season, weather and night | ✅ | ✅ |
 | Wildlife and places, to the horizon, on open land only | ✅ | ✅ |
@@ -89,12 +90,12 @@ The game part by part, with its code in both apps and how to add to it: [FEATURE
 | Rescue, care, letting go | ✅ | ✅ |
 | Signposts, weekly goals, a buddy beside you | ✅ | ✅ |
 | 739 species, each where it really lives, in rings around you | ✅ | ✅ |
-| Dark animals far away, two types per species, At ease, the camera's settings, your last photos on a strip | ✅ | ✅ |
+| Dark animals far away, two types per species, At ease, the camera's settings | ✅ | ✅ |
 | One use for everything you carry: film speeds, meals, flowers for pollen; rewards that never hold you up | ✅ | ✅ |
 | Calm screens: one job each, one style for all | ✅ | ✅ |
 | Calm colours, the film in your camera, swiping in the menus, rolls that never wait | ✅ | ⬜ after the owner's yes |
-| The ring in the colour of your chance, shy animals, the lens by hand, scents, a photo that develops, sound on or off | ✅ | ⬜ after the owner's yes |
-| What threatens an animal, and what helps | ⬜ a plan | ⬜ |
+| The ring in the colour of your chance, shy animals, scents, a photo that develops, sound on or off | ✅ | ⬜ after the owner's yes |
+| A circle you draw, quirks, lights over rare animals, shot lists, your finest finds, what's wrong and what helps in the field notes | ✅ | ⬜ after the owner's yes |
 | Hills | ✅ | ⬜ |
 | A debug panel on the phone | ✅ | ✅ |
 | Short buzzes · less motion | 🟡 not on iPhones · ✅ | ⬜ · ⬜ both need a small native plugin |
@@ -218,7 +219,7 @@ files and JPEGs. Both use the same field names, so a web player could move to th
 | [docs/TESTING.md](TESTING.md) | for AI agents: how to test |
 | **[docs/FEATURES.md](FEATURES.md)** | the game part by part: what it does, its code in both apps, how to add to it; what still differs |
 | **[docs/CONTENT.md](CONTENT.md)** | every species, shape, place, item and reward, and where content is missing (made from the data) |
-| **[docs/CONSERVATION.md](CONSERVATION.md)** | a plan: how the game teaches what threatens an animal and what helps, with the evidence, examples and an order |
+| **[docs/CONSERVATION.md](CONSERVATION.md)** | ideas for who's curious: stories, what threatens an animal and what helps, with the evidence; what's built of it and what isn't |
 | **[docs/UI.md](UI.md)** | the style and how to change it, and every screen: its one job, what's on it, what's folded up; the rules for a new one |
 | [docs/GAME-STATE.md](GAME-STATE.md) | how it plays: the experience step by step, the economy, what may go wrong, how to test it with players |
 | [docs/HISTORY.md](HISTORY.md) · [docs/DECISIONS.md](DECISIONS.md) | what changed in each build · why, with the research |
@@ -256,15 +257,15 @@ In this order, with the reason. S, M, L = how big it is.
 
 | # | What | Why first |
 |---|---|---|
-| 1 | **Play it on a phone** (README, testing B): can you read every screen in the sun, do you find what's folded up, does the one-finger zoom feel right? From 26, first of all: is taking a photo satisfying, and do you understand the ring's colour by yourself? From 25: are these colours calm *and* clear enough outside, does a swipe go where you meant? And from 21 and 22: is what you meet really from where you are, do dark animals make you curious, do you notice At ease? | Builds 21 to 23 change how the game feels and looks more than any before, and a computer can't tell. Build 24 should look and play exactly like 23: anything that doesn't is a fault |
-| 2 | **The app on a real iPhone** (M; needs the Apple team), with builds 25 and 26 in it once they're settled. Its debug panel is ready: be anywhere, call any animal, see how much the phone can take, copy the log | It has only run in the simulator. Whatever that brings up comes before new features |
+| 1 | **Play it on a phone** (README, testing B): can you read every screen in the sun, do you find what's folded up, does the one-finger zoom feel right? From 26 and 27, first of all: is drawing a circle satisfying, is its grade fair, and do you understand the ring's colour by yourself? From 25: are these colours calm *and* clear enough outside, does a swipe go where you meant? And from 21 and 22: is what you meet really from where you are, do dark animals make you curious, do you notice At ease? | Builds 21 to 23 change how the game feels and looks more than any before, and a computer can't tell. Build 24 should look and play exactly like 23: anything that doesn't is a fault |
+| 2 | **The app on a real iPhone** (M; needs the Apple team), with builds 25 to 27 in it once they're settled. Its debug panel is ready: be anywhere, call any animal, see how much the phone can take, copy the log | It has only run in the simulator. Whatever that brings up comes before new features |
 | 3 | **Check the species** in `tools/species.html`: the homes, the pictures, the facts and the two types, a region at a time. Start with your own | They're drafts, 739 of them. A game that teaches must be right, and this is what limits how many we can have |
 
 ### Next: finish the loop
 
 | # | What | Why |
 |---|---|---|
-| 4 | **What they need** (M, in steps): what threatens each species and what helps, on its page and around you; then stories with your rolls, your patients and your buddy ([CONSERVATION.md](CONSERVATION.md), with an order) | The owner's question of build 26, and the reason the game exists: from "I've met it" to "I know what it needs". It leans on facts that somebody checks (3) |
+| 4 | **Pairs and sets** (M, in steps). *Who belongs together:* the jay and its oak, the peacock butterfly and its nettles: photograph both and you have a pair, two frames that fit. *Lost rolls with a story:* five frames that belong together, like *They came back* ([CONSERVATION.md](CONSERVATION.md#3-rolls-with-a-story)) | Something new to find and to complete, and the one kind of knowing that leads you to more: who has read that a jay plants oaks, looks for it there. Nobody has to. It leans on facts that somebody checks (3) |
 | 5 | **Compare collections** (S): a page of your region as one picture or a code to share, side by side with somebody else's | Two players in two countries now have different collections, with a part they share. That's the first thing to do together that needs no accounts |
 | 6 | **Walks with the app closed** (L): HealthKit, then Health Connect | The reason for the app, and its 1.0. The design is ready ([MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md)) |
 | 7 | **What only the web has** (S to M): short buzzes and "less motion" (one small plugin), then hills | The buzzes matter for how a photo and a tear feel; hills are for the eye |
@@ -274,8 +275,8 @@ In this order, with the reason. S, M, L = how big it is.
 | # | What | Why |
 |---|---|---|
 | 8 | **An export of a save**, to a file and into the app | A lost phone is a lost collection, and a web player could move to the app |
-| 9 | **Who belongs together:** the nettle and the peacock butterfly, the jay and the oak, the fly agaric and the birch. Photograph both and you have a pair. Also: native or brought here, its sound, its tracks | The next layer of the types: now you know what each one does, then you see it happen. It needs facts a person has checked |
-| 10 | **Something for tomorrow:** seasonal expeditions (field notes and postcards are part of 4 now) | Reasons to come back that never punish |
+| 9 | **Stories, for who wants them:** of your patient, of your buddy's year; what an animal sounds like, its tracks ([CONSERVATION.md](CONSERVATION.md)) | The longest reading there'll be, hung on an animal you chose. Folded up, like everything there is to read |
+| 10 | **Something for tomorrow:** guests of the season as rare finds (the waxwings are here!), expeditions | Reasons to come back that never punish |
 | 11 | **Giving a print to a friend**, first by link; swapping only with accounts | Social without a server first ([FILM-PACKS.md](FILM-PACKS.md)) |
 | 12 | **A release** | See below |
 
@@ -303,7 +304,7 @@ In this order, with the reason. S, M, L = how big it is.
 | 8 | **Accounts and saves in the cloud** | Not before 1.0. Exporting a save to a file first (plan 8) | plan 11 |
 | 9 | **Notifications** | Not in 1.0. Then only "your patient is ready" and the weekly goal, off until you turn them on | – |
 | 10 | **Money** | None now, no shop. If ever: a price or a gift, never anything random | – |
-| 11 | **What the game says about threats,** how far it may go, and what's built first | The two lists and *What it needs* on every page first: small, and everything else leans on it. Three questions about tone and facts are at the end of [CONSERVATION.md](CONSERVATION.md) | plan 4 |
+| 11 | **Pairs or story rolls first?** (How far teaching goes is decided, build 27: quiet, and only for who's curious) | Pairs: they're found outside, on a walk, and they give a reason to look at plants | plan 4 |
 
 ## 9. Risks
 
@@ -330,7 +331,10 @@ In this order, with the reason. S, M, L = how big it is.
 | **role · approach** | the two types of a species: what it does for nature · how to photograph it with respect, as a mode of a camera |
 | **shy** | how hard an animal is to get sharp, in five steps from bold to very shy: our word for a level. Part of the world, the same for everybody |
 | **sharp · it moved** | how a photo came out · the smear you get when the animal didn't hold still |
-| **by hand** | turning the lens with your finger before you let go: harder to time, surer, a world out of focus |
+| **circle** | what you draw round an animal instead of tapping. It's graded in percents next to a perfect one: the rounder, the surer |
+| **shot list** | the bonuses there are to get of a species, as pictograms you fill. All of them make its film finer |
+| **quirk** | the little thing a kind of animal does: an owl tilts its head, a robin hops. In a **moment** you can photograph it |
+| **field notes** | what there is to read about a species, folded up |
 | **scent** | what a plant leaves on you when you photograph it. Used once, it puts one animal at ease |
 | **at ease** | its heart stayed green the whole time: a photo the animal didn't mind |
 | **bloom** | flowers that open around you when your pollen ring is full; animals come to them |

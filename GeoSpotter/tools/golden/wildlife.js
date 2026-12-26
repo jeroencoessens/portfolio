@@ -1,6 +1,7 @@
 // Golden rows: what lives where and when, looks and sizes, clearing an area, flowers (js/core/wildlife/). How they work: tools/golden.js.
 
 import { CONFIG } from '../../js/config.js';
+import { PEAK, QUIRKS } from '../../js/data/models/quirks.js';
 import { REGIONS } from '../../js/data/world/regions.js';
 import { CATALOG } from '../../js/data/wildlife/catalog.js';
 import { SPECIES_INFO } from '../../js/data/wildlife/species-info.js';
@@ -9,6 +10,7 @@ import { flowerPool, flowersOf } from '../../js/core/wildlife/bloom.js';
 import { canClear, dotsOf, roamerAt, roamersFor, roamOnLand, zoneStatus } from '../../js/core/wildlife/clearing.js';
 import { foodLabel, groupGuess, groupNoun, homeOf } from '../../js/core/wildlife/groups.js';
 import { habitatAt } from '../../js/core/wildlife/habitat.js';
+import { poseAt, quirkAt, quirkOf } from '../../js/core/wildlife/quirks.js';
 import { shyestAt, shynessOf } from '../../js/core/wildlife/shyness.js';
 import { lengthRange, lengthText, measure, sizeClass, sizeOf, weightRange, weightText } from '../../js/core/wildlife/size.js';
 import { coatOf, isShiny, lookName, lookOdds, lookTint } from '../../js/core/wildlife/skins.js';
@@ -18,6 +20,9 @@ import { bands, byMetres, digest, ENTRY, LONDON, orUnknown, regionsOf, SEED, spa
 const SPRING_DAY = { season: 'spring', daylight: 'day', weather: null };
 
 export const tables = {
+  'quirks.quirkOf': { ask: (art) => Object.keys(QUIRKS).find((name) => QUIRKS[name] === quirkOf(art, QUIRKS)) ?? null, rows: [['owl'], ['songbird'], ['duck'], ['fox'], ['turtle'], ['fish'], ['tree']] },
+  'quirks.quirkAt': { ask: (t, phase) => quirkAt(t, phase, CONFIG.QUIRKS), rows: [[0, 0], [0.8, 0], [1.6, 0], [9.4, 0], [0, 0.5], [4.6, 0.5], [2, 3.25]] },
+  'quirks.poseAt': { ask: (name, u) => poseAt(QUIRKS[name], u), rows: ['tilt', 'hop', 'dance'].flatMap((name) => [0, 0.1, 0.25, PEAK, 0.5, 0.65, 0.97, 1].map((u) => [name, u])) },
   // What can come up at a moment, with its weight: how many, the first few, and all of them in one number.
   'spawns.spawnPools': {
     ask: (at, season, daylight, weather, biome) => {

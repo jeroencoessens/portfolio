@@ -5,8 +5,8 @@
 //   model  one copy in a crowd of the same model (render/models/many.js)
 //   low    the same in its simplest version, without anything around it
 // An animal you can't make out yet is a dark shape at every level, until it shows its colours (`hidden`, core/map/render-set.js).
-// Rescue places get a light beam at any distance (one per cluster, core/map/render-set.js). What looks alike is drawn together, so hundreds
-// of objects cost a few dozen draw calls.
+// Rescue places get a light beam at any distance, and so does the rarest animal around, also while it's a dark shape (one per cluster,
+// core/map/render-set.js). What looks alike is drawn together, so hundreds of objects cost a few dozen draw calls.
 //
 // Nothing pops: what's new grows out of the ground, what goes shrinks away, and light beams fade. While they do that
 // they're drawn apart from the rest (`changing`), so the crowd itself stays as it is.
@@ -16,6 +16,7 @@ import { CONFIG } from '../../config.js';
 import { clamp } from '../../core/base/maths.js';
 import { hashString } from '../../core/base/hash.js';
 import { beamsFor, FULL, LOW, sizeAt } from '../../core/map/render-set.js';
+import { quirkAt } from '../../core/wildlife/quirks.js';
 import { Beams, Decals } from './decals.js';
 import { ManyModels } from '../models/many.js';
 import { Model } from '../models/model.js';
@@ -28,6 +29,7 @@ const GROW_S = 0.45;
 const SHRINK_S = 0.3;
 const GROW_SPREAD_S = 0.5; // things that arrive together don't start at the same moment
 const BEAM_FADE = 3; // per second
+const RARE_GLOW = 0.75; // the light over a rare animal, where a rescue is 1
 const REVEAL_S = 0.5; // from a dark shape to its own colours
 const WHITE = new THREE.Color('#ffffff');
 const LAVENDER = new THREE.Color('#d6cfe0');
@@ -50,11 +52,11 @@ export class MapObjects {
     /** @type {Map<string, object>} everything drawn, by POI id (see #create) */
     this.all = new Map();
     this.list = []; // …the same, in drawing order
-    this.landmarks = []; // …the rescue places among them
+    this.lights = []; // …those that can have a light beam: rescue places, and rare animals
     this.full = []; // the ones with a Model
     this.changing = new Set(); // those that just came and are still growing
     this.leaving = new Map(); // id → those that aren't there any more and are still shrinking
-    this.lit = null; // the landmarks with a beam (null = choose again)
+    this.lit = null; // the ones that have it (null = choose again)
 
     this.far = new ManyModels(layer.scene); // redrawn when something changes
     this.farDecals = new Decals(layer.scene, -3);
@@ -105,7 +107,7 @@ export class MapObjects {
     }
     this.list = [...this.all.values()];
     this.full = this.list.filter((o) => o.model);
-    this.landmarks = this.list.filter((o) => o.landmark);
+    this.lights = this.list.filter((o) => o.landmark || o.rare);
     this.lit = null;
     this.farDirty = true;
   }
@@ -160,7 +162,8 @@ export class MapObjects {
       height: heightOf(recipe),
       marks: spawn ? SPAWN_MARKS : PLACE_MARKS,
       own,
-      ownRing: !spawn ? own : spawn.entry.rarity >= 3 ? this.colors.gold : new THREE.Color(spawn.tint),
+      rare: !!spawn && spawn.entry.rarity >= CONFIG.RARE_FROM,
+      ownRing: !spawn ? own : spawn.entry.rarity >= CONFIG.RARE_FROM ? this.colors.gold : new THREE.Color(spawn.tint),
       color: new THREE.Color(),
       ringColor: new THREE.Color(),
       gem: !!spawn && !spawn.met,
@@ -274,7 +277,7 @@ export class MapObjects {
     this.moving.end();
     this.marks.end();
     this.beams.begin();
-    for (const o of this.landmarks) this.#drawBeam(o, dt, t, decals, this.lit.has(o.poi.id));
+    for (const o of this.lights) this.#drawBeam(o, dt, t, decals, this.lit.has(o.poi.id));
     for (const o of this.leaving.values()) if (o.glow > 0) this.#drawBeam(o, dt, t, decals, false);
     this.beams.end();
   }
@@ -297,10 +300,10 @@ export class MapObjects {
     }
   }
 
-  /** How big it's drawn. From above, what doesn't matter yet doesn't stand out: dark shapes, and landmarks without a beam. */
+  /** How big it's drawn. From above, what doesn't matter yet doesn't stand out: dark shapes and landmarks, unless they have a beam. */
   #sizeOf(o, zoom) {
     const { near, hidden } = o.state;
-    const quiet = o.landmark ? !near && !this.lit.has(o.poi.id) : o.model ? o.dark : !!hidden;
+    const quiet = !this.lit.has(o.poi.id) && (o.landmark ? !near : o.model ? o.dark : !!hidden);
     return o.base * sizeAt(o.d, zoom, CONFIG.RENDER, Number(quiet)) * shown(o);
   }
 
@@ -311,6 +314,7 @@ export class MapObjects {
       o.yaw = (-(poi.heading || 0) * Math.PI) / 180;
     }
     model.animate(t, dt, { walking: poi.moving, spin: state.near ? 2.5 : 0.6 });
+    if (!poi.moving && !state.hidden && model.motion !== 'jump') model.quirk(quirkAt(t, o.phase, CONFIG.QUIRKS)); // (a fish leaps anyway)
     let k = this.#sizeOf(o, zoom);
     if (state.near) k *= 1.08 + Math.sin(t * 6) * 0.06;
     if (o.pop > 0) {
@@ -348,19 +352,24 @@ export class MapObjects {
   }
 
   #chooseBeams() {
-    const open = this.landmarks.filter((o) => !o.state.spent);
-    return beamsFor(open.map(({ poi, state }) => ({ id: poi.id, lat: poi.lat, lng: poi.lng, waiting: !!state.rescue })), CONFIG.RENDER.BEAM_SPACING_M);
+    const { BEAM_SPACING_M, RARE_SPACING_M } = CONFIG.RENDER;
+    const chosen = (objects, spacingM, rank) => beamsFor(objects.map((o) => ({ id: o.poi.id, lat: o.poi.lat, lng: o.poi.lng, rank: rank(o) })), spacingM);
+    return new Set([
+      ...chosen(this.lights.filter((o) => o.landmark && !o.state.spent), BEAM_SPACING_M, (o) => Number(!!o.state.rescue)),
+      ...chosen(this.lights.filter((o) => o.rare), RARE_SPACING_M, (o) => o.poi.spawn.entry.rarity),
+    ]);
   }
 
   #drawBeam(o, dt, t, decals, lit) {
-    const target = lit ? (o.state.rescue ? 1 : 0.22) : 0;
+    const target = !lit ? 0 : o.rare ? RARE_GLOW : o.state.rescue ? 1 : 0.22;
     o.glow += Math.min(BEAM_FADE * dt, Math.max(-BEAM_FADE * dt, target - o.glow));
     if (o.glow <= 0) return;
     const level = o.glow;
     const k = o.size;
     const pulse = 0.78 + 0.22 * Math.sin(t * 2.4 + o.phase);
-    this.beams.add(o.x, o.y, o.z, k, o.own, level * pulse);
-    decals.add(o.x, o.y, o.z, 5.4 * (1 + 0.08 * Math.sin(t * 2.4 + o.phase)) * k, o.own, 0.65 * level * pulse, 0.78);
+    const color = o.rare ? this.colors.gold : o.own;
+    this.beams.add(o.x, o.y, o.z, k, color, level * pulse);
+    decals.add(o.x, o.y, o.z, (o.rare ? 3.2 : 5.4) * (1 + 0.08 * Math.sin(t * 2.4 + o.phase)) * k, color, 0.65 * level * pulse, 0.78);
   }
 
   #drawFar(zoom) {

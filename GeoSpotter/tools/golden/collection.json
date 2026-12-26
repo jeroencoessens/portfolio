@@ -10,7 +10,111 @@
      ["new",[],null],
      ["legacyWalked",[],{"forest":1500.5,"park":20}],
      ["reset",[1796644800000],null,{"events":[["changed"]],"saves":1}],
-     ["totals",[],{"atEase":0,"photos":0}]
+     ["totals",[],{"atEase":0,"species":0}]
+    ]
+   },
+   "A shot list: what an old save knew of it, what a photo that you did not keep adds, and all of it": {
+    "of": "Collection",
+    "save": {
+     "looks": {
+      "mallard": {"classic":{"count":1,"firstAt":1796644800000,"photo":{"at":1796644800000}}},
+      "red-fox": {"classic":{"count":3,"firstAt":1796644800000,"photo":{"at":1796644800000,"bonuses":["moment","light"],"film":"film","tier":"perfect"}}}
+     },
+     "species": {
+      "mallard": {"count":1,"firstAt":1796644800000,"lastAt":1796644800000},
+      "red-fox": {"atEase":1,"count":3,"firstAt":1796644800000,"lastAt":1796644800000}
+     }
+    },
+    "saved": {
+     "found": {},
+     "instances": {"4_0:1":1796644800001,"4_1:1":1796644800002,"4_2:1":1796644800003},
+     "looks": {
+      "mallard": {"classic":{"count":1,"firstAt":1796644800000,"photo":{"at":1796644800000}}},
+      "red-fox": {
+       "classic": {
+        "count": 6,
+        "firstAt": 1796644800000,
+        "lastAt": 1796644800003,
+        "photo": {"at":1796644800000,"bonuses":["moment","light"],"film":"film","tier":"perfect"}
+       }
+      }
+     },
+     "rolls": 0,
+     "species": {
+      "mallard": {"count":1,"firstAt":1796644800000,"lastAt":1796644800000},
+      "red-fox": {"atEase":2,"complete":true,"count":6,"firstAt":1796644800000,"lastAt":1796644800003,"shots":["ease","moment","light","hand","closeup","beat"]}
+     }
+    },
+    "steps": [
+     ["new",[],null],
+     ["shotsOf",["red-fox"],["ease","moment","light"]],
+     ["shotsOf",["mallard"],[]],
+     ["shotsOf",["bengal-tiger"],[]],
+     [
+      "observe",
+      [
+       "red-fox",
+       {"biome":"park","instance":"4_0:1","list":["ease","moment","closeup","light","hand","beat"],"skin":"classic"},
+       {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+       {"bonuses":["hand"],"circle":70,"tier":"clear"},
+       1796644800001
+      ],
+      {
+       "first": false,
+       "fresh": ["hand"],
+       "kept": false,
+       "look": "classic",
+       "newLook": false,
+       "record": {"atEase":1,"count":4,"firstAt":1796644800000,"lastAt":1796644800001,"shots":["ease","moment","light","hand"]}
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["shotsOf",["red-fox"],["ease","moment","light","hand"]],
+     ["picturesOf",["red-fox","classic"],{"photo":{"at":1796644800000,"bonuses":["moment","light"],"film":"film","tier":"perfect"}}],
+     [
+      "observe",
+      [
+       "red-fox",
+       {"biome":"park","instance":"4_1:1","list":["ease","moment","closeup","light","hand","beat"],"skin":"classic"},
+       {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+       {"bonuses":["hand","closeup"],"circle":71,"tier":"clear"},
+       1796644800002
+      ],
+      {
+       "first": false,
+       "fresh": ["closeup"],
+       "kept": false,
+       "look": "classic",
+       "newLook": false,
+       "record": {"atEase":1,"count":5,"firstAt":1796644800000,"lastAt":1796644800002,"shots":["ease","moment","light","hand","closeup"]}
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["shotsOf",["red-fox"],["ease","moment","light","hand","closeup"]],
+     ["picturesOf",["red-fox","classic"],{"photo":{"at":1796644800000,"bonuses":["moment","light"],"film":"film","tier":"perfect"}}],
+     [
+      "observe",
+      [
+       "red-fox",
+       {"biome":"park","instance":"4_2:1","list":["ease","moment","closeup","light","hand","beat"],"skin":"classic"},
+       {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+       {"bonuses":["ease","beat"],"circle":72,"tier":"clear"},
+       1796644800003
+      ],
+      {
+       "first": false,
+       "fresh": ["beat"],
+       "kept": false,
+       "look": "classic",
+       "newLook": false,
+       "record": {"atEase":2,"complete":true,"count":6,"firstAt":1796644800000,"lastAt":1796644800003,"shots":["ease","moment","light","hand","closeup","beat"]}
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["shotsOf",["red-fox"],["ease","moment","light","hand","closeup","beat"]],
+     ["picturesOf",["red-fox","classic"],{"complete":true,"photo":{"at":1796644800000,"bonuses":["moment","light"],"film":"film","tier":"perfect"}}],
+     ["finestFinds",[3],[["red-fox","classic",2,1796644800000],["mallard","classic",0,1796644800000]]],
+     ["picturesOf",["red-fox","dusky"],{}]
     ]
    },
    "Cared for, seen, and met at last": {
@@ -66,6 +170,7 @@
        "firstSeason": "winter",
        "largest": 0.5,
        "lastAt": 1796644800004,
+       "shots": [],
        "smallest": 0.5
       }
      }
@@ -114,7 +219,7 @@
       {"found":{"at":1796644800002,"biome":"forest","build":0.25,"daylight":"day","finish":2,"place":"neotropic","seed":2,"size":0.5},"look":"dusky"}
      ],
      ["foundOf",["mallard"],null],
-     ["totals",[],{"atEase":0,"photos":0}],
+     ["totals",[],{"atEase":0,"species":0}],
      [
       "addRoll",
       [
@@ -153,6 +258,7 @@
       ],
       {
        "first": true,
+       "fresh": [],
        "kept": true,
        "look": "classic",
        "newLook": true,
@@ -164,6 +270,7 @@
         "firstSeason": "winter",
         "largest": 0.5,
         "lastAt": 1796644800004,
+        "shots": [],
         "smallest": 0.5
        }
       },
@@ -209,7 +316,7 @@
       }
      ],
      ["firstAt",["toco-toucan"],1796644800002],
-     ["totals",[],{"atEase":0,"photos":1}],
+     ["totals",[],{"atEase":0,"species":1}],
      [
       "addRoll",
       [
@@ -614,7 +721,7 @@
      },
      "rolls": 15,
      "species": {
-      "sulphur-crested-cockatoo": {"count":1,"firstAt":1796644800000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644800000}
+      "sulphur-crested-cockatoo": {"count":1,"firstAt":1796644800000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644800000,"shots":[]}
      }
     },
     "steps": [
@@ -630,10 +737,11 @@
       ],
       {
        "first": true,
+       "fresh": [],
        "kept": true,
        "look": "classic",
        "newLook": true,
-       "record": {"count":1,"firstAt":1796644800000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644800000}
+       "record": {"count":1,"firstAt":1796644800000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644800000,"shots":[]}
       },
       {"events":[["changed"]],"saves":1}
      ],
@@ -681,7 +789,7 @@
       ],
       {"events":[["changed"]],"saves":1}
      ],
-     ["totals",[],{"atEase":0,"photos":1}]
+     ["totals",[],{"atEase":0,"species":1}]
     ]
    },
    "One species, photographed again and again": {
@@ -739,6 +847,7 @@
        "firstSeason": "winter",
        "largest": 0.9,
        "lastAt": 1796644800006,
+       "shots": ["light","moment","closeup"],
        "smallest": 0.2,
        "withBuddy": true
       }
@@ -757,6 +866,7 @@
       ],
       {
        "first": true,
+       "fresh": [],
        "kept": true,
        "look": "golden",
        "newLook": true,
@@ -768,6 +878,7 @@
         "firstSeason": "winter",
         "largest": 0.4,
         "lastAt": 1796644800000,
+        "shots": [],
         "smallest": 0.4
        }
       },
@@ -795,6 +906,7 @@
       ],
       {
        "first": false,
+       "fresh": [],
        "kept": true,
        "look": "golden",
        "newLook": false,
@@ -806,6 +918,7 @@
         "firstSeason": "winter",
         "largest": 0.4,
         "lastAt": 1796644800002,
+        "shots": [],
         "smallest": 0.2
        }
       },
@@ -822,6 +935,7 @@
       ],
       {
        "first": false,
+       "fresh": ["light"],
        "kept": false,
        "look": "golden",
        "newLook": false,
@@ -833,6 +947,7 @@
         "firstSeason": "winter",
         "largest": 0.9,
         "lastAt": 1796644800003,
+        "shots": ["light"],
         "smallest": 0.2
        }
       },
@@ -849,6 +964,7 @@
       ],
       {
        "first": false,
+       "fresh": [],
        "kept": true,
        "look": "golden",
        "newLook": false,
@@ -860,6 +976,7 @@
         "firstSeason": "winter",
         "largest": 0.9,
         "lastAt": 1796644800004,
+        "shots": ["light"],
         "smallest": 0.2
        }
       },
@@ -876,6 +993,7 @@
       ],
       {
        "first": false,
+       "fresh": ["moment","closeup"],
        "kept": true,
        "look": "golden",
        "newLook": false,
@@ -887,6 +1005,7 @@
         "firstSeason": "winter",
         "largest": 0.9,
         "lastAt": 1796644800005,
+        "shots": ["light","moment","closeup"],
         "smallest": 0.2
        }
       },
@@ -903,6 +1022,7 @@
       ],
       {
        "first": false,
+       "fresh": [],
        "kept": true,
        "look": "shiny",
        "newLook": true,
@@ -914,6 +1034,7 @@
         "firstSeason": "winter",
         "largest": 0.9,
         "lastAt": 1796644800006,
+        "shots": ["light","moment","closeup"],
         "smallest": 0.2
        }
       },
@@ -956,7 +1077,7 @@
        }
       }
      ],
-     ["totals",[],{"atEase":0,"photos":6}],
+     ["totals",[],{"atEase":0,"species":1}],
      ["firstAt",["red-fox"],1796644800000],
      ["setArea",["red-fox","golden",1796644800004,{"city":"London","id":"suburb:Camden","kind":"suburb","name":"Camden"},1796644800008],false],
      ["setArea",["red-fox","golden",1796644800005,null,1796644800008],false],
@@ -997,7 +1118,13 @@
       "1_3:5": 1796644980000,
       "2_1:5": 1796645340000,
       "3_1:5": 1796645400000,
-      "3_2:5": 1796645460000
+      "3_2:5": 1796645460000,
+      "4_0:5": 1796645520000,
+      "4_1:5": 1796645580000,
+      "4_2:5": 1796645580000,
+      "4_3:5": 1796645340000,
+      "4_4:5": 1796645280000,
+      "4_5:5": 1796645640000
      },
      "looks": {
       "capybara": {
@@ -1006,6 +1133,14 @@
         "firstAt": 1796644920000,
         "lastAt": 1796644920000,
         "photo": {"at":1796644920000,"biome":"park","bonuses":[],"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"tier":"clear"}
+       }
+      },
+      "common-swift": {
+       "classic": {
+        "count": 1,
+        "firstAt": 1796645340000,
+        "lastAt": 1796645340000,
+        "photo": {"at":1796645340000,"biome":"park","bonuses":[],"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"tier":"clear"}
        }
       },
       "english-oak": {
@@ -1030,6 +1165,23 @@
         "photo": {"at":1796645460000,"biome":"park","bonuses":[],"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"tier":"clear"}
        }
       },
+      "great-tit": {
+       "classic": {
+        "count": 1,
+        "firstAt": 1796645640000,
+        "lastAt": 1796645640000,
+        "perfect": true,
+        "photo": {"at":1796645640000,"biome":"park","bonuses":[],"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"tier":"perfect"}
+       }
+      },
+      "mallard": {
+       "classic": {
+        "count": 1,
+        "firstAt": 1796645580000,
+        "lastAt": 1796645580000,
+        "photo": {"at":1796645580000,"biome":"park","bonuses":[],"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"tier":"clear"}
+       }
+      },
       "red-fox": {
        "classic": {
         "count": 2,
@@ -1044,15 +1196,55 @@
         "perfect": true,
         "photo": {"at":1796645340000,"biome":"forest","bonuses":["ease"],"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"tier":"perfect"}
        }
+      },
+      "rock-pigeon": {
+       "classic": {
+        "count": 1,
+        "firstAt": 1796645580000,
+        "lastAt": 1796645580000,
+        "photo": {"at":1796645580000,"biome":"park","bonuses":[],"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"tier":"clear"}
+       }
+      },
+      "snowy-owl": {
+       "classic": {
+        "count": 1,
+        "firstAt": 1796645280000,
+        "lastAt": 1796645280000,
+        "perfect": true,
+        "photo": {"at":1796645280000,"biome":"park","bonuses":[],"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"tier":"perfect"}
+       }
+      },
+      "tawny-owl": {
+       "classic": {
+        "count": 1,
+        "firstAt": 1796645520000,
+        "lastAt": 1796645520000,
+        "photo": {"at":1796645520000,"biome":"park","bonuses":[],"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"tier":"clear"}
+       }
       }
      },
      "rolls": 1,
      "species": {
-      "capybara": {"count":1,"firstAt":1796644920000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644920000},
-      "english-oak": {"count":1,"firstAt":1796644980000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644980000},
-      "european-robin": {"count":2,"firstAt":1796644800000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645460000},
+      "capybara": {"count":1,"firstAt":1796644920000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644920000,"shots":[]},
+      "common-swift": {"count":1,"firstAt":1796645340000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645340000,"shots":[]},
+      "english-oak": {"count":1,"firstAt":1796644980000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644980000,"shots":[]},
+      "european-robin": {"count":2,"firstAt":1796644800000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645460000,"shots":[]},
+      "great-tit": {"count":1,"firstAt":1796645640000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645640000,"shots":[]},
       "laying-hen": {"count":0,"firstAt":1796644830000,"firstBiome":null,"firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644830000,"released":1},
-      "red-fox": {"atEase":1,"count":3,"firstAt":1796644860000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645400000}
+      "mallard": {"count":1,"firstAt":1796645580000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645580000,"shots":[]},
+      "red-fox": {
+       "atEase": 1,
+       "count": 3,
+       "firstAt": 1796644860000,
+       "firstBiome": "park",
+       "firstRealm": "palearctic",
+       "firstSeason": "winter",
+       "lastAt": 1796645400000,
+       "shots": ["ease"]
+      },
+      "rock-pigeon": {"count":1,"firstAt":1796645580000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645580000,"shots":[]},
+      "snowy-owl": {"count":1,"firstAt":1796645280000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645280000,"shots":[]},
+      "tawny-owl": {"count":1,"firstAt":1796645520000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645520000,"shots":[]}
      }
     },
     "steps": [
@@ -1068,10 +1260,11 @@
       ],
       {
        "first": true,
+       "fresh": [],
        "kept": true,
        "look": "classic",
        "newLook": true,
-       "record": {"count":1,"firstAt":1796644800000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644800000}
+       "record": {"count":1,"firstAt":1796644800000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644800000,"shots":[]}
       },
       {"events":[["changed"]],"saves":1}
      ],
@@ -1086,10 +1279,11 @@
       ],
       {
        "first": true,
+       "fresh": [],
        "kept": true,
        "look": "classic",
        "newLook": true,
-       "record": {"count":1,"firstAt":1796644860000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644860000}
+       "record": {"count":1,"firstAt":1796644860000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644860000,"shots":[]}
       },
       {"events":[["changed"]],"saves":1}
      ],
@@ -1104,10 +1298,11 @@
       ],
       {
        "first": true,
+       "fresh": [],
        "kept": true,
        "look": "classic",
        "newLook": true,
-       "record": {"count":1,"firstAt":1796644920000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644920000}
+       "record": {"count":1,"firstAt":1796644920000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644920000,"shots":[]}
       },
       {"events":[["changed"]],"saves":1}
      ],
@@ -1122,10 +1317,11 @@
       ],
       {
        "first": true,
+       "fresh": [],
        "kept": true,
        "look": "classic",
        "newLook": true,
-       "record": {"count":1,"firstAt":1796644980000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644980000}
+       "record": {"count":1,"firstAt":1796644980000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644980000,"shots":[]}
       },
       {"events":[["changed"]],"saves":1}
      ],
@@ -1162,10 +1358,20 @@
       ],
       {
        "first": false,
+       "fresh": ["ease"],
        "kept": true,
        "look": "shiny",
        "newLook": true,
-       "record": {"atEase":1,"count":2,"firstAt":1796644860000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645340000}
+       "record": {
+        "atEase": 1,
+        "count": 2,
+        "firstAt": 1796644860000,
+        "firstBiome": "park",
+        "firstRealm": "palearctic",
+        "firstSeason": "winter",
+        "lastAt": 1796645340000,
+        "shots": ["ease"]
+       }
       },
       {"events":[["changed"]],"saves":1}
      ],
@@ -1603,17 +1809,16 @@
      ["howFar",[],{"met":0,"total":0}],
      ["howFar",["red-fox","bengal-tiger","mallard"],{"met":1,"total":3}],
      [
-      "lastPhotos",
+      "finestFinds",
       [99],
       [
-       ["red-fox","shiny",1796645340000],
-       ["english-oak","classic",1796644980000],
-       ["capybara","classic",1796644920000],
-       ["red-fox","classic",1796644860000],
-       ["european-robin","classic",1796644800000]
+       ["red-fox","shiny",4,1796645340000],
+       ["capybara","classic",1,1796644920000],
+       ["english-oak","classic",0,1796644980000],
+       ["european-robin","classic",0,1796644800000]
       ]
      ],
-     ["lastPhotos",[2],[["red-fox","shiny",1796645340000],["english-oak","classic",1796644980000]]],
+     ["finestFinds",[2],[["red-fox","shiny",4,1796645340000],["capybara","classic",1,1796644920000]]],
      ["placeProgress",["palearctic"],{"met":4,"total":212}],
      ["placeProgress",["nearctic"],{"met":3,"total":153}],
      ["placeProgress",["neotropic"],{"met":2,"total":124}],
@@ -2067,10 +2272,20 @@
       ],
       {
        "first": false,
+       "fresh": [],
        "kept": false,
        "look": "classic",
        "newLook": false,
-       "record": {"atEase":1,"count":3,"firstAt":1796644860000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645400000}
+       "record": {
+        "atEase": 1,
+        "count": 3,
+        "firstAt": 1796644860000,
+        "firstBiome": "park",
+        "firstRealm": "palearctic",
+        "firstSeason": "winter",
+        "lastAt": 1796645400000,
+        "shots": ["ease"]
+       }
       },
       {"events":[["changed"]],"saves":1}
      ],
@@ -2095,15 +2310,147 @@
       ],
       {
        "first": false,
+       "fresh": [],
        "kept": true,
        "look": "golden",
        "newLook": true,
-       "record": {"count":2,"firstAt":1796644800000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645460000}
+       "record": {"count":2,"firstAt":1796644800000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645460000,"shots":[]}
       },
       {"events":[["changed"]],"saves":1}
      ],
      ["entries",["mine","palearctic"],["european-robin","red-fox","english-oak","capybara","bengal-tiger","laying-hen"]],
-     ["frameNumbers",[],{"bengal-tiger":4,"capybara":5,"english-oak":6,"european-robin":1,"laying-hen":2,"red-fox":3}]
+     ["frameNumbers",[],{"bengal-tiger":4,"capybara":5,"english-oak":6,"european-robin":1,"laying-hen":2,"red-fox":3}],
+     [
+      "observe",
+      [
+       "tawny-owl",
+       {"biome":"park","instance":"4_0:5"},
+       {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+       {"bonuses":[],"tier":"clear"},
+       1796645520000
+      ],
+      {
+       "first": true,
+       "fresh": [],
+       "kept": true,
+       "look": "classic",
+       "newLook": true,
+       "record": {"count":1,"firstAt":1796645520000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645520000,"shots":[]}
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     [
+      "observe",
+      [
+       "rock-pigeon",
+       {"biome":"park","instance":"4_1:5"},
+       {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+       {"bonuses":[],"tier":"clear"},
+       1796645580000
+      ],
+      {
+       "first": true,
+       "fresh": [],
+       "kept": true,
+       "look": "classic",
+       "newLook": true,
+       "record": {"count":1,"firstAt":1796645580000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645580000,"shots":[]}
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     [
+      "observe",
+      [
+       "mallard",
+       {"biome":"park","instance":"4_2:5"},
+       {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+       {"bonuses":[],"tier":"clear"},
+       1796645580000
+      ],
+      {
+       "first": true,
+       "fresh": [],
+       "kept": true,
+       "look": "classic",
+       "newLook": true,
+       "record": {"count":1,"firstAt":1796645580000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645580000,"shots":[]}
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     [
+      "observe",
+      [
+       "common-swift",
+       {"biome":"park","instance":"4_3:5"},
+       {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+       {"bonuses":[],"tier":"clear"},
+       1796645340000
+      ],
+      {
+       "first": true,
+       "fresh": [],
+       "kept": true,
+       "look": "classic",
+       "newLook": true,
+       "record": {"count":1,"firstAt":1796645340000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645340000,"shots":[]}
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     [
+      "observe",
+      [
+       "snowy-owl",
+       {"biome":"park","instance":"4_4:5"},
+       {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+       {"bonuses":[],"tier":"perfect"},
+       1796645280000
+      ],
+      {
+       "first": true,
+       "fresh": [],
+       "kept": true,
+       "look": "classic",
+       "newLook": true,
+       "record": {"count":1,"firstAt":1796645280000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645280000,"shots":[]}
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     [
+      "observe",
+      [
+       "great-tit",
+       {"biome":"park","instance":"4_5:5"},
+       {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+       {"bonuses":[],"tier":"perfect"},
+       1796645640000
+      ],
+      {
+       "first": true,
+       "fresh": [],
+       "kept": true,
+       "look": "classic",
+       "newLook": true,
+       "record": {"count":1,"firstAt":1796645640000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645640000,"shots":[]}
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     [
+      "finestFinds",
+      [99],
+      [
+       ["red-fox","shiny",4,1796645340000],
+       ["snowy-owl","classic",3,1796645280000],
+       ["tawny-owl","classic",1,1796645520000],
+       ["capybara","classic",1,1796644920000],
+       ["great-tit","classic",1,1796645640000],
+       ["mallard","classic",0,1796645580000],
+       ["rock-pigeon","classic",0,1796645580000],
+       ["european-robin","golden",0,1796645460000],
+       ["common-swift","classic",0,1796645340000],
+       ["english-oak","classic",0,1796644980000]
+      ]
+     ],
+     ["totals",[],{"atEase":1,"species":10}]
     ]
    },
    "What the save of the collection forgets": {
@@ -2123,10 +2470,11 @@
       ],
       {
        "first": true,
+       "fresh": [],
        "kept": true,
        "look": "classic",
        "newLook": true,
-       "record": {"count":1,"firstAt":1796644800000,"firstBiome":"water","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644800000}
+       "record": {"count":1,"firstAt":1796644800000,"firstBiome":"water","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644800000,"shots":[]}
       },
       {"events":[["changed"]],"saves":1}
      ],
@@ -2142,10 +2490,11 @@
       ],
       {
        "first": false,
+       "fresh": [],
        "kept": false,
        "look": "classic",
        "newLook": false,
-       "record": {"count":2,"firstAt":1796644800000,"firstBiome":"water","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796817600000}
+       "record": {"count":2,"firstAt":1796644800000,"firstBiome":"water","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796817600000,"shots":[]}
       },
       {"events":[["changed"]],"saves":1}
      ],
@@ -2161,10 +2510,11 @@
       ],
       {
        "first": false,
+       "fresh": [],
        "kept": false,
        "look": "classic",
        "newLook": false,
-       "record": {"count":3,"firstAt":1796644800000,"firstBiome":"water","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796817600001}
+       "record": {"count":3,"firstAt":1796644800000,"firstBiome":"water","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796817600001,"shots":[]}
       },
       {"events":[["changed"]],"saves":1}
      ],
@@ -2172,10 +2522,10 @@
      [
       "record",
       ["mallard"],
-      {"count":3,"firstAt":1796644800000,"firstBiome":"water","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796817600001}
+      {"count":3,"firstAt":1796644800000,"firstBiome":"water","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796817600001,"shots":[]}
      ],
      ["reset",[1796904000000],null,{"events":[["changed"]],"saves":1}],
-     ["totals",[],{"atEase":0,"photos":0}]
+     ["totals",[],{"atEase":0,"species":0}]
     ]
    }
   },

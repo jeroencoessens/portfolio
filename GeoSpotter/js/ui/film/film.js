@@ -10,6 +10,7 @@ import { usualLook } from '../../core/wildlife/skins.js';
 import { svgIcon } from '../../data/screens/icons.js';
 import { HUE_OF, STICKER } from '../../data/screens/theme.js';
 import { esc } from '../base/format.js';
+import { pebble } from '../base/pieces.js';
 
 const { ITEMS, SNAP } = CONFIG;
 
@@ -49,6 +50,24 @@ export const framePicture = ({ icon, picture, finish, size = 'frame' }) =>
 export const rarityMark = (rarity, cls = '') =>
   `<svg class="rarity ${cls}" viewBox="0 0 38 12" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<path d="M${5 + i * 9.4} 1.5l3.6 4.5-3.6 4.5-3.6-4.5z"${i < rarity ? ' fill="currentColor"' : ' opacity=".6"'}/>`).join('')}</svg>`;
 
+/** How rare it is, in a word: gold when that's something to be happy about. */
+export const rarityTag = (rarity) => `<span class="tag ${rarity >= CONFIG.RARE_FROM ? 'hue-gold' : 'low'}">${rarityMark(rarity)}${CONFIG.RARITY[rarity]}</span>`;
+
+/**
+ * The shots there are to get of a species (core/photo/hints.js shotList): in colour when you have it.
+ * @param {{list:string[], have:string[], fresh?:string[]}} shots  fresh: you got it just now
+ * @param {(bonus:string) => string} [attributes]  they make each a button
+ */
+export const shotSigns = ({ list, have, fresh = [] }, attributes) =>
+  `<ul class="shots">${list
+    .map((b) => {
+      const { icon, label } = SNAP.BONUSES[b];
+      const off = have.includes(b) ? '' : ' off';
+      if (attributes) return `<li><button type="button" class="toy round low${off}" ${attributes(b)} aria-label="${label}">${svgIcon(icon)}</button></li>`;
+      return `<li>${pebble(icon, { size: 22, title: label, cls: `low${off}${fresh.includes(b) ? ' fresh' : ''}` })}</li>`;
+    })
+    .join('')}</ul>`;
+
 /** The frame that stands for a species you know: {picture, finish} for filmFrame. look: of this look; without it, of its best photo. */
 export function coverFrame(collection, entry, look = collection.cover(entry.id)?.look) {
   const { ROLLS, GROUPS, SKINS } = CONFIG;
@@ -73,18 +92,21 @@ export const sticker = (word) => `<b class="sticker"><svg viewBox="0 0 24 24" ar
  * and the lens, how far it was open and for how long, one by one (what doesn't fit is left off).
  * @param {object} photo  as the collection keeps it
  * @param {number} number  core/collection/field-guide.js frameNumbers
- * @param {{look?:string, img?:string, size?:number, short?:boolean}} [o]
- *   look: of this photo, to look up the picture; img: …or the picture itself (HTML); size: of its shape, until the picture is there; short: without the lens
+ * @param {{look?:string, img?:string, short?:boolean}} [o]
+ *   look: of this photo, to look up the picture; img: …or the picture itself (HTML); short: without the lens
  */
-export function sideFilm(entry, photo, number, { look = '', img = '', size = 110, short = false } = {}) {
+export function sideFilm(entry, photo, number, { look = '', img = '', short = false } = {}) {
   const camera = !short && cameraOf(entry, photo, CONFIG);
   const lens = camera ? exposureText(camera).split(' · ').slice(0, 3) : []; // the speed of the film is on the other edge
   const edge = `film-edge ${filmHue(photo.film)}`;
   return `
     <span class="${edge}"><b>${esc(ITEMS[photo.film]?.label || '')}</b><b>▸ ${number}</b></span>
-    <span class="side-photo"${img ? '' : ` data-picture="${esc(entry.id)}/${look}" data-size="print"`}>${img || svgIcon(`art:${entry.art}`, { size, stroke: 1.6 })}</span>
+    <span class="side-photo"${img ? '' : ` data-picture="${esc(entry.id)}/${look}" data-size="print"`}>${img || svgIcon(`art:${entry.art}`, { size: 110, stroke: 1.6 })}</span>
     <span class="${edge}">${lens.map((s, i) => `<span>${i ? '· ' : ''}${s}</span>`).join('')}</span>`;
 }
 
-/** How well you did it, in words: "Great, Eye contact". */
-export const shotWords = ({ tier, bonuses = [] }) => [SNAP.TIERS[tier]?.label, ...bonuses.map((b) => SNAP.BONUSES[b].label)].filter(Boolean).join(', ');
+/** A bonus of a photo: "At ease", "Circle 94%". */
+export const bonusWords = (bonus, { circle }) => SNAP.BONUSES[bonus].label + (bonus === 'hand' && circle ? ` ${circle}%` : '');
+
+/** How well you did it, in words: "Great shot, Moment". */
+export const shotWords = ({ tier, bonuses = [], circle }) => [SNAP.TIERS[tier]?.label, ...bonuses.map((b) => bonusWords(b, { circle }))].filter(Boolean).join(', ');

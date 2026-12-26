@@ -16,7 +16,7 @@ import { lookOf } from '../wildlife/skins.js';
 const KEEP_INSTANCES_MS = 2 * 24 * 3600 * 1000; // forget collected spawn instances after 2 days
 const TIER_SCORE = { clear: 1, sharp: 2, perfect: 3 };
 
-/** How good a photo is: the tier (1–3) plus one per bonus (at ease, moment, close-up, good light): 1–7. 0 = no photo. */
+/** How good a photo is: the tier (1–3) plus one per bonus. 0 = no photo. */
 export const shotScore = (shot) => (TIER_SCORE[shot?.tier] || 0) + (shot?.bonuses?.length || 0);
 
 /** Only what's known: a save holds no empty fields. */
@@ -45,13 +45,14 @@ export const viewOf = ({ facing, yaw, zoom, seed, zone, ground, sun }) =>
   });
 
 const blank = () => ({
-  // species id → {count, firstAt, firstBiome, firstSeason, firstRealm, lastAt, atEase?, smallest?, largest?, withBuddy?, released?}
+  // species id → {count, firstAt, firstBiome, firstSeason, firstRealm, lastAt, atEase?, smallest?, largest?, shots?, complete?, withBuddy?, released?}
   //   count: photos taken (0 = only met in care) · atEase: how many of those times it didn't mind you · smallest, largest: sizes
-  //   0–1 (core/wildlife/size.js)
+  //   0–1 (core/wildlife/size.js) · shots: every bonus you ever got with it (since build 27: shotsOf) · complete: its whole shot list
   species: {},
   // species id → look → {count, firstAt, lastAt, photo, perfect?}   (lastAt: since build 26)
-  //   photo: {at, tier, bonuses, film, buddy, shy, size, build, biome, realm, season, daylight, weather, tempC, lat, lng, area, view}
-  //   tier is missing only for looks from before build 17, area until its name is known; view: how to take it again (viewOf)
+  //   photo: {at, tier, bonuses, circle, film, buddy, shy, size, build, biome, realm, season, daylight, weather, tempC, lat, lng, area, view}
+  //   tier is missing only for looks from before build 17, area until its name is known; circle: how round it was, in percents, if you drew one;
+  //   view: how to take it again (viewOf)
   //   perfect: you once took a Perfect shot of it, also when another photo scored higher: its frame is a finish better for good
   looks: {},
   instances: {}, // spawn instance id → time collected (that encounter is gone for you)
@@ -135,10 +136,16 @@ export class Collection extends Emitter {
     return this.data.found[speciesId] || null;
   }
 
-  /** The pictures you have of a look: {photo?, perfect?, found?}: your own, and the frame from a lost roll. */
+  /** The pictures you have of a look: {photo?, perfect?, complete?, found?}: your own (complete: you have the whole shot list), and the frame from a lost roll. */
   picturesOf(speciesId, look) {
     const { photo, perfect } = this.looks(speciesId)[look] || {};
-    return known({ photo, perfect, found: this.foundOf(speciesId)?.looks[look] });
+    return known({ photo, perfect, complete: photo && this.record(speciesId)?.complete, found: this.foundOf(speciesId)?.looks[look] });
+  }
+
+  /** What you have of a species' shot list: every bonus you ever got with it. A save from before build 27 only knows those of the photos you kept. */
+  shotsOf(speciesId) {
+    const { shots, atEase } = this.record(speciesId) || {};
+    return shots || [...new Set([...(atEase ? ['ease'] : []), ...Object.values(this.looks(speciesId)).flatMap(({ photo }) => photo.bonuses || [])])];
   }
 
   /** The looks of a species you have a picture of. */
@@ -153,7 +160,7 @@ export class Collection extends Emitter {
 
   /**
    * The look that stands for a species: your best photo of it, or the finest frame you found as long as you have no photo;
-   * the newest of equals. {look, photo?, perfect?, found?}, or null (no picture: you only cared for one, or don't know it).
+   * the newest of equals. {look, photo?, perfect?, complete?, found?}, or null (no picture: you only cared for one, or don't know it).
    */
   cover(speciesId) {
     const best = (looks, score) => {
@@ -164,26 +171,23 @@ export class Collection extends Emitter {
     return best(photos, shotScore) || best(this.foundOf(speciesId)?.looks || {}, (f) => f.finish);
   }
 
-  get speciesCount() {
-    return Object.keys(this.data.species).length;
-  }
-
-  /** How many photos you took, and of how many the animal didn't mind you. */
+  /** How many species you met, and of how many photos the animal didn't mind you. */
   get totals() {
     const met = Object.values(this.data.species);
-    return { photos: met.reduce((n, s) => n + s.count, 0), atEase: met.reduce((n, s) => n + (s.atEase || 0), 0) };
+    return { species: met.filter((s) => s.count).length, atEase: met.reduce((n, s) => n + (s.atEase || 0), 0) };
   }
 
   /**
    * Record a photo of a spawn.
    * @param {object} entry  catalogue entry
-   * @param {{instance:string, biome:string, skin?:string, shiny?:boolean, shy?:number, size?:number, build?:number}} spawn
-   *   skin: the encounter's seeded skin; shiny: this player's own roll; shy: core/wildlife/shyness.js (not for a plant); size, build: size.js
+   * @param {{instance:string, biome:string, skin?:string, shiny?:boolean, shy?:number, size?:number, build?:number, list?:string[]}} spawn
+   *   skin: the encounter's seeded skin; shiny: this player's own roll; shy: core/wildlife/shyness.js (not for a plant); size, build: size.js;
+   *   list: the shots there are to get of it (core/photo/hints.js shotList)
    * @param {object} ctx  the world then (core/world/world.js contextAt)
-   * @param {{tier:string, bonuses:string[], film?:string, buddy?:string, lat?:number, lng?:number, view?:object}} shot
+   * @param {{tier:string, bonuses:string[], circle?:number, film?:string, buddy?:string, lat?:number, lng?:number, view?:object}} shot
    *   film: the kind of film; buddy: the species that walked with you
-   * @returns {{record:object, look:string, first:boolean, newLook:boolean, kept:boolean}|null}  null: you already have this one.
-   *   first: a new species · newLook: a look you hadn't met · kept: this photo is now the look's photo
+   * @returns {{record:object, look:string, first:boolean, newLook:boolean, kept:boolean, fresh:string[]}|null}  null: you already have this one.
+   *   first: a new species · newLook: a look you hadn't met · kept: this photo is now the look's photo · fresh: new on its shot list
    */
   observe(entry, spawn, ctx, shot, now = Date.now()) {
     if (this.isCollected(spawn.instance)) return null;
@@ -198,22 +202,26 @@ export class Collection extends Emitter {
       record.largest = Math.max(record.largest ?? 0, spawn.size);
     }
     if (shot.bonuses?.includes('ease')) record.atEase = (record.atEase || 0) + 1;
+    const had = this.shotsOf(entry.id);
+    const fresh = (shot.bonuses || []).filter((b) => !had.includes(b));
+    record.shots = [...had, ...fresh];
+    if (spawn.list?.every((b) => record.shots.includes(b))) record.complete = true;
     this.data.species[entry.id] = record;
 
     const look = lookOf(spawn.skin, spawn.shiny, this.skins);
-    const had = this.looks(entry.id)[look];
-    const kept = !had || shotScore(shot) > shotScore(had.photo);
-    const { tier, bonuses, film, buddy, view } = shot;
+    const was = this.looks(entry.id)[look];
+    const kept = !was || shotScore(shot) > shotScore(was.photo);
+    const { tier, bonuses, circle, film, buddy, view } = shot;
     const { realm, season, daylight, weather, tempC } = ctx;
     const { biome, shy, size, build } = spawn;
     const photo = kept
-      ? known({ at: now, tier, bonuses, film, buddy, shy, size, build, biome, realm, season, daylight, weather, tempC, lat: nearby(shot.lat), lng: nearby(shot.lng), view })
-      : had.photo;
-    const perfect = tier === 'perfect' || had?.perfect;
-    this.data.looks[entry.id] = { ...this.looks(entry.id), [look]: known({ count: (had?.count || 0) + 1, firstAt: had?.firstAt ?? now, lastAt: now, photo, perfect }) };
+      ? known({ at: now, tier, bonuses, circle, film, buddy, shy, size, build, biome, realm, season, daylight, weather, tempC, lat: nearby(shot.lat), lng: nearby(shot.lng), view })
+      : was.photo;
+    const perfect = tier === 'perfect' || was?.perfect;
+    this.data.looks[entry.id] = { ...this.looks(entry.id), [look]: known({ count: (was?.count || 0) + 1, firstAt: was?.firstAt ?? now, lastAt: now, photo, perfect }) };
 
     this.#changed(now);
-    return { record, look, first: record.count === 1, newLook: !had, kept };
+    return { record, look, first: record.count === 1, newLook: !was, kept, fresh };
   }
 
   /**

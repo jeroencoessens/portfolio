@@ -1,11 +1,11 @@
-// One encounter in the photo game: where the focus ring is, how nervous the animal gets, its moments, the lens in your hand,
+// One encounter in the photo game: where the focus ring is, how nervous the animal gets, its moments,
 // and what each Snap makes of it. The screen (ui/photo/photo-game.js) draws this and passes in what the
 // player does; the rules it runs on are in core/photo/photo.js and CONFIG.SNAP. Its clock is update(dt), its luck is `rand`.
 // Port 1:1.
 
 import { clamp } from '../base/maths.js';
 import { smoothingFactor } from '../base/geo.js';
-import { atEase, beatOf, bonusesFor, chanceOf, develop, nervousnessStep, orbitMoving, ringAt, shotTier, windowOf } from './photo.js';
+import { atEase, beatOf, bonusesFor, chanceOf, develop, nervousnessStep, orbitMoving, ringAt, shotOf, windowOf } from './photo.js';
 
 export class PhotoSession {
   /**
@@ -27,8 +27,6 @@ export class PhotoSession {
     this.moving = 0; // …as 0…1 (orbitMoving)
     this.momentUntil = -1;
     this.nextMoment = rules.MOMENT_FIRST_S;
-    this.turned = 0; // degrees a finger turned the lens, either way…
-    this.byHand = false; // …and once that's all the way round
     this.misses = 0;
     this.readyAt = 0; // the shutter rests a moment after a miss
     this.stillUntil = 0; // the ring stands still: a finger is down, or you see what a shot made of it
@@ -57,6 +55,11 @@ export class PhotoSession {
     return this.t < this.momentUntil;
   }
 
+  /** How far it is with that, 0…1, or null (quirks.js). */
+  get posing() {
+    return this.moment ? 1 - (this.momentUntil - this.t) / this.R.MOMENT_S : null;
+  }
+
   get closeup() {
     return !this.plant && this.zoom >= this.R.CLOSEUP_ZOOM;
   }
@@ -77,13 +80,13 @@ export class PhotoSession {
   }
 
   /**
-   * How likely it is that a photo comes out sharp, 0…1. Without `shot`: one you'd take now, however you time it (the colour of the ring).
+   * How likely it is that a photo comes out sharp, 0…1. Without `shot`: one you'd take now, however well you take it (the colour of the ring).
    * @param {{film:{sure:number, dark:number}, light:boolean}} o  film: ITEMS[id].film; light: goodLight() of core/photo/photo.js
-   * @param {{moment?:boolean, tier?:string}} [shot]
+   * @param {{moment?:boolean, sure?:number}} [shot]  sure: shotOf() of core/photo/photo.js
    */
-  chance({ film, light }, { moment = this.moment, tier } = {}) {
-    const { rarity, shy, plant, nervous, calm, daylight, scented, byHand: hand } = this;
-    return chanceOf({ rarity, shy, plant, nervous, calm, daylight, scented, hand, film, light, moment, tier }, this.R);
+  chance({ film, light }, { moment = this.moment, sure } = {}) {
+    const { rarity, shy, plant, nervous, calm, daylight, scented } = this;
+    return chanceOf({ rarity, shy, plant, nervous, calm, daylight, scented, film, light, moment, sure }, this.R);
   }
 
   /** From now on it's this nervous. Once its heart isn't green any more, you weren't as careful as you could be. */
@@ -130,22 +133,6 @@ export class PhotoSession {
     return this.closeup && !was;
   }
 
-  /** A finger turns the lens by this many degrees; turning back undoes it. Returns true when it just came all the way round. */
-  turnBy(deg) {
-    const { TURN_DEG, SLACK } = this.R.HAND;
-    const was = this.byHand;
-    this.turned = clamp(this.turned + deg, -TURN_DEG, TURN_DEG);
-    const share = Math.abs(this.turned) / TURN_DEG;
-    this.byHand = share >= 1 || (was && share > SLACK);
-    return this.byHand && !was;
-  }
-
-  /** The lens turns back. */
-  letGo() {
-    this.turned = 0;
-    this.byHand = false;
-  }
-
   /** You smell of the place now, not of yourself: it calms down, minds you less from here on, and soon looks up. */
   scent() {
     const { CALM, POSES_IN_S } = this.R.SCENT;
@@ -155,7 +142,7 @@ export class PhotoSession {
   }
 
   /**
-   * A finger comes down (or, by hand, lifts). The ring stops where you saw it (at its best of the last moments: screen and finger lag) until the finger
+   * A finger comes down (or closes a circle). The ring stops where you saw it (at its best of the last moments: screen and finger lag) until the finger
    * lifts (snap) or turns out to do something else (release), so what you see is what counts. Returns that, or null while the shutter rests.
    */
   hold() {
@@ -176,19 +163,14 @@ export class PhotoSession {
    * for a moment after a miss.
    * @param {{d:number, moment:boolean}} aim  hold()
    * @param {{film:object, light:boolean}} o  as in chance()
+   * @param {number|null} [circle]  you drew one: its grade, 0…1
    * @returns {{tier:string|null, late?:boolean, bonuses:string[], sharp?:boolean, steps?:number}}
    *   tier null: you missed the ring (late: it was past the line), the shutter rests a moment and the animal gets uneasy; sharp, steps: develop()
    */
-  snap(aim, { film, light }) {
-    const { plant, byHand: hand } = this;
-    const tier = shotTier(aim.d, this.window, { plant, hand }, this.R);
-    const shot = tier && {
-      tier,
-      bonuses: bonusesFor({ ease: this.ease, moment: aim.moment, zoom: this.zoom, light, hand }, plant, this.R),
-      ...develop(this.rand(), this.chance({ film, light }, { moment: aim.moment, tier }), this.R),
-    };
-    this.letGo();
-    if (shot) return shot;
+  snap({ d, moment }, { film, light }, circle = null) {
+    const { plant, ease, zoom } = this;
+    const { tier, beat, sure } = shotOf(d, this.window, { plant, circle }, this.R);
+    if (tier) return { tier, bonuses: bonusesFor({ ease, moment, zoom, light, circle, beat }, plant, this.R), ...develop(this.rand(), this.chance({ film, light }, { moment, sure }), this.R) };
     this.misses++;
     this.readyAt = this.stillUntil = this.t + this.R.RING.MISS_COOLDOWN_MS / 1000;
     this.#feel(this.nervous + this.R.NERVOUS.MISS);

@@ -15,7 +15,7 @@ import { usualLook } from '../js/core/wildlife/skins.js';
 import { CATALOG, CATALOG_VERSION } from '../js/data/wildlife/catalog.js';
 import { svgIcon } from '../js/data/screens/icons.js';
 import { REGIONS } from '../js/data/world/regions.js';
-import { MEASURES, SPECIES_INFO, STATUS } from '../js/data/wildlife/species-info.js';
+import { MEASURES, SPECIES_INFO, STATUS, THREATS } from '../js/data/wildlife/species-info.js';
 import { CRAYONS, HUE_OF } from '../js/data/screens/theme.js';
 import { APPROACHES, ROLES } from '../js/data/wildlife/types.js';
 import { NOT_AT_HOME } from '../js/data/world/world-labels.js';
@@ -42,6 +42,7 @@ function library() {
       more: [
         [MEASURES[i.size[0]], lengthRange(i.size.slice(1))], ['Weight', i.weight && weightRange(i.weight)], ['Lives for', i.life], [foodLabel(GROUPS, e), i.food], [groupHas(GROUPS, e, 'farmed') ? 'At a sanctuary' : 'Where to look', i.spot], ['Family', i.family],
         ['In the wild', i.status ? `${STATUS[i.status]} (${i.status})` : 'no status given'],
+        ['Why', i.threats?.map((t) => THREATS[t].text).join(' ')],
       ].filter(([, text]) => text),
     };
   });

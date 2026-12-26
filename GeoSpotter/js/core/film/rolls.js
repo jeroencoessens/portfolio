@@ -63,7 +63,7 @@ export function whatsOnIt(o, contents = contentsOf(o)) {
     const { entry } = picked;
     const shiny = luck() < rules.SHINY_CHANCE && !(isNew && known[entry.id]?.includes(SHINY)); // new is new
     const look = shiny ? SHINY : pick(isNew ? missing(entry) : skins.LIST, (s) => s.weight).id;
-    const better = luck() < rules.STEP_UP;
+    const better = Number(luck() < rules.STEP_UP);
     frames.push({
       entry,
       look,

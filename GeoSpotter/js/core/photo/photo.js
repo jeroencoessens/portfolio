@@ -1,12 +1,12 @@
-// The photo game's rules (Observe): how the focus ring closes in, which shot a tap makes, how likely it is that the photo comes out sharp, which
-// bonuses count, how nervous the animal gets, and what a photo pays. Pure functions over CONFIG.SNAP (`rules`);
+// The photo game's rules (Observe): how the focus ring closes in, which shot a tap or a drawn circle makes, how likely it is that the photo comes out
+// sharp, which bonuses count, how nervous the animal gets, and what a photo pays. Pure functions over CONFIG.SNAP (`rules`);
 // core/photo/photo-session.js runs one encounter with them, app/photo/photo.js pays the rewards. Port 1:1. Which entries are plants
-// (the calm mode): core/wildlife/groups.js isStill.
+// (the calm mode): core/wildlife/groups.js isStill. How round a circle is: core/photo/circle.js.
 //
-// The animal stays put (build 13): it keeps its heading and never runs out of frame. Two things decide a photo: your timing (shotTier), and whether it
-// holds still (chanceOf). The colour of the ring is that chance, so whatever makes it better or worse you see at once: one thing to watch.
+// The animal stays put (build 13): it keeps its heading and never runs out of frame. Two things decide a photo: how well you took it (shotOf), and whether
+// it holds still (chanceOf). The colour of the ring is that chance, so whatever makes it better or worse you see at once: one thing to watch.
 
-import { clamp } from '../base/maths.js';
+import { along, clamp } from '../base/maths.js';
 
 /**
  * The ring's size next to the line's (1 = on it), `phase` 0…1 of the way through one time closing in. Round an animal it comes from outside, at one
@@ -25,35 +25,34 @@ export function beatOf({ rarity, approach, nervous }, plant, { RING, APPROACH, P
 export const windowOf = (rarity, plant, { RING, PLANT }) => (plant ? PLANT.WINDOW : RING.WINDOW[rarity]);
 
 /**
- * The shot a tap makes: d = how far the ring was from the line (|scale − 1|), w = the focus window. null = a miss; not for a plant. By hand it's Perfect
- * or Great, or a miss.
+ * The shot you took: d = how far the ring was from the line (|scale − 1|), w = the focus window. A tap is as good as its timing: too far off it's a miss
+ * (tier null), except of a plant. A circle you drew is as good as it's round and never a miss; closed as the ring lands (`beat`) it's better still.
+ * @param {{plant?:boolean, circle?:number|null}} how  circle: its grade, 0…1 (core/photo/circle.js), or null for a tap
+ * @returns {{tier:string|null, beat:boolean, sure:number}}  sure: it makes a sharp photo this many times surer (chanceOf)
  */
-export function shotTier(d, w, { plant = false, hand = false }, { RING: { PARTS } }) {
-  if (d < w * PARTS.perfect) return 'perfect';
-  if (d < w * PARTS.sharp) return 'sharp';
-  return plant || (d < w && !hand) ? 'clear' : null;
+export function shotOf(d, w, { plant = false, circle = null }, { TIERS, RING: { PARTS }, CIRCLE: { FROM, SURE, BEAT } }) {
+  const timed = d < w * PARTS.sharp;
+  if (circle === null) {
+    const tier = d < w * PARTS.perfect ? 'perfect' : timed ? 'sharp' : plant || d < w ? 'clear' : null;
+    return { tier, beat: false, sure: tier ? TIERS[tier].sure : 0 };
+  }
+  const { from, to, share } = along(SURE, circle);
+  const tier = circle >= FROM.perfect ? 'perfect' : circle >= FROM.sharp ? 'sharp' : 'clear';
+  return { tier, beat: timed, sure: (from + (to - from) * share) * (timed ? BEAT : 1) };
 }
 
 /**
- * How likely it is that it holds still while the shutter is open, 0…1 (CHANCE). Without a tier: what you know before you tap, the colour of the ring.
+ * How likely it is that it holds still while the shutter is open, 0…1 (CHANCE). Without `sure`: what you know before you take it, the colour of the ring.
  * @param {{rarity:number, shy:number, plant:boolean, nervous:number, calm:number, daylight:string, film:{sure:number, dark:number},
- *          light:boolean, moment:boolean, scented:boolean, hand:boolean, tier?:string}} o
- *   calm: your buddy calms its own kind (core/walking/buddy.js); film: ITEMS[id].film; light: goodLight()
+ *          light:boolean, moment:boolean, scented:boolean, sure?:number}} o
+ *   calm: your buddy calms its own kind (core/walking/buddy.js); film: ITEMS[id].film; light: goodLight(); sure: how well you took it (shotOf)
  */
-export function chanceOf({ rarity, shy, plant, nervous, calm, daylight, film, light, moment, scented, hand, tier }, { CHANCE: C, TIERS }) {
+export function chanceOf({ rarity, shy, plant, nervous, calm, daylight, film, light, moment, scented, sure = 1 }, { CHANCE: C }) {
   if (plant) return 1;
   const mood = C.MOOD[0] + (C.MOOD[1] - C.MOOD[0]) * nervous;
   const dark = 1 - (1 - C.DARK[daylight]) * film.dark;
-  const times = mood * dark * calm * film.sure * (light ? C.LIGHT : 1) * (moment ? C.MOMENT : 1) * (scented ? C.SCENT : 1) * (hand ? C.HAND : 1) * (tier ? TIERS[tier].sure : 1);
+  const times = mood * dark * calm * film.sure * (light ? C.LIGHT : 1) * (moment ? C.MOMENT : 1) * (scented ? C.SCENT : 1) * sure;
   return 1 - (1 - C.START[rarity] / (1 + C.SHY * (shy - 1))) ** times;
-}
-
-/** The colour of the ring at this chance: this `share` of the way from one crayon to the next, {from, to, share}. */
-export function hueOfChance(chance, { CHANCE: { HUES } }) {
-  const i = HUES.findIndex(([at]) => chance <= at);
-  if (i <= 0) return { from: HUES.at(i)[1], to: HUES.at(i)[1], share: 0 }; // before the first, or past the last
-  const [[a, from], [b, to]] = [HUES[i - 1], HUES[i]];
-  return { from, to, share: (chance - a) / (b - a) };
 }
 
 /**
@@ -66,9 +65,9 @@ export function develop(roll, chance, { CHANCE: { STEPS, CERTAIN } }) {
   return { sharp: false, steps: Math.min(STEPS - 1, Math.floor((STEPS * (1 - roll)) / (1 - chance))) }; // the nearer it was, the further it gets
 }
 
-/** Bonuses this shot earns: {ease, moment, zoom, light, hand} → ['ease', 'moment', 'closeup', 'light', 'hand'] (plants: some of them). */
-export function bonusesFor({ ease, moment, zoom, light, hand }, plant, rules) {
-  const got = { ease, moment, closeup: zoom >= rules.CLOSEUP_ZOOM, light, hand };
+/** Bonuses this shot earns: {ease, moment, zoom, light, circle, beat} → ['ease', 'moment', 'closeup', 'light', 'hand', 'beat'] (plants: some of them). */
+export function bonusesFor({ ease, moment, zoom, light, circle, beat }, plant, rules) {
+  const got = { ease, moment, closeup: zoom >= rules.CLOSEUP_ZOOM, light, hand: circle >= rules.CIRCLE.FROM.hand, beat };
   return Object.keys(rules.BONUSES).filter((b) => got[b] && (!plant || rules.PLANT.BONUSES.includes(b)));
 }
 

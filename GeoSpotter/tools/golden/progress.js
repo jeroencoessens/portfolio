@@ -97,6 +97,7 @@ export const stories = [
     of: 'Progress',
     steps: [['grant', null, 199, 'rescued', T0], ['grant', null, 1, 'cleared', T0], ['grant', PARK, 1800, 'observed', T0], ['grant', null, 0, 'released', T0], ['level'], ['stats']],
   },
+  { title: 'Circles you drew, and the best of them; and a scent', of: 'Progress', steps: [['drew', 74, T0], ['drew', 82, T0], ['drew', 61, T0], ['scented', T0], ['stats']] },
   {
     title: 'What the save of the places forgets',
     of: 'Progress',

@@ -25,6 +25,7 @@ paths:
 - `credit(metres, {band, biome, buddy}, now)` is the one entry point (native health data must call the same, with the time it was walked: last week's km don't count for this week's goals).
 - Markers every km (15 a day), their drops in turns (`markerDrops`; the 5th is a roll of film); weekly goals reset Monday 00:00 local; badges per total and per biome.
 - Buddy: animals only (no plants, fungi, fish); 1/2/3/5 km per heart by rarity, ×2 in its favourite biome; bond levels at 5/15/40/100 hearts.
+- **Counted for your profile:** circles drawn and your best one (`stats.drawn`, `bestCircle`: percents), At ease and species met (`collection.totals`). They're also how the photo screen knows what you've never done yet (`hints.js`).
 - **Rewards are paid, and saved, when they happen**; only their cards wait. A double level up pays two gifts.
 
 ## Showing what you earned

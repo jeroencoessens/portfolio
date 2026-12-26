@@ -9,6 +9,7 @@
 //   family   Its Latin name; data/wildlife/species/families.js has what people call it. The game gets both: "True owls (Strigidae)".
 //   status   How the species is doing in the wild: a key of STATUS, after the IUCN Red List. Left out where it hasn't been assessed or the
 //            sources disagree.
+//   threats  Added here: why it isn't doing well, for those that aren't (threats.js).
 //   life     How long it lives. Farm animals: how long they could live, and how long they get on a farm.
 //   food     Animals: what they eat. Plants and trees: whom they feed. Fungi and lichens: what they grow on.
 //   spot     A tip for finding it outside, with a word about keeping your distance where that matters. Farm animals: what to look for at a
@@ -18,6 +19,7 @@
 // Written in our own words, for families: no gore, nothing about eating the species, no shaky numbers. Drafted offline with AI, so a
 // person has to check them (tools/species.html).
 
+import { THREATS, threatsOf } from './threats.js';
 import { FAMILIES } from './species/families.js';
 import { EVERYWHERE_INFO } from './species/everywhere-info.js';
 import { EUROPE_INFO } from './species/europe-info.js';
@@ -41,9 +43,11 @@ export const MEASURES = {
 
 export const STATUS = { LC: 'Doing well', NT: 'Nearly threatened', VU: 'Vulnerable', EN: 'Endangered', CR: 'Critically endangered', DO: 'Kept by people' };
 
+export { THREATS };
+
 export const SPECIES_INFO = Object.fromEntries(
   [EVERYWHERE_INFO, EUROPE_INFO, ASIA_INFO, AFRICA_INFO, AMERICAS_INFO, OCEANIA_INFO, FARM_INFO].flatMap(Object.entries).map(([id, info]) => [
     id,
-    { ...info, family: `${FAMILIES[info.family]} (${info.family})` },
+    { ...info, family: `${FAMILIES[info.family]} (${info.family})`, threats: threatsOf(id) },
   ])
 );

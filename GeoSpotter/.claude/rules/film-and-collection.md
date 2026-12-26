@@ -22,8 +22,8 @@ paths:
 - **What's on one** follows from hash(player seed, rolls opened before, salt 40), the place you choose and what you know: starting over gives the same roll. Five different species, never farm
   animals; something new as long as its place has it; what doesn't live in your part of the world 4× as often; a shiny 1 in 40. The finest frame last (a **stable** sort).
 - **Places:** every part of the world but your own, and "After dark" (what's never out by day). About 510 far-away species for a player in Amsterdam: more than a year of rolls.
-- **The finish says how rare it is:** Colour film, Slide, Autochrome, Silver mirror by rarity, and Spectrum for every shiny. One better (never past Silver mirror) for 1 in 5 frames on a roll and for
-  your own **Perfect** shot, which **counts for good** (`perfect` on the look), also when another photo scored higher.
+- **The finish says how rare it is:** Colour film, Slide, Autochrome, Silver mirror by rarity, and Spectrum for every shiny. One better (never past Silver mirror) for 1 in 5 frames on a roll, for
+  your own **Perfect** shot, which **counts for good** (`perfect` on the look), also when another photo scored higher, and for a **full shot list** (`complete`).
 - **Seen, not met:** `collection.knows()` = you know its name and facts; `collection.has()` = you met it. Only `has` counts for XP, a buddy, "how far you are" and the gem on the map. Your own photo
   takes the frame's place; the finer finish of the two stays. A frame you already had as fine gives its rarity's pollen back.
 - **Everything is decided, paid and saved when the pouch is torn;** the view only plays it. So closing it halfway costs nothing.
@@ -40,7 +40,8 @@ paths:
 - **The cover** of a species is its best photo, the newest of equals; without a photo, the finest frame you found. **Frame numbers** are the order in which you first met or saw the species; they
   never change.
 - **It shows frames, not photos:** the portrait on the film it earned. Your photo is large on the species page and on the back of its frame.
-- **Your last photos** are on your profile, on one strip (`lastPhotos`, `FILM.LAST_PHOTOS` 36): to look back on, not to complete.
+- **Your finest finds** are on your profile, as frames on one strip (`finestFinds`, `FILM.FINEST` 12): the finest film first, then the rarest, then the newest. To be proud of. What you photographed last is on top of the collection.
+- **The shot list** (`shotsOf`): every bonus you ever got of a species, kept as `shots` with its record; for saves from before build 27 it follows from `atEase` and the kept photos, so nothing had to be brought up to date. The grade of a circle is kept with the photo (`circle`, in percents).
 - **Two views** (`SCOPES`): `mine` (all you know, newest first: by `lastAt`, the last photo you took of it or the last look you found, whether it was new or not (owner); its frame then shows that look, `latestLook`; or in another order, `ORDERS`), `region` (all that lives at a place + farm animals, known or not, in parts: the locals, the country, the continent,
   brought, passing by). Groups always in the order of `CONFIG.GROUPS`, in each common ones first. A roll to open is on top of `mine`; that's where you come after one, and where a new player starts.
 - **Search** (`core/collection/search.js`, `data/collection/search.js`; owner: "like pokemon go"): what's typed is the only state. A filter button writes or removes its word in the field; so does the tap on a role. Words of one filter = or, of two = and; `& |` and `, : ;` say it yourself, `!` = not, and begins something of its own (`birds !rare`).

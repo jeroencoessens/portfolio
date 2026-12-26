@@ -1,7 +1,7 @@
 # GeoSpotter, part by part
 
 *What the game does in both apps, where its code is, and how to add to it. What's **in** the game (species, places, items, rewards) is in [CONTENT.md](CONTENT.md), which is made
-from the data; every species with its picture is in `tools/species.html`. State: the web at build 26, the app at build 24, 26 Dec 2026.*
+from the data; every species with its picture is in `tools/species.html`. State: the web at build 27, the app at build 24, 26 Dec 2026.*
 
 [How it's laid out](#how-its-laid-out) · [What still differs](#what-still-differs) · [Base](#base) · [World](#world) · [Map](#map) · [Wildlife](#wildlife) · [Places](#places) · [Photo](#photo) ·
 [Care](#care) · [Walking](#walking) · [Film](#film) · [Progress](#progress) · [Collection](#collection) · [Models](#models) · [Screens](#screens) · [Debug](#debug) · [Not built yet](#not-built-yet)
@@ -30,12 +30,16 @@ you forgot; the same with `--save` once only the differences you meant are left;
 
 ## What still differs
 
-**What builds 25 and 26 gave the web, the app gets when the owner is happy with it** ("Focus on the web for now to allow for faster prototyping and iterating"):
+**What builds 25 to 27 gave the web, the app gets when the owner is happy with it** ("Focus on the web for now to allow for faster prototyping and iterating"):
 
 | What | Comes along by itself (`Tools/sync-web.sh`) | To be written in C# |
 |---|---|---|
 | **The calm colours** | screens, map, places, models, photo scene | words on a dark crayon are cream: `on` in the crayons, in the theme and in the emblem on film; the app's icon |
-| **The photo game** (26: its ring took the place of 25's) | its golden questions, numbers, words and hints, two icons (the lens, the scent) | the rules of `core/photo/` again, and how shy an animal is; the ring in the colour of your chance, the band to scale, the lens you turn; the photo that develops in steps; the world out of focus behind it; the scent; the sounds |
+| **The photo game** (26: its ring took the place of 25's; 27: the circle you draw) | its golden questions, numbers, words and hints, four icons (the circle, the beat, the hand, the scent) | the rules of `core/photo/` again (`circle.js` is new), and how shy an animal is; the ring in the colour of your chance, the band to scale, the line you draw and the hand that shows how; the photo that develops in steps; the world out of focus behind it; the scent; the sounds |
+| **Quirks** | what each shape does (`data/models/quirks.js`), the golden questions of `core/wildlife/quirks.js` | playing them on a model: on the map, the buddy, in the photo |
+| **Rare first** | how far apart the lights are, the words | the gold lights and the diamonds on the map's sign and the photo screen; *Rare!* with its notes; the card after a photo in its new order; your finest finds on your profile |
+| **The shot list** | its golden questions, its words | `shots` and `complete` in the collection, one step finer film for a full one; the row of pictograms on a species' page and on the card |
+| **What's wrong and what helps** | `data/wildlife/threats.js`, with the species' info | a line for each in the field notes |
 | **Newest first** | its golden questions | `lastAt` and `latestLook` in the collection; the frame that shows the look you took last |
 | **The film in the camera** | its colour (`HUE_OF.film`) | the canister as the button, the strip that closes round the animal, the canister beside the photo |
 | **Swiping** in the menus | — | `ui/base/swipe.js`: tabs and species |
@@ -89,6 +93,7 @@ one show at a time (`app/base/one-at-a-time.js`), and what you switched on or of
 - Spin with one finger (it rolls on a little), pinch along one curve from the horizon to bird's-eye; or with one finger: tap, tap again and hold, then slide. A double tap comes one step closer.
 - Everything within 2.4 km is a real model, simpler with distance. It grows into view and never flickers. Light beams over places where an animal waits.
 - You, with a cap, a camera bag and an arrow; the circle of your reach (100 m), and how sure the GPS is. What's in reach is gold.
+- **Something rare has a gold light over it,** long before you know what it is. The wide lights are places where an animal waits.
 - 60 pictures a second while something moves, 30 otherwise.
 
 **Where:** MapLibre draws the web's map; the app does it itself: `Tiles/` makes meshes of the tiles, `Rendering/Map/` shows them. What stands on it: `render/map/map-objects.js`, `Rendering/Map/MapObjects`.
@@ -104,11 +109,12 @@ one show at a time (`app/base/one-at-a-time.js`), and what you switched on or of
 - Two types for each, in a colour and an icon you know anywhere: what it does for the rest of nature (ten **roles**) and how to photograph it with respect (six **approaches**).
 - **How shy each one is,** from bold to very shy: used to people in a town, not in a forest, and the shyest only once you've some experience. The same for everybody.
 - An animal out of your reach is a dark shape: you see who it is when you come close, and then it stays known. Your buddy knows its own kind from further away. Plants and mushrooms always show themselves.
+- **Every kind of animal has a quirk:** an owl tilts its head, a robin hops, a duck shakes, a hedgehog puffs up. Now and then on the map once you know it, your buddy as you stand still, and in a *moment* on the photo screen.
 - **Clearing an area:** visit a nature stop and photograph everything around it, and 3 to 5 animals come out and roam for half an hour. Dots show how far you are.
 - **Flowers:** at 500 pollen they open around you after your next photo, and animals come to them.
 
 **To add a species:** a line in `data/wildlife/species/<part of the world>.js` and what there is to tell about it in the file with `-info` next to it; the headers of `catalog.js` and `species-info.js` explain every
-field. Count `CATALOG_VERSION` on. Look at it in `tools/species.html`. **A role or an approach:** `data/wildlife/types.js`. **A skin, how many there are, what's rare:** `config/wildlife.js`.
+field. Count `CATALOG_VERSION` on. One that isn't doing well also goes in `data/wildlife/threats.js`. Look at it in `tools/species.html`. **A role or an approach:** `data/wildlife/types.js`. **A skin, how many there are, what's rare:** `config/wildlife.js`.
 
 ## Places
 
@@ -130,12 +136,14 @@ field. Count `CATALOG_VERSION` on. Look at it in `tools/species.html`. **A role 
 - The animal's own model in a small world of its biome, season, weather and real sun. The same spot gives the same surroundings in both apps.
 - **When to tap:** a ring closes in on a line around the animal, at a steady beat. On the line it's Perfect, close to it Great, in the rest of the band Good, past that nothing. The band is drawn to scale, and what you see when your finger comes down is what counts.
 - **Will it be sharp?** The ring's colour says how likely: green, gold, orange, red. A rare or a shy animal starts red, and everything that's good photography makes it greener at once. Then the photo develops, step by step: sharp, or it turns out that the animal moved, and a tip says what would have helped.
-- **What helps:** a calm heart (it gets nervous when you come close or move fast) · faster film · the sun behind you · a pose it strikes · a scent · turning the lens by hand.
-- **By hand:** turn the ring all the way round with a finger and let go as it lands. Harder to time, surer, and the world behind the animal is out of focus on the photo.
+- **What helps:** a calm heart (it gets nervous when you come close or move fast) · faster film · the sun behind you · a pose it strikes · a scent · a good circle.
+- **Draw a circle round it** instead of tapping: it's graded against a perfect one, in percents, as you close it. The rounder, the surer, and it's never a miss; an okay one beats a Great tap even when its timing is off, a really bad one is worse than any tap that lands, and closing it as the ring lands makes it surer still.
+  A hand shows how, until you've done it once. With a good circle the world behind the animal is out of focus on the photo.
 - **Scents:** a plant you photograph leaves some on you. Use one, and the animal smells the place, not you.
-- **Bonuses** to discover: **At ease** (it never minded you), a Moment, a Close-up, Good light, By hand. One hint at a time. Plants, trees and mushrooms are studied: calm, they hold still, nothing to lose.
+- **Bonuses** to discover: **At ease** (it never minded you), a Moment (its quirk), a Close-up, Good light, a Circle, On the beat. One hint at a time. Together they're the **shot list** of every species: all of them, and its film gets finer. Plants, trees and mushrooms are studied: calm, they hold still, nothing to lose.
 - **Film** of three speeds, each with a canister of its own colour: 200 pays the most, 800 and 3200 are surer, most of all in the dark. The one in the camera is the button for another; a strip of it closes round the animal as you take the photo.
-- A card with your photo on that film, what the camera did (lens, opening, time), its two types, one line to learn from, and what it paid.
+- A rare one opens with *Rare!* and a few notes, a shiny one with more.
+- A card with your photo on that film, how rare it is, its name, what it paid, and one thing you're getting further with: how much you've met of what lives around you, or its shot list. Folded up, for who's curious: a fact, and how you took it.
 
 **To change how sure a photo is, what a shot needs or pays, a bonus, when a hint comes:** `SNAP` in `config/photo.js`; **how many are shy, and where:** `SHYNESS` in `config/wildlife.js`. **What stands around the animal:** `data/photo/surroundings.js` says which things in which biome,
 `render/photo/scenery-kinds.js` and the app's `PhotoSceneryKinds` draw each.
@@ -191,8 +199,8 @@ field. Count `CATALOG_VERSION` on. Look at it in `tools/species.html`. **A role 
 - Two views: **My film**, in the order you like (newest first: whatever you photographed or found last, also when you knew it already), and **Around here** (all that lives where you are or in any other region, and how far you are with it). What you don't know yet is an undeveloped frame: where and when to look, no name.
 - **Search** by name or by words that mean something, put together with signs, as in Pokémon GO: `birds & rare`, `!common`. It suggests words while you type. **Filters** at a tap; one writes its word in the search field, and one that would
   leave nothing isn't there.
-- A page per species: your best photo of each of six looks, its name, its two types and how rare it is. Folded up: about it, where and when, how to photograph it, this photo, the two of you.
-- Your last 36 photos on one strip, to look back on. Your own photos are kept, and made again when one is missing.
+- A page per species: your best photo of each of six looks, how rare it is, its name, its **shot list** (tap a pictogram for how), its two types. Folded up: where and when, this photo, the two of you, and the **field notes**: facts, and of one that isn't doing well what's wrong and what helps.
+- Your twelve finest finds on your profile. Your own photos are kept, and made again when one is missing.
 
 **To add a word to search for, or a filter:** a row in `FILTERS` (`data/collection/search.js`), and what it asks in `core/collection/search.js`.
 
@@ -203,7 +211,7 @@ field. Count `CATALOG_VERSION` on. Look at it in `tools/species.html`. **A role 
 - 128 shapes of animals, plants and mushrooms, besides those of places, you, the signpost and the marks: recipes of simple parts that both apps build, painted in the colours of each species.
 - Close by with moving parts; further away as copies, drawn together.
 
-**To add a shape:** a recipe in `data/models/shapes/` and an icon with the same name (`art:` in `data/screens/icons.js`). It's a closed list, one per kind of animal: first try a part with `only: true` on a shape
+**To add a shape:** a recipe in `data/models/shapes/`, an icon with the same name (`art:` in `data/screens/icons.js`), and for an animal its quirk (`data/models/quirks.js`). It's a closed list, one per kind of animal: first try a part with `only: true` on a shape
 that's there. Look at it in `tools/models.html`.
 
 ## Screens
@@ -235,7 +243,7 @@ that's there. Look at it in `tools/models.html`.
 | A garden or a home | [ROOST.md](ROOST.md) |
 | Who belongs together (a peacock butterfly and its nettles, a jay and its oaks), native or brought here, sounds, tracks and signs | [DECISIONS.md](DECISIONS.md) |
 | Watching without taking a photo; an exhibition of your favourites | [DECISIONS.md](DECISIONS.md) |
-| What threatens an animal and what helps; who's at risk around you; stories for your buddy, your patients and on lost rolls; field notes, postcards | [CONSERVATION.md](CONSERVATION.md) |
+| Lost rolls with a story (five frames that belong together, *They came back*); stories for your buddy and your patients; who's at risk around you | [CONSERVATION.md](CONSERVATION.md) |
 | Seasonal expeditions | [ROOST.md](ROOST.md) |
 | Camera gear | [ROOST.md](ROOST.md) |
 | Giving a print to a friend, then swapping | [FILM-PACKS.md](FILM-PACKS.md) |

@@ -110,7 +110,9 @@ export const ICONS = {
   'ui:tele': 'M2.4 9.4 H7 V14.6 H2.4 Z M7 8 H16 V16 H7 Z M16 6 H21.4 V18 H16 Z M10.4 8 V16 M12.8 8 V16',
   'ui:day': 'M15.4 9.6 C15.4 11.5 13.9 13 12 13 C10.1 13 8.6 11.5 8.6 9.6 C8.6 7.7 10.1 6.2 12 6.2 C13.9 6.2 15.4 7.7 15.4 9.6 Z M12 2 V3.2 M12 16 V17.2 M4.4 9.6 H5.6 M18.4 9.6 H19.6 M6.7 4.3 L7.5 5.1 M16.5 14.1 L17.3 14.9 M17.3 4.3 L16.5 5.1 M7.5 14.1 L6.7 14.9 M3 21 H21',
   'ui:focus': 'M4 8.4 V5.4 C4 4.6 4.6 4 5.4 4 H8.4 M15.6 4 H18.6 C19.4 4 20 4.6 20 5.4 V8.4 M20 15.6 V18.6 C20 19.4 19.4 20 18.6 20 H15.6 M8.4 20 H5.4 C4.6 20 4 19.4 4 18.6 V15.6 M12 8.8 C10.2 8.8 8.8 10.2 8.8 12 C8.8 13.8 10.2 15.2 12 15.2 C13.8 15.2 15.2 13.8 15.2 12 C15.2 10.2 13.8 8.8 12 8.8 Z',
-  'ui:lens': 'M17.79 5.11 C21.07 7.87 21.96 12.56 19.89 16.33 C17.83 20.09 13.39 21.87 9.29 20.58 C5.2 19.29 2.59 15.29 3.05 11.02 C3.52 6.75 6.94 3.41 11.22 3.03 M7.2 1 L11.22 3.03 L8.8 6.8 M15.4 12 C15.4 13.88 13.88 15.4 12 15.4 C10.12 15.4 8.6 13.88 8.6 12 C8.6 10.12 10.12 8.6 12 8.6 C13.88 8.6 15.4 10.12 15.4 12 Z',
+  'ui:circle': 'M10.6 3.4 C15.6 2.2 20.6 5.6 21 11 C21.4 16.6 17.2 20.8 12 20.8 C6.8 20.8 3 16.8 3 12 C3 7.2 7.2 3.8 12.6 4.6 C14.2 4.8 15.6 5.4 16.6 6.2',
+  'ui:beat': 'M12 3 C17 3 21 7 21 12 C21 17 17 21 12 21 C7 21 3 17 3 12 C3 7 7 3 12 3 Z M12 8 C14.2 8 16 9.8 16 12 C16 14.2 14.2 16 12 16 C9.8 16 8 14.2 8 12 C8 9.8 9.8 8 12 8 Z',
+  'ui:hand': 'M8 14.4 V4.4 C8 3.2 8.9 2.3 10 2.3 C11.1 2.3 12 3.2 12 4.4 V10.2 C12 9.2 12.8 8.5 13.7 8.5 C14.7 8.5 15.4 9.2 15.4 10.2 V11 C15.4 10.1 16.1 9.4 17 9.4 C17.9 9.4 18.6 10.1 18.6 11 V12 C18.6 11.2 19.2 10.6 20 10.6 C20.8 10.6 21.4 11.2 21.4 12 V16 C21.4 19.6 18.8 22 15.4 22 H13.6 C11.6 22 10.2 21.2 9 19.6 L5.2 14.8 C4.6 14 4.7 13 5.4 12.4 C6.1 11.8 7 11.9 7.6 12.6 Z',
   'ui:scent': 'M3.4 20.6 C3.4 12.4 7.6 8.6 15.4 8.6 C15.4 16.4 11.6 20.6 3.4 20.6 Z M3.4 20.6 L10 14 M13.4 5.4 C12.2 4.2 14.6 3.4 13.4 2 M18 6.6 C16.8 5.2 19.2 4.2 18 2.6 M21 11 C19.8 9.8 22.2 9 21 7.6',
   'ui:stopwatch': 'M12 6 C7.9 6 4.5 9.4 4.5 13.5 C4.5 17.6 7.9 21 12 21 C16.1 21 19.5 17.6 19.5 13.5 C19.5 9.4 16.1 6 12 6 Z M12 13.5 L15 10.2 M9.8 2.6 H14.2 M12 2.6 V6 M18.4 6 L19.8 7.4',
   'ui:macro': 'M6.6 3.6 L9.4 6.2 L12 2.8 L14.6 6.2 L17.4 3.6 C18.6 9.6 16.2 13.4 12 13.4 C7.8 13.4 5.4 9.6 6.6 3.6 Z M12 13.4 V21.4 M12 20.4 C9 20.4 6.6 18.8 5.8 16 C8.8 15.8 11.2 17.4 12 20.4 Z M12 20.4 C15 20.4 17.4 18.8 18.2 16 C15.2 15.8 12.8 17.4 12 20.4 Z',
@@ -235,12 +237,14 @@ export function svgIcon(key, { size = 24, color = 'currentColor', stroke = STROK
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="${title ? 'false' : 'true'}" role="img">${t}<path d="${pathOf(key)}" /></svg>`;
 }
 
-/** An icon on a canvas, `size` big, with its top left at x, y. */
-export function drawIcon(g, key, x, y, size, color, stroke = STROKE) {
+/** An icon on a canvas, `size` big, with its top left at x, y. fill: what's inside its lines */
+export function drawIcon(g, key, x, y, size, color, stroke = STROKE, fill = null) {
+  const path = new Path2D(pathOf(key));
   g.save();
   g.translate(x, y);
   g.scale(size / 24, size / 24);
-  Object.assign(g, { strokeStyle: color, lineWidth: stroke, lineCap: 'round', lineJoin: 'round' });
-  g.stroke(new Path2D(pathOf(key)));
+  Object.assign(g, { strokeStyle: color, fillStyle: fill, lineWidth: stroke, lineCap: 'round', lineJoin: 'round' });
+  if (fill) g.fill(path);
+  g.stroke(path);
   g.restore();
 }

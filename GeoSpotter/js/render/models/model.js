@@ -2,6 +2,7 @@
 // The recipe comes from js/data/models/models.js, the geometry from render/models/model-kit.js. Models face −z (north).
 
 import * as THREE from 'three';
+import { poseAt } from '../../core/wildlife/quirks.js';
 import { nearMeshes, variantOf } from './model-kit.js';
 import { paintMaterial } from './toon.js';
 
@@ -83,6 +84,7 @@ export class Model {
    * @param {{walking?:boolean, spin?:number}} [o]  walking: on the move; spin: how fast a place's parts turn (rad/s)
    */
   animate(t, dt, { walking = false, spin = 0.6 } = {}) {
+    this.rest();
     if (this.motion) this.#moveBody(t, walking);
     this.spin += dt * spin;
     for (const { mover, mesh } of this.meshes) {
@@ -95,15 +97,38 @@ export class Model {
 
   /** Stand still, where it belongs: every movement starts from here. */
   rest() {
-    this.body.position.set(0, 0, 0);
-    this.body.rotation.set(0, 0, 0);
+    const { position, rotation, scale } = this.body;
+    position.set(0, 0, 0);
+    rotation.set(0, 0, 0);
+    scale.set(1, 1, 1);
+    this.leap = 0; // so far off the ground, only for a moment
     this.body.visible = true; // a fish is only seen while it leaps
+  }
+
+  /** After animate(), what it does when it feels like it. u: how far it is with that, 0…1, or null: it isn't (core/wildlife/quirks.js) */
+  quirk(u) {
+    if (u === null || !this.recipe.quirk) return;
+    const { up, nod, tilt, turn, wide, tall } = poseAt(this.recipe.quirk, u);
+    const { position, rotation, scale } = this.body;
+    if (this.motion === 'jump') {
+      const own = 1 - Math.min(1, u * 8, (1 - u) * 8); // it leaps from the surface, wherever it was with a leap of its own
+      position.multiplyScalar(own);
+      rotation.x *= own;
+    }
+    const head = this.meshes.filter(({ mover }) => mover === 'head');
+    this.leap = up * this.recipe.h;
+    position.y += this.leap;
+    rotation.set(rotation.x - nod, rotation.y + turn, rotation.z + (head.length ? 0 : tilt));
+    scale.set(wide, tall, wide);
+    for (const { mesh } of head) {
+      mesh.rotation.y *= Math.max(0, 1 - Math.abs(tilt) * 5); // it stops looking around, and looks at you
+      mesh.rotation.z = tilt * 2;
+    }
   }
 
   #moveBody(t, walking) {
     const ph = this.phase;
     const b = this.body;
-    this.rest();
     switch (walking && this.motion !== 'float' ? 'walk' : this.motion) {
       case 'walk':
         b.position.y = Math.abs(Math.sin(t * 7 + ph)) * 0.18;
@@ -163,6 +188,6 @@ const PART_MOVES = {
   buzzL: (r, t, ph) => (r.z = -(0.25 + Math.sin(t * 46 + ph) * 0.35)),
   buzzR: (r, t, ph) => (r.z = 0.25 + Math.sin(t * 46 + ph) * 0.35),
   tail: (r, t, ph) => (r.y = Math.sin(t * 3 + ph) * 0.35),
-  head: (r, t, ph) => (r.y = Math.sin(t * 0.6 + ph) * 0.9),
+  head: (r, t, ph) => r.set(0, Math.sin(t * 0.6 + ph) * 0.9, 0),
   graze: (r, t, ph) => (r.x = (-Math.max(0, Math.sin(t * 0.4 + ph) - 0.3) / 0.7) * 0.9),
 };

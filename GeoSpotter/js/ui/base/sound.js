@@ -1,4 +1,4 @@
-// The sounds of a camera and of film, made on the spot: the shutter, a lens that turns, foil, the clicks of the holes in film, the fizz of developer, and
+// The sounds of a camera and of film, made on the spot: the shutter, a circle that goes round, foil, the clicks of the holes in film, the fizz of developer, and
 // a chord that's fuller for a better photo or a rarer finish. Quiet by nature: paper and metal, not a slot machine. Each comes with a tick you can feel
 // (Android only). None of them tells you when to do something: on some phones sound comes a moment late.
 
@@ -6,6 +6,7 @@ import { buzz } from './motion.js';
 
 const SCALE = [0, 7, 12, 16, 19, 24, 28]; // semitones above BASE
 const BASE = 330;
+const RISE = [0, 2, 4, 7, 9]; // …and up an octave each time: on your way round a circle
 
 export class Sound {
   #ctx = null;
@@ -89,6 +90,25 @@ export class Sound {
     buzz(20);
   }
 
+  /** Look who's here: so many soft notes going up. Not if the phone only wants to make sound at your next touch: that's another moment. */
+  found(notes) {
+    if (this.#ctx?.state !== 'running') return;
+    for (let i = 0; i < notes; i++) this.#note({ at: 0.1 + i * 0.09, hz: BASE * 2 ** (SCALE[i + 1] / 12), gain: 0.05, length: 0.9 });
+    buzz([10, 80, 10]);
+  }
+
+  /** A finger draws a circle: the note-th step on its way round. */
+  round(note) {
+    this.#note({ hz: BASE * 2 ** (Math.floor(note / RISE.length) + RISE[note % RISE.length] / 12), gain: 0.035, length: 0.5 });
+    buzz(3);
+  }
+
+  /** It closes, and that's where the notes were going: fuller the rounder it is (0–1), and a rough one is a bit off. */
+  closed(grade) {
+    this.gate();
+    for (const [at, times] of [[0, 2], [0.09, grade < 0.7 ? 2.4 : 3]]) this.#note({ at, hz: BASE * times, gain: 0.03 + 0.06 * grade, length: 0.4 + grade });
+  }
+
   /** The photo gets clearer: one step up. */
   clearer(step) {
     this.gate();
@@ -117,7 +137,7 @@ export class Sound {
 
   // --- film ---
 
-  /** One sprocket hole, or a notch of the lens. */
+  /** One sprocket hole. */
   tick() {
     this.#burst({ length: 0.018, hz: 2900, q: 3, gain: 0.16 });
     this.#burst({ at: 0.012, length: 0.012, hz: 1500, q: 4, gain: 0.08 });

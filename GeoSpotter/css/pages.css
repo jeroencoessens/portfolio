@@ -28,28 +28,26 @@
 }
 
 /* ---------- Me ---------- */
-/* Your last photos: swipe along them. The film (.side-film in film.css) lies across the screen and runs off it on both sides. */
-.photo-strip {
+/* Your finest finds, as in the collection (film.css): swipe along them. They run off the screen on both sides. */
+.finest {
   margin-block: 4px;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
   scroll-padding: 0 var(--pad);
 }
-.photo-strip .side-film {
-  --photo: min(50vw, clamp(120px, 19dvh, 190px)); /* so the numbers under it are on the screen too */
+.finest .film {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   width: max-content;
   min-width: 100%;
   padding: 0 var(--pad);
 }
-.photo-strip li {
+.finest .frame {
+  flex: none;
+  width: clamp(104px, 19dvh, 168px); /* so the numbers under it are on the screen too */
   scroll-snap-align: start;
 }
-.photo-strip button {
-  display: grid;
-}
-/* Three numbers, each a way to its own page. */
+/* Four numbers, each a way to its own page. */
 .tile b {
   display: block;
   margin-bottom: 2px;

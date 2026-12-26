@@ -927,3 +927,51 @@ The owner asked how the game could "focus even more on educating", with "what th
 3. [Birds let people come closer in towns, Nature Communications](https://www.nature.com/articles/ncomms9877.pdf) · 4. [the same, a summary](https://www.eurekalert.org/news-releases/818418)
 5. [Audubon: ethical bird photography](https://www.audubon.org/get-outside/audubons-guide-ethical-bird-photography) · 6. [National Wildlife Federation](https://nwf.org/Magazines/National-Wildlife/2016/JuneJuly/PhotoZone/Photography-Ethics) · 7. [Expert Photography](https://expertphotography.com/wildlife-photography-ethics)
 8. [Blue tits and aromatic plants, University of Bergen](https://www.uib.no/en/node/59056) · [the study](https://bio.uib.no/te/papers/Mennerat_2008_Blue_tits_respond.pdf)
+
+## Update 26 / build 27 (26 Dec 2026): draw a circle, and the animals first
+
+The owner: "don't show the circle to capture by hand". Instead "a little tutorial the first time", in which you "draw on the screen a circle … and the app should grade the circle based on how good it is compared to a perfect circle. Then give extra points and extra capturing probability based on that, but a really bad circle should be worse
+than just tapping at the right time"; it should "take the time into account so the circle finishes when the circle is at the *perfect* spot", but "an okay circle even when the timing is off should still be quite good". And about teaching: facts are "just for the curious few", never "shoved down anyone's throat, it comes off as condescending";
+the view of the game is "the satisfying, quirky, cute animals and species collecting and feeling the dopamine of finding rare stuff and progressing".
+
+### The circle
+
+| Topic | Decision | Why |
+|---|---|---|
+| Two ways to take it | A tap is as good as its timing. A circle is as good as it's round, and never a miss | One clear question each. Somebody who can't time it can learn to draw, and the other way round |
+| What a grade is | How far the line is off the circle that fits it best, on average, in parts of its radius; what's missing at the end counts too. An oval of 9 by 10 has 85 %, a square 58 % | It has to feel fair: small shakes cost little, a wrong shape a lot. The size and the place don't matter, only the shape, as on paper |
+| What it gives | × 0.5 surer at 50 % and less, × 1.2 at 70 %, × 1.7 at 80 %, × 2.4 at 90 %, × 3.4 at 100 %; a tap gives × 1, × 1.5 or × 2.2 | The owner's own order: a bad one below any tap, an okay one above a Great tap also when it's off the beat, a good one above everything |
+| On the beat | × 1.35, and a bonus of its own, when it closes where a tap would be Great | The thing to master once your circles are round. It can't save a bad one |
+| Nothing on the screen asks for it | No handle, no ring to grab. A hand draws one, once each time you play, until you've done it | What build 26 had was a second thing to look at, all the time, for something you do now and then |
+| A circle or a drag? | It's told from how it bends, after a sixth of the screen's width. Until then the line is only faint | The same finger walks around the animal and zooms. The one that was hard to tell: a thumb that swings along the edge. That bends as well, but the circle it's part of would be wider than half the screen |
+| A second finger, half a circle, a call that comes in | Nothing happens, and no film is used | You never lose something by trying |
+| What you see | The line in the colour of how round it is so far; as it closes it jumps into the perfect circle, with its percents. *Your best!* when it is | The grade is the reward, also when the animal moves |
+| On the photo | A good circle opens the lens: the world behind is out of focus | From build 26, where it was the prize for turning the lens |
+
+**Of a hundred first tries at a rare, curious animal, on the film everybody has, so many are sharp:**
+
+| | Good · scribble | Great · okay (80 %) | Perfect · good (90 %) | excellent (96 %) |
+|---|---|---|---|---|
+| A tap | 28 | 39 | 51 | |
+| A circle, whenever it closes | 15 | 43 | 54 | 62 |
+| A circle, on the beat | 20 | 53 | 65 | 73 |
+
+Counted again over 2,000 animals as they come, with players who draw as well as they'd likely draw: films for a photo 1.7 for somebody new, 1.3 for a regular, 1.03 for who's good at it (1.7, 1.4 and 1.04 in build 26); 112, 120 and 152 XP (112, 114, 160). So it's about as hard as it was, and pays about as much. How round people really draw on a phone, nobody has measured yet: these are made-up lines, from careful to careless.
+
+### The animals first
+
+| Topic | Decision | Why |
+|---|---|---|
+| Three places on every screen | The animal (who, how rare, new?), then what's next, then what there is to read: folded up, last | One order for all of them, so you never have to look for it ([UI.md](UI.md#what-comes-first)) |
+| **Rare shows from afar** | A slim gold light over the rarest animal within 400 m, four diamonds on the sign, *Rare!* with a few notes as it opens | You felt nothing when something rare was near: it was one more dark shape. The light doesn't say who it is, so the surprise stays. One per 400 m: with all of them there were 38 lights in London, now 15 |
+| **Quirks** | Eleven little movements, one for each shape of animal, as a few keys in the data | Cute is in how something moves. A *moment* used to be the same for all of them, a bit taller; now a Moment photo of an owl is one with its head tilted. Eleven, not 96: they cost a line each |
+| **The shot list** | The six bonuses, per species, as pictograms you fill; all of them make its film one step finer | A reason to photograph a robin again, and it's the learning that pays: how near you can come, where the sun has to be. No new currency: the bonuses were there, nobody kept them |
+| One thing you're getting further with, on the card after a photo | Of a new species the bar of your region, after that its shot list | Both at once pushed the animal off a small phone |
+| *Me* shows your finest finds | Twelve frames, the finest film first, where your last photos were | To be proud of. The last ones are on top of the collection already |
+| Teaching | *Field notes*: folded, last, on the page of a species and on the card. 131 species have a line for what goes wrong, with what helps in the same line, as something that's true: "Every one that stays helps, however small" | The research said the same as the owner, from the other side: facts alone hardly do anything, and a threat works better with what helps next to it ([CONSERVATION.md](CONSERVATION.md)). So it's there for who looks for it, short, and it never tells you what to do |
+| When it does come by itself | Only when you can do something with it now: how to approach one that minds you, what would have helped after a smear, where to look for one you don't have | That's guiding. All the rest is teaching |
+| Not done | Notes that open one by one, a list of who's at risk, promises, a quiz | Each of them makes reading a task |
+
+### What I'd add next
+
+1. **Who belongs together:** photograph a jay and an oak, and you have a pair. It's collecting first, and the only kind of knowing that leads you to a find. 2. **Lost rolls with a story:** five frames that belong together, like *They came back*. 3. **Guests of the season** as rare finds, by nature's own calendar. 4. **Two collections side by side.** In the plan: [PROJECT.md](PROJECT.md#7-the-plan).

@@ -23,7 +23,9 @@ paths:
   can recognise it by, no ring, shadow or gem). There are no pins.
 - **An animal further away than `KNOW_M`** (100, your reach) **is a dark shape** (owner): its own shape, `COLORS.HIDDEN`, no gem, a grey ring; no name anywhere. Plants, trees and fungi, places, and your
   buddy's kind (`SENSE_RADIUS_M`) show. Once recognised it stays so as long as it's around (`recognised`).
-- **Size** (`sizeAt`): bigger with distance *or* with zooming out, whichever is more; never both. Dark animals, and rescue places without a beam, take only `QUIET_GROWTH` of the zoom's part, or they'd
+- **A rare animal has a light over it** (rare and very rare: `CONFIG.RARE_FROM`): slim and gold, the rarest within every `RARE_SPACING_M` (`beamsFor`; without that a park was a forest of lights). It says *something rare is there*, never what: under it stands the same dark shape. The wider lights are rescue places. On the sign it's four diamonds over the name.
+- **Now and then an animal does its quirk** (`quirkAt`, `CONFIG.QUIRKS`; every 9 s, each in its own time), only when you know it, it stands still and it's near enough to be a whole model. Your buddy too.
+- **Size** (`sizeAt`): bigger with distance *or* with zooming out, whichever is more; never both. Dark animals without a light, and rescue places without a beam, take only `QUIET_GROWTH` of the zoom's part, or they'd
   cover the map.
 - At most 3,000 things (places get at least half), plus every rescue place within 2,400 m on top.
 - What you see is what is there: no dummy points of interest in the game (the debug panel's **decoys** are for performance tests only).

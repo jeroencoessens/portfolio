@@ -5,7 +5,7 @@
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template: auto 1fr auto / minmax(0, 1fr);
+  grid-template: minmax(40dvh, auto) 1fr auto / minmax(0, 1fr); /* notes that are open cover some of the photo, never most of it */
   border-top: var(--safe-top) solid var(--bright);
   background: var(--wash);
   overflow: hidden auto;
@@ -64,18 +64,37 @@
   gap: 12px;
   padding: 16px var(--side) 0;
 }
-.reveal-tags {
-  display: flex;
-  gap: 6px;
+/* A new species, and how far you are with what lives here: the bar fills up to it. */
+.reveal-region {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
 }
-.reveal-tags:empty {
-  display: none;
+.reveal-region .bar {
+  grid-column: 1 / -1;
+}
+.reveal-region .bar-fill {
+  animation: fill 0.8s 0.5s var(--spring) backwards;
+}
+@keyframes fill {
+  from {
+    width: 0;
+  }
 }
 .reveal-foot {
   position: sticky;
   bottom: 0;
   padding: 12px var(--side) calc(20px + var(--safe-bottom));
   background: var(--wash);
+}
+/* On a small phone the animal comes before the notes: those are on its own page as well. */
+@media (max-height: 640px) and (max-aspect-ratio: 1/1) {
+  .reveal .side-film {
+    --photo: min(76vw, 36dvh);
+  }
+  .reveal .fold {
+    display: none;
+  }
 }
 /* Anything wider than a phone: a page in the middle… */
 @media (min-width: 560px) {

@@ -44,6 +44,15 @@
     [[[0,3],0],1],
     [[[0,0],0.5],null],
     [[[],0.5],null]
+   ],
+   "maths.along": [
+    [[0],{"from":"red","share":0,"to":"red"}],
+    [[0.2],{"from":"red","share":0,"to":"red"}],
+    [[0.3],{"from":"red","share":0.25,"to":"gold"}],
+    [[0.6],{"from":"red","share":1,"to":"gold"}],
+    [[0.65],{"from":"gold","share":0.5,"to":"green"}],
+    [[0.7],{"from":"gold","share":1,"to":"green"}],
+    [[1],{"from":"green","share":0,"to":"green"}]
    ]
   }
  }

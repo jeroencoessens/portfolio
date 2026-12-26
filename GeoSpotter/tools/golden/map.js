@@ -38,12 +38,13 @@ export const tables = {
     ],
   },
   'renderSet.beamsFor': {
-    ask: (list, spacingM) => [...beamsFor(list.map(([id, metres, waiting]) => ({ id, waiting, lat: 51.5 + metres / 111195, lng: -0.1 })), spacingM)],
+    ask: (list, spacingM) => [...beamsFor(list.map(([id, metres, rank]) => ({ id, rank, lat: 51.5 + metres / 111195, lng: -0.1 })), spacingM)],
     rows: [
-      [[['b', 0, false], ['a', 10, false], ['c', 20, false]], 90], // nobody waits: the first by id
-      [[['b', 0, false], ['a', 10, false], ['c', 20, true]], 90],
-      [[['a', 0, true], ['b', 89.9, true], ['c', 90.1, true]], 90],
-      [[['a', 0, true], ['a', 200, true], ['Z', 0, true]], 90],
+      [[['b', 0, 0], ['a', 10, 0], ['c', 20, 0]], 90], // nobody waits: the first by id
+      [[['b', 0, 0], ['a', 10, 0], ['c', 20, 1]], 90],
+      [[['a', 0, 1], ['b', 89.9, 1], ['c', 90.1, 1]], 90],
+      [[['a', 0, 1], ['a', 200, 1], ['Z', 0, 1]], 90],
+      [[['a', 0, 3], ['b', 300, 4], ['c', 650, 3], ['d', 750, 3]], 400], // the rarest of a neighbourhood
     ],
   },
 };

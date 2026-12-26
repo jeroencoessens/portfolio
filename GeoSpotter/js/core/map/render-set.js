@@ -1,5 +1,5 @@
 // What to draw around the player, in how much detail (CONFIG.RENDER explains the levels), which animals you recognise,
-// and which rescue places get a light beam. Pure; port 1:1.
+// and what gets a light beam. Pure; port 1:1.
 //
 //   • Chosen: every landmark (rescue place) within `landmarkM`, plus at most `max` other things within
 //     `radiusM`, nearest first: places get at least half of that (you navigate by them), wildlife the rest.
@@ -67,15 +67,15 @@ export function sizeAt(d, zoomScale, rules, quiet = 0) {
 }
 
 /**
- * Which rescue places get a light beam: one per `spacingM`, or a zoo with thirty enclosures would be a wall of
- * light. The ones where an animal waits come first, and the order never depends on where you stand, so beams
- * don't jump while you walk.
- * @param {{id:string, lat:number, lng:number, waiting:boolean}[]} landmarks
+ * Which of these get a light beam: one per `spacingM`, or a zoo with thirty enclosures would be a wall of light. What matters most comes
+ * first, and the order never depends on where you stand, so beams don't jump while you walk.
+ * @param {{id:string, lat:number, lng:number, rank:number}[]} places
+ *   rank: of a rescue place whether an animal waits there (1 or 0), of an animal how rare it is
  * @returns {Set<string>} their ids
  */
-export function beamsFor(landmarks, spacingM) {
+export function beamsFor(places, spacingM) {
   const chosen = [];
-  const order = [...landmarks].sort((a, b) => b.waiting - a.waiting || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const order = [...places].sort((a, b) => b.rank - a.rank || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   for (const l of order) if (!chosen.some((c) => haversineM(c.lat, c.lng, l.lat, l.lng) < spacingM)) chosen.push(l);
   return new Set(chosen.map((l) => l.id));
 }

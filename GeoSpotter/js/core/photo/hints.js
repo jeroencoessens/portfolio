@@ -1,23 +1,34 @@
 // Which hint the photo game gives, and when: one at a time, and fewer of them as you take more photos (CONFIG.SNAP.HINTS). A new player
-// only reads "tap when the ring lands on the line". An animal that wants to be photographed in a way that's new to you says how, and what you've never
-// done (turning the lens, using a scent) you hear about now and then until you have. A photo that failed says what would have helped. What they say: the `tip` of a bonus
+// only reads "tap when the ring lands on the line". Then you're shown how to draw a circle, once each time you play until you've drawn one. An animal that wants to be
+// photographed in a way that's new to you says how. A photo that failed says what would have helped. What they say: the `tip` of a bonus
 // and of an approach, and WORDS.photo. ui/photo/tips.js shows them.
 
-/** The bonuses there are to explain. No sun: no good light. Turning the lens has its own turn. */
-const bonusesIn = ({ plant, sunny }, rules) => (plant ? rules.PLANT.BONUSES : Object.keys(rules.BONUSES)).filter((b) => b !== 'hand' && (sunny || b !== 'light'));
+import { isStill } from '../wildlife/groups.js';
+
+/** The bonuses there are to get. sunny: there's a sun to have behind you */
+const bonusesOf = ({ plant, sunny }, rules) => (plant ? rules.PLANT.BONUSES : Object.keys(rules.BONUSES)).filter((b) => sunny || b !== 'light');
+
+/** Of these, what's explained in words. How you draw a circle is something you see. */
+const bonusesIn = (o, rules) => bonusesOf(o, rules).filter((b) => b !== 'hand' && b !== 'beat');
 
 /**
- * The hint an encounter starts with: 'rings', 'plant', 'scent', 'hand', 'red', 'approach', a bonus, or none (null).
- * @param {{plant:boolean, sunny:boolean, photos:number, newApproach:boolean, scents:number, scented:number, byHand:number, chance:number}} o
- *   sunny: there's a sun to have behind you; photos: how many you've taken, and byHand of them by hand; newApproach: none of a species with this approach;
- *   scents: how many you have, scented: how many you used; chance: PhotoSession.chance() as it opens
+ * The shot list of a species: every bonus there is to get with it, in the order of CONFIG.SNAP.BONUSES. Once you've had them all, its photos are on a finer film
+ * for good (core/collection/collection.js observe, core/film/finish.js).
  */
-export function firstHint({ plant, sunny, photos, newApproach, scents, scented, byHand, chance }, rules) {
-  const { RINGS, PLANT, APPROACH, LAST, RED, HAND, EVERY } = rules.HINTS;
+export const shotList = (entry, { GROUPS, SNAP }) => bonusesOf({ plant: isStill(GROUPS, entry), sunny: entry.time.some((t) => t !== 'night') }, SNAP);
+
+/**
+ * The hint an encounter starts with: 'rings', 'plant', 'circle', 'beat', 'scent', 'red', 'approach', another bonus, or none (null).
+ * @param {{plant:boolean, sunny:boolean, photos:number, newApproach:boolean, scents:number, scented:number, drawn:number, shown:boolean, chance:number}} o
+ *   sunny: there's a sun to have behind you; photos: how many you've taken, and drawn of them with a circle; shown: you've seen how, since you started the game;
+ *   newApproach: no photo of a species with this approach; scents: how many you have, scented: how many you used; chance: PhotoSession.chance() as it opens
+ */
+export function firstHint({ plant, sunny, photos, newApproach, scents, scented, drawn, shown, chance }, rules) {
+  const { RINGS, PLANT, CIRCLE, BEAT, APPROACH, LAST, RED, EVERY } = rules.HINTS;
   if (photos < (plant ? PLANT : RINGS)) return plant ? 'plant' : 'rings';
-  const turn = plant ? null : photos % EVERY; // what you've never done comes by in turn
-  if (turn === 0 && photos >= HAND && !byHand) return 'hand';
-  if (turn === 1 && scents && !scented) return 'scent';
+  if (!plant && photos >= CIRCLE && !drawn && !shown) return 'circle';
+  if (!plant && drawn && drawn <= BEAT) return 'beat'; // now that you can: when to close it
+  if (!plant && photos % EVERY === 0 && scents && !scented) return 'scent';
   if (photos <= LAST && chance < RED) return 'red';
   if (newApproach || photos < APPROACH) return 'approach';
   const those = bonusesIn({ plant, sunny }, rules);
@@ -25,14 +36,16 @@ export function firstHint({ plant, sunny, photos, newApproach, scents, scented, 
 }
 
 /**
- * It moved: what would have helped most, of what you can do about it now: 'space', 'film', 'scent', 'hand' or 'moment' (WORDS.photo.helps).
- * @param {{edgy:boolean, faster:boolean, scents:number, scented:boolean, hand:boolean}} o  faster: you carry faster film; hand: you turned the lens
+ * It moved: what would have helped most, of what you can do about it now: 'space', 'film', 'scent', 'circle', 'round' or 'moment' (WORDS.photo.helps).
+ * @param {{edgy:boolean, faster:boolean, scents:number, scented:boolean, circle:number|null}} o  faster: you carry faster film; circle: the grade of the one you drew
  */
-export function whatHelps({ edgy, faster, scents, scented, hand }) {
+export function whatHelps({ edgy, faster, scents, scented, circle }, { CIRCLE: { FROM } }) {
   if (edgy) return 'space';
+  if (circle !== null && circle < FROM.hand) return 'round'; // a poor one is worse than a tap
   if (faster) return 'film';
   if (scents && !scented) return 'scent';
-  return hand ? 'moment' : 'hand';
+  if (circle === null) return 'circle';
+  return circle < FROM.sharp ? 'round' : 'moment';
 }
 
 /** Does this bonus explain itself as it comes up? (Once per encounter: that's for who shows it.) */

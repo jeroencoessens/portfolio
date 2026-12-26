@@ -1,5 +1,5 @@
-// How the collection is laid out: which species each of its two views lists, in what order, how far you are, the strip with your
-// last photos, and whether a species could be around you right now. What you can narrow a list down to: core/collection/search.js. Pure; port
+// How the collection is laid out: which species each of its two views lists, in what order, how far you are, your finest
+// finds, and whether a species could be around you right now. What you can narrow a list down to: core/collection/search.js. Pure; port
 // 1:1. The screens: ui/collection/collection.js, ui/collection/species.js.
 //
 //   • mine   – everything you know, as one long film: what you photographed last lies on top, also when you knew it already. The numbers are
@@ -9,6 +9,7 @@
 //              Nordic countries, with Europe, and so on (core/world/regions.js). So two players can lay their collections side by side.
 //              Farm animals belong everywhere: they live nowhere in the wild, and you can meet them wherever you can rescue one
 
+import { bestFinish } from '../film/finish.js';
 import { groupHas } from '../wildlife/groups.js';
 import { homeHere } from '../world/regions.js';
 import { SEASONS } from '../world/world.js';
@@ -65,12 +66,13 @@ export function homeSections(entries, collection, regions, groups) {
     .map((s) => ({ ...s, ...howFar(s.entries, collection) }));
 }
 
-/** Your photos as they come off the roll, the last one first: [{id, look, photo}]. most: as many as fit on one. */
-export const lastPhotos = (collection, most) =>
-  collection.knownIds
-    .flatMap((id) => Object.entries(collection.looks(id)).map(([look, { photo }]) => ({ id, look, photo })))
+/** Your finest finds, to be proud of: of each species your best photo, the finest film first, then the rarest, then the newest: [{entry, look, finish}]. */
+export const finestFinds = (collection, catalog, rules, most) =>
+  catalog
+    .map((entry) => ({ entry, ...collection.cover(entry.id) }))
     .filter(({ photo }) => photo)
-    .sort((a, b) => b.photo.at - a.photo.at || code(a.id, b.id) || code(a.look, b.look))
+    .map(({ entry, look, photo, ...have }) => ({ entry, look, at: photo.at, finish: bestFinish(entry, look, { photo, ...have }, rules) }))
+    .sort((a, b) => b.finish - a.finish || b.entry.rarity - a.entry.rarity || b.at - a.at || code(a.entry.id, b.entry.id))
     .slice(0, most);
 
 /** How far you are with what can be met at a place: {met, total}. */

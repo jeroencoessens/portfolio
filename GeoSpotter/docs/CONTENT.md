@@ -128,7 +128,7 @@ missing. *Of its own*: they count for this region there, not for the country, th
 
 - **Looks:** Classic (1 in 2), Golden (1 in 5), Dusky (1 in 5), Ember (1 in 20), Frost (1 in 20), and a shiny only you can see (1 in 256).
 - **Sizes:** Tiny, Small, Average, Large, Giant, seeded per encounter, between the smallest and the largest a grown one gets.
-- **Shots:** Good shot (5 XP), Great shot (20 XP), Perfect shot (50 XP). **Bonuses:** At ease (30 XP), Moment (25 XP), Close-up (15 XP), Good light (15 XP), By hand (20 XP).
+- **Shots:** Good shot (5 XP), Great shot (20 XP), Perfect shot (50 XP). **Bonuses:** At ease (30 XP), Moment (25 XP), Close-up (15 XP), Good light (15 XP), Circle (20 XP), On the beat (15 XP).
 - **A photo pays** 10 / 20 / 40 / 80 XP by rarity, twice that for a new species, and 25 / 50 / 100 / 200 pollen, more for a better shot.
 
 ## Places

@@ -15,7 +15,7 @@ behaviour, fix a non-obvious bug or learn something about an outside service.
 | [docs/UI.md](docs/UI.md) | **the style, and every screen: its one job, its budget of words, the rules for a new one** |
 | [docs/GAME-STATE.md](docs/GAME-STATE.md) | how it plays, the economy, gaps, how to investigate the UX |
 | [docs/UNITY.md](docs/UNITY.md) | how web and app stay the same, what only an app can do |
-| [docs/CONSERVATION.md](docs/CONSERVATION.md) | **a plan, not built:** what threatens an animal, what helps, and how the game tells it |
+| [docs/CONSERVATION.md](docs/CONSERVATION.md) | ideas for who's curious (stories, what threatens an animal and what helps), with the research; what's built of it is at its top |
 | [docs/MOVEMENT-REWARDS.md](docs/MOVEMENT-REWARDS.md) · [docs/FILM-PACKS.md](docs/FILM-PACKS.md) · [docs/ROOST.md](docs/ROOST.md) | designs: walking (partly built) · lost rolls of film (built, with the research behind them) · ideas from the app Roost |
 
 ## What it is
@@ -25,7 +25,7 @@ A browser location game (Pokémon GO meets a field guide) with a **pro-animal, n
 
 - **Photograph wildlife that really lives where you are** (owner; 739 species in 60 regions: your landscape's own most of the time, then your country's, less often your continent's, very rarely a visitor).
   Seeded, the same for everyone; a dark shape until it's in reach. Take its picture in the full-screen photo game and fill the **collection**: your best photo of
-  every look of every species, as film, with a page for each. The ring's colour says how likely a photo is sharp (rare, shy: red), good photography makes it greener. **The best photo is the one the animal didn't mind.** You never feed, lure, catch or touch a wild animal.
+  every look of every species, as film, with a page for each. The ring's colour says how likely a photo is sharp (rare, shy: red), good photography makes it greener; tap as it lands, or draw a circle round the animal, which is graded. **The best photo is the one the animal didn't mind.** You never feed, lure, catch or touch a wild animal.
 - **Open lost rolls of film** (found on walks): five animals or plants from another part of the world. You've *seen* those, not *met* them.
 - **Visit stops** (parks, forests, water, wild places, sanctuaries, vegan food, drinking water) for film, some also for meals.
   Clearing the wildlife around a nature stop brings out roaming animals. So does pollen: enough of it, and flowers open around you.
@@ -63,7 +63,7 @@ from the portfolio's **Field tests** section (`../index.html`, `../styles.css`, 
 This web version is the **reference**; the **Unity app** (repository `geospotter_unity`) follows it. A rule or design direction changes here first: the number in `js/config/`, the rule in
 `js/core/` with its golden answer, and the rule file that describes it. Then `Tools/sync-web.sh` in the Unity project copies the config, everything in `js/data/`, the golden outputs and the farms
 file, and the C# port has to match the golden outputs. Native-only things (HealthKit, notifications) stay in the app.
-**The web is at build 26, the app at 24** (owner: "Focus on the web for now to allow for faster prototyping"): don't port 25 or 26 before they say so. What it still has to get, and what differs, is in docs/FEATURES.md; how a build gets there in docs/UNITY.md.
+**The web is at build 27, the app at 24** (owner: "Focus on the web build for now until that's solid"): don't port 25 to 27 before they say so. What it still has to get, and what differs, is in docs/FEATURES.md; how a build gets there in docs/UNITY.md.
 
 - **Only drawing and the network are written twice.** A colour, a word, a number, a shape, a query, "which of these is a park": data in `js/data/` or `js/config/`, or a rule in `core/`. Never in `render/`, `ui/` or
   `services/`, where the app would need its own copy.
@@ -112,7 +112,7 @@ Claude Code loads these by itself when a file they're about is opened. With any 
 |---|---|---|
 | places, stops, rescue, scenes, farms, care, wildlife, the seed, map data, an outside service | [world.md](.claude/rules/world.md) | reach, open land, rescue, the seeded world and its salts, what the tiles know, each provider's limits |
 | a species, its facts, types, colours, a shape, an icon | [species.md](.claude/rules/species.md) | the catalogue's rules, the closed list of shapes, how to look at one |
-| the photo game | [photo-game.md](.claude/rules/photo-game.md) | the ring and its colour, by hand, scents, nerves, bonuses, pay, the scene |
+| the photo game | [photo-game.md](.claude/rules/photo-game.md) | the ring and its colour, the circle you draw, scents, nerves, bonuses, pay, the scene |
 | film, lost rolls, the collection, a page with pictures | [film-and-collection.md](.claude/rules/film-and-collection.md) | what's on a roll, seen or met, one photo per look, how film is drawn |
 | what you carry, walking, levels, rewards, saves | [progress.md](.claude/rules/progress.md) | one use for each thing, distance, goals, buddy, how old saves are brought up to date |
 | the map, the camera, 3D drawing, loading | [map.md](.claude/rules/map.md) | what's drawn at which distance, MapLibre and three.js traps, smooth loading |
@@ -123,6 +123,7 @@ Claude Code loads these by itself when a file they're about is opened. With any 
 - **The same world for everyone:** the same seed, catalogue, map data and clock give the same spawns, scenes and patients on every device. No `Math.random()` in the seeded files.
 - **Respect is the message:** nothing to lure, feed or startle a wild animal with, no gore, and nothing that pays more for coming closer than the animal likes.
 - **Nothing stands in water or on closed ground**, symbolic scenes always say they are one, and only verified farms are shown.
+- **The animals first, then what's next; what there is to learn is for who's curious** (owner, build 27: pushed, "it comes off as condescending"): folded up, last, never by itself, nothing for reading it. It moves up only when you can do something with it now (docs/UI.md, "What comes first").
 - **Never for sale, never expiring, no streaks:** lost rolls, rewards, a day without playing.
 - **One use for each thing you carry, one job for each screen, as little text as possible on the map.** A new one replaces one of these, or it's one too many.
 - **One style** (docs/UI.md): toys. What you press is thick and round, in the calm colours of a walk: every page has its own, one gold button for what you can do now; the rest folded up. Its colours, sizes and pieces are in two files, for both apps.
@@ -136,11 +137,11 @@ After touching a page or film, also the page check in the browser. How to open t
 
 ## Open threads
 
-- **On a phone:** the last build the owner reported on is 20. Not confirmed yet: everything new in 26 (is the beat satisfying, is the ring's colour understood, turning the lens with a finger, how long a photo by hand takes, the sounds and their switch), in 25 (are the colours calm and still clear outside, swiping, the pace of a roll), in 23 (every screen in the sun, the one-finger zoom, typing in the collection), in 22 (other wildlife per region, the collection by region) and in 21 (dark animals, the two types, At ease, flowers, tapping on while rewards fly, how light a photo at
+- **On a phone:** the last build the owner reported on is 20. Not confirmed yet: everything new in 27 (drawing with a real finger: is a grade fair, is a drag ever taken for a circle, how long that photo takes; do people walk to the gold lights), in 26 (is the beat satisfying, is the ring's colour understood, the sounds and their switch), in 25 (are the colours calm and still clear outside, swiping, the pace of a roll), in 23 (every screen in the sun, the one-finger zoom, typing in the collection), in 22 (other wildlife per region, the collection by region) and in 21 (dark animals, the two types, At ease, flowers, tapping on while rewards fly, how light a photo at
   night is), frame rate and battery on a long walk, how long the loading card stays on mobile data, whether iOS keeps the collection's pictures, the light on film when you lean the phone, the sounds.
 - **Species are drafts:** where all 739 live, their facts, types and pictures were drafted with an AI. A person has to check them in `tools/species.html` (a tick or a note each, one button copies the notes); the notes come back to you.
 - **Film and meals are plentiful** (twice what anybody uses, counted): does a stop still have something to offer? (GAME-STATE, the economy)
-- **Learning and saving species** ([docs/CONSERVATION.md](docs/CONSERVATION.md)): the owner chooses what comes first. Until then nothing of it is built.
+- **What to add next:** pairs (who belongs together) and lost rolls with a story (docs/PROJECT.md, plan 4). The owner hasn't chosen yet.
 - **100 m reach** (owner's call): watch whether everything is always "in reach" (GAME-STATE H1).
 - **Symbolic scenes:** are they understood as symbols, and is 3 within 500 m right?
 - **Closed ground** is as complete as OpenStreetMap: are there still things where you can't go?
