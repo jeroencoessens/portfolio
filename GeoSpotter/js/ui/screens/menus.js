@@ -47,7 +47,7 @@ export class Menus extends Overlay {
    * Its callbacks: context() → the world now, chooseBuddy(id), release(uid), feed(uid), openRolls(), holdFrames(id, look), picture(entry, look, size) →
    * Promise<url|null>, rescuePlaces() and unstampedNearby() → the nearest places, coloured(hue): the crayon of the page that's open now
    * (data/screens/theme.js), speciesOpened(entry), closed().
-   * @param {{collection, inventory, progress, movement, care, passport}} saves
+   * @param {{collection, inventory, progress, movement, care, passport, sound}} saves
    */
   constructor(saves) {
     super('menu');
@@ -174,6 +174,10 @@ export class Menus extends Overlay {
     if (feed) handlers.feed(feed);
     if (act === 'rolls') handlers.openRolls();
     if (act === 'pick') this.#pick(!this.picking);
+    if (act === 'sound') {
+      this.saves.sound.toggle();
+      this.#draw();
+    }
     if (buddy) {
       handlers.chooseBuddy(buddy);
       this.#pick(false);

@@ -15,8 +15,7 @@ import { WORDS } from '../../data/screens/words.js';
 import { esc, km, say, sayMany } from '../base/format.js';
 import { replay } from '../base/motion.js';
 import { Overlay } from '../base/overlay.js';
-import { closeButton, tag } from '../base/pieces.js';
-import { Sound } from './sound.js';
+import { closeButton, soundButton, tag } from '../base/pieces.js';
 import { Gestures } from './gestures.js';
 import { oddsHtml, summary } from './texts.js';
 
@@ -28,14 +27,14 @@ const GATE = { pull: 0.15, hold: -0.05 }; // where the frame you look at is: thi
 export class RollView extends Overlay {
   /**
    * Its callbacks: offer() → {rolls, nextM, places}, odds(place) → shares, open(place) → {frames, pollen}|null,
-   * photo(entry, look) → Promise<url|null>, light(colour), sound(on), opened(), closed({found, halfway}), failed(error).
+   * photo(entry, look) → Promise<url|null>, light(colour), opened(), closed({found, halfway}), failed(error).
    *   places: CONFIG.ROLLS.PLACES, each with its `entry` (the animal on the pouch), `species` and `strangers` (how many)
    *   found: you opened a roll; halfway: and didn't see all of it
-   * @param {{sound:boolean}} o
+   * @param {{sound:import('../base/sound.js').Sound}} o
    */
   constructor({ sound }) {
     super('rolls');
-    this.sound = new Sound(sound);
+    this.sound = sound;
     this.el.innerHTML = `
       <div class="rolls-glow" id="rolls-glow"></div>
       <div class="rolls-lamp"></div>
@@ -46,7 +45,7 @@ export class RollView extends Overlay {
         <button type="button" class="toy btn go" data-do="again">${svgIcon('ui:canister')}${W.again}</button>
         <button type="button" class="toy btn low" data-do="odds">${W.odds}</button>
       </div>
-      <button type="button" class="toy round low rolls-sound" data-do="sound"></button>
+      <div class="rolls-sound" id="rolls-sound"></div>
       <button type="button" class="toy btn low rolls-all" data-do="all">${W.all}</button>
       <span class="count rolls-left" id="rolls-left"></span>
       ${closeButton('rolls-close')}
@@ -57,9 +56,8 @@ export class RollView extends Overlay {
       all: () => this.#end(),
       odds: () => this.#odds(),
       sound: () => {
-        this.sound.muted = this.sound.on;
+        this.sound.toggle();
         this.#dock();
-        this.handlers.sound(this.sound.on);
       },
     };
     this.el.addEventListener('click', (e) => {
@@ -205,12 +203,9 @@ export class RollView extends Overlay {
       again: step === 'table' && !picked && offer.rolls > 0,
       odds: step === 'choose',
       all: step === 'pull' && this.strip.slots.length > 0, // the film is there
-      sound: true,
     };
     for (const b of this.el.querySelectorAll('[data-do]')) b.hidden = !shown[b.dataset.do];
-    const sound = this.el.querySelector('.rolls-sound');
-    sound.innerHTML = svgIcon(this.sound.on ? 'ui:sound' : 'ui:sound-off');
-    sound.setAttribute('aria-label', this.sound.on ? W.soundOff : W.soundOn);
+    $('rolls-sound').innerHTML = soundButton('data-do="sound"', this.sound.on);
     $('rolls-left').hidden = step !== 'choose' || !offer.rolls;
     $('rolls-left').innerHTML = `${svgIcon('ui:canister')}${offer.rolls}`;
     $('rolls-left').title = sayMany(W.left, offer.rolls || 0);

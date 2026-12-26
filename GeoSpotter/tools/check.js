@@ -206,10 +206,14 @@ function looks() {
 
 /** Rarity, films, tiers… index closed tables: whoever adds one fills in every table. */
 function tables() {
-  const { SPAWNS, SNAP, CLEAR, MOVEMENT, ROLLS, RARITY } = CONFIG;
-  const byRarity = { 'SPAWNS.RARITY_WEIGHT': SPAWNS.RARITY_WEIGHT, 'SPAWNS.POINTS': SPAWNS.POINTS, 'SNAP.ESCAPE_BASE': SNAP.ESCAPE_BASE, 'SNAP.POLLEN': SNAP.POLLEN, 'SNAP.RING.SPEED': SNAP.RING.SPEED, 'SNAP.RING.WINDOW': SNAP.RING.WINDOW, 'CLEAR.RARITY_BOOST': CLEAR.RARITY_BOOST, 'BUDDY.M_PER_HEART': MOVEMENT.BUDDY.M_PER_HEART, 'CARE.NEED_M': MOVEMENT.CARE.NEED_M, 'CARE.RELEASE_XP': MOVEMENT.CARE.RELEASE_XP, 'CARE.RELEASE_POLLEN': MOVEMENT.CARE.RELEASE_POLLEN, 'ROLLS.WEIGHT': ROLLS.WEIGHT, 'ROLLS.FINISH_OF': ROLLS.FINISH_OF };
+  const { SPAWNS, SNAP, SHYNESS, CLEAR, MOVEMENT, ROLLS, RARITY } = CONFIG;
+  const byRarity = { 'SPAWNS.RARITY_WEIGHT': SPAWNS.RARITY_WEIGHT, 'SPAWNS.POINTS': SPAWNS.POINTS, 'SNAP.CHANCE.START': SNAP.CHANCE.START, 'SNAP.POLLEN': SNAP.POLLEN, 'SNAP.RING.BEAT_S': SNAP.RING.BEAT_S, 'SNAP.RING.WINDOW': SNAP.RING.WINDOW, 'CLEAR.RARITY_BOOST': CLEAR.RARITY_BOOST, 'BUDDY.M_PER_HEART': MOVEMENT.BUDDY.M_PER_HEART, 'CARE.NEED_M': MOVEMENT.CARE.NEED_M, 'CARE.RELEASE_XP': MOVEMENT.CARE.RELEASE_XP, 'CARE.RELEASE_POLLEN': MOVEMENT.CARE.RELEASE_POLLEN, 'ROLLS.WEIGHT': ROLLS.WEIGHT, 'ROLLS.FINISH_OF': ROLLS.FINISH_OF };
   for (const [name, table] of Object.entries(byRarity)) full(table, Object.keys(RARITY), name);
   full(SPAWNS.DENSITY, Object.keys(CONFIG.BIOMES), 'SPAWNS.DENSITY');
+  full(SHYNESS.ODDS, Object.keys(CONFIG.BIOMES), 'SHYNESS.ODDS');
+  for (const five of [...Object.values(SHYNESS.ODDS), SHYNESS.FROM_LEVEL, SHYNESS.PAY, WORDS.photo.shy]) expect(five.length === 5, 'SHYNESS: five steps from bold to very shy, also in WORDS.photo.shy');
+  full(WORDS.photo.smells, Object.keys(CONFIG.BIOMES), 'WORDS.photo.smells');
+  full(SNAP.CHANCE.DARK, ['day', 'twilight', 'night'], 'SNAP.CHANCE.DARK');
   full(MOVEMENT.BAND_CREDIT, ['walk', 'run', 'bike', 'vehicle'], 'MOVEMENT.BAND_CREDIT');
   full(DAY, Object.keys(CONFIG.BIOMES), 'film.js DAY');
   for (const colours of [...Object.values(DAY), ...Object.values(DARK)]) full(colours, Object.keys(DARKER), 'film.js: the colours of a backdrop');
@@ -217,7 +221,7 @@ function tables() {
   full(TEXTURE_OF, Object.keys(CONFIG.GROUPS), 'film.js TEXTURE_OF');
   full(SNAP.EXPOSURE.EV, ['day', 'twilight', 'night'], 'SNAP.EXPOSURE.EV');
   allOf(Object.keys(SNAP.EXPOSURE.LESS_IN), Object.keys(LABELS.WEATHER_ICON), 'SNAP.EXPOSURE.LESS_IN');
-  for (const { film } of Object.values(CONFIG.ITEMS).filter((i) => i.film)) expect(film.iso && film.window && film.escape, 'a film without its speed');
+  for (const { film } of Object.values(CONFIG.ITEMS).filter((i) => i.film)) expect([film.iso, film.sure, film.dark, film.pay].every(Number.isFinite), 'a film without its speed');
 }
 
 /** Everything has its crayon, you can read every word on what it lies on, the app can make every piece, and the first screen starts with it. */
@@ -227,7 +231,7 @@ function style() {
   for (const [name, [hues, things]] of Object.entries(all)) full(hues, Object.keys(things), `theme.js HUE_OF.${name}`), allOf(Object.keys(hues), Object.keys(things), `theme.js HUE_OF.${name}`);
   full(season, SEASONS, 'theme.js HUE_OF.season');
   full(daylight, ['day', 'twilight', 'night'], 'theme.js HUE_OF.daylight');
-  const used = [...Object.values(HUE_OF).flatMap((hues) => (typeof hues === 'string' ? hues : Object.values(hues))), ...WORDS.intro.steps.map((s) => s.hue), ...Object.values(CONFIG.SNAP.TIERS).map((t) => t.hue)];
+  const used = [...Object.values(HUE_OF).flatMap((hues) => (typeof hues === 'string' ? hues : Object.values(hues))), ...WORDS.intro.steps.map((s) => s.hue), ...Object.values(CONFIG.SNAP.TIERS).map((t) => t.hue), ...CONFIG.SNAP.CHANCE.HUES.map(([, hue]) => hue)];
   allOf(used.filter(Boolean), Object.keys(CRAYONS), 'theme.js');
 
   const { ink, paper, quiet, faint, go, help } = COLORS;

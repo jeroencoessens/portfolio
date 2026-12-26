@@ -1,7 +1,7 @@
 # GeoSpotter, part by part
 
 *What the game does in both apps, where its code is, and how to add to it. What's **in** the game (species, places, items, rewards) is in [CONTENT.md](CONTENT.md), which is made
-from the data; every species with its picture is in `tools/species.html`. State: the web at build 25, the app at build 24, 26 Dec 2026.*
+from the data; every species with its picture is in `tools/species.html`. State: the web at build 26, the app at build 24, 26 Dec 2026.*
 
 [How it's laid out](#how-its-laid-out) · [What still differs](#what-still-differs) · [Base](#base) · [World](#world) · [Map](#map) · [Wildlife](#wildlife) · [Places](#places) · [Photo](#photo) ·
 [Care](#care) · [Walking](#walking) · [Film](#film) · [Progress](#progress) · [Collection](#collection) · [Models](#models) · [Screens](#screens) · [Debug](#debug) · [Not built yet](#not-built-yet)
@@ -30,14 +30,16 @@ you forgot; the same with `--save` once only the differences you meant are left;
 
 ## What still differs
 
-**What build 25 gave the web, the app gets when the owner is happy with it** ("Focus on the web for now to allow for faster prototyping and iterating"):
+**What builds 25 and 26 gave the web, the app gets when the owner is happy with it** ("Focus on the web for now to allow for faster prototyping and iterating"):
 
 | What | Comes along by itself (`Tools/sync-web.sh`) | To be written in C# |
 |---|---|---|
 | **The calm colours** | screens, map, places, models, photo scene | words on a dark crayon are cream: `on` in the crayons, in the theme and in the emblem on film; the app's icon |
-| **The ring you can trust** | its golden questions | `hold` and `release` in the photo session; the target to scale; the ring that stands still |
+| **The photo game** (26: its ring took the place of 25's) | its golden questions, numbers, words and hints, two icons (the lens, the scent) | the rules of `core/photo/` again, and how shy an animal is; the ring in the colour of your chance, the band to scale, the lens you turn; the photo that develops in steps; the world out of focus behind it; the scent; the sounds |
+| **Newest first** | its golden questions | `lastAt` and `latestLook` in the collection; the frame that shows the look you took last |
 | **The film in the camera** | its colour (`HUE_OF.film`) | the canister as the button, the strip that closes round the animal, the canister beside the photo |
 | **Swiping** in the menus | — | `ui/base/swipe.js`: tabs and species |
+| **Sound off and on** on your own page | its words | the switch |
 | **Lost rolls** that don't wait | their words | how a strip runs and develops (`render/film/strip.js`) |
 | **The golden flower** on new finds | its words (`rolls.sticker`) | a line for its shape in `Tools/export-web-data.mjs` (`STICKER` in `theme.js`); drawing it on film and on a page |
 
@@ -100,6 +102,7 @@ one show at a time (`app/base/one-at-a-time.js`), and what you switched on or of
 - The same ones for everybody, without a server; new ones every half hour. Busier around stops; water birds and fish on the bank; never in water or on closed ground.
 - Every species in its own colours, five colour skins, a size and build of its own; rarely a shiny one, for you alone.
 - Two types for each, in a colour and an icon you know anywhere: what it does for the rest of nature (ten **roles**) and how to photograph it with respect (six **approaches**).
+- **How shy each one is,** from bold to very shy: used to people in a town, not in a forest, and the shyest only once you've some experience. The same for everybody.
 - An animal out of your reach is a dark shape: you see who it is when you come close, and then it stays known. Your buddy knows its own kind from further away. Plants and mushrooms always show themselves.
 - **Clearing an area:** visit a nature stop and photograph everything around it, and 3 to 5 animals come out and roam for half an hour. Dots show how far you are.
 - **Flowers:** at 500 pollen they open around you after your next photo, and animals come to them.
@@ -125,12 +128,16 @@ field. Count `CATALOG_VERSION` on. Look at it in `tools/species.html`. **A role 
 *The photo game.* Read [photo-game.md](../.claude/rules/photo-game.md).
 
 - The animal's own model in a small world of its biome, season, weather and real sun. The same spot gives the same surroundings in both apps.
-- Tap when the ring is on the target: in its gold middle it's Perfect, next to that Sharp, at its edges Clear, past it a blur. It's drawn to scale, and what you see when your finger comes down is what counts. Bonuses to discover: **At ease** (it never minded you), a Moment, a Close-up, Good light. One hint at a time.
-- It gets nervous when you come close or move fast, a shy one sooner than a tame one, and can startle. A heart shows how it feels. Plants, trees and mushrooms are studied: calm, nothing to miss.
-- Film of three speeds, 200, 800 and 3200, each with a canister of its own colour: a faster one forgives more, and you see the target get wider. The one in the camera is the button for another; a strip of it closes round the animal as you take the photo.
+- **When to tap:** a ring closes in on a line around the animal, at a steady beat. On the line it's Perfect, close to it Great, in the rest of the band Good, past that nothing. The band is drawn to scale, and what you see when your finger comes down is what counts.
+- **Will it be sharp?** The ring's colour says how likely: green, gold, orange, red. A rare or a shy animal starts red, and everything that's good photography makes it greener at once. Then the photo develops, step by step: sharp, or it turns out that the animal moved, and a tip says what would have helped.
+- **What helps:** a calm heart (it gets nervous when you come close or move fast) · faster film · the sun behind you · a pose it strikes · a scent · turning the lens by hand.
+- **By hand:** turn the ring all the way round with a finger and let go as it lands. Harder to time, surer, and the world behind the animal is out of focus on the photo.
+- **Scents:** a plant you photograph leaves some on you. Use one, and the animal smells the place, not you.
+- **Bonuses** to discover: **At ease** (it never minded you), a Moment, a Close-up, Good light, By hand. One hint at a time. Plants, trees and mushrooms are studied: calm, they hold still, nothing to lose.
+- **Film** of three speeds, each with a canister of its own colour: 200 pays the most, 800 and 3200 are surer, most of all in the dark. The one in the camera is the button for another; a strip of it closes round the animal as you take the photo.
 - A card with your photo on that film, what the camera did (lens, opening, time), its two types, one line to learn from, and what it paid.
 
-**To change what a shot needs or pays, a bonus, when a hint comes:** `SNAP` in `config/photo.js`. **What stands around the animal:** `data/photo/surroundings.js` says which things in which biome,
+**To change how sure a photo is, what a shot needs or pays, a bonus, when a hint comes:** `SNAP` in `config/photo.js`; **how many are shy, and where:** `SHYNESS` in `config/wildlife.js`. **What stands around the animal:** `data/photo/surroundings.js` says which things in which biome,
 `render/photo/scenery-kinds.js` and the app's `PhotoSceneryKinds` draw each.
 
 ## Care
@@ -169,7 +176,7 @@ field. Count `CATALOG_VERSION` on. Look at it in `tools/species.html`. **A role 
 
 *What you carry, XP, levels, and what's saved.* Read [progress.md](../.claude/rules/progress.md).
 
-- One use for everything: film for photos, meals for who's in care, lost rolls to open, pollen for flowers. Each has a limit.
+- One use for everything: film for photos, scents to put an animal at ease, meals for who's in care, lost rolls to open, pollen for flowers. Each has a limit.
 - XP is a ring round your profile, pollen one round your bag. Every level gives film and meals, every 2nd a lost roll, every 5th a care slot; faster film at stops from level 3 and 6. Your profile shows what's next.
 - What you earn flies to where it's kept, and the ring there fills. It's yours before it flies: tap anything and the show is over.
 - An old save is brought up to date; the app also keeps the version before it.
@@ -181,7 +188,7 @@ field. Count `CATALOG_VERSION` on. Look at it in `tools/species.html`. **A role 
 
 *Everything you've met and seen, on film.* Read [film-and-collection.md](../.claude/rules/film-and-collection.md).
 
-- Two views: **My film**, in the order you like, and **Around here** (all that lives where you are or in any other region, and how far you are with it). What you don't know yet is an undeveloped frame: where and when to look, no name.
+- Two views: **My film**, in the order you like (newest first: whatever you photographed or found last, also when you knew it already), and **Around here** (all that lives where you are or in any other region, and how far you are with it). What you don't know yet is an undeveloped frame: where and when to look, no name.
 - **Search** by name or by words that mean something, put together with signs, as in Pokémon GO: `birds & rare`, `!common`. It suggests words while you type. **Filters** at a tap; one writes its word in the search field, and one that would
   leave nothing isn't there.
 - A page per species: your best photo of each of six looks, its name, its two types and how rare it is. Folded up: about it, where and when, how to photograph it, this photo, the two of you.
@@ -228,7 +235,8 @@ that's there. Look at it in `tools/models.html`.
 | A garden or a home | [ROOST.md](ROOST.md) |
 | Who belongs together (a peacock butterfly and its nettles, a jay and its oaks), native or brought here, sounds, tracks and signs | [DECISIONS.md](DECISIONS.md) |
 | Watching without taking a photo; an exhibition of your favourites | [DECISIONS.md](DECISIONS.md) |
-| Something for tomorrow: field notes, postcards from animals you let go, seasonal expeditions | [ROOST.md](ROOST.md) |
+| What threatens an animal and what helps; who's at risk around you; stories for your buddy, your patients and on lost rolls; field notes, postcards | [CONSERVATION.md](CONSERVATION.md) |
+| Seasonal expeditions | [ROOST.md](ROOST.md) |
 | Camera gear | [ROOST.md](ROOST.md) |
 | Giving a print to a friend, then swapping | [FILM-PACKS.md](FILM-PACKS.md) |
 | Comparing your collection of a region with somebody else's | [PROJECT.md](PROJECT.md#7-the-plan) |

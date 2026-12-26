@@ -41,7 +41,7 @@ paths:
   never change.
 - **It shows frames, not photos:** the portrait on the film it earned. Your photo is large on the species page and on the back of its frame.
 - **Your last photos** are on your profile, on one strip (`lastPhotos`, `FILM.LAST_PHOTOS` 36): to look back on, not to complete.
-- **Two views** (`SCOPES`): `mine` (all you know, newest first; meeting one you had only seen is new again; or in another order, `ORDERS`), `region` (all that lives at a place + farm animals, known or not, in parts: the locals, the country, the continent,
+- **Two views** (`SCOPES`): `mine` (all you know, newest first: by `lastAt`, the last photo you took of it or the last look you found, whether it was new or not (owner); its frame then shows that look, `latestLook`; or in another order, `ORDERS`), `region` (all that lives at a place + farm animals, known or not, in parts: the locals, the country, the continent,
   brought, passing by). Groups always in the order of `CONFIG.GROUPS`, in each common ones first. A roll to open is on top of `mine`; that's where you come after one, and where a new player starts.
 - **Search** (`core/collection/search.js`, `data/collection/search.js`; owner: "like pokemon go"): what's typed is the only state. A filter button writes or removes its word in the field; so does the tap on a role. Words of one filter = or, of two = and; `& |` and `, : ;` say it yourself, `!` = not, and begins something of its own (`birds !rare`).
   A word may mean one thing only (`check.py` looks). Half a word counts as the first word it can become, when no name has it. A filter that would leave nothing isn't shown.

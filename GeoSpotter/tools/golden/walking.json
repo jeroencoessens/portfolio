@@ -431,9 +431,9 @@
    "buddy.bestFriends": [[[3,"red-fox"],false],[[4,"red-fox"],true],[[4,null],false]],
    "buddy.calmFactor": [
     [[2,"red-fox","eurasian-otter"],1],
-    [[3,"red-fox","eurasian-otter"],0.8],
+    [[3,"red-fox","eurasian-otter"],1.25],
     [[3,"red-fox","mallard"],1],
-    [[4,"pig","red-fox"],0.8],
+    [[4,"pig","red-fox"],1.25],
     [[4,null,"red-fox"],1]
    ],
    "buddy.senses": [

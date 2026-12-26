@@ -1,5 +1,5 @@
 // Profile → Me: your level and what comes with the next one, your last photos on one strip of film, and three numbers, each a way to the
-// page that's about it.
+// page that's about it. In the corner the sound, on or off.
 
 import { CONFIG } from '../../config.js';
 import { frameNumbers, lastPhotos } from '../../core/collection/field-guide.js';
@@ -8,7 +8,7 @@ import { HUE_OF } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
 import { sideFilm } from '../film/film.js';
 import { day, esc, say } from '../base/format.js';
-import { bar, gifts } from '../base/pieces.js';
+import { bar, gifts, soundButton } from '../base/pieces.js';
 
 const W = WORDS.me;
 
@@ -23,7 +23,7 @@ function photoStrip(collection, byId) {
   return photos.length ? `<div class="photo-strip swipe"><ul class="side-film">${photos.map(one).join('')}</ul></div>` : '';
 }
 
-export function mePage({ progress, collection, byId }) {
+export function mePage({ progress, collection, byId, sound }) {
   const L = progress.level;
   const from = xpForLevel(L);
   const need = xpForLevel(L + 1) - from;
@@ -33,7 +33,7 @@ export function mePage({ progress, collection, byId }) {
   const toGo = say(W.toGo, (need - got).toLocaleString(), L + 1);
   return `
     <div class="card">
-      <p class="lead">${W.level}<b class="huge">${L}</b></p>
+      <div class="lead">${W.level}<b class="huge">${L}</b>${soundButton('data-act="sound"', sound.on)}</div>
       ${bar(got / need, toGo)}
       <div class="lead-line">${toGo}${gifts(levelGift(L + 1, CONFIG.LEVEL_GIFTS))}</div>
     </div>

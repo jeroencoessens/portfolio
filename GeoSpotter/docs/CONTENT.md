@@ -12,7 +12,7 @@ entry in `js/data/wildlife/species/`. What the game *does* with it all is in [FE
 - **By part of the world:** North America 169 · Central & South America 158 · Africa south of the Sahara 130 · South & Southeast Asia 156 · Australia & the Pacific 133 · Europe & North Asia 303. 9 of them live everywhere.
 - **By biome:** 312 forest, 331 park, 259 meadow, 142 wetland, 99 water, 116 beach, 176 farmland, 119 mountain, 274 urban. **By time:** 618 day, 339 twilight, 307 night. **More of them in** rain 25, sun 38, snow 0.
 - **What the pages tell:** two or three facts, the size, the family and how to find it for all 739; what it eats for 739, how long it lives for 728, how it's doing for 601, its weight for 512.
-- **20 kinds of places:** 7 stops, 3 real places that harm animals, 10 symbolic scenes. **6 items.**
+- **20 kinds of places:** 7 stops, 3 real places that harm animals, 10 symbolic scenes. **7 items.**
 
 ## Species by group
 
@@ -128,7 +128,7 @@ missing. *Of its own*: they count for this region there, not for the country, th
 
 - **Looks:** Classic (1 in 2), Golden (1 in 5), Dusky (1 in 5), Ember (1 in 20), Frost (1 in 20), and a shiny only you can see (1 in 256).
 - **Sizes:** Tiny, Small, Average, Large, Giant, seeded per encounter, between the smallest and the largest a grown one gets.
-- **Shots:** Clear shot (5 XP), Sharp shot (20 XP), Perfect shot (50 XP). **Bonuses:** At ease (30 XP), Moment (25 XP), Close-up (15 XP), Good light (15 XP).
+- **Shots:** Good shot (5 XP), Great shot (20 XP), Perfect shot (50 XP). **Bonuses:** At ease (30 XP), Moment (25 XP), Close-up (15 XP), Good light (15 XP), By hand (20 XP).
 - **A photo pays** 10 / 20 / 40 / 80 XP by rarity, twice that for a new species, and 25 / 50 / 100 / 200 pollen, more for a better shot.
 
 ## Places
@@ -182,9 +182,10 @@ missing. *Of its own*: they count for this region there, not for the country, th
 
 | Item | At the start | At most | From level | What for |
 |---|---|---|---|---|
-| Film 200 | 15 | 60 | 1 | For daylight. |
-| Film 800 | 0 | 40 | 3 | Fast: easier to get sharp. |
-| Film 3200 | 0 | 30 | 6 | The fastest: for the rare and the dark. |
+| Film 200 | 15 | 60 | 1 | The finest grain: pays the most. For daylight and a green ring. |
+| Film 800 | 0 | 40 | 3 | Fast: makes every ring greener. |
+| Film 3200 | 0 | 30 | 6 | The fastest: for the shy, the rare and the dark. |
+| Scents | 0 | 30 | 1 | Plants leave their smell on you. Tap the leaf while you photograph an animal: it smells the place, not you, and calms down. |
 | Meals | 0 | 30 | 1 | For the animals in your care. |
 | Lost rolls | 1 | 99 | 1 | Five photos from far away. |
 | Pollen | 0 | 999999 | 1 | You carry it from photo to photo, like a bee. Enough of it, and flowers open around you. |
@@ -202,7 +203,7 @@ missing. *Of its own*: they count for this region there, not for the country, th
 | Weekly goal 50 km | from Monday to Sunday | 5 film 3200, 2 lost rolls |
 | Distance badges | in your whole life | 10 km, 50 km, 100 km, 500 km, 1000 km |
 | Biome badges | 100 km in one biome | Forest, Park, Meadow, Wetland, Water, Beach, Farmland, Mountain, Town |
-| Buddy: a heart | every 1000 / 2000 / 3000 / 5000 m by rarity, twice as fast in its favourite biome | 5 hearts: Brings a gift every 2 km · 15 hearts: Senses its kind within 160 m · 40 hearts: Its kind stays calmer (startles less) · 100 hearts: Best friends: photos you take together get a heart |
+| Buddy: a heart | every 1000 / 2000 / 3000 / 5000 m by rarity, twice as fast in its favourite biome | 5 hearts: Brings a gift every 2 km · 15 hearts: Senses its kind within 160 m · 40 hearts: Its kind stays calmer: a greener ring · 100 hearts: Best friends: photos you take together get a heart |
 | Buddy: a gift | every 2 km | 1–3 film 200, 0–2 meals |
 | Care | 3 slots, 8 animals at most; they recover in 2000 / 5000 / 10000 / 10000 m by rarity | 100 / 250 / 500 / 500 XP and 100 / 200 / 400 / 600 pollen by rarity |
 | Care: a meal | for an animal that has a slot | 500 m less to go |

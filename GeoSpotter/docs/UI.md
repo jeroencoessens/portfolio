@@ -68,6 +68,7 @@ So a rounder card, another green or a thicker button is one change, for both. A 
 10. **Plain words.** No term of our own where an ordinary one will do, and no line you have to read twice.
 11. **What lies next to each other, you can swipe to:** a tab, a species. It follows your finger, and the button or the arrow for it is still there. What scrolls sideways itself (the filters, a strip) keeps its own.
 12. **Show it as it is.** What you aim at is as wide as what counts, the odds are counted with the rule itself, a bar is as full as it is. Never a picture that only looks like it.
+13. **A colour never says it alone.** The photo's ring runs from green to red with the chance of a sharp photo; not everybody can tell those apart. So its name says how shy the animal is, the bar beside its heart fills up as it gets nervous, and a tip says what would help.
 
 ## Screen by screen
 
@@ -78,20 +79,21 @@ So a rounder card, another green or a thicker button is one change, for both. A 
 | **First screen** | start | the name, one line, **Use my location**, and a way in without it | how it works (four pictures with a line each), your privacy, who made the map | | |
 | **The map** | go and look | who's in reach and what to do, as one sign; your level, your bag | everything | | |
 | **Now** (top left) | what's special now | season, time, weather, one sentence, **See 53 species** (what's out now) | who made the map | | |
-| **Photo game** | the moment | the ring and its target, its name, its heart, the canister of your film, how close you are | another film: tap the canister; hints only in your first photos | | |
+| **Photo game** | the moment | the ring that lands on its line, in the colour of your chance; its name and how shy it is, its heart, how close you are; your film and your scents | another film: tap the canister; the lens by hand: turn the ring; hints only in your first photos | | |
 | **After a photo** | savour it | the photo on film, beside the canister it came from; who it is, what you got, **Keep it** | how you took it | | |
 | **A place** | visit or free | its name, the disc, what to do or how long to wait | about this place | | |
-| **Profile · Me** | how far am I? | your level, what the next one brings, your last photos on one strip, three numbers that lead to their page | those pages | 59 → 25 → 26 | 40 |
+| **Profile · Me** | how far am I? | your level, what the next one brings, your last photos on one strip, three numbers that lead to their page; in a corner the sound, on or off | those pages | 59 → 25 → 26 | 40 |
 | **Profile · Buddy** | who walks with me? | its picture, its hearts, how far to the next | what your bond brings; another buddy; its page | 61 → 20 → 16 | 25 |
 | **Profile · Walks** | this week | how far, three goals with their gifts, the next lost roll | the month, badges, what counts | 130 → 46 → 30 | 30 |
 | **Bag · Collection** | find, and look back | the search field, the filters, your film | a species, all filters, another region | – → 63 → 31 | 60 |
 | **Bag · Items** | what can I do with it? | **Open your lost rolls**, and how much of everything | what each thing is for | 100 → 47 → 24 | 35 |
-| **Bag · Care** | who needs me? | every patient with a bar, and one button each: **Feed**, or **Let it go**; who waits for a place, as pictures | where others wait for you | 139 → 65 → 29 | 35 |
+| **Bag · Care** | who needs me? | every patient with a bar, and one button each: **Feed**, or **Let it go**; who waits for a place, as pictures | where others wait for you | 139 → 65 → 29 | 40 |
 | **Bag · Stamps** | where have I been? | your stamps by area | the nearest places without one | 130 → 73 → 51 | 60 |
 | **A species** | who is it? | your photo, its looks, its name, what it does, how to photograph it, how rare it is | about it, where and when, how to photograph it, this photo, the two of you | 283 → 100 → 29 | 45 |
 | **A lost roll** | who's on it? | the frame | what can be on it (the odds) | | |
 
 - **Me** has your last photos now, from the collection: some of its words are printed on the film. Its numbers fit above the round X, also on a phone with a notch.
+- **Care** may have 40: four patients whose names are two words long make 36 (build 26), and who they are is what the page is for.
 - **The collection and the stamps** are mostly names, on a full screen of them: 20 of the collection's 31. That's what they're for.
 - **A species you don't know** keeps its name to itself: its shape, what it does, how rare it is, and where and when to look.
 

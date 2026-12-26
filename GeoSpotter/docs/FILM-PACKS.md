@@ -200,7 +200,7 @@ The one who gets it has *seen* the species, and the print says who made it.
 | `js/render/film/`: `darkroom`, `studio`, `backdrop`, `words` | make a frame: the animal's portrait, the landscape in layers, the texts |
 | `frame` | a frame as one mesh with one shader: layers, negative, finishes |
 | `strip`, `canister`, `pouches`, `stage` | the film, what it comes out of, the pouches, the canvas they're on |
-| `js/ui/film/`: `roll-view`, `texts`, `gestures`, `sound` | the flow, the words, the gestures; every sound, made in code |
+| `js/ui/film/`: `roll-view`, `texts`, `gestures`; `js/ui/base/sound.js` | the flow, the words, the gestures; every sound, made in code |
 | `tools/film.html` | every species on film, by group, look and finish |
 
 The try-out's **Film book** and **Finishes** pages became the collection itself and **Hold to the light** on a species' page. The pages show flat pictures of frames, so only the one you hold is live.

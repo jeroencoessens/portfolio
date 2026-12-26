@@ -18,8 +18,8 @@ export const buddyInfo = (entry) => (entry ? { rarity: entry.rarity, favourite: 
 export const senses = ({ level, buddy, entry, distanceM }, rules) =>
   !!buddy && level >= SENSE_LEVEL && kinOf(entry) === kinOf(buddy) && distanceM <= rules.SENSE_RADIUS_M;
 
-/** Level 3: animals of the buddy's kind are less likely to startle (an escape multiplier). */
-export const calmFactor = ({ level, buddy, entry }, rules) => (buddy && level >= CALM_LEVEL && kinOf(entry) === kinOf(buddy) ? rules.ESCAPE_FACTOR : 1);
+/** Level 3: animals of the buddy's kind are calmer, so a photo is this many times surer to be sharp (core/photo/photo.js chanceOf). */
+export const calmFactor = ({ level, buddy, entry }, rules) => (buddy && level >= CALM_LEVEL && kinOf(entry) === kinOf(buddy) ? rules.CALM : 1);
 
 /** Level 4: every species photographed together gets a heart in the collection. */
 export const bestFriends = (level, buddy) => !!buddy && level >= FRIENDS_LEVEL;

@@ -1,7 +1,8 @@
-// The sounds of film, made on the spot: foil, the clicks of its holes, the fizz of developer, and a chord that's fuller for a
-// rarer finish. Quiet by nature: paper and metal, not a slot machine. Each comes with a tick you can feel (Android only).
+// The sounds of a camera and of film, made on the spot: the shutter, a lens that turns, foil, the clicks of the holes in film, the fizz of developer, and
+// a chord that's fuller for a better photo or a rarer finish. Quiet by nature: paper and metal, not a slot machine. Each comes with a tick you can feel
+// (Android only). None of them tells you when to do something: on some phones sound comes a moment late.
 
-import { buzz } from '../base/motion.js';
+import { buzz } from './motion.js';
 
 const SCALE = [0, 7, 12, 16, 19, 24, 28]; // semitones above BASE
 const BASE = 330;
@@ -10,8 +11,17 @@ export class Sound {
   #ctx = null;
   #noise = null;
 
-  constructor(on = true) {
-    this.on = on;
+  /** @param {boolean} on  @param {(on:boolean) => void} changed  remember it */
+  constructor(on, changed) {
+    Object.assign(this, { on, changed });
+  }
+
+  /** On or off, for everything here. */
+  toggle() {
+    this.on = !this.on;
+    if (this.on) this.wake();
+    else this.rest();
+    this.changed(this.on);
   }
 
   /** Browsers only make sound after a touch, so call this from one. */
@@ -29,12 +39,6 @@ export class Sound {
   /** Nothing to hear for now: let the phone switch its speaker off. */
   rest() {
     this.#ctx?.suspend();
-  }
-
-  set muted(v) {
-    this.on = !v;
-    if (v) this.rest();
-    else this.wake();
   }
 
   /** A burst of filtered noise. */
@@ -75,7 +79,45 @@ export class Sound {
     }
   }
 
-  /** One sprocket hole. */
+  // --- the camera ---
+
+  /** The shutter opens, and closes. */
+  shutter() {
+    this.#burst({ length: 0.03, hz: 2100, q: 1.4, gain: 0.3 });
+    this.#burst({ at: 0.004, length: 0.04, hz: 260, q: 1.2, gain: 0.3 });
+    this.#burst({ at: 0.075, length: 0.028, hz: 1500, q: 1.6, gain: 0.2 });
+    buzz(20);
+  }
+
+  /** The photo gets clearer: one step up. */
+  clearer(step) {
+    this.gate();
+    this.#note({ hz: BASE * 2 ** (SCALE[step] / 12), gain: 0.045, length: 0.5 });
+  }
+
+  /** It's sharp: a chord, of so many notes. */
+  sharp(notes) {
+    for (let i = 0; i < Math.min(notes, SCALE.length); i++) this.#note({ at: i * 0.07, hz: BASE * 2 ** (SCALE[i] / 12), gain: 0.09 - i * 0.006, length: 1.3 });
+    buzz([20, 40, 30]);
+  }
+
+  /** It moved: a sigh, going down. */
+  moved() {
+    this.#burst({ length: 0.4, hz: 1100, q: 0.8, gain: 0.12, slide: 0.3 });
+    this.#note({ hz: BASE * 0.75, gain: 0.05, length: 0.5 });
+    buzz([30, 40, 30]);
+  }
+
+  /** Rubbing a leaf between your fingers. */
+  rustle() {
+    for (let i = 0; i < 7; i++) this.#burst({ at: i * 0.055 + Math.random() * 0.03, length: 0.05, hz: 3600 + Math.random() * 3000, q: 0.6, gain: 0.07 });
+    this.#note({ at: 0.3, hz: BASE * 1.5, gain: 0.05, length: 1.2 });
+    buzz([6, 30, 6, 30, 10]);
+  }
+
+  // --- film ---
+
+  /** One sprocket hole, or a notch of the lens. */
   tick() {
     this.#burst({ length: 0.018, hz: 2900, q: 3, gain: 0.16 });
     this.#burst({ at: 0.012, length: 0.012, hz: 1500, q: 4, gain: 0.08 });

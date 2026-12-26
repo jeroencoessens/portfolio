@@ -249,6 +249,7 @@ export class SpeciesPage {
       [WEATHER_ICON[p.weather] || 'ui:thermometer', [p.weather && cap(p.weather), p.tempC !== undefined && degrees(p.tempC)].filter(Boolean).join(', ')],
       cm && ['ui:ruler', [lengthText(cm), g !== null && weightText(g), sizeClass(p.size, SIZES).label.toLowerCase()].filter(Boolean).join(' · ')],
       [look === SHINY ? 'ui:sparkles' : 'ui:photos', `${lookName(look, SKINS)}: ${say(W.odds, lookOdds(look, SKINS)).toLowerCase()}`],
+      p.shy && ['ui:heart', WORDS.photo.shy[p.shy - 1]],
       buddy && ['ui:paw-print', esc(buddy.name)],
       ['ui:camera', sayMany(W.photos, collection.looks(entry.id)[look].count)],
     ]);

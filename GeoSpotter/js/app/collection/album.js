@@ -60,6 +60,7 @@ function sceneOf(entry, look, photo) {
     zoom: SNAP.START_ZOOM,
     at: { yawDeg: view.yaw, zoom: view.zoom }, // …and where you stood when you took it
     moment: !!photo?.bonuses?.includes('moment'),
+    hand: !!photo?.bonuses?.includes('hand'),
   };
 }
 

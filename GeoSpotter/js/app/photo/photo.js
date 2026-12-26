@@ -9,6 +9,8 @@ import { hashString } from '../../core/base/hash.js';
 import { photoRewards } from '../../core/photo/photo.js';
 import { bestFinish } from '../../core/film/finish.js';
 import { SHINY, coatOf, isShiny, lookName, lookOf, lookTint, usualLook } from '../../core/wildlife/skins.js';
+import { isStill } from '../../core/wildlife/groups.js';
+import { shynessOf } from '../../core/wildlife/shyness.js';
 import { sizeOf } from '../../core/wildlife/size.js';
 import { sunPositionDeg } from '../../core/world/world.js';
 import { CRAYONS, HUE_OF } from '../../data/screens/theme.js';
@@ -21,7 +23,7 @@ import { checkClears, refreshRoamers } from '../wildlife/clearing.js';
 import { setViewTopColor } from '../../ui/base/status-bar.js';
 import { tooFast } from '../world/avatar.js';
 import { screenPointOf } from '../map/points.js';
-import { rewardFlow, xpIcon } from '../progress/rewards.js';
+import { rewardFlow, rewardIcons, xpIcon } from '../progress/rewards.js';
 import { playerSeed } from '../progress/saves.js';
 import { documentSpecies } from '../places/stamps.js';
 
@@ -59,23 +61,25 @@ function seenAs({ entry, skin: seeded, instance }) {
 const knowsApproach = (approach) => app.catalog.some((e) => e.approach === approach && collection.record(e.id)?.count);
 
 /** Put the photo in the collection and pay for it. Returns what the card after it shows, and what it paid. */
-function keepPhoto(poi, look, scene, { tier, bonuses, photo, film, yaw, zoom }) {
+function keepPhoto(poi, look, shy, scene, { tier, bonuses, photo, film, yaw, zoom }) {
   const { entry, instance, biome } = poi.spawn;
   const { ctx } = world;
-  const { SNAP, SPAWNS, ITEMS, ROLLS } = CONFIG;
+  const { SNAP, GROUPS, ITEMS, ROLLS } = CONFIG;
+  const plant = isStill(GROUPS, entry);
   const own = sizeOf(spawnService.seed, instance);
   const finishNow = () => bestFinish(entry, look.id, collection.picturesOf(entry.id, look.id), ROLLS);
   const before = finishNow();
   const shot = { tier, bonuses, film, view: viewOf({ ...scene, yaw, zoom }) };
-  const kept = collection.observe(entry, { instance, biome, skin: look.skin, shiny: look.shiny, ...own }, ctx, { ...shot, buddy: buddyEntry()?.id, lat: poi.lat, lng: poi.lng });
+  const kept = collection.observe(entry, { instance, biome, skin: look.skin, shiny: look.shiny, shy: plant ? undefined : shy, ...own }, ctx, { ...shot, buddy: buddyEntry()?.id, lat: poi.lat, lng: poi.lng });
   if (!kept) return null; // already photographed
   const { record, first } = kept;
   if (kept.kept) keepPicture(entry, kept.look, record.lastAt, photo);
   if (bestFriends()) collection.tagWithBuddy(entry.id);
   documentSpecies(entry, poi, kept.kept ? { look: kept.look, at: record.lastAt } : null);
 
-  const { xp, pollen } = photoRewards({ rarity: entry.rarity, first, tier, bonuses }, SNAP, SPAWNS.POINTS[entry.rarity]);
-  inventory.add({ pollen });
+  const { xp, pollen } = photoRewards({ rarity: entry.rarity, shy, first, tier, bonuses, film }, CONFIG);
+  const got = inventory.add({ pollen, scent: plant ? SNAP.PLANT.SCENT[tier] : 0 }); // a plant leaves its scent on you
+  if (bonuses.includes('hand')) progress.count('byHand');
   progress.grant(poi, xp, 'observed');
 
   const finish = finishNow();
@@ -87,18 +91,19 @@ function keepPhoto(poi, look, scene, { tier, bonuses, photo, film, yaw, zoom }) 
     look,
     rewards: [
       xpIcon(xp),
-      { icon: ITEMS.pollen.icon, count: pollen },
+      ...rewardIcons(got),
       finish > before && !first && { icon: ITEMS.roll.icon, count: ROLLS.FINISHES[finish].name }, // its frame is on finer film now
     ].filter(Boolean),
   };
-  return { card, xp, pollen };
+  return { card, xp, got };
 }
 
 /** Observe an animal or plant in reach. */
 export async function observe(poi) {
   if (tooFast()) return hud.toast(WORDS.toast.slowDown, { icon: 'ui:footprints', warn: true });
   if (!inventory.filmTotal) return hud.toast(WORDS.toast.noFilm, { icon: 'ui:film', warn: true });
-  const { entry, known, biome } = poi.spawn;
+  const { entry, known, biome, instance } = poi.spawn;
+  const shy = isStill(CONFIG.GROUPS, entry) ? 1 : shynessOf(spawnService.seed, instance, { biome, level: progress.level }, CONFIG.SHYNESS);
   const look = seenAs(poi.spawn);
   const { zone, ground } = world.ctx;
   const scene = { seed: hashString(poi.id), facing: app.mapView?.bearing ?? 0, zone, ground, sun: sunNow() };
@@ -110,16 +115,20 @@ export async function observe(poi) {
     const shot = await photoGame.open({
       entry,
       known,
+      shy,
       calm: calmFactor(entry),
       yawDeg: scene.facing,
       seed: scene.seed,
-      photos: progress.stats.observed || 0,
+      photos: progress.stats.observed,
+      byHand: progress.stats.byHand,
+      scented: progress.stats.scented,
+      onScent: () => progress.count('scented'),
       newApproach: !knowsApproach(entry.approach),
       tint: look.coat,
       shiny: look.shiny,
       env,
     });
-    if (shot.result === 'observed') kept = keepPhoto(poi, look, scene, shot);
+    if (shot.result === 'observed') kept = keepPhoto(poi, look, shy, scene, shot);
     if (kept) {
       const closed = photoGame.reveal(kept.card);
       setViewTopColor(CRAYONS[HUE_OF.role[entry.role]].bright); // …and then the page's
@@ -135,7 +144,7 @@ export async function observe(poi) {
     setViewTopColor(null);
   }
   if (!kept) return;
-  rewardFlow(screenPointOf(poi.id), kept.xp, { pollen: kept.pollen }, { print });
+  rewardFlow(screenPointOf(poi.id), kept.xp, kept.got, { print });
   checkClears();
   bloomWhenFull();
 }

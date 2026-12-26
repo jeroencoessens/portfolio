@@ -49,12 +49,11 @@ export const framePicture = ({ icon, picture, finish, size = 'frame' }) =>
 export const rarityMark = (rarity, cls = '') =>
   `<svg class="rarity ${cls}" viewBox="0 0 38 12" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<path d="M${5 + i * 9.4} 1.5l3.6 4.5-3.6 4.5-3.6-4.5z"${i < rarity ? ' fill="currentColor"' : ' opacity=".6"'}/>`).join('')}</svg>`;
 
-/** The frame that stands for a species you know: {picture, finish} for filmFrame. */
-export function coverFrame(collection, entry) {
+/** The frame that stands for a species you know: {picture, finish} for filmFrame. look: of this look; without it, of its best photo. */
+export function coverFrame(collection, entry, look = collection.cover(entry.id)?.look) {
   const { ROLLS, GROUPS, SKINS } = CONFIG;
-  const cover = collection.cover(entry.id);
-  const { finish } = frameOf(entry, cover?.look || usualLook(SKINS), cover || {}, { rules: ROLLS, groups: GROUPS });
-  return { picture: coverPicture(collection, entry.id), finish };
+  const { finish } = frameOf(entry, look || usualLook(SKINS), look ? collection.picturesOf(entry.id, look) : {}, { rules: ROLLS, groups: GROUPS });
+  return { picture: `${entry.id}/${look || ''}`, finish };
 }
 
 /** The picture that stands for a species: your best photo of it, or its portrait when you only know it from care. */

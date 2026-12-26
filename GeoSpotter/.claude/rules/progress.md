@@ -11,7 +11,7 @@ paths:
 
 ## What you carry (`ITEMS`, `LEVEL_GIFTS`, `BLOOM`; owner: "clearer and understood")
 
-- **One use for each, where you'd expect it:** film (200, 800, 3200: its speed) → photos; meals → patients in care, **never a wild animal**; pollen → the ring round the bag; XP → the ring round the
+- **One use for each, where you'd expect it:** film (200, 800, 3200: its speed) → photos; scents (from photographing plants, 30 at most) → putting an animal at ease in the photo game, only there; meals → patients in care, **never a wild animal**; pollen → the ring round the bag; XP → the ring round the
   profile; rolls → opening. A new thing to carry must replace one of these, or it's one too many.
 - **The number on the bag** (`app/screens/hud.js`) is only what waits for you in it: animals that can go home, and rolls. The bag then opens on Care when somebody can go home.
 - **Pollen** (`core/wildlife/bloom.js`): at 500 it empties by itself and flowers open around you; `CLEAR.ROAMERS` animals come for `ROAM_MIN`, pollinators first. Only after a photo on the map, on open land;

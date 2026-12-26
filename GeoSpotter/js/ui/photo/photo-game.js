@@ -1,28 +1,29 @@
 // The photo game (the Observe action), full screen, with the animal's real 3D model (render/photo/viewfinder.js).
-// The encounter itself (the ring, moments, nervousness, which shot a tap makes, startles) is
+// The encounter itself (the ring, moments, nervousness, which shot a tap makes, whether the animal holds still) is
 // core/photo/photo-session.js; this screen shows it and passes on what the player does. What a photo pays and
 // where it's kept is app/photo/photo.js. No AI and no device camera: what you meet comes from the seeded spawn.
 //
-// Easy to start: a focus ring breathes around the animal and slows as it passes the target. Tap ANYWHERE when it's on the gold in the
-// middle: Perfect; on the green around that: Sharp; at the edges: Clear. The ring stops as your finger comes down, and that's what counts.
-// Which film is in the camera you see at the bottom, by its canister; it closes round the animal as you take the photo (#wind), and the
-// photo stays on it. More to discover, one hint at a time (tips.js): it strikes a pose (Moment), get closer (Close-up), walk
-// around it until the real sun is behind you (Good light), and above all: don't disturb it (At ease). Coming close, moving
-// fast and missing make it nervous, some more than others (its approach, data/wildlife/types.js), and a nervous animal may startle: the
-// shot is lost and you try again. It never runs off, and there's nothing to lure it with: a wild animal isn't fed for a photo.
-// Plants, trees and fungi are studied: focus brackets instead of a ring, nothing blurs and nothing startles.
+// Easy to start: a ring closes in on the line around the animal, at a steady beat. Tap ANYWHERE when it lands on the line: Perfect; close to it: Great; in
+// the rest of the band: Good. The ring stops as your finger comes down, and that's what counts. Its colour says how likely it is that the photo comes out
+// sharp: green, gold, orange, red. A rare or a shy animal starts red, and all that's good photography makes it greener, at once: a calm heart,
+// faster film, the sun behind you, a pose it strikes, a scent, and turning the lens by hand (gestures.js: a finger goes all the way round, and lets go as the
+// ring lands). One hint at a time says so (tips.js).
+// The film closes round the photo (#wind), which develops step by step (#develop): sharp, and it's yours; or a smear, because the animal moved, and you try
+// again. It never runs off, and there's nothing to lure it with: a wild animal isn't fed for a photo.
+// Plants, trees and fungi are studied: corners instead of a ring, and they always hold still. They leave their scent on you.
 //
 // Built to be played thousands of times: every step that waits checks that it still belongs to this opening (leaving
-// mid-shot can't settle the next one), and a double tap never burns two films.
+// mid-shot can't settle the next one), a tap goes on to what comes next, and a double tap never burns two films.
 
 import { CONFIG } from '../../config.js';
 import { groupGuess, isStill } from '../../core/wildlife/groups.js';
+import { whatHelps } from '../../core/photo/hints.js';
 import { goodLight } from '../../core/photo/photo.js';
 import { PhotoSession } from '../../core/photo/photo-session.js';
 import { svgIcon } from '../../data/screens/icons.js';
 import { WORDS } from '../../data/screens/words.js';
 import { esc, say } from '../base/format.js';
-import { buzz, everyFrame, replay, wait } from '../base/motion.js';
+import { everyFrame, replay, wait } from '../base/motion.js';
 import { Overlay } from '../base/overlay.js';
 import { closeButton } from '../base/pieces.js';
 import { canister, filmHue, sideFilm } from '../film/film.js';
@@ -33,22 +34,31 @@ import { Tips } from './tips.js';
 
 const { GROUPS, ITEMS, SNAP } = CONFIG;
 const W = WORDS.photo;
-const ADMIRE_MS = 850; // the photo in its film, with its word and bonuses, before the card (or the startle)
+const SHUTTER_MS = 40; // it's closing before the photo is made: one by hand takes a moment (render/photo/viewfinder.js)
+const WIND_MS = 430; // the film winds on, round the photo…
+const STEP_MS = 290; // …which develops, step by step…
+const ADMIRE_MS = 800; // …and then you look at it, before its card
+const MOVED_MS = 950; // or you see that it moved
+const TOO_SOON_MS = 220; // a tap this soon after the shot was the same one
+const SPARKS = 12; // that fly off a photo that came out sharp
+const NOTCH_DEG = 30; // you feel (and hear) the lens turn, every so far
 const KEY_DEG = 8; // an arrow key walks this far around it…
 const KEY_ZOOM = 0.08; // …or zooms this much
 // CSS animations of the same element: one at a time (photo-game.css).
-const LENS_MOVES = ['opening', 'blurry', 'startled'];
+const LENS_MOVES = ['opening', 'blurry', 'moved'];
 const FILM_MOVES = ['bump', 'shake', 'load'];
 const UNEASY_SOON = 0.8; // of what it can take before its heart stops being green: time for a hint
-const PARTS = ['canvas', 'ui', 'leave', 'name', 'light', 'nerves', 'nerves-icon', 'nerves-fill', 'focus', 'ring', 'spark', 'alert', 'zoom', 'zoom-fill', 'gate', 'pop', 'bonuses', 'hint', 'film', 'shutter'];
+const PARTS = ['canvas', 'ui', 'leave', 'name', 'shy', 'light', 'nerves', 'nerves-icon', 'nerves-fill', 'melt', 'mist', 'focus', 'ring', 'spark', 'alert', 'zoom', 'zoom-fill', 'gate', 'burst', 'pop', 'bonuses', 'hint', 'film', 'scent', 'shutter'];
 
 const HTML = `
   <canvas class="photo-canvas" id="photo-canvas" aria-hidden="true"></canvas>
+  <div class="photo-melt" id="photo-melt" aria-hidden="true"></div>
+  <div class="photo-mist hue-moss" id="photo-mist" aria-hidden="true"></div>
   <div class="photo-ui hands-on" id="photo-ui">
     <div class="photo-frame" aria-hidden="true"></div>
     <div class="photo-top">
       <div>
-        <p class="label title" id="photo-name"></p>
+        <p class="label"><b class="title" id="photo-name"></b><span id="photo-shy"></span></p>
         <div class="label photo-nerves" id="photo-nerves" aria-hidden="true"><i id="photo-nerves-icon">${svgIcon('ui:heart', { size: 22 })}</i><b><i id="photo-nerves-fill"></i></b></div>
       </div>
       <span class="label photo-light" id="photo-light" aria-hidden="true">${svgIcon('ui:sun', { size: 26 })}</span>
@@ -60,25 +70,28 @@ const HTML = `
     </div>
     <div class="photo-zoom" id="photo-zoom" aria-hidden="true"><i id="photo-zoom-fill"></i></div>
     <figure class="side-film photo-gate" id="photo-gate" aria-hidden="true" hidden></figure>
-    <div class="photo-pop" id="photo-pop" hidden></div>
+    <div class="photo-burst" id="photo-burst" aria-hidden="true" hidden>${Array.from({ length: SPARKS }, (_, i) => `<i style="--i:${i / SPARKS}"></i>`).join('')}</div>
+    <div class="photo-pop" id="photo-pop" role="status" hidden></div>
     <div class="photo-bonuses" id="photo-bonuses"></div>
     <p class="label photo-hint" id="photo-hint" aria-live="polite"></p>
     <div class="photo-bottom">
       <button class="film-pick" id="photo-film" type="button"></button>
       ${closeButton('photo-leave', W.leave)}
+      <button class="toy round photo-scent" id="photo-scent" type="button" aria-label="${W.scent}"></button>
     </div>
   </div>
   <div class="photo-shutter" id="photo-shutter" aria-hidden="true"><i></i><i></i></div>
   <div class="reveal" id="reveal" hidden></div>`;
 
 export class PhotoGame extends Overlay {
-  /** @param {import('../../core/progress/inventory.js').Inventory} bag */
-  constructor(bag) {
+  /** @param {import('../../core/progress/inventory.js').Inventory} bag  @param {import('../base/sound.js').Sound} sound */
+  constructor(bag, sound) {
     super('photo-game');
     this.bag = bag;
+    this.sound = sound;
     this.filmId = bag.films[0];
     this.opening = 0; // counts openings, so a step that waited knows whether it still matters
-    this.phase = 'closed'; // aim → shutter → startled → aim, or → done (the card); closed
+    this.phase = 'closed'; // aim → shutter → moved → aim, or → done (the card); closed
     this.el.classList.add('photo');
     this.el.innerHTML = HTML;
     this.dom = Object.fromEntries(PARTS.map((k) => [k, document.getElementById(`photo-${k}`)]));
@@ -86,16 +99,28 @@ export class PhotoGame extends Overlay {
     this.tips = new Tips(this.dom.hint);
     this.card = new RevealCard(document.getElementById('reveal'), () => this.close());
 
-    const { ui, leave, film, nerves } = this.dom;
+    const { ui, leave, film, scent, nerves } = this.dom;
     nerves.style.setProperty('--ease', `${SNAP.NERVOUS.METER[0] * 100}%`);
     leave.addEventListener('click', () => this.back());
     film.addEventListener('click', () => this.#changeFilm());
-    for (const button of [leave, film]) button.addEventListener('pointerdown', (e) => e.stopPropagation()); // not a tap on the scene
+    scent.addEventListener('click', () => this.#scent());
+    for (const button of [leave, film, scent]) button.addEventListener('pointerdown', (e) => e.stopPropagation()); // not a tap on the scene
+    ui.addEventListener('pointerdown', () => this.tapped?.());
     photoGestures(ui, {
       ready: () => this.phase === 'aim',
-      press: () => this.session.hold(),
+      press: () => {
+        this.sound.wake();
+        return this.session.hold();
+      },
       tap: (seen) => this.#snap(seen),
       release: () => this.session.release(),
+      grips: (x, y) => this.overlay.grips(x, y),
+      turn: (deg) => this.#turn(deg),
+      turned: (lifted) => {
+        const seen = lifted && this.session.byHand && this.session.hold();
+        if (seen) this.#snap(seen);
+        else this.session.letGo();
+      },
       orbit: (deg) => {
         this.#orbit(deg);
         this.tips.once('light');
@@ -119,21 +144,23 @@ export class PhotoGame extends Overlay {
   /**
    * Meet it. Resolves {result: 'observed', tier, bonuses, photo, film, yaw, zoom} (then call reveal()) or {result: 'left'}.
    *   photo: the picture in two sizes ({print, thumb}: data URLs, or null); film: the kind of film it's on; yaw, zoom: where you stood
-   * @param {{entry:object, known:boolean, calm:number, yawDeg:number, seed:number, photos:number, newApproach:boolean,
-   *          tint:string, shiny:boolean, env:object}} o
-   *   calm: how much your buddy calms its own kind (core/walking/buddy.js; 1 = not at all)
+   * @param {{entry:object, known:boolean, shy:number, calm:number, yawDeg:number, seed:number, photos:number, byHand:number, scented:number,
+   *          newApproach:boolean, tint:string, shiny:boolean, env:object, onScent:() => void}} o
+   *   shy: 1–5 (core/wildlife/shyness.js); calm: how much your buddy calms its own kind (core/walking/buddy.js; 1 = not at all)
    *   yawDeg: the direction you face on the map (the photo starts looking the same way)
-   *   photos: how many the player has taken; newApproach: none of a species that wants to be photographed this way (tips.js)
+   *   photos: how many the player has taken, byHand: of them with the lens turned by hand, scented: how many scents they used; newApproach: no photo yet
+   *     of a species that wants to be photographed this way (tips.js); onScent: they use one
    *   tint, shiny: its look (core/wildlife/skins.js); env: the world around it (app/collection/album.js sceneWorld)
    */
-  async open({ entry, known, calm, yawDeg, seed, photos, newApproach, tint, shiny, env }) {
+  async open({ entry, known, shy, calm, yawDeg, seed, photos, byHand, scented, newApproach, tint, shiny, env, onScent }) {
     const opening = ++this.opening;
     await this.viewfinder();
     if (opening !== this.opening) return { result: 'left' };
     const plant = isStill(GROUPS, entry);
     const { rarity, approach } = entry;
-    this.session = new PhotoSession({ rarity, approach, plant, calm, rules: SNAP });
-    this.entry = entry;
+    const { daylight, biome } = env;
+    this.session = new PhotoSession({ rarity, approach, plant, shy, calm, daylight, rules: SNAP });
+    Object.assign(this, { entry, biome, byHand, onScent });
     this.phase = 'aim';
     this.yaw = yawDeg;
     this.sunAltitude = env.sun.altitude;
@@ -147,16 +174,16 @@ export class PhotoGame extends Overlay {
     this.dom.ui.hidden = false;
     this.#unwind();
     this.dom.pop.hidden = true;
-    this.dom.bonuses.innerHTML = '';
     this.dom.name.textContent = known ? entry.name : groupGuess(GROUPS, entry);
+    this.dom.shy.textContent = plant ? '' : W.shy[shy - 1];
     this.overlay.open();
-    this.tips.open({ plant, sunny, photos, approach, newApproach });
     this.#reload();
 
     this.el.hidden = false;
     this.#lens('opening');
     replay(this.dom.ui, 'opening');
     this.vf.open({ ...env, entry, yawDeg, zoom: this.session.zoom, seed, tint, shiny });
+    this.tips.open({ plant, sunny, photos, byHand, scented, approach, newApproach, scents: this.bag.count('scent'), chance: this.session.chance(this.#aim) });
     this.el.focus({ preventScroll: true });
     this.#loop();
     return new Promise((resolve) => (this.answer = resolve));
@@ -171,9 +198,9 @@ export class PhotoGame extends Overlay {
     return new Promise((resolve) => (this.answer = resolve));
   }
 
-  /** The X, or Escape. While you admire a good shot it only ends that: the photo is yours. */
+  /** The X, or Escape. While a photo develops it only ends that: it may be yours. */
   back() {
-    if (this.phase === 'shutter') this.admired();
+    if (this.phase === 'shutter') this.tapped?.();
     else this.close();
   }
 
@@ -183,6 +210,7 @@ export class PhotoGame extends Overlay {
     this.opening++; // a shot still in flight belongs to nothing now
     this.phase = 'closed';
     this.stop();
+    this.sound.rest();
     this.tips.hide();
     const { print } = this.card;
     this.el.hidden = true;
@@ -203,12 +231,21 @@ export class PhotoGame extends Overlay {
     this.stop = everyFrame((dt) => {
       if (this.phase === 'done') return false;
       const { session: s, vf } = this;
-      if (s.update(dt) && this.phase === 'aim') this.tips.once('moment');
-      if (s.ease && s.nervous > UNEASY_SOON * SNAP.NERVOUS.METER[0]) this.tips.once('ease');
+      const poses = s.update(dt);
+      if (this.phase === 'aim') {
+        if (poses) this.tips.once('moment');
+        if (s.ease && s.nervous > UNEASY_SOON * SNAP.NERVOUS.METER[0]) this.tips.once('ease');
+      }
       vf.setView(this.yaw, s.zoom);
       vf.update(dt, s);
-      this.overlay.draw(s, { dt, window: s.focusWindow(this.#film), at: vf.subjectOnScreen(), live: this.phase === 'aim', light: this.#goodLight });
+      const aim = this.#aim;
+      this.overlay.draw(s, { dt, chance: s.chance(aim), at: vf.subjectOnScreen(), live: this.phase === 'aim', light: aim.light });
     });
+  }
+
+  /** What the camera has to do with how a photo turns out: the film in it, and where the light comes from. */
+  get #aim() {
+    return { film: ITEMS[this.filmId].film, light: this.#goodLight };
   }
 
   get #goodLight() {
@@ -227,10 +264,35 @@ export class PhotoGame extends Overlay {
     if (this.session.zoomBy(d)) this.tips.once('closeup');
   }
 
+  /** The lens, with a finger. All the way round? Then it's by hand, until the finger lifts. */
+  #turn(deg) {
+    const { session: s, sound } = this;
+    const notch = Math.floor(s.turned / NOTCH_DEG);
+    if (s.turnBy(deg)) {
+      sound.gate();
+      if (!this.byHand) this.tips.say(W.letGo);
+    } else if (Math.floor(s.turned / NOTCH_DEG) !== notch) sound.tick();
+  }
+
+  /** Smell of the place: what's nearest to you is what it smells of. */
+  #scent() {
+    const { session: s } = this;
+    if (this.phase !== 'aim' || s.scented || !this.bag.use('scent')) return;
+    s.scent();
+    this.onScent();
+    this.#drawBag();
+    this.sound.wake();
+    this.sound.rustle();
+    replay(this.dom.mist, 'on');
+    this.tips.say(say(W.smellOf, W.smells[this.biome]));
+  }
+
   key(e) {
+    const shot = e.key === ' ' || e.key === 'Enter';
+    if (shot && e.target !== this.el) return; // a button has the focus: that's its key press
+    if (this.phase === 'shutter' && shot) this.tapped?.();
     if (this.phase !== 'aim') return;
-    if (e.key === ' ' || e.key === 'Enter') {
-      if (e.target !== this.el) return; // a button has the focus: that's its key press
+    if (shot) {
       e.preventDefault();
       const seen = !e.repeat && this.session.hold();
       if (seen) this.#snap(seen);
@@ -241,11 +303,6 @@ export class PhotoGame extends Overlay {
   }
 
   // --- film -------------------------------------------------------------------------------------------
-
-  /** What the film in the camera does: {window, escape}. */
-  get #film() {
-    return ITEMS[this.filmId].film;
-  }
 
   get #filmsLeft() {
     return this.bag.films.filter((id) => this.bag.count(id) > 0);
@@ -271,9 +328,17 @@ export class PhotoGame extends Overlay {
     this.tips.say(`${label}. ${about}`);
   }
 
-  /** The canister in the camera, with how much of that film you have on what sticks out of it. Behind it the next kind, if you have another. */
+  /**
+   * The canister in the camera, with how much of that film you have on what sticks out of it. Behind it the next kind, if you have another. And your
+   * scents: only for an animal, and when you have one.
+   */
   #drawBag() {
-    const { film } = this.dom;
+    const { film, scent } = this.dom;
+    const { plant, scented } = this.session;
+    const scents = this.bag.count('scent');
+    scent.hidden = plant || !(scents || scented);
+    scent.setAttribute('aria-pressed', scented);
+    scent.innerHTML = `${svgIcon('ui:scent', { size: 30 })}<span class="count">${scents}</span>`;
     const have = this.#filmsLeft;
     const n = this.bag.count(this.filmId);
     const next = have.length > 1 && have[(have.indexOf(this.filmId) + 1) % have.length];
@@ -285,59 +350,103 @@ export class PhotoGame extends Overlay {
 
   // --- the shot -----------------------------------------------------------------------------------------
 
-  /** @param {{d:number, moment:boolean}} seen  what the player saw as the finger came down (PhotoSession.hold) */
+  /** @param {{d:number, moment:boolean}} seen  what the player saw as the finger came down, or let go of the lens (PhotoSession.hold) */
   async #snap(seen) {
-    const { session: s, opening } = this;
+    const { session: s, sound, opening } = this;
     if (this.phase !== 'aim') return;
     if (!this.bag.use(this.filmId)) {
+      s.letGo();
       s.release();
       this.el.classList.add('no-film');
       this.tips.say(W.out, { stay: true });
       return replay(this.dom.film, 'shake', FILM_MOVES);
     }
-    const film = this.#film;
     const taken = { film: this.filmId, yaw: this.yaw, zoom: s.zoom };
+    const { byHand } = s;
+    const shot = s.snap(seen, this.#aim);
     this.#drawBag();
     replay(this.dom.film, 'bump', FILM_MOVES);
     replay(this.dom.shutter, 'on');
-
-    const { tier, bonuses } = s.snap(seen, { film, light: this.#goodLight });
-    if (!tier) {
+    sound.shutter();
+    if (!shot.tier) {
       this.#lens('blurry');
-      this.#pop(W.blurry);
+      this.#pop(shot.late ? W.late : W.early);
       if (s.misses > 2) this.tips.say(W.wait);
-      buzz(20);
       await wait(SNAP.RING.MISS_COOLDOWN_MS);
       return opening === this.opening && this.#reload();
     }
-    const photo = this.vf.capture();
-    this.tips.hide();
+    const { tier, bonuses, sharp } = shot;
+    this.takenAt = performance.now();
     this.phase = 'shutter';
+    this.tips.hide();
+    await wait(SHUTTER_MS);
+    if (opening !== this.opening) return;
+    const photo = this.vf.capture(byHand);
     this.#wind(photo);
     this.#pop(SNAP.TIERS[tier].label, SNAP.TIERS[tier].hue);
-    this.dom.bonuses.innerHTML = bonuses.map((b, i) => `<span class="label" style="animation-delay:${0.15 + i * 0.12}s">${svgIcon(SNAP.BONUSES[b].icon, { size: 22 })}${esc(SNAP.BONUSES[b].label)}</span>`).join('');
-    buzz(tier === 'perfect' || bonuses.length ? [20, 30, 20] : 20);
-    await Promise.race([wait(ADMIRE_MS), new Promise((done) => (this.admired = done))]);
+    const hurried = await this.#develop(shot);
     if (opening !== this.opening) return; // closed meanwhile
-    if (!s.startles(tier, film)) {
+    if (sharp) {
+      this.dom.bonuses.innerHTML = bonuses.map((b, i) => `<span class="label" style="animation-delay:${i * 0.09}s">${svgIcon(SNAP.BONUSES[b].icon, { size: 22 })}${esc(SNAP.BONUSES[b].label)}</span>`).join('');
+      this.#sparks(SNAP.TIERS[tier].hue);
+      sound.sharp({ clear: 1, sharp: 2, perfect: 3 }[tier] + bonuses.length);
+      if (!hurried) await this.#look(ADMIRE_MS);
+      if (opening !== this.opening) return;
       this.phase = 'done';
       return this.#settle({ result: 'observed', tier, bonuses, photo, ...taken });
     }
 
-    // It startled as the shutter clicked: the shot is blurred, as if it moved, and lost. Then you can try again.
-    this.phase = 'startled';
+    // It moved while the shutter was open: a smear, and that photo is lost. Then you can try again.
+    this.phase = 'moved';
     this.dom.gate.classList.add('lost');
-    this.dom.bonuses.innerHTML = '';
-    this.#lens('startled');
-    this.#pop(W.startled, 'auburn');
-    this.tips.say(s.edgy ? W.tooClose : W.flinched);
-    buzz([30, 40, 30]);
-    await wait(SNAP.STARTLE_S * 1000);
+    this.#lens('moved');
+    this.#pop(W.moved, 'auburn');
+    sound.moved();
+    const { sure } = ITEMS[taken.film].film;
+    const faster = this.#filmsLeft.some((id) => ITEMS[id].film.sure > sure);
+    this.tips.say(W.helps[whatHelps({ edgy: s.edgy, faster, scents: this.bag.count('scent'), scented: s.scented, hand: byHand })]);
+    await wait(MOVED_MS);
     if (opening !== this.opening) return;
     s.settle();
     this.#unwind();
     this.#reload();
     this.phase = 'aim';
+  }
+
+  /** So long, or until you tap. Resolves whether you did. */
+  #look(ms) {
+    return Promise.race([
+      wait(ms).then(() => false),
+      new Promise((done) => (this.tapped = () => performance.now() - this.takenAt > TOO_SOON_MS && done(true))),
+    ]);
+  }
+
+  /**
+   * The photo in its film gets clearer, step by step, until it's sharp or turns out to have moved (core/photo/photo.js develop: it's certain already). A photo that
+   * couldn't fail is sharp at once. Resolves whether you tapped on.
+   */
+  async #develop({ sharp, steps }) {
+    const { gate } = this.dom;
+    const { opening } = this;
+    for (let step = 1; step <= steps + !sharp; step++) {
+      if (await this.#look(step === 1 ? WIND_MS : STEP_MS)) {
+        gate.style.setProperty('--soft', 0);
+        return true;
+      }
+      if (opening !== this.opening) return false;
+      if (step > steps) break;
+      gate.style.setProperty('--soft', sharp && step === steps ? 0 : 1 - step / (SNAP.CHANCE.STEPS + 1));
+      if (steps > 1 || !sharp) this.sound.clearer(step);
+      replay(gate, 'step');
+    }
+    return false;
+  }
+
+  /** They fly off the photo. */
+  #sparks(hue) {
+    const { burst } = this.dom;
+    burst.className = `photo-burst ${hue ? `hue-${hue}` : ''}`;
+    burst.hidden = false;
   }
 
   /** The film in the camera winds on and closes round what you took: the photo in its frame, where it was on the screen. */
@@ -347,18 +456,19 @@ export class PhotoGame extends Overlay {
     for (const [name, px] of Object.entries({ '--x': x, '--y': y, '--photo': w })) ui.style.setProperty(name, `${px}px`);
     gate.innerHTML = sideFilm(this.entry, { film: this.filmId }, '', { img: photo && `<img class="still" src="${photo.print}" alt="${esc(say(WORDS.after.yours, this.entry.name))}" />`, short: true }) + canister(this.filmId);
     gate.className = 'side-film photo-gate';
+    gate.style.setProperty('--soft', 1);
     gate.hidden = false;
     ui.classList.add('taken');
   }
 
   #unwind() {
-    const { ui, gate } = this.dom;
+    const { ui, gate, burst, bonuses } = this.dom;
     ui.classList.remove('taken');
-    gate.hidden = true;
-    gate.innerHTML = '';
+    gate.hidden = burst.hidden = true;
+    gate.innerHTML = bonuses.innerHTML = '';
   }
 
-  /** The scene goes out of focus for a moment: 'opening', 'blurry' (a miss) or 'startled' (a smear). */
+  /** The scene goes out of focus for a moment: 'opening', 'blurry' (you missed the ring) or 'moved' (a smear). */
   #lens(kind) {
     replay(this.dom.canvas, kind, LENS_MOVES);
   }

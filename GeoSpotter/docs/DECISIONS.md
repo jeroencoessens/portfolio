@@ -872,3 +872,58 @@ The owner, about builds 23 and 24: the colours are "a bit too bright and harsh a
 | What's new | A golden flower with one word, like a sticker on fruit | Gold means "look here" everywhere else, and a flower is what this game gives you. Left out: a glow (harsh), a ribbon (a shop), a coloured edge (that's how film says how rare it is) |
 | Contrast, measured in the browser | Every word and pictogram on every page, against what's really behind it | `check.py` knows which colours *may* go together, not which ones do. It found pictures in cream on cream |
 | The app waits | Only the web gets this now | The owner: "focus on the web for now to allow for faster prototyping and iterating" |
+
+## Update 25 / build 26 (26 Dec 2026): a photo you feel
+
+The owner: the circle "still doesn't feel very satisfying, can you work in a levelling and rarity system for the circle like pokemon does so that higher level and rarer pokemon get redder circles"; the slow motion near the middle "might be throwing off my capture"; "a sort of curve-ball equivalent"; "deep yet easy to understand,
+easy to figure out but hard to master"; berries, "maybe more in the realm of smells", but "I wouldn't want to promote feeding wild animals". And sorting by newest: whatever you photograph again "should count as newest".
+
+### One ring, two questions
+
+What was missing wasn't an effect. The ring asked one thing, *when*, and the answer was always the same. In Pokémon GO it asks two: its size is about your throw, its colour about the Pokémon, and everything you can do changes the second one before your eyes. Its sum is known: the chance to get away is multiplied by itself for everything
+that helps [1][2]. That fits photography well: rare and shy animals don't hold still, and what a photographer does about it is real.
+
+| Topic | Decision | Why |
+|---|---|---|
+| What the colour means | How likely the photo comes out sharp: green, gold, orange, red | It's what a photographer worries about. Not "will I catch it": nothing is caught |
+| The sum | 1 − (1 − start) ^ (everything that helps, multiplied) | As theirs: each thing always helps, the most where it's hardest, and nothing makes it certain. One number to tune per thing |
+| "Level" of an animal | **How shy it is,** one to five, seeded per animal: bold, curious, careful, shy, very shy | A level is about fighting. That animals in towns let people come much closer than the same species in the country is well measured (75 studies, 212 species of birds) [3][4], so a town has the bold ones and a forest the shy ones. The shyest come only from level 7, so the circles get redder as you grow |
+| What a shy one gives | 1 to 1.8 times as much XP and pollen | Harder has to be worth it. First it was up to 2 times; with everything else that came along, a photo paid a third more than before |
+| The names of a tap | Good, Great, Perfect | *Sharp* now says how the photo came out, so it can't also be a kind of tap |
+| When it goes wrong | "It moved!": a smear on the film, and what would have helped most | "Startled!" said you had scared it. This is an ordinary thing that happens to every photographer, and it teaches: come from the light, take a faster film, wait until it's calm |
+| Why the ring slowed down | It was drawn as breath, a smooth wave, so it was slowest at its smallest: just where you had to act | The owner felt it before we saw it. Now it closes in at one pace and lands on the line, like a beat of music you can tap along with |
+| The line at the end of the way, not in the middle of it | The ring lands on it and starts again | You see it coming all the way. With a line half-way you guess |
+| **The curveball: turning the lens** | A finger on the ring goes round it, all the way; letting go is the shot, and only Great or Perfect will do | A throw makes no sense for a camera, but focusing by hand does: you turn a ring. The same three things that make a curveball good: a gesture that builds up, a risk, and something better if it works. It clicks, fills with gold, and the photo looks different for ever: the world behind is out of focus |
+| How that looks | An average of 32 photos from all over a wide-open lens, all aimed at the animal | That *is* what a lens does, so it's right around every hair. A blur filter gives hard edges where the land meets the sky, and Safari has none |
+| **The berry: a scent** | From photographing plants. You smell of the place, and an animal minds you less: calm at once, half the nerves, a pose soon | It gives plants a use for who only looks at animals, it costs a walk, and it changes *you*, not the animal. Left out: food, water, calls, lures of any kind. What photographers agree on is: no bait, no playback of calls [5][6][7]. **That hiding your smell helps is a game idea:** we found no source we could check. What is known is prettier: blue tits on Corsica line their nest with lavender, mint and yarrow [8] |
+| A film for everything | 200 pays a fifth more; 800 and 3200 are surer, and see in the dark | Faster was simply better, so there was nothing to choose. Now a green ring asks for 200 and a red one for 3200 |
+| The photo develops | In up to three steps, then sharp, or not | The wobble of a ball, in our own words. It's decided before the first step, a tap goes on, and one that was as good as certain is there at once |
+| How much of it you're told | One tip at a time, first about what's different here, then about what you never did; after twelve photos hardly any | Easy to figure out is not the same as explained |
+| Not only colour | The word by its name says how shy, the bar beside its heart fills up, the tip names what helps | Not everybody can tell red from green |
+| Sorting by newest | By the last photo you took of a species or the last look you found, new or not; its frame shows that look | What you look for is what you just did. It went by the day you first met it |
+| Sound on or off | A small round button on *Me* | There is sound in two places now, and it could only be turned off with a roll open |
+
+### Counted before it was played
+
+2,000 animals as they come, rare ones as rare as they are, for three kinds of players: somebody new, somebody who takes their time, and somebody who's good at it and uses everything.
+
+| | Somebody new | Regular | Good at it |
+|---|---|---|---|
+| Films for a photo | 1.7 | 1.4 | 1.04 |
+| XP for a photo (build 25) | 112 (87) | 114 (94) | 160 (111) |
+| Pollen for a photo (build 25) | 124 (97) | 123 (103) | 163 (118) |
+| First try sharp: common, bold to very shy | 91 to 63 % | 96 to 79 % | 97 % and up |
+| First try sharp: very rare, bold to very shy | 29 to 16 % | 44 to 24 % | 89 to 79 % |
+
+There's film enough for it: about 115 a week come in for somebody who uses 52 ([GAME-STATE.md](GAME-STATE.md#2-the-economy)). What can't be counted is whether it *feels* good: that's for a phone.
+
+### Learning, and saving species: a plan first
+
+The owner asked how the game could "focus even more on educating", with "what threatens them, how can I help". That's a direction, not a tweak, so it's written down with its evidence, seven ideas and an order in [CONSERVATION.md](CONSERVATION.md), for the owner to choose from.
+
+### Sources (read as summaries, 26 Dec 2026)
+
+1. [GamePress: catch mechanics](https://pogo.gamepress.gg/node/14516) · 2. [Pokémon GO Hub: catching](https://pokemongohub.net/post/guide/go-hub-guide-to-mastering-the-art-of-catching-pokemon/)
+3. [Birds let people come closer in towns, Nature Communications](https://www.nature.com/articles/ncomms9877.pdf) · 4. [the same, a summary](https://www.eurekalert.org/news-releases/818418)
+5. [Audubon: ethical bird photography](https://www.audubon.org/get-outside/audubons-guide-ethical-bird-photography) · 6. [National Wildlife Federation](https://nwf.org/Magazines/National-Wildlife/2016/JuneJuly/PhotoZone/Photography-Ethics) · 7. [Expert Photography](https://expertphotography.com/wildlife-photography-ethics)
+8. [Blue tits and aromatic plants, University of Bergen](https://www.uib.no/en/node/59056) · [the study](https://bio.uib.no/te/papers/Mennerat_2008_Blue_tits_respond.pdf)

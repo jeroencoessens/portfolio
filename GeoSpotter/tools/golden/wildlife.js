@@ -9,6 +9,7 @@ import { flowerPool, flowersOf } from '../../js/core/wildlife/bloom.js';
 import { canClear, dotsOf, roamerAt, roamersFor, roamOnLand, zoneStatus } from '../../js/core/wildlife/clearing.js';
 import { foodLabel, groupGuess, groupNoun, homeOf } from '../../js/core/wildlife/groups.js';
 import { habitatAt } from '../../js/core/wildlife/habitat.js';
+import { shyestAt, shynessOf } from '../../js/core/wildlife/shyness.js';
 import { lengthRange, lengthText, measure, sizeClass, sizeOf, weightRange, weightText } from '../../js/core/wildlife/size.js';
 import { coatOf, isShiny, lookName, lookOdds, lookTint } from '../../js/core/wildlife/skins.js';
 import { chunkAt, chunksAround, chunkSpawns, spawnPools } from '../../js/core/wildlife/spawns.js';
@@ -121,6 +122,12 @@ export const tables = {
   'skins.lookTint': { ask: (tint, look) => lookTint(tint, look, CONFIG.SKINS), rows: ['#000000', '#ffffff', '#010203', '#7f8081'].flatMap((tint) => ['classic', 'golden', 'dusky', 'ember', 'frost', 'shiny', 'unknown'].map((look) => [tint, look])) },
   'skins.coatOf': { ask: (id) => coatOf(ENTRY(id)), rows: [['european-robin'], ['red-fox'], ['grey-wolf'], ['english-oak']] },
   'skins.isShiny': { ask: (player, many) => Array.from({ length: many }, (_, i) => `1_${i}:5`).filter((id) => isShiny(player, id, CONFIG.SKINS)), rows: [[3141592653, 2000], [1, 2000]] },
+  'shyness.shyestAt': { ask: (level) => shyestAt(level, CONFIG.SHYNESS), rows: [1, 2, 3, 4, 5, 6, 7, 40].map((level) => [level]) },
+  // The same ten encounters in a park, a field and a forest, for a new player and for one who meets them all.
+  'shyness.shynessOf': {
+    ask: (biome, level) => [...Array(10).keys()].map((i) => shynessOf(SEED, `163898_-314:${998139 + i}`, { biome, level }, CONFIG.SHYNESS)),
+    rows: ['park', 'farmland', 'forest'].flatMap((biome) => [[biome, 1], [biome, 9]]),
+  },
   'size.sizeOf': { ask: (id) => sizeOf(SEED, id), rows: [['163898_-314:998139'], ['163898_-315:998139'], ['0_0:0'], ['-5_7:1234'], [`roam:osm:node/1:${T0}:0`]] },
   'size.measure': { ask: (id, size, build) => measure(SPECIES_INFO[id], { size, build }, CONFIG.SIZES), rows: ['european-robin', 'english-oak'].flatMap((id) => [[0, 0], [1, 1], [0.5, 0], [0.123, 0.9]].map((is) => [id, ...is])) },
   'size.lengthRange': { ask: (...cm) => lengthRange(cm), rows: [[12.5, 14], [0.5, 0.8], [30, 2000], [125, 165]] },

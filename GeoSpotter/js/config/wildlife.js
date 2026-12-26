@@ -83,6 +83,16 @@ export const SKINS = {
   SHINY_CHANCE: 1 / 256,
 };
 
+// How shy one is, 1 (bold) to 5 (very shy): core/wildlife/shyness.js. What it's called: WORDS.photo.shy.
+const TOWN = [46, 30, 14, 7, 3]; // used to people
+const EDGE = [28, 30, 22, 13, 7];
+const WILD = [14, 24, 28, 21, 13];
+export const SHYNESS = {
+  ODDS: { urban: TOWN, park: TOWN, farmland: EDGE, beach: EDGE, water: EDGE, meadow: WILD, wetland: WILD, forest: WILD, mountain: WILD }, // how many of a hundred are that shy
+  FROM_LEVEL: [1, 1, 3, 5, 7], // your own level from which you meet each of them
+  PAY: [1, 1.1, 1.25, 1.5, 1.8], // what a photo of each pays, times this
+};
+
 // How big one is (core/wildlife/size.js): every encounter has its own size and build, seeded like the skin, between
 // the smallest and the largest a grown one gets (data/wildlife/species-info.js). `max` is the upper end of each class
 // on a scale of 0–1; about 7 in 10 are Average, 1 in 45 is Tiny and 1 in 45 a Giant. No extra XP.

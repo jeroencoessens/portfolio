@@ -122,13 +122,28 @@ export const WORDS = {
   photo: {
     leave: 'Leave it be',
     film: 'Change film',
-    rings: 'Tap anywhere when the ring is on the gold',
-    wait: 'Take your time: wait until the ring is on the gold.',
+    rings: 'Tap anywhere when the ring lands on the line',
+    wait: 'Take your time: wait until the ring lands on the line.',
     out: 'No film left. Visit a park or another stop.',
-    blurry: 'Blurry',
-    startled: 'Startled!',
-    tooClose: 'Too close, or too fast. Give it some space.',
-    flinched: 'It flinched just as you took it. Try again.',
+    early: 'Too soon',
+    late: 'Too late',
+    letGo: 'Now let go when the ring lands on the line',
+    shy: ['Bold', 'Curious', 'Careful', 'Shy', 'Very shy'], // CONFIG.SHYNESS
+    red: 'The redder the ring, the less it holds still. The greener, the surer.',
+    // it moved: what would have helped (core/photo/hints.js whatHelps)
+    moved: 'It moved!',
+    helps: {
+      space: 'Too close, or too fast. Give it some space.',
+      film: 'It moved just as you took it. Faster film would have frozen it.',
+      scent: 'It moved just as you took it. A scent calms it: tap the leaf.',
+      hand: 'It moved just as you took it. Turn the lens by hand: that’s surer.',
+      moment: 'It moved just as you took it. Wait until it strikes a pose.',
+    },
+    // a scent
+    scent: 'Smell of the place',
+    scentTip: 'Tap the leaf: then it smells the place, not you.',
+    smellOf: 'You smell of {0} now.',
+    smells: { forest: 'pine', park: 'cut grass', meadow: 'wild flowers', wetland: 'water mint', water: 'wet reeds', beach: 'salt and sea holly', farmland: 'clover', mountain: 'thyme', urban: 'lavender' },
   },
   after: { keep: 'Keep it', isNew: 'New', newLook: 'New look', shiny: 'Shiny', yours: 'Your photo: {0}', how: 'How you took it', best: 'You had a better one: that stays in your collection.' },
 
@@ -161,8 +176,6 @@ export const WORDS = {
     yours: 'Your photo',
     lost: 'On a lost roll',
     care: 'You met it in care',
-    soundOn: 'Sound on',
-    soundOff: 'Sound off',
     putBack: 'Put it back',
     // what's on it, in numbers
     oddsText: 'Always {0} different species, with something new to you while there is any. The rarer the species, the finer the film:',
@@ -185,7 +198,7 @@ export const WORDS = {
   },
 
   // --- the pages behind your profile and your bag ---
-  menus: { profile: 'Profile', bag: 'Bag', me: 'Me', buddy: 'Buddy', walks: 'Walks', collection: 'Collection', items: 'Items', care: 'Care', stamps: 'Stamps', close: 'Close', back: 'Back', previous: 'Previous species', next: 'Next species' },
+  menus: { profile: 'Profile', bag: 'Bag', me: 'Me', buddy: 'Buddy', walks: 'Walks', collection: 'Collection', items: 'Items', care: 'Care', stamps: 'Stamps', close: 'Close', back: 'Back', previous: 'Previous species', next: 'Next species', sound: ['Sound on', 'Sound off'] },
   collection: {
     mine: 'My film',
     region: 'Around here',

@@ -17,6 +17,10 @@ const crayon = (hue) => (hue ? ` hue-${hue}` : '');
  */
 export const closeButton = (id, label = 'Close') => `<button class="toy round close" id="${id}" type="button" aria-label="${label}">${svgIcon('ui:x', { size: 28 })}</button>`;
 
+/** The sound, on or off: small, for a corner of the page. attributes: how the page knows it was pressed */
+export const soundButton = (attributes, on) =>
+  `<button type="button" class="toy round low" ${attributes} aria-label="${WORDS.menus.sound[on ? 1 : 0]}">${svgIcon(on ? 'ui:sound' : 'ui:sound-off')}</button>`;
+
 /** You have a lost roll of film: open it. A button, with data-act="rolls". */
 export const rollButton = (n) => (n ? `<button type="button" class="toy btn go wide" data-act="rolls">${svgIcon('ui:canister')}${sayMany(WORDS.collection.roll, n)}</button>` : '');
 

@@ -39,6 +39,7 @@
        "classic": {
         "count": 1,
         "firstAt": 1796644800004,
+        "lastAt": 1796644800004,
         "photo": {
          "at": 1796644800004,
          "biome": "forest",
@@ -605,6 +606,7 @@
        "classic": {
         "count": 1,
         "firstAt": 1796644800000,
+        "lastAt": 1796644800000,
         "perfect": true,
         "photo": {"at":1796644800000,"biome":"park","bonuses":[],"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"tier":"perfect"}
        }
@@ -693,6 +695,7 @@
        "golden": {
         "count": 5,
         "firstAt": 1796644800000,
+        "lastAt": 1796644800005,
         "perfect": true,
         "photo": {
          "area": {"city":"London","kind":"suburb","name":"Camden"},
@@ -711,6 +714,7 @@
        "shiny": {
         "count": 1,
         "firstAt": 1796644800006,
+        "lastAt": 1796644800006,
         "photo": {
          "area": {"kind":"town","name":"Vic"},
          "at": 1796644800006,
@@ -986,12 +990,21 @@
        "place": "neotropic"
       }
      },
-     "instances": {"1_0:5":1796644800000,"1_1:5":1796644860000,"1_2:5":1796644920000,"1_3:5":1796644980000,"2_1:5":1796645340000},
+     "instances": {
+      "1_0:5": 1796644800000,
+      "1_1:5": 1796644860000,
+      "1_2:5": 1796644920000,
+      "1_3:5": 1796644980000,
+      "2_1:5": 1796645340000,
+      "3_1:5": 1796645400000,
+      "3_2:5": 1796645460000
+     },
      "looks": {
       "capybara": {
        "classic": {
         "count": 1,
         "firstAt": 1796644920000,
+        "lastAt": 1796644920000,
         "photo": {"at":1796644920000,"biome":"park","bonuses":[],"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"tier":"clear"}
        }
       },
@@ -999,6 +1012,7 @@
        "classic": {
         "count": 1,
         "firstAt": 1796644980000,
+        "lastAt": 1796644980000,
         "photo": {"at":1796644980000,"biome":"park","bonuses":[],"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"tier":"clear"}
        }
       },
@@ -1006,18 +1020,27 @@
        "classic": {
         "count": 1,
         "firstAt": 1796644800000,
+        "lastAt": 1796644800000,
         "photo": {"at":1796644800000,"biome":"park","bonuses":[],"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"tier":"clear"}
+       },
+       "golden": {
+        "count": 1,
+        "firstAt": 1796645460000,
+        "lastAt": 1796645460000,
+        "photo": {"at":1796645460000,"biome":"park","bonuses":[],"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"tier":"clear"}
        }
       },
       "red-fox": {
        "classic": {
-        "count": 1,
+        "count": 2,
         "firstAt": 1796644860000,
+        "lastAt": 1796645400000,
         "photo": {"at":1796644860000,"biome":"park","bonuses":[],"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"tier":"clear"}
        },
        "shiny": {
         "count": 1,
         "firstAt": 1796645340000,
+        "lastAt": 1796645340000,
         "perfect": true,
         "photo": {"at":1796645340000,"biome":"forest","bonuses":["ease"],"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"tier":"perfect"}
        }
@@ -1027,9 +1050,9 @@
      "species": {
       "capybara": {"count":1,"firstAt":1796644920000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644920000},
       "english-oak": {"count":1,"firstAt":1796644980000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644980000},
-      "european-robin": {"count":1,"firstAt":1796644800000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644800000},
+      "european-robin": {"count":2,"firstAt":1796644800000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645460000},
       "laying-hen": {"count":0,"firstAt":1796644830000,"firstBiome":null,"firstRealm":"palearctic","firstSeason":"winter","lastAt":1796644830000,"released":1},
-      "red-fox": {"atEase":1,"count":2,"firstAt":1796644860000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645340000}
+      "red-fox": {"atEase":1,"count":3,"firstAt":1796644860000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645400000}
      }
     },
     "steps": [
@@ -1146,7 +1169,7 @@
       },
       {"events":[["changed"]],"saves":1}
      ],
-     ["entries",["mine","palearctic"],["english-oak","capybara","bengal-tiger","red-fox","laying-hen","european-robin"]],
+     ["entries",["mine","palearctic"],["red-fox","english-oak","capybara","bengal-tiger","laying-hen","european-robin"]],
      ["frameNumbers",[],{"bengal-tiger":4,"capybara":5,"english-oak":6,"european-robin":1,"laying-hen":2,"red-fox":3}],
      [
       "sections",
@@ -1980,7 +2003,7 @@
      ["search",["region","shiny","winter","night"],["red-fox"]],
      ["search",["region","threatened","winter","night"],[]],
      ["search",["region","tiger","winter","night"],[]],
-     ["search",["mine","met","winter","night"],["english-oak","capybara","red-fox","laying-hen","european-robin"]],
+     ["search",["mine","met","winter","night"],["red-fox","english-oak","capybara","laying-hen","european-robin"]],
      ["search",["mine","seen","winter","night"],["bengal-tiger"]],
      ["search",["mine","unknown","winter","night"],[]],
      ["search",["mine","perfect","winter","night"],["red-fox"]],
@@ -2024,7 +2047,63 @@
        ["In nature",true,["bee café","feeder","pollinator","seed carrier","nibbler","bug catcher","hunter","recycler","home maker","free"]],
        ["On camera",true,["long lens","fast shutter","macro","nocturnal","portrait","landscape"]]
       ]
-     ]
+     ],
+     ["latestLook",["red-fox"],"shiny"],
+     ["lastAt",["red-fox"],1796645340000],
+     ["latestLook",["bengal-tiger"],"classic"],
+     ["lastAt",["bengal-tiger"],1796644890000],
+     ["latestLook",["laying-hen"],null],
+     ["lastAt",["laying-hen"],1796644830000],
+     ["latestLook",["mallard"],null],
+     ["lastAt",["mallard"],0],
+     [
+      "observe",
+      [
+       "red-fox",
+       {"biome":"park","instance":"3_1:5"},
+       {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+       {"bonuses":[],"tier":"clear"},
+       1796645400000
+      ],
+      {
+       "first": false,
+       "kept": false,
+       "look": "classic",
+       "newLook": false,
+       "record": {"atEase":1,"count":3,"firstAt":1796644860000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645400000}
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["latestLook",["red-fox"],"classic"],
+     [
+      "cover",
+      ["red-fox"],
+      {
+       "look": "shiny",
+       "perfect": true,
+       "photo": {"at":1796645340000,"biome":"forest","bonuses":["ease"],"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"tier":"perfect"}
+      }
+     ],
+     [
+      "observe",
+      [
+       "european-robin",
+       {"biome":"park","instance":"3_2:5","skin":"golden"},
+       {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+       {"bonuses":[],"tier":"clear"},
+       1796645460000
+      ],
+      {
+       "first": false,
+       "kept": true,
+       "look": "golden",
+       "newLook": true,
+       "record": {"count":2,"firstAt":1796644800000,"firstBiome":"park","firstRealm":"palearctic","firstSeason":"winter","lastAt":1796645460000}
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["entries",["mine","palearctic"],["european-robin","red-fox","english-oak","capybara","bengal-tiger","laying-hen"]],
+     ["frameNumbers",[],{"bengal-tiger":4,"capybara":5,"english-oak":6,"european-robin":1,"laying-hen":2,"red-fox":3}]
     ]
    },
    "What the save of the collection forgets": {

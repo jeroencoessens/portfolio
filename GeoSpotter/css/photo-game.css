@@ -42,11 +42,11 @@
     filter: blur(7px);
   }
 }
-/* A startle: the shot is blurred as if the animal moved (a smear and a jolt); nothing runs off. */
-.photo-canvas.startled {
-  animation: startled 0.9s ease-out;
+/* It moved while the shutter was open: a smear and a jolt; nothing runs off. */
+.photo-canvas.moved {
+  animation: moved 0.9s ease-out;
 }
-@keyframes startled {
+@keyframes moved {
   0% {
     filter: blur(9px) saturate(0.8);
     transform: translateX(-12px) scale(1.02);
@@ -64,10 +64,47 @@
     transform: none;
   }
 }
+/* The lens turned by hand: what's around the animal melts away (--x, --y, --r: where the line around it is; ui/photo/overlay.js). */
+.photo-melt {
+  --mask: radial-gradient(circle at var(--x) var(--y), transparent calc(var(--r) * 0.9), #000 calc(var(--r) * 1.7));
+  position: absolute;
+  inset: 0;
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+  -webkit-mask: var(--mask);
+  mask: var(--mask);
+  opacity: 0;
+  transition: opacity 0.12s;
+  pointer-events: none;
+}
+/* A scent: a breath of leaf green that rises from below. */
+.photo-mist {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 60% at 50% 100%, color-mix(in srgb, var(--bright) 75%, transparent), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.photo-mist.on {
+  animation: mist 1.6s ease-out;
+}
+@keyframes mist {
+  0% {
+    opacity: 0;
+    transform: translateY(40%);
+  }
+  35% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30%);
+  }
+}
 .photo-ui {
   position: absolute;
   inset: 0;
-  touch-action: none; /* we read every gesture: tap = snap, drag = walk around / zoom, pinch = zoom */
+  touch-action: none; /* we read every gesture: tap = snap, along the lens = turn it, any other drag = walk around / zoom, pinch = zoom */
   color: var(--paper);
 }
 /* Corners: those of a viewfinder (a camera, not a map). */
@@ -109,6 +146,14 @@
   justify-items: start;
   gap: 6px;
 }
+/* Its name, and how shy this one is. */
+.photo-top p {
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+.photo-top p span:empty {
+  display: none;
+}
 /* The sun: lit when it's behind you. */
 .photo-light {
   padding: 9px;
@@ -148,8 +193,8 @@
   border-radius: var(--pill);
 }
 
-/* ---------- The focus ring ----------
-   .photo-focus sits on the animal, as big as the target around it; the target and the ring are drawn on the paper in the middle of it
+/* ---------- The lens ----------
+   .photo-focus sits on the animal, as big as the line around it; the line, the ring and the notches are drawn on the paper in the middle of it
    (ui/photo/overlay.js). */
 .photo-focus {
   position: absolute;
@@ -308,13 +353,58 @@
     transform: translateX(-110%);
   }
 }
-/* It startled: what you see is a smear, and the film winds on without it. */
+/* It develops, a step at a time (--soft: from 1 to 0), and you feel each of them. */
+.photo-gate .side-photo > img {
+  scale: calc(1 + var(--soft) * 0.06);
+  filter: blur(calc(var(--soft) * 13px)) saturate(calc(1 - var(--soft) * 0.6));
+  transition: filter 0.16s, scale 0.16s;
+}
+.photo-gate.step {
+  animation: step 0.2s ease-out;
+}
+@keyframes step {
+  35% {
+    transform: translateX(-9px);
+  }
+}
+/* It moved: what you see is a smear, and the film winds on without it. */
 .photo-gate.lost {
   translate: 200% 0;
-  transition: translate 0.45s 0.6s ease-in;
+  transition: translate 0.4s 0.6s ease-in;
 }
 .photo-gate.lost img {
-  animation: startled 0.9s ease-out;
+  animation: moved 0.9s ease-out;
+}
+/* It's sharp: sparks fly off it, in the colour of the shot. */
+.photo-burst {
+  position: absolute;
+  left: calc(var(--x) + var(--photo) / 2);
+  top: calc(var(--y) + var(--photo) / 2);
+  color: var(--bright, var(--paper));
+  pointer-events: none;
+}
+.photo-burst i {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  rotate: calc(var(--i) * 1turn);
+  animation: burst 0.7s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+@keyframes burst {
+  from {
+    transform: translateY(calc(var(--photo) * -0.36)) scale(0.3);
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(calc(var(--photo) * -0.78)) scale(1.1) rotate(90deg);
+    opacity: 0;
+  }
 }
 .photo-pop {
   position: absolute;
@@ -334,6 +424,7 @@
 }
 .photo-pop.plain {
   background: var(--paper);
+  color: var(--ink);
 }
 .photo-pop.show {
   animation: pop 1.15s ease-out forwards;
@@ -375,11 +466,11 @@
 }
 .photo-bonuses {
   position: absolute;
-  left: 50%;
-  top: calc(var(--y) + var(--photo) + 48px);
+  inset: calc(var(--y) + var(--photo) + 48px) var(--side) auto;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 6px;
-  transform: translateX(-50%);
   pointer-events: none;
 }
 .photo-bonuses span {
@@ -408,18 +499,23 @@
   opacity: 1;
   transform: translate(-50%, 0);
 }
-/* A phone on its side: beside the X, or it lies over the animal. And the film reaches down to its canister. */
-@media (min-aspect-ratio: 1/1) and (max-height: 600px) {
+/* A phone on its side: the bonuses beside the photo, a hint between the ring (or the photo) and the zoom. And the film reaches down to its canister. */
+@media (max-height: 640px) {
   .photo-ui.taken .film-pick {
-    visibility: hidden;
+    visibility: hidden; /* no room for it under the photo */
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 600px) {
+  .photo-bonuses {
+    inset: 0 auto 0 calc(var(--x) + var(--photo) + 24px); /* beside the photo: it's as high as the screen */
+    flex-direction: column;
+    align-items: flex-start;
   }
   .photo-hint,
   .photo-hint.show {
-    left: auto;
-    right: calc(var(--side) + var(--safe-right));
-    bottom: calc(20px + var(--safe-bottom));
-    max-width: calc(50vw - 70px);
-    transform: none;
+    inset: 50% calc(46px + var(--safe-right)) auto auto;
+    max-width: max(160px, 50vw - 41vh - 58px - var(--safe-right)); /* half the photo is 41 % of the height */
+    transform: translateY(-50%);
   }
 }
 /* The camera's mode it's about. */
@@ -431,11 +527,27 @@
 }
 .photo-bottom {
   position: absolute;
-  bottom: calc(20px + var(--safe-bottom));
-  left: calc(var(--side) + var(--safe-left));
+  inset: auto calc(var(--side) + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(var(--side) + var(--safe-left));
   display: flex;
-  align-items: center;
-  min-height: 68px; /* as high as the X beside it, so their middles line up */
+  align-items: flex-end; /* on one line with the X between them */
+  justify-content: space-between;
+  pointer-events: none;
+}
+.photo-bottom > button {
+  pointer-events: auto;
+}
+/* A scent, with how many you have. Used: it stays down. */
+.photo-scent {
+  position: relative;
+}
+.photo-scent .count {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+}
+.photo-ui.taken .photo-scent,
+.photo-ui.taken .close {
+  visibility: hidden; /* a tap anywhere goes on */
 }
 /* The film in the camera: its canister, with how much of it you have on the film that sticks out. Behind it the next kind: a press puts
    that in. */

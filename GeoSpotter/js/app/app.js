@@ -26,7 +26,8 @@ import { PlaceCard } from '../ui/places/place-card.js';
 import { RollView } from '../ui/film/roll-view.js';
 import { REGIONS } from '../data/world/regions.js';
 import { WORDS } from '../data/screens/words.js';
-import { settings } from './base/settings.js';
+import { Sound } from '../ui/base/sound.js';
+import { saveSettings, settings } from './base/settings.js';
 import { savedIn } from './progress/saves.js';
 
 // Links pasted through chat apps sometimes arrive HTML-escaped (?sim=1&amp;debug=1).
@@ -73,12 +74,16 @@ export const screens = new Screens(); // intro, status and error screens
 export const hud = new Hud(); // everything drawn over the map
 const regionSpots = Object.values(REGIONS).filter((r) => r.shapes && r.ring < 3).map(({ name, at: [lat, lng] }) => ({ name: `What lives in: ${name}`, lat, lng }));
 export const debug = new DebugPanel(document.getElementById('debug'), { ...settings, radiusM: CONFIG.PROXIMITY.RADIUS_M, knowM: CONFIG.RENDER.KNOW_M, decoys: 0, presets: [...CONFIG.SIM.PRESETS, ...regionSpots] });
-export const photoGame = new PhotoGame(inventory);
-export const menus = new Menus({ collection, inventory, progress, movement, care, passport });
+const sound = new Sound(settings.sound, (on) => {
+  settings.sound = on;
+  saveSettings();
+});
+export const photoGame = new PhotoGame(inventory, sound);
+export const menus = new Menus({ collection, inventory, progress, movement, care, passport, sound });
 export const contextPopover = new ContextPopover();
 export const flight = new RewardFlight();
 export const placeCard = new PlaceCard();
-export const rollView = new RollView({ sound: settings.sound });
+export const rollView = new RollView({ sound });
 
 /** Is a full-screen view or a menu open? (Then map taps, the action button and movement feedback wait.) */
 export const overlayOpen = () => photoGame.isOpen || menus.isOpen || rollView.isOpen || contextPopover.isOpen || placeCard.isOpen;

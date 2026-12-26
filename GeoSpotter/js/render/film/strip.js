@@ -26,7 +26,7 @@ const STEADY = 0.006; // a phone in your hand always trembles: less than this is
 export class Strip {
   /**
    * @param {{stage:object, darkroom:object, sound:object, on:{arrive:Function, seen:Function, end:Function, pick:Function}}} o
-   *   sound: ui/film/sound.js · on.arrive(i): a frame is in the gate · seen(i): …and developed · end(): you pulled past the last
+   *   sound: ui/base/sound.js · on.arrive(i): a frame is in the gate · seen(i): …and developed · end(): you pulled past the last
    *   one · pick(i): picked up from the table, or put back (−1)
    */
   constructor({ stage, darkroom, sound, on }) {

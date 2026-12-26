@@ -104,7 +104,7 @@ You pick any species from your collection as your buddy. It appears **next to yo
 - **Bond levels** (e.g. 5 / 15 / 40 / 100 hearts), each unlocking something:
   1. **Gifts:** every few km it brings berries, film or seed packets. The reward bubbles fly from the buddy.
   2. **"Senses" wildlife:** spawns of its own group within 60 m get a soft shimmer, even out of reach (a gentle exception to "no info about far things").
-  3. **Calmer encounters:** when it's with you, animals of its group escape less (×0.8).
+  3. **Calmer encounters:** when it's with you, animals of its group stay calmer (a photo of them is 1.25 × surer; ×0.8 fewer escapes before build 26).
   4. **Best friends:** a special "with buddy" sticker frame for every species you photograph together.
 - **Moods (no text):** a happy bounce in its favourite biome, a sleepy curl after long idle, a little heart when you observe something. One icon in the profile shows today's mood.
 - **No neglect:** the buddy never leaves, never starves and never gets sad from rest days.

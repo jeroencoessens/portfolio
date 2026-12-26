@@ -66,7 +66,7 @@ mean is one table, `CONFIG.MAP_CLASSES`, read by `core/world/map-classes.js` (th
 - **Deterministic:** same seed + catalogue version + map data + clock = the same spawns, scenes and patients on every device. No
   `Math.random()` in `core/wildlife/spawns.js`, `scenes.js`, `clearing.js`, `rescue.js` (for a place). Changing `WORLD_SEED` reshuffles everything: only on purpose.
 - **Salts** (`core/base/hash.js`; the result depends on how many values go in): spawns 0–6, skin 7, shiny 8, scenes 9 (phase), 10 + c and
-  20 + c (candidate c), 30 (kind), banks 31, size 32–34, build 35, rolls 40, rare visitors 41 and 42. Rescue uses `hash32(hashString(placeId), 7)`.
+  20 + c (candidate c), 30 (kind), banks 31, size 32–34, build 35, how shy 36, rolls 40, rare visitors 41 and 42. Rescue uses `hash32(hashString(placeId), 7)`.
 - **Catalogue ids are permanent**; sort by id (plain code-unit order) before picking. Adding species changes the seeded picks where they fit.
 - **Who can come up** (`spawnPools`): the species at home in the regions of a chunk's middle ([species.md](species.md)), weighed by ring and rarity. Plants together get `STILL.SHARE` (0.4) of the picks. One spot in a hundred
   draws from the rare visitors instead. Pools are made once per moment, set of regions and biome: with twice the species that's still under a millisecond.

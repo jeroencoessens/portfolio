@@ -22,7 +22,7 @@ import { Emitter } from '../base/events.js';
 import { isScene } from '../places/scenes.js';
 
 const DAY_MS = 24 * 3600 * 1000;
-const NO_STATS = { visited: 0, acted: 0, observed: 0, cleared: 0, released: 0, bloomed: 0 };
+const NO_STATS = { visited: 0, acted: 0, observed: 0, cleared: 0, released: 0, bloomed: 0, byHand: 0, scented: 0 };
 
 /** Total XP needed to reach a level: L2 = 200, L3 = 600, L4 = 1200, L5 = 2000… */
 export const xpForLevel = (level) => 100 * level * (level - 1);
@@ -163,9 +163,15 @@ export class Progress extends Emitter {
     return Object.entries(this.data.blooms);
   }
 
-  /** Counters for the profile: visited, acted, observed, cleared, released, bloomed. */
+  /** Counters: visited, acted, observed, cleared, released, bloomed, byHand (photos), scented (scents used). */
   get stats() {
     return this.data.stats;
+  }
+
+  /** Count one more, of what isn't counted by what you did here: 'byHand' or 'scented'. */
+  count(what, now = Date.now()) {
+    this.data.stats[what]++;
+    this.#save(now);
   }
 
   /** How many areas were cleared in the last day. */

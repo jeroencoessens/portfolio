@@ -159,6 +159,10 @@ export const stories = [
       ['search', 'region', 'now', 'summer', 'day'], ...['now', 'met', 'seen', 'unknown & farm', 'perfect', 'at ease, seen', 'shiny', 'threatened', 'tiger'].map((text) => ['search', 'region', text, 'winter', 'night']),
       ...['met', 'seen', 'unknown', 'perfect', 'shiny', 'robin, tiger & !birds'].map((text) => ['search', 'mine', text, 'winter', 'night']),
       ['filters', 'mine', 'winter', 'night'], ['filters', 'region', 'winter', 'night'], ['filters', 'region', 'summer', 'day'],
+      // Your film goes by what you photographed last: also a look you had, when the new photo isn't better.
+      ...['red-fox', 'bengal-tiger', 'laying-hen', 'mallard'].flatMap((id) => [['latestLook', id], ['lastAt', id]]),
+      ['observe', 'red-fox', { instance: '3_1:5', biome: 'park' }, WORLD, { tier: 'clear', bonuses: [] }, T0 + 10 * MINUTE], ['latestLook', 'red-fox'], ['cover', 'red-fox'],
+      ['observe', 'european-robin', { instance: '3_2:5', biome: 'park', skin: 'golden' }, WORLD, { tier: 'clear', bonuses: [] }, T0 + 11 * MINUTE], ['entries', 'mine', 'palearctic'], ['frameNumbers'],
     ],
   },
   {

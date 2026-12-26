@@ -13,6 +13,10 @@
 .lead b {
   white-space: nowrap; /* a number and its unit */
 }
+.lead .round {
+  align-self: flex-start;
+  margin-left: auto; /* in the corner of the card */
+}
 /* Under a bar: how far to go, and what you get then. */
 .lead-line {
   display: flex;

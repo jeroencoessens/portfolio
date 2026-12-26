@@ -41,16 +41,17 @@ what must always pass is in [PROJECT.md](PROJECT.md#what-must-always-pass).
 ## By subject
 
 - **Photo game:** `select(id)`, `act()`, wait for `photoGame.session.ready`; dispatch `pointerdown`/`pointerup` on `#photo-ui` when
-  `photoGame.overlay.tier` is `sharp` or `perfect` (`null` = a miss); `WheelEvent`s zoom, a horizontal drag orbits. `photoGame.session` has `nervous, moving, orbitSpeed, seen, calm`
-  (`calm = 1000` forces a startle, 0 prevents one); `photoGame.phase`; `photoGame.vf.memory`. `photoGame.open({entry, known, biomeLabel, calm, yawDeg,
-  seed, photos, tint, shiny, env})` shows any species in any biome, season, weather and light; `env` is what `sceneWorld()` in `app/collection/album.js` gives, all of it.
+  `photoGame.overlay.tier` is `sharp` or `perfect` (`null` = a miss); `WheelEvent`s zoom, a horizontal drag orbits. `photoGame.session` has `nervous, moving, orbitSpeed, seen, calm, shy, scented, byHand`;
+  `session.rand = () => 0` makes every photo sharp, `() => 0.999` lets the animal move, `session.chance(aim)` is what the ring shows. `photoGame.phase`: `aim`, `shutter`, `moved`, `done`, `closed`; `photoGame.vf.memory`.
+  **By hand:** `photoGame.overlay` has `at` (the middle) and `radius`: go round it with `pointermove`s along the line, a few degrees each and at least one a frame, for 340°; wait for the tier, then `pointerup` on the same spot.
+  `photoGame.open({entry, known, shy, calm, yawDeg, seed, photos, byHand, scented, newApproach, tint, shiny, env, onScent})` shows any species in any biome, season, weather and light (its comment says what each is); `env` is what `sceneWorld()` in `app/collection/album.js` gives, all of it.
 - **Lost rolls:** `inventory.add({roll: 3})`, `await openRolls()`. `rollView.stage.run(seconds)` plays on without frames (the hidden pane); `rollView.pouches.choose(i)` and `.tear()`, wait for `rollView.strip.slots.length`, then
   `rollView.strip.next(1)`, or a click on `[data-do=all]`; `rollView.step` says where you are, `rollView.strip.slots` how far each frame is (`develop`, 1 = done). `holdFilm('red-fox', 'shiny')` or `holdFilm(id, 'classic', finish)` holds any frame. Less motion:
   `const { calm } = await import('./js/render/film/stage.js'); Object.defineProperty(calm, 'matches', { value: true, configurable: true })`.
 - **Swiping:** `PointerEvent`s on what's under the finger in `#menu` (`isPrimary: true`), or a `WheelEvent` with `deltaX`. `menus.body` and `menus.page` are another element after each one: ask for them again. A click within 80 ms after a swipe is its end, not a tap.
 - **Collection:** `await addSamplePhotos(60)`, then `openSpecies('red-fox')`; `collection.data`. A search: `const { menus } = await import('./js/app/app.js'); menus.openCollection('region', 'birds & rare')`. An old save: edit the keys `geospotter:v1:…` on `tools/golden.html`, then open the game.
   Pictures come in as they scroll into view (about one a second in the hidden pane). Taken again the same? Take one from the side (`photoGame.yaw += 110`), delete its
-  records in IndexedDB (`geospotter` → `photos`), open the page.
+  records in IndexedDB (`geospotter` → `photos`), open the page. After that `checkPages()` may say once that a picture "isn't there": it's still being made. Run it again; and `ERR_FILE_NOT_FOUND` in the console is a page that closed before its last picture was read.
 - **Places:** `openPlace(id)` takes the id; on `#place-disc` swipe ≥ 24 px (a stop) or hold ≥ 1.1 s (a rescue). In reach: `game.isNear(id)`.
 - **On open land?** `spawnService.groundAt(lat, lng)` for everything in `game.pois`: no `water`, and `closed` only for `ALWAYS_OPEN` kinds.
 - **What's drawn:** `layer.objects.counts` (`full, model, low`), `layer.objects.list`, `layer.objects.lit` (ids with a beam), `layer.objects.changing` and

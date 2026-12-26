@@ -37,13 +37,13 @@ export const MOVEMENT = {
     PERKS: [
       { icon: 'ui:gift', label: 'Brings a gift every {gift}' },
       { icon: 'ui:sparkles', label: 'Senses its kind within {sense}' },
-      { icon: 'ui:heart', label: 'Its kind stays calmer (startles less)' },
+      { icon: 'ui:heart', label: 'Its kind stays calmer: a greener ring' },
       { icon: 'ui:award', label: 'Best friends: photos you take together get a heart' },
     ],
     GIFT_EVERY_M: 2000,
     GIFT_DROPS: { film: [1, 3], meal: [0, 2] },
     SENSE_RADIUS_M: 160, // well past PROXIMITY.RADIUS_M: what's in reach is gold already
-    ESCAPE_FACTOR: 0.8,
+    CALM: 1.25, // photos of its kind are this many times surer to be sharp
     SLEEPY_AFTER_S: 120, // curls up when you stand still this long
     SCALE: 0.85, // relative to a wild spawn's size
   },

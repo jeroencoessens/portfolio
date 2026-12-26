@@ -16,7 +16,6 @@ import { pictureOf } from '../collection/album.js';
 import { app, collection, hud, inventory, menus, movement, rollView, spawnService, world } from '../app.js';
 import { setViewTopColor } from '../../ui/base/status-bar.js';
 import { colourTop } from '../screens/pages.js';
-import { saveSettings, settings } from '../base/settings.js';
 import { playerSeed } from '../progress/saves.js';
 
 const { ROLLS, GROUPS, SKINS, SNAP, MOVEMENT } = CONFIG;
@@ -73,10 +72,6 @@ rollView.on({
   odds: (place) => rollOdds(from(place)),
   photo: photoFor,
   light: setViewTopColor,
-  sound: (on) => {
-    settings.sound = on;
-    saveSettings();
-  },
   opened: () => (menus.covered = true),
   closed: ({ found, halfway }) => {
     if (found) menus.toNewest();

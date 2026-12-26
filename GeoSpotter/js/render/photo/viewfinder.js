@@ -37,8 +37,13 @@ const THUMB_PX = 320; // the small one for the film: cut closer around the anima
 const THUMB_ROOM = 3.1; // …this many times the radius of its focus ring wide, but…
 const THUMB_MIN = 0.4; // …at least this much of the photo, or it gets blurry
 const HEADROOM = 0.05; // free space above its head, as a share of the photo
+const JPEG = 0.86; // its quality
+// The lens turned by hand is wide open: so many points on it, spread as the seeds of a sunflower. A light far away becomes a disc of this radius (a share of the photo).
+const OPEN = { POINTS: 32, RADIUS: 0.042 };
+const LENS = Array.from({ length: OPEN.POINTS }, (_, i) => [Math.cos, Math.sin].map((of) => of(i * 2.4) * Math.sqrt(i / OPEN.POINTS) * OPEN.RADIUS));
 const PHONE_SHAPE = 844 / 390; // the screen a developed photo is cut from
-const WINGS_UP_S = 0.17; // in the beat of what flies: a wing that's level hardly shows at eye level
+// When in its movement a picture is made again: its wings up (level they hardly show at eye level), its feet on the ground, or at the surface.
+const STILL_S = { float: 0.17, hop: 1, jump: 2 };
 const UP = new THREE.Vector3(0, 1, 0);
 const tmp = new THREE.Vector3(); // no garbage per frame
 
@@ -287,14 +292,6 @@ export class Viewfinder {
     return { x: ((p.x + 1) / 2) * w, y: ((1 - p.y) / 2) * h, r: 0.5 * Math.max(this.h, this.w * 0.8) * px, tall: this.h * px };
   }
 
-  /** Take the photo. */
-  #expose() {
-    const lights = [this.sun, this.hemi];
-    for (const light of lights) light.intensity *= this.exposure;
-    this.#render();
-    for (const light of lights) light.intensity /= this.exposure;
-  }
-
   /** What of a screen of this size gets on a photo: a square around the animal. */
   #squareOn(w, h) {
     return squareIn({ x: 0, y: 0, w, h }, this.#subjectOn(w, h), Math.min(w, h) * CROP);
@@ -305,37 +302,62 @@ export class Viewfinder {
     return this.#squareOn(this.canvas.clientWidth, this.canvas.clientHeight);
   }
 
-  /** The photo you just took: {print, thumb}, two squares around the animal as JPEGs (data URLs), or null. */
-  capture() {
-    this.#expose();
+  /**
+   * The photo you just took: {print, thumb}, two squares around the animal as JPEGs (data URLs), or null: this browser won't let us, or took the canvas
+   * away (the card then shows an icon).
+   * @param {boolean} byHand  the lens was turned by hand: what's nearer or further than the animal melts away
+   */
+  capture(byHand) {
     const { width, height } = this.canvas;
-    return this.#prints(this.#squareOn(width, height), this.#subjectOn(width, height));
+    const square = this.#squareOn(width, height);
+    return this.#prints(square, this.#subjectOn(width, height), byHand && square.w / height);
   }
 
-  /** Cut both out of what's on the canvas. null: this browser won't let us, or took the canvas away (the card then shows an icon). */
-  #prints(square, subject) {
+  /** open: (by hand) how much of the height you see the photo is wide. */
+  #prints(square, subject, open) {
     if (this.renderer.getContext().isContextLost()) return null; // it would be a black picture
     const close = squareIn(square, subject, Math.min(square.w, Math.max(square.w * THUMB_MIN, subject.r * THUMB_ROOM)));
+    const [print, thumb] = [[square, PRINT_PX], [close, THUMB_PX]].map(([cut, px]) => {
+      const paper = Object.assign(document.createElement('canvas'), { width: px, height: px });
+      const g = paper.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      return { paper, g, cut, px };
+    });
     try {
-      return { print: this.#jpeg(square, PRINT_PX), thumb: this.#jpeg(close, THUMB_PX) };
+      this.#expose(open, (layer) => {
+        for (const { g, cut: { x, y, w }, px } of [print, thumb]) {
+          g.globalAlpha = 1 / (layer + 1); // so that they all count as much
+          g.drawImage(this.canvas, x, y, w, w, 0, 0, px, px);
+        }
+      });
+      return { print: print.paper.toDataURL('image/jpeg', JPEG), thumb: thumb.paper.toDataURL('image/jpeg', JPEG) };
     } catch {
       return null;
     }
   }
 
-  #jpeg({ x, y, w }, px) {
-    this.paper ??= document.createElement('canvas');
-    Object.assign(this.paper, { width: px, height: px });
-    const g = this.paper.getContext('2d');
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(this.canvas, x, y, w, w, 0, 0, px, px);
-    return this.paper.toDataURL('image/jpeg', 0.86);
+  /** Take the photo: once, or as a lens that's wide open does it, from all over it, always aimed at the animal. Only what's as far away as that is in the same place each time. */
+  #expose(open, taken) {
+    const { camera, look, dist } = this;
+    const points = open ? LENS : [[0, 0]];
+    const lights = [this.sun, this.hemi];
+    const eye = camera.position.clone();
+    const [right, up] = [0, 1].map((axis) => new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, axis));
+    const reach = open ? 2 * dist * TAN * open : 0; // metres that are as wide as the photo, where the animal is
+    for (const light of lights) light.intensity *= this.exposure;
+    points.forEach(([x, y], i) => {
+      camera.position.copy(eye).addScaledVector(right, x * reach).addScaledVector(up, y * reach);
+      camera.lookAt(look);
+      this.#render();
+      taken(i);
+    });
+    for (const light of lights) light.intensity /= this.exposure;
   }
 
   /**
    * Take one photo of a scene without showing it (this canvas may be hidden), framed like one taken on a phone.
    * @param {object} o  as open(): the scene as you met it; at: {yawDeg, zoom} where you stood when you took the photo
-   *   (setView); moment: it poses
+   *   (setView); moment: it poses; hand: as in capture()
    * @returns {{print:string, thumb:string}|null}  as capture()
    */
   develop(o) {
@@ -348,9 +370,10 @@ export class Viewfinder {
     this.#stage(o);
     this.setView(o.at.yawDeg, o.at.zoom);
     this.dist = this.#fitDistance(o.at.zoom);
-    if (this.animal.motion === 'float') {
+    const still = STILL_S[this.animal.motion];
+    if (still) {
       this.animal.phase = 0;
-      this.t = WINGS_UP_S;
+      this.t = still;
     }
     this.#pose(0, { moment: !!o.moment, restless: false });
     this.#aimCamera(0);
@@ -362,9 +385,8 @@ export class Viewfinder {
     const subject = this.#subjectOn(w, h);
     const { x, y } = squareIn({ x: 0, y: 0, w, h }, subject, PRINT_PX);
     camera.setViewOffset(w, h, x, y, PRINT_PX, PRINT_PX); // only the part that ends up on the print
-    this.#expose();
+    const photo = this.#prints({ x: 0, y: 0, w: PRINT_PX, h: PRINT_PX }, { ...subject, x: subject.x - x, y: subject.y - y }, o.hand && PRINT_PX / h);
     camera.clearViewOffset();
-    const photo = this.#prints({ x: 0, y: 0, w: PRINT_PX, h: PRINT_PX }, { ...subject, x: subject.x - x, y: subject.y - y });
     this.clear();
     return photo;
   }

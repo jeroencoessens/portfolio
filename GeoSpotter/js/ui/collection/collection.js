@@ -273,6 +273,7 @@ export class CollectionPage {
     return `<div class="stack places">${placesByContinent(REGIONS).map(continent).join('')}</div>`;
   }
 
+  /** A species in the list: its best photo. In the order of your film it's the look you got last, or you wouldn't recognise what's on top. */
   #frame(e) {
     const { collection } = this;
     const frame = { data: `data-species="${esc(e.id)}"`, icon: `art:${e.art}`, rarity: e.rarity };
@@ -284,6 +285,8 @@ export class CollectionPage {
       !collection.has(e.id) && svgIcon('ui:eye', { size: 16, title: W.seen }),
       collection.looksOf(e.id).includes(SHINY) && svgIcon('ui:sparkles', { size: 16, color: COLORS.go, title: W.shiny }),
     ].filter(Boolean);
-    return filmFrame({ ...frame, ...coverFrame(collection, e), name: e.name, tint: e.tint, marks });
+    const latest = this.view === 'mine' && this.order === 'newest' && collection.latestLook(e.id);
+    if (latest) frame.data += ` data-look="${latest}"`; // its page opens with the one you see here
+    return filmFrame({ ...frame, ...coverFrame(collection, e, latest || undefined), name: e.name, tint: e.tint, marks });
   }
 }

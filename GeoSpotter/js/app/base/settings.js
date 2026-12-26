@@ -14,7 +14,7 @@ export const settings = {
   maxDrawn: CONFIG.POI.MAX_RENDERED,
   drawRadiusM: CONFIG.POI.RENDER_RADIUS_M,
   saveBattery: true, // fewer frames while nothing much moves (main.js)
-  sound: true, // of lost rolls of film (ui/film/sound.js)
+  sound: true, // of the camera and of film (ui/base/sound.js)
   ...(storage.get('settings')?.data || {}),
 };
 

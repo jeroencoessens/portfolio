@@ -2,8 +2,9 @@
 // last photos, and whether a species could be around you right now. What you can narrow a list down to: core/collection/search.js. Pure; port
 // 1:1. The screens: ui/collection/collection.js, ui/collection/species.js.
 //
-//   • mine   – everything you know, as one long film: the newest first, numbered in the order you first saw them. That's what
-//              you've met, and what you've only seen on a lost roll (core/film/rolls.js); only what you met counts in "how far"
+//   • mine   – everything you know, as one long film: what you photographed last lies on top, also when you knew it already. The numbers are
+//              the order you first saw them in. That's what you've met, and what you've only seen on a lost roll (core/film/rolls.js); only
+//              what you met counts in "how far"
 //   • region – everything you can meet at a place, by how close to home it is: Lapland's own first, then what it shares with the
 //              Nordic countries, with Europe, and so on (core/world/regions.js). So two players can lay their collections side by side.
 //              Farm animals belong everywhere: they live nowhere in the wild, and you can meet them wherever you can rescue one
@@ -32,8 +33,8 @@ export const canMeet = (entry, regions, groups) => groupHas(groups, entry, 'farm
  */
 export function guideEntries({ scope, catalog, groups, collection, regions }) {
   if (scope === 'mine') {
-    const since = ({ id }) => collection.record(id)?.firstAt ?? collection.firstAt(id); // meeting one you had only seen is new again
-    return catalog.filter((e) => collection.knows(e.id)).sort((a, b) => since(b) - since(a) || code(b.id, a.id));
+    const known = catalog.filter((e) => collection.knows(e.id)).map((entry) => ({ entry, at: collection.lastAt(entry.id) }));
+    return known.sort((a, b) => b.at - a.at || code(b.entry.id, a.entry.id)).map(({ entry }) => entry);
   }
   return catalog.filter((e) => canMeet(e, regions, groups)).sort(inGroups(groups));
 }

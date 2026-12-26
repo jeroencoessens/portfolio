@@ -1,6 +1,6 @@
 # GeoSpotter: how it plays, and how to make it better
 
-**Snapshot:** 25 Dec 2026, web build 23. The experience step by step, the economy, what may go wrong, and a way to investigate and improve it. The app plays the same
+**Snapshot:** 26 Dec 2026, web build 26. The experience step by step, the economy, what may go wrong, and a way to investigate and improve it. The app plays the same
 (what differs: [FEATURES.md](FEATURES.md#what-still-differs)).
 
 What it has is listed elsewhere: every feature and its state in [FEATURES.md](FEATURES.md), every species, place, item and reward in [CONTENT.md](CONTENT.md). The vision and the plan are in
@@ -22,8 +22,8 @@ listed in [AGENTS.md](../AGENTS.md), "Open threads".
    - **an animal further away than 100 m is a dark shape:** you see that something is there and what it might be, not who it is.
 4. **In reach (100 m; farms 250 m):** things you can act on turn gold with a bobbing chevron, and one gold sign appears at the bottom, with what it is and what you can do: Photograph, Visit (×N when several stops wait), Liberate, Rescue or Bear witness.
 5. **Tap a place:** it opens full screen. Stops: swipe across the disc. Rescue places: press and hold. Symbolic scenes say that they're symbols. Out of reach, it says how far it is.
-6. **Tap an animal in reach:** the **photo game** opens full screen: tap anywhere when the ring is on the gold of its target. The canister at the bottom is the film you shoot with. How you go about it depends on who it is (long lens, fast shutter, macro…), and the best photo is the one it didn't mind (**At ease**). Then the
-   photo on film: who it is and what you got. How you took it is folded up.
+6. **Tap an animal in reach:** the **photo game** opens full screen: a ring closes in on the line around it, and you tap anywhere when it lands. The ring's colour says how likely the photo comes out sharp: a rare or shy animal is red, and a calm heart, faster film, the light behind you, a pose, a scent or the lens turned by hand make it greener. How you go about it depends on who it is
+   (long lens, fast shutter, macro…), and the best photo is the one it didn't mind (**At ease**). The photo develops on its film: sharp, or it moved and you try again. Then who it is and what you got. How you took it is folded up.
 7. **Rewards:** what you earn flies to where it's kept: XP into the ring round your profile, pollen into the ring round your bag, the rest into the bag. Nothing waits for it: tap the next thing and it's over. Bigger moments (a new level,
    a rescue, a goodbye, a weekly goal, a bond level) each get one card, when all is quiet.
 8. **Flowers:** when the ring of pollen is full, your next photo makes flowers open around you, and animals come to them for half an hour.
@@ -40,12 +40,13 @@ Everything you carry has **one use**, and you see where it goes. How much there 
 
 | Resource | Comes from | Goes to | In a week | Note |
 |---|---|---|---|---|
-| **Film 200** | 15 at the start, stops, signposts, level ups, clearing, buddy gifts, weekly goal | 1 per Snap (misses too) | about 110 of all kinds, and you use 50 | Plenty. That's kind, but a stop has little to offer who has a full bag |
-| **Film 800 / 3200** | stops (level 3+ / 6+), clearing, weekly goals | Snaps: faster film gives a wider window and fewer startles | | |
+| **Film 200** | 15 at the start, stops, signposts, level ups, clearing, buddy gifts, weekly goal | 1 per Snap (misses and smears too); pays a fifth more | about 115 of all kinds, and you use 52 | Plenty. That's kind, but a stop has little to offer who has a full bag |
+| **Film 800 / 3200** | stops (level 3+ / 6+), clearing, weekly goals | Snaps: a surer photo, most of all in the dark | | |
+| **Scents** | photos of plants: 1, a Perfect one 2 | put one animal at ease: a surer photo | about 19, for some 26 animals | New in 26. Is using one still a choice, or something you do every time? |
 | **Meals** | places where you free animals, vegan places, sanctuaries, signposts, level ups, clearing, gifts | a patient in care: as good as walking 500 m | about 25: 12 km for your patients, against 45 km from walking | |
-| **Pollen** | photos, clearing, releases, spare frames | at 500 flowers open around you, and 3 to 5 animals come | 6 times: about once every 7 photos | Is that special enough? |
+| **Pollen** | photos, clearing, releases, spare frames | at 500 flowers open around you, and 3 to 5 animals come | 7 times: about once every 6 photos | Is that special enough? |
 | **Lost rolls** | 1 at the start, every 5th signpost, weekly goals (1, 1, 2), every 2nd level, the first captive place each day | opening them | 5, and 7 in the first week | More than a year's worth: after 20 you've seen 82 of the 510 species from far away |
-| **XP** | everything (a symbolic rescue 30, a farm 60) | levels: film, meals, sometimes a lost roll or a foster place | level 7 after a week, 11 after four | |
+| **XP** | everything (a symbolic rescue 30, a farm 60) | levels: film, meals, sometimes a lost roll or a foster place | level 7 after a week, 12 after four | |
 
 ---
 
@@ -57,11 +58,12 @@ Everything you carry has **one use**, and you see where it goes. How much there 
 4. **Film is never scarce** (see the economy above): kind to beginners, but it makes stops less worth a detour. Decide after the phone test.
 5. **Is it right?** 739 species, their homes and their facts were drafted with an AI. Something that doesn't live where you are is worse than something that's missing: whoever knows the birds at home notices. `tools/species.html` is there to check them, a region at a time.
 6. **Too much of the same?** Where a region has one species for wet nights, it's everywhere on a wet night (frogs, mostly). Watch what you meet ten times in a row.
-7. **Learnability of the photo game:** do players find the bonuses? Does "tap anywhere" cause accidental snaps while dragging? Is the heart readable: do they step back when it isn't green any more?
+7. **Learnability of the photo game:** there's more to it since build 26. Do people get that the ring's *colour* is about the animal and its *place* about their timing? Do they find the lens, the scent, the other films, or do they tap and hope? Is a smear bad luck to them, or do they know what to do next? Does "tap anywhere" cause accidental snaps while dragging?
+   Counted with the rules: a beginner needs 1.7 films for a photo, a regular player 1.4, a good one just over 1.
 8. **Interruptions:** cards for rescues, weekly goals, bond levels and level ups can follow each other after a burst of walking. They wait for a quiet moment since build 21.
-8. **The types** are drafts, and a role is only a sentence so far: does anybody remember what a Recycler does the next day? Who belongs with whom comes later (PROJECT.md, plan 9).
-9. **Data reliability:** public Overpass servers fail often; map tiles and Wikipedia fill in.
-10. **Single device:** no accounts, so progress is lost with the browser's data, or with the app.
+9. **The types** are drafts, and a role is only a sentence so far: does anybody remember what a Recycler does the next day? Who belongs with whom comes later (PROJECT.md, plan 9).
+10. **Data reliability:** public Overpass servers fail often; map tiles and Wikipedia fill in.
+11. **Single device:** no accounts, so progress is lost with the browser's data, or with the app.
 
 ---
 
@@ -123,7 +125,9 @@ Score each finding 1–5 on each axis and work top-down. Prefer changes that rem
 | H6 | Cards don't feel like nagging | cards per 10 min, time to dismiss | Merge cards (one summary card after a burst) |
 | H7 | A lost roll is something to look forward to, and doesn't take over from walking | rolls opened a week and where they came from; do people use *Show all*; what they say when they get one | Fewer of them, a shorter opening |
 | H8 | A dark shape makes you walk up to it | share of dark animals somebody walks to; do they say a name before they're there? | A shorter or longer distance (`RENDER.KNOW_M`), one general shape for all |
-| H9 | A stricter animal teaches patience, not frustration | startles per approach, how often people give up on a wary one | A slower `CLOSE` and `MOVE` in `SNAP.APPROACH` |
+| H9 | A stricter animal teaches patience, not frustration | smears per approach and per step of shyness, how often people leave one that's red | A slower `CLOSE` and `MOVE` in `SNAP.APPROACH`; a higher `CHANCE.START`; fewer very shy ones (`SHYNESS.ODDS`) |
+| H13 | The colour of the ring is understood without a word | "why is this one red, and what can you do about it?" after ten photos | The tip about red earlier or more often; how shy it is, larger |
+| H14 | Turning the lens is worth it, and feels good | share of photos by hand after a week; how often the finger lets go too early or slips | A shorter turn (`HAND.TURN_DEG`), more slack, a wider line to take hold of |
 | H10 | You see where pollen goes, and are glad when flowers open | "what's the gold ring?" after half an hour | A word on the first one, more or fewer flowers |
 | H11 | You find what's folded up when you want it, and don't miss it when you don't | which folds people open, and on their how manieth species; what they ask you instead | Another word on the fold, or back on the page |
 | H12 | Searching with words is found and used | do people type a name, press a filter, or only scroll? which words did it not know? | Other words in `data/collection/search.js`, fewer filters |
@@ -136,7 +140,7 @@ Score each finding 1–5 on each axis and work top-down. Prefer changes that rem
 |---|---|
 | **Map** | Can you tell, without reading, what's in reach, what's done, and where to go next? Are beams and gold distinguishable for colour-blind players (motion, shape)? Thumb reach of the bottom buttons on large phones? |
 | **Place card** | Is "spin" obvious without the text? Does a flick claim reliably? Is "out of reach" clear and does it say how far? |
-| **Photo game** | Is the ring readable on bright and dark scenes? Is the shot you get the one you saw? Do people know which film they used? Does dragging ever trigger a snap? Are the controls (film, leave) out of the way of thumbs? Are the sun and the heart understood? |
+| **Photo game** | Is the ring readable on bright and dark scenes? Is the shot you get the one you saw? Do people know which film they used? Does dragging ever trigger a snap? Are the controls (film, scent, leave) out of the way of thumbs? Are the sun and the heart understood? Can your finger see the ring while it turns it? Is waiting for a photo to develop exciting, or just waiting? |
 | **After a photo** | Is the photo the hero? Does anybody unfold how they took it? |
 | **Profile / Bag** | Are tabs reachable with one hand? Do people find out that they can swipe? Do empty states say what to do next and where? Does anybody miss what was folded up? |
 | **Collection** | Do they find the search field and the filters? Do people linger over their last photos (Profile)? Does the film read as "what I found"? Is the difference between *seen* and *met* clear? Do people find *Around here*, the other regions, and the looks of one species? Is an undeveloped frame an invitation or a gap? |

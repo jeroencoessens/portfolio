@@ -105,8 +105,8 @@ export function wireDebug() {
       openRolls();
     },
     fillBag: () => {
-      inventory.add({ film: 60, film800: 40, film3200: 30, meal: 10, pollen: Math.max(0, CONFIG.BLOOM.POLLEN - 60 - inventory.count('pollen')) });
-      hud.toast('Film, meals, and nearly enough pollen.');
+      inventory.add({ film: 60, film800: 40, film3200: 30, scent: 10, meal: 10, pollen: Math.max(0, CONFIG.BLOOM.POLLEN - 60 - inventory.count('pollen')) });
+      hud.toast('Film, scents, meals, and nearly enough pollen.');
     },
     bloom,
     resetCollection: () => {

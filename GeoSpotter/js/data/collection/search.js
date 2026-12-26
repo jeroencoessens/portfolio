@@ -63,7 +63,7 @@ export const QUICK = { mine: ['group'], region: ['now', 'group'] };
 /** How doing badly counts as threatened (species-info.js STATUS), as the Red List itself does. */
 export const THREATENED = ['VU', 'EN', 'CR'];
 
-/** In which order your film lies: the last one first, by name, or the rarest first. */
+/** In which order your film lies: what you photographed last first, by name, or the rarest first. */
 export const ORDERS = { newest: 'Newest', name: 'A to Z', rarest: 'Rarest' };
 
 /** Letters you type without their accents, and signs inside a word that don't count. Any other sign is a space. */

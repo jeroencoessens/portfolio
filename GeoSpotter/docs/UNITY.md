@@ -5,7 +5,7 @@ the same rules as this web version, which stays live and stays the reference. Th
 only a native app can do. The vision, the plan and the open decisions are the same for both: [PROJECT.md](PROJECT.md). Where each part of the game is, and what still differs:
 [FEATURES.md](FEATURES.md). How the app itself is built is in its own `Docs/` (start with `Docs/AGENTS.md`).
 
-**The web is at build 25, the app at build 24** (26 Dec 2026): the owner tries out the look on the web first. What the app gets then: [FEATURES.md](FEATURES.md#what-still-differs). How a build gets to the app: [below](#5-bringing-a-build-to-the-app).
+**The web is at build 26, the app at build 24** (26 Dec 2026): the owner tries out the look on the web first. What the app gets then: [FEATURES.md](FEATURES.md#what-still-differs). How a build gets to the app: [below](#5-bringing-a-build-to-the-app).
 
 ## 1. One set of rules
 

@@ -24,7 +24,7 @@ import { consoleLog } from '../js/services/debug/console-log.js';
 const PATIENCE_MS = 5000; // for the next picture of a page
 /** How many words may be on the screen when a page opens (390 × 844; a wider screen may have more). What's cut can be a tap away. The
  *  collection and the stamps are mostly names: a full screen of them is what they're for. */
-const MOST_WORDS = { me: 40, buddy: 25, walks: 30, items: 35, care: 35, stamps: 60, collection: 60, species: 45 };
+const MOST_WORDS = { me: 40, buddy: 25, walks: 30, items: 35, care: 40, stamps: 60, collection: 60, species: 45 };
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const onScreen = (el, page) => {
   const [r, p] = [el, page].map((e) => e.getBoundingClientRect());

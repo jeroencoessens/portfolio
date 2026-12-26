@@ -17,13 +17,14 @@ export class Tips {
     this.el = el;
   }
 
-  /** An encounter starts. @param {{plant:boolean, sunny:boolean, photos:number, approach:string, newApproach:boolean}} at */
+  /** An encounter starts. @param {object} at  core/photo/hints.js firstHint, and its `approach` */
   open(at) {
     Object.assign(this, { at, shown: new Set() });
     this.hide();
     const hint = firstHint(at, CONFIG.SNAP);
     if (hint === 'approach') return this.say(APPROACHES[at.approach].tip, { mode: APPROACHES[at.approach] });
-    if (hint) this.say({ rings: WORDS.photo.rings, plant: PLANT.TIP }[hint] || BONUSES[hint].tip);
+    const { rings, red, scentTip: scent } = WORDS.photo;
+    if (hint) this.say({ rings, red, scent, plant: PLANT.TIP }[hint] || BONUSES[hint].tip);
   }
 
   /** Explain a bonus as it comes up, once per encounter. */
