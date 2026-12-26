@@ -8,8 +8,6 @@
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* a little too far, and back: how a toy comes in */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-left: env(safe-area-inset-left, 0px);
-  --safe-right: env(safe-area-inset-right, 0px);
 }
 * {
   box-sizing: border-box;
@@ -96,6 +94,20 @@ svg {
 .row-words,
 .columns > * {
   min-width: 0;
+}
+.row-words small {
+  display: block;
+  color: var(--quiet);
+  font-weight: var(--w-text);
+}
+/* What you've found of all there is, and a bar. */
+.how-far {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+}
+.how-far .bar {
+  grid-column: 1 / -1;
 }
 .fold-arrow {
   margin-left: auto;
@@ -217,7 +229,7 @@ input[type='range'] {
   z-index: 25;
   display: grid;
   place-items: center;
-  padding: calc(var(--side) + var(--safe-top)) calc(var(--side) + var(--safe-right)) calc(var(--side) + var(--safe-bottom)) calc(var(--side) + var(--safe-left));
+  padding: calc(var(--side) + var(--safe-top)) var(--side) calc(var(--side) + var(--safe-bottom));
   overflow: auto;
 }
 

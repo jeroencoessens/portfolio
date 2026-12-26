@@ -209,6 +209,12 @@
 }
 .row-words {
   flex: 1;
+  text-align: left;
+}
+/* One you can press. */
+.tile.row {
+  width: 100%;
+  padding: 8px 14px;
 }
 /* The pebble under a pictogram: no two corners are the same. Without a crayon of its own it has that of the page. */
 .pebble {
@@ -259,6 +265,7 @@
 }
 .tags {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 /* So many things wait there. */

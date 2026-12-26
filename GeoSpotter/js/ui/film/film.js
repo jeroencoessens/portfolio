@@ -6,13 +6,15 @@
 import { CONFIG } from '../../config.js';
 import { cameraOf, exposureText } from '../../core/photo/exposure.js';
 import { frameOf } from '../../core/film/finish.js';
-import { usualLook } from '../../core/wildlife/skins.js';
+import { groupHas } from '../../core/wildlife/groups.js';
+import { SHINY, usualLook } from '../../core/wildlife/skins.js';
 import { svgIcon } from '../../data/screens/icons.js';
-import { HUE_OF, STICKER } from '../../data/screens/theme.js';
+import { COLORS, HUE_OF, STICKER } from '../../data/screens/theme.js';
+import { WORDS } from '../../data/screens/words.js';
 import { esc } from '../base/format.js';
 import { pebble } from '../base/pieces.js';
 
-const { ITEMS, SNAP } = CONFIG;
+const { ITEMS, ROLLS, SNAP } = CONFIG;
 
 /**
  * One frame, as a list item with a button.
@@ -70,9 +72,29 @@ export const shotSigns = ({ list, have, fresh = [] }, attributes) =>
 
 /** The frame that stands for a species you know: {picture, finish} for filmFrame. look: of this look; without it, of its best photo. */
 export function coverFrame(collection, entry, look = collection.cover(entry.id)?.look) {
-  const { ROLLS, GROUPS, SKINS } = CONFIG;
+  const { GROUPS, SKINS } = CONFIG;
   const { finish } = frameOf(entry, look || usualLook(SKINS), look ? collection.picturesOf(entry.id, look) : {}, { rules: ROLLS, groups: GROUPS });
   return { picture: `${entry.id}/${look || ''}`, finish };
+}
+
+/**
+ * A species in a list, for filmFrame: your best photo of it. One you don't know yet is only a shape, with where to look.
+ * @param {{look?:string, sought?:boolean, finer?:number}} [o]
+ *   look: this one instead of its best, and its page opens with it too; sought: you look out for it; finer: its film is so many finishes up
+ */
+export function speciesFrame(e, collection, { look, sought, finer = 0 } = {}) {
+  const W = WORDS.collection;
+  const mark = (icon, title, color) => svgIcon(icon, { size: 16, title, color });
+  const looking = sought && mark('ui:binoculars', WORDS.species.looking);
+  const frame = { data: `data-species="${esc(e.id)}"`, icon: `art:${e.art}`, rarity: e.rarity };
+  if (!collection.knows(e.id)) {
+    const where = groupHas(CONFIG.GROUPS, e, 'farmed') ? ['ui:lock-open'] : e.biomes.slice(0, 3).map((b) => CONFIG.BIOMES[b].icon);
+    const sub = `<span class="frame-hint">${where.map((icon) => svgIcon(icon, { size: 20 })).join('')}</span>`;
+    return { ...frame, data: `${frame.data} aria-label="${W.unknown}"`, name: '', sub, picture: null, marks: looking ? [looking] : [] };
+  }
+  const { picture, finish } = coverFrame(collection, e, look);
+  const marks = [looking, !collection.has(e.id) && mark('ui:eye', W.seen), collection.looksOf(e.id).includes(SHINY) && mark('ui:sparkles', W.shiny, COLORS.go)].filter(Boolean);
+  return { ...frame, data: frame.data + (look ? ` data-look="${look}"` : ''), name: e.name, tint: e.tint, picture, finish: Math.min(finish + finer, ROLLS.FINISHES.length - 1), marks };
 }
 
 /** The picture that stands for a species: your best photo of it, or its portrait when you only know it from care. */

@@ -1,6 +1,14 @@
-/* Bag → Collection (ui/collection/collection.js): the two views, the search field, the filter buttons, and the sheet with all filters. The film
+/* Bag → Collection (ui/collection/collection.js): the three views, the search field, the filter buttons, and the sheet with all filters. The film
    itself: film.css. */
 
+/* The three views: each as wide as its words, so they fit on a narrow phone. */
+[data-part='head'] .columns {
+  gap: 7px;
+}
+[data-part='head'] .chip {
+  flex: auto;
+  padding: 0 8px;
+}
 /* Where you are: a tap for the list of places. */
 .region {
   margin-top: 10px;

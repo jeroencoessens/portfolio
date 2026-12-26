@@ -1,6 +1,6 @@
 # From looking to caring: learning about species, and saving them
 
-**Status (build 27):** a source of ideas, not a plan to work through. It was written for the owner's question of build 26: how can the game teach more, and make people excited about saving the animals of their own region? Their answer to it sets the tone for everything below:
+**Status (build 28):** a source of ideas, not a plan to work through. It was written for the owner's question of build 26: how can the game teach more, and make people excited about saving the animals of their own region? Their answer to it sets the tone for everything below:
 
 > What there is to learn is "mostly there just for the curious few who want to see content when they feel like it, but it shouldn't be shoved down anyone's throat, it comes off as condescending". What the game is about: "the satisfying, quirky, cute animals and species collecting and feeling the dopamine of finding rare stuff and progressing". And learning may "guide in the right direction … to earn more rewards".
 
@@ -8,7 +8,8 @@
 |---|---|
 | **Built** (27) | *Field notes*, folded up at the bottom of a species' page and on the card after a photo. For the 131 species that aren't doing well one line for each thing that's wrong, with what helps in the same line (`data/wildlife/threats.js`: nine causes) |
 | **Built instead of notes that open one by one** | The **shot list**: another way to photograph it, and finer film for all of them. What you do with the animal is the goal, and what there is to read is never locked |
-| **Next, and why** | **Who belongs together** and **rolls with a story** ([PROJECT](PROJECT.md#7-the-plan), plan 4): both are something to find and complete first, and something to read second |
+| **Built** (28) | **Who belongs together:** 82 pairs, as riddles you solve by meeting both. Why they're a pair comes the moment you put them together: it's what you were looking for ([PAIRS.md](PAIRS.md) has the sources) |
+| **Next, and why** | **Rolls with a story** ([PROJECT](PROJECT.md#7-the-plan), plan 4): also something to find and complete first, and something to read second |
 | **Later, if anybody asks for it** | your patient's story, your buddy's year, a place you bring back |
 | **Not** | *At risk here* as a list to work through, *One small thing for real* (a promise): that's the game telling you what to do |
 
@@ -98,7 +99,7 @@ The roll is what players like best, so let it tell something. One lost roll in s
 - **Far from home:** the ginkgo, the dawn redwood and the horse chestnut stand in your park, and are threatened where they come from.
 - **The night shift · Everybody's lunch** (who lives off nettles) **· Who cleans up?**
 
-*Long enough to tell something, and it's all there already: the pouch, the film, the frames, the table. This is also how "who belongs together" (PROJECT, plan 9) can start.*
+*Long enough to tell something, and it's all there already: the pouch, the film, the frames, the table. "Who belongs together" started another way, in build 28: as pairs in the collection.*
 
 ### 4. Your patient's story
 Four moments, two sentences each, on its card in *Care*: **why it came in** (one of the ten threats, always as a symbol, never a real place or person) · **halfway** (what the carers do, and why you don't talk to it) · **the evening you let it go** · and some days later, on a walk, **a postcard**: a picture of it out there, with what

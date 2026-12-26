@@ -14,5 +14,5 @@ export function blob(g, x, y, r, stops) {
   g.fillRect(x - r, y - r, 2 * r, 2 * r);
 }
 
-/** One soft blob filling the picture: a shadow, the sun's glow, the moon. */
+/** One soft blob filling the picture: a shadow. */
 export const blobTexture = (stops) => canvasTexture(128, 128, (g) => blob(g, 64, 64, 64, stops));

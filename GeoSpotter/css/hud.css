@@ -1,4 +1,4 @@
-/* The HUD over the map (ui/screens/hud.js), and what flies to your bag and profile (ui/progress/flight.js). Only its buttons take a touch: the rest is
+/* The HUD over the map (ui/screens/hud.js), and what flies to its buttons (ui/progress/flight.js). Only its buttons take a touch: the rest is
    for the map. */
 #hud {
   position: fixed;
@@ -18,10 +18,10 @@
   gap: 8px;
 }
 .hud-tl {
-  left: calc(12px + var(--safe-left));
+  left: 12px;
 }
 .hud-tr {
-  right: calc(12px + var(--safe-right));
+  right: 12px;
   flex-direction: row-reverse; /* the tag beside the button: under it, whatever opens there would cut it in half */
 }
 #btn-debug {
@@ -50,12 +50,52 @@
   background: var(--help);
 }
 
+/* What you look out for and is around: who, which way (the arrow on its rim), and how far. */
+#lookout {
+  position: absolute;
+  top: calc(88px + var(--safe-top));
+  left: 18px;
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+}
+.sought {
+  position: relative;
+  display: flex;
+  align-items: center;
+  animation: pop-in 0.3s var(--spring);
+}
+.sought .pebble {
+  width: 44px;
+  height: 44px;
+  border: 4px solid var(--sought);
+}
+.sought::before {
+  content: '';
+  position: absolute;
+  left: -11px;
+  width: 66px;
+  aspect-ratio: 1;
+  rotate: calc(var(--at) + var(--map, 0deg));
+  background: var(--sought);
+  clip-path: polygon(50% 0, 66% 19%, 34% 19%);
+}
+.sought b {
+  margin-left: 12px;
+  padding: 3px 9px;
+  border-radius: var(--tile);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--f-small);
+  font-variant-numeric: tabular-nums;
+}
+
 /* --- The bottom row: your profile, the sign, your bag --- */
 .hud-bottom {
   position: absolute;
   bottom: calc(16px + var(--safe-bottom));
-  left: calc(12px + var(--safe-left));
-  right: calc(12px + var(--safe-right));
+  left: 12px;
+  right: 12px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: end;
@@ -67,7 +107,7 @@
 #btn-bag {
   grid-column: 3;
 }
-/* A ring that fills: experience round your profile, pollen round the bag. */
+/* A ring that fills: experience round your profile, pollen round the flower. */
 .with-ring {
   position: relative;
   width: 72px;
@@ -93,16 +133,26 @@
   stroke-dashoffset: 1;
   transition: stroke-dashoffset 0.6s ease-out;
 }
-#btn-bag .ring circle + circle {
+#btn-corner .ring circle + circle {
   stroke: var(--go);
 }
 .with-ring > span {
   position: relative;
   display: grid;
 }
-/* Full of pollen: your next photo makes flowers open. */
-.full-of-pollen .ring {
+/* A wild corner: over the bag, as it's for now and then. Beating: there's enough pollen for one. In colour: yours is open. */
+#btn-corner {
+  position: absolute;
+  right: 18px;
+  bottom: calc(106px + var(--safe-bottom));
+  width: 60px;
+  height: 64px;
+}
+#btn-corner.ripe .ring {
   animation: ripe 1.6s ease-in-out infinite;
+}
+#btn-corner.open {
+  background: var(--go);
 }
 @keyframes ripe {
   50% {
@@ -218,7 +268,7 @@
   position: fixed;
   z-index: 28;
   left: 50%;
-  bottom: calc(112px + var(--safe-bottom));
+  bottom: calc(182px + var(--safe-bottom)); /* clear of the flower, and of what flies in */
   translate: -50%;
   width: max-content;
   max-width: min(calc(100vw - 32px), 440px);
@@ -229,7 +279,7 @@
   background: var(--help);
 }
 
-/* --- What you earned flies to your bag and profile: one canvas for all of it, your photo, and beside each button what came in --- */
+/* --- What you earned flies to the buttons: one canvas for all of it, your photo, and beside each button what came in --- */
 .fx {
   position: fixed;
   inset: 0;
@@ -248,17 +298,17 @@
 }
 .gains {
   position: absolute;
-  bottom: calc(104px + var(--safe-bottom)); /* above the button and its number */
+  bottom: calc(106px + var(--safe-bottom)); /* above the button and its number, beside the flower */
   display: grid;
   gap: 4px;
   transition: opacity 0.35s, transform 0.35s;
 }
-.gains-profile {
-  left: calc(12px + var(--safe-left));
+.gains-left {
+  left: 12px;
   justify-items: start;
 }
-.gains-bag {
-  right: calc(12px + var(--safe-right));
+.gains-right {
+  right: 86px;
   justify-items: end;
 }
 .gains li {

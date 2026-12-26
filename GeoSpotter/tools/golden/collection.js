@@ -3,12 +3,15 @@
 import { CONFIG } from '../../js/config.js';
 import { REGIONS } from '../../js/data/world/regions.js';
 import { CATALOG } from '../../js/data/wildlife/catalog.js';
+import { PAIRS } from '../../js/data/wildlife/pairs.js';
 import { SPECIES_INFO } from '../../js/data/wildlife/species-info.js';
 import { FILTERS, LETTERS, THREATENED } from '../../js/data/collection/search.js';
 import { groupHas } from '../../js/core/wildlife/groups.js';
 import { rollSeed, sparePollen, whatsOnIt } from '../../js/core/film/rolls.js';
 import { Collection, shotScore, viewOf } from '../../js/core/collection/collection.js';
-import { canMeet, chanceNow, frameNumbers, guideEntries, homeSections, howFar, finestFinds, nextSeason, placeProgress, rescuedFrom } from '../../js/core/collection/field-guide.js';
+import { canMeet, frameNumbers, guideEntries, homeSections, howFar, finestFinds, nextSeason, placeProgress, rescuedFrom } from '../../js/core/collection/field-guide.js';
+import { Lookout, nearestOf } from '../../js/core/collection/lookout.js';
+import { missingOf, pairList, Pairs, pairsOf, pairXp } from '../../js/core/collection/pairs.js';
 import { aboutSpecies, filtersFor, inOrder, searchSpecies, SearchWords } from '../../js/core/collection/search.js';
 import { CAMDEN, DAY, digest, ENTRY, IN, MINUTE, SECOND, T0, VIC } from './kit.js';
 
@@ -17,6 +20,11 @@ const ABOUT = ['european-robin', 'common-swift', 'tawny-owl', 'laying-hen', 'cap
 const listed = (it, scope, realm) => guideEntries({ scope, catalog: CATALOG, groups: CONFIG.GROUPS, collection: it, regions: IN[realm] });
 const asked = (it, season, daylight) => (e) => aboutSpecies(e, { collection: it, ctx: { season, daylight, regions: IN.palearctic }, threatened: (id) => THREATENED.includes(SPECIES_INFO[id].status) });
 const WORLD = { realm: 'palearctic', season: 'winter', daylight: 'day', weather: null, tempC: 3.5, zone: 'temperate' };
+const BY_ID = new Map(CATALOG.map((e) => [e.id, e]));
+const PAIR = (id) => PAIRS.find((p) => p.id === id);
+/** A collection of which only one thing is asked: did you meet it? */
+const met = (...ids) => ({ has: (id) => ids.includes(id) });
+const [OAK, ROWAN] = ['eurasian-jay+english-oak', 'bohemian-waxwing+rowan'];
 const frame = (entry, look, finish, n) => ({ entry, look, finish, biome: 'forest', daylight: 'day', size: 0.5, build: 0.25, seed: n });
 
 export const tables = {
@@ -64,13 +72,31 @@ export const tables = {
     ask: (order, ids) => inOrder(ids.map(ENTRY), order, WORDS).map((e) => e.id),
     rows: ['newest', 'name', 'rarest'].map((order) => [order, ['red-fox', 'tui', 'bengal-tiger', 'mallard', 'european-robin', 'barn-owl', 'arctic-fox']]),
   },
+  'pairs.pairsOf': { ask: (id) => pairsOf(PAIRS, id).map((p) => p.id), rows: [['english-oak'], ['common-frog'], ['red-fox']] },
+  'pairs.pairXp': { ask: (id) => pairXp(PAIR(id), BY_ID, CONFIG.PAIRS), rows: PAIRS.map(({ id }) => [id]) },
+  'lookout.nearestOf': {
+    ask: (ids, ...animals) => nearestOf(ids, animals.map(([species, d]) => ({ species, d }))),
+    rows: [[[]], [['red-fox']], [['red-fox', 'mallard'], ['mallard', 80], ['red-fox', 900.5], ['mallard', 79.9], ['tui', 1], ['mallard', 79.9]], [['tui', 'red-fox'], ['red-fox', 0]]],
+  },
   'fieldGuide.canMeet': { ask: (id) => Object.keys(IN).filter((realm) => canMeet(ENTRY(id), IN[realm], CONFIG.GROUPS)), rows: ABOUT },
-  'fieldGuide.chanceNow': { ask: (id, season, daylight) => chanceNow(ENTRY(id), { regions: IN.palearctic, season, daylight }, CONFIG.GROUPS), rows: ABOUT.flatMap(([id]) => [[id, 'winter', 'night'], [id, 'summer', 'day']]) },
   'fieldGuide.nextSeason': { ask: nextSeason, rows: [[['spring', 'summer'], 'winter'], [['spring', 'summer'], 'summer'], [['summer', 'autumn'], 'summer'], [['winter'], 'winter'], [['autumn', 'winter'], 'spring']] },
   'fieldGuide.rescuedFrom': { ask: (id) => rescuedFrom(ENTRY(id), CONFIG.POI_KINDS, CONFIG.FARMS.TYPES), rows: CATALOG.filter((e) => groupHas(CONFIG.GROUPS, e, 'farmed')).map((e) => [e.id]) },
 };
 
 export const classes = {
+  // The species you've met come with each question.
+  Pairs: {
+    new: (store) => new Pairs({ store }),
+    events: ['changed'],
+    stateOf: (it, pair, ...ids) => [it.stateOf(PAIR(pair), met(...ids)), missingOf(PAIR(pair), met(...ids))],
+    ready: (it, ...ids) => it.ready(PAIRS, met(...ids)).map((p) => p.id),
+    make: (it, pair, now, ...ids) => it.make(PAIR(pair), met(...ids), now),
+    list: (it, realm, ...ids) => {
+      const { elsewhere, done, total, ...parts } = pairList(PAIRS, { saved: it, collection: met(...ids), byId: BY_ID, regions: IN[realm], groups: CONFIG.GROUPS });
+      return [Object.fromEntries(Object.entries(parts).map(([part, pairs]) => [part, pairs.length > 9 ? digest(pairs.map((p) => p.id)) : pairs.map((p) => p.id)])), elsewhere, done, total];
+    },
+  },
+  Lookout: { new: (store) => new Lookout({ most: CONFIG.LOOKOUT.MOST, store }), events: ['changed'] },
   Collection: {
     new: (store) => new Collection({ store, skins: CONFIG.SKINS, rolls: CONFIG.ROLLS }),
     events: ['changed'],
@@ -184,6 +210,31 @@ export const stories = [
       ['finestFinds', 99], ['totals'],
     ],
   },
+  {
+    title: 'A jay, its oak, and the pairs that are left',
+    of: 'Pairs',
+    steps: [
+      ['stateOf', OAK], ['stateOf', OAK, 'english-oak'], ['stateOf', OAK, 'eurasian-jay', 'english-oak'], ['make', OAK, T0], ['make', OAK, T0, 'eurasian-jay'],
+      ...Object.keys(IN).map((realm) => ['list', realm]),
+      ['list', 'palearctic', 'eurasian-jay', 'english-oak', 'bohemian-waxwing', 'king-protea', 'great-hornbill', 'silver-birch', 'red-fox'],
+      ['ready'], ['ready', 'eurasian-jay', 'english-oak', 'bohemian-waxwing', 'rowan'],
+      ['make', OAK, T0, 'eurasian-jay', 'english-oak'], ['make', OAK, T0 + 1, 'eurasian-jay', 'english-oak'], ['ready', 'eurasian-jay', 'english-oak', 'bohemian-waxwing', 'rowan'], ['stateOf', OAK, 'eurasian-jay', 'english-oak'],
+      ['make', ROWAN, T0 + 2, 'bohemian-waxwing', 'rowan'],
+      ['list', 'palearctic', 'eurasian-jay', 'english-oak', 'bohemian-waxwing', 'rowan'], ['list', 'neotropic', 'eurasian-jay', 'english-oak', 'bohemian-waxwing', 'rowan'],
+      ['reset'], ['stateOf', OAK, 'eurasian-jay', 'english-oak'],
+    ],
+  },
+  { title: 'A pair you put together before', of: 'Pairs', save: { made: { [OAK]: T0 } }, steps: [['stateOf', OAK], ['make', OAK, T0 + 1, 'eurasian-jay', 'english-oak']] },
+  {
+    title: 'Three to look out for, a fourth, and one that is found',
+    of: 'Lookout',
+    steps: [
+      ['ids'], ['has', 'red-fox'], ['toggle', 'red-fox'], ['has', 'red-fox'], ['toggle', 'mallard'], ['tried', { 'red-fox': false, tui: false }], ['tried', { 'red-fox': false, mallard: false }],
+      ['tries', 'red-fox'], ['tries', 'mallard'], ['tries', 'tui'], ['toggle', 'tui'], ['toggle', 'barn-owl'], ['ids'], ['found', 'red-fox'], ['found', 'tui'], ['ids'],
+      ['tried', { mallard: true, 'barn-owl': false }], ['tries', 'mallard'], ['tries', 'barn-owl'], ['toggle', 'mallard'], ['ids'], ['reset'], ['ids'],
+    ],
+  },
+  { title: 'A look out from before', of: 'Lookout', save: { list: [{ id: 'mallard', tries: 2 }] }, steps: [['tries', 'mallard'], ['toggle', 'tui'], ['ids']] },
   {
     title: 'Fifteen rolls from one small place', // something new on each, as long as there is
     of: 'Collection',

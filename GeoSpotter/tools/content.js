@@ -4,6 +4,7 @@
 import { CONFIG } from '../js/config.js';
 import { CATALOG, CATALOG_VERSION } from '../js/data/wildlife/catalog.js';
 import { CREATURES } from '../js/data/models/models.js';
+import { BONDS, PAIRS } from '../js/data/wildlife/pairs.js';
 import { SPECIES_INFO } from '../js/data/wildlife/species-info.js';
 import { APPROACHES, ROLES } from '../js/data/wildlife/types.js';
 import { REGIONS } from '../js/data/world/regions.js';
@@ -11,8 +12,7 @@ import { homeHere, isFrom, livesHere, regionsAt } from '../js/core/world/regions
 import { poolOf } from '../js/core/film/rolls.js';
 import { allLooks, lookOdds } from '../js/core/wildlife/skins.js';
 
-const { BIOMES, GROUPS, ITEMS, MOVEMENT, POI_KINDS, RARITY, ROLLS, SCENES, SIZES, SKINS, SNAP } = CONFIG;
-const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+const { BIOMES, CORNER, GROUPS, ITEMS, MOVEMENT, POI_KINDS, RARITY, ROLLS, SCENES, SIZES, SKINS, SNAP } = CONFIG;
 const TIMES = ['day', 'twilight', 'night'];
 
 const table = (heads, rows) => [`| ${heads.join(' | ')} |`, `|${heads.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n');
@@ -48,11 +48,21 @@ function gaps() {
     const here = regionsAt(...at, REGIONS);
     const homes = wild.map((e) => [e, homeHere(e, here)]).filter(([, home]) => home);
     const resident = homes.filter(([, { how }]) => how !== 'visits');
+    const ids = new Set(homes.map(([e]) => e.id));
     const out = (season, time) => resident.filter(([e, home]) => home.seasons.includes(season) && e.time.includes(time)).length;
-    return [region, ring, homes.filter(([, home]) => home.region === id).length, resident.length, resident.filter(([e]) => !GROUPS[e.group].still).length, homes.length - resident.length, out('summer', 'day'), out('winter', 'day'), out('winter', 'night')];
+    return [region, ring, homes.filter(([, home]) => home.region === id).length, resident.length, resident.filter(([e]) => !GROUPS[e.group].still).length, homes.length - resident.length, out('summer', 'day'), out('winter', 'day'), out('winter', 'night'), PAIRS.filter(({ a, b }) => ids.has(a) && ids.has(b)).length];
   };
   const drawn = Object.entries(REGIONS).filter(([, r]) => r.shapes && r.ring < 3);
-  return table(['Region', 'Ring', 'Of its own', 'To meet there', 'Of those, animals', 'Rare visitors', 'Summer, day', 'Winter, day', 'Winter, night'], drawn.map(row));
+  return table(['Region', 'Ring', 'Of its own', 'To meet there', 'Of those, animals', 'Rare visitors', 'Summer, day', 'Winter, day', 'Winter, night', 'Pairs'], drawn.map(row));
+}
+
+/** The species that belong together (data/wildlife/pairs.js), by what they are to each other. */
+function pairs() {
+  const names = ({ a, b }) => `${name(a)} & ${name(b)}`;
+  return table(['What it is', 'Pairs', 'Which'], Object.entries(BONDS).map(([id, bond]) => {
+    const own = PAIRS.filter((p) => p.bond === id);
+    return [`${bond.name}: ${bond.text}`, own.length, own.map((p) => `${p.title} (${names(p)})`).join(' · ')];
+  }));
 }
 
 function places() {
@@ -93,7 +103,7 @@ function rewards() {
     [
       ['Level up', '100 · L · (L − 1) XP', Object.entries(CONFIG.LEVEL_GIFTS).map(([every, gift]) => `${every > 1 ? `every ${every} levels ` : ''}${items(gift)}`).join('; ')],
       ['Clearing an area', `photograph everything within ${CONFIG.CLEAR.RADIUS_M} m of a nature stop you visited`, `${CONFIG.CLEAR.XP} XP, ${items(CONFIG.CLEAR.DROPS)}; ${range(CONFIG.CLEAR.ROAMERS)} animals come out for ${CONFIG.CLEAR.ROAM_MIN} minutes`],
-      ['Flowers in bloom', `${CONFIG.BLOOM.POLLEN} pollen, by themselves after a photo`, `${CONFIG.BLOOM.FLOWERS} flowers open around you; ${range(CONFIG.CLEAR.ROAMERS)} animals come to them for ${CONFIG.CLEAR.ROAM_MIN} minutes, pollinators first`],
+      ['A wild corner', `${CORNER.POLLEN} pollen, at the flower on the map`, `${CORNER.FLOWERS} flowers open around you; for ${CONFIG.CLEAR.ROAM_MIN} minutes ${CORNER.GUESTS.ROAMERS[0]} animals come to them, one every ${CORNER.GUESTS.EVERY_MIN} minutes. First who you look out for: ${byRarity(CORNER.CHANCE)} by rarity, as much again after each time it didn’t come`],
       ['Signposts', `every km, ${MOVEMENT.MARKERS_PER_DAY} a day at most, in turns`, MOVEMENT.MARKER_DROPS.map(items).join(' → ')],
       ...MOVEMENT.WEEKLY_KM.map((km) => [`Weekly goal ${km} km`, 'from Monday to Sunday', items(MOVEMENT.WEEKLY_REWARDS[km])]),
       ['Distance badges', 'in your whole life', MOVEMENT.BADGES_KM.map((km) => `${km} km`).join(', ')],
@@ -155,6 +165,12 @@ ${gaps()}
 ## Types
 
 ${types()}
+
+## Pairs
+
+${pairs()}
+
+A pair pays ${byRarity(CONFIG.PAIRS.XP)} XP (by the rarest of the two) and ${items(CONFIG.PAIRS.GIFT)}, once.
 
 ## Looks, sizes and shots
 

@@ -437,6 +437,10 @@
     [[4,null,"red-fox"],1]
    ],
    "buddy.senses": [
+    [[1,"eurasian-jay","english-oak",5,true],false],
+    [[2,"eurasian-jay","english-oak",5,true],true],
+    [[2,"eurasian-jay","english-oak",5,false],false],
+    [[2,"eurasian-jay","english-oak",500,true],false],
     [[1,"red-fox","eurasian-otter",5],false],
     [[2,"red-fox","eurasian-otter",160],true],
     [[2,"red-fox","eurasian-otter",160.1],false],

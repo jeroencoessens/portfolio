@@ -62,8 +62,11 @@ export const WORDS = {
     roll: 'You found a lost roll of film!',
     badge: '{0} km walked: a new badge!',
     badgeOf: '{0} km of {1}: a new badge!', // a biome
-    bloom: 'Your pollen made flowers open!',
-    buddy: '{0} walks with you now',
+    corner: 'You have enough pollen: let a wild corner grow!',
+    // what you look out for
+    about: 'There’s one! {0}',
+    notAbout: 'None around right now. You’ll see it when one turns up.',
+    instead: 'Three at a time: this one made room.',
     stamp: 'New stamp: {0}',
     cleared: 'All photographed: more animals are coming!',
     slowDown: 'Slow down to take a photo',
@@ -78,6 +81,33 @@ export const WORDS = {
     notSaved: 'Your progress can’t be saved: the storage is full or blocked.',
     rollKept: 'All five are in your collection',
     rollFailed: 'The film didn’t load. Try again.',
+  },
+  corner: {
+    title: 'A wild corner',
+    what: 'Let flowers open where you stand. For half an hour animals come to them.',
+    open: ['Animals come to it for {0} more minute.', 'Animals come to it for {0} more minutes.'],
+    nobody: 'Look out for a species, and it comes here first.',
+    who: 'Who lives here?',
+    of: '{0} of {1} pollen. Every photo brings more.',
+    closed: 'Not on this ground: walk on to open land.',
+    grow: 'Let it grow',
+    // will it come…
+    sure: 'Will come',
+    likely: 'Likely comes',
+    luck: 'Comes with luck',
+    or: 'or',
+    not: {
+      stays: 'Stays where it is',
+      ground: 'Lives in {0}',
+      time: 'Out {0}',
+      season: 'Here in {0}',
+      visits: 'Only passes by',
+      region: 'Lives far from here',
+    },
+    // …and did it?
+    came: 'It came!',
+    may: 'May still come',
+    missed: 'Not this time: next time is likelier',
   },
   now: { title: 'Now', out: 'See {0} species', town: 'Wildlife is where the green and the water are.' },
 
@@ -128,6 +158,8 @@ export const WORDS = {
     early: 'Too soon',
     late: 'Too late',
     best: 'Your best!', // circle
+    further: 'All the way round, and it’s a photo.',
+    wheels: 'To walk round it or come closer, turn the wheels.', // for who drags
     shiny: 'Shiny!',
     shy: ['Bold', 'Curious', 'Careful', 'Shy', 'Very shy'], // CONFIG.SHYNESS
     red: 'The redder the ring, the less it holds still. The greener, the surer.',
@@ -147,7 +179,7 @@ export const WORDS = {
     smellOf: 'You smell of {0} now.',
     smells: { forest: 'pine', park: 'cut grass', meadow: 'wild flowers', wetland: 'water mint', water: 'wet reeds', beach: 'salt and sea holly', farmland: 'clover', mountain: 'thyme', urban: 'lavender' },
   },
-  after: { keep: 'Keep it', isNew: 'New', newLook: 'New look', shiny: 'Shiny', yours: 'Your photo: {0}', best: 'You had a better one: that stays in your collection.' },
+  after: { keep: 'Keep it', isNew: 'New', newLook: 'New look', shiny: 'Shiny', yours: 'Your photo: {0}', best: 'You had a better one: that stays in your collection.', sought: 'You looked out for it', pair: 'Half of a pair', pairReady: 'That makes a pair!' },
 
   // --- lost rolls of film ---
   rolls: {
@@ -204,6 +236,7 @@ export const WORDS = {
   collection: {
     mine: 'My film',
     region: 'Around here',
+    pairs: 'Pairs',
     search: 'Search {0} species',
     clear: 'Clear',
     filters: 'Filters and order',
@@ -221,11 +254,30 @@ export const WORDS = {
     seen: 'Seen on film, not met yet',
     shiny: 'A shiny one',
   },
+  // --- species that belong together ---
+  pairs: {
+    what: 'Two species that belong together. Find both, put them together and see why.',
+    here: 'Pairs around here',
+    done: '{0} of {1} pairs',
+    // on a pair, by how far you are
+    find: 'Find the {0}',
+    ready: 'You found both!',
+    join: 'Put them together',
+    // the parts of the list
+    half: 'Find the other half',
+    made: 'Together',
+    none: 'Who could they be?',
+    far: 'The other half lives elsewhere',
+    elsewhere: ['And {0} more, elsewhere in the world.', 'And {0} more, elsewhere in the world.'],
+    bonds: 'What two can be to each other',
+  },
   species: {
     unknown: 'Unknown {0}',
     light: 'Hold its film to the light',
     walk: 'Walk with it',
     isBuddy: 'Your buddy',
+    lookOut: 'Look out for it',
+    looking: 'Looking out for it',
     shots: 'Shot list',
     shotsTo: 'All of these, and its film gets finer.',
     shotsDone: 'You have them all: its film is finer for good.',
@@ -268,7 +320,7 @@ export const WORDS = {
     bond: 'Bond level {0}',
     seenIn: 'Seen in {0}',
   },
-  me: { level: 'Level', toGo: '{0} XP to level {1}', species: 'species met', atEase: 'at ease', circle: 'best circle', free: 'set free' },
+  me: { level: 'Level', toGo: '{0} XP to level {1}', species: 'species met', pairs: 'pairs', atEase: 'at ease', circle: 'best circle', free: 'set free', places: 'stamps' },
   buddy: {
     toHeart: '{0} to the next heart',
     twice: 'Hearts come twice as fast here: {0}',

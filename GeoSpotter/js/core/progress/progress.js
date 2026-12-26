@@ -8,7 +8,7 @@
 //   anything else – no XP.
 //   cleared      – a nature stop whose nearby wildlife was all observed while it was visited
 //                  (app/wildlife/clearing.js decides; this class just remembers when).
-//   in bloom     – where your pollen opened flowers (app/wildlife/bloom.js decides; remembered here, like a cleared area).
+//   corner       – the wild corner you let grow with your pollen (app/wildlife/corner.js decides; remembered here: where, and since when).
 //
 // XP used to be called "points": the save keeps the old `points` field, so progress carries over.
 // Persistence goes through a {load(), save(data)} adapter (localStorage here, PlayerPrefs in Unity).
@@ -22,7 +22,7 @@ import { Emitter } from '../base/events.js';
 import { isScene } from '../places/scenes.js';
 
 const DAY_MS = 24 * 3600 * 1000;
-const NO_STATS = { visited: 0, acted: 0, observed: 0, cleared: 0, released: 0, bloomed: 0, drawn: 0, bestCircle: 0, scented: 0 };
+const NO_STATS = { visited: 0, acted: 0, observed: 0, cleared: 0, released: 0, corners: 0, drawn: 0, bestCircle: 0, scented: 0 };
 
 /** Total XP needed to reach a level: L2 = 200, L3 = 600, L4 = 1200, L5 = 2000… */
 export const xpForLevel = (level) => 100 * level * (level - 1);
@@ -63,8 +63,8 @@ export class Progress extends Emitter {
       done: saved.done || {}, // poi id -> time the action was performed
       cleared: saved.cleared || {}, // stop id -> time its area was cleared
       clearedAs: saved.clearedAs || {}, // stop id -> {biome, season, daylight} then (its roamers stay the same)
-      blooms: saved.blooms || {}, // id -> {at, lat, lng, as}: where flowers opened, and the moment
-      stats: { ...NO_STATS, ...(saved.stats || {}) },
+      corner: saved.corner || null, // see `corner`
+      stats: Object.fromEntries(Object.entries(NO_STATS).map(([id, none]) => [id, saved.stats?.[id] ?? none])),
     };
   }
 
@@ -158,12 +158,15 @@ export class Progress extends Emitter {
     return Object.keys(this.data.cleared).map((id) => [id, this.clearOf(id)]);
   }
 
-  /** Every remembered place where your flowers opened: [id, {at, lat, lng, as}][]. */
-  blooms() {
-    return Object.entries(this.data.blooms);
+  /**
+   * The wild corner you let grow last, or null: {id, at, lat, lng, as, comes}. as: the ground and the moment then (as in markCleared); comes: which of
+   * the species you looked out for come to it (core/wildlife/corner.js whoComes). It's over when its time is.
+   */
+  get corner() {
+    return this.data.corner;
   }
 
-  /** Counters: visited, acted, observed, cleared, released, bloomed, drawn (photos taken with a circle), scented (scents used); and bestCircle, in percents. */
+  /** Counters: visited, acted, observed, cleared, released, corners (wild ones you let grow), drawn (photos taken with a circle), scented (scents used); and bestCircle, in percents. */
   get stats() {
     return this.data.stats;
   }
@@ -182,14 +185,9 @@ export class Progress extends Emitter {
     this.#save(now);
   }
 
-  /** How many areas were cleared in the last day. */
-  recentClearCount(now = Date.now()) {
-    return Object.values(this.data.cleared).filter((t) => now - t < DAY_MS).length;
-  }
-
   /**
    * XP from something else than visiting or liberating a place.
-   * @param {'observed'|'cleared'|'rescued'|'released'} what  observed and released are counted for the profile here
+   * @param {'observed'|'cleared'|'rescued'|'released'|'paired'} what  observed and released are counted for the profile here
    */
   grant(poi, xp, what, now = Date.now()) {
     if (what === 'observed' || what === 'released') this.data.stats[what]++;
@@ -208,20 +206,15 @@ export class Progress extends Emitter {
     this.#save(now);
   }
 
-  /**
-   * Remember that flowers opened here, and the biome and context then (as in markCleared). Returns its id.
-   * @param {{lat:number, lng:number}} at
-   */
-  markBloom({ lat, lng }, as, now = Date.now()) {
-    const id = `bloom:${now}`;
-    this.data.blooms[id] = { at: now, lat, lng, as };
-    this.data.stats.bloomed++;
+  /** A wild corner opens. @param {{lat:number, lng:number, as:object, comes:Record<string, boolean>}} corner */
+  growCorner(corner, now = Date.now()) {
+    this.data.corner = { id: `corner:${now}`, at: now, ...corner };
+    this.data.stats.corners++;
     this.#save(now);
-    return id;
   }
 
   reset(now = Date.now()) {
-    this.data = { points: 0, visits: {}, done: {}, cleared: {}, clearedAs: {}, blooms: {}, stats: { ...NO_STATS } };
+    this.data = { points: 0, visits: {}, done: {}, cleared: {}, clearedAs: {}, corner: null, stats: { ...NO_STATS } };
     this.#save(now);
     this.emit('changed');
   }
@@ -236,13 +229,12 @@ export class Progress extends Emitter {
   }
 
   #save(now) {
-    // Keep the save small: forget visits, clears, blooms and symbolic scenes whose effect ended long ago.
+    // Keep the save small: forget visits, clears and symbolic scenes whose effect ended long ago.
     const cutoff = now - this.cooldownMs * 4;
     for (const [id, t] of Object.entries(this.data.visits)) if (t < cutoff) delete this.data.visits[id];
     for (const [id, t] of Object.entries(this.data.cleared)) if (t < now - DAY_MS) delete this.data.cleared[id];
     for (const [id, t] of Object.entries(this.data.done)) if (isScene(id) && t < now - DAY_MS) delete this.data.done[id];
     for (const id of Object.keys(this.data.clearedAs)) if (!(id in this.data.cleared)) delete this.data.clearedAs[id];
-    for (const [id, { at }] of Object.entries(this.data.blooms)) if (at < now - DAY_MS) delete this.data.blooms[id];
     this.store?.save(this.data);
   }
 }

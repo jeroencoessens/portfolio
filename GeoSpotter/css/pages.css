@@ -47,7 +47,7 @@
   width: clamp(104px, 19dvh, 168px); /* so the numbers under it are on the screen too */
   scroll-snap-align: start;
 }
-/* Four numbers, each a way to its own page. */
+/* A number, and a way to its own page. */
 .tile b {
   display: block;
   margin-bottom: 2px;
@@ -74,16 +74,6 @@
   justify-content: center;
   gap: 8px;
   margin-top: 8px;
-}
-/* On a phone on its side they're next to each other. */
-@media (max-height: 520px) {
-  .who {
-    flex-direction: row;
-    text-align: left;
-  }
-  .hearts {
-    justify-content: flex-start;
-  }
 }
 .hearts svg {
   color: var(--deep);
@@ -188,12 +178,13 @@
 /* ---------- Care ---------- */
 .patient {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 10px 14px;
   padding: 12px;
 }
 .patient > div {
-  flex: 1;
+  flex: 1 1 110px;
   display: grid;
   gap: 5px;
   min-width: 0;
@@ -235,11 +226,4 @@
   margin-bottom: 4px;
   background: var(--bright);
   color: var(--on);
-}
-/* None yet. */
-.stamp.blank {
-  background: var(--wash);
-}
-.stamp.blank > span {
-  background: var(--tint);
 }

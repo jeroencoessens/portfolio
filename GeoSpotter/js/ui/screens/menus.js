@@ -9,6 +9,7 @@
 import { svgIcon } from '../../data/screens/icons.js';
 import { HUE_OF } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
+import { PAIRS } from '../../data/wildlife/pairs.js';
 import { replay } from '../base/motion.js';
 import { Overlay } from '../base/overlay.js';
 import { drawPage } from '../base/page.js';
@@ -35,7 +36,7 @@ const TABS = {
     walks: { icon: 'ui:footprints', page: walksPage },
   },
   bag: {
-    collection: { icon: 'ui:photos', waiting: ({ inventory }) => inventory.count('roll') },
+    collection: { icon: 'ui:photos', waiting: ({ inventory, pairs, collection }) => inventory.count('roll') + pairs.ready(PAIRS, collection).length },
     items: { icon: 'ui:backpack', page: itemsPage },
     care: { icon: 'ui:hand-heart', page: carePage, waiting: ({ care }) => care.readyCount },
     stamps: { icon: 'ui:stamp', page: stampsPage },
@@ -44,10 +45,10 @@ const TABS = {
 
 export class Menus extends Overlay {
   /**
-   * Its callbacks: context() → the world now, chooseBuddy(id), release(uid), feed(uid), openRolls(), holdFrames(id, look), picture(entry, look, size) →
+   * Its callbacks: context() → the world now, chooseBuddy(id), release(uid), feed(uid), lookFor(id), joinPair(id), openRolls(), holdFrames(id, look), picture(entry, look, size) →
    * Promise<url|null>, rescuePlaces() and unstampedNearby() → the nearest places, coloured(hue): the crayon of the page that's open now
    * (data/screens/theme.js), speciesOpened(entry), closed().
-   * @param {{collection, inventory, progress, movement, care, passport, sound}} saves
+   * @param {{collection, pairs, lookout, inventory, progress, movement, care, passport, sound}} saves
    */
   constructor(saves) {
     super('menu');
@@ -70,6 +71,8 @@ export class Menus extends Overlay {
       hold: (id, look) => this.handlers.holdFrames(id, look),
       role: (role) => this.#sameRole(role),
       buddy: (id) => this.handlers.chooseBuddy(id),
+      lookFor: (id) => this.handlers.lookFor(id),
+      pair: (id) => this.openPair(id),
     }));
     this.swipe = new Swipe(this.el, {
       page: () => (this.page.hidden ? this.body : this.page),
@@ -125,9 +128,15 @@ export class Menus extends Overlay {
     replay(this.el, 'open');
   }
 
-  /** One view of the collection (core/collection/field-guide.js SCOPES), with these words in its search field. place: a region, or where you are. */
+  /** One view of the collection (ui/collection/collection.js), with these words in its search field. place: a region, or where you are. */
   openCollection(view, text = '', place = null) {
     this.open('bag', 'collection', [view, text, place]);
+  }
+
+  /** The pairs, with this one open. */
+  openPair(id) {
+    this.openCollection('pairs', id);
+    this.body.querySelector('[data-pair][open]')?.scrollIntoView({ block: 'center' });
   }
 
   close() {
@@ -166,12 +175,21 @@ export class Menus extends Overlay {
   }
 
   /** What the buttons on the pages do. The collection has some of its own. */
-  #tap({ go, species, look, buddy, release, feed, act }) {
+  #tap({ go, species, look, buddy, release, feed, lookout, join, face, act }) {
     const { handlers } = this;
-    if (go) this.open(...go.split('/'));
+    if (go) {
+      const [menu, tab, ...where] = go.split('/');
+      this.open(menu, tab, where.length ? where : null);
+    }
     if (species) this.openSpecies(species, look);
     if (release) handlers.release(release);
     if (feed) handlers.feed(feed);
+    if (lookout) handlers.lookFor(lookout);
+    if (join) handlers.joinPair(join);
+    if (face) {
+      this.close();
+      handlers.faceTo(face);
+    }
     if (act === 'rolls') handlers.openRolls();
     if (act === 'pick') this.#pick(!this.picking);
     if (act === 'sound') {
@@ -215,7 +233,7 @@ export class Menus extends Overlay {
   }
 
   #drawSpecies(page, entry, look = null) {
-    page.el.className = `menu-body menu-species hue-${HUE_OF.role[entry.role]}`;
+    page.el.className = `menu-body wide menu-species hue-${HUE_OF.role[entry.role]}`;
     page.open(entry, look, this.#all);
   }
 
@@ -226,10 +244,11 @@ export class Menus extends Overlay {
     this.handlers.speciesOpened(this.speciesPage.entry);
   }
 
-  /** Who else does that for nature: in the list you came from, otherwise in your film. */
+  /** Who else does that for nature: in the list you came from (from a pair: who lives here), otherwise in your film. */
   #sameRole(role) {
     const { view, place } = this.collection;
-    this.openCollection(this.tab === 'collection' ? view : 'mine', this.collection.wordOf('role', role), place);
+    const list = this.tab !== 'collection' ? 'mine' : view === 'pairs' ? 'region' : view;
+    this.openCollection(list, this.collection.wordOf('role', role), place);
   }
 
   /** The species on that side; after the last one the first. */
@@ -335,7 +354,7 @@ export class Menus extends Overlay {
   #drawTab(el, tab) {
     const all = this.#all;
     const { page } = TABS[this.menu][tab];
-    el.className = `menu-body hue-${HUE_OF.page[tab]}`;
+    el.className = `menu-body hue-${HUE_OF.page[tab]}${page ? '' : ' wide'}`;
     if (page) drawPage(el, page(all), all.picture);
     else this.collection.draw(el, all);
   }

@@ -2,7 +2,7 @@
 // it (a spot counts once photographed after the visit, even if it re-rolled since). Then 3–5
 // animals come out and roam around the stop for a while (derived from the stop and the time it
 // was cleared, so they survive a reload; personal to this player). Sometimes a hurt animal is
-// found there too (app/care/care.js). The same animals come to flowers in bloom (app/wildlife/bloom.js).
+// found there too (app/care/care.js). They come to a wild corner as well (app/wildlife/corner.js).
 
 import { CONFIG, kindOf } from '../../config.js';
 import { haversineM } from '../../core/base/geo.js';
@@ -60,37 +60,45 @@ export function checkClears() {
 
 const ROAM_MS = CONFIG.CLEAR.ROAM_MIN * 60000;
 
-/** The flowers that are open now (app/wildlife/bloom.js: as long as the animals stay), and near enough to draw. */
-export const openBlooms = (now = Date.now()) =>
-  progress.blooms().filter(([, b]) => now - b.at < ROAM_MS && haversineM(b.lat, b.lng, game.player.lat, game.player.lng) < CONFIG.RENDER.MODEL_M);
+/** Your wild corner (app/wildlife/corner.js) while it's open: as long as animals roam. Otherwise null. */
+export const openCorner = (now = Date.now()) => (progress.corner && now - progress.corner.at < ROAM_MS ? progress.corner : null);
+
+/** Who comes out somewhere, and when. spot: the middle of it; rules: how many, how often; first: who come before the others */
+const comeOut = ({ id, at, as, spot, rules, first }) =>
+  roamersFor({
+    stopId: id, clearedAt: at, as: asThere(as || asNow(spot), spot), catalog: app.catalog, groups: CONFIG.GROUPS, rules, spawns: CONFIG.SPAWNS, first,
+    worldSeed: spawnService.seed, skins: CONFIG.SKINS,
+  });
+
+/** Who comes to a wild corner, and when: of what you looked out for, those who would come before all others. */
+export const guestsOf = (corner) =>
+  comeOut({ ...corner, spot: corner, rules: { ...CONFIG.CLEAR, ...CONFIG.CORNER.GUESTS }, first: Object.keys(corner.comes).filter((id) => corner.comes[id]).map((id) => app.byId.get(id)) });
 
 /**
- * Roaming animals around cleared areas and flowers in bloom (core/wildlife/clearing.js roamersFor): the same after a reload;
+ * Roaming animals around cleared areas and in your wild corner (core/wildlife/clearing.js roamersFor): the same after a reload;
  * personal to this player (both are). They wander on loops around the middle of it.
  */
 export function refreshRoamers() {
   const now = Date.now();
   const list = [];
-  if (world.ctx && app.catalog.length) {
-    const cleared = progress.clears().filter(([id, { at }]) => now - at < ROAM_MS && game.pois.has(id));
-    const around = [
-      ...cleared.map(([id, { at, as }]) => ({ id, at, as, spot: game.pois.get(id) })),
-      ...openBlooms(now).map(([id, { at, as, lat, lng }]) => ({ id, at, as, spot: { lat, lng }, likes: CONFIG.BLOOM.LIKED_BY })),
-    ];
-    for (const { id, at, as, spot, likes } of around) {
-      const roamers = roamersFor({
-        stopId: id, clearedAt: at, as: asThere(as || asNow(spot), spot), catalog: app.catalog, groups: CONFIG.GROUPS, rules: CONFIG.CLEAR, spawns: CONFIG.SPAWNS, likes,
-        worldSeed: spawnService.seed, skins: CONFIG.SKINS,
-      });
-      const center = { lat: spot.lat, lng: spot.lng };
-      for (const { entry, instance, biome, skin, roam } of roamers) {
-        if (collection.isCollected(instance)) continue;
-        list.push({ ...wildlifePoi({ entry, instance, biome, skin, ...center, roam: true, bonus: false }), moving: true, heading: 0, roam: { ...roamOnLand(roam, center, spawnService.groundAt), center } });
-      }
+  const add = (roamers, { lat, lng }, guest) => {
+    const center = { lat, lng };
+    for (const { entry, instance, biome, skin, roam } of roamers) {
+      if (roam.start > now || collection.isCollected(instance)) continue; // still on its way, or you have its photo
+      const walk = roamOnLand(roam, center, spawnService.groundAt);
+      list.push({ ...wildlifePoi({ entry, instance, biome, skin, ...center, guest }), moving: walk.speed > 0, heading: 0, roam: { ...walk, center } });
     }
+  };
+  if (world.ctx && app.catalog.length) {
+    for (const [id, { at, as }] of progress.clears()) {
+      const spot = game.pois.get(id);
+      if (spot && now - at < ROAM_MS) add(comeOut({ id, at, as, spot, rules: CONFIG.CLEAR }), spot, false);
+    }
+    const corner = openCorner(now);
+    if (corner && haversineM(game.player.lat, game.player.lng, corner.lat, corner.lng) < CONFIG.SPAWNS.RADIUS_M) add(guestsOf(corner), corner, true);
   }
   const were = sources.roamers;
-  if (list.length === were.length && list.every(({ id }, i) => id === were[i].id)) {
+  if (list.length === were.length && list.every(({ id, moving, roam }, i) => id === were[i].id && (moving || roam.r === were[i].roam.r))) {
     list.forEach(({ roam }, i) => (were[i].roam = roam)); // nobody came or left; new map data may tell where they can walk
     return;
   }

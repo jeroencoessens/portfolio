@@ -5,6 +5,7 @@ import { MAP_CREDITS_HTML, MORE_CREDITS_HTML } from '../../data/screens/credits.
 import { svgIcon } from '../../data/screens/icons.js';
 import { FIRST_FILM } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
+import { esc } from '../base/format.js';
 import { foldOf, pebble } from '../base/pieces.js';
 
 const W = WORDS.intro;
@@ -61,7 +62,9 @@ export class Screens {
     Object.assign(this.handlers, handlers);
   }
 
+  /** Once a part of the game is missing that's all you see: what still comes in after it can't mend it. */
   #show(id) {
+    if (this.broken && id !== 'screen-error') return;
     for (const s of SCREENS) $(s).hidden = s !== id;
   }
 
@@ -101,25 +104,21 @@ export class Screens {
     this.#show('screen-status');
   }
 
-  /** kind: 'denied' | 'nofix' | 'webgl' */
+  /** kind: 'denied' | 'nofix' | 'webgl' (this browser can't draw it) | 'load' (some of the game never came) */
   showError(kind, detail = '') {
-    const content = {
+    if (this.broken) return;
+    const [title, text, help, retryLabel] = {
       denied: [NO.off, NO.offText, DENIED_HELP[platform()], NO.again],
-      nofix: [NO.notYet, WORDS.loading.indoors, `<p>${NO.notYetHelp}${detail ? `<br><small>(${detail})</small>` : ''}</p>`, NO.wait],
-      webgl: [
-        "Can't draw the map",
-        'This browser or device has no WebGL2, which the 3D map needs.',
-        `<p>Try a recent Chrome, Safari or Firefox, and check hardware acceleration is on.
-         ${detail ? `<br><small>(${detail})</small>` : ''}</p>`,
-        'Reload',
-      ],
+      nofix: [NO.notYet, WORDS.loading.indoors, `<p>${NO.notYetHelp}</p>`, NO.wait],
+      webgl: ["Can't draw the map", 'This browser or device has no WebGL2, which the 3D map needs.', '<p>Try a recent Chrome, Safari or Firefox, and check hardware acceleration is on.</p>', 'Reload'],
+      load: ["The game didn't load", 'A part of it got lost on the way. Is your connection all right?', '', 'Reload'],
     }[kind];
-    const [title, text, help, retryLabel] = content;
     $('error-title').textContent = title;
     $('error-text').textContent = text;
-    $('error-help').innerHTML = help;
+    $('error-help').innerHTML = `${help}${detail ? `<p class="small">(${esc(detail)})</p>` : ''}`;
     $('btn-error-retry').textContent = retryLabel;
-    $('btn-error-sim').hidden = kind === 'webgl';
+    this.broken = ['webgl', 'load'].includes(kind); // only a reload helps
+    $('btn-error-sim').hidden = this.broken;
     this.errorKind = kind;
     this.#show('screen-error');
   }

@@ -12,8 +12,8 @@ export const tables = {
   'movement.metresToRoll': { ask: (totalM, nextAtM) => metresToRoll({ totalM, markers: { nextAtM } }, CONFIG.MOVEMENT), rows: [[0, 1000], [4200, 5000], [5000, 6000], [9999.5, 10000]] },
   'movement.bondLevel': { ask: (hearts) => bondLevel(hearts, CONFIG.MOVEMENT.BUDDY.LEVELS), rows: [[0], [4], [5], [14], [15], [39], [40], [99], [100], [101]] },
   'buddy.senses': {
-    ask: (level, buddy, id, distanceM) => senses({ level, buddy: buddy && ENTRY(buddy), entry: ENTRY(id), distanceM }, CONFIG.MOVEMENT.BUDDY),
-    rows: [[1, 'red-fox', 'eurasian-otter', 5], [2, 'red-fox', 'eurasian-otter', CONFIG.MOVEMENT.BUDDY.SENSE_RADIUS_M], [2, 'red-fox', 'eurasian-otter', CONFIG.MOVEMENT.BUDDY.SENSE_RADIUS_M + 0.1], [2, 'red-fox', 'mallard', 5], [2, 'laying-hen', 'mallard', 5], [2, null, 'mallard', 5]],
+    ask: (level, buddy, id, distanceM, paired) => senses({ level, buddy: buddy && ENTRY(buddy), entry: ENTRY(id), distanceM, paired }, CONFIG.MOVEMENT.BUDDY),
+    rows: [[1, 'eurasian-jay', 'english-oak', 5, true], [2, 'eurasian-jay', 'english-oak', 5, true], [2, 'eurasian-jay', 'english-oak', 5, false], [2, 'eurasian-jay', 'english-oak', 500, true], [1, 'red-fox', 'eurasian-otter', 5], [2, 'red-fox', 'eurasian-otter', CONFIG.MOVEMENT.BUDDY.SENSE_RADIUS_M], [2, 'red-fox', 'eurasian-otter', CONFIG.MOVEMENT.BUDDY.SENSE_RADIUS_M + 0.1], [2, 'red-fox', 'mallard', 5], [2, 'laying-hen', 'mallard', 5], [2, null, 'mallard', 5]],
   },
   'buddy.bestFriends': { ask: (level, id) => bestFriends(level, id && ENTRY(id)), rows: [[3, 'red-fox'], [4, 'red-fox'], [4, null]] },
   'buddy.calmFactor': {

@@ -10,7 +10,7 @@ import * as LABELS from '../../data/world/world-labels.js';
 import { esc, cap, say } from '../base/format.js';
 import { Overlay } from '../base/overlay.js';
 import { closeButton, foldOf, pebble } from '../base/pieces.js';
-import { noteFor } from '../../core/world/world.js';
+import { noteFor, seasonThere } from '../../core/world/world.js';
 
 const { DAYLIGHT_ICON, SEASON_ICON, WEATHER_ICON } = LABELS;
 
@@ -31,12 +31,13 @@ export class ContextPopover extends Overlay {
    */
   open({ ctx, nothingHere, out, showOut }) {
     this.showOut = showOut;
+    const season = seasonThere(ctx);
     const known = ctx.tempC !== null && ctx.tempC !== undefined;
     const sign = (icon, hue, text) => `<span>${pebble(icon, { hue, size: 44 })}<b>${esc(text)}</b></span>`;
     this.el.innerHTML = `
-      <div class="card ctx-card">
+      <div class="card hanging">
         <div class="ctx-now">
-          ${sign(SEASON_ICON[ctx.season], HUE_OF.season[ctx.season], cap(ctx.season))}
+          ${sign(SEASON_ICON[season], HUE_OF.season[season], cap(season))}
           ${sign(DAYLIGHT_ICON[ctx.daylight], HUE_OF.daylight[ctx.daylight], cap(ctx.daylight))}
           ${known || ctx.weather ? sign(WEATHER_ICON[ctx.weather] || 'ui:cloud-sun', HUE_OF.weather[ctx.weather], known ? `${ctx.tempC} °C` : cap(ctx.weather)) : ''}
         </div>

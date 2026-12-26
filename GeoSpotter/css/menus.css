@@ -17,7 +17,7 @@
 /* Equal parts of the band, so they all fit on a phone. */
 .tabs {
   grid-area: 1 / 1;
-  padding: calc(8px + var(--safe-top)) calc(8px + var(--safe-right)) 0 calc(8px + var(--safe-left));
+  padding: calc(8px + var(--safe-top)) 8px 0;
 }
 .tab {
   position: relative;
@@ -39,7 +39,7 @@
 .menu-body {
   grid-area: 2 / 1;
   min-width: 0;
-  padding: 16px calc(var(--pad) + var(--safe-right)) calc(112px + var(--safe-bottom)) calc(var(--pad) + var(--safe-left));
+  padding: 16px var(--pad) calc(112px + var(--safe-bottom));
   background: var(--wash);
   overflow: hidden auto;
   overscroll-behavior: contain;
@@ -51,14 +51,20 @@
   z-index: 2;
 }
 .menu-prev {
-  left: calc(var(--side) + var(--safe-left));
+  left: var(--side);
 }
 .menu-next {
-  right: calc(var(--side) + var(--safe-right));
+  right: var(--side);
+}
+/* A tablet: what you read is a column in the middle; the collection and a species' page have a use for all of it. */
+@media (min-width: 700px) {
+  .menu-body:not(.wide) {
+    --pad: calc(50vw - 310px);
+  }
 }
 @media (min-width: 900px) {
-  .overlay.menu {
-    --pad: calc(50vw - 440px); /* a readable column in the middle */
+  .menu-body.wide {
+    --pad: calc(50vw - 440px);
   }
   .menu-prev {
     left: calc(50% - 130px);

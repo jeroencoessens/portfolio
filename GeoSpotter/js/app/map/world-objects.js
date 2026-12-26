@@ -5,7 +5,7 @@
 import { CONFIG, kindOf } from '../../config.js';
 import { haversineM } from '../../core/base/geo.js';
 import { FULL, recognised, renderSet } from '../../core/map/render-set.js';
-import { app, collection, game, movement, progress, sources, view } from '../app.js';
+import { app, collection, game, lookout, movement, progress, sources, view } from '../app.js';
 import { rescueWaiting } from '../care/care.js';
 import { settings } from '../base/settings.js';
 import { buddySenses } from '../walking/buddy.js';
@@ -21,18 +21,23 @@ const readyHere = (poi) => game.isNear(poi.id) && actionable(poi);
 /** Your buddy notices it, also out of reach: it shimmers. */
 const isSensed = (poi) => !!poi.spawn && buddySenses(poi.spawn.entry, game.distances.get(poi.id)) && actionable(poi);
 
-/** An animal too far away to tell what it is: a dark shape (core/map/render-set.js). */
-export const isHidden = ({ spawn }) => !!spawn?.who && !view.recognised.has(spawn.who);
+/** Of a species you look out for (app/wildlife/lookout.js), and you haven't photographed this one. */
+export const isSought = (poi) => !!poi.spawn && lookout.has(poi.spawn.entry.id) && actionable(poi);
+
+/** An animal too far away to tell what it is: a dark shape (core/map/render-set.js). What you look out for you'd know anywhere. */
+export const isHidden = (poi) => !!poi.spawn?.who && !view.recognised.has(poi.spawn.who) && !isSought(poi);
 
 /**
- * How a place or animal looks right now: the three states, plus the buddy's shimmer on wildlife it
- * senses and a bright beacon on landmarks where an animal waits to be rescued.
+ * How a place or animal looks right now: the three states, plus the buddy's shimmer on wildlife it senses, a pin on what you
+ * look out for, and a bright beacon on landmarks where an animal waits to be rescued.
  */
 const visualState = (poi) => ({
   near: readyHere(poi),
   spent: progress.isSpent(poi),
   visited: progress.visitedFraction(poi),
   sensed: isSensed(poi),
+  sought: isSought(poi),
+  led: view.led.has(poi.id),
   hidden: isHidden(poi),
   rescue: rescueWaiting(poi),
 });
@@ -72,7 +77,8 @@ const refreshVisualState = (poi) => app.layer?.objects.setState(poi.id, visualSt
 
 /**
  * Choose what to draw and in how much detail (core/map/render-set.js): the nearest `maxDrawn` things within
- * `drawRadiusM` (debug panel → Objects), plus every rescue place within POI.LANDMARK_RADIUS_M. And which animals you recognise.
+ * `drawRadiusM` (debug panel → Objects), plus every rescue place and all you look out for within POI.LANDMARK_RADIUS_M. And which
+ * animals you recognise.
  * Runs every frame, but only does something when you moved a bit or were asked to (force).
  */
 export function refreshRenderSet(force = false) {
@@ -85,7 +91,7 @@ export function refreshRenderSet(force = false) {
   const animals = [];
   const add = (poi, d) => {
     const sure = game.isNear(poi.id) || isSensed(poi);
-    things.set(poi.id, { poi, id: poi.id, d, place: !poi.spawn, landmark: !poi.spawn && !!kindOf(poi).landmark, live: !!poi.moving || sure });
+    things.set(poi.id, { poi, id: poi.id, d, place: !poi.spawn, landmark: poi.spawn ? isSought(poi) : !!kindOf(poi).landmark, live: !!poi.moving || sure });
     if (poi.spawn?.who) animals.push({ id: poi.spawn.who, d, sure });
   };
   for (const poi of game.pois.values()) add(poi, game.distances.get(poi.id));

@@ -79,6 +79,9 @@ export function homeHere(entry, here) {
   return visits ? { how: 'visits', region: visits.id, ring: VISITOR, seasons: entry.visits.seasons } : null;
 }
 
+/** The seasons you can meet it in here; far from its home, those of the species. */
+export const seasonsHere = (entry, here) => homeHere(entry, here)?.seasons ?? entry.seasons;
+
 /** Is it at home here, whatever the season? A rare visitor isn't. */
 export function livesHere(entry, here) {
   const home = homeHere(entry, here);

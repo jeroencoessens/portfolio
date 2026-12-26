@@ -22,13 +22,13 @@ import { TYPE } from '../js/data/screens/theme.js';
 import { consoleLog } from '../js/services/debug/console-log.js';
 
 const PATIENCE_MS = 5000; // for the next picture of a page
-/** How many words may be on the screen when a page opens (390 × 844; a wider screen may have more). What's cut can be a tap away. The
- *  collection and the stamps are mostly names: a full screen of them is what they're for. */
-const MOST_WORDS = { me: 40, buddy: 25, walks: 30, items: 35, care: 40, stamps: 60, collection: 60, species: 45 };
+/** How many words may be on the screen when a page opens (390 × 844; a wider screen may have more), names on film left out: they're part of a
+ *  picture. What's cut can be a tap away. The stamps are mostly names: a full screen of them is what they're for. */
+const MOST_WORDS = { me: 40, buddy: 25, walks: 30, items: 35, care: 40, stamps: 60, collection: 30, pairs: 75, species: 45 };
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const onScreen = (el, page) => {
   const [r, p] = [el, page].map((e) => e.getBoundingClientRect());
-  return r.width > 0 && r.bottom > p.top && r.top < p.bottom && r.right > p.left && r.left < p.right;
+  return el.checkVisibility() && r.width > 0 && r.bottom > p.top && r.top < p.bottom && r.right > p.left && r.left < p.right;
 };
 
 /** What's wrong with the pictures on screen. */
@@ -77,7 +77,7 @@ function reading(page, most) {
     const { color, fontSize } = getComputedStyle(el);
     if (!el.closest('.frame-words') && parseFloat(fontSize) < TYPE.small) small.add(texts.currentNode.textContent.trim()); // (a name on film is as wide as its frame)
     if (!el.closest(FAINT) && clearness(el, color) < (parseFloat(fontSize) < TYPE.title ? 4.5 : 3)) faint.add(`"${texts.currentNode.textContent.trim()}"`);
-    if (onScreen(el, page)) words += said;
+    if (onScreen(el, page) && !el.closest('.frame-words')) words += said;
   }
   for (const svg of page.querySelectorAll('svg')) {
     const { fill, stroke } = getComputedStyle(svg);
@@ -197,6 +197,12 @@ export async function checkPages() {
     }
     menus.openCollection(view, 'xyz');
     await check(`collection, ${view}, nothing found`, menus.body);
+  }
+  menus.openCollection('pairs');
+  await check('pairs', menus.body, true, MOST_WORDS.pairs);
+  for (const fold of menus.body.querySelectorAll('details')) {
+    fold.open = true; // (one pair at a time)
+    await check(`the pair ${fold.dataset.pair}`, menus.body, true);
   }
   menus.openCollection('region');
   tap(menus.body, '[data-act="regions"]');

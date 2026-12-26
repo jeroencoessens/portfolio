@@ -82,6 +82,9 @@ export function contextAt({ lat, lng, date = new Date(), elevationM = 0, weather
   return ctx;
 }
 
+/** The season as people there know it: it's warm all year in the tropics. For signs and words; what's about goes by the calendar. */
+export const seasonThere = ({ season, zone }) => (zone === 'tropical' ? 'tropical' : season);
+
 /**
  * What's special for wildlife here and now, in one sentence: the weather when it matters, else the time of day, else the season.
  * @param {{season:string, zone:string, daylight:string, weather:string|null}} ctx
@@ -89,13 +92,13 @@ export function contextAt({ lat, lng, date = new Date(), elevationM = 0, weather
  */
 export function noteFor({ season, zone, daylight, weather }, { SEASON_NOTE, DAYLIGHT_NOTE, WEATHER_NOTE }) {
   const warming = daylight === 'day' && (season !== 'winter' || zone === 'tropical'); // a clear sky warms nobody at night or in winter
-  return ((weather !== 'clear' || warming) && WEATHER_NOTE[weather]) || DAYLIGHT_NOTE[daylight] || SEASON_NOTE[season];
+  return ((weather !== 'clear' || warming) && WEATHER_NOTE[weather]) || DAYLIGHT_NOTE[daylight] || SEASON_NOTE[seasonThere({ season, zone })];
 }
 
 /** What to see at a glance, as [what, which]: the weather when you'd notice it, else dusk or night, else the season. */
-export function signOf({ season, daylight, weather }) {
+export function signOf({ season, zone, daylight, weather }) {
   if (['rain', 'snow', 'fog', 'storm'].includes(weather)) return ['weather', weather];
-  return daylight === 'day' ? ['season', season] : ['daylight', daylight];
+  return daylight === 'day' ? ['season', seasonThere({ season, zone })] : ['daylight', daylight];
 }
 
 /** The weather in a word, from the code weather services answer with (WMO 4677): 'clear' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'storm'. */

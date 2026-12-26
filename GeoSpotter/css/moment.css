@@ -46,18 +46,3 @@
 .moment-card .btn {
   margin-top: 8px;
 }
-/* A phone on its side: the picture beside the words, so the button stays on the screen. */
-@media (min-aspect-ratio: 1/1) and (max-height: 500px) {
-  .moment-card {
-    justify-items: start;
-    width: min(560px, 100%);
-    min-height: 180px;
-    margin: 0;
-    padding: 20px 20px 20px 176px;
-    text-align: left;
-  }
-  .moment-art {
-    top: calc(50% - 70px);
-    left: 18px;
-  }
-}

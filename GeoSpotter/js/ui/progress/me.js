@@ -1,4 +1,4 @@
-// Profile → Me: your level and what comes with the next one, your finest finds, and four numbers to be proud of, each a way to the page
+// Profile → Me: your level and what comes with the next one, your finest finds, and six numbers to be proud of, each a way to the page
 // that's about it. In the corner the sound, on or off.
 
 import { CONFIG } from '../../config.js';
@@ -20,7 +20,7 @@ function finest(collection, byId) {
   return finds.length ? `<div class="finest swipe"><ul class="film">${finds.map(one).join('')}</ul></div>` : '';
 }
 
-export function mePage({ progress, collection, byId, sound }) {
+export function mePage({ progress, collection, pairs, passport, byId, sound }) {
   const L = progress.level;
   const from = xpForLevel(L);
   const need = xpForLevel(L + 1) - from;
@@ -36,6 +36,7 @@ export function mePage({ progress, collection, byId, sound }) {
       <div class="lead-line">${toGo}${gifts(levelGift(L + 1, CONFIG.LEVEL_GIFTS))}</div>
     </div>
     ${finest(collection, byId)}
-    <div class="columns">${number(species, W.species, 'bag/collection')}${number(atEase, W.atEase, 'bag/collection')}</div>
-    <div class="columns">${number(bestCircle ? `${bestCircle}%` : '–', W.circle, 'bag/collection')}${number(released, W.free, 'bag/care')}</div>`;
+    <div class="columns">${number(species, W.species, 'bag/collection/mine')}${number(Object.keys(pairs.made).length, W.pairs, 'bag/collection/pairs')}</div>
+    <div class="columns">${number(atEase, W.atEase, `bag/collection/mine/${W.atEase}`)}${number(bestCircle ? `${bestCircle}%` : '–', W.circle, 'bag/collection/mine')}</div>
+    <div class="columns">${number(released, W.free, 'bag/care')}${number(passport.placeCount, W.places, 'bag/stamps')}</div>`;
 }

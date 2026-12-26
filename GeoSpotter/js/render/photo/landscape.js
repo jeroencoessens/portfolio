@@ -1,5 +1,5 @@
 // The far landscape of the photo scene, in three rings around you: rolling hills, a mountain range (with snow caps
-// in the mountains and in winter), and on the urban edge a town whose windows light up at night. Each is
+// in the mountains, and wherever it snows or freezes), and on the urban edge a town whose windows light up at night. Each is
 // built once as a unit ring and painted per encounter. The Unity app's PhotoLandscape.
 
 import * as THREE from 'three';
@@ -71,7 +71,7 @@ export class Landscape {
     const foot = mix(s.hillFar, rock, 0.5);
     paintRing(this.mountains, (h, id) => {
       let c = mix(foot, rock, h);
-      if ((s.snowCaps || s.snowy) && h > snowLine - id * 0.08) c = snow;
+      if (s.snowCaps && h > snowLine - id * 0.08) c = snow;
       return mul(mix(c, haze, 0.35 + 0.2 * (1 - h)), 0.95 + id * 0.1);
     });
 

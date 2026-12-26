@@ -24,7 +24,7 @@
   display: grid;
   place-items: center;
   margin: auto auto 0;
-  width: min(80vw, 340px, max(150px, 100dvh - 390px));
+  width: min(80vw, 340px, max(128px, 100dvh - 440px));
   aspect-ratio: 1;
   border-radius: 50%;
 }
@@ -101,29 +101,4 @@
 .place-more .fold-inside {
   display: grid;
   gap: 10px;
-}
-/* A phone on its side: the disc beside the words. */
-@media (min-aspect-ratio: 1/1) and (max-height: 600px) {
-  .place-card {
-    display: grid;
-    grid-template: auto auto 1fr / minmax(0, 1fr) auto;
-    place-items: start stretch;
-    column-gap: 32px;
-  }
-  .place-head {
-    justify-items: start;
-    text-align: left;
-  }
-  .place-disc-wrap {
-    grid-area: 1 / 2 / 4 / 3;
-    width: min(40vw, 100dvh - 150px);
-    margin: 0;
-  }
-  .place-status {
-    margin: 0;
-    text-align: left;
-  }
-  .place-more {
-    margin: 0;
-  }
 }

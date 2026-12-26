@@ -46,10 +46,10 @@ function announceArea(area) {
   later(() => hud.toast(say(WORDS.toast.stamp, area.name), { icon: 'ui:stamp', ms: 4000 }));
 }
 
-/** Places around you without a stamp yet (the greyed stamps in Bag → Stamps). */
+/** The nearest places without a stamp, for Bag → Stamps. */
 const unstampedNearby = () =>
   game
     .nearestOf((poi) => !poi.spawn && !kindOf(poi).symbolic && !passport.hasPlace(poi.id), 6)
-    .map(({ poi, distanceM }) => ({ name: poi.name, kind: poi.kind, distanceM }));
+    .map(({ poi: { id, name, kind }, distanceM }) => ({ id, name, kind, distanceM }));
 
 menus.on({ unstampedNearby });

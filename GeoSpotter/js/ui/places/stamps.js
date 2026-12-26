@@ -5,16 +5,17 @@ import { CONFIG } from '../../config.js';
 import { svgIcon } from '../../data/screens/icons.js';
 import { HUE_OF } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
-import { day, esc, km, sayMany } from '../base/format.js';
+import { day, esc, sayMany } from '../base/format.js';
 import { fold } from '../base/pieces.js';
+import { nearestList } from './nearest.js';
 
 const W = WORDS.stamps;
 
 export function stampsPage({ passport, unstampedNearby }) {
   const { places, areas } = passport.data;
   const nearby = unstampedNearby(); // the nearest places that have no stamp yet
-  const stamp = (icon, hue, name, under, cls = '') => `<li class="stamp hue-${hue || HUE_OF.page.stamps} ${cls}"><span>${svgIcon(icon, { size: 44 })}</span><b class="two-lines">${esc(name)}</b>${under}</li>`;
-  const ofPlace = ({ kind, name }, ...rest) => stamp(CONFIG.POI_KINDS[kind]?.icon || 'ui:map-pin', HUE_OF.kind[kind], name, ...rest); // the pin: a kind that was in the game once
+  const stamp = (icon, hue, name, at) => `<li class="stamp hue-${hue || HUE_OF.page.stamps}"><span>${svgIcon(icon, { size: 44 })}</span><b class="two-lines">${esc(name)}</b>${day(at)}</li>`;
+  const ofPlace = ({ kind, name, firstAt }) => stamp(CONFIG.POI_KINDS[kind]?.icon || 'ui:map-pin', HUE_OF.kind[kind], name, firstAt); // the pin: a kind that was in the game once
   // Stamps grouped by area, the newest area first; stamps without an area at the end.
   const byArea = new Map();
   for (const [, s] of Object.entries(places).sort((a, b) => b[1].lastAt - a[1].lastAt)) {
@@ -27,8 +28,8 @@ export function stampsPage({ passport, unstampedNearby }) {
 
   return `
     ${groups.length ? `<p class="lead"><b class="big">${sayMany(W.places, passport.placeCount)}</b>${sayMany(W.areas, passport.areaCount)}</p>` : ''}
-    ${groups.map(([key, list]) => `<h3>${esc(key ? areas[key].name : W.elsewhere)}</h3><ul class="stamps">${list.map((s) => ofPlace(s, day(s.firstAt))).join('')}</ul>`).join('')}
+    ${groups.map(([key, list]) => `<h3>${esc(key ? areas[key].name : W.elsewhere)}</h3><ul class="stamps">${list.map(ofPlace).join('')}</ul>`).join('')}
     ${groups.length ? '' : `<p class="empty-line">${W.empty}</p>`}
-    ${photographed.length ? `<h3>${W.photos}</h3><ul class="stamps">${photographed.map((a) => stamp('ui:camera', null, a.name, day(a.firstAt))).join('')}</ul>` : ''}
-    ${nearby.length ? fold('near', W.near, `<ul class="stamps">${nearby.map((n) => ofPlace(n, km(n.distanceM), 'blank')).join('')}</ul>`) : ''}`;
+    ${photographed.length ? `<h3>${W.photos}</h3><ul class="stamps">${photographed.map((a) => stamp('ui:camera', null, a.name, a.firstAt)).join('')}</ul>` : ''}
+    ${nearby.length ? fold('near', W.near, nearestList(nearby)) : ''}`;
 }

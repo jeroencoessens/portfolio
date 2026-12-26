@@ -8,6 +8,8 @@ import { GameState } from '../core/map/game-state.js';
 import { Progress } from '../core/progress/progress.js';
 import { PositionFilter } from '../core/world/position-filter.js';
 import { Collection } from '../core/collection/collection.js';
+import { Lookout } from '../core/collection/lookout.js';
+import { Pairs } from '../core/collection/pairs.js';
 import { Inventory } from '../core/progress/inventory.js';
 import { Movement } from '../core/walking/movement.js';
 import { Passport } from '../core/places/passport.js';
@@ -21,6 +23,7 @@ import { DebugPanel } from '../ui/debug/panel.js';
 import { PhotoGame } from '../ui/photo/photo-game.js';
 import { Menus } from '../ui/screens/menus.js';
 import { ContextPopover } from '../ui/screens/context-popover.js';
+import { CornerCard } from '../ui/wildlife/corner-card.js';
 import { RewardFlight } from '../ui/progress/flight.js';
 import { PlaceCard } from '../ui/places/place-card.js';
 import { RollView } from '../ui/film/roll-view.js';
@@ -49,6 +52,8 @@ export const progress = new Progress({ kinds: CONFIG.POI_KINDS, cooldownMs: CONF
 export const filter = new PositionFilter({ accelNoiseMps2: CONFIG.GEO.ACCEL_NOISE_MPS2, maxAcceptedAccuracyM: CONFIG.GEO.MAX_ACCEPTED_ACCURACY_M });
 export const poiService = new PoiService(CONFIG.POI, CONFIG.MAP_CLASSES);
 export const collection = new Collection({ store: saved('collection'), skins: CONFIG.SKINS, rolls: CONFIG.ROLLS });
+export const pairs = new Pairs({ store: saved('pairs') });
+export const lookout = new Lookout({ most: CONFIG.LOOKOUT.MOST, store: saved('lookout') });
 export const inventory = new Inventory({ items: CONFIG.ITEMS, store: saved('inventory') });
 // Distance per biome used to live in the collection's save (before Dec 2026): carried over once.
 export const movement = new Movement({ rules: CONFIG.MOVEMENT, store: saved('movement'), seedBiomes: collection.legacyWalked });
@@ -79,14 +84,15 @@ const sound = new Sound(settings.sound, (on) => {
   saveSettings();
 });
 export const photoGame = new PhotoGame(inventory, sound);
-export const menus = new Menus({ collection, inventory, progress, movement, care, passport, sound });
+export const menus = new Menus({ collection, pairs, lookout, inventory, progress, movement, care, passport, sound });
 export const contextPopover = new ContextPopover();
+export const cornerCard = new CornerCard();
 export const flight = new RewardFlight();
 export const placeCard = new PlaceCard();
 export const rollView = new RollView({ sound });
 
 /** Is a full-screen view or a menu open? (Then map taps, the action button and movement feedback wait.) */
-export const overlayOpen = () => photoGame.isOpen || menus.isOpen || rollView.isOpen || contextPopover.isOpen || placeCard.isOpen;
+export const overlayOpen = () => photoGame.isOpen || menus.isOpen || rollView.isOpen || contextPopover.isOpen || cornerCard.isOpen || placeCard.isOpen;
 
 // --- mutable state -------------------------------------------------------------------------------
 
@@ -131,6 +137,7 @@ export const view = {
   selected: null, // {id, at}: something the player tapped
   renderSetAt: null, // {lat, lng} where what's drawn was last chosen (app/map/world-objects.js); null = choose again
   levels: new Map(), // …and the result: POI id → level of detail (core/map/render-set.js)
+  led: new Set(), // the nearest one of each species you look out for: POI ids (app/wildlife/lookout.js)
   recognised: new Set(), // the animals you've been near enough to; the others are dark shapes (app/map/world-objects.js isHidden)
   fps: 60, // frames a second, smoothed
 };
@@ -144,7 +151,10 @@ export const catalogReady = import('../data/wildlife/catalog.js')
     spawnService.setCatalog(CATALOG);
     menus.know({ catalog: CATALOG, byId: app.byId });
   })
-  .catch((err) => console.error('[catalog]', err));
+  .catch((err) => {
+    console.error('[catalog]', err);
+    screens.showError('load', err.message); // there would be no animals
+  });
 
 // Sizes, food, facts…: without them the collection's pages are only shorter.
 catalogReady

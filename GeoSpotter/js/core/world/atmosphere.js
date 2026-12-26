@@ -6,13 +6,17 @@ import { hex, mix, mixHex, vivid } from '../base/colour.js';
 
 const isWet = (weather) => weather === 'rain' || weather === 'storm';
 
+/** The season as you see it: the tropics are green all year, and in the subtropics no leaf turns or falls. */
+const seasonSeen = ({ season = 'summer', zone }) => (zone === 'tropical' ? 'lush' : zone === 'subtropical' && ['autumn', 'winter'].includes(season) ? 'summer' : season);
+
 /** How to look things up (data/world/atmosphere.js): the first of these circumstances that a table has, or its `any`. */
-function circumstances({ season = 'summer', zone, weather, ground }) {
-  const now = [ground === 'snow' && 'snow', isWet(weather) && 'wet', ground === 'frost' && 'frost', zone === 'tropical' && 'lush', season].filter(Boolean);
+function circumstances(ctx) {
+  const { weather, ground } = ctx;
+  const now = [ground === 'snow' && 'snow', isWet(weather) && 'wet', ground === 'frost' && 'frost', seasonSeen(ctx)];
   return (table) => table[now.find((k) => k in table) ?? 'any'];
 }
 
-const byWeather = (table, weather) => table[weather] ?? table.any;
+const pick = (table, key) => table[key] ?? table.any;
 
 /**
  * The colours of the map: '#rrggbb' per name (land, forest, water, roadMajor… and sky, horizon, fog), and fogFrom and
@@ -26,13 +30,13 @@ export function paletteFor(ctx, { NATURE, MAP, MAP_IN, WET, DARK, SKY, WEATHER_S
   for (const k of Object.keys(colours)) colours[k] = mixHex(colours[k], DARK.INK, DARK.BY[daylight]);
   const own = WEATHER_SKY[weather];
   for (const [k, dark] of Object.entries(SKY[daylight])) colours[k] = own ? mixHex(own[k], dark, WEATHER_SKY_DARKER[daylight]) : dark;
-  return { ...colours, fogFrom: byWeather(FOG_FROM, weather), horizonFrom: byWeather(HORIZON_FROM, weather) };
+  return { ...colours, fogFrom: pick(FOG_FROM, weather), horizonFrom: pick(HORIZON_FROM, weather) };
 }
 
 /** The light on the map's models: how strong the sun and the sky are, and their colours (grass: what comes back from below). */
 export function mapLight({ daylight = 'day', weather, ground }, { LIGHT: L }) {
   const { SKY, SUN, COLOR } = L.BY[daylight];
-  const dim = byWeather(L.DIM, weather);
+  const dim = pick(L.DIM, weather);
   return {
     sun: SUN * dim,
     sunColor: ground === 'snow' && daylight === 'day' ? L.SNOW_COLOR : COLOR,
@@ -50,7 +54,7 @@ export function photoLight({ sun, sunUp, daylight, weather }, { PHOTO: { LIGHT: 
   const night = daylight === 'night';
   const { SUN: strong, SKY } = sunUp ? L.UP : L.DOWN;
   return {
-    sun: strong * byWeather(SUN, weather),
+    sun: strong * pick(SUN, weather),
     sunColor: !sunUp ? L.MOON_COLOR : sun.altitude < L.LOW ? L.LOW_COLOR : L.SUN_COLOR,
     sky: SKY,
     skyColor: night ? L.NIGHT_SKY_COLOR : L.SKY_COLOR,
@@ -66,10 +70,10 @@ export function photoLight({ sun, sunUp, daylight, weather }, { PHOTO: { LIGHT: 
  */
 export function backdropFor(biome, ctx, data) {
   const { WET, DARK, PHOTO: P } = data;
-  const { season = 'summer', zone, daylight = 'day', weather, ground } = ctx;
+  const { zone, daylight = 'day', weather, ground } = ctx;
   const now = circumstances(ctx);
+  const season = seasonSeen(ctx);
   const snowy = ground === 'snow';
-  const tropical = zone === 'tropical';
   const map = paletteFor(ctx, data);
 
   const c = {};
@@ -101,18 +105,20 @@ export function backdropFor(biome, ctx, data) {
   return {
     ...c,
     ...lists,
-    biome, season, snowy, tropical,
+    biome, season, snowy,
     night: daylight === 'night',
     raining: isWet(weather),
     snowing: weather === 'snow',
     storm: weather === 'storm',
-    bareTrees: !tropical && (season === 'winter' || snowy),
-    snowCaps: biome === 'mountain' || snowy || season === 'winter',
+    bareTrees: snowy || season === 'winter',
+    snowCaps: snowy || (zone !== 'tropical' && (biome === 'mountain' || ground === 'frost')), // the weather's snow, not the calendar's
+    palms: pick(P.PALMS, zone),
+    pines: pick(P.PINES, zone),
     waterKind: P.WATER_OF[biome] || null,
-    flowerDensity: Math.min(1, now(P.BLOOM) * byWeather(P.BLOOM_OF, biome)),
+    flowerDensity: Math.min(1, now(P.BLOOM) * pick(P.BLOOM_OF, biome)),
     sky: dry ? mixHex(map.sky, dry.TO, dry.FAR) : map.sky,
     horizon: map.horizon,
     skyFromDeg: P.SKY_FROM_DEG[dry ? 'dry' : daylight],
-    horizonM: byWeather(P.HORIZON_M, weather) * (biome === 'mountain' && weather !== 'fog' ? P.MOUNTAIN_AIR : 1),
+    horizonM: pick(P.HORIZON_M, weather) * (biome === 'mountain' && weather !== 'fog' ? P.MOUNTAIN_AIR : 1),
   };
 }

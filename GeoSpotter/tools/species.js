@@ -1,5 +1,5 @@
 // The library of species, for a person to check (tools/species.html): every species with its picture, where and when it lives, its two
-// types and all its texts. For one region, one kind or a word at a time, with a tick and a note for each. What you write stays in this
+// types and all its texts, and the pairs with why they are one. For one region, one kind or a word at a time, with a tick and a note for each. What you write stays in this
 // browser until you copy it: one button makes a list of it, to give to whoever changes the data (js/data/wildlife/species/).
 //
 //   library()  everything there is to check, as plain data, from the game's own modules
@@ -10,6 +10,7 @@ import { CONFIG } from '../js/config.js';
 import { foodLabel, groupHas } from '../js/core/wildlife/groups.js';
 import { homeHere, placesByContinent, regionsAt } from '../js/core/world/regions.js';
 import { frameOf } from '../js/core/film/finish.js';
+import { BONDS, PAIRS } from '../js/data/wildlife/pairs.js';
 import { lengthRange, weightRange } from '../js/core/wildlife/size.js';
 import { usualLook } from '../js/core/wildlife/skins.js';
 import { CATALOG, CATALOG_VERSION } from '../js/data/wildlife/catalog.js';
@@ -61,6 +62,8 @@ function library() {
   return {
     version: CATALOG_VERSION,
     species,
+    pairs: PAIRS.map(({ id, a, b, bond, title, why }) => ({ id, a, b, bond, name: title, why })),
+    bonds: each(BONDS, (b) => ({ label: b.name, color: CRAYONS[b.hue].deep, about: b.text, svg: svgIcon(b.icon, { size: 17 }) })),
     continents: placesByContinent(REGIONS).map((c) => ({ name: REGIONS[c.id].name, places: c.places.map(place) })),
     groups: each(GROUPS, (g) => ({ label: g.label, svg: svgIcon(g.icon, { size: 20 }) })),
     roles: Object.fromEntries(Object.entries(ROLES).map(([id, r]) => [id, { label: r.label, color: CRAYONS[HUE_OF.role[id]].deep, about: r.does, svg: svgIcon(r.icon, { size: 17 }) }])),
@@ -82,8 +85,9 @@ function picture(id) {
  * @param {(id:string) => string} [picture]  makes one, when they aren't
  */
 function review(data, picture = (id) => data.pictures[id]) {
-  const KEEP = 'geospotter-species-review'; // in the browser's storage: species id → {ok, note}
-  const byId = new Map(data.species.map((s) => [s.id, s]));
+  const KEEP = 'geospotter-species-review'; // in the browser's storage: id of a species or a pair → {ok, note}
+  const everything = [...data.species, ...data.pairs];
+  const byId = new Map(everything.map((s) => [s.id, s]));
   const places = data.continents.flatMap((c) => c.places);
   const saved = (() => {
     try {
@@ -105,7 +109,7 @@ function review(data, picture = (id) => data.pictures[id]) {
         `<g data-place="${p.id}" class="ring-${ring}"><title>${esc(p.name)}</title>${p.shapes.map((shape) => `<polygon points="${shape.map(([lat, lng]) => `${lng},${-lat}`).join(' ')}" />`).join('')}</g>`).join('')).join('')}</svg>
       <div class="bar">
         <select id="place" aria-label="Where"><option value="">The whole world</option>${data.continents.map((c) => `<optgroup label="${esc(c.name)}">${c.places.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select>
-        <select id="group" aria-label="Which kind"><option value="">Every kind</option>${Object.entries(data.groups).map(([id, g]) => `<option value="${id}">${esc(g.label)}</option>`).join('')}</select>
+        <select id="group" aria-label="Which kind"><option value="">Every kind</option>${Object.entries(data.groups).map(([id, g]) => `<option value="${id}">${esc(g.label)}</option>`).join('')}<option value="pairs">Pairs</option></select>
         <select id="show" aria-label="Which ones"><option value="">Checked or not</option><option value="todo">Not checked yet</option><option value="note">With a note</option></select>
         <input id="find" type="search" placeholder="A name or a word" aria-label="Find" />
       </div>
@@ -113,11 +117,18 @@ function review(data, picture = (id) => data.pictures[id]) {
     <main id="list"></main>
     <footer><textarea id="text" rows="9" readonly hidden aria-label="Your notes, to copy"></textarea><span id="far"></span><button type="button" id="copy">Copy my notes</button></footer>`;
 
+  const image = (id) => `<img alt="" width="100" height="126" data-picture="${id}" />`;
   const card = (id) => {
     const s = byId.get(id);
     const { ok, note = '' } = saved[id] || {};
-    return `<article data-id="${id}"${ok ? ' class="ok"' : ''}>
-      <img alt="" width="100" height="126" data-picture="${id}" />
+    const check = `<label class="tick"><input type="checkbox"${ok ? ' checked' : ''} />Checked</label>
+      <textarea rows="1" placeholder="What should change?" aria-label="A note about ${esc(s.name)}">${esc(note)}</textarea>`;
+    if (s.bond) {
+      return `<article data-id="${id}" class="pair${ok ? ' ok' : ''}">${image(s.a)}${image(s.b)}
+      <div><h3>${esc(s.name)}</h3><p>${esc(byId.get(s.a).name)} & ${esc(byId.get(s.b).name)}</p><p>${chip(data.bonds[s.bond])}</p></div>
+      <p>${esc(s.why)}</p>${check}</article>`;
+    }
+    return `<article data-id="${id}"${ok ? ' class="ok"' : ''}>${image(id)}
       <div>
         <h3>${esc(s.name)}</h3>
         <p class="sci"><i>${esc(s.sci)}</i> · ${esc(data.rarity[s.rarity].toLowerCase())}</p>
@@ -125,22 +136,22 @@ function review(data, picture = (id) => data.pictures[id]) {
       </div>
       <ul>${s.facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
       <dl>${[...s.homes, ['When', s.when.join(' · ')], ...s.more].map(([k, text]) => `<dt>${esc(k)}</dt><dd>${esc(text)}</dd>`).join('')}</dl>
-      <label class="tick"><input type="checkbox"${ok ? ' checked' : ''} />Checked</label>
-      <textarea rows="1" placeholder="What should change?" aria-label="A note about ${esc(s.name)}">${esc(note)}</textarea>
+      ${check}
     </article>`;
   };
 
   const fits = (id) => {
     const s = byId.get(id);
     const { ok, note } = saved[id] || {};
-    if ((now.group && s.group !== now.group) || (now.show === 'todo' && ok) || (now.show === 'note' && !note)) return false;
-    return !now.find || [s.name, s.sci, ...s.facts, ...s.more.flat()].join(' ').toLowerCase().includes(now.find.toLowerCase());
+    if ((now.group && (s.group || 'pairs') !== now.group) || (now.show === 'todo' && ok) || (now.show === 'note' && !note)) return false;
+    const words = s.bond ? [s.name, byId.get(s.a).name, byId.get(s.b).name, s.why] : [s.name, s.sci, ...s.facts, ...s.more.flat()];
+    return !now.find || words.join(' ').toLowerCase().includes(now.find.toLowerCase());
   };
 
   const far = () => {
     const done = Object.values(saved).filter((s) => s.ok).length;
     const notes = Object.values(saved).filter((s) => s.note).length;
-    $('far').textContent = `${done} of ${data.species.length} checked${notes ? `, ${notes} ${notes === 1 ? 'note' : 'notes'}` : ''}`;
+    $('far').textContent = `${done} of ${everything.length} checked${notes ? `, ${notes} ${notes === 1 ? 'note' : 'notes'}` : ''}`;
     $('copy').disabled = !done && !notes;
   };
 
@@ -154,7 +165,9 @@ function review(data, picture = (id) => data.pictures[id]) {
 
   function draw() {
     const place = places.find((p) => p.id === now.place);
-    const sections = place ? place.sections : Object.entries(data.groups).map(([id, g]) => ({ title: g.label, ids: data.species.filter((s) => s.group === id).map((s) => s.id) }));
+    const species = place ? place.sections : Object.entries(data.groups).map(([id, g]) => ({ title: g.label, ids: data.species.filter((s) => s.group === id).map((s) => s.id) }));
+    const here = new Set(species.flatMap((s) => s.ids));
+    const sections = [...species, { title: 'Pairs', ids: data.pairs.filter((p) => here.has(p.a) && here.has(p.b)).map((p) => p.id) }];
     const shown = sections.map((s) => ({ ...s, ids: s.ids.filter(fits) })).filter((s) => s.ids.length);
     $('list').innerHTML = shown.map((s) => `<section><h2>${esc(s.title)} <span>${s.ids.length}</span></h2><div class="cards">${s.ids.map(card).join('')}</div></section>`).join('') || '<p class="none">Nothing like that here.</p>';
     for (const img of $('list').querySelectorAll('img')) seen.observe(img);
@@ -192,8 +205,8 @@ function review(data, picture = (id) => data.pictures[id]) {
     } else keep(one.dataset.id, { note: e.target.value.trim() });
   });
   $('copy').addEventListener('click', async () => {
-    const lines = data.species.filter((s) => saved[s.id]?.note).map((s) => `- ${s.id} (${s.name}): ${saved[s.id].note}`);
-    const right = data.species.filter((s) => saved[s.id]?.ok).map((s) => s.id);
+    const lines = everything.filter((s) => saved[s.id]?.note).map((s) => `- ${s.id} (${s.name}): ${saved[s.id].note}`);
+    const right = everything.filter((s) => saved[s.id]?.ok).map((s) => s.id);
     const text = `GeoSpotter species review, catalogue version ${data.version}\n\nWhat should change:\n${lines.join('\n') || '- nothing'}\n\nChecked and right (${right.length}): ${right.join(' ') || 'none yet'}\n`;
     try {
       await navigator.clipboard.writeText(text);

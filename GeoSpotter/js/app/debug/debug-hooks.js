@@ -14,7 +14,7 @@ import { BUILD } from '../../version.js';
 import { pageInfo } from '../../ui/debug/device.js';
 import { topColors } from '../../ui/base/status-bar.js';
 import { act, tapPlace } from '../screens/actions.js';
-import { bloomWhenFull } from '../wildlife/bloom.js';
+import { grow } from '../wildlife/corner.js';
 import { speedNow } from '../world/avatar.js';
 import { startGps, startSim } from '../world/location.js';
 import { exportGpsLog, goTo, search, walkFromRealPosition } from './travel.js';
@@ -40,10 +40,10 @@ const setting = (name, apply) => (v) => {
   apply?.(v);
 };
 
-/** Fill the ring of pollen, and let it go: flowers open here. */
-function bloom() {
-  inventory.add({ pollen: Math.max(0, CONFIG.BLOOM.POLLEN - inventory.count('pollen')) });
-  bloomWhenFull();
+/** Enough pollen for a wild corner, and one opens here. */
+function corner() {
+  inventory.add({ pollen: Math.max(0, CONFIG.CORNER.POLLEN - inventory.count('pollen')) });
+  return grow();
 }
 
 export function wireDebug() {
@@ -105,10 +105,10 @@ export function wireDebug() {
       openRolls();
     },
     fillBag: () => {
-      inventory.add({ film: 60, film800: 40, film3200: 30, scent: 10, meal: 10, pollen: Math.max(0, CONFIG.BLOOM.POLLEN - 60 - inventory.count('pollen')) });
+      inventory.add({ film: 60, film800: 40, film3200: 30, scent: 10, meal: 10, pollen: Math.max(0, CONFIG.CORNER.POLLEN - 60 - inventory.count('pollen')) });
       hud.toast('Film, scents, meals, and nearly enough pollen.');
     },
-    bloom,
+    corner,
     resetCollection: () => {
       resetCollection();
       hud.toast('Collection reset.');
@@ -241,9 +241,9 @@ function exposeConsoleHelpers() {
     buddy: chooseBuddy,
     rescue: (source = 'test') => showRescue(rescue(source)),
     release,
-    /** What flies to the bag (ui/progress/flight.js), and flowers here and now. */
+    /** What flies to the bag (ui/progress/flight.js), and a wild corner here and now. */
     flight,
-    bloom,
+    corner,
     /** Bag → Collection: a species' own page, and photos to fill it with. */
     openSpecies: (id) => {
       openBag();

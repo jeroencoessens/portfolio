@@ -15,7 +15,7 @@ export const mapReady = new Promise((resolve) => (ready = resolve));
 export function ensureMap(lat, lng) {
   creating ??= create(lat, lng).catch((err) => {
     console.error(err);
-    screens.showError('webgl', err.message);
+    screens.showError(document.createElement('canvas').getContext('webgl2') ? 'load' : 'webgl', err.message);
     return false;
   });
   return creating;

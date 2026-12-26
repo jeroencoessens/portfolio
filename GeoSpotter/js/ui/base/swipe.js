@@ -2,7 +2,7 @@
 // that's where you are, otherwise it comes back. A tab or an arrow does the same by itself: go(). Up and down stays the browser's (css:
 // touch-action), and what you slide along, drag or type in keeps its own.
 
-import { reduceMotion } from './motion.js';
+import { keepFinger, reduceMotion } from './motion.js';
 
 const KEEPS = '.swipe, input, dialog';
 const START_PX = 10; // this far, and more sideways than up or down: a swipe
@@ -75,11 +75,7 @@ export class Swipe {
       const [dx, dy] = [x - finger.x, y - finger.y].map(Math.abs);
       if (Math.max(dx, dy) < START_PX) return;
       if (dx <= dy) return void (this.finger = null); // it scrolls
-      try {
-        this.el.setPointerCapture(e.pointerId);
-      } catch {
-        /* a synthetic event, or the finger is already gone */
-      }
+      keepFinger(this.el, e);
       getSelection().removeAllRanges();
       this.settle();
       Object.assign(finger, { swipes: true, from: x - Math.sign(x - finger.x), x, at });

@@ -19,18 +19,18 @@ export const shotList = (entry, { GROUPS, SNAP }) => bonusesOf({ plant: isStill(
 
 /**
  * The hint an encounter starts with: 'rings', 'plant', 'circle', 'beat', 'scent', 'red', 'approach', another bonus, or none (null).
- * @param {{plant:boolean, sunny:boolean, photos:number, newApproach:boolean, scents:number, scented:number, drawn:number, shown:boolean, chance:number}} o
+ * @param {{plant:boolean, sunny:boolean, photos:number, approach:string, newApproach:boolean, scents:number, scented:number, drawn:number, shown:boolean, chance:number}} o
  *   sunny: there's a sun to have behind you; photos: how many you've taken, and drawn of them with a circle; shown: you've seen how, since you started the game;
- *   newApproach: no photo of a species with this approach; scents: how many you have, scented: how many you used; chance: PhotoSession.chance() as it opens
+ *   approach: how it wants to be photographed (data/wildlife/types.js), newApproach: no photo of a species like that; scents: how many you have, scented: how many you used; chance: PhotoSession.chance() as it opens
  */
-export function firstHint({ plant, sunny, photos, newApproach, scents, scented, drawn, shown, chance }, rules) {
+export function firstHint({ plant, sunny, photos, approach, newApproach, scents, scented, drawn, shown, chance }, rules) {
   const { RINGS, PLANT, CIRCLE, BEAT, APPROACH, LAST, RED, EVERY } = rules.HINTS;
   if (photos < (plant ? PLANT : RINGS)) return plant ? 'plant' : 'rings';
   if (!plant && photos >= CIRCLE && !drawn && !shown) return 'circle';
   if (!plant && drawn && drawn <= BEAT) return 'beat'; // now that you can: when to close it
   if (!plant && photos % EVERY === 0 && scents && !scented) return 'scent';
   if (photos <= LAST && chance < RED) return 'red';
-  if (newApproach || photos < APPROACH) return 'approach';
+  if ((newApproach || photos < APPROACH) && !(sunny && approach === 'night')) return 'approach'; // how to do it in the dark is for the dark
   const those = bonusesIn({ plant, sunny }, rules);
   return photos <= LAST && those.length ? those[photos % those.length] : null;
 }

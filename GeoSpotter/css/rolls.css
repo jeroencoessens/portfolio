@@ -137,11 +137,11 @@
   z-index: 2;
 }
 .rolls-sound {
-  left: calc(var(--side) + var(--safe-left));
+  left: var(--side);
 }
 .rolls-all,
 .rolls-left {
-  right: calc(var(--side) + var(--safe-right));
+  right: var(--side);
 }
 .rolls-left {
   display: flex;
@@ -161,48 +161,6 @@
     right: auto;
   }
 }
-/* A wide screen has room beside the film. */
-@media (min-aspect-ratio: 1/1) {
-  .rolls:is([data-step='pull'], [data-step='hold']) .rolls-say {
-    top: var(--lamp-y, 45%);
-    left: calc(50% + var(--lamp-w, 300px) / 2 + 44px);
-    right: 24px;
-    max-width: 340px;
-    margin: 0;
-    translate: 0 -50%;
-    text-align: left;
-  }
-  .rolls:is([data-step='pull'], [data-step='hold']) .rolls-tags {
-    justify-content: flex-start;
-  }
-}
-/* On a phone on its side what to do stands beside the X, so the pouches and the light table get the height… */
-@media (max-height: 520px) {
-  .rolls:is([data-step='choose'], [data-step='table']) .rolls-foot {
-    bottom: calc(24px + var(--safe-bottom));
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    gap: 100px;
-  }
-  .rolls:is([data-step='choose'], [data-step='table']) .rolls-hint {
-    justify-self: end;
-    max-width: calc(50vw - 150px);
-    text-align: right;
-  }
-  .rolls:is([data-step='choose'], [data-step='table']) .rolls-foot button {
-    grid-column: 2;
-    justify-self: start;
-  }
-}
-/* …and beside the film, where there's no room below it either. */
-@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
-  .rolls:is([data-step='pull'], [data-step='hold']) .rolls-foot {
-    inset: var(--lamp-y, 45%) calc(50% + var(--lamp-w, 300px) / 2 + 44px) auto 16px;
-    justify-items: end;
-    translate: 0 -50%;
-  }
-}
-
 /* ---------- What's on it, in numbers ---------- */
 .rolls-odds {
   max-width: min(430px, 100vw - 2 * var(--side));

@@ -1,11 +1,12 @@
-// The HUD: everything drawn over the map. Three round buttons that go somewhere (where and when, your profile, your bag), the sign
-// for what's in reach, and messages. Drawing only: js/app/screens/hud.js decides what to show. Owner's rule: as little text as possible here.
+// The HUD: everything drawn over the map. Round buttons that go somewhere (where and when, your profile, your bag, a wild corner), the sign
+// for what's in reach, what you look out for when it's around, and messages. Drawing only: js/app/screens/hud.js decides what to show.
+// Owner's rule: as little text as possible here.
 
 import { CONFIG } from '../../config.js';
 import { clamp } from '../../core/base/maths.js';
 import { svgIcon } from '../../data/screens/icons.js';
 import { WORDS } from '../../data/screens/words.js';
-import { esc, say, sayMany } from '../base/format.js';
+import { away, esc, km, say, sayMany } from '../base/format.js';
 import { dots, pebble } from '../base/pieces.js';
 import { rarityMark } from '../film/film.js';
 
@@ -20,18 +21,21 @@ export class Hud {
     this.toastTimer = null;
     this.toastRead = null; // tells whoever showed the message on screen that it's gone
     this.inBag = {}; // {film, todo}
-    const buttons = { 'btn-debug': 'toggleDebug', 'btn-profile': 'openProfile', 'btn-bag': 'openBag', 'btn-context': 'openContext', sign: 'act' };
+    const buttons = { 'btn-debug': 'toggleDebug', 'btn-profile': 'openProfile', 'btn-bag': 'openBag', 'btn-context': 'openContext', 'btn-corner': 'openCorner', sign: 'act' };
     for (const [id, handler] of Object.entries(buttons)) {
       $(id).addEventListener('click', () => {
         this.used = $(id);
         this.handlers[handler]?.(this.shown);
       });
     }
+    $('lookout').style.setProperty('--sought', CONFIG.COLORS.SOUGHT); // as on the map
+    $('lookout').addEventListener('click', (e) => this.handlers.faceTo?.(e.target.closest('button')?.dataset.id));
     $('btn-debug').innerHTML = svgIcon('ui:bug', { size: 18 });
     $('bag-icon').innerHTML = svgIcon('ui:backpack', { size: 32 });
+    $('corner-icon').innerHTML = svgIcon('art:flower', { size: 26 });
   }
 
-  /** Register callbacks: toggleDebug, openProfile, openBag, openContext, act(key of what's shown). */
+  /** Register callbacks: toggleDebug, openProfile, openBag, openContext, openCorner, act(key of what's shown), faceTo(id of what you look out for). */
   on(handlers) {
     Object.assign(this.handlers, handlers);
   }
@@ -48,6 +52,11 @@ export class Hud {
   showHud(mode) {
     $('hud').hidden = false;
     this.setMode(mode);
+  }
+
+  /** Not before the world is there (app/screens/loading.js): until then nobody sees what it says. */
+  get isShown() {
+    return !$('hud').hidden;
   }
 
   /** Small top-right tag: Demo, or how far off your position may be, when that's a lot. */
@@ -99,6 +108,30 @@ export class Hud {
     el.setAttribute('aria-label', [it.act, it.name].filter(Boolean).join(': '));
   }
 
+  /**
+   * What you look out for and is around: who, how far, and which way.
+   * @param {{id:string, art:string, own:string, name:string, d:number, bearing:number}[]} list  own: its colour; d: metres; bearing: from north
+   */
+  setLookout(list) {
+    const el = $('lookout');
+    const who = list.map(({ id }) => id).join();
+    if (who !== this.sought) {
+      this.sought = who;
+      el.innerHTML = list.map(({ id, art, own }) => `<button type="button" class="sought" data-id="${esc(id)}">${pebble(`art:${art}`, { own, size: 28 })}<b></b></button>`).join('');
+    }
+    list.forEach(({ name, d, bearing }, i) => {
+      const button = el.children[i];
+      button.style.setProperty('--at', `${Math.round(bearing)}deg`);
+      button.lastChild.textContent = km(d);
+      button.setAttribute('aria-label', `${name}: ${away(d)}`);
+    });
+  }
+
+  /** Which way the map is turned: the arrows of what you look out for turn with it. */
+  setBearing(degrees) {
+    if (this.sought) $('lookout').style.setProperty('--map', `${-degrees.toFixed(1)}deg`);
+  }
+
   /** The ring around a button: 0 = empty, 1 = full. */
   #fill(ring, fraction) {
     ring.style.strokeDashoffset = String(1 - clamp(fraction));
@@ -111,10 +144,15 @@ export class Hud {
     this.#fill($('xp-fill'), fraction);
   }
 
-  /** The ring of pollen around the bag. Full (1), it beats: your next photo makes flowers open. */
+  /** The ring of pollen around the flower. Full (1), it beats: enough for a wild corner. */
   setPollen(fraction) {
     this.#fill($('pollen-fill'), fraction);
-    $('btn-bag').classList.toggle('full-of-pollen', fraction >= 1);
+    $('btn-corner').classList.toggle('ripe', fraction >= 1);
+  }
+
+  /** Your wild corner is open: its flower too. */
+  setCorner(open) {
+    $('btn-corner').classList.toggle('open', open);
   }
 
   /** Your buddy in the middle of your profile, or you, when you walk alone. @param {{art:string, mood:'happy'|'calm'|'sleepy'}|null} b */

@@ -47,6 +47,7 @@ export class MapView extends Emitter {
       keyZoom: 0,
       userRotatedAt: -Infinity, // pauses "camera follows heading" after a manual turn
       headingVel: 0,
+      aim: null, // where it turns by itself (faceTo)
     };
 
     // Throws GPUInitializationError when WebGL2 isn't available — caught by app/map/map.js.
@@ -128,7 +129,7 @@ export class MapView extends Emitter {
   /** A finger, a flick, a key or a zoom is moving the camera: worth a smooth frame rate. */
   get busy() {
     const c = this.cam;
-    return !!this.gesture || !!c.keyRotate || !!c.keyZoom || Math.abs(c.bearingVel) > 1 || Math.abs(c.zoomTarget - c.zoom) > 0.002;
+    return !!this.gesture || c.aim !== null || !!c.keyRotate || !!c.keyZoom || Math.abs(c.bearingVel) > 1 || Math.abs(c.zoomTarget - c.zoom) > 0.002;
   }
 
   get terrainEnabled() {
@@ -204,7 +205,7 @@ export class MapView extends Emitter {
     const cam = this.cam;
     const now = performance.now();
 
-    // --- bearing: flick inertia, keys, optional heading follow ---
+    // --- bearing: flick inertia, keys, what you asked it to face, optional heading follow ---
     if (cam.keyRotate) {
       cam.bearing = wrap360(cam.bearing + cam.keyRotate * C.KEY_ROTATE_DEG_PER_S * dt);
       cam.userRotatedAt = now;
@@ -215,11 +216,13 @@ export class MapView extends Emitter {
     } else if (!this.gesture) {
       cam.bearingVel = 0;
     }
-    if (headingDeg !== null && !this.gesture && now - cam.userRotatedAt > C.HEADING_RESUME_MS) {
+    const to = cam.aim ?? (now - cam.userRotatedAt > C.HEADING_RESUME_MS ? headingDeg : null);
+    if (to !== null && !this.gesture) {
       // Spring on the angle difference, so the turn starts and stops softly.
-      const [step, v] = smoothDamp(0, angleDelta(cam.bearing, headingDeg), cam.headingVel, C.HEADING_SMOOTH_TIME_S, dt);
+      const [step, v] = smoothDamp(0, angleDelta(cam.bearing, to), cam.headingVel, C.HEADING_SMOOTH_TIME_S, dt);
       cam.headingVel = v;
       cam.bearing = wrap360(cam.bearing + step);
+      if (Math.abs(angleDelta(cam.bearing, to)) < 0.5) cam.aim = null; // there
     }
 
     // --- zoom: pinch sets it directly; wheel/keys ease toward a target ---
@@ -253,6 +256,13 @@ export class MapView extends Emitter {
   }
 
   // --- gestures ----------------------------------------------------------------
+
+  /** Turn to something, until a finger takes over. */
+  faceTo(bearing) {
+    this.cam.aim = bearing;
+    this.cam.bearingVel = 0;
+    this.cam.userRotatedAt = performance.now();
+  }
 
   /** Zoom at once, as far as a finger moved. */
   #zoomTo(zoom) {
@@ -288,6 +298,7 @@ export class MapView extends Emitter {
       const p = local(e);
       pointers.set(e.pointerId, p);
       this.cam.bearingVel = 0; // touching stops a spin, like grabbing a turntable
+      this.cam.aim = null;
       if (pointers.size === 1) {
         const t = performance.now();
         const zooms = this.tapZoom.down(p.x, p.y, t); // the second tap of two

@@ -4,7 +4,6 @@
 // light beam while an animal waits).
 
 import { CONFIG, kindOf } from '../../config.js';
-import { bearingDeg } from '../../core/base/geo.js';
 import { groupHas } from '../../core/wildlife/groups.js';
 import { regionsAt } from '../../core/world/regions.js';
 import { patientFor, releaseRewards, rescueWaiting as waitingAt, takeIn } from '../../core/care/rescue.js';
@@ -20,7 +19,6 @@ import { later } from '../base/one-at-a-time.js';
 import { avatarPoint } from '../map/points.js';
 import { rewardFlow, rewardIcons, xpIcon } from '../progress/rewards.js';
 
-const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const W = WORDS.moment;
 const isFarmed = (entry) => groupHas(CONFIG.GROUPS, entry, 'farmed');
 
@@ -95,13 +93,8 @@ export async function release(uid) {
   rewardFlow(avatarPoint(), xp, items);
 }
 
-/** The nearest places with an animal waiting, for the Care tab ("640 m NE"). */
-function rescuePlaces() {
-  const { lat, lng } = game.player;
-  return game
-    .nearestOf(rescueWaiting, 6)
-    .map(({ poi, distanceM }) => ({ name: poi.name, kind: poi.kind, distanceM, direction: COMPASS[Math.round(bearingDeg(lat, lng, poi.lat, poi.lng) / 45) % 8] }));
-}
+/** The nearest places with an animal waiting, for the Care tab. */
+const rescuePlaces = () => game.nearestOf(rescueWaiting, 6).map(({ poi: { id, name, kind }, distanceM }) => ({ id, name, kind, distanceM }));
 
 care.on('recovered', ({ patient }) => {
   const e = app.byId.get(patient.speciesId);

@@ -10,7 +10,7 @@ what must always pass is in [PROJECT.md](PROJECT.md#what-must-always-pass).
   sync the app. The golden outputs alone: `/GeoSpotter/tools/golden.html` (`window.goldenSummary`).
 - **After touching a page, its CSS, or how film is drawn:** `await addSamplePhotos(60)`, then `await (await import('./tools/ui-check.js')).checkPages()` in the game: it opens every page and
   every look (a minute; the window has to be in view, and the map there), `[]` = all well. It also counts words (`MOST_WORDS`) and gold buttons, tries every filter, swipes, opens a place of every kind, measures whether you can tell each word and pictogram
-  from what's behind it, and looks at the map's colours. Also at 320 × 568 and in landscape. Add a few rolls and `rescue('sanctuary')` first for more to look at. Changed that script? Put a mistake in on purpose and see whether it says so.
+  from what's behind it, and looks at the map's colours. Also at 320 × 568 and at 820 × 1180 (a tablet). Add a few rolls and `rescue('sanctuary')` first for more to look at. Changed that script? Put a mistake in on purpose and see whether it says so.
 - **After touching the style:** [`tools/style.html`](../tools/style.html) shows every piece in every crayon; `check.py --save` writes `css/theme.css`, and says it when a word can't be read on its colour.
 - **Is a rule guarded?** `python3 GeoSpotter/tools/mutate.py photo` changes the rules in `js/core/photo/` one bit at a time and lists what no golden answer notices.
 
@@ -21,7 +21,7 @@ what must always pass is in [PROJECT.md](PROJECT.md#what-must-always-pass).
   `CONFIG, app, game, progress, poiService, filter, spawnService, collection, inventory, movement, passport, world, photoGame, playerSeed, map,
   layer` and the helpers `act(), select(id), openPlace(id), checkClears(), zoneStatus(stop), teleport(lat, lng), walk(m, {favourite}),
   buddy(id), rescue(source), release(uid), forceLook({shiny} | {skin}), openSpecies(id), addSamplePhotos(count, days),
-  openRolls(), rollView, holdFilm(id, look, finish), flight, bloom()`.
+  openRolls(), rollView, holdFilm(id, look, finish), flight, corner()`.
 - **Test spots:** Regent's Park `51.5313,-0.1600` (wildlife, a zoo next door), Amsterdam Centraal `52.3779,4.8995`, Telegraph Hill
   `37.8024,-122.4058` (relief), Umbria `43.0415,12.506` (two factory farms). Decoys (debug panel) find the limit of a phone.
 - **Overrides:** the debug panel's World section (season, time of day, weather, temperature), or `#debug [data-override=…]` + a `change` event.
@@ -41,7 +41,7 @@ what must always pass is in [PROJECT.md](PROJECT.md#what-must-always-pass).
 ## By subject
 
 - **Photo game:** `select(id)`, `act()`, wait for `photoGame.phase === 'aim'` and `photoGame.overlay.radius`; dispatch `pointerdown`/`pointerup` on `#photo-ui` as the ring lands (`Math.abs(photoGame.session.ring - 1) < 0.05`);
-  `WheelEvent`s zoom, a horizontal drag orbits. `photoGame.session` has `nervous, moving, orbitSpeed, seen, calm, shy, scented, moment, posing`; `session.momentUntil = session.t + 1.6` starts a moment;
+  `WheelEvent`s zoom; walking round it is a drag on the wheel `#photo-round`, coming closer one on `#photo-near`. `photoGame.session` has `nervous, moving, orbitSpeed, seen, calm, shy, scented, moment, posing`; `session.momentUntil = session.t + 1.6` starts a moment;
   `session.rand = () => 0` makes every photo sharp, `() => 0.999` lets the animal move, `session.chance(aim)` is what the ring shows. `photoGame.phase`: `aim`, `shutter`, `moved`, `done`, `closed`; `photoGame.vf.memory`.
   **A circle:** `photoGame.overlay` has `at` (the middle) and `radius`: `pointerdown` on it, then `pointermove`s all the way round, some 60 of them in 0.6 to 1 s, by a timer and not by frames (a hidden pane has too few). It's taken as it closes. Make it an oval, or shake it, for a lower grade.
   `photoGame.open({entry, known, shy, calm, yawDeg, seed, photos, drawn, best, scented, newApproach, tint, shiny, env, onScent})` shows any species in any biome, season, weather and light (its comment says what each is); `env` is what `sceneWorld()` in `app/collection/album.js` gives, all of it.
@@ -52,6 +52,8 @@ what must always pass is in [PROJECT.md](PROJECT.md#what-must-always-pass).
 - **Collection:** `await addSamplePhotos(60)`, then `openSpecies('red-fox')`; `collection.data`. A search: `const { menus } = await import('./js/app/app.js'); menus.openCollection('region', 'birds & rare')`. An old save: edit the keys `geospotter:v1:…` on `tools/golden.html`, then open the game.
   Pictures come in as they scroll into view (about one a second in the hidden pane). Taken again the same? Take one from the side (`photoGame.yaw += 110`), delete its
   records in IndexedDB (`geospotter` → `photos`), open the page. After that `checkPages()` may say once that a picture "isn't there": it's still being made. Run it again; and `ERR_FILE_NOT_FOUND` in the console is a page that closed before its last picture was read.
+- **Pairs and looking out:** `const { menus, pairs, lookout } = await import('./js/app/app.js')`; `menus.openCollection('pairs')`, `menus.openPair('eurasian-jay+english-oak')`, `lookout.toggle('red-fox')`. The first two of `addSamplePhotos()` are always both halves of a pair that lives here.
+- **A wild corner:** `await corner()` fills the pollen and lets one grow where you are; `progress.data.corner.at -= 180000` brings the next guest (at the next look, every 10 s). Who comes and when: `guestsOf(progress.corner)` in `app/wildlife/clearing.js`.
 - **Places:** `openPlace(id)` takes the id; on `#place-disc` swipe ≥ 24 px (a stop) or hold ≥ 1.1 s (a rescue). In reach: `game.isNear(id)`.
 - **On open land?** `spawnService.groundAt(lat, lng)` for everything in `game.pois`: no `water`, and `closed` only for `ALWAYS_OPEN` kinds.
 - **What's drawn:** `layer.objects.counts` (`full, model, low`), `layer.objects.list`, `layer.objects.lit` (ids with a beam), `layer.objects.changing` and

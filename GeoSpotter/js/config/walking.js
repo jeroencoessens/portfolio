@@ -36,12 +36,12 @@ export const MOVEMENT = {
     // from GIFT_EVERY_M and SENSE_RADIUS_M (ui/walking/buddy.js perkLabel), so the text follows the numbers.
     PERKS: [
       { icon: 'ui:gift', label: 'Brings a gift every {gift}' },
-      { icon: 'ui:sparkles', label: 'Senses its kind within {sense}' },
+      { icon: 'ui:sparkles', label: 'Senses its kind, and its other half, within {sense}' },
       { icon: 'ui:heart', label: 'Its kind stays calmer: a greener ring' },
       { icon: 'ui:award', label: 'Best friends: photos you take together get a heart' },
     ],
     GIFT_EVERY_M: 2000,
-    GIFT_DROPS: { film: [1, 3], meal: [0, 2] },
+    GIFT_DROPS: { film: [1, 2], pollen: [100, 200] }, // what it finds, and what hangs in its coat
     SENSE_RADIUS_M: 160, // well past PROXIMITY.RADIUS_M: what's in reach is gold already
     CALM: 1.25, // photos of its kind are this many times surer to be sharp
     SLEEPY_AFTER_S: 120, // curls up when you stand still this long

@@ -8,6 +8,9 @@ import { placesHere } from '../places/places.js';
 
 const made = new WeakMap(); // spawn → its object, so what didn't change isn't made again
 
+/** What you call a species: "Unknown bird" until you know it. */
+export const nameOf = (entry) => (collection.knows(entry.id) ? entry.name : `Unknown ${groupNoun(CONFIG.GROUPS, entry)}`);
+
 /**
  * An animal or plant as something on the map.
  *   • Its name stays "Unknown bird" until you know the species: you met it, or saw it on a lost roll of film.
@@ -16,8 +19,8 @@ const made = new WeakMap(); // spawn → its object, so what didn't change isn't
  *   • `who` is this one animal, whether you know its species or not; null for what grows, which never hides (isHidden).
  *   • Its id changes with the time slot, the species (dusk can change the pick), "known" and "met" (until then it has a
  *     gem), so the model is rebuilt whenever what it shows changes.
- * @param {{instance:string, entry:object, lat:number, lng:number, skin:string, roam?:boolean}} w
- *   a seeded spawn (core/wildlife/spawns.js) or an animal roaming a cleared area (core/wildlife/clearing.js)
+ * @param {{instance:string, entry:object, lat:number, lng:number, skin:string, guest?:boolean}} w
+ *   a seeded spawn (core/wildlife/spawns.js) or a roaming animal (core/wildlife/clearing.js); guest: of your wild corner
  */
 export function wildlifePoi(w) {
   const { entry, instance, lat, lng, skin } = w;
@@ -30,7 +33,7 @@ export function wildlifePoi(w) {
     lat,
     lng,
     kind: 'spawn',
-    name: known ? entry.name : `Unknown ${groupNoun(CONFIG.GROUPS, entry)}`,
+    name: nameOf(entry),
     source: 'spawn',
     spawn: { ...w, known, met, who: isStill(CONFIG.GROUPS, entry) ? null : `${instance}:${entry.id}`, coat: skinTint(coatOf(entry), skin, false, CONFIG.SKINS), tint: skinTint(entry.tint, skin, false, CONFIG.SKINS) },
   };

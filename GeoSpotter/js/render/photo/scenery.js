@@ -212,13 +212,13 @@ export class Scenery {
     });
   }
 
-  /** A ring of trees, `pine` of them conifers: the near line, or the far and denser one (simpler shapes). */
+  /** A ring of trees, `pine` of them conifers where those grow: the near line, or the far and denser one (simpler shapes). */
   trees(count, from, to, pine, { far = false, inland = 4 } = {}) {
     const { s, R } = this;
     const kind = (name) => (far ? `${name}Far` : name);
     this.onLand(count, from, to, inland, (p) => {
       const size = (far ? 1 : 0.85) + R() * 0.6;
-      if (R() < pine) {
+      if (R() < pine * s.pines) {
         const sc = [size, size * (0.9 + R() * 0.5), size];
         if (s.snowy) this.put(kind('pineSnow'), p, this.turn(), sc, this.vary(this.byNight('#1d3a34', '#2c5e45'), 0.12), s.foam);
         else this.put(kind('pine'), p, this.turn(), sc, this.vary(s.conifer, 0.12), s.trunk);
@@ -420,7 +420,7 @@ const RECIPES = {
     g.duneGrass(90);
     g.ripples(60);
     g.cover(g.near, 30, 0, 6, 26, 0);
-    if (s.tropical || s.season !== 'winter') g.palms(s.tropical ? 16 : 6);
+    g.palms(s.palms);
     g.scatter('bush', 14, g.clear, 60, 0.8, 1.2, g.bushColours, 30);
     g.trees(70, 70, 150, 0.4, { far: true, inland: 45 });
   },

@@ -2,7 +2,7 @@
 // strip. They take down(x, y), move(dx, dy, seconds, x, y), up(rested), tap(x, y) and hover(−1…1, −1…1).
 
 import { clamp } from '../../core/base/maths.js';
-import { reduceMotion } from '../base/motion.js';
+import { keepFinger, reduceMotion } from '../base/motion.js';
 
 const TAP_PX = 9; // further than this, or longer…
 const TAP_MS = 450; // …and it isn't a tap
@@ -22,11 +22,7 @@ export class Gestures {
     el.addEventListener('pointerdown', (e) => {
       if (touch.id !== null || e.button > 0) return;
       on.touched();
-      try {
-        el.setPointerCapture(e.pointerId);
-      } catch {
-        /* a pointer that's gone already */
-      }
+      keepFinger(el, e);
       Object.assign(touch, { id: e.pointerId, what: on.active(), x: e.clientX, y: e.clientY, at: e.timeStamp, start: e.timeStamp, far: 0 });
       touch.what?.down(e.clientX, e.clientY);
     });

@@ -10,7 +10,7 @@
 import { svgIcon } from '../../data/screens/icons.js';
 import { WORDS } from '../../data/screens/words.js';
 import { esc } from '../base/format.js';
-import { buzz, everyFrame, reduceMotion } from '../base/motion.js';
+import { buzz, everyFrame, keepFinger, reduceMotion } from '../base/motion.js';
 import { Overlay } from '../base/overlay.js';
 import { closeButton, dots, foldOf } from '../base/pieces.js';
 import { wrapPi } from '../../core/base/geo.js';
@@ -100,11 +100,7 @@ export class PlaceCard extends Overlay {
     };
     d.addEventListener('pointerdown', (e) => {
       if (this.claimed || e.button > 0) return;
-      try {
-        d.setPointerCapture(e.pointerId);
-      } catch {
-        /* synthetic events */
-      }
+      keepFinger(d, e);
       this.dragging = true;
       this.swipe = { x: e.clientX, y: e.clientY, a: angleOf(e), moved: 0, turn: 0 };
       if (this.mode === 'hold') this.#holdStart();

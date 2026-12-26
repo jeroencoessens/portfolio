@@ -31,9 +31,9 @@ Read [docs/UI.md](../../docs/UI.md) before you add a button or a line of text an
 ## The HUD and the pages
 
 - **What comes first** (owner, build 27; UI.md): 1. the animal: who, how rare, is it new; 2. what's next: what you can do, what you're getting further with; 3. what there is to read: folded, last, never by itself. A fact on a card, a toast or the map is one too many.
-- **As little text as possible on the main view.** Context top-left, debug and mode tag top-right (only "Demo", or "±48 m" when it's more than 30 m off), profile bottom-left, bag
-  bottom-right; bottom-centre one sign, with what it is and what you can do, **only when something is in reach**. The film you have left is on it only from `FILM.LOW` down.
-- **A bar is progress,** and full means something happens; round the profile (XP) and the bag (pollen) it's a ring. **What you earn flies there,** and never holds you up.
+- **As little text as possible on the main view.** Context top-left, under it a button for each species you look out for, debug and mode tag top-right (only "Demo", or "±48 m" when it's more than 30 m off), profile bottom-left, bag
+  bottom-right with the flower button above it; bottom-centre one sign, with what it is and what you can do, **only when something is in reach**. The film you have left is on it only from `FILM.LOW` down.
+- **A bar is progress,** and full means something happens; round the profile (XP) and the flower button (pollen) it's a ring. **What you earn flies there,** and never holds you up.
 - **Three looks** for everything you can act on: out of reach (its own colour), ready (gold, chevron, ripple), done (lavender fading
   back, or washed out). Never gold while cooling down.
 - **One close button:** the round X at the bottom centre (`closeButton`; owner, both apps).
@@ -48,12 +48,15 @@ Read [docs/UI.md](../../docs/UI.md) before you add a button or a line of text an
 - **Shared parts:** `ui/base/pieces.js` (the pieces as HTML: `closeButton`, `fold`, `pebble`, `kind`, `bar`, `facts`, `gifts`…), `ui/base/overlay.js` (`Overlay`: what everything that lies over the map is made from: is it open, whom it tells, Escape and the other keys), `ui/base/page.js` (`drawPage`: draws a
   page, and again without a blink), `ui/base/motion.js` (`replay`, `everyFrame`), `ui/base/format.js` (words with numbers), `ui/film/film.js` (film frames, `sideFilm`: a photo between its holes), `ui/screens/moment.js` (cards that wait their turn).
 - **A page of the menus is a function that returns its HTML** (`carePage` in `ui/care/care.js`), and a row in the one table of `ui/screens/menus.js` (`TABS`): its icon, that function, how many things wait there.
-- **CSS:** one file per feature, linked in this order: `theme → base → pieces → screens → hud → context-popover → moment → menus → pages → film → collection → species → place-card → photo-game →
+- **CSS:** one file per feature, linked in this order: `theme → base → pieces → screens → hud → hanging → moment → menus → pages → film → collection → pairs → species → place-card → photo-game →
   photo-reveal → rolls → debug`. What's the same everywhere is a class in `pieces.css` (UI.md has the list). One global rule handles `prefers-reduced-motion`.
-- **On a phone's side** (`min-aspect-ratio: 1/1` and low): what was above each other goes side by side. Look at 844 × 390 and at 320 × 568 after every change.
+- **Upright only** (owner, build 28): no layouts for a phone on its side. Look at 390 × 844, 320 × 568 and 820 × 1180 after every change, and once at a computer's window: there it only has to be playable.
+- **A card that hangs from its button** (`.hanging`, `css/hanging.css`): *Now* and the wild corner. A row for a place anywhere (`ui/places/nearest.js`) is a button: the page closes and the map turns there (`data-face`).
 
 ## Browsers and phones
 
+- **Nobody can lock an iPhone's web page upright:** Safari doesn't know `screen.orientation.lock`, and a home-screen app ignores `orientation` in the manifest (Android's follows it). So a touch screen that's wider than 8:5 and low gets the card `#upright` (`css/screens.css`), and the game waits under it.
+- **A row of tags or words widens its grid** on a phone of 320: let it wrap (`.tags`), and give the column `minmax(0, 1fr)`.
 - **`setPointerCapture` throws** for unknown pointer ids: wrap it. **`navigator.vibrate`** only works after user activation.
 - **iOS:** ask for `DeviceOrientationEvent.requestPermission()` inside the tap handler; the heading is `webkitCompassHeading`.
 - **iOS status bar** (open: the owner still saw a light-blue bar): Safari 26 ignores `theme-color` and colours its bars from

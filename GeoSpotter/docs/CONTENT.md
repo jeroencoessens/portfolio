@@ -37,68 +37,68 @@ entry in `js/data/wildlife/species/`. What the game *does* with it all is in [FE
 How many species you can meet at a place in each region (the one the map of regions starts from, `at` in `js/data/world/regions.js`), and where species are
 missing. *Of its own*: they count for this region there, not for the country, the continent or the world around it.
 
-| Region | Ring | Of its own | To meet there | Of those, animals | Rare visitors | Summer, day | Winter, day | Winter, night |
-|---|---|---|---|---|---|---|---|---|
-| Lapland | 1 | 36 | 171 | 116 | 5 | 139 | 63 | 47 |
-| The Arctic | 1 | 29 | 112 | 67 | 1 | 92 | 53 | 40 |
-| The polar ice | 1 | 3 | 43 | 28 | 1 | 40 | 20 | 14 |
-| The North Sea lowlands | 1 | 48 | 183 | 123 | 17 | 142 | 97 | 51 |
-| The Mediterranean | 1 | 48 | 174 | 113 | 6 | 140 | 97 | 49 |
-| The Alps & the Pyrenees | 1 | 31 | 182 | 123 | 8 | 142 | 94 | 51 |
-| The Sahara & Arabia | 1 | 9 | 102 | 74 | 4 | 83 | 68 | 29 |
-| The Himalaya & Tibet | 1 | 18 | 144 | 108 | 2 | 109 | 104 | 51 |
-| The mountains of Sichuan | 1 | 3 | 106 | 75 | 4 | 84 | 64 | 31 |
-| Canada's north woods | 1 | 34 | 141 | 92 | 12 | 106 | 60 | 44 |
-| Florida & the Gulf coast | 1 | 74 | 155 | 92 | 3 | 118 | 94 | 65 |
-| The Great Plains | 1 | 28 | 128 | 84 | 6 | 97 | 66 | 45 |
-| The Rocky Mountains | 1 | 28 | 113 | 71 | 5 | 88 | 58 | 43 |
-| The desert Southwest | 1 | 24 | 112 | 65 | 6 | 90 | 63 | 43 |
-| The Pacific coast | 1 | 42 | 130 | 72 | 8 | 104 | 75 | 53 |
-| The Galápagos | 1 | 25 | 36 | 25 | 1 | 33 | 27 | 11 |
-| Patagonia | 1 | 25 | 110 | 67 | 4 | 90 | 68 | 41 |
-| The Congo rainforest | 1 | 19 | 101 | 71 | 3 | 81 | 77 | 40 |
-| The Cape | 1 | 35 | 126 | 86 | 4 | 110 | 91 | 47 |
-| Borneo & Sumatra | 1 | 27 | 103 | 71 | 3 | 82 | 77 | 40 |
-| The Komodo islands | 1 | 9 | 84 | 56 | 4 | 71 | 63 | 34 |
-| Australia’s tropical north | 1 | 53 | 159 | 97 | 2 | 131 | 106 | 64 |
-| The outback | 1 | 22 | 87 | 60 | 2 | 68 | 55 | 29 |
-| Tasmania | 1 | 94 | 100 | 60 | 6 | 80 | 65 | 39 |
-| The Nordic countries | 2 | 70 | 156 | 102 | 9 | 124 | 79 | 44 |
-| Iceland & the Faroes | 2 | 61 | 60 | 33 | 11 | 54 | 34 | 17 |
-| Britain & Ireland | 2 | 96 | 176 | 110 | 17 | 140 | 103 | 52 |
-| France & the Low Countries | 2 | 92 | 176 | 116 | 13 | 137 | 92 | 51 |
-| Central Europe | 2 | 81 | 167 | 113 | 11 | 128 | 85 | 49 |
-| Eastern Europe | 2 | 56 | 152 | 104 | 1 | 117 | 68 | 42 |
-| Spain & Portugal | 2 | 73 | 164 | 109 | 6 | 130 | 90 | 46 |
-| Italy & the Balkans | 2 | 52 | 144 | 96 | 4 | 114 | 72 | 43 |
-| Northwest Africa | 2 | 42 | 100 | 72 | 1 | 78 | 63 | 27 |
-| The Canaries, Madeira & the Azores | 2 | 58 | 68 | 42 | 2 | 62 | 43 | 21 |
-| Egypt & the Middle East | 2 | 42 | 99 | 71 | 4 | 81 | 66 | 28 |
-| Siberia & Central Asia | 2 | 115 | 123 | 93 | 2 | 99 | 40 | 27 |
-| Japan | 2 | 55 | 108 | 80 | 8 | 82 | 63 | 28 |
-| China & Korea | 2 | 50 | 103 | 72 | 4 | 82 | 62 | 30 |
-| Eastern North America | 2 | 58 | 129 | 82 | 13 | 97 | 69 | 41 |
-| Western North America | 2 | 11 | 92 | 51 | 5 | 72 | 47 | 36 |
-| Mexico & Central America | 2 | 85 | 111 | 79 | 3 | 86 | 77 | 46 |
-| The Caribbean | 2 | 76 | 86 | 56 | 2 | 68 | 63 | 38 |
-| The Andes | 2 | 83 | 112 | 66 | 4 | 92 | 79 | 48 |
-| The Amazon | 2 | 55 | 86 | 61 | 1 | 67 | 58 | 38 |
-| Eastern Brazil | 2 | 81 | 109 | 71 | 4 | 85 | 71 | 47 |
-| Argentina, Chile & Uruguay | 2 | 75 | 104 | 63 | 4 | 85 | 65 | 40 |
-| West & Central Africa | 2 | 39 | 97 | 68 | 3 | 78 | 73 | 39 |
-| East Africa | 2 | 56 | 115 | 83 | 1 | 97 | 80 | 47 |
-| Southern Africa | 2 | 62 | 118 | 81 | 2 | 102 | 84 | 44 |
-| Madagascar | 2 | 61 | 71 | 45 | 2 | 56 | 47 | 33 |
-| The islands of the Indian Ocean | 2 | 54 | 64 | 39 | 2 | 55 | 47 | 27 |
-| India & its neighbours | 2 | 96 | 131 | 96 | 3 | 98 | 96 | 50 |
-| Thailand, Vietnam & around | 2 | 68 | 103 | 74 | 4 | 82 | 75 | 38 |
-| Malaysia, Indonesia & the Philippines | 2 | 65 | 101 | 69 | 3 | 80 | 75 | 40 |
-| Eastern Australia | 2 | 126 | 142 | 86 | 2 | 114 | 92 | 58 |
-| Western & central Australia | 2 | 68 | 84 | 57 | 2 | 66 | 54 | 28 |
-| New Zealand | 2 | 98 | 109 | 63 | 7 | 91 | 72 | 42 |
-| New Guinea | 2 | 44 | 59 | 41 | 3 | 49 | 41 | 23 |
-| Hawaii | 2 | 61 | 73 | 43 | 5 | 62 | 53 | 32 |
-| Fiji & the South Seas | 2 | 37 | 50 | 27 | 4 | 40 | 35 | 25 |
+| Region | Ring | Of its own | To meet there | Of those, animals | Rare visitors | Summer, day | Winter, day | Winter, night | Pairs |
+|---|---|---|---|---|---|---|---|---|---|
+| Lapland | 1 | 36 | 171 | 116 | 5 | 139 | 63 | 47 | 23 |
+| The Arctic | 1 | 29 | 112 | 67 | 1 | 92 | 53 | 40 | 6 |
+| The polar ice | 1 | 3 | 43 | 28 | 1 | 40 | 20 | 14 | 4 |
+| The North Sea lowlands | 1 | 48 | 183 | 123 | 17 | 142 | 97 | 51 | 22 |
+| The Mediterranean | 1 | 48 | 174 | 113 | 6 | 140 | 97 | 49 | 17 |
+| The Alps & the Pyrenees | 1 | 31 | 182 | 123 | 8 | 142 | 94 | 51 | 24 |
+| The Sahara & Arabia | 1 | 9 | 102 | 74 | 4 | 83 | 68 | 29 | 5 |
+| The Himalaya & Tibet | 1 | 18 | 144 | 108 | 2 | 109 | 104 | 51 | 7 |
+| The mountains of Sichuan | 1 | 3 | 106 | 75 | 4 | 84 | 64 | 31 | 5 |
+| Canada's north woods | 1 | 34 | 141 | 92 | 12 | 106 | 60 | 44 | 10 |
+| Florida & the Gulf coast | 1 | 74 | 155 | 92 | 3 | 118 | 94 | 65 | 5 |
+| The Great Plains | 1 | 28 | 128 | 84 | 6 | 97 | 66 | 45 | 13 |
+| The Rocky Mountains | 1 | 28 | 113 | 71 | 5 | 88 | 58 | 43 | 8 |
+| The desert Southwest | 1 | 24 | 112 | 65 | 6 | 90 | 63 | 43 | 7 |
+| The Pacific coast | 1 | 42 | 130 | 72 | 8 | 104 | 75 | 53 | 6 |
+| The Galápagos | 1 | 25 | 36 | 25 | 1 | 33 | 27 | 11 | 3 |
+| Patagonia | 1 | 25 | 110 | 67 | 4 | 90 | 68 | 41 | 5 |
+| The Congo rainforest | 1 | 19 | 101 | 71 | 3 | 81 | 77 | 40 | 4 |
+| The Cape | 1 | 35 | 126 | 86 | 4 | 110 | 91 | 47 | 10 |
+| Borneo & Sumatra | 1 | 27 | 103 | 71 | 3 | 82 | 77 | 40 | 5 |
+| The Komodo islands | 1 | 9 | 84 | 56 | 4 | 71 | 63 | 34 | 3 |
+| Australia’s tropical north | 1 | 53 | 159 | 97 | 2 | 131 | 106 | 64 | 9 |
+| The outback | 1 | 22 | 87 | 60 | 2 | 68 | 55 | 29 | 3 |
+| Tasmania | 1 | 94 | 100 | 60 | 6 | 80 | 65 | 39 | 6 |
+| The Nordic countries | 2 | 70 | 156 | 102 | 9 | 124 | 79 | 44 | 21 |
+| Iceland & the Faroes | 2 | 61 | 60 | 33 | 11 | 54 | 34 | 17 | 5 |
+| Britain & Ireland | 2 | 96 | 176 | 110 | 17 | 140 | 103 | 52 | 22 |
+| France & the Low Countries | 2 | 92 | 176 | 116 | 13 | 137 | 92 | 51 | 22 |
+| Central Europe | 2 | 81 | 167 | 113 | 11 | 128 | 85 | 49 | 21 |
+| Eastern Europe | 2 | 56 | 152 | 104 | 1 | 117 | 68 | 42 | 19 |
+| Spain & Portugal | 2 | 73 | 164 | 109 | 6 | 130 | 90 | 46 | 16 |
+| Italy & the Balkans | 2 | 52 | 144 | 96 | 4 | 114 | 72 | 43 | 13 |
+| Northwest Africa | 2 | 42 | 100 | 72 | 1 | 78 | 63 | 27 | 6 |
+| The Canaries, Madeira & the Azores | 2 | 58 | 68 | 42 | 2 | 62 | 43 | 21 | 1 |
+| Egypt & the Middle East | 2 | 42 | 99 | 71 | 4 | 81 | 66 | 28 | 5 |
+| Siberia & Central Asia | 2 | 115 | 123 | 93 | 2 | 99 | 40 | 27 | 11 |
+| Japan | 2 | 55 | 108 | 80 | 8 | 82 | 63 | 28 | 8 |
+| China & Korea | 2 | 50 | 103 | 72 | 4 | 82 | 62 | 30 | 4 |
+| Eastern North America | 2 | 58 | 129 | 82 | 13 | 97 | 69 | 41 | 7 |
+| Western North America | 2 | 11 | 92 | 51 | 5 | 72 | 47 | 36 | 4 |
+| Mexico & Central America | 2 | 85 | 111 | 79 | 3 | 86 | 77 | 46 | 3 |
+| The Caribbean | 2 | 76 | 86 | 56 | 2 | 68 | 63 | 38 | 1 |
+| The Andes | 2 | 83 | 112 | 66 | 4 | 92 | 79 | 48 | 3 |
+| The Amazon | 2 | 55 | 86 | 61 | 1 | 67 | 58 | 38 | 2 |
+| Eastern Brazil | 2 | 81 | 109 | 71 | 4 | 85 | 71 | 47 | 3 |
+| Argentina, Chile & Uruguay | 2 | 75 | 104 | 63 | 4 | 85 | 65 | 40 | 5 |
+| West & Central Africa | 2 | 39 | 97 | 68 | 3 | 78 | 73 | 39 | 3 |
+| East Africa | 2 | 56 | 115 | 83 | 1 | 97 | 80 | 47 | 7 |
+| Southern Africa | 2 | 62 | 118 | 81 | 2 | 102 | 84 | 44 | 9 |
+| Madagascar | 2 | 61 | 71 | 45 | 2 | 56 | 47 | 33 | 3 |
+| The islands of the Indian Ocean | 2 | 54 | 64 | 39 | 2 | 55 | 47 | 27 | 1 |
+| India & its neighbours | 2 | 96 | 131 | 96 | 3 | 98 | 96 | 50 | 6 |
+| Thailand, Vietnam & around | 2 | 68 | 103 | 74 | 4 | 82 | 75 | 38 | 4 |
+| Malaysia, Indonesia & the Philippines | 2 | 65 | 101 | 69 | 3 | 80 | 75 | 40 | 5 |
+| Eastern Australia | 2 | 126 | 142 | 86 | 2 | 114 | 92 | 58 | 8 |
+| Western & central Australia | 2 | 68 | 84 | 57 | 2 | 66 | 54 | 28 | 1 |
+| New Zealand | 2 | 98 | 109 | 63 | 7 | 91 | 72 | 42 | 5 |
+| New Guinea | 2 | 44 | 59 | 41 | 3 | 49 | 41 | 23 | 1 |
+| Hawaii | 2 | 61 | 73 | 43 | 5 | 62 | 53 | 32 | 2 |
+| Fiji & the South Seas | 2 | 37 | 50 | 27 | 4 | 40 | 35 | 25 | 1 |
 
 ## Types
 
@@ -124,6 +124,19 @@ missing. *Of its own*: they count for this region there, not for the country, th
 | Easy-going | 212 | Portrait | Kneel to its eye level and wait for a moment. | A wide opening blurs what is behind it. |
 | Scenic | 97 | Landscape | Step back and show where it lives. | A wide lens shows where it lives. |
 
+## Pairs
+
+| What it is | Pairs | Which |
+|---|---|---|
+| Good for both: They help each other: both are better off together. | 18 | The acorn planter (Eurasian jay & English oak) · The humming tree (Western honey bee & Small-leaved lime) · A tongue like a straw (Hummingbird hawk-moth & Lavender) · The berry express (Bohemian waxwing & Rowan) · The last berries (Common blackbird & Ivy) · Friends under the ground (Fly agaric & Silver birch) · The long-tailed guest (Cape sugarbird & King protea) · Two pairs of eyes (Chital & Northern plains gray langur) · The fig gardener (Great hornbill & Banyan) · The tree’s own guards (Asian weaver ant & Mango tree) · Flowers in the cold (Warbling white-eye & Japanese camellia) · Red on red (ʻIʻiwi & ʻŌhiʻa lehua) · The orange forehead (Tūī & New Zealand flax) · A candle of nectar (New Holland honeyeater & Coast banksia) · One brush to another (Rainbow lorikeet & Crimson bottlebrush) · The short grass club (American bison & Black-tailed prairie dog) · The living statue (Galápagos giant tortoise & Medium ground finch) · Open at night (Straw-coloured fruit bat & Baobab) |
+| Can’t do without: One of them can’t live without the other. Look after one, and you look after both. | 9 | The stinging nursery (Peacock butterfly & Stinging nettle) · Milkweed, nothing else (Monarch butterfly & Common milkweed) · Dinner under the snow (Reindeer & Reindeer lichen) · A wood full of berries (Western capercaillie & Bilberry) · A lemming year (Snowy owl & Norway lemming) · One thing on the menu (Iberian lynx & European rabbit) · Up and down together (Canada lynx & Snowshoe hare) · Both need the ice (Polar bear & Ringed seal) · A picky eater (Koala & River red gum) |
+| A home: One of them makes the place where the other can live. | 14 | Second-hand home (Great spotted woodpecker & Common starling) · The flat downstairs (White stork & House sparrow) · The pond builder (Eurasian beaver & Common frog) · Room for a giant (American beaver & Moose) · A duck in a rabbit hole (Common shelduck & European rabbit) · Only on birches (Birch polypore & Silver birch) · The carpenter’s tenant (Siberian flying squirrel & Great spotted woodpecker) · A nest in the reeds (Red-crowned crane & Common reed) · The owl downstairs (Burrowing owl & Black-tailed prairie dog) · The digger’s guests (Groundhog & Eastern cottontail) · A nest with spines (Great horned owl & Saguaro) · The tallest tree (Harpy eagle & Kapok tree) · Green on green (Gold dust day gecko & Traveller's palm) · Last year’s oven (Rufous hornero & Saffron finch) |
+| In balance: Hunter and hunted keep each other sharp, and everything around them in balance. | 12 | On their toes (Eurasian lynx & Roe deer) · The whistle (Golden eagle & Alpine marmot) · The light in the grass (Glow-worm & Garden snail) · The blue arrow (Common kingfisher & Three-spined stickleback) · Up in the trees (Fossa & Ring-tailed lemur) · Sharp ears, strong legs (Grey wolf & Elk) · Quick against quick (Greater roadrunner & Western diamondback rattlesnake) · Into the water (Jaguar & Capybara) · The keeper of the grass (Dingo & Red kangaroo) · The lookout (Puma & Guanaco) · Day against night (Great horned owl & American crow) · The tongue and the thorn (Giraffe & Umbrella thorn) |
+| Tags along: One of them gets by on what the other does, and the other hardly notices. | 14 | The digger’s friend (European robin & Wild boar) · The wolf’s birds (Common raven & Grey wolf) · Nothing goes to waste (Bearded vulture & Griffon vulture) · The white shadow (Arctic fox & Polar bear) · Follow the big feet (Western cattle egret & African buffalo) · Somebody else’s egg (Asian koel & House crow) · The passenger (Willie wagtail & Red kangaroo) · The gull on its head (Laughing gull & Brown pelican) · The pirate of the sky (Magnificent frigatebird & Blue-footed booby) · The puma’s guests (Andean condor & Puma) · The fly catcher (Galápagos lava lizard & Marine iguana) · The clean-up crew (African dung beetle & African savanna elephant) · The night gardener (Pacific flying fox & Breadfruit tree) · Lunch under a parasol (Dorcas gazelle & Umbrella thorn) |
+| Not what it seems: They look like family and aren’t, or they are and you’d never think so. | 15 | Not a swallow (Common swift & Barn swallow) · Red or white? (Common moorhen & Eurasian coot) · Jump or walk? (Common frog & Common toad) · Above or below? (European hare & European rabbit) · Cousins, really (Peregrine falcon & Rose-ringed parakeet) · The smallest cousin (African savanna elephant & Rock hyrax) · Roses or dots? (Leopard & Cheetah) · Two pandas (Giant panda & Red panda) · The flower that isn’t (Orchid mantis & Moth orchid) · No bear at all (Koala & Common wombat) · Milk and eggs (Platypus & Short-beaked echidna) · Look for the ears (Harbour seal & California sea lion) · The hiss in the hole (Burrowing owl & Western diamondback rattlesnake) · Both are lemurs (Aye-aye & Ring-tailed lemur) · Back from long ago (Ginkgo & Dawn redwood) |
+
+A pair pays 250 / 400 / 600 / 1000 XP (by the rarest of the two) and 1000 pollen, 1 lost roll, once.
+
 ## Looks, sizes and shots
 
 - **Looks:** Classic (1 in 2), Golden (1 in 5), Dusky (1 in 5), Ember (1 in 20), Frost (1 in 20), and a shiny only you can see (1 in 256).
@@ -137,12 +150,12 @@ missing. *Of its own*: they count for this region there, not for the country, th
 
 | Place | What you do | XP | You get | Reach | Who waits there |
 |---|---|---|---|---|---|
-| Sanctuary (`sanctuary`) | Visit | 40 | 3–5 film 200, 0–2 film 800, 0–1 film 3200, 2–3 meals | 100 m | one a day: any animal of the region that can be cared for |
+| Sanctuary (`sanctuary`) | Visit | 40 | 3–5 film 200, 0–2 film 800, 0–1 film 3200, 2–3 meals, 40–80 pollen | 100 m | one a day: any animal of the region that can be cared for |
 | Vegan (`vegan`) | Visit | 20 | 2–4 meals, 1–2 film 200 | 100 m | – |
-| Forest (`forest`) | Visit | 25 | 2–4 film 200, 0–1 film 800 | 100 m | – |
-| Park & garden (`green`) | Visit | 20 | 2–4 film 200, 0–1 film 800 | 100 m | – |
-| Water (`water`) | Visit | 20 | 2–4 film 200 | 100 m | – |
-| Wild place (`wild`) | Visit | 30 | 3–5 film 200, 0–2 film 800, 0–1 film 3200 | 100 m | – |
+| Forest (`forest`) | Visit | 25 | 1–3 film 200, 0–1 film 800, 20–60 pollen | 100 m | – |
+| Park & garden (`green`) | Visit | 20 | 1–3 film 200, 0–1 film 800, 20–60 pollen | 100 m | – |
+| Water (`water`) | Visit | 20 | 1–3 film 200, 20–60 pollen | 100 m | – |
+| Wild place (`wild`) | Visit | 30 | 3–5 film 200, 0–2 film 800, 0–1 film 3200, 20–60 pollen | 100 m | – |
 | Drinking water (`fountain`) | Visit | 5 | 1–2 film 200 | 100 m | – |
 
 **Real places that harm animals:** once each.
@@ -188,7 +201,7 @@ missing. *Of its own*: they count for this region there, not for the country, th
 | Scents | 0 | 30 | 1 | Plants leave their smell on you. Tap the leaf while you photograph an animal: it smells the place, not you, and calms down. |
 | Meals | 0 | 30 | 1 | For the animals in your care. |
 | Lost rolls | 1 | 99 | 1 | Five photos from far away. |
-| Pollen | 0 | 999999 | 1 | You carry it from photo to photo, like a bee. Enough of it, and flowers open around you. |
+| Pollen | 0 | 999999 | 1 | It sticks to you with every photo and in every green place, as it does to a bee. With enough of it you can let a wild corner grow: the flower on the map. |
 
 ## Rewards for walking and caring
 
@@ -196,15 +209,15 @@ missing. *Of its own*: they count for this region there, not for the country, th
 |---|---|---|
 | Level up | 100 · L · (L − 1) XP | 10 film 200, 3 meals; every 2 levels 1 lost roll; every 5 levels 1 care slot for 3 animals |
 | Clearing an area | photograph everything within 50 m of a nature stop you visited | 100 XP, 3–5 film 200, 1–2 film 800, 0–1 film 3200, 1–2 meals, 150–250 pollen; 3–5 animals come out for 30 minutes |
-| Flowers in bloom | 500 pollen, by themselves after a photo | 46 flowers open around you; 3–5 animals come to them for 30 minutes, pollinators first |
+| A wild corner | 1000 pollen, at the flower on the map | 46 flowers open around you; for 30 minutes 8 animals come to them, one every 3 minutes. First who you look out for: 1 / 0.8 / 0.5 / 0.2 by rarity, as much again after each time it didn’t come |
 | Signposts | every km, 15 a day at most, in turns | 2 film 200 → 1 meal → 2 film 200 → 1 meal → 1 lost roll |
 | Weekly goal 5 km | from Monday to Sunday | 10 film 200, 3 meals, 1 lost roll |
 | Weekly goal 25 km | from Monday to Sunday | 8 film 800, 1 care slot for 3 animals, 1 lost roll |
 | Weekly goal 50 km | from Monday to Sunday | 5 film 3200, 2 lost rolls |
 | Distance badges | in your whole life | 10 km, 50 km, 100 km, 500 km, 1000 km |
 | Biome badges | 100 km in one biome | Forest, Park, Meadow, Wetland, Water, Beach, Farmland, Mountain, Town |
-| Buddy: a heart | every 1000 / 2000 / 3000 / 5000 m by rarity, twice as fast in its favourite biome | 5 hearts: Brings a gift every 2 km · 15 hearts: Senses its kind within 160 m · 40 hearts: Its kind stays calmer: a greener ring · 100 hearts: Best friends: photos you take together get a heart |
-| Buddy: a gift | every 2 km | 1–3 film 200, 0–2 meals |
+| Buddy: a heart | every 1000 / 2000 / 3000 / 5000 m by rarity, twice as fast in its favourite biome | 5 hearts: Brings a gift every 2 km · 15 hearts: Senses its kind, and its other half, within 160 m · 40 hearts: Its kind stays calmer: a greener ring · 100 hearts: Best friends: photos you take together get a heart |
+| Buddy: a gift | every 2 km | 1–2 film 200, 100–200 pollen |
 | Care | 3 slots, 8 animals at most; they recover in 2000 / 5000 / 10000 / 10000 m by rarity | 100 / 250 / 500 / 500 XP and 100 / 200 / 400 / 600 pollen by rarity |
 | Care: a meal | for an animal that has a slot | 500 m less to go |
 

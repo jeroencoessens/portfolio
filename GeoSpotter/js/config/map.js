@@ -151,6 +151,7 @@ export const COLORS = {
   POI_VISITED: '#a79ac0', // a stop just after a visit (fades back to its own colour)
   HIDDEN: '#4c5248', // an animal too far away to tell what it is (RENDER.KNOW_M): a dark shape…
   HIDDEN_RING: '#868b7d', // …with a grey ring; only a light can say it's a rare one
+  SOUGHT: '#4f9fd6', // what you look out for: its ring, the pin over it, and the light over the nearest one
   PLAYER_RANGE_RING: '#fffcf3', // ring on the ground showing the proximity radius
   ACCURACY_CIRCLE: '#416e8d', // GPS accuracy disc
 };

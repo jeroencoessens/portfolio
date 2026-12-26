@@ -31,7 +31,7 @@ const same = (list) => list.map((v) => [v, v]);
 /** A part that folds. attrs: open, or an id */
 const part = (title, html, attrs = '') => foldOf(attrs, `<span>${title}</span>`, html);
 const note = (text) => `<p class="quiet">${text}</p>`;
-const buttons = (all) => `<div class="knobs">${Object.entries(all).map(([name, label]) => `<button type="button" class="toy chip" data-act="${name}">${label}</button>`).join('')}</div>`;
+const buttons = (all) => `<div class="tags">${Object.entries(all).map(([name, label]) => `<button type="button" class="toy chip" data-act="${name}">${label}</button>`).join('')}</div>`;
 
 /** @param {object} o  the settings, plus radiusM, knowM, decoys and presets */
 export function debugTemplate(o) {
@@ -99,7 +99,7 @@ export function debugTemplate(o) {
         clearCache: 'Clear cache',
         reset: 'Reset points',
         fillBag: 'Fill the bag',
-        bloom: 'Flowers bloom here',
+        corner: 'A wild corner here',
         fillCollection: 'Add 60 test photos',
         addRolls: 'Open 3 lost rolls',
         resetCollection: 'Reset collection',

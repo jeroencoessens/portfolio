@@ -9,36 +9,34 @@ import { CONFIG } from '../../config.js';
 import { bondLevel } from '../../core/walking/movement.js';
 import { cameraOf, exposureText } from '../../core/photo/exposure.js';
 import { shotList } from '../../core/photo/hints.js';
-import { chanceNow, frameNumbers, nextSeason, rescuedFrom } from '../../core/collection/field-guide.js';
+import { frameNumbers, rescuedFrom } from '../../core/collection/field-guide.js';
+import { pairList, pairsOf } from '../../core/collection/pairs.js';
 import { canBeBuddy, groupHas, groupNoun } from '../../core/wildlife/groups.js';
-import { homeHere } from '../../core/world/regions.js';
+import { chanceNow } from '../../core/wildlife/habitat.js';
 import { frameOf } from '../../core/film/finish.js';
 import { lengthRange, lengthText, measure, sizeClass, weightRange, weightText } from '../../core/wildlife/size.js';
 import { SHINY, allLooks, lookName, lookOdds, lookTint, usualLook } from '../../core/wildlife/skins.js';
-import { SEASONS } from '../../core/world/world.js';
+import { seasonsHere } from '../../core/world/regions.js';
+import { SEASONS, seasonThere } from '../../core/world/world.js';
 import { svgIcon } from '../../data/screens/icons.js';
-import { REGIONS } from '../../data/world/regions.js';
 import { THREATENED } from '../../data/collection/search.js';
 import { HUE_OF } from '../../data/screens/theme.js';
+import { PAIRS } from '../../data/wildlife/pairs.js';
 import { APPROACHES, ROLES } from '../../data/wildlife/types.js';
 import { WORDS } from '../../data/screens/words.js';
-import { DAYLIGHT_ICON, DAYLIGHT_NAMES, MORE_IN, SEASON_ICON, WEATHER_ICON, WHEN_ABOUT, WHEN_TAKEN } from '../../data/world/world-labels.js';
+import { DAYLIGHT_ICON, DAYLIGHT_NAMES, MORE_IN, SEASON_ICON, WEATHER_ICON, WHEN_TAKEN } from '../../data/world/world-labels.js';
 import { filmFrame, framePicture, rarityTag, shotSigns, shotWords, sideFilm } from '../film/film.js';
-import { cap, day, esc, say, sayMany } from '../base/format.js';
+import { cap, day, esc, listOf, say, sayMany } from '../base/format.js';
 import { replay } from '../base/motion.js';
 import { drawPage } from '../base/page.js';
 import { facts, fold, kind, pebble, tag } from '../base/pieces.js';
+import { chanceText, homeText, lookButton, regionList } from './finding.js';
+import { pairLine } from './pairs.js';
 
 const { BIOMES, GROUPS, ITEMS, POI_KINDS, ROLLS, SIZES, SKINS, SNAP } = CONFIG;
 const W = WORDS.species;
 const PLAIN = ['length', 'height']; // sizes that need no word: "wingspan" does
 
-const list = (words, last = W.or) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} ${last} ${words[words.length - 1]}` : words[0] || '');
-/** Regions in a sentence: "Lapland, the Alps and Siberia"; most: this many, and the rest as a number. */
-const regionList = (ids, most = Infinity) => {
-  const names = ids.map((id) => (id === '*' ? W.everywhere : REGIONS[id].name.replace(/^The /, 'the ')));
-  return list(names.length > most ? [...names.slice(0, most - 1), say(W.more, names.length - most + 1)] : names, W.and);
-};
 const time = (t) => new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 const degrees = (c) => `${String(Math.round(c)).replace('-', '−')} °C`;
 /** A row of pictograms: [[icon, label, hue, on?, now?], …]. */
@@ -47,12 +45,12 @@ const signs = (all) => `<ul class="signs">${all.map(([icon, title, hue, on = tru
 export class SpeciesPage {
   /**
    * @param {HTMLElement} el
-   * @param {{collection:object, passport:object, movement:object, care:object}} saves
-   * @param {{hold:(id:string, look:string|null)=>void, role:(role:string)=>void, buddy:(id:string)=>void}} on
-   *   hold its film to the light; who else has this role; walk with it
+   * @param {{collection, pairs, lookout, passport, movement, care}} saves
+   * @param {{hold:(id:string, look:string|null)=>void, role:(role:string)=>void, buddy:(id:string)=>void, lookFor:(id:string)=>void, pair:(id:string)=>void}} on
+   *   hold its film to the light; who else has this role; walk with it; look out for it, or stop doing so; go to a pair it's in
    */
-  constructor(el, { collection, passport, movement, care }, on) {
-    Object.assign(this, { el, collection, passport, movement, care, on });
+  constructor(el, { collection, pairs, lookout, passport, movement, care }, on) {
+    Object.assign(this, { el, collection, pairs, lookout, passport, movement, care, on });
     el.addEventListener('click', (e) => this.#tap(e.target.closest('button')));
   }
 
@@ -86,7 +84,7 @@ export class SpeciesPage {
 
   #tap(button) {
     if (!button) return;
-    const { look, shot, role, act } = button.dataset;
+    const { look, shot, role, lookout, pair, act } = button.dataset;
     const again = look === this.look && !this.collection.looksOf(this.entry.id).includes(look); // one you haven't met: back to what you have
     if (look) this.#choose(again ? this.#best : look);
     if (shot) {
@@ -96,6 +94,8 @@ export class SpeciesPage {
     if (role) this.on.role(role);
     if (act === 'hold') this.on.hold(this.entry.id, this.look);
     if (act === 'buddy') this.on.buddy(this.entry.id);
+    if (lookout) this.on.lookFor(lookout);
+    if (pair) this.on.pair(pair);
   }
 
   #choose(look) {
@@ -111,7 +111,8 @@ export class SpeciesPage {
   #finish = (look, have) => frameOf(this.entry, look || usualLook(SKINS), have, { rules: ROLLS, groups: GROUPS }).finish;
 
   #html() {
-    const { entry: e, known, collection, look, farmed, info } = this;
+    const { entry: e, known, collection, pairs, lookout, look, farmed, info } = this;
+    const { ctx } = this.d;
     const have = look ? collection.picturesOf(e.id, look) : {};
     const mine = collection.looksOf(e.id);
     const strip = allLooks(SKINS).map((l) =>
@@ -125,8 +126,9 @@ export class SpeciesPage {
         cls: l === look ? 'current' : '',
       })
     );
+    const { ready, half, made, here, far } = pairList(pairsOf(PAIRS, e.id), { saved: pairs, collection, byId: this.d.byId, regions: ctx.regions, groups: GROUPS }); // as on their own page
     const status = known && THREATENED.includes(info?.status) && this.d.info.STATUS[info.status];
-    const now = chanceNow(e, this.d.ctx, GROUPS) === 'now' ? tag(W.outNow) : '';
+    const now = chanceNow(e, ctx, GROUPS) === 'now' ? tag(W.outNow) : '';
     const buddy = this.record && canBeBuddy(GROUPS, e) && (this.movement.data.buddyId === e.id ? 'is' : 'can');
     const paw = svgIcon('ui:paw-print');
     const [role, approach] = [ROLES[e.role], APPROACHES[e.approach]];
@@ -141,9 +143,11 @@ export class SpeciesPage {
         ${known && !have.photo ? `<p>${this.#why(look, have)}</p>` : ''}
         ${this.record?.count && !farmed ? this.#shots() : ''}
         <div class="kinds">${kind(role.icon, role.label, { attributes: `data-role="${e.role}"` })}${farmed ? '' : kind(approach.icon, approach.mode)}</div>
-        ${buddy === 'can' ? `<button type="button" class="toy btn wide" data-act="buddy">${paw}${W.walk}</button>` : ''}
-        ${buddy === 'is' ? `<p class="kind">${paw}<b>${W.isBuddy}</b></p>` : ''}
         <div class="stack">
+          ${lookButton(e, { lookout, ctx })}
+          ${buddy === 'can' ? `<button type="button" class="toy btn wide" data-act="buddy">${paw}${W.walk}</button>` : ''}
+          ${buddy === 'is' ? `<p class="kind">${paw}<b>${W.isBuddy}</b></p>` : ''}
+          ${[...ready, ...half, ...made, ...here, ...far].map((p) => `<button type="button" class="toy tile pair" data-pair="${p.id}">${pairLine(p, { ...this.d, pairs, collection, lookout })}</button>`).join('')}
           ${known ? fold('where', W.where, this.#where()) : `<div class="card">${this.#where()}</div>`}
           ${have.photo ? fold('photo', W.photo, this.#photo(look, have)) : ''}
           ${this.record ? fold('you', W.you, this.#together()) : ''}
@@ -214,26 +218,15 @@ export class SpeciesPage {
       const places = rescuedFrom(e, POI_KINDS, CONFIG.FARMS.TYPES);
       return `<p>${W.rescue}</p>${signs(places.map((id) => [POI_KINDS[id].icon, POI_KINDS[id].label, HUE_OF.kind[id]]))}`;
     }
-    const chance = chanceNow(e, ctx, GROUPS);
-    const home = homeHere(e, ctx.regions);
-    const seasons = home?.seasons ?? e.seasons;
-    const text = {
-      now: W.now,
-      time: say(W.time, list(e.time.map((t) => WHEN_ABOUT[t]))),
-      season: say(W.season, nextSeason(seasons, ctx.season)),
-      visits: say(W.visits, list(seasons)),
-      region: W.far,
-    }[chance];
-    // The region it's at home in for someone here comes first: that's how local it is.
-    const homes = [...e.lives].sort((a, b) => (b === home?.region) - (a === home?.region));
+    const seasons = seasonsHere(e, ctx.regions);
     const places = [
-      homes.length && ['ui:map-pin', esc(homes.includes('*') ? W.world : say(W.home, regionList(homes, known ? Infinity : 3)))],
+      e.lives.length && ['ui:map-pin', esc(homeText(e, ctx, known))],
       e.winters?.length && ['ui:snowflake', esc(say(W.winters, regionList(e.winters)))],
       e.brought?.length && ['ui:footprints', esc(say(W.brought, regionList(e.brought)))],
       e.visits && ['ui:sparkles', esc(say(W.visitor, regionList(e.visits.regions)))],
     ].filter(Boolean);
     const more = [...(e.weather || []).map((w) => [WEATHER_ICON[w], MORE_IN[w]]), info && ['ui:eye', esc(info.spot)]];
-    return `<p><b>${esc(text)}</b></p>
+    return `<p><b>${esc(chanceText(e, ctx))}</b></p>
       ${facts(known ? [...places, ...more] : places.slice(0, 1))}
       ${signs(e.biomes.map((b) => [BIOMES[b].icon, BIOMES[b].label, HUE_OF.biome[b]]))}
       ${signs(SEASONS.map((s) => [SEASON_ICON[s], cap(s), HUE_OF.season[s], seasons.includes(s), s === ctx.season]))}
@@ -248,14 +241,15 @@ export class SpeciesPage {
     const buddy = p.buddy && d.byId.get(p.buddy);
     const { cm, g } = info && p.size !== undefined ? measure(info, p, SIZES) : {};
     const biome = BIOMES[p.biome];
-    const when = [p.season && cap(p.season), WHEN_TAKEN[p.daylight]].filter(Boolean).join(', ');
+    const season = p.season && seasonThere({ season: p.season, zone: p.view?.zone });
+    const when = [season && cap(season), WHEN_TAKEN[p.daylight]].filter(Boolean).join(', ');
     return facts([
       ['ui:focus', shotWords(p)],
       [look === SHINY ? 'ui:sparkles' : 'ui:photos', `${lookName(look, SKINS)}: ${say(W.odds, lookOdds(look, SKINS)).toLowerCase()}`],
       ['ui:calendar', `${day(p.at, 'short')}, ${time(p.at)}`],
       ['ui:map-pin', p.area && esc([p.area.name, p.area.city].filter(Boolean).join(', '))],
       biome && [biome.icon, biome.label],
-      p.season && [SEASON_ICON[p.season], when],
+      season && [SEASON_ICON[season], when],
       [WEATHER_ICON[p.weather] || 'ui:thermometer', [p.weather && cap(p.weather), p.tempC !== undefined && degrees(p.tempC)].filter(Boolean).join(', ')],
       cm && ['ui:ruler', [lengthText(cm), g !== null && weightText(g), sizeClass(p.size, SIZES).label.toLowerCase()].filter(Boolean).join(' · ')],
       p.shy && ['ui:heart', WORDS.photo.shy[p.shy - 1]],
@@ -280,7 +274,7 @@ export class SpeciesPage {
       inCare > 0 && ['ui:hand-heart', say(W.caring, inCare)],
       r.released > 0 && ['art:sprout', sayMany(farmed ? W.rehomed : W.released, r.released)],
       bond && ['ui:heart', `${bond.hearts} ♥ · ${say(W.bond, bondLevel(bond.hearts, CONFIG.MOVEMENT.BUDDY.LEVELS))}`],
-      areas.length > 0 && ['ui:map-pin', esc(say(W.seenIn, list(areas.map((a) => a.name), W.and)))],
+      areas.length > 0 && ['ui:map-pin', esc(say(W.seenIn, listOf(areas.map((a) => a.name), W.and)))],
     ]);
   }
 }

@@ -33,8 +33,8 @@ export const SNAP = {
   BONUSES: {
     ease: { label: 'At ease', icon: 'ui:heart', xp: 30, pollen: 0.4, tip: 'Keep its heart green the whole time.' },
     moment: { label: 'Moment', icon: 'ui:sparkles', xp: 25, pollen: 0.3, tip: 'Sparkles: it strikes a pose. Snap now for a Moment.' },
-    closeup: { label: 'Close-up', icon: 'ui:zoom-in', xp: 15, pollen: 0.2, tip: 'Pinch or drag up to come closer. Not every animal likes that.' },
-    light: { label: 'Good light', icon: 'ui:sun', xp: 15, pollen: 0.2, tip: 'Drag sideways to walk around it, slowly, until the sun is behind you.' },
+    closeup: { label: 'Close-up', icon: 'ui:zoom-in', xp: 15, pollen: 0.2, tip: 'Turn the right wheel until its lamp lights up. Not every animal likes you that close.' },
+    light: { label: 'Good light', icon: 'ui:sun', xp: 15, pollen: 0.2, tip: 'Turn the left wheel until its lamp lights up: then the sun is behind you.' },
     hand: { label: 'Circle', icon: 'ui:circle', xp: 20, pollen: 0.3, tip: 'Draw a circle round it with your finger. The rounder, the surer.' }, // (its name is from build 26: turning the lens by hand)
     beat: { label: 'On the beat', icon: 'ui:beat', xp: 15, pollen: 0.2, tip: 'Close your circle just as the ring lands on the line.' },
   },
@@ -65,12 +65,8 @@ export const SNAP = {
     HUES: [[0.5, 'auburn'], [0.65, 'amber'], [0.78, 'gold'], [0.87, 'moss'], [0.94, 'leaf']], // the colour of the line you draw: how round it is so far
     // How it's read (core/photo/circle.js). Lengths are parts of the narrow side of the screen.
     SLOPE: 4, // the grade is 1 − this × how far off a perfect circle it is on average, in parts of its radius: an oval of 9 by 10 has 85 %, a square 58 %
-    STEP: 0.012, // it's looked at in steps of this…
-    TELL: 0.16, // …and after this much of it you can tell a circle from a drag…
-    SETTLED: 0.4, // …and this far round it's surely one
-    SMALLEST: 0.09, // its radius: smaller is a scribble…
-    WIDEST: 0.48, // …and wider the way a thumb bends as it drags
-    ROUGH: [0.05, 0.3], // it may be this far off to count as one: at the start … all the way round
+    STEP: 0.012, // it's looked at in steps of this
+    SMALLEST: 0.09, // its radius: smaller is a scribble
     LONGEST: 4, // longer is no circle any more
     ENOUGH: 0.83, // so far round when the finger lifts, and it counts (what's missing lowers the grade)
   },
@@ -95,7 +91,7 @@ export const SNAP = {
     CLOSE_RATE: 0.16, // …and what that adds per second at full zoom
     MOVE_RATE: 0.3, // added per second at full orbit speed…
     MOVE_FULL_DEG_S: 120, // …which is this many degrees per second…
-    MOVE_SMOOTH: 6, // …measured from the drag, smoothed this fast (per second)
+    MOVE_SMOOTH: 6, // …as you turn the wheel, smoothed this fast (per second)
     MISS: 0.15, // you missed the ring
     MOVED: 0.08, // it moved: it heard the shutter
     SETTLE_RATE: 0.1, // taken off per second while you hold back

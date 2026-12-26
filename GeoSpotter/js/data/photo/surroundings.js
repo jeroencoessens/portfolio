@@ -72,6 +72,8 @@ export const SURROUNDINGS = {
   // How many flowers (0…1): what the season gives × what the biome has room for.
   BLOOM: { snow: 0, lush: 0.8, spring: 0.85, summer: 0.75, autumn: 0.25, any: 0.05 },
   BLOOM_OF: { meadow: 1.4, park: 1.1, farmland: 0.7, forest: 0.45, wetland: 0.6, mountain: 0.8, urban: 0.7, beach: 0.3, any: 0.6 },
+  PALMS: { tropical: 16, subtropical: 6, any: 0 }, // on a beach, by how warm it is there
+  PINES: { tropical: 0, any: 1 }, // …and how much of a wood's share of them
 
   // The sky is the map's, deeper overhead on a dry day, and all of it from so many degrees above the horizon.
   DEEPER_SKY: { clear: { TO: '#5f9fc4', FAR: 0.5 }, cloudy: { TO: '#86aac2', FAR: 0.35 } },

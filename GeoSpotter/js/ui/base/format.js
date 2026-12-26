@@ -12,6 +12,9 @@ export const sayMany = ([one, more], n, ...values) => say(n === 1 ? one : more, 
 /** Escape text for innerHTML. */
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
+/** "forest, park or meadow". last: the word before the last one */
+export const listOf = (words, last) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} ${last} ${words[words.length - 1]}` : words[0] || '');
+
 /** "spring" → "Spring". */
 export const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
 

@@ -4,8 +4,9 @@
 import { outNow } from '../../core/wildlife/habitat.js';
 import { CRAYONS } from '../../data/screens/theme.js';
 import { clearAlbum, closeAlbum, pictureOf } from '../collection/album.js';
-import { app, care, collection, contextPopover, inventory, menus, movement, passport, photoGame, rollView, spawnService, world } from '../app.js';
+import { app, care, collection, contextPopover, inventory, lookout, menus, movement, pairs, passport, photoGame, rollView, spawnService, world } from '../app.js';
 import { setViewTopColor } from '../../ui/base/status-bar.js';
+import { faceTo } from '../map/in-reach.js';
 import { nameAreas, nameStamps } from '../places/stamps.js';
 
 let hue; // the crayon of the page that's open
@@ -31,7 +32,7 @@ export function openContext() {
 
 /** Start the collection again (the debug panel). */
 export function resetCollection() {
-  collection.reset();
+  for (const save of [collection, pairs, lookout]) save.reset();
   clearAlbum();
   spawnService.invalidate(); // they're all strangers again
 }
@@ -51,4 +52,5 @@ menus.on({
     closeAlbum();
   },
   speciesOpened: nameAreas,
+  faceTo,
 });

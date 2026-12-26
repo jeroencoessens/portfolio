@@ -13,6 +13,176 @@
      ["totals",[],{"atEase":0,"species":0}]
     ]
    },
+   "A jay, its oak, and the pairs that are left": {
+    "of": "Pairs",
+    "save": null,
+    "saved": {"made":{}},
+    "steps": [
+     ["new",[],null],
+     ["stateOf",["eurasian-jay+english-oak"],["none",["eurasian-jay","english-oak"]]],
+     ["stateOf",["eurasian-jay+english-oak","english-oak"],["half",["eurasian-jay"]]],
+     ["stateOf",["eurasian-jay+english-oak","eurasian-jay","english-oak"],["ready",[]]],
+     ["make",["eurasian-jay+english-oak",1796644800000],false],
+     ["make",["eurasian-jay+english-oak",1796644800000,"eurasian-jay"],false],
+     ["list",["palearctic"],[{"far":[],"half":[],"here":[23,3412385483],"made":[],"ready":[]},59,0,23]],
+     [
+      "list",
+      ["nearctic"],
+      [
+       {
+        "far": [],
+        "half": [],
+        "here": [
+         "laughing-gull+brown-pelican",
+         "birch-polypore+silver-birch",
+         "groundhog+eastern-cottontail",
+         "fly-agaric+silver-birch",
+         "monarch-butterfly+common-milkweed",
+         "great-horned-owl+american-crow",
+         "ginkgo+dawn-redwood"
+        ],
+        "made": [],
+        "ready": []
+       },
+       75,
+       0,
+       7
+      ]
+     ],
+     [
+      "list",
+      ["neotropic"],
+      [{"far":[],"half":[],"here":["rufous-hornero+saffron-finch","harpy-eagle+kapok","jaguar+capybara"],"made":[],"ready":[]},79,0,3]
+     ],
+     [
+      "list",
+      ["afrotropic"],
+      [
+       {
+        "far": [],
+        "half": [],
+        "here": [
+         "straw-coloured-fruit-bat+baobab",
+         "white-stork+house-sparrow",
+         "giraffe+umbrella-thorn",
+         "cattle-egret+african-buffalo",
+         "dung-beetle+african-savanna-elephant",
+         "african-savanna-elephant+rock-hyrax",
+         "leopard+cheetah"
+        ],
+        "made": [],
+        "ready": []
+       },
+       75,
+       0,
+       7
+      ]
+     ],
+     [
+      "list",
+      ["indomalayan"],
+      [
+       {
+        "far": [],
+        "half": [],
+        "here": ["weaver-ant+mango-tree","asian-koel+house-crow","great-hornbill+banyan","peregrine-falcon+rose-ringed-parakeet","orchid-mantis+moth-orchid"],
+        "made": [],
+        "ready": []
+       },
+       77,
+       0,
+       5
+      ]
+     ],
+     [
+      "list",
+      ["australasian"],
+      [
+       {
+        "far": [],
+        "half": [],
+        "here": [
+         "common-blackbird+ivy",
+         "new-holland-honeyeater+coast-banksia",
+         "rainbow-lorikeet+crimson-bottlebrush",
+         "european-hare+european-rabbit",
+         "fly-agaric+silver-birch",
+         "koala+river-red-gum",
+         "koala+common-wombat",
+         "platypus+short-beaked-echidna"
+        ],
+        "made": [],
+        "ready": []
+       },
+       74,
+       0,
+       8
+      ]
+     ],
+     [
+      "list",
+      ["palearctic","eurasian-jay","english-oak","bohemian-waxwing","king-protea","great-hornbill","silver-birch","red-fox"],
+      [
+       {
+        "far": ["cape-sugarbird+king-protea","great-hornbill+banyan"],
+        "half": ["bohemian-waxwing+rowan","birch-polypore+silver-birch","fly-agaric+silver-birch"],
+        "here": [19,3237531676],
+        "made": [],
+        "ready": ["eurasian-jay+english-oak"]
+       },
+       57,
+       0,
+       23
+      ]
+     ],
+     ["ready",[],[]],
+     ["ready",["eurasian-jay","english-oak","bohemian-waxwing","rowan"],["eurasian-jay+english-oak","bohemian-waxwing+rowan"]],
+     ["make",["eurasian-jay+english-oak",1796644800000,"eurasian-jay","english-oak"],true,{"events":[["changed"]],"saves":1}],
+     ["make",["eurasian-jay+english-oak",1796644800001,"eurasian-jay","english-oak"],false],
+     ["ready",["eurasian-jay","english-oak","bohemian-waxwing","rowan"],["bohemian-waxwing+rowan"]],
+     ["stateOf",["eurasian-jay+english-oak","eurasian-jay","english-oak"],["made",[]]],
+     ["make",["bohemian-waxwing+rowan",1796644800002,"bohemian-waxwing","rowan"],true,{"events":[["changed"]],"saves":1}],
+     [
+      "list",
+      ["palearctic","eurasian-jay","english-oak","bohemian-waxwing","rowan"],
+      [{"far":[],"half":[],"here":[21,2594785408],"made":["bohemian-waxwing+rowan","eurasian-jay+english-oak"],"ready":[]},59,2,23]
+     ],
+     [
+      "list",
+      ["neotropic","eurasian-jay","english-oak","bohemian-waxwing","rowan"],
+      [
+       {
+        "far": [],
+        "half": [],
+        "here": ["rufous-hornero+saffron-finch","harpy-eagle+kapok","jaguar+capybara"],
+        "made": ["bohemian-waxwing+rowan","eurasian-jay+english-oak"],
+        "ready": []
+       },
+       77,
+       0,
+       3
+      ]
+     ],
+     ["reset",[],null,{"events":[["changed"]],"saves":1}],
+     ["stateOf",["eurasian-jay+english-oak","eurasian-jay","english-oak"],["ready",[]]]
+    ]
+   },
+   "A look out from before": {
+    "of": "Lookout",
+    "save": {"list":[{"id":"mallard","tries":2}]},
+    "saved": {"list":[{"id":"mallard","tries":2},{"id":"tui","tries":0}]},
+    "steps": [["new",[],null],["tries",["mallard"],2],["toggle",["tui"],{"on":true},{"events":[["changed"]],"saves":1}],["ids",[],["mallard","tui"]]]
+   },
+   "A pair you put together before": {
+    "of": "Pairs",
+    "save": {"made":{"eurasian-jay+english-oak":1796644800000}},
+    "saved": null,
+    "steps": [
+     ["new",[],null],
+     ["stateOf",["eurasian-jay+english-oak"],["made",["eurasian-jay","english-oak"]]],
+     ["make",["eurasian-jay+english-oak",1796644800001,"eurasian-jay","english-oak"],false]
+    ]
+   },
    "A shot list: what an old save knew of it, what a photo that you did not keep adds, and all of it": {
     "of": "Collection",
     "save": {
@@ -1098,6 +1268,37 @@
      ["collectedAtCellSince",["1",1796644800000],false],
      ["isCollected",["1_1:1"],true],
      ["isCollected",["1_1:2"],false]
+    ]
+   },
+   "Three to look out for, a fourth, and one that is found": {
+    "of": "Lookout",
+    "save": null,
+    "saved": {"list":[]},
+    "steps": [
+     ["new",[],null],
+     ["ids",[],[]],
+     ["has",["red-fox"],false],
+     ["toggle",["red-fox"],{"on":true},{"events":[["changed"]],"saves":1}],
+     ["has",["red-fox"],true],
+     ["toggle",["mallard"],{"on":true},{"events":[["changed"]],"saves":1}],
+     ["tried",[{"red-fox":false,"tui":false}],null,{"events":[["changed"]],"saves":1}],
+     ["tried",[{"mallard":false,"red-fox":false}],null,{"events":[["changed"]],"saves":1}],
+     ["tries",["red-fox"],2],
+     ["tries",["mallard"],1],
+     ["tries",["tui"],0],
+     ["toggle",["tui"],{"on":true},{"events":[["changed"]],"saves":1}],
+     ["toggle",["barn-owl"],{"instead":"red-fox","on":true},{"events":[["changed"]],"saves":1}],
+     ["ids",[],["mallard","tui","barn-owl"]],
+     ["found",["red-fox"],false],
+     ["found",["tui"],true,{"events":[["changed"]],"saves":1}],
+     ["ids",[],["mallard","barn-owl"]],
+     ["tried",[{"barn-owl":false,"mallard":true}],null,{"events":[["changed"]],"saves":1}],
+     ["tries",["mallard"],0],
+     ["tries",["barn-owl"],1],
+     ["toggle",["mallard"],{"on":false},{"events":[["changed"]],"saves":1}],
+     ["ids",[],["barn-owl"]],
+     ["reset",[],null,{"events":[["changed"]],"saves":1}],
+     ["ids",[],[]]
     ]
    },
    "What the guide and search say about it": {
@@ -2550,22 +2751,6 @@
     [["peacock-butterfly"],["palearctic"]],
     [["rock-pigeon"],["palearctic","nearctic","neotropic","afrotropic","indomalayan","australasian"]]
    ],
-   "fieldGuide.chanceNow": [
-    [["european-robin","winter","night"],"time"],
-    [["european-robin","summer","day"],"now"],
-    [["common-swift","winter","night"],"season"],
-    [["common-swift","summer","day"],"now"],
-    [["tawny-owl","winter","night"],"now"],
-    [["tawny-owl","summer","day"],"time"],
-    [["laying-hen","winter","night"],"rescue"],
-    [["laying-hen","summer","day"],"rescue"],
-    [["capybara","winter","night"],"region"],
-    [["capybara","summer","day"],"region"],
-    [["peacock-butterfly","winter","night"],"season"],
-    [["peacock-butterfly","summer","day"],"now"],
-    [["rock-pigeon","winter","night"],"time"],
-    [["rock-pigeon","summer","day"],"now"]
-   ],
    "fieldGuide.nextSeason": [
     [[["spring","summer"],"winter"],"spring"],
     [[["spring","summer"],"summer"],"spring"],
@@ -2586,6 +2771,100 @@
     [["farmed-mink"],["fur"]],
     [["farmed-carp"],["fishcounter"]]
    ],
+   "lookout.nearestOf": [
+    [[[]],[]],
+    [[["red-fox"]],[]],
+    [
+     [["red-fox","mallard"],["mallard",80],["red-fox",900.5],["mallard",79.9],["tui",1],["mallard",79.9]],
+     [{"d":900.5,"species":"red-fox"},{"d":79.9,"species":"mallard"}]
+    ],
+    [[["tui","red-fox"],["red-fox",0]],[{"d":0,"species":"red-fox"}]]
+   ],
+   "pairs.pairXp": [
+    [["eurasian-jay+english-oak"],400],
+    [["western-honey-bee+small-leaved-lime"],250],
+    [["hummingbird-hawk-moth+lavender"],600],
+    [["bohemian-waxwing+rowan"],600],
+    [["common-blackbird+ivy"],250],
+    [["fly-agaric+silver-birch"],600],
+    [["cape-sugarbird+king-protea"],400],
+    [["chital+gray-langur"],400],
+    [["great-hornbill+banyan"],1000],
+    [["weaver-ant+mango-tree"],250],
+    [["warbling-white-eye+camellia"],400],
+    [["iiwi+ohia-lehua"],1000],
+    [["tui+harakeke"],250],
+    [["new-holland-honeyeater+coast-banksia"],250],
+    [["rainbow-lorikeet+crimson-bottlebrush"],250],
+    [["american-bison+black-tailed-prairie-dog"],600],
+    [["galapagos-tortoise+medium-ground-finch"],400],
+    [["straw-coloured-fruit-bat+baobab"],400],
+    [["peacock-butterfly+stinging-nettle"],250],
+    [["monarch-butterfly+common-milkweed"],400],
+    [["reindeer+reindeer-lichen"],250],
+    [["western-capercaillie+bilberry"],600],
+    [["snowy-owl+norway-lemming"],1000],
+    [["iberian-lynx+european-rabbit"],1000],
+    [["canada-lynx+snowshoe-hare"],1000],
+    [["polar-bear+ringed-seal"],1000],
+    [["koala+river-red-gum"],600],
+    [["great-spotted-woodpecker+common-starling"],400],
+    [["white-stork+house-sparrow"],400],
+    [["eurasian-beaver+common-frog"],600],
+    [["american-beaver+moose"],600],
+    [["common-shelduck+european-rabbit"],400],
+    [["birch-polypore+silver-birch"],400],
+    [["siberian-flying-squirrel+great-spotted-woodpecker"],1000],
+    [["red-crowned-crane+common-reed"],1000],
+    [["burrowing-owl+black-tailed-prairie-dog"],400],
+    [["groundhog+eastern-cottontail"],400],
+    [["great-horned-owl+saguaro"],600],
+    [["harpy-eagle+kapok"],1000],
+    [["gold-dust-day-gecko+travellers-palm"],400],
+    [["rufous-hornero+saffron-finch"],250],
+    [["eurasian-lynx+roe-deer"],1000],
+    [["golden-eagle+alpine-marmot"],600],
+    [["glow-worm+garden-snail"],600],
+    [["common-kingfisher+three-spined-stickleback"],600],
+    [["fossa+ring-tailed-lemur"],1000],
+    [["grey-wolf+elk"],1000],
+    [["greater-roadrunner+western-diamondback-rattlesnake"],600],
+    [["jaguar+capybara"],1000],
+    [["dingo+red-kangaroo"],600],
+    [["puma+guanaco"],1000],
+    [["great-horned-owl+american-crow"],600],
+    [["giraffe+umbrella-thorn"],600],
+    [["european-robin+wild-boar"],400],
+    [["common-raven+grey-wolf"],1000],
+    [["bearded-vulture+griffon-vulture"],1000],
+    [["arctic-fox+polar-bear"],1000],
+    [["cattle-egret+african-buffalo"],600],
+    [["asian-koel+house-crow"],400],
+    [["willie-wagtail+red-kangaroo"],400],
+    [["laughing-gull+brown-pelican"],250],
+    [["magnificent-frigatebird+blue-footed-booby"],400],
+    [["andean-condor+puma"],1000],
+    [["lava-lizard+marine-iguana"],250],
+    [["dung-beetle+african-savanna-elephant"],600],
+    [["pacific-flying-fox+breadfruit-tree"],250],
+    [["dorcas-gazelle+umbrella-thorn"],600],
+    [["common-swift+barn-swallow"],250],
+    [["common-moorhen+eurasian-coot"],250],
+    [["common-frog+common-toad"],400],
+    [["european-hare+european-rabbit"],400],
+    [["peregrine-falcon+rose-ringed-parakeet"],600],
+    [["african-savanna-elephant+rock-hyrax"],600],
+    [["leopard+cheetah"],1000],
+    [["giant-panda+red-panda"],1000],
+    [["orchid-mantis+moth-orchid"],1000],
+    [["koala+common-wombat"],600],
+    [["platypus+short-beaked-echidna"],1000],
+    [["harbour-seal+california-sea-lion"],600],
+    [["burrowing-owl+western-diamondback-rattlesnake"],600],
+    [["aye-aye+ring-tailed-lemur"],1000],
+    [["ginkgo+dawn-redwood"],400]
+   ],
+   "pairs.pairsOf": [[["english-oak"],["eurasian-jay+english-oak"]],[["common-frog"],["eurasian-beaver+common-frog","common-frog+common-toad"]],[["red-fox"],[]]],
    "search.finish": [
     [["fox & ni","night"],"fox & night"],
     [["mus","mushrooms"],"mushrooms"],

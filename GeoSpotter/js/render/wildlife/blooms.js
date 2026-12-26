@@ -1,4 +1,4 @@
-// Your flowers in bloom (app/wildlife/bloom.js says which and where): they open one after another, from the middle out, sway for a while,
+// The flowers of your wild corner (app/wildlife/corner.js says which and where): they open one after another, from the middle out, sway for a while,
 // and close again. All of one kind are one draw call (render/models/many.js).
 
 import * as THREE from 'three';
@@ -18,23 +18,22 @@ export class Blooms {
   /** @param {import('../map/three-layer.js').ThreeLayer} layer */
   constructor(layer) {
     this.layer = layer;
-    this.scale = CONFIG.RENDER.WORLD_SCALE * CONFIG.SPAWNS.SCALE * CONFIG.BLOOM.SCALE;
+    this.scale = CONFIG.RENDER.WORLD_SCALE * CONFIG.SPAWNS.SCALE * CONFIG.CORNER.SCALE;
     this.many = new ManyModels(layer.scene);
     this.all = new Map(); // id → {flowers, age, closing}
     this.timer = 0;
   }
 
   /**
-   * These are open now; any other closes.
-   * @param {{id:string, flowers:{lat:number, lng:number, entry:object, color:string, size:number, turn:number}[]}[]} blooms  the middle ones first
+   * This one is open now; any other closes.
+   * @param {{id:string, flowers:() => {lat:number, lng:number, entry:object, color:string, size:number, turn:number}[]}|null} corner  the middle ones first
    */
-  set(blooms) {
-    for (const [id, b] of this.all) if (!blooms.some((open) => open.id === id)) b.closing ??= CLOSE_S;
-    for (const { id, flowers } of blooms) {
-      if (this.all.has(id)) continue;
-      const made = flowers.map((f, i) => ({ ...f, tone: new THREE.Color(f.color), from: (i / flowers.length) * WAVE_S }));
-      this.all.set(id, { flowers: made, age: 0, closing: null });
-    }
+  set(corner) {
+    for (const [id, b] of this.all) if (id !== corner?.id) b.closing ??= CLOSE_S;
+    if (!corner || this.all.has(corner.id)) return;
+    const flowers = corner.flowers();
+    const made = flowers.map((f, i) => ({ ...f, tone: new THREE.Color(f.color), from: (i / flowers.length) * WAVE_S }));
+    this.all.set(corner.id, { flowers: made, age: 0, closing: null });
     this.replace();
   }
 

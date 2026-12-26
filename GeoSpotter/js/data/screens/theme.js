@@ -54,7 +54,7 @@ export const HUE_OF = {
     sanctuary: 'blossom', vegan: 'moss', forest: 'leaf', green: 'leaf', water: 'river', wild: 'gold', fountain: 'lake',
   },
   film: { film: 'amber', film800: 'river', film3200: 'heather' }, // the label of a canister: for the day, for shade, for the night
-  season: { spring: 'moss', summer: 'gold', autumn: 'amber', winter: 'river' },
+  season: { spring: 'moss', summer: 'gold', autumn: 'amber', winter: 'river', tropical: 'leaf' },
   daylight: { day: 'gold', twilight: 'blossom', night: 'heather' },
   weather: { clear: 'gold', cloudy: 'river', fog: 'heather', rain: 'river', snow: 'lake', storm: 'heather' },
 };

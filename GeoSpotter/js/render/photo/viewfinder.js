@@ -27,6 +27,7 @@ import { direction, PhotoSky } from './sky.js';
 import { blobTexture } from './textures.js';
 
 const FOV = 38; // vertical, degrees
+const RAISED = 0.06; // the animal stands so much of the screen's height above its middle: what your hands need is below it
 const TAN = Math.tan((FOV / 2) * RAD);
 const REF_DIST = 12; // the backdrop's reference metres: the camera stands this far away at the opening zoom
 const FOG_START = 10; // the haze starts this far (reference metres) behind the animal
@@ -184,17 +185,16 @@ export class Viewfinder {
     this.zoom = zoom;
   }
 
-  /** Degrees between "straight behind the camera" and the sun (0 = the sun is right behind you). */
+  /** How many degrees there are to walk until the sun is right behind you, the shortest way round (−180…180). */
   sunBehindDeg() {
-    return Math.abs(wrapPi(this.sunAzimuth - this.yaw - Math.PI)) / RAD;
+    return wrapPi(this.sunAzimuth - this.yaw - Math.PI) / RAD;
   }
 
   resize() {
     const w = this.canvas.clientWidth || innerWidth;
     const h = this.canvas.clientHeight || innerHeight;
     this.renderer.setDrawingBufferSize(w, h, Math.min(window.devicePixelRatio || 1, 2));
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    this.camera.setViewOffset(w, h, 0, h * RAISED, w, h);
   }
 
   /** @param {{posing:number|null, restless:boolean}} mood  how far it is with its quirk (core/wildlife/quirks.js); it fidgets */
@@ -363,8 +363,7 @@ export class Viewfinder {
     const h = w * PHONE_SHAPE;
     const { camera } = this;
     this.renderer.setDrawingBufferSize(PRINT_PX, PRINT_PX, 1);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    camera.setViewOffset(w, h, 0, 0, w, h);
     this.#stage(o);
     this.setView(o.at.yawDeg, o.at.zoom);
     this.dist = this.#fitDistance(o.at.zoom);
@@ -384,7 +383,6 @@ export class Viewfinder {
     const { x, y } = squareIn({ x: 0, y: 0, w, h }, subject, PRINT_PX);
     camera.setViewOffset(w, h, x, y, PRINT_PX, PRINT_PX); // only the part that ends up on the print
     const photo = this.#prints({ x: 0, y: 0, w: PRINT_PX, h: PRINT_PX }, { ...subject, x: subject.x - x, y: subject.y - y }, o.hand && PRINT_PX / h);
-    camera.clearViewOffset();
     this.clear();
     return photo;
   }

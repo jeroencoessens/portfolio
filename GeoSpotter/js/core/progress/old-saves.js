@@ -88,7 +88,7 @@ const MOST_ROLLS = 10; // from pollen that was saved up
 
 /**
  * Berries become meals and the better films get their speed for a name. Seed packets, which had no use, become pollen, and the
- * pollen you had saved up becomes the lost rolls it could buy: from now on it opens flowers (CONFIG.BLOOM).
+ * pollen you had saved up becomes the lost rolls it could buy: from now on it grows a wild corner (CONFIG.CORNER).
  * @param {{inventory?: {counts:object}|null, collection?: object|null}} saves  Inventory's and Collection's data as saved
  * @returns {{inventory: object|null, collection: object|null}} new objects, the same shape
  */

@@ -104,93 +104,29 @@
 .photo-ui {
   position: absolute;
   inset: 0;
-  touch-action: none; /* we read every gesture: tap or circle = snap, any other drag = walk around / zoom, pinch = zoom */
+  touch-action: none; /* we read every finger: a tap or a circle, and the wheels */
   color: var(--paper);
 }
-/* Corners: those of a viewfinder (a camera, not a map). */
-.photo-frame {
-  --f: rgba(255, 255, 255, 0.5);
-  --long: 26px;
-  --thick: 2px;
-  --line: linear-gradient(var(--f), var(--f));
-  background:
-    var(--line) top left / var(--long) var(--thick),
-    var(--line) top left / var(--thick) var(--long),
-    var(--line) top right / var(--long) var(--thick),
-    var(--line) top right / var(--thick) var(--long),
-    var(--line) bottom left / var(--long) var(--thick),
-    var(--line) bottom left / var(--thick) var(--long),
-    var(--line) bottom right / var(--long) var(--thick),
-    var(--line) bottom right / var(--thick) var(--long);
-  background-repeat: no-repeat;
+/* Who it is, small: you look at the animal. One line of it: what doesn't fit next to a long name goes to the next, which you don't see. */
+.photo-who {
   position: absolute;
-  top: calc(110px + var(--safe-top)); /* clear of the labels */
-  bottom: calc(92px + var(--safe-bottom));
-  left: calc(14px + var(--safe-left));
-  right: calc(14px + var(--safe-right));
-  pointer-events: none;
-}
-.photo-top {
-  position: absolute;
-  top: calc(12px + var(--safe-top));
-  left: calc(12px + var(--safe-left));
-  right: calc(12px + var(--safe-right));
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  pointer-events: none;
-}
-.photo-top > div {
-  display: grid;
-  justify-items: start;
-  gap: 6px;
-}
-/* Its name, and how shy this one is. */
-.photo-top p {
+  inset: calc(12px + var(--safe-top)) 0 auto;
   flex-wrap: wrap;
-  gap: 0 10px;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--side));
+  max-height: calc(1.35em + 10px);
+  margin: 0 auto;
+  gap: 10px 9px;
+  padding: 5px 14px;
+  font-size: var(--f-small);
+  overflow: hidden;
+  pointer-events: none;
 }
-.photo-top p span:empty {
-  display: none;
-}
-/* The sun: lit when it's behind you. */
-.photo-light {
-  padding: 9px;
-  color: var(--faint);
-}
-.photo.sunless .photo-light {
-  visibility: hidden;
-}
-.photo-light.on {
-  background: var(--go);
-  color: var(--ink);
-}
-/* How the animal feels about you (ui/photo/overlay.js): a heart under its name, green → yellow → red, so the risk shows before the
-   shot. As long as it stays in the green part it's at ease, and that's the best bonus there is. Animals only. */
-.photo-nerves {
-  width: 200px;
-  height: 42px;
-}
-.photo-nerves > i {
+.photo-who i {
   display: grid;
 }
-/* Filled as long as it has been at ease all the time. */
-.photo-nerves.ease > i svg {
-  fill: currentColor;
-}
-.photo-nerves > b {
-  flex: 1;
-  height: 14px;
-  border-radius: var(--pill);
-  background: linear-gradient(90deg, var(--deep) var(--ease), var(--quiet) 0); /* green up to where it stops being at ease */
-  overflow: hidden;
-}
-.photo-nerves > b > i {
-  display: block;
-  min-width: 14px;
-  height: 100%;
-  border-radius: var(--pill);
+.photo-who span:empty {
+  display: none;
 }
 
 /* ---------- The lens ----------
@@ -214,9 +150,10 @@
 .photo-focus.hidden {
   opacity: 0;
 }
-/* Next to the ring: a pose worth a photo (right), or it has noticed you (left). */
+/* On the line: a pose worth a photo (right), and its heart (left), which says how it feels about you: the risk shows before the shot. As long as it
+   stays green it's at ease, and that's the best bonus there is. */
 .photo-spark,
-.photo-alert {
+.photo-heart {
   position: absolute;
   top: 15%;
   left: 85%;
@@ -227,20 +164,45 @@
   border-radius: 56% 44% 52% 48%;
   background: var(--go);
   color: var(--ink);
-  font: var(--w-bold) var(--f-title) var(--font);
   translate: -50% -50%;
+}
+.photo-spark {
   scale: 0.6;
   opacity: 0;
   transition: opacity 0.2s, scale 0.25s;
 }
-.photo-alert {
+.photo-spark.on {
+  scale: 1;
+  opacity: 1;
+}
+.photo-heart {
   left: 15%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--ink) 80%, transparent 84%), conic-gradient(var(--mood) var(--n), var(--quiet) 0);
+  color: var(--mood);
+}
+.photo-heart > i {
+  display: grid;
+}
+.photo-heart.ease svg {
+  fill: currentColor;
+}
+.photo-heart b {
+  display: none;
+  font-size: var(--f-title);
+}
+/* It has noticed you. */
+.photo-heart.edgy {
   background: var(--help);
   color: var(--paper);
 }
-:is(.photo-spark, .photo-alert).on {
-  scale: 1;
-  opacity: 1;
+.photo-heart.edgy > i {
+  display: none;
+}
+.photo-heart.edgy b {
+  display: block;
+}
+:is(.photo-spark.on, .photo-heart.edgy) {
   animation: wobble 0.55s ease-in-out infinite alternate;
 }
 @keyframes wobble {
@@ -249,29 +211,63 @@
   }
 }
 
-/* Lens zoom: a bar on the right edge (gestures work anywhere). Yellow: a close-up. */
-.photo-zoom {
+/* ---------- The wheels ----------
+   The left one walks you round it, the right one brings you closer (ui/photo/dial.js), each where a thumb is. */
+.photo-dials {
   position: absolute;
-  right: calc(14px + var(--safe-right));
-  top: 50%;
-  display: grid;
-  align-items: end;
-  width: 20px;
-  height: 150px;
-  border: 4px solid var(--ink);
-  border-radius: var(--pill);
-  background: var(--quiet);
-  overflow: hidden;
-  transform: translateY(-50%);
+  inset: auto var(--side) calc(116px + var(--safe-bottom));
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
   pointer-events: none;
 }
-.photo-zoom i {
-  min-height: 12px;
+.dial {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 220px;
+  height: 42px;
+  padding: 6px 7px;
   border-radius: var(--pill);
-  background: var(--paper);
+  background: var(--ink);
+  cursor: grab;
+  pointer-events: auto;
 }
-.photo-zoom.closeup i {
+.dial::before {
+  content: ''; /* easier to grab than it looks */
+  position: absolute;
+  inset: -12px -6px;
+}
+.dial.held {
+  scale: 1.05;
+  cursor: grabbing;
+}
+.dial canvas {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+/* Lit when what's under its mark is gold: good light, a close-up. */
+.lamp {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--faint);
+  transition: background 0.15s, color 0.15s;
+}
+.good .lamp {
   background: var(--go);
+  color: var(--ink);
+}
+/* The hint that shows is about this one. */
+.photo-ui:has(.photo-hint.show[data-about='light']) #photo-round,
+.photo-ui:has(.photo-hint.show[data-about='closeup']) #photo-near {
+  animation: bump 1.2s ease-in-out infinite;
 }
 
 /* ---------- The shot: shutter, the word, the bonuses. No white flash: that's what you never do to an animal. ---------- */
@@ -318,11 +314,14 @@
 .photo-ui.taken::before {
   opacity: 1;
 }
-.photo-ui > :is(.photo-top, .photo-frame, .photo-zoom) {
+.photo-ui > :is(.photo-who, .photo-dials, .photo-bottom) {
   transition: opacity 0.2s;
 }
-.photo-ui.taken > :is(.photo-top, .photo-frame, .photo-zoom) {
+.photo-ui.taken > :is(.photo-who, .photo-dials, .photo-bottom) {
   opacity: 0;
+}
+.photo-ui.taken :is(.dial, button) {
+  pointer-events: none; /* a tap anywhere goes on */
 }
 .photo .photo-gate {
   --photo: inherit;
@@ -492,39 +491,20 @@
 .photo-hint {
   position: absolute;
   left: 50%;
-  bottom: calc(108px + var(--safe-bottom)); /* above the viewfinder's bottom corners */
+  top: calc(54px + var(--safe-top)); /* under its name */
   display: block;
   width: max-content;
-  max-width: min(100vw - 2 * var(--side), 420px);
-  padding: 12px 18px;
+  max-width: min(100% - 2 * var(--side), 420px);
+  padding: 10px 18px;
   text-wrap: pretty; /* as wide as its words, like the app's */
   pointer-events: none;
   opacity: 0;
-  transform: translate(-50%, 8px);
+  transform: translate(-50%, -8px);
   transition: opacity 0.35s, transform 0.35s;
 }
 .photo-hint.show {
   opacity: 1;
   transform: translate(-50%, 0);
-}
-/* A phone on its side: the bonuses beside the photo, a hint between the ring (or the photo) and the zoom. And the film reaches down to its canister. */
-@media (max-height: 640px) {
-  .photo-ui.taken .film-pick {
-    visibility: hidden; /* no room for it under the photo */
-  }
-}
-@media (min-aspect-ratio: 1/1) and (max-height: 600px) {
-  .photo-bonuses {
-    inset: 0 auto 0 calc(var(--x) + var(--photo) + 24px); /* beside the photo: it's as high as the screen */
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .photo-hint,
-  .photo-hint.show {
-    inset: 50% calc(46px + var(--safe-right)) auto auto;
-    max-width: max(160px, 50vw - 41vh - 58px - var(--safe-right)); /* half the photo is 41 % of the height */
-    transform: translateY(-50%);
-  }
 }
 /* The camera's mode it's about. */
 .photo-hint b {
@@ -535,7 +515,7 @@
 }
 .photo-bottom {
   position: absolute;
-  inset: auto calc(var(--side) + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(var(--side) + var(--safe-left));
+  inset: auto var(--side) calc(20px + var(--safe-bottom));
   display: flex;
   align-items: flex-end; /* on one line with the X between them */
   justify-content: space-between;
@@ -552,10 +532,6 @@
   position: absolute;
   top: -8px;
   right: -6px;
-}
-.photo-ui.taken .photo-scent,
-.photo-ui.taken .close {
-  visibility: hidden; /* a tap anywhere goes on */
 }
 /* The film in the camera: its canister, with how much of it you have on the film that sticks out. Behind it the next kind: a press puts
    that in. */
@@ -607,6 +583,6 @@
 }
 
 /* Plants, trees and fungi are studied: no heart (CONFIG.SNAP.PLANT). */
-.overlay.photo.plant .photo-nerves {
+.overlay.photo.plant .photo-heart {
   display: none;
 }

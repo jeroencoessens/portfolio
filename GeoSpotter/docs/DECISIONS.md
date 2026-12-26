@@ -11,11 +11,12 @@ marked *(unverified)*. What's still to decide is in [PROJECT.md](PROJECT.md#8-de
 | The seeded world, wildlife | updates 3, 11, 15 |
 | Which places, businesses, vegan places, open land | updates 3, 14, 15 |
 | Rescue, farms, symbolic scenes, care | updates 6, 7, 14, 20 |
-| The photo game | updates 5, 7, 9, 10, 12, 13, 20, 24 |
+| The photo game | updates 5, 7, 9, 10, 12, 13, 20, 24 to 27 |
 | Collection, looks, size, facts, searching | updates 12, 16, 20, 22 |
 | The two types of a species, respect for wildlife | update 20 |
-| Film, meals, pollen, XP: what each is for | update 20 |
-| What's on a screen, and how it looks: style, colours, typeface, swiping | updates 20, 22, 24, and [UI.md](UI.md) |
+| Film, meals, pollen, XP: what each is for | updates 20, 27 |
+| Pairs, looking out for a species, a wild corner | update 27, and [PAIRS.md](PAIRS.md) |
+| What's on a screen, and how it looks: style, colours, typeface, swiping, upright only | updates 20, 22, 24, 26, 27, and [UI.md](UI.md) |
 | Shapes and colours of the animals | update 17 |
 | Drawing and performance | updates 11, 14, 15, 17 |
 | Walking, stamps | updates 6, 8, and [MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md) |
@@ -24,7 +25,7 @@ marked *(unverified)*. What's still to decide is in [PROJECT.md](PROJECT.md#8-de
 | How web and app stay the same | updates 19, 23 |
 | How the code is divided, what's left out of it | update 23 |
 
-**Overtaken since:** crayons as bright as they go with ink on all of them, a dashed target round the animal, a red pencil ring round what's new, negatives you could leave behind (build 25), one long `config.js`, golden cases in four files, a feature per file in `app/` that calls the others (build 24), colours and edges chosen screen by screen, three views of the collection (one style, search and filters, build 23), six parts of the world as the only regions (rings, build 22), berries, seed packets, rolls for pollen and the bubbles that carried rewards (build 21), the photo as an instant print and the film pack as a page of its own (build 19), pins for far things (models to the horizon, build 16), the sticker book (the collection, build 17), animals that run off (they startle and stay, build 13),
+**Overtaken since:** dragging to walk round the animal and pinching to come closer, flowers that open by themselves at 500 pollen, layouts for a phone on its side (build 28), crayons as bright as they go with ink on all of them, a dashed target round the animal, a red pencil ring round what's new, negatives you could leave behind (build 25), one long `config.js`, golden cases in four files, a feature per file in `app/` that calls the others (build 24), colours and edges chosen screen by screen, three views of the collection (one style, search and filters, build 23), six parts of the world as the only regions (rings, build 22), berries, seed packets, rolls for pollen and the bubbles that carried rewards (build 21), the photo as an instant print and the film pack as a page of its own (build 19), pins for far things (models to the horizon, build 16), the sticker book (the collection, build 17), animals that run off (they startle and stay, build 13),
 butcher and organic shops (gone, builds 15 and 16), overpass-api.de (left out, build 11), `.glb` models (models are data, build 15).
 
 ## 1. POI data source
@@ -975,3 +976,71 @@ Counted again over 2,000 animals as they come, with players who draw as well as 
 ### What I'd add next
 
 1. **Who belongs together:** photograph a jay and an oak, and you have a pair. It's collecting first, and the only kind of knowing that leads you to a find. 2. **Lost rolls with a story:** five frames that belong together, like *They came back*. 3. **Guests of the season** as rare finds, by nature's own calendar. 4. **Two collections side by side.** In the plan: [PROJECT.md](PROJECT.md#7-the-plan).
+
+## Update 27 / build 28 (26 Dec 2026): room to draw, pairs, and a wild corner
+
+The owner, after playing build 27: "The new circle mechanic is good but the other mechanics of the capturing now get in the way (to get the sun right and get closer or further) … maybe need their designated dials". "I like the pairs, we can probably do a lot with that … Reward the player properly for finding pairs and add a way to *keep a look out* for a pair partner". "A basic implementation of a pokemon go style lure to get animals specifically
+to show up around the player, in a more thought-out way". And: keep the code clean, look after the older parts, "Portrait is our focus", and don't make the photo screen "too busy, especially on low DPI phones … cut out the unnecessary bloat, or scale it appropriately".
+
+### The photo screen
+
+| Topic | Decision | Why |
+|---|---|---|
+| Who gets the picture | Only tapping and drawing | One finger that could mean three things was guessing, every time. Now what you draw on the picture is always a circle, or nothing |
+| Two wheels at the bottom | One for walking round it, one for coming closer | Where your thumbs are already, and like the wheels of a real camera. Not a slider: that has an end, and walking round an animal has none |
+| A lamp beside each | It lights up when a bonus waits: the sun behind you, close enough | You turn until it lights up, without a word to read. The gold on the wheel says which way |
+| What went | The meter of its heart, the sun in the corner, the scale for how close you are, the corners of a frame, the large name | The wheels show how close and where the sun is; the heart lies on the ring's own line, where you look anyway; and "the name of the species can be quite small" |
+| One hint at a time | After a drag on the picture: what the wheels are for | Who played 27 will try to drag. They get told once it happens, not before |
+| **The sky** | Worked out for every dot on the screen, with a grain over it | The coloured stripes and squares came from painting the sky on a small picture, with the sun's glow added on top. A screen shows 256 steps of a colour, a sky has fewer than that from top to bottom, so every step was a stripe, each of the three colours at another height: pink, green. Grain hides the steps, as film does. The clouds were soft white blobs: with a wheel that finds the sun, you'd take one for it. They have an edge and a dark side now |
+
+### Upright only
+
+"Should we force everything to portrait now?" **Yes, as far as a phone lets us.** Every screen had a second layout for a phone on its side, and each new screen had to be looked at twice. They're gone; on a computer it's the same page in the middle.
+
+- **Android:** the app on the home screen stays upright by itself (`orientation` in the manifest).
+- **iPhone:** no web page can do that, in Safari or on the home screen: [caniuse](https://caniuse.com/mdn-manifests_webapp_orientation) and [firt.dev](https://firt.dev/notes/pwa-ios/) say iOS doesn't follow the manifest's [orientation](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/orientation). So a card asks you to turn the phone back, and the game waits under it.
+- **The Unity app** can simply lock it, when it gets this build.
+
+### Pairs
+
+| Topic | Decision | Why |
+|---|---|---|
+| What counts | Two species you *met*, also long ago | A roll shows you an animal, a walk makes you meet it. And an old collection should have something to put together at once |
+| The other half stays secret | A riddle instead of a name, plus where and when to look | With its name it's a shopping list. A riddle you can solve while you walk, and *who* it is stays the surprise it always is |
+| You put them together yourself | A button, two frames that slide together, a click | It's the moment the whole search was for. Done by itself, it would be one more message |
+| What it pays | 250, 400, 600 or 1,000 XP by the rarest half, a lost roll, 1,000 pollen; both frames one step finer | "Properly": at level 5 that's a quarter of a level to a whole one. The pollen is one wild corner, so one pair helps you look for the next |
+| Why they're one | Comes right then, in two or three sentences | You asked for it by looking. Before that it would be a lesson |
+| Six bonds, not "friends" | Good for both, can't do without, a home, in balance, tags along, not what it seems | A lynx and a deer aren't friends, a hoverfly and a wasp aren't family. Each has its pictogram and one line, folded up at the end of the page |
+| 82 of them | 147 of the 739 species | Checked one by one ([PAIRS.md](PAIRS.md)); three were dropped because the story wasn't true. Around London 23 can be finished, in Helsinki 21, New York 7, Nairobi 7, Tokyo 8, Sydney 8, São Paulo 3, Perth 1 |
+
+### Looking out for a species
+
+Three at a time, from any species' page or half a pair. It does three things and no more: a light on the map, first in a wild corner, a word on the card. **Why only three:** you should know them by heart, and they lie over the map. **Why the oldest makes room** instead of "take one off first": a list you have to tidy up is work.
+
+### A wild corner: our lure
+
+| Topic | Decision | Why |
+|---|---|---|
+| What a lure is here | Pollen lets flowers open where you stand, and animals walk in | Pokémon GO's lure and incense bring them to you by smell or by magic. Here nothing is called, fed or baited: it's a good place, so they come. That's also what's true about a corner of a park nobody mows |
+| Why pollen | It was the only thing you carried that did something by itself | At 500 it emptied and flowers opened, wherever you happened to be. Now you choose when and where, and it's worth saving for |
+| 1,000 pollen | A photo gives about 125: one corner in seven or eight photos, five or six a week for a regular | Often enough to plan with, seldom enough to choose the place |
+| Who comes | Eight, one every three minutes; first the ones you look out for | One after another is a reason to stay and look. All at once you'd photograph them and leave |
+| Never for certain | The chance by how rare: 100, 80, 50, 20 %. Every corner it stays away from adds as much again | With certainty rare isn't rare. With luck alone somebody loses five times in a row: now the fifth is sure |
+| Only what could be there | Its region, its ground within 45 m, its season, its time of day; no trees, fish or crabs | You learn where it lives by choosing a better spot. The card says what's wrong *before* you pay |
+| Guests give no pollen | XP and film's use as always | Eight guests would pay for the next corner, and you'd never have to walk |
+| Not done | A lure on a stop for everyone (needs a server), a scent or a call (that's luring) | |
+
+### The older parts, looked at one by one
+
+What was still right: the seasons on both halves of the world, winter guests, the weather, goals, badges, signposts, rescue and care, stamps, clearing. What wasn't:
+
+- **The tropics had a winter:** a snowflake, sleeping hedgehogs, snow on the hills. Now a climate without a winter says *Tropical*, and a note is only there where it's true.
+- **Palms** stood on a beach in Scotland in July, and trees in warm countries were bare in January.
+- **Your buddy** gave meals nobody needed; it gives pollen now, and senses the other half of its pair. **Green stops** give pollen too: with a full bag there was no reason to go there.
+- **Care and Stamps** told how far a place is and in which direction, in words. Now you tap it and the map turns there. **Me** had numbers that went nowhere: each is a button.
+- **When a file didn't arrive** the game said your phone couldn't show 3D. It loads again by itself, once a minute at most, and then says what's wrong.
+- **At night almost half of the animals are one species.** Counted over the world, in every season: by day the commonest one is 16 % of what you meet, out of 19 species; at twilight 30 % of 9; at night 42 to 47 % of 6. Making "lives nearby" count for less when few are about brings that to 35 % only, and your own country's from 76 to 61 %. So the rule stays, and what the night needs is more animals.
+
+### What I'd add next
+
+1. **Animals of the night,** where a place has few. 2. **Pairs outside Europe.** 3. **Lost rolls with a story.** 4. **Two collections side by side.** In the plan: [PROJECT.md](PROJECT.md#7-the-plan).

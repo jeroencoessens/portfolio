@@ -1,6 +1,7 @@
-// What's in reach and gets the action button.
+// What's in reach and gets the action button, and the way to what isn't.
 
-import { game, view } from '../app.js';
+import { bearingDeg } from '../../core/base/geo.js';
+import { app, game, view } from '../app.js';
 import { actionable } from './world-objects.js';
 
 const SELECTED_MS = 15000; // what you tapped comes first for this long
@@ -26,3 +27,11 @@ export function thingInReach() {
 
 /** Select something (as if tapped), so the next act() uses it. */
 export const select = (id) => (view.selected = { id, at: performance.now() });
+
+/** Turn the map to something. In reach, it's the one you do something with. */
+export function faceTo(id) {
+  const poi = game.pois.get(id);
+  if (!poi) return;
+  select(id);
+  app.mapView?.faceTo(bearingDeg(game.player.lat, game.player.lng, poi.lat, poi.lng));
+}

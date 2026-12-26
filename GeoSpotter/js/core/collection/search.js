@@ -9,7 +9,7 @@
 // their words into the same text, so there's one place to look. A name counts only for a species you know: a search never tells
 // what the others are called. The words: data/collection/search.js. Pure; port 1:1.
 
-import { homeHere } from '../world/regions.js';
+import { seasonsHere } from '../world/regions.js';
 import { SHINY } from '../wildlife/skins.js';
 import { outNow } from '../wildlife/habitat.js';
 
@@ -120,7 +120,7 @@ export function aboutSpecies(entry, { collection, ctx, threatened }) {
     ease: !!collection.record(id)?.atEase,
     threatened: known && threatened(id), // how it's doing is on its page, once you know it
     now: outNow(entry, ctx),
-    seasons: homeHere(entry, ctx.regions)?.seasons ?? entry.seasons,
+    seasons: seasonsHere(entry, ctx.regions),
   };
 }
 

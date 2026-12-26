@@ -1,5 +1,5 @@
-// How the collection is laid out: which species each of its two views lists, in what order, how far you are, your finest
-// finds, and whether a species could be around you right now. What you can narrow a list down to: core/collection/search.js. Pure; port
+// How the collection is laid out: which species each of its two views lists, in what order, how far you are, and your finest
+// finds. What you can narrow a list down to: core/collection/search.js. Pure; port
 // 1:1. The screens: ui/collection/collection.js, ui/collection/species.js.
 //
 //   • mine   – everything you know, as one long film: what you photographed last lies on top, also when you knew it already. The numbers are
@@ -77,20 +77,6 @@ export const finestFinds = (collection, catalog, rules, most) =>
 
 /** How far you are with what can be met at a place: {met, total}. */
 export const placeProgress = (regions, { catalog, groups, collection }) => howFar(catalog.filter((e) => canMeet(e, regions, groups)), collection);
-
-/**
- * Could it be around you right now, and if not, what's in the way?
- *   'now' · 'time' (another time of day) · 'season' (another season) · 'visits' (it doesn't live here, but turns up very rarely) ·
- *   'region' (somewhere else) · 'rescue' (a farm animal: rescue one)
- */
-export function chanceNow(entry, ctx, groups) {
-  if (groupHas(groups, entry, 'farmed')) return 'rescue';
-  const home = homeHere(entry, ctx.regions);
-  if (!home) return 'region';
-  if (home.how === 'visits') return 'visits';
-  if (!home.seasons.includes(ctx.season)) return 'season';
-  return entry.time.includes(ctx.daylight) ? 'now' : 'time';
-}
 
 /** The first of these seasons after this one ("Back in spring"). */
 export function nextSeason(seasons, season) {

@@ -17,6 +17,7 @@ import { clueOf } from '../js/core/film/rolls.js';
 import { SEASONS } from '../js/core/world/world.js';
 import { HAS, SearchWords } from '../js/core/collection/search.js';
 import { FILTERS, LETTERS, THREATENED } from '../js/data/collection/search.js';
+import { BONDS, PAIRS } from '../js/data/wildlife/pairs.js';
 import { MEASURES, SPECIES_INFO, STATUS, THREATS } from '../js/data/wildlife/species-info.js';
 import { contrast } from '../js/data/screens/crayons.js';
 import { COLORS, CRAYONS, HUE_OF } from '../js/data/screens/theme.js';
@@ -100,6 +101,18 @@ function threats() {
   }
 }
 
+function pairs() {
+  for (const [id, { icon, hue, text }] of Object.entries(BONDS)) expect(ICONS[icon] && CRAYONS[hue] && SENTENCE.test(text), `pairs.js ${id}: an icon, a crayon and a sentence`);
+  expect(new Set(PAIRS.flatMap(({ a, b }) => [`${a}+${b}`, `${b}+${a}`])).size === 2 * PAIRS.length, 'pairs.js: two species are a pair twice');
+  const towns = Object.values(REGIONS).filter((r) => r.at).map((r) => regionsAt(...r.at, REGIONS));
+  for (const { id, a, b, bond, title, why } of PAIRS) {
+    const [one, other] = [a, b].map((half) => CATALOG.find((e) => e.id === half));
+    expect(one && other && a !== b && BONDS[bond], `pairs.js ${id}: two species and a bond`);
+    if (one && other) expect(towns.some((here) => homeHere(one, here) && homeHere(other, here)), `pairs.js ${id}: nowhere can you meet both`);
+    expect(title.length <= 26 && why.length <= 170 && SENTENCE.test(why), `pairs.js ${id}: too long, or no full stop`);
+  }
+}
+
 /** The map of regions: the nearest ring first, each around its own place, and in the parts of the world it says. */
 function regions() {
   const all = Object.entries(REGIONS);
@@ -129,7 +142,8 @@ function types() {
   for (const id of Object.keys(APPROACHES)) expect(CATALOG.some((e) => e.approach === id), `approach ${id}: no species has it`);
   full(CONFIG.SNAP.APPROACH, Object.keys(APPROACHES), 'SNAP.APPROACH');
   allOf(Object.keys(CONFIG.SNAP.APPROACH), Object.keys(APPROACHES), 'SNAP.APPROACH');
-  allOf(Object.keys(CONFIG.BLOOM.LIKED_BY), Object.keys(ROLES), 'BLOOM.LIKED_BY');
+  allOf(Object.keys(CONFIG.CORNER.GUESTS.LIKED_BY), Object.keys(ROLES), 'CORNER.GUESTS.LIKED_BY');
+  full(CONFIG.CORNER.CHANCE, Object.keys(CONFIG.RARITY), 'CORNER.CHANCE');
 }
 
 /** What a part of a model may say (data/models/models.js): its shape, with how many sizes each takes, and what else. */
@@ -271,6 +285,7 @@ species();
 regions();
 types();
 threats();
+pairs();
 models();
 places();
 words();

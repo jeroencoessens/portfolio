@@ -26,6 +26,9 @@ mean is one table, `CONFIG.MAP_CLASSES`, read by `core/world/map-classes.js` (th
   `POI_KINDS[k].drops`; faster film only from its `minLevel` (below that it becomes plain film). What only the first of a kind gives each day is its
   `daily` (`dropsHere`: a captive place's lost roll; a zoo has dozens of cages).
 - **Bad places** have one action, once (`act` holds its texts and icon). Never branch on a display label.
+- **Who can be met now, and why not:** `chanceNow` in `core/wildlife/habitat.js` (`now`, `time`, `season`, `visits`, `region`, `rescue`). Ask that everywhere: a species' page, half a pair, a wild corner.
+- **The tropics have no winter:** `season` stays a calendar fact (the seeded picks go by it), but what you show goes through `seasonThere` and `signOf` (`core/world/world.js`): *Tropical* with a leaf, never a snowflake. What a note says must be true anywhere in the world.
+- **Stops in nature give pollen,** besides film: something you can use with a full bag.
 - **Clearing** (`core/wildlife/clearing.js`): a nature stop you visited, and every spot within 50 m of it photographed since. You may finish it from just outside;
   clearing it again takes new photos.
 
@@ -36,8 +39,9 @@ mean is one table, `CONFIG.MAP_CLASSES`, read by `core/world/map-classes.js` (th
   strips along motorways and railways (`CLOSED_BESIDE_M`; not trams).
 - **Places** go through `openSpot` (`SpawnService.onOpenLand`): in water → the nearest bank with room behind it; closed → not shown, except `ALWAYS_OPEN`
   kinds (vegan, farm, captivity, sanctuary). `undefined` = the tile isn't loaded: left out until it is.
-- **Wildlife:** `habitatAt` in `core/wildlife/spawns.js`: a point in water, on closed ground or on an islet has nothing; a point on the bank (water within `BANK.PROBE_M`)
-  is a `water` spot for `BANK.SHARE` of them, so ducks and fish are where you can get to. **Scenes** use the biome (closed = null). **Roamers:** `roamOnLand`.
+- **Wildlife:** `habitatAt` in `core/wildlife/habitat.js`: a point in water, on closed ground or on an islet has nothing; a point on the bank (water within `BANK.PROBE_M`)
+  is a `water` spot for `BANK.SHARE` of them, so ducks and fish are where you can get to. **Scenes** use the biome (closed = null). **Roamers**, also on their way in from `FAR_M`: `roamOnLand`:
+  round the middle, beside it on a bank, and where there's no room they stand. Those of a wild corner are on the map while it's within `SPAWNS.RADIUS_M` of you.
 - Anything new on the map goes through one of these.
 
 ## Rescue (owner: "more rescue facilities everywhere")

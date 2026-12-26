@@ -7,7 +7,8 @@ import { dotsOf } from '../../core/wildlife/clearing.js';
 import { HUE_OF } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
 import { say } from '../../ui/base/format.js';
-import { care, game, hud, inventory, movement, progress } from '../app.js';
+import { PAIRS } from '../../data/wildlife/pairs.js';
+import { care, collection, game, hud, inventory, movement, pairs, progress } from '../app.js';
 import { rescueWaiting } from '../care/care.js';
 import { thingInReach } from '../map/in-reach.js';
 import { fastHint } from '../walking/walking.js';
@@ -61,8 +62,7 @@ function place(poi) {
   return { ...it, act: W.visit, can: true, cost: heart || (waiting > 1 ? { text: `×${waiting}` } : undefined) };
 }
 
-/** What waits in your bag: animals that can go home, and rolls to open. */
-const drawTodo = () => hud.setTodo(care.readyCount + inventory.count('roll'));
-movement.on('changed', drawTodo);
-inventory.on('changed', drawTodo);
+/** What waits in your bag: animals that can go home, rolls to open, and pairs to put together. */
+const drawTodo = () => hud.setTodo(care.readyCount + inventory.count('roll') + pairs.ready(PAIRS, collection).length);
+for (const save of [movement, inventory, collection, pairs]) save.on('changed', drawTodo);
 drawTodo();

@@ -1,5 +1,5 @@
 // What lies over the photo scene and follows the encounter (core/photo/photo-session.js): the line round the animal and the ring that closes in,
-// the circle you draw (drawing.js), its sparkle and "!", the light and zoom marks, and the nervousness meter. It only draws.
+// the circle you draw (drawing.js), and on that line its heart and its sparkle. It only draws.
 
 import { CONFIG } from '../../config.js';
 import { mixHex } from '../../core/base/colour.js';
@@ -21,7 +21,7 @@ const CORNERS = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
 const TURNS = 9; // how fast the ring takes another colour (per second)…
 const FADES = 18; // …and comes and goes
 
-// Its heart: green as long as it's at ease, then from uneasy to on edge.
+// Its heart: green as long as it's at ease, then from uneasy to on edge; the rim around it fills up.
 const CALM = CRAYONS.leaf.bright;
 const UNEASY = CRAYONS.gold.bright;
 const ON_EDGE = CRAYONS.auburn.bright;
@@ -43,7 +43,6 @@ export class PhotoOverlay {
     this.chance = null; // …and the ring's colour
     this.mood = -1; // the meter's
     this.drawing.stroke = null;
-    this.resize();
   }
 
   /** The paper it's drawn on is as big as the screen. */
@@ -57,12 +56,11 @@ export class PhotoOverlay {
 
   /**
    * @param {import('../../core/photo/photo-session.js').PhotoSession} s
-   * @param {{dt:number, chance:number, at:{x:number, y:number, r:number}, live:boolean, light:boolean, teach:boolean}} o
-   *   chance: of a sharp photo, now; at: where the animal is on screen and how big (px); live: you can take a shot; light: it's good light;
-   *   teach: a hand shows how to draw a circle
+   * @param {{dt:number, chance:number, at:{x:number, y:number, r:number}, live:boolean, teach:boolean}} o
+   *   chance: of a sharp photo, now; at: where the animal is on screen and how big (px); live: you can take a shot; teach: a hand shows how to draw a circle
    */
-  draw(s, { dt, chance, at, live, light, teach }) {
-    const { g, sharp, side, drawing, dom: { ring, focus, spark, alert, light: sun, zoom, 'zoom-fill': zoomed } } = this;
+  draw(s, { dt, chance, at, live, teach }) {
+    const { g, sharp, side, drawing, dom: { ring, focus, spark } } = this;
     this.chance = this.chance === null ? chance : this.chance + (chance - this.chance) * smoothingFactor(TURNS, dt);
     this.there += (live - this.there) * smoothingFactor(FADES, dt);
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -72,15 +70,11 @@ export class PhotoOverlay {
     g.setTransform(sharp, 0, 0, sharp, 0, 0);
     drawing.draw(g, side, dt);
     if (teach) drawing.show(g, at, this.radius, s.phase);
-    this.#melt(drawing.stroke?.is === 'circle' && !drawing.gone ? drawing.stroke.share : 0, at);
+    this.#melt(drawing.stroke && !drawing.gone ? drawing.stroke.share : 0, at);
 
     focus.classList.toggle('hidden', !live);
     spark.classList.toggle('on', live && s.moment);
-    alert.classList.toggle('on', live && s.edgy);
-    sun.classList.toggle('on', light);
-    zoomed.style.height = `${(s.zoom * 100).toFixed(0)}%`;
-    zoom.classList.toggle('closeup', s.closeup);
-    if (!s.plant) this.#meter(s);
+    if (!s.plant) this.#heart(s);
   }
 
   /**
@@ -139,21 +133,21 @@ export class PhotoOverlay {
   }
 
   /**
-   * Green to red as it gets nervous, its heart beating faster; it shakes while you walk around it fast. A ring around the heart as
-   * long as it has been at ease all the time.
+   * Green to red as it gets nervous, its heart beating faster; it shakes while you walk around it fast, and when it's on edge there's a "!" instead. The heart is
+   * filled as long as it has been at ease all the time.
    */
-  #meter({ nervous, edgy, ease, moving, t }) {
-    const { nerves, 'nerves-icon': heart, 'nerves-fill': fill } = this.dom;
-    nerves.classList.toggle('ease', ease);
+  #heart({ nervous, edgy, ease, moving, t }) {
+    const { heart, beat } = this.dom;
+    heart.classList.toggle('ease', ease);
+    heart.classList.toggle('edgy', edgy);
     const n = Math.round(nervous * 100) / 100;
     if (n !== this.mood) {
       this.mood = n;
-      fill.style.width = `${n * 100}%`;
-      fill.style.background = heart.style.color = moodColour(n);
-      nerves.classList.toggle('high', edgy);
+      heart.style.setProperty('--n', `${n}turn`);
+      heart.style.setProperty('--mood', moodColour(n));
     }
-    nerves.style.transform = moving > 0.15 ? `translateX(${(Math.sin(t * 38) * 2.2 * moving).toFixed(1)}px)` : '';
-    const beat = Math.max(0, Math.sin(t * Math.PI * (1.2 + 2.6 * n))) ** 6;
-    heart.style.transform = `scale(${(1 + beat * (0.12 + 0.3 * n)).toFixed(3)})`;
+    heart.style.transform = moving > 0.15 ? `translateX(${(Math.sin(t * 38) * 2.2 * moving).toFixed(1)}px)` : '';
+    const strong = Math.max(0, Math.sin(t * Math.PI * (1.2 + 2.6 * n))) ** 6;
+    beat.style.transform = `scale(${(1 + strong * (0.12 + 0.3 * n)).toFixed(3)})`;
   }
 }

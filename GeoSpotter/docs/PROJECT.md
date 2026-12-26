@@ -1,7 +1,7 @@
 # GeoSpotter: the whole project
 
 *Start here. What the game wants to be, what's there, how both apps are built, how the work goes, what comes next and what still has to be decided.
-Last updated: 26 Dec 2026, the web at build 27, the app at build 24. Update it with every build that changes the direction, the structure or the plan.*
+Last updated: 26 Dec 2026, the web at build 28, the app at build 24. Update it with every build that changes the direction, the structure or the plan.*
 
 [1. In one minute](#1-in-one-minute) · [2. The vision](#2-the-vision) · [3. The game](#3-the-game) · [4. Where it stands](#4-where-it-stands) ·
 [5. How it's built](#5-how-its-built) · [6. How the work goes](#6-how-the-work-goes) · [7. The plan](#7-the-plan) ·
@@ -18,12 +18,12 @@ live where they would in nature, by season, weather and time of day. You meet th
   heal while you walk, and then you let them go.
 - **Two apps, one world.** The **web version** is live and leads: every idea and rule starts there. The **Unity app** (iPhone first) follows the same
   rules. It exists because only an app can count your walks with the phone in your pocket.
-- **Status:** both can be played from start to end, and both have everything of build 24. Builds 25 to 27 are on the web only: there the look and the photo game are tried out, and the app gets them when they're settled. The app has only run on a Mac and in the iPhone simulator so far.
-- **Newest:** the animals first (build 27): you draw a circle round one and it's graded; every kind has a quirk of its own; something rare has a light over it and says so; a shot list for every species; facts only for who's curious. Before that a photo you feel: a ring that lands at a steady beat, in the colour of your chance; shy and bold animals; scents from plants; a photo that develops on its film (build 26). Calmer colours, those of a walk; swiping from tab to tab and from species to species; lost rolls that never wait for you (build 25). Both apps are divided in the same fourteen parts, so one part can be
-  changed or grow by itself ([FEATURES.md](FEATURES.md), build 24). Before that, one style for every screen, *toys*: thick round buttons, a colour for every page, and
-  what you don't need to play folded up ([UI.md](UI.md)); search and filters in the collection; zoom with one finger (build 23). 739 species, each where it really lives: your own landscape's most of the time, then your country's, your continent's, and now and then a rare visitor (build 22). Animals far away are dark shapes, every species has two types, and the best photo is the one the
-  animal didn't mind (build 21). What still differs between the two: [FEATURES.md](FEATURES.md#what-still-differs).
-- **Next:** play it on a phone, and put the app on an iPhone. Then pairs and sets (who belongs together, lost rolls with a story), comparing collections, and walks that count while the app is closed.
+- **Status:** both can be played from start to end, and both have everything of build 24. Builds 25 to 28 are on the web only: there the look and the photo game are tried out, and the app gets them when they're settled. The app has only run on a Mac and in the iPhone simulator so far.
+- **Newest (build 28):** **pairs**, 82 of them: who belongs with whom, as riddles you solve outside; **look out for** a species, and the map lights up where it is; **a wild corner** you let grow with your pollen, where the ones you look out for come first;
+  two wheels for the sun and for closer, so the whole picture is yours to draw on; upright screens only.
+- **Before that:** you draw a circle round an animal and it's graded, quirks, lights over what's rare, shot lists, facts only for who's curious (27); a ring at a steady beat in the colour of your chance, shy animals, scents, a photo that develops (26); calm colours, swiping (25);
+  the same fourteen parts in both apps (24); one style, *toys* (23); 739 species where they really live (22); dark animals far away, two types, *at ease* (21). Everything, per build: [HISTORY.md](HISTORY.md). What still differs between the two: [FEATURES.md](FEATURES.md#what-still-differs).
+- **Next:** play it on a phone, and put the app on an iPhone. Then more animals of the night and more pairs outside Europe, lost rolls with a story, comparing collections, and walks that count while the app is closed.
 
 ## 2. The vision
 
@@ -53,8 +53,9 @@ one page, with knobs to try something else: `tools/style.html`.
 
 ```
  WALK ──► something in reach ──┬─► photograph it ──► a frame of film, a page per species ──► a buddy to walk with
-  ▲       (dark until then)    │                └──► pollen ─► flowers open around you ─► more animals come
-  │                            ├─► visit a stop ───► film for photos, meals for patients
+  ▲       (dark until then)    │                ├──► half a pair ─► look out for the other half ─► the map shows where
+  │                            │                └──► pollen ─► a wild corner, where you want it ─► who you look out for comes first
+  │                            ├─► visit a stop ───► film for photos, pollen, meals for patients
   │                            └─► free an animal ─► it heals while you walk ─► back to the wild, or to a sanctuary
   └── every km: a signpost (every 5th: a lost roll of film), hearts for your buddy, the week's goal ◄──────┘
 ```
@@ -65,12 +66,13 @@ one page, with knobs to try something else: `tools/style.html`.
 | Where they live | 60 regions in rings around you: your landscape, your country, your continent, the world. 100 to 200 species to find where most people live, and now and then a rare visitor |
 | Types | ten roles in nature and six ways to photograph; every species has one of each |
 | To collect | six looks of every wild species: 4,368 photos |
+| Pairs | 82, of 147 species. In Europe you can finish 15 to 23 of them, in North America 6 to 13, elsewhere 1 to 10 so far |
 | Places | 20 kinds: 7 kinds of stops, 10 symbolic scenes, captive places, places to bear witness at, 18,294 verified farms |
 | Around you at any moment | about 2,000 things within 2.4 km |
 | To walk for | a signpost every km, three weekly goals, lost rolls of film, badges, a buddy with four bond levels, up to eight patients |
 | On lost rolls | five frames each, from six places. For a player in Amsterdam they show about 530 species that don't live there |
 
-**What the loop still misses:** a reason to come back tomorrow, who belongs with whom (the types only say what each one does), and anything to do together: with every region its own wildlife, comparing collections is worth something now.
+**What the loop still misses:** a reason to come back tomorrow, enough to meet at night, and anything to do together: with every region its own wildlife, comparing collections is worth something now.
 The [plan](#7-the-plan) has an answer to each.
 
 The game part by part, with its code in both apps and how to add to it: [FEATURES.md](FEATURES.md). Every place, item and reward, and what lives where: [CONTENT.md](CONTENT.md). Every species with its picture: `tools/species.html`. How it plays, and what to find out: [GAME-STATE.md](GAME-STATE.md).
@@ -79,7 +81,7 @@ The game part by part, with its code in both apps and how to add to it: [FEATURE
 
 ✅ works · 🟡 partly · ⬜ not yet · — can't
 
-| | Web (build 27) | App (build 24) |
+| | Web (build 28) | App (build 24) |
 |---|---|---|
 | Map, camera, zoom with one finger, walking; season, weather and night | ✅ | ✅ |
 | Wildlife and places, to the horizon, on open land only | ✅ | ✅ |
@@ -96,11 +98,12 @@ The game part by part, with its code in both apps and how to add to it: [FEATURE
 | Calm colours, the film in your camera, swiping in the menus, rolls that never wait | ✅ | ⬜ after the owner's yes |
 | The ring in the colour of your chance, shy animals, scents, a photo that develops, sound on or off | ✅ | ⬜ after the owner's yes |
 | A circle you draw, quirks, lights over rare animals, shot lists, your finest finds, what's wrong and what helps in the field notes | ✅ | ⬜ after the owner's yes |
+| Pairs, looking out for a species, a wild corner; wheels for the sun and for closer; upright screens only | ✅ | ⬜ after the owner's yes |
 | Hills | ✅ | ⬜ |
 | A debug panel on the phone | ✅ | ✅ |
 | Short buzzes · less motion | 🟡 not on iPhones · ✅ | ⬜ · ⬜ both need a small native plugin |
 | Counting walks while closed | — | ⬜ the reason for the app |
-| **Played on a real phone** | 🟡 up to build 20 by the owner; builds 21 to 26 still to be judged | ⬜ only in the iPhone simulator |
+| **Played on a real phone** | 🟡 up to build 20 by the owner; builds 21 to 28 still to be judged | ⬜ only in the iPhone simulator |
 
 Part by part: [FEATURES.md](FEATURES.md). What the app does next: `Docs/ROADMAP.md` in its repository.
 
@@ -220,6 +223,7 @@ files and JPEGs. Both use the same field names, so a web player could move to th
 | **[docs/FEATURES.md](FEATURES.md)** | the game part by part: what it does, its code in both apps, how to add to it; what still differs |
 | **[docs/CONTENT.md](CONTENT.md)** | every species, shape, place, item and reward, and where content is missing (made from the data) |
 | **[docs/CONSERVATION.md](CONSERVATION.md)** | ideas for who's curious: stories, what threatens an animal and what helps, with the evidence; what's built of it and what isn't |
+| [docs/PAIRS.md](PAIRS.md) | the pairs: what was checked of each, its source, and which ones to look at first |
 | **[docs/UI.md](UI.md)** | the style and how to change it, and every screen: its one job, what's on it, what's folded up; the rules for a new one |
 | [docs/GAME-STATE.md](GAME-STATE.md) | how it plays: the experience step by step, the economy, what may go wrong, how to test it with players |
 | [docs/HISTORY.md](HISTORY.md) · [docs/DECISIONS.md](DECISIONS.md) | what changed in each build · why, with the research |
@@ -257,15 +261,15 @@ In this order, with the reason. S, M, L = how big it is.
 
 | # | What | Why first |
 |---|---|---|
-| 1 | **Play it on a phone** (README, testing B): can you read every screen in the sun, do you find what's folded up, does the one-finger zoom feel right? From 26 and 27, first of all: is drawing a circle satisfying, is its grade fair, and do you understand the ring's colour by yourself? From 25: are these colours calm *and* clear enough outside, does a swipe go where you meant? And from 21 and 22: is what you meet really from where you are, do dark animals make you curious, do you notice At ease? | Builds 21 to 23 change how the game feels and looks more than any before, and a computer can't tell. Build 24 should look and play exactly like 23: anything that doesn't is a fault |
-| 2 | **The app on a real iPhone** (M; needs the Apple team), with builds 25 to 27 in it once they're settled. Its debug panel is ready: be anywhere, call any animal, see how much the phone can take, copy the log | It has only run in the simulator. Whatever that brings up comes before new features |
+| 1 | **Play it on a phone** (README, testing B): can you read every screen in the sun, do you find what's folded up, does the one-finger zoom feel right? From 28, first of all: are the wheels under your thumbs, and is drawing free of them now? Does half a pair make you go and look, and is a wild corner worth its pollen? From 26 and 27: is a circle's grade fair, and do you understand the ring's colour by yourself? From 25: are these colours calm *and* clear enough outside, does a swipe go where you meant? And from 21 and 22: is what you meet really from where you are, do dark animals make you curious, do you notice At ease? | Builds 21 to 23 change how the game feels and looks more than any before, and a computer can't tell. Build 24 should look and play exactly like 23: anything that doesn't is a fault |
+| 2 | **The app on a real iPhone** (M; needs the Apple team), with builds 25 to 28 in it once they're settled. Its debug panel is ready: be anywhere, call any animal, see how much the phone can take, copy the log | It has only run in the simulator. Whatever that brings up comes before new features |
 | 3 | **Check the species** in `tools/species.html`: the homes, the pictures, the facts and the two types, a region at a time. Start with your own | They're drafts, 739 of them. A game that teaches must be right, and this is what limits how many we can have |
 
 ### Next: finish the loop
 
 | # | What | Why |
 |---|---|---|
-| 4 | **Pairs and sets** (M, in steps). *Who belongs together:* the jay and its oak, the peacock butterfly and its nettles: photograph both and you have a pair, two frames that fit. *Lost rolls with a story:* five frames that belong together, like *They came back* ([CONSERVATION.md](CONSERVATION.md#3-rolls-with-a-story)) | Something new to find and to complete, and the one kind of knowing that leads you to more: who has read that a jay plants oaks, looks for it there. Nobody has to. It leans on facts that somebody checks (3) |
+| 4 | **Fill what's thin** (M, content, a region at a time): more animals of the night, and more pairs outside Europe. Then *lost rolls with a story:* five frames that belong together, like *They came back* ([CONSERVATION.md](CONSERVATION.md#3-rolls-with-a-story)) | At night almost half of what you meet is one species ([GAME-STATE.md](GAME-STATE.md), risk 6), and a player in São Paulo can finish three pairs, one in Perth a single one. Pairs are built (28), so this is only writing and checking |
 | 5 | **Compare collections** (S): a page of your region as one picture or a code to share, side by side with somebody else's | Two players in two countries now have different collections, with a part they share. That's the first thing to do together that needs no accounts |
 | 6 | **Walks with the app closed** (L): HealthKit, then Health Connect | The reason for the app, and its 1.0. The design is ready ([MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md)) |
 | 7 | **What only the web has** (S to M): short buzzes and "less motion" (one small plugin), then hills | The buzzes matter for how a photo and a tear feel; hills are for the eye |
@@ -304,7 +308,7 @@ In this order, with the reason. S, M, L = how big it is.
 | 8 | **Accounts and saves in the cloud** | Not before 1.0. Exporting a save to a file first (plan 8) | plan 11 |
 | 9 | **Notifications** | Not in 1.0. Then only "your patient is ready" and the weekly goal, off until you turn them on | – |
 | 10 | **Money** | None now, no shop. If ever: a price or a gift, never anything random | – |
-| 11 | **Pairs or story rolls first?** (How far teaching goes is decided, build 27: quiet, and only for who's curious) | Pairs: they're found outside, on a walk, and they give a reason to look at plants | plan 4 |
+| 11 | **More night animals and pairs, or story rolls first?** | Night animals and pairs: at night almost half of what you meet is one species, and outside Europe there are few pairs. Story rolls lean on facts that somebody checked | plan 4 |
 
 ## 9. Risks
 
@@ -337,7 +341,10 @@ In this order, with the reason. S, M, L = how big it is.
 | **field notes** | what there is to read about a species, folded up |
 | **scent** | what a plant leaves on you when you photograph it. Used once, it puts one animal at ease |
 | **at ease** | its heart stayed green the whole time: a photo the animal didn't mind |
-| **bloom** | flowers that open around you when your pollen ring is full; animals come to them |
+| **wild corner** | flowers you let grow where you stand, for 1,000 pollen. For half an hour animals walk in, the ones you look out for first. No food and no calls: they come because it's a good place |
+| **pair · half** | two species that belong together, and why · a pair you've met one of. The name of the other half stays secret, the riddle is the clue |
+| **look out for** | mark a species (three at most): the map lights it up and points the way |
+| **wheel · lamp** | what you turn to walk round an animal or come closer · what lights up when that's worth a bonus |
 | **look** | one of the six versions of a species to collect: five colours (**skins**) and the **shiny**, which only you see |
 | **coat · tint** | the real colours of a species' model · its accent colour in icons and rings |
 | **shape** | one of the 128 3D models. Several species can share one, each in its own coat |

@@ -88,7 +88,7 @@ export function startSim(start) {
 }
 
 export function retry() {
-  if (screens.errorKind === 'webgl') return location.reload();
+  if (screens.broken) return location.reload();
   if (screens.errorKind === 'nofix' && app.mode === 'gps') {
     // Keep the existing watch running and just give it more time.
     screens.showStatus(WORDS.loading.looking, '', { offerDemo: true });

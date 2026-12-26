@@ -4,6 +4,7 @@
 import { hash32, unit } from '../base/hash.js';
 import { onFourSides } from '../world/grid.js';
 import { homeHere } from '../world/regions.js';
+import { groupHas } from './groups.js';
 
 /**
  * What lives at a cell's spawn point: a biome id ('water' = on the bank), null = nothing (in water, on an islet, in a
@@ -30,6 +31,20 @@ export function homeNow(entry, { regions, season, daylight }) {
 export function outNow(entry, ctx) {
   const home = homeNow(entry, ctx);
   return !!home && home.how !== 'visits';
+}
+
+/**
+ * Could it be around you right now, and if not, what's in the way?
+ *   'now' · 'time' (another time of day) · 'season' (another season) · 'visits' (it doesn't live here, but turns up very rarely) ·
+ *   'region' (somewhere else) · 'rescue' (a farm animal: rescue one)
+ */
+export function chanceNow(entry, ctx, groups) {
+  if (groupHas(groups, entry, 'farmed')) return 'rescue';
+  const home = homeHere(entry, ctx.regions);
+  if (!home) return 'region';
+  if (home.how === 'visits') return 'visits';
+  if (!home.seasons.includes(ctx.season)) return 'season';
+  return entry.time.includes(ctx.daylight) ? 'now' : 'time';
 }
 
 /** Can this catalogue entry appear in this biome, here and now? */

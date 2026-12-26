@@ -6,17 +6,19 @@ import { CONFIG } from './config.js';
 import { GpsProvider } from './services/world/gps-provider.js';
 import { BUILD } from './version.js';
 import {
-  app, debug, game, hud, menus, movement, overlayOpen, params, photoGame, placeCard, progress, rollView, screens, sources, spawnService, view, world,
+  app, debug, game, hud, menus, movement, overlayOpen, params, photoGame, placeCard, rollView, screens, sources, spawnService, view, world,
 } from './app/app.js';
 import { refreshWorld } from './app/world/environment.js';
 import { act } from './app/screens/actions.js';
-import { refreshBlooms } from './app/wildlife/bloom.js';
+import { openCornerCard, refreshCorner } from './app/wildlife/corner.js';
 import { updateInteraction } from './app/screens/hud.js';
 import { followAvatar } from './app/world/avatar.js';
 import { retry, startGps, startSim } from './app/world/location.js';
 import { refreshRenderSet, refreshVisualStates } from './app/map/world-objects.js';
 import { applyDrawRadius, updateLoader } from './app/places/places.js';
 import { moveRoamers, refreshRoamers } from './app/wildlife/clearing.js';
+import { faceTo } from './app/map/in-reach.js';
+import { refreshLookout } from './app/wildlife/lookout.js';
 import { openBag, openContext, openProfile } from './app/screens/pages.js';
 import { drawHave } from './app/progress/rewards.js';
 import './app/film/rolls.js';
@@ -27,7 +29,7 @@ import { readings, toggleDebug, wireDebug } from './app/debug/debug-hooks.js';
 async function boot() {
   console.info(`GeoSpotter build ${BUILD.number} (${BUILD.date})`);
   screens.on({ startGps, startSim: () => startSim(), retry });
-  hud.on({ toggleDebug, act, openProfile, openBag, openContext });
+  hud.on({ toggleDebug, act, openProfile, openBag, openContext, openCorner: openCornerCard, faceTo });
   drawHave();
   applyDrawRadius();
   wireDebug();
@@ -96,6 +98,7 @@ function loop(now) {
   if (!covered) {
     layer.update(dt);
     mapView.map.triggerRepaint();
+    hud.setBearing(mapView.bearing);
   }
 
   // HUD text doesn't need 60 updates a second.
@@ -104,6 +107,7 @@ function loop(now) {
     if (p.hasFix) {
       world.biome = spawnService.biomeAt(p.lat, p.lng);
       updateInteraction();
+      if (hud.isShown) refreshLookout();
     }
     updateLoader();
     if (sources.roamers.length) game.evaluate(); // roamers moved: re-check who's in reach
@@ -115,11 +119,11 @@ function loop(now) {
     drawHave();
     if (movement.dirty) menus.refresh(); // you walked on: the km on the page that's open
     movement.flush();
-    // Roaming animals and your flowers come back after a reload, and leave when their time is up.
-    if ((progress.recentClearCount() || progress.blooms().length) && now - roamCheckAt > 10000) {
+    // Roaming animals and your wild corner come back after a reload, and go when their time is up.
+    if (now - roamCheckAt > 10000) {
       roamCheckAt = now;
       refreshRoamers();
-      refreshBlooms();
+      refreshCorner();
     }
   }
 }

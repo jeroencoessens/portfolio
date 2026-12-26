@@ -126,11 +126,9 @@ export class PhotoSession {
     this.orbit += Math.abs(deg);
   }
 
-  /** Zoom in (or out, negative). Returns true when it just became a close-up. */
+  /** Zoom in (or out, negative). */
   zoomBy(d) {
-    const was = this.closeup;
     this.zoom = clamp(this.zoom + d);
-    return this.closeup && !was;
   }
 
   /** You smell of the place now, not of yourself: it calms down, minds you less from here on, and soon looks up. */
@@ -143,10 +141,11 @@ export class PhotoSession {
 
   /**
    * A finger comes down (or closes a circle). The ring stops where you saw it (at its best of the last moments: screen and finger lag) until the finger
-   * lifts (snap) or turns out to do something else (release), so what you see is what counts. Returns that, or null while the shutter rests.
+   * lifts (snap) or turns out to do something else (release), so what you see is what counts. Returns that, or null while the shutter rests. It doesn't
+   * for a circle, which is never a miss.
    */
-  hold() {
-    if (!this.ready) return null;
+  hold(circle = false) {
+    if (!this.ready && !circle) return null;
     const { d, phase } = this.seen.reduce((best, frame) => (frame.d < best.d ? frame : best), { d: this.distance, phase: this.phase });
     this.phase = phase;
     this.stillUntil = Infinity;

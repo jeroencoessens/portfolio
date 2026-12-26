@@ -5,6 +5,7 @@
 // animal?" reads it (core/wildlife/groups.js).
 //   still   – plants, trees, fungi: studied in the calm photo mode, they stay where they are
 //   roams   – comes out to roam around a cleared area
+//   nestles – doesn't walk, but can turn up in a wild corner
 //   patient – can be rescued and cared for
 //   buddy   – can walk with you (a farm animal can what its wild kin can: a hen yes, a carp no)
 //   farmed  – lives on farms: you only meet one by rescuing it, and once it has recovered it moves to a
@@ -15,15 +16,15 @@ export const GROUPS = {
   mammal: { label: 'Mammals', noun: 'mammal', icon: 'ui:paw-print', roams: true, patient: true, buddy: true },
   insect: { label: 'Insects', noun: 'insect', icon: 'art:butterfly', roams: true, buddy: true },
   spider: { label: 'Spiders', noun: 'spider', icon: 'art:spider', roams: true, buddy: true },
-  mollusc: { label: 'Snails & shells', noun: 'snail', icon: 'art:snail', buddy: true },
+  mollusc: { label: 'Snails & shells', noun: 'snail', icon: 'art:snail', nestles: true, buddy: true },
   amphibian: { label: 'Amphibians', noun: 'amphibian', icon: 'art:frog', roams: true, patient: true, buddy: true },
   reptile: { label: 'Reptiles', noun: 'reptile', icon: 'art:reptile', roams: true, patient: true, buddy: true },
   fish: { label: 'Fish', noun: 'fish', icon: 'art:fish' },
   shore: { label: 'Crabs & starfish', noun: 'animal', icon: 'art:crab', buddy: true },
   farm: { label: 'Farm animals', noun: 'farm animal', icon: 'art:pig', patient: true, farmed: true },
-  plant: { label: 'Plants', noun: 'plant', icon: 'art:flower', still: true, food: 'Feeds' },
+  plant: { label: 'Plants', noun: 'plant', icon: 'art:flower', still: true, nestles: true, food: 'Feeds' },
   tree: { label: 'Trees', noun: 'tree', icon: 'art:tree', still: true, food: 'Feeds' },
-  fungus: { label: 'Fungi', noun: 'mushroom', icon: 'art:mushroom', still: true, food: 'Grows on' },
+  fungus: { label: 'Fungi', noun: 'mushroom', icon: 'art:mushroom', still: true, nestles: true, food: 'Grows on' },
 };
 
 export const RARITY = { 1: 'Common', 2: 'Uncommon', 3: 'Rare', 4: 'Very rare' };
@@ -114,21 +115,28 @@ export const SIZES = {
 export const CLEAR = {
   RADIUS_M: 50, // ~4 spawns since stops draw a crowd (build 12; was 80 m with sparser spawns)
   ROAM_MIN: 30,
-  ROAMERS: [3, 5], // how many
+  ROAMERS: [3, 5], // how many…
+  EVERY_MIN: 0, // …so long after one another…
+  FAR_M: 60, // …walking in from this far
   ROAM_RADIUS_M: [18, 45],
   XP: 100,
   DROPS: { film: [3, 5], film800: [1, 2], film3200: [0, 1], meal: [1, 2], pollen: [150, 250] },
   DOTS: 9, // shows at most so many of an area: the stop itself and what lives around it
   // Roamers are animals (not plants); rarer ones are this much more likely than in normal spawns.
   RARITY_BOOST: { 1: 1, 2: 2, 3: 3, 4: 3 },
+  LIKED_BY: {}, // role (data/wildlife/types.js) → how much more often it comes
+  AGAIN: 0.4, // …and a species that's there already
 };
 
-// What pollen is for: with this much of it, flowers open around you by themselves and animals come to them, as many and as
-// long as at a cleared area (CLEAR.ROAMERS, ROAM_MIN). That's what 8 to 14 photos pay.
-export const BLOOM = {
-  POLLEN: 500,
+// A wild corner: what pollen is for. You let it grow where you stand (the flower on the map), one at a time (core/wildlife/corner.js).
+export const CORNER = {
+  POLLEN: 1000, // about 8 photos
   FLOWERS: 46, // how many open…
   RADIUS_M: [5, 36], // …this far around where you stood…
   SCALE: 0.72, // …this much smaller than one you can photograph
-  LIKED_BY: { pollinator: 6, nibbler: 2 }, // who comes to them more often than to a cleared area, by role (data/wildlife/types.js)
+  NEAR_M: 45, // ground this close by counts too: the water, the edge of a wood
+  // One you look out for, that lives on this ground and is about now: how likely it comes, by rarity. Each corner where it didn't adds as much again.
+  CHANCE: { 1: 1, 2: 0.8, 3: 0.5, 4: 0.2 },
+  // Who comes, as at a cleared area (CLEAR), but one after another. Their photos pay no pollen: it would pay for the next corner.
+  GUESTS: { ROAMERS: [8, 8], EVERY_MIN: 3, ROAM_RADIUS_M: [10, 34], LIKED_BY: { pollinator: 6, nibbler: 2 } },
 };

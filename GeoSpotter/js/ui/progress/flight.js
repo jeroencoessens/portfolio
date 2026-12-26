@@ -1,5 +1,5 @@
 // What you just earned flies to where it's kept: XP as green sparks into the ring around your profile, pollen as yellow motes into the
-// ring around the bag, film and meals into the bag itself, and the photo you took along with them. Beside the button a number counts
+// ring around the flower, film and meals into the bag, and the photo you took along with them. Beside the button a number counts
 // up as it lands. It's only a show: all of it is yours before it starts, nothing waits for it, and land() (your next tap) lets
 // everything arrive at once.
 //
@@ -11,7 +11,8 @@ import { disc, paper } from '../../render/base/paper.js';
 import { reduceMotion, replay } from '../base/motion.js';
 
 const $ = (id) => document.getElementById(id);
-const BUTTON = { profile: 'btn-profile', bag: 'btn-bag' };
+const BUTTON = { profile: 'btn-profile', bag: 'btn-bag', corner: 'btn-corner' };
+const SIDES = { profile: 'left', bag: 'right', corner: 'right' }; // where its number stands
 
 const OUT_S = 0.4; // it all bursts out…
 const HANG_S = [0.08, 0.42]; // …hangs in the air for a moment…
@@ -84,7 +85,7 @@ export class RewardFlight {
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'flight';
     this.gains = Object.fromEntries(
-      Object.keys(BUTTON).map((side) => {
+      ['left', 'right'].map((side) => {
         const list = document.createElement('ul');
         list.className = `gains gains-${side}`;
         return [side, list];
@@ -108,8 +109,8 @@ export class RewardFlight {
 
   /**
    * @param {{x:number, y:number}} from  screen point (CSS px, viewport)
-   * @param {{icon:string, count:number, kind?:'xp'|'pollen', target:'bag'|'profile'}[]} loot
-   * @param {{print?:{src:string, rect:DOMRect}|null, onLand?:(target:'bag'|'profile') => void}} [o]
+   * @param {{icon:string, count:number, kind?:'xp'|'pollen', target:'profile'|'bag'|'corner'}[]} loot
+   * @param {{print?:{src:string, rect:DOMRect}|null, onLand?:(target:'profile'|'bag'|'corner') => void}} [o]
    *   print: a photo that goes into the bag; onLand: the first of what goes there arrives (its ring fills)
    * @returns {Promise<void>} when everything has landed
    */
@@ -161,12 +162,12 @@ export class RewardFlight {
   }
 
   /**
-   * The other way: motes of pollen leave the bag, one for each point.
+   * The other way: motes of pollen leave the flower, one for each point.
    * @param {{x:number, y:number}[]} points  on screen
    */
   scatter(points) {
     if (reduceMotion() || !points.length) return Promise.resolve();
-    const start = middleOf(BUTTON.bag);
+    const start = middleOf(BUTTON.corner);
     this.speed = 1;
     return this.#show((show) => {
       for (const [i, to] of points.entries()) {
@@ -210,7 +211,7 @@ export class RewardFlight {
 
   /** A line with an icon and a number that counts up: returns what to call with how much of it is in (0…1). */
   #gain({ icon, count, target }) {
-    const list = this.gains[target];
+    const list = this.gains[SIDES[target]];
     clearTimeout(this.reading);
     let line = [...list.children].find((li) => li.dataset.icon === icon);
     if (list.classList.contains('read')) {

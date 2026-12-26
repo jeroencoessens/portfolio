@@ -1,4 +1,4 @@
-// Small helpers for timed and animated UI, and a buzz in your hand.
+// Small helpers for timed and animated UI, for fingers, and a buzz in your hand.
 
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -28,6 +28,15 @@ export function replay(el, cls, group = []) {
   el.classList.remove(cls, ...group);
   void el.offsetWidth;
   el.classList.add(cls);
+}
+
+/** An element keeps getting this finger's moves, also when it leaves it. */
+export function keepFinger(el, { pointerId }) {
+  try {
+    el.setPointerCapture(pointerId);
+  } catch {
+    /* it's gone already, or it was no real one */
+  }
 }
 
 /** Haptic tick (Android; iOS Safari has no vibrate). Browsers block it until the user has tapped the page. */

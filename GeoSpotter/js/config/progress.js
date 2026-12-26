@@ -8,7 +8,7 @@
 //           it draws no animal nearer
 //   meal    food for the animals in your care (MOVEMENT.CARE.MEAL_M). Never for wild ones: nobody should feed those for a photo
 //   roll    a lost roll of film to open (ROLLS)
-//   pollen  you carry it away from every photo, as a bee does: it fills the ring around the bag, and then flowers open (BLOOM)
+//   pollen  it sticks to you with every photo and in every green place, as to a bee: with enough of it you let a wild corner grow (CORNER)
 export const ITEMS = {
   film: { label: 'Film 200', icon: 'ui:film', start: 15, max: 60, film: { iso: 200, sure: 1, dark: 1, pay: 1.2 }, about: 'The finest grain: pays the most. For daylight and a green ring.' },
   film800: { label: 'Film 800', icon: 'ui:film', start: 0, max: 40, minLevel: 3, below: 'film', film: { iso: 800, sure: 1.5, dark: 0.5, pay: 1 }, about: 'Fast: makes every ring greener.' },
@@ -16,7 +16,7 @@ export const ITEMS = {
   scent: { label: 'Scents', icon: 'ui:scent', start: 0, max: 30, about: 'Plants leave their smell on you. Tap the leaf while you photograph an animal: it smells the place, not you, and calms down.' },
   meal: { label: 'Meals', icon: 'ui:meal', start: 0, max: 30, about: 'For the animals in your care.' },
   roll: { label: 'Lost rolls', icon: 'ui:canister', start: 1, max: 99, about: 'Five photos from far away.' },
-  pollen: { label: 'Pollen', icon: 'ui:flower-2', start: 0, max: 999999, about: 'You carry it from photo to photo, like a bee. Enough of it, and flowers open around you.' },
+  pollen: { label: 'Pollen', icon: 'ui:flower-2', start: 0, max: 999999, about: 'It sticks to you with every photo and in every green place, as it does to a bee. With enough of it you can let a wild corner grow: the flower on the map.' },
 };
 
 // What a new level gives: the row of 1 always, the others with every level that can be divided by their number.

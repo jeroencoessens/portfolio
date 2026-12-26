@@ -1,0 +1,102 @@
+/* Bag → Collection → Pairs (ui/collection/pairs.js), and a pair's line on a species' page. */
+
+.pair-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  align-items: start;
+  gap: 10px;
+}
+.pair-list .fold-head,
+.toy.pair {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  font-weight: var(--w-bold);
+}
+.pair-list .btn {
+  padding: 4px 12px;
+}
+.pair-list .fold-inside {
+  display: grid;
+  gap: 14px;
+  padding: 6px 14px 16px;
+}
+.pair-list .gifts {
+  justify-content: center;
+}
+/* You can put these together now. */
+.pair-list [data-state='ready'] {
+  border-color: var(--go);
+}
+/* Open: the two frames are large under its line, so they needn't be small in it. */
+.pair-list [open] .duo.small {
+  display: none;
+}
+
+/* Two frames of film: loose and a bit crooked, or one piece, with what they are to each other on the seam. */
+.duo {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5%;
+  padding: 4px 3%;
+}
+.duo > ul {
+  display: contents;
+}
+.duo .frame:first-child {
+  rotate: -3deg;
+}
+.duo .frame:nth-child(2) {
+  rotate: 3deg;
+}
+.duo.one {
+  gap: 0;
+}
+.duo.one .frame {
+  rotate: none;
+}
+.duo > .pebble {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 58px;
+  height: 58px;
+  translate: -50% -50%;
+  outline: 4px solid var(--paper);
+}
+.duo.small {
+  flex: none;
+  width: 92px;
+  padding: 2px;
+}
+.duo.small > .pebble {
+  width: 28px;
+  height: 28px;
+  outline-width: 2px;
+}
+/* You put them together just now: they slide into each other, it clicks (collection.js JOIN_MS), and then you read why. */
+[data-state='joined'] .fold-inside .frame {
+  animation: join 0.3s cubic-bezier(0.5, 0, 0.9, 0.5) backwards;
+}
+[data-state='joined'] .fold-inside .frame:first-child {
+  --from: -3deg;
+  --side: -7%;
+}
+[data-state='joined'] .fold-inside .frame:nth-child(2) {
+  --from: 3deg;
+  --side: 7%;
+}
+[data-state='joined'] .duo > .pebble {
+  animation: stick 0.4s 0.28s var(--spring) backwards;
+}
+[data-state='joined'] .fold-inside > :not(.duo) {
+  animation: slide-in 0.45s 0.5s var(--spring) backwards;
+}
+@keyframes join {
+  from {
+    rotate: var(--from);
+    translate: var(--side);
+  }
+}

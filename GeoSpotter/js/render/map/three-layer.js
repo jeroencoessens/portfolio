@@ -2,7 +2,7 @@
 // light and the coordinates; what's in the scene is drawn by:
 //   map-objects.js  places and wildlife      player-marker.js  you, your range and the GPS accuracy
 //   companions.js   the buddy, signposts, released animals     weather-fx.js  rain and snow
-//   blooms.js       the flowers your pollen made
+//   blooms.js       the flowers of your wild corner
 //
 // Coordinates of the scene: metres, local to `origin`:
 //   +X = east, +Y = up (metres above sea level), +Z = south   ("north" is −Z, three.js's usual "forward")

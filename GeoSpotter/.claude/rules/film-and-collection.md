@@ -1,10 +1,12 @@
 ---
 paths:
   - "js/*/{film,collection}/**"
-  - "js/config/film.js"
+  - "js/config/{film,collection}.js"
+  - "js/data/wildlife/pairs.js"
+  - "js/app/wildlife/lookout.js"
   - "js/ui/base/page.js"
   - "js/app/debug/sample-photos.js"
-  - "css/{film,collection,species,rolls}.css"
+  - "css/{film,collection,pairs,species,rolls}.css"
 ---
 
 # Film, lost rolls and the collection
@@ -42,7 +44,7 @@ paths:
 - **It shows frames, not photos:** the portrait on the film it earned. Your photo is large on the species page and on the back of its frame.
 - **Your finest finds** are on your profile, as frames on one strip (`finestFinds`, `FILM.FINEST` 12): the finest film first, then the rarest, then the newest. To be proud of. What you photographed last is on top of the collection.
 - **The shot list** (`shotsOf`): every bonus you ever got of a species, kept as `shots` with its record; for saves from before build 27 it follows from `atEase` and the kept photos, so nothing had to be brought up to date. The grade of a circle is kept with the photo (`circle`, in percents).
-- **Two views** (`SCOPES`): `mine` (all you know, newest first: by `lastAt`, the last photo you took of it or the last look you found, whether it was new or not (owner); its frame then shows that look, `latestLook`; or in another order, `ORDERS`), `region` (all that lives at a place + farm animals, known or not, in parts: the locals, the country, the continent,
+- **Three views:** *Pairs* (below), and two lists (`SCOPES`): `mine` (all you know, newest first: by `lastAt`, the last photo you took of it or the last look you found, whether it was new or not (owner); its frame then shows that look, `latestLook`; or in another order, `ORDERS`), `region` (all that lives at a place + farm animals, known or not, in parts: the locals, the country, the continent,
   brought, passing by). Groups always in the order of `CONFIG.GROUPS`, in each common ones first. A roll to open is on top of `mine`; that's where you come after one, and where a new player starts.
 - **Search** (`core/collection/search.js`, `data/collection/search.js`; owner: "like pokemon go"): what's typed is the only state. A filter button writes or removes its word in the field; so does the tap on a role. Words of one filter = or, of two = and; `& |` and `, : ;` say it yourself, `!` = not, and begins something of its own (`birds !rare`).
   A word may mean one thing only (`check.py` looks). Half a word counts as the first word it can become, when no name has it. A filter that would leave nothing isn't shown.
@@ -53,6 +55,21 @@ paths:
   you stood at the shot (`yaw`, `zoom`). Never save a photo without it. The pictures (`services/collection/photo-store.js`,
   IndexedDB: photos of 640 and 320 px, frames of 640 and 360 px) may disappear at any time.
 - **They're made one at a time,** the last one asked for first. One that's asked for again while it waits goes to the front (`hurry`), or it stays away while you type.
+
+## Pairs (`data/wildlife/pairs.js`, `core/collection/pairs.js`, `ui/collection/pairs.js`; owner: "I like the pairs … reward the player properly for finding pairs")
+
+- **Two species, one bond of six:** they help each other, one needs the other, they share a home, they keep each other in balance, they travel together, or they only look alike. Its id is both ids with a `+`, and permanent, like a species'.
+- **Only what you met counts**, also from before pairs existed: an old collection starts with some that are ready. Seen on a roll is a hint, not a half.
+- **The other half's name stays secret** until you know it: the title is a riddle and the clue. Where and when to look isn't secret (`finding.js`, the same words as on a page of a species you don't know).
+- **You put them together yourself,** and that's when it pays, once (`Pairs.join`; `PAIRS` in `config/collection.js`): XP by the rarest half, one lost roll, pollen for one wild corner. Both frames get one step finer. Then it says why they belong together.
+- **The order** (`pairList`): ready, halves, made, those you could find here, one line for the ones whose other half lives elsewhere. Never a list of what you can't do. A species' page has a button for the same ones, no others.
+- **A new pair:** both halves can be met in one region at least (`check.py` looks), true in several sources, and why in two or three sentences, without gore. The texts are drafts until a person has checked them in `tools/species.html`. Around London 23 can be finished, in São Paulo 3: that's where new ones help.
+
+## Looking out for a species (`core/collection/lookout.js`, `app/wildlife/lookout.js`)
+
+- **Three at most** (`LOOKOUT.MOST`): the oldest makes room, and a toast says so. From a species' page, known or not, or from half a pair.
+- **What it does:** a light and a button on the map ([map.md](map.md)), first in a wild corner ([progress.md](progress.md)), a word on the card after its photo. **One you had never met is off the list once you find it;** one you had, because you want its other looks, stays until you take it off.
+- Without a name it's called by its kind (*Unknown mammal*), everywhere.
 
 ## Drawing film
 

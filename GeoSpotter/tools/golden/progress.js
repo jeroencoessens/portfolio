@@ -104,18 +104,18 @@ export const stories = [
     steps: [
       ['visit', PARK, T0], ['visit', LAKE, T0 + 4 * COOLDOWN], ['visitedAt', PARK.id], ['visit', FOREST, T0 + 4 * COOLDOWN + 1], ['visitedAt', PARK.id],
       ['markCleared', PARK.id, THEN, T0 + DAY], ['markCleared', LAKE.id, null, T0 + DAY + 1], ['act', TRUCK, T0 + DAY], ['act', ZOO, T0 + DAY],
-      ['clears'], ['recentClearCount', T0 + 2 * DAY - 1], ['recentClearCount', T0 + 2 * DAY], ['recentClearCount', T0 + 2 * DAY + 1],
+      ['clears'],
       ['grant', null, 0, 'rescued', T0 + 2 * DAY], ['clearOf', PARK.id], ['isSpent', TRUCK, T0 + 2 * DAY],
       ['grant', null, 0, 'rescued', T0 + 2 * DAY + 1], ['clearOf', PARK.id], ['clearOf', LAKE.id], ['isSpent', TRUCK, T0 + 2 * DAY + 1], ['isSpent', ZOO, T0 + 2 * DAY + 1],
       ['reset', T0 + 3 * DAY], ['total'], ['stats'],
     ],
   },
   {
-    title: 'Where flowers opened',
+    title: 'A wild corner, and the next one',
     of: 'Progress',
     steps: [
-      ['blooms'], ['markBloom', { lat: 51.5, lng: -0.1 }, THEN, T0], ['markBloom', { lat: 51.6, lng: -0.1 }, THEN, T0 + 1], ['blooms'], ['stats'],
-      ['grant', null, 0, 'rescued', T0 + DAY], ['blooms'], ['grant', null, 0, 'rescued', T0 + DAY + 1], ['blooms'], ['reset', T0 + DAY + 2], ['blooms'], ['stats'],
+      ['corner'], ['growCorner', { lat: 51.5, lng: -0.1, as: THEN, comes: { 'red-fox': true } }, T0], ['corner'], ['growCorner', { lat: 51.6, lng: -0.1, as: THEN, comes: {} }, T0 + DAY], ['corner'], ['stats'],
+      ['reset', T0 + DAY + 1], ['corner'], ['stats'],
     ],
   },
   {

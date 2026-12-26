@@ -15,7 +15,7 @@ const film = (id) => CONFIG.ITEMS[id].film;
 // A shot at a middling animal by day, on plain film; the rows of chanceOf change one thing at a time.
 const SHOT = { rarity: 2, shy: 3, plant: false, nervous: 0.15, calm: 1, daylight: 'day', light: false, moment: false, scented: false };
 // The start of an encounter with everything told already; the rows of firstHint change what's new to you.
-const MET = { plant: false, sunny: true, photos: 20, newApproach: false, scents: 0, scented: 1, drawn: 9, shown: false, chance: 0.7 };
+const MET = { plant: false, sunny: true, photos: 20, approach: 'wary', newApproach: false, scents: 0, scented: 1, drawn: 9, shown: false, chance: 0.7 };
 
 /**
  * Where a finger goes that draws round the middle of a phone's screen: n steps from the top, over so many degrees (negative: to the left). round: the size
@@ -29,7 +29,7 @@ const drawn = (n, degrees, round) =>
   });
 const oval = (angle) => 0.3 / Math.hypot(Math.sin(angle), Math.cos(angle) / 0.8);
 const adds = (points) => points.map(({ x, y }) => ['add', x, y]);
-const LOOK = [['is'], ['share'], ['closed'], ['enough'], ['round'], ['grade']];
+const LOOK = [['share'], ['closed'], ['enough'], ['round'], ['grade']];
 
 export const tables = {
   'photo.ringAt': { ask: (phase, plant) => ringAt(phase, plant, CONFIG.SNAP), rows: [false, true].flatMap((plant) => [0, 0.25, 0.5, 0.6, 0.75, 1].map((phase) => [phase, plant])) },
@@ -88,6 +88,7 @@ export const tables = {
       ...[2, 3, 30].flatMap((photos) => [{ photos, drawn: 0 }, { photos, drawn: 0, plant: true }]), { photos: 30, drawn: 0, shown: true }, // a circle, for who never drew one…
       ...[1, 2, 3].map((n) => ({ photos: 30, drawn: n })), { photos: 30, drawn: 1, plant: true }, // …and when to close it
       ...[{ photos: 5, chance: 0.44 }, { photos: 5, chance: 0.45 }, { photos: 12, chance: 0.1 }, { photos: 13, chance: 0.1 }],
+      ...[true, false].flatMap((sunny) => [{ sunny, approach: 'night', newApproach: true }, { sunny, approach: 'night', photos: 4 }]),
     ].map((row) => [row]),
   },
   'hints.shotList': { ask: (id) => shotList(ENTRY(id), CONFIG), rows: [['red-fox'], ['mallard'], ['tawny-owl'], ['english-oak'], ['fly-agaric']] },
@@ -137,7 +138,7 @@ export const classes = {
       new PhotoSession({ ...ENTRY(id), plant: isStill(CONFIG.GROUPS, ENTRY(id)), ...more, rules: CONFIG.SNAP, rand: luck(numbers) }),
     chance: (it, id, light, shot) => it.chance({ film: film(id), light }, shot),
     snap: (it, id, light, circle) => {
-      const seen = it.hold(); // null: the shutter rests
+      const seen = it.hold(circle !== undefined); // null: the shutter rests
       return seen && it.snap(seen, { film: film(id), light }, circle);
     },
   },
@@ -149,13 +150,14 @@ export const stories = [ // steps of an eighth of a second and such, so their su
     of: 'PhotoSession',
     steps: [
       ['new', 'red-fox', {}, [0.5]],
-      ['beat'], ['ready'], ['hold'], ['update', 0.125], ['ring'], ['release'], ['update', 0.125], ['ring'], ['zoomBy', 0.3], ['zoomBy', 0.05], ['zoomBy', 0.05], ['zoomBy', 9], ['zoom'], ['zoomBy', -9], ['zoom'], ['zoomBy', 0.5], ['zoomBy', 0.5], ['closeup'],
+      ['beat'], ['ready'], ['hold'], ['update', 0.125], ['ring'], ['release'], ['update', 0.125], ['ring'], ['zoomBy', 0.3], ['closeup'], ['zoomBy', 0.05], ['closeup'], ['zoomBy', 9], ['zoom'], ['zoomBy', -9], ['zoom'], ['zoomBy', 0.5], ['zoomBy', 0.5],
       ['orbitBy', 10], ['orbitBy', -10], ['update', 0], ['moving'], ['update', 0.125], ['orbitSpeed'], ['moving'], ['nervous'], ['update', 0.125], ['moving'], ['nervous'], ['ease'],
-      ['snap', 'film', false], ['misses'], ['nervous'], ['ease'], ['ready'], { do: ['update', 0.125], times: 3 }, ['ready'], ['ring'], ['update', 0.125], ['ready'], ['ring'],
+      ['snap', 'film', false], ['misses'], ['nervous'], ['ease'], ['ready'], ['hold'], ['hold', true], ['release'], { do: ['update', 0.125], times: 3 }, ['ready'], ['ring'], ['update', 0.125], ['ready'], ['ring'],
       ['zoomBy', -1], { do: ['update', 0.125], times: 13 }, ['moment'], ['posing'], ['update', 0.125], ['moment'], ['posing'], { do: ['update', 0.125], times: 12 }, ['moment'], ['posing'], ['update', 0.125], ['moment'], ['hold'], ['release'], ['update', 0.125], ['hold'], ['release'], ['nextMoment'],
       ['zoomBy', 1], ['edgy'], ...[1, 2, 3, 4, 5].flatMap(() => [['orbitBy', 90], ['update', 0.25]]), ['nervous'], ['edgy'], ['restless'],
       { do: ['update', 0.25], times: 16 }, ['nervous'], ['restless'], ['moment'], ['nextMoment'], ['beat'], // too nervous for the moment that was due; and its heart beats faster
       ['zoomBy', -1], { do: ['update', 0.25], times: 30 }, ['nervous'], ['ease'], // calm again, but you did worry it
+      ['new', 'red-fox', {}, [0.5]], { do: ['update', 0.015625], times: 56 }, ['ring'], ['hold'], ['ring'], // a finger that came down a moment late: the ring goes back to where you saw it
     ],
   },
   {
@@ -184,24 +186,24 @@ export const stories = [ // steps of an eighth of a second and such, so their su
     steps: [['new'], ...adds(drawn(20, -320, oval)).flatMap((add, i) => ([4, 10, 18].includes(i) ? [add, ...LOOK] : [add])), ...LOOK, ['length']],
   },
   {
-    title: 'What is no circle: a straight drag, a thumb that bends, a scribble; and a corner that turns into one',
+    title: 'What is no circle: a straight line, a bend, a scribble, to and fro; and a corner that turns into one',
     of: 'Stroke',
     steps: [
-      ['new'], ...[0, 1, 2, 3, 4].map((i) => ['add', 0.2 + 0.1 * i, 0.8 + 0.001 * (i % 2)]), ['is'], ['share'], ['grade'],
-      ['new'], ...adds(drawn(10, 40, () => 0.8)), ['is'],
-      ['new'], ...adds(drawn(16, 720, () => 0.06)), ['is'], ['length'],
-      ['new'], ['add', 0.3, 0.8], ['add', 0.6, 0.8], ['is'], ['add', 0.62, 0.9], ['add', 0.62, 1.1], ['is'], ['add', 0.5, 1.15], ['add', 0.3, 1.1], ['add', 0.25, 0.95], ...LOOK, ['add', 0.3, 0.8], ['add', 0.4, 0.8], ...LOOK,
-      ['new'], { do: ['add', 0.2, 0.5], times: 1 }, ...Array.from({ length: 14 }, (_, i) => ['add', i % 2 ? 0.2 : 0.6, 0.5 + i * 0.002]), ['is'], ['length'], ['add', 0.9, 0.9], ['length'], // up and down for ever
+      ['new'], ...[0, 1, 2, 3, 4].map((i) => ['add', 0.2 + 0.1 * i, 0.8 + 0.001 * (i % 2)]), ['share'], ['grade'],
+      ['new'], ...adds(drawn(10, 40, () => 0.8)), ['share'],
+      ['new'], ...adds(drawn(16, 720, () => 0.06)), ['share'], ['length'],
+      ['new'], ['add', 0.3, 0.8], ['add', 0.6, 0.8], ['share'], ['add', 0.62, 0.9], ['add', 0.62, 1.1], ['share'], ['add', 0.5, 1.15], ['add', 0.3, 1.1], ['add', 0.25, 0.95], ...LOOK, ['add', 0.3, 0.8], ['add', 0.4, 0.8], ...LOOK,
+      ['new'], { do: ['add', 0.2, 0.5], times: 1 }, ...Array.from({ length: 14 }, (_, i) => ['add', i % 2 ? 0.2 : 0.6, 0.5 + i * 0.002]), ['share'], ['length'], ['add', 0.9, 0.9], ['length'], // up and down for ever
     ],
   },
   {
-    title: 'Lines that waver, and what they look like on the way: a wave, a bend that gets wider, and dented circles',
+    title: 'Lines that waver, and how far round they are on the way: a wave, a bend that gets wider, and dented circles',
     of: 'Stroke',
     steps: [
       Array.from({ length: 30 }, (_, i) => ({ x: 0.2 + 0.012 * i, y: 0.5 + 0.01 * Math.sin(0.217 * i) })), Array.from({ length: 30 }, (_, i) => ({ x: 0.2 + 0.012 * i, y: 0.5 + 0.05 * Math.sin(0.108 * i) })),
       drawn(40, 200, (angle) => 0.25 * (1 + 0.2 * Math.sin(5 * angle))), drawn(40, -300, (angle, share) => 0.2 + 0.25 * share), drawn(60, 380, (angle) => 0.09 * (1 + 0.1 * Math.sin(3 * angle))),
       ...[0.18, 0.25].map((deep) => drawn(60, 350, (angle) => 0.25 * (1 + deep * Math.sin(7 * angle)))),
-    ].flatMap((points) => [['new'], ...adds(points).flatMap((add, i) => (i % 2 ? [add, ['is']] : [add])), ['share'], ['grade'], ['length']]),
+    ].flatMap((points) => [['new'], ...adds(points).flatMap((add, i) => (i % 2 ? [add, ['share']] : [add])), ['share'], ['grade'], ['length']]),
   },
   {
     title: 'A scent: it calms down, minds you less, and soon looks up',
@@ -209,7 +211,8 @@ export const stories = [ // steps of an eighth of a second and such, so their su
     steps: [
       ['new', 'roe-deer', { shy: 5 }, [0.5]], ['zoomBy', 0.6], { do: ['update', 0.25], times: 6 }, ['nervous'], ['ease'], ['chance', 'film', false], ['nextMoment'],
       ['scent'], ['scented'], ['nervous'], ['ease'], ['nextMoment'], ['chance', 'film', false], { do: ['update', 0.25], times: 6 }, ['nervous'], ['moment'],
-      ['new', 'roe-deer', {}, [0.5]], { do: ['update', 0.25], times: 9 }, ['scent'], ['nextMoment'], ['nervous'], // it was about to look up anyway
+      ['new', 'roe-deer', {}, [0.5]], { do: ['update', 0.25], times: 9 }, ['scent'], ['nextMoment'], ['nervous'], // it was about to look up anyway…
+      ['new', 'roe-deer', {}, [0.5]], { do: ['update', 0.25], times: 12 }, ['nextMoment'], ['scent'], ['nextMoment'], // …and here it wasn't
     ],
   },
   {

@@ -16,7 +16,7 @@ BROWSER = set('''Array Blob Boolean CSS CustomEvent DOMMatrix DataTransfer Date 
     AudioContext DecompressionStream
     addEventListener alert arguments caches cancelAnimationFrame clearInterval clearTimeout console createImageBitmap crypto customElements decodeURIComponent
     devicePixelRatio dispatchEvent document encodeURIComponent fetch getComputedStyle globalThis history indexedDB innerHeight innerWidth isFinite isNaN
-    localStorage location matchMedia navigator parseFloat parseInt performance prompt queueMicrotask removeEventListener requestAnimationFrame
+    localStorage sessionStorage location matchMedia navigator parseFloat parseInt performance prompt queueMicrotask removeEventListener requestAnimationFrame
     requestIdleCallback screen scrollTo self setInterval setTimeout structuredClone visualViewport webkitAudioContext window'''.split())
 TOKEN = re.compile(r'''(?P<skip>\s+|//[^\n]*|/\*.*?\*/)|(?P<text>'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")|(?P<name>[#@]?(?:[^\W\d]|\$)[\w$]*)|(?P<number>\.?\d[\w.]*)|(?P<sign>=>|\.\.\.|\?\.(?!\d)|[^\w\s])''', re.S)
 REGEX = re.compile(r'/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\[\n])+/[a-z]*')

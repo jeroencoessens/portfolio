@@ -15,8 +15,8 @@ Run it after every change. It looks at:
   rules      js/core/ still gives the golden outputs (tools/golden/). A deliberate change: look at the difference,
              --save, and say so in docs/HISTORY.md; the Unity app follows with its Tools/sync-web.sh
   documents  links and headings exist, the history has an entry for this build, docs/CONTENT.md and css/theme.css are up to date,
-             docs/FEATURES.md has a chapter for every part of the game and names only files that exist, AGENTS.md stays short, and the
-             rules in .claude/rules/ are about files that exist
+             docs/FEATURES.md has a chapter for every part of the game and names only files that exist, docs/PAIRS.md a source for every
+             pair, AGENTS.md stays short, and the rules in .claude/rules/ are about files that exist
 
 It needs macOS (the game's modules run in its JavaScriptCore). Elsewhere: open tools/golden.html in a browser.
 tools/mutate.py is the slow one: which changes to a rule would nobody notice?
@@ -317,6 +317,9 @@ def documents(build):
     for path in re.findall(r'`((?:config|data|core|services|render|ui|app)/[\w/.-]+|(?:css|tools)/[\w/.-]+)`', page):
         if not (ROOT / 'js' / path).exists() and not (ROOT / path).exists():
             found.append(f'FEATURES.md names {path}, which is not there')
+    pairs = {f'{a}+{b}' for a, b in re.findall(r"^\s+\['([a-z0-9-]+)', '([a-z0-9-]+)', ", (ROOT / 'js/data/wildlife/pairs.js').read_text(), re.M)}
+    sourced = set(re.findall(r'^\| `(\S+\+\S+)` \| .* \| .*\]\(https?://', (ROOT / 'docs/PAIRS.md').read_text().split('## Left out')[0], re.M))
+    found += [f'PAIRS.md has no source for {pair}' for pair in sorted(pairs - sourced)] + [f'PAIRS.md has {pair}, which is no pair' for pair in sorted(sourced - pairs)]
     return found
 
 

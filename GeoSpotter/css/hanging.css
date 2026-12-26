@@ -1,0 +1,57 @@
+/* The cards that come out of a button of the map, and hang there: where and when (ui/screens/context-popover.js), and a wild corner
+   (ui/wildlife/corner-card.js). */
+.ctxpop {
+  place-items: start;
+  padding: calc(76px + var(--safe-top)) 12px calc(100px + var(--safe-bottom));
+}
+.cornerpop {
+  place-items: end;
+  padding: calc(12px + var(--safe-top)) 12px calc(180px + var(--safe-bottom));
+}
+.hanging {
+  display: grid;
+  gap: 16px;
+  width: min(360px, 100%);
+  transform-origin: 26px 0;
+  animation: pop-in 0.3s var(--spring);
+}
+.cornerpop .hanging {
+  transform-origin: calc(100% - 36px) 100%;
+}
+.ctx-now {
+  display: flex;
+  justify-content: space-around;
+  gap: 8px;
+}
+.ctx-now > span {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.ctx-now .pebble {
+  width: 72px;
+  height: 72px;
+}
+/* Who you look out for, and whether it comes. */
+.hanging .row {
+  width: 100%;
+  min-height: 52px;
+  padding: 4px 0;
+}
+/* A low phone. */
+@media (max-height: 600px) {
+  .cornerpop .hanging {
+    gap: 8px;
+    padding: 14px 18px;
+  }
+}
+.hanging .bar + p {
+  margin-top: 8px;
+}
+.hanging .row .yes {
+  color: var(--edge);
+}
+/* What's in reach lies behind it, without anything in between: it steps aside. */
+body:has(:is(#ctxpop, #cornerpop):not([hidden])) #sign {
+  visibility: hidden;
+}

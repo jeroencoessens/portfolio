@@ -3,7 +3,7 @@
 .debug {
   position: fixed;
   z-index: 20;
-  right: calc(12px + var(--safe-right));
+  right: 12px;
   top: calc(72px + var(--safe-top));
   width: min(360px, calc(100vw - 24px));
   max-height: calc(100dvh - 190px - var(--safe-top) - var(--safe-bottom));
@@ -80,11 +80,6 @@ label.knob {
 }
 .knob .field {
   min-height: 46px;
-}
-.knobs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 .debug pre {
   max-height: 260px;

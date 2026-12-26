@@ -103,12 +103,12 @@ export const POI_KINDS = {
     open: 'Animals wait in cages for the next test.', done: 'You opened a cage here.', claimed: 'The cage is open!',
   }),
   // --- stops: tap Visit for XP + items, then they cool down (Pokéstop-style) ---
-  sanctuary: { label: 'Sanctuary', icon: 'ui:heart', alignment: 'good', stop: true, nature: true, xp: 40, drops: { film: [3, 5], film800: [0, 2], film3200: [0, 1], meal: [2, 3] }, color: '#d98088', asset: 'heart', scale: 1.4, landmark: true, rescue: 'sanctuary' }, // shelters, reserves, national parks, bird hides; rescue: one patient a day
+  sanctuary: { label: 'Sanctuary', icon: 'ui:heart', alignment: 'good', stop: true, nature: true, xp: 40, drops: { film: [3, 5], film800: [0, 2], film3200: [0, 1], meal: [2, 3], pollen: [40, 80] }, color: '#d98088', asset: 'heart', scale: 1.4, landmark: true, rescue: 'sanctuary' }, // shelters, reserves, national parks, bird hides; rescue: one patient a day
   vegan: { label: 'Vegan', icon: 'art:sprout', alignment: 'good', stop: true, xp: 20, drops: { meal: [2, 4], film: [1, 2] }, color: '#a3b055', asset: 'sprout', scale: 1 }, // fully vegan places only (diet:vegan=only)
-  forest: { label: 'Forest', icon: 'art:conifer', alignment: 'good', stop: true, nature: true, xp: 25, drops: { film: [2, 4], film800: [0, 1] }, color: '#4f7d4b', asset: 'pine', scale: 1 },
-  green: { label: 'Park & garden', icon: 'art:tree', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 4], film800: [0, 1] }, color: '#7ba656', asset: 'tree', scale: 1 }, // parks, gardens, allotments, dog parks, picnic spots
-  water: { label: 'Water', icon: 'ui:waves', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [2, 4] }, color: '#5a93b5', asset: 'pond', scale: 1 }, // springs, waterfalls, named ponds and lakes
-  wild: { label: 'Wild place', icon: 'ui:mountain', alignment: 'good', stop: true, nature: true, xp: 30, drops: { film: [3, 5], film800: [0, 2], film3200: [0, 1] }, color: '#b08d57', asset: 'peak', scale: 1 }, // peaks, caves, beaches, cliffs, notable trees, viewpoints
+  forest: { label: 'Forest', icon: 'art:conifer', alignment: 'good', stop: true, nature: true, xp: 25, drops: { film: [1, 3], film800: [0, 1], pollen: [20, 60] }, color: '#4f7d4b', asset: 'pine', scale: 1 },
+  green: { label: 'Park & garden', icon: 'art:tree', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [1, 3], film800: [0, 1], pollen: [20, 60] }, color: '#7ba656', asset: 'tree', scale: 1 }, // parks, gardens, allotments, dog parks, picnic spots
+  water: { label: 'Water', icon: 'ui:waves', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [1, 3], pollen: [20, 60] }, color: '#5a93b5', asset: 'pond', scale: 1 }, // springs, waterfalls, named ponds and lakes
+  wild: { label: 'Wild place', icon: 'ui:mountain', alignment: 'good', stop: true, nature: true, xp: 30, drops: { film: [3, 5], film800: [0, 2], film3200: [0, 1], pollen: [20, 60] }, color: '#b08d57', asset: 'peak', scale: 1 }, // peaks, caves, beaches, cliffs, notable trees, viewpoints
   fountain: { label: 'Drinking water', icon: 'ui:droplets', alignment: 'neutral', stop: true, xp: 5, drops: { film: [1, 2] }, color: '#74b0b8', asset: 'fountain', scale: 0.8 },
 };
 

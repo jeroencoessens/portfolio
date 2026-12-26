@@ -11,9 +11,9 @@ import { backdropFor, mapLight, paletteFor, photoLight } from '../../js/core/wor
 import { biomeOf, osmIdOf, overpassFilters, placeOfElement, placeOfTags, placeOfTile, placeOfTitle, tilePlaceId } from '../../js/core/world/map-classes.js';
 import { openSpot } from '../../js/core/world/open-land.js';
 import { PositionFilter } from '../../js/core/world/position-filter.js';
-import { homeHere, isFrom, placesByContinent, realmAt, regionsAt } from '../../js/core/world/regions.js';
+import { homeHere, isFrom, placesByContinent, realmAt, regionsAt, seasonsHere } from '../../js/core/world/regions.js';
 import { inTiles, pixelsPerMetre, tilePixelToLatLng, tilesAway, tilesWithin, tileXY } from '../../js/core/world/tile-math.js';
-import { climateZone, contextAt, daylightAt, groundCover, noteFor, seasonAt, signOf, sunPositionDeg, weatherOf } from '../../js/core/world/world.js';
+import { climateZone, contextAt, daylightAt, groundCover, noteFor, seasonAt, seasonThere, signOf, sunPositionDeg, weatherOf } from '../../js/core/world/world.js';
 import * as LABELS from '../../js/data/world/world-labels.js';
 import { byMetres, ENTRY, LONDON, north, orUnknown, SECOND, stubMap } from './kit.js';
 
@@ -163,6 +163,10 @@ export const tables = {
       ['canada-goose', 'Rovaniemi', 66.5, 25.73], ['canada-goose', 'London', 51.51, -0.13],
     ],
   },
+  'regions.seasonsHere': {
+    ask: (id, city, lat, lng) => seasonsHere(ENTRY(id), regionsAt(lat, lng, REGIONS)),
+    rows: [['barn-swallow', 'London', 51.51, -0.13], ['barn-swallow', 'Cape Town', -33.92, 18.42], ['barnacle-goose', 'Copenhagen', 55.68, 12.57], ['siberian-jay', 'Rome', 41.9, 12.5]], // and far from its home
+  },
   // The parts of the world a species is from: a region on a border counts for both sides only when it lives nowhere else.
   'regions.isFrom': {
     ask: (id) => Object.keys(REGIONS).filter((realm) => !REGIONS[realm].shapes && isFrom(ENTRY(id), realm, REGIONS)),
@@ -188,17 +192,18 @@ export const tables = {
     ask: (season, zone, daylight, weather) => noteFor({ season, zone, daylight, weather }, LABELS),
     rows: [
       ['spring', 'temperate', 'day', 'clear'], ['spring', 'temperate', 'night', 'clear'], ['summer', 'temperate', 'twilight', 'rain'], ['autumn', 'alpine', 'day', 'fog'], ['winter', 'temperate', 'night', 'cloudy'], ['winter', 'temperate', 'day', null],
-      ['winter', 'temperate', 'day', 'clear'], ['winter', 'tropical', 'day', 'clear'],
+      ['winter', 'temperate', 'day', 'clear'], ['winter', 'tropical', 'day', 'clear'], ['winter', 'tropical', 'day', 'cloudy'], ['winter', 'tropical', 'night', 'cloudy'],
     ],
   },
+  'world.seasonThere': { ask: (season, zone) => seasonThere({ season, zone }), rows: [['winter', 'tropical'], ['winter', 'subtropical'], ['autumn', 'polar']] },
   'world.signOf': {
-    ask: (season, daylight, weather) => signOf({ season, daylight, weather }),
-    rows: [['spring', 'day', 'clear'], ['autumn', 'day', 'cloudy'], ['winter', 'day', null], ['winter', 'twilight', 'clear'], ['summer', 'night', 'cloudy'], ['summer', 'night', 'rain'], ['winter', 'day', 'snow'], ['autumn', 'twilight', 'fog'], ['spring', 'day', 'storm']],
+    ask: (season, daylight, weather, zone = 'temperate') => signOf({ season, zone, daylight, weather }),
+    rows: [['winter', 'day', 'clear', 'tropical'], ['winter', 'day', 'rain', 'tropical'], ['spring', 'day', 'clear'], ['autumn', 'day', 'cloudy'], ['winter', 'day', null], ['winter', 'twilight', 'clear'], ['summer', 'night', 'cloudy'], ['summer', 'night', 'rain'], ['winter', 'day', 'snow'], ['autumn', 'twilight', 'fog'], ['spring', 'day', 'storm']],
   },
   'world.weatherOf': { ask: (codes) => changes(codes, weatherOf), rows: [[100]] },
   'atmosphere.paletteFor': {
     ask: (ctx) => paletteFor(ctx, ATMOSPHERE),
-    rows: [[now('summer', 'temperate', 'day')], [now('autumn', 'temperate', 'twilight', 'rain')], [now('winter', 'alpine', 'night', 'snow', 'snow')], [now('winter', 'temperate', 'day', 'fog', 'frost')], [now('winter', 'tropical', 'day', 'storm')]],
+    rows: [[now('summer', 'temperate', 'day')], [now('autumn', 'temperate', 'twilight', 'rain')], [now('winter', 'alpine', 'night', 'snow', 'snow')], [now('winter', 'temperate', 'day', 'fog', 'frost')], [now('winter', 'tropical', 'day', 'storm')], [now('winter', 'subtropical', 'day')], [now('winter', 'subtropical', 'day', null, 'snow')]],
   },
   // All of them in one number per season.
   'atmosphere.palettes': { ask: (season) => everyLook(season, (ctx) => paletteFor(ctx, ATMOSPHERE)), rows: [['spring'], ['summer'], ['autumn'], ['winter']] },
@@ -212,7 +217,7 @@ export const tables = {
   },
   'atmosphere.backdropFor': {
     ask: (biome, ctx) => inHex(backdropFor(biome, ctx, ATMOSPHERE)),
-    rows: [['meadow', now('spring', 'temperate', 'day')], ['forest', now('autumn', 'temperate', 'twilight', 'rain')], ['mountain', now('winter', 'alpine', 'night', 'snow', 'snow')], ['wetland', now('winter', 'temperate', 'day', 'cloudy', 'frost')], ['beach', now('winter', 'tropical', 'day', 'storm')]],
+    rows: [['beach', now('winter', 'subtropical', 'day')], ['mountain', now('winter', 'tropical', 'day')], ['meadow', now('spring', 'temperate', 'day')], ['forest', now('autumn', 'temperate', 'twilight', 'rain')], ['mountain', now('winter', 'alpine', 'night', 'snow', 'snow')], ['wetland', now('winter', 'temperate', 'day', 'cloudy', 'frost')], ['beach', now('winter', 'tropical', 'day', 'storm')]],
   },
   'atmosphere.backdrops': {
     ask: (season, biome) => everyLook(season, (ctx) => inHex(backdropFor(biome, ctx, ATMOSPHERE))),

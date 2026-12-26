@@ -4,15 +4,9 @@
 .menu-species {
   grid-area: 1 / 1 / 3 / 2;
   z-index: 1;
-  padding-top: 0;
-  border-top: var(--safe-top) solid var(--bright);
-}
-/* The arrows and the X have a band of their own, so no word ends up under them. On a phone on its side there's no room for one. */
-@media (min-height: 540px) {
-  .menu-species {
-    padding-bottom: 20px;
-    border-bottom: calc(100px + var(--safe-bottom)) solid var(--bright);
-  }
+  padding: 0 var(--pad) 20px;
+  border: solid var(--bright);
+  border-width: var(--safe-top) 0 calc(100px + var(--safe-bottom)); /* the arrows and the X have a band of their own, so no word ends up under them */
 }
 /* On the colour, and a little crooked: somebody put it there. */
 .species-film {
@@ -25,7 +19,7 @@
   position: relative;
 }
 .species-film .side-film {
-  --photo: min(320px, 76vw, 38dvh);
+  --photo: min(320px, 76vw, 52dvh - 130px); /* on a low phone its name still shows */
   display: grid;
   justify-items: center;
   width: 110%;
@@ -35,7 +29,7 @@
 /* A frame without a photo of yours lies there by itself. */
 .species-film .slide {
   display: block;
-  width: min(270px, 68vw, 38dvh);
+  width: min(270px, 68vw, 52dvh - 130px);
   margin: 6px auto;
   rotate: -3deg;
 }
@@ -92,7 +86,7 @@
 .signs .now {
   box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--ink); /* it's like this now */
 }
-/* A phone on its side, or anything wider: the film and the text next to each other. */
+/* A tablet: the film and the text next to each other. */
 @media (min-width: 700px) {
   .species {
     display: grid;

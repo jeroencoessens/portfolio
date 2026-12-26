@@ -27,6 +27,8 @@ export const MARKS = {
   },
   /** A species you haven't met. */
   gem: { h: 0.5, parts: [{ g: ['octa', 0.22], m: 'gold', float: true, spin: true }] },
+  /** You look out for this one (in COLORS.SOUGHT): a pin that points at it. */
+  pin: { h: 1.4, parts: [{ g: ['cone', 0.42, 0.9, 10], m: 'main', r: [3.1416, 0, 0], p: [0, 0.45, 0] }, { g: ['sphere', 0.46, 12, 9], m: 'main', p: [0, 0.98, 0] }] },
   /** In reach: tap me. */
   chevron: { h: 1, parts: [{ g: ['cone', 0.55, 1, 4], m: 'gold', r: [3.1416, 0.7854, 0] }] },
   /** Your buddy senses it. */

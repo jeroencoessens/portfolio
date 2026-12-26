@@ -24,6 +24,7 @@ paths:
 - **An animal further away than `KNOW_M`** (100, your reach) **is a dark shape** (owner): its own shape, `COLORS.HIDDEN`, no gem, a grey ring; no name anywhere. Plants, trees and fungi, places, and your
   buddy's kind (`SENSE_RADIUS_M`) show. Once recognised it stays so as long as it's around (`recognised`).
 - **A rare animal has a light over it** (rare and very rare: `CONFIG.RARE_FROM`): slim and gold, the rarest within every `RARE_SPACING_M` (`beamsFor`; without that a park was a forest of lights). It says *something rare is there*, never what: under it stands the same dark shape. The wider lights are rescue places. On the sign it's four diamonds over the name.
+- **What you look out for has a blue ring and a pin over it** (`COLORS.SOUGHT`), and the nearest of each species a blue light (`led`). It stays a dark shape until you're close, but its button (`app/wildlife/lookout.js`, once the loading card is gone) names what kind it is, says how far the nearest is, points there, and turns the map (`faceTo`). By day a light more than a kilometre off is hardly to be seen: then the button is what helps.
 - **Now and then an animal does its quirk** (`quirkAt`, `CONFIG.QUIRKS`; every 9 s, each in its own time), only when you know it, it stands still and it's near enough to be a whole model. Your buddy too.
 - **Size** (`sizeAt`): bigger with distance *or* with zooming out, whichever is more; never both. Dark animals without a light, and rescue places without a beam, take only `QUIET_GROWTH` of the zoom's part, or they'd
   cover the map.
@@ -73,6 +74,7 @@ paths:
 
 ## Loading (owner: "not super frequent and harsh")
 
+- **A stylesheet or module that doesn't arrive** leaves half a game: no map, a position that isn't a number. So the first script in `index.html` loads the page again when that happens, once a minute at most (`sessionStorage`); without its script nothing runs, so then it goes on trying. The error screen says what's wrong: *it didn't load* or *no WebGL2*, never the one for the other (`showError` in `ui/screens/screens.js`), and stays: nothing that comes in later mends it.
 - **The loading card** (owner's idea; `worldReady` in `app/world/location.js`, `CONFIG.LOADING`): until the tiles around you are in, 7 s at most. The world is built
   behind it, so the frame loop must keep running.
 - **Never do the whole circle in one frame**, and never replace what didn't change. Long jobs `await breathe()` (`services/base/pace.js`: 4 ms a frame, 12 ms behind the
@@ -80,7 +82,7 @@ paths:
 - `SpawnService` tells `'spawns'` (new chunks at most every 0.5 s, animals that come and go every 5 s) apart from `'places'` (new tiles, or 100 m further).
   `settled` = everything around you is there; what comes and goes later doesn't count.
 - **What never changes is looked up once,** a few per frame *before* `'places'` is told: what lives at a spot, where a place or a scene stands (`#lookUp`).
-- **What's drawn once and then remembered waits for its map tile** (`groundAt` is `undefined` until it's in), or it's drawn as nothing and never looked at again: your flowers after a slow start (`mapIsIn` in `app/wildlife/bloom.js`).
+- **What's drawn once and then remembered waits for its map tile** (`groundAt` is `undefined` until it's in), or it's drawn as nothing and never looked at again: your flowers after a slow start (`mapIsIn` in `app/wildlife/corner.js`).
 - **An unchanged spawn stays the same object** (`wildlifePoi` keeps its place per spawn) until its chunk is made again, so the renderer sees that nothing happened.
 - **`MapObjects`:** what's new grows (`changing`), what's gone shrinks (`leaving`), both drawn apart from the crowd, so that isn't rewritten each frame. The same
   thing at the same spot takes over without a blink.

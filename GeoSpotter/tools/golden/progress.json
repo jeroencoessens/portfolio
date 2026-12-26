@@ -2,16 +2,61 @@
  "catalogVersion": 5,
  "output": {
   "stories": {
+   "A wild corner, and the next one": {
+    "of": "Progress",
+    "save": null,
+    "saved": {
+     "cleared": {},
+     "clearedAs": {},
+     "corner": null,
+     "done": {},
+     "points": 0,
+     "stats": {"acted":0,"bestCircle":0,"cleared":0,"corners":0,"drawn":0,"observed":0,"released":0,"scented":0,"visited":0},
+     "visits": {}
+    },
+    "steps": [
+     ["new",[],null],
+     ["corner",[],null],
+     [
+      "growCorner",
+      [{"as":{"biome":"park","daylight":"day","season":"winter"},"comes":{"red-fox":true},"lat":51.5,"lng":-0.1},1796644800000],
+      null,
+      {"saves":1}
+     ],
+     [
+      "corner",
+      [],
+      {
+       "as": {"biome":"park","daylight":"day","season":"winter"},
+       "at": 1796644800000,
+       "comes": {"red-fox":true},
+       "id": "corner:1796644800000",
+       "lat": 51.5,
+       "lng": -0.1
+      }
+     ],
+     ["growCorner",[{"as":{"biome":"park","daylight":"day","season":"winter"},"comes":{},"lat":51.6,"lng":-0.1},1796731200000],null,{"saves":1}],
+     [
+      "corner",
+      [],
+      {"as":{"biome":"park","daylight":"day","season":"winter"},"at":1796731200000,"comes":{},"id":"corner:1796731200000","lat":51.6,"lng":-0.1}
+     ],
+     ["stats",[],{"acted":0,"bestCircle":0,"cleared":0,"corners":2,"drawn":0,"observed":0,"released":0,"scented":0,"visited":0}],
+     ["reset",[1796731200001],null,{"events":[["changed"]],"saves":1}],
+     ["corner",[],null],
+     ["stats",[],{"acted":0,"bestCircle":0,"cleared":0,"corners":0,"drawn":0,"observed":0,"released":0,"scented":0,"visited":0}]
+    ]
+   },
    "Circles you drew, and the best of them; and a scent": {
     "of": "Progress",
     "save": null,
     "saved": {
-     "blooms": {},
      "cleared": {},
      "clearedAs": {},
+     "corner": null,
      "done": {},
      "points": 0,
-     "stats": {"acted":0,"bestCircle":82,"bloomed":0,"cleared":0,"drawn":3,"observed":0,"released":0,"scented":1,"visited":0},
+     "stats": {"acted":0,"bestCircle":82,"cleared":0,"corners":0,"drawn":3,"observed":0,"released":0,"scented":1,"visited":0},
      "visits": {}
     },
     "steps": [
@@ -20,19 +65,19 @@
      ["drew",[82,1796644800000],null,{"saves":1}],
      ["drew",[61,1796644800000],null,{"saves":1}],
      ["scented",[1796644800000],null,{"saves":1}],
-     ["stats",[],{"acted":0,"bestCircle":82,"bloomed":0,"cleared":0,"drawn":3,"observed":0,"released":0,"scented":1,"visited":0}]
+     ["stats",[],{"acted":0,"bestCircle":82,"cleared":0,"corners":0,"drawn":3,"observed":0,"released":0,"scented":1,"visited":0}]
     ]
    },
    "Levels: one event for each one crossed": {
     "of": "Progress",
     "save": null,
     "saved": {
-     "blooms": {},
      "cleared": {},
      "clearedAs": {},
+     "corner": null,
      "done": {},
      "points": 2000,
-     "stats": {"acted":0,"bestCircle":0,"bloomed":0,"cleared":0,"drawn":0,"observed":1,"released":1,"scented":0,"visited":0},
+     "stats": {"acted":0,"bestCircle":0,"cleared":0,"corners":0,"drawn":0,"observed":1,"released":1,"scented":0,"visited":0},
      "visits": {}
     },
     "steps": [
@@ -47,7 +92,7 @@
      ],
      ["grant",[null,0,"released",1796644800000],null,{"events":[["reward",{"poi":null,"xp":0}],["changed"]],"saves":1}],
      ["level",[],5],
-     ["stats",[],{"acted":0,"bestCircle":0,"bloomed":0,"cleared":0,"drawn":0,"observed":1,"released":1,"scented":0,"visited":0}]
+     ["stats",[],{"acted":0,"bestCircle":0,"cleared":0,"corners":0,"drawn":0,"observed":1,"released":1,"scented":0,"visited":0}]
     ]
    },
    "Places from an older save": {
@@ -60,19 +105,19 @@
      "visits": {"osm:way/1":1796644800000}
     },
     "saved": {
-     "blooms": {},
      "cleared": {"osm:way/2":1796644800000},
      "clearedAs": {},
+     "corner": null,
      "done": {"a":1,"b":2,"c":3,"osm:way/4":1796644800000},
      "points": 700,
-     "stats": {"acted":2,"bestCircle":0,"bloomed":0,"cleared":0,"drawn":0,"observed":0,"released":0,"scented":0,"visited":4},
+     "stats": {"acted":2,"bestCircle":0,"cleared":0,"corners":0,"drawn":0,"observed":0,"released":0,"scented":0,"visited":4},
      "visits": {"osm:way/1":1796644800000}
     },
     "steps": [
      ["new",[],null],
      ["total",[],650],
      ["level",[],3],
-     ["stats",[],{"acted":1,"bestCircle":0,"bloomed":0,"cleared":0,"drawn":0,"observed":0,"released":0,"scented":0,"visited":4}],
+     ["stats",[],{"acted":1,"bestCircle":0,"cleared":0,"corners":0,"drawn":0,"observed":0,"released":0,"scented":0,"visited":4}],
      ["visitedAt",["osm:way/1"],1796644800000],
      ["clears",[],[["osm:way/2",{"as":null,"at":1796644800000}]]],
      ["clearOf",["osm:way/1"],null],
@@ -109,12 +154,12 @@
     "of": "Progress",
     "save": null,
     "saved": {
-     "blooms": {},
      "cleared": {},
      "clearedAs": {},
+     "corner": null,
      "done": {},
      "points": 0,
-     "stats": {"acted":0,"bestCircle":0,"bloomed":0,"cleared":0,"drawn":0,"observed":0,"released":0,"scented":0,"visited":0},
+     "stats": {"acted":0,"bestCircle":0,"cleared":0,"corners":0,"drawn":0,"observed":0,"released":0,"scented":0,"visited":0},
      "visits": {}
     },
     "steps": [
@@ -138,9 +183,6 @@
       [],
       [["osm:way/1",{"as":{"biome":"park","daylight":"day","season":"winter"},"at":1796731200000}],["osm:way/2",{"as":null,"at":1796731200001}]]
      ],
-     ["recentClearCount",[1796817599999],2],
-     ["recentClearCount",[1796817600000],1],
-     ["recentClearCount",[1796817600001],0],
      ["grant",[null,0,"rescued",1796817600000],null,{"events":[["reward",{"poi":null,"xp":0}],["changed"]],"saves":1}],
      ["clearOf",["osm:way/1"],{"as":{"biome":"park","daylight":"day","season":"winter"},"at":1796731200000}],
      ["isSpent",[{"id":"scene:11473_-22:164000","kind":"truck"},1796817600000],true],
@@ -151,19 +193,19 @@
      ["isSpent",[{"id":"osm:way/4","kind":"captivity"},1796817600001],true],
      ["reset",[1796904000000],null,{"events":[["changed"]],"saves":1}],
      ["total",[],0],
-     ["stats",[],{"acted":0,"bestCircle":0,"bloomed":0,"cleared":0,"drawn":0,"observed":0,"released":0,"scented":0,"visited":0}]
+     ["stats",[],{"acted":0,"bestCircle":0,"cleared":0,"corners":0,"drawn":0,"observed":0,"released":0,"scented":0,"visited":0}]
     ]
    },
    "What you can do at a place, and when again": {
     "of": "Progress",
     "save": null,
     "saved": {
-     "blooms": {},
      "cleared": {},
      "clearedAs": {},
+     "corner": null,
      "done": {"osm:way/4":1796644800000},
      "points": 70,
-     "stats": {"acted":1,"bestCircle":0,"bloomed":0,"cleared":0,"drawn":0,"observed":0,"released":0,"scented":0,"visited":1},
+     "stats": {"acted":1,"bestCircle":0,"cleared":0,"corners":0,"drawn":0,"observed":0,"released":0,"scented":0,"visited":1},
      "visits": {"osm:way/1":1796644800000}
     },
     "steps": [
@@ -201,49 +243,7 @@
      ["visitedFraction",[{"id":"osm:way/4","kind":"captivity"},1796644800001],0],
      ["total",[],70],
      ["level",[],1],
-     ["stats",[],{"acted":1,"bestCircle":0,"bloomed":0,"cleared":0,"drawn":0,"observed":0,"released":0,"scented":0,"visited":1}]
-    ]
-   },
-   "Where flowers opened": {
-    "of": "Progress",
-    "save": null,
-    "saved": {
-     "blooms": {},
-     "cleared": {},
-     "clearedAs": {},
-     "done": {},
-     "points": 0,
-     "stats": {"acted":0,"bestCircle":0,"bloomed":0,"cleared":0,"drawn":0,"observed":0,"released":0,"scented":0,"visited":0},
-     "visits": {}
-    },
-    "steps": [
-     ["new",[],null],
-     ["blooms",[],[]],
-     ["markBloom",[{"lat":51.5,"lng":-0.1},{"biome":"park","daylight":"day","season":"winter"},1796644800000],"bloom:1796644800000",{"saves":1}],
-     ["markBloom",[{"lat":51.6,"lng":-0.1},{"biome":"park","daylight":"day","season":"winter"},1796644800001],"bloom:1796644800001",{"saves":1}],
-     [
-      "blooms",
-      [],
-      [
-       ["bloom:1796644800000",{"as":{"biome":"park","daylight":"day","season":"winter"},"at":1796644800000,"lat":51.5,"lng":-0.1}],
-       ["bloom:1796644800001",{"as":{"biome":"park","daylight":"day","season":"winter"},"at":1796644800001,"lat":51.6,"lng":-0.1}]
-      ]
-     ],
-     ["stats",[],{"acted":0,"bestCircle":0,"bloomed":2,"cleared":0,"drawn":0,"observed":0,"released":0,"scented":0,"visited":0}],
-     ["grant",[null,0,"rescued",1796731200000],null,{"events":[["reward",{"poi":null,"xp":0}],["changed"]],"saves":1}],
-     [
-      "blooms",
-      [],
-      [
-       ["bloom:1796644800000",{"as":{"biome":"park","daylight":"day","season":"winter"},"at":1796644800000,"lat":51.5,"lng":-0.1}],
-       ["bloom:1796644800001",{"as":{"biome":"park","daylight":"day","season":"winter"},"at":1796644800001,"lat":51.6,"lng":-0.1}]
-      ]
-     ],
-     ["grant",[null,0,"rescued",1796731200001],null,{"events":[["reward",{"poi":null,"xp":0}],["changed"]],"saves":1}],
-     ["blooms",[],[["bloom:1796644800001",{"as":{"biome":"park","daylight":"day","season":"winter"},"at":1796644800001,"lat":51.6,"lng":-0.1}]]],
-     ["reset",[1796731200002],null,{"events":[["changed"]],"saves":1}],
-     ["blooms",[],[]],
-     ["stats",[],{"acted":0,"bestCircle":0,"bloomed":0,"cleared":0,"drawn":0,"observed":0,"released":0,"scented":0,"visited":0}]
+     ["stats",[],{"acted":1,"bestCircle":0,"cleared":0,"corners":0,"drawn":0,"observed":0,"released":0,"scented":0,"visited":1}]
     ]
    }
   },

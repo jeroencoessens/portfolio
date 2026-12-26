@@ -1,4 +1,4 @@
-// The photo game's hints: one line at a time near the bottom. Which one, and when: core/photo/hints.js.
+// The photo game's hints: one line at a time, under its name. Which one, and when: core/photo/hints.js.
 
 import { CONFIG } from '../../config.js';
 import { explains, firstHint } from '../../core/photo/hints.js';
@@ -17,7 +17,7 @@ export class Tips {
     this.el = el;
   }
 
-  /** An encounter starts. @param {object} at  core/photo/hints.js firstHint, and its `approach`. Returns which hint it is */
+  /** An encounter starts. @param {object} at  core/photo/hints.js firstHint. Returns which hint it is */
   open(at) {
     const hint = firstHint(at, CONFIG.SNAP);
     Object.assign(this, { at, told: new Set() });
@@ -25,7 +25,7 @@ export class Tips {
     this.hide();
     const { rings, red, scentTip: scent } = WORDS.photo;
     if (hint === 'approach') this.say(APPROACHES[at.approach].tip, { mode: APPROACHES[at.approach] });
-    else if (hint) this.say({ rings, red, scent, plant: PLANT.TIP, circle: BONUSES.hand.tip }[hint] || BONUSES[hint].tip, { stay: this.teaches });
+    else if (hint) this.say({ rings, red, scent, plant: PLANT.TIP, circle: BONUSES.hand.tip }[hint] || BONUSES[hint].tip, { stay: this.teaches, about: hint });
     return hint;
   }
 
@@ -33,12 +33,16 @@ export class Tips {
   once(bonus) {
     if (this.teaches || this.told.has(bonus) || !explains(bonus, this.at, CONFIG.SNAP)) return;
     this.told.add(bonus);
-    this.say(BONUSES[bonus].tip);
+    this.say(BONUSES[bonus].tip, { about: bonus });
   }
 
-  /** One line near the bottom; it fades, unless it has to stay. mode: the camera's mode it's about, in front of it (data/wildlife/types.js). */
-  say(text, { stay = false, mode = null } = {}) {
+  /**
+   * One line; it fades, unless it has to stay. mode: the camera's mode it's about, in front of it (data/wildlife/types.js);
+   * about: which hint it is: the wheel it's about moves (photo-game.css)
+   */
+  say(text, { stay = false, mode = null, about = '' } = {}) {
     clearTimeout(this.timer);
+    this.el.dataset.about = about;
     this.el.innerHTML = `${mode ? `<b>${svgIcon(mode.icon, { size: 22 })}${esc(mode.mode)}</b>` : ''}${esc(text)}`;
     replay(this.el, 'show');
     if (!stay) this.timer = setTimeout(() => this.hide(), HINT_MS);

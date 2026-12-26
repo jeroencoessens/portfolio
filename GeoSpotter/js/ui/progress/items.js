@@ -15,7 +15,7 @@ export function itemsPage({ inventory, progress, movement }) {
     const n = inventory.count(id);
     const locked = (it.minLevel || 0) > progress.level;
     const more = {
-      pollen: () => bar(n / CONFIG.BLOOM.POLLEN, say(W.of, n, CONFIG.BLOOM.POLLEN), 'gold'),
+      pollen: () => bar(n / CONFIG.CORNER.POLLEN, say(W.of, n, CONFIG.CORNER.POLLEN), 'gold'),
       roll: () => `<p>${say(W.nextRoll, km(metresToRoll(movement.data, CONFIG.MOVEMENT)))}</p>`,
     }[id];
     const line = `${pebble(locked ? 'ui:lock' : it.icon, { size: 28, hue: HUE_OF.film[id] })}<span>${esc(it.label)}</span>${locked ? `<span class="small">${say(W.level, it.minLevel)}</span>` : `<b class="big">${n}</b>`}`;

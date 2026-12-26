@@ -17,8 +17,8 @@ import { sunPositionDeg } from '../../core/world/world.js';
 import { CRAYONS, HUE_OF } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
 import { keepPicture, sceneWorld } from '../collection/album.js';
-import { app, collection, game, hud, inventory, photoGame, progress, spawnService, world } from '../app.js';
-import { bloomWhenFull } from '../wildlife/bloom.js';
+import { pairNews } from '../collection/pairs.js';
+import { app, collection, game, hud, inventory, lookout, menus, photoGame, progress, spawnService, world } from '../app.js';
 import { bestFriends, buddyEntry, calmFactor } from '../walking/buddy.js';
 import { checkClears, refreshRoamers } from '../wildlife/clearing.js';
 import { setViewTopColor } from '../../ui/base/status-bar.js';
@@ -63,7 +63,7 @@ const knowsApproach = (approach) => app.catalog.some((e) => e.approach === appro
 
 /** Put the photo in the collection and pay for it. Returns what the card after it shows, and what it paid. */
 function keepPhoto(poi, look, shy, scene, { tier, bonuses, circle, photo, film, yaw, zoom }) {
-  const { entry, instance, biome } = poi.spawn;
+  const { entry, instance, biome, guest } = poi.spawn;
   const { ctx } = world;
   const { SNAP, GROUPS, ITEMS, ROLLS } = CONFIG;
   const plant = isStill(GROUPS, entry);
@@ -75,12 +75,13 @@ function keepPhoto(poi, look, shy, scene, { tier, bonuses, circle, photo, film, 
   const kept = collection.observe(entry, { instance, biome, skin: look.skin, shiny: look.shiny, shy: plant ? undefined : shy, ...own, list }, ctx, { ...shot, buddy: buddyEntry()?.id, lat: poi.lat, lng: poi.lng });
   if (!kept) return null; // already photographed
   const { record, first } = kept;
+  const sought = first ? lookout.found(entry.id) : lookout.has(entry.id);
   if (kept.kept) keepPicture(entry, kept.look, record.lastAt, photo);
   if (bestFriends()) collection.tagWithBuddy(entry.id);
   documentSpecies(entry, poi, kept.kept ? { look: kept.look, at: record.lastAt } : null);
 
   const { xp, pollen } = photoRewards({ rarity: entry.rarity, shy, first, tier, bonuses, film }, CONFIG);
-  const got = inventory.add({ pollen, scent: plant ? SNAP.PLANT.SCENT[tier] : 0 }); // a plant leaves its scent on you
+  const got = inventory.add({ pollen: guest ? 0 : pollen, scent: plant ? SNAP.PLANT.SCENT[tier] : 0 }); // a plant leaves its scent on you
   if (circle) progress.drew(circle);
   progress.grant(poi, xp, 'observed');
 
@@ -91,6 +92,8 @@ function keepPhoto(poi, look, shy, scene, { tier, bonuses, circle, photo, film, 
     news: kept,
     number: frameNumbers(collection)[entry.id],
     look,
+    sought,
+    pair: first && pairNews(entry.id),
     shots: { list, have: record.shots, fresh: kept.fresh },
     region: first && { id: ctx.regions[0].id, ...placeProgress(ctx.regions, { catalog: app.catalog, groups: GROUPS, collection }) }, // so far you are with what lives here
     rewards: [
@@ -113,7 +116,8 @@ export async function observe(poi) {
   const scene = { seed: hashString(poi.id), facing: app.mapView?.bearing ?? 0, zone, ground, sun: sunNow() };
   const env = sceneWorld({ ...world.ctx, ...scene, biome });
   let kept = null;
-  let print = null; // the photo as it lay on the card: it flies to your bag
+  let print = null; // the photo as it lay on the card: it flies to your bag…
+  let toPair = false; // …unless you go and see its pair
   setViewTopColor(env.sky); // the status bar matches the photo's sky while it's open
   try {
     const shot = await photoGame.open({
@@ -139,7 +143,7 @@ export async function observe(poi) {
       setViewTopColor(CRAYONS[HUE_OF.role[entry.role]].bright); // …and then the page's
       spawnService.invalidate(); // take it off the map, and name the others of its species
       refreshRoamers();
-      ({ print } = await closed);
+      ({ print, toPair } = await closed);
     }
   } catch (err) {
     console.error('[photo]', err);
@@ -149,7 +153,7 @@ export async function observe(poi) {
     setViewTopColor(null);
   }
   if (!kept) return;
-  rewardFlow(screenPointOf(poi.id), kept.xp, kept.got, { print });
+  if (toPair) menus.openPair(kept.card.pair.id);
+  else rewardFlow(screenPointOf(poi.id), kept.xp, kept.got, { print });
   checkClears();
-  bloomWhenFull();
 }

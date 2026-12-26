@@ -36,6 +36,12 @@ export const foldOf = (attributes, line, html) =>
   `<details class="fold" ${attributes}><summary class="fold-head">${line}${svgIcon('ui:chevron-down', { size: 26 }).replace('<svg', '<svg class="fold-arrow"')}</summary><div class="fold-inside">${html}</div></details>`;
 
 const open = new Set(); // what's unfolded, on any page: also for the next species
+/** Have this one open on the page that's drawn next, and no other of its kind ("pair/…"). */
+export function openFold(id) {
+  const kin = `${id.split('/')[0]}/`;
+  for (const other of open) if (other.startsWith(kin)) open.delete(other);
+  open.add(id);
+}
 /** Unfold what you had open, and remember what you do. */
 export function unfold(page) {
   for (const part of page.querySelectorAll('[data-fold]')) {
@@ -68,6 +74,9 @@ export const bar = (share, label, hue) => {
   const part = clamp(share || 0), percent = Math.round(part * 100);
   return `<span class="bar${crayon(hue)}" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}">${part ? `<i class="bar-fill" style="width:${percent}%"></i>` : ''}</span>`;
 };
+
+/** What you've found of all there is: what it's about, how many, and a bar. label: in words, for who can't see it */
+export const howFarLine = (title, done, total, label) => `<div class="how-far"><b>${title}</b><b>${done}/${total}</b>${bar(done / (total || 1), label)}</div>`;
 
 /** How many of a few: a stop's area, weekly goals. */
 export const dots = (done = []) => (done.length ? `<span class="dots" aria-hidden="true">${done.map((on) => `<i class="dot${on ? ' on' : ''}"></i>`).join('')}</span>` : '');

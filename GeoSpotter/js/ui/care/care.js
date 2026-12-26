@@ -4,11 +4,11 @@
 import { CONFIG } from '../../config.js';
 import { groupHas } from '../../core/wildlife/groups.js';
 import { svgIcon } from '../../data/screens/icons.js';
-import { HUE_OF } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
 import { coverPicture } from '../film/film.js';
 import { esc, km, say } from '../base/format.js';
 import { bar, fold, gifts, pebble } from '../base/pieces.js';
+import { nearestList } from '../places/nearest.js';
 
 const W = WORDS.care;
 
@@ -33,10 +33,6 @@ export function carePage({ care, collection, inventory, byId, rescuePlaces }) {
   };
   const places = rescuePlaces(); // the nearest ones where an animal waits
   const waiting = care.waiting.map((p) => byId.get(p.speciesId)).filter(Boolean);
-  const place = ({ name, kind, distanceM, direction }) => {
-    const { icon, symbolic } = CONFIG.POI_KINDS[kind];
-    return `<li class="row">${pebble(icon, { hue: HUE_OF.kind[kind] })}<div class="row-words">${esc(name)}${symbolic ? `<br><span class="small quiet">${CONFIG.SCENES.LABEL}</span>` : ''}</div><b>${km(distanceM)} ${direction}</b></li>`;
-  };
 
   return `
     ${
@@ -46,5 +42,5 @@ export function carePage({ care, collection, inventory, byId, rescuePlaces }) {
           <div class="chips">${waiting.map((e) => pebble(`art:${e.art}`, { own: e.tint, title: esc(e.name) })).join('')}</div>`
         : `<p class="empty-line">${W.empty}</p>`
     }
-    ${places.length ? fold('need', W.need, `<ul>${places.map(place).join('')}</ul>`) : ''}`;
+    ${places.length ? fold('need', W.need, nearestList(places)) : ''}`;
 }

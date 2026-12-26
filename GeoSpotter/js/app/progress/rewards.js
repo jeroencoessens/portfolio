@@ -17,15 +17,14 @@ import { later } from '../base/one-at-a-time.js';
 
 const SOON_MS = 300; // whatever you just got has taken off by then
 const drawProfile = () => hud.setXp(progress.level, levelProgress(progress.total));
-const drawBagButton = () => {
-  hud.setPollen(inventory.count('pollen') / CONFIG.BLOOM.POLLEN);
-  hud.setFilm(inventory.filmTotal);
-};
+const drawPollen = () => hud.setPollen(inventory.count('pollen') / CONFIG.CORNER.POLLEN);
+const drawBagButton = () => hud.setFilm(inventory.filmTotal);
 
 /** Show what you have now, unless some of it is still on its way: then it shows when it lands. Also called now and then (main.js). */
 export function drawHave() {
   if (flight.busy || overlayOpen()) return;
   drawProfile();
+  drawPollen();
   drawBagButton();
 }
 
@@ -72,10 +71,10 @@ export function payGift({ foster = 0, ...gift }) {
 export function rewardFlow(from, xp, items = {}, { stamp = false, more = [], print = null } = {}) {
   const loot = [];
   if (xp) loot.push({ kind: 'xp', ...xpIcon(xp), target: 'profile' });
-  for (const [id, n] of Object.entries(items)) loot.push({ kind: id === 'pollen' ? 'pollen' : 'item', icon: itemIcon(id), count: n, target: 'bag' });
+  for (const [id, n] of Object.entries(items)) loot.push({ kind: id === 'pollen' ? 'pollen' : 'item', icon: itemIcon(id), count: n, target: id === 'pollen' ? 'corner' : 'bag' });
   if (stamp) loot.push({ icon: 'ui:stamp', count: 1, target: 'bag' });
   loot.push(...more);
-  return flight.launch(from, loot, { print, onLand: (target) => (target === 'profile' ? drawProfile() : drawBagButton()) });
+  return flight.launch(from, loot, { print, onLand: (target) => ({ profile: drawProfile, corner: drawPollen, bag: drawBagButton })[target]() });
 }
 
 // Tapping a button ends the show; so does a tap on the map (app/screens/actions.js).

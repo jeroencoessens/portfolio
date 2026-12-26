@@ -60,20 +60,17 @@
 }
 .reveal-text {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 12px;
   padding: 16px var(--side) 0;
 }
+/* The pair it's half of: a button that takes you there. */
+.reveal .row {
+  font-weight: var(--w-bold);
+}
 /* A new species, and how far you are with what lives here: the bar fills up to it. */
-.reveal-region {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 12px;
-}
-.reveal-region .bar {
-  grid-column: 1 / -1;
-}
-.reveal-region .bar-fill {
+.reveal .bar-fill {
   animation: fill 0.8s 0.5s var(--spring) backwards;
 }
 @keyframes fill {
@@ -88,7 +85,7 @@
   background: var(--wash);
 }
 /* On a small phone the animal comes before the notes: those are on its own page as well. */
-@media (max-height: 640px) and (max-aspect-ratio: 1/1) {
+@media (max-height: 640px) {
   .reveal .side-film {
     --photo: min(76vw, 36dvh);
   }
@@ -96,7 +93,7 @@
     display: none;
   }
 }
-/* Anything wider than a phone: a page in the middle… */
+/* A tablet: a page in the middle. */
 @media (min-width: 560px) {
   .overlay.photo:has(.reveal:not([hidden])) {
     background: var(--ink);
@@ -109,20 +106,5 @@
     width: 440px;
     max-height: 100%;
     border-top: 0;
-  }
-}
-/* …and on its side the film beside the words. */
-@media (min-aspect-ratio: 1/1) and (max-height: 600px) {
-  .reveal {
-    grid-template: 1fr auto / auto minmax(0, 1fr);
-    width: min(860px, 100%);
-    height: 100%;
-  }
-  .reveal-film {
-    grid-row: 1 / 3;
-    width: calc(min(330px, 44vw, 100dvh - 100px) + 60px);
-  }
-  .reveal .side-film {
-    --photo: min(330px, 44vw, 100dvh - 100px);
   }
 }

@@ -76,7 +76,7 @@ export const goodLight = ({ sunAltitude, sunBehindDeg }, rules) => sunAltitude >
 
 /**
  * How fast the photographer walks around the animal, 0…1: |orbit speed| / NERVOUS.MOVE_FULL_DEG_S,
- * capped at 1. degPerS: degrees of orbit per second (the drag's yaw change, smoothed by the screen).
+ * capped at 1. degPerS: degrees per second round it (how fast you turn the wheel, smoothed: photo-session.js).
  */
 export const orbitMoving = (degPerS, rules) => Math.min(1, Math.abs(degPerS) / rules.NERVOUS.MOVE_FULL_DEG_S);
 
