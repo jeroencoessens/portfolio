@@ -1,5 +1,5 @@
 /* Base, for the web only: the page, the full-screen map, overlays, shared animations. The map and 3D scene fill the screen; everything else
-   lies on top. Colours, sizes, corners and the typeface have their names in theme.css (written from js/data/theme.js); what every screen
+   lies on top. Colours, sizes, corners and the typeface have their names in theme.css (written from js/data/screens/theme.js); what every screen
    is made of is in pieces.css. */
 
 :root {
@@ -26,7 +26,7 @@ body {
   overscroll-behavior: none; /* no pull-to-refresh while dragging the camera */
 }
 /* Only <body> is coloured (an <html> colour leaves a hairline on iOS). iOS 26+ also colours the status bar
-   from it, so ui/status-bar.js keeps it at the colour of the map's top edge. */
+   from it, so ui/base/status-bar.js keeps it at the colour of the map's top edge. */
 body {
   background-color: var(--bright);
 }
@@ -121,32 +121,30 @@ svg {
 .small-print a {
   color: inherit;
 }
-/* How far something is, on a knob you can drag. */
 input[type='range'] {
-  height: 14px;
-  border-radius: var(--pill);
-  background: var(--tint);
-  -webkit-appearance: none;
-  appearance: none;
-  cursor: grab;
+  accent-color: var(--edge);
 }
-input[type='range']::-webkit-slider-thumb {
-  width: 24px;
-  height: 24px;
-  border: var(--stroke) solid var(--edge);
-  border-bottom-width: 5px;
-  border-radius: 50%;
-  background: var(--bright);
-  -webkit-appearance: none;
+/* A name that would get too long: two lines of it. */
+.two-lines {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
-input[type='range']::-moz-range-thumb {
-  box-sizing: border-box;
-  width: 24px;
-  height: 24px;
-  border: var(--stroke) solid var(--edge);
-  border-bottom-width: 5px;
-  border-radius: 50%;
-  background: var(--bright);
+/* A row you swipe along, to the edges of the screen. */
+.swipe {
+  margin: 0 calc(-1 * var(--pad));
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+.swipe::-webkit-scrollbar {
+  display: none;
+}
+/* Where your finger plays, no words get selected. */
+.hands-on {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 /* The round X of every screen: in the middle at the bottom. What scrolls gets ~100 px of padding, so its last row clears it. */
 .close {
@@ -176,6 +174,44 @@ input[type='range']::-moz-range-thumb {
     transform: scale(0.86);
     opacity: 0;
   }
+}
+/* A page comes up from below, the next one from its own side (--from). */
+@keyframes slide-in {
+  from {
+    translate: var(--from, 0 48px);
+    opacity: 0;
+  }
+}
+.from-right,
+.from-left {
+  --from: 64px;
+  animation: slide-in 0.28s var(--spring);
+}
+.from-left {
+  --from: -64px;
+}
+/* Look here. */
+@keyframes bump {
+  40% {
+    scale: 1.15;
+  }
+}
+.bump {
+  animation: bump 0.4s ease-out;
+}
+/* Not like that. */
+@keyframes shake {
+  20%,
+  60% {
+    translate: -7px;
+  }
+  40%,
+  80% {
+    translate: 7px;
+  }
+}
+.shake {
+  animation: shake 0.42s ease-in-out;
 }
 
 /* ---------- Overlays: the photo game, the place card, menus, lost rolls, moment cards. Each has its own background ---------- */

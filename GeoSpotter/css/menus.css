@@ -1,4 +1,4 @@
-/* The full-screen pages behind the profile and bag buttons (ui/menus.js): a band with tabs in the page's crayon, and the page that the open
+/* The full-screen pages behind the profile and bag buttons (ui/screens/menus.js): a band with tabs in the page's crayon, and the page that the open
    one is part of. */
 
 .overlay.menu {
@@ -11,13 +11,7 @@
   outline: 0; /* it can have the focus, so the keys work after a tap on plain text */
 }
 .menu.open {
-  animation: page-up 0.28s var(--spring);
-}
-@keyframes page-up {
-  from {
-    transform: translateY(48px);
-    opacity: 0;
-  }
+  animation: slide-in 0.28s var(--spring);
 }
 /* Equal parts of the band, so they all fit on a phone. */
 .tabs {

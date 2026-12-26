@@ -2,9 +2,10 @@
 // out, and pale ice in the snow. One grid whose points move to the shore of this encounter. The Unity app's PhotoWater.
 
 import * as THREE from 'three';
-import { toon } from '../toon.js';
-import { mix, mul, writeLinear } from '../../core/colour.js';
-import { perlin, smooth, TAU } from './noise.js';
+import { toon } from '../models/toon.js';
+import { TAU } from '../../core/base/maths.js';
+import { mix, mul, writeLinear } from '../../core/base/colour.js';
+import { perlin, smooth } from '../base/noise.js';
 
 const ROWS = 24; // from the shore out
 const COLS = 110; // along it
@@ -39,7 +40,7 @@ export class Water {
     return this.mesh.position.y;
   }
 
-  /** @param {object} s  the style (core/atmosphere.js backdropFor)  @param {import('./layout.js').Layout} l */
+  /** @param {object} s  the style (core/world/atmosphere.js backdropFor)  @param {import('./layout.js').Layout} l */
   paint(s, l) {
     const m = this.mesh;
     m.visible = !!l.water;

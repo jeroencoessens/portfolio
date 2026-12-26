@@ -2,8 +2,10 @@
 // colours of the place the roll was lost. Drawn flat, once: you never see another side of it.
 
 import * as THREE from 'three';
-import { WORDS } from '../../data/words.js';
-import { palette } from './backdrop.js';
+import { printColours } from '../../core/film/finish.js';
+import * as FILM from '../../data/film/film.js';
+import { WORDS } from '../../data/screens/words.js';
+import { box, disc, paper } from '../base/paper.js';
 import { DISPLAY } from './layout.js';
 import { spring, still } from './spring.js';
 
@@ -13,29 +15,17 @@ const LIPS = 71; // how high the film comes out, from its bottom
 const PX = 6;
 const ABOVE = 0.1; // its middle lies this far above what has to stay free: the round X covers its bottom, not its label
 
-function draw(place) {
-  const canvas = Object.assign(document.createElement('canvas'), { width: W * PX, height: H * PX });
-  const g = canvas.getContext('2d');
-  g.scale(PX, PX);
-  const c = palette(place.biome, place.daylight);
-  const box = (colour, x, y, w, h, r = 0) => {
-    g.fillStyle = colour;
-    g.beginPath();
-    g.roundRect(x, y, w, h, r);
-    g.fill();
-  };
-  box('#15110f', 7, 3, 108, 12, 3); // the lips
-  box('#1b1716', 3, 7, 12, 65, 3.5);
-  box('#1b1716', 107, 7, 12, 65, 3.5);
+const draw = (place) => (g) => {
+  const c = printColours(place.biome, place.daylight, FILM);
+  box(g, '#15110f', 7, 3, 108, 12, 3); // the lips
+  box(g, '#1b1716', 3, 7, 12, 65, 3.5);
+  box(g, '#1b1716', 107, 7, 12, 65, 3.5);
   g.save();
   g.beginPath();
   g.rect(11, 9, 100, 61);
   g.clip();
-  box(c.top, 11, 9, 100, 61);
-  g.fillStyle = c.sun;
-  g.beginPath();
-  g.arc(92, 50, 26, 0, 7);
-  g.fill();
+  box(g, c.top, 11, 9, 100, 61);
+  disc(g, c.sun, 92, 50, 26);
   [c.far, c.mid, c.near].forEach((colour, i) => {
     g.fillStyle = colour;
     g.beginPath();
@@ -56,14 +46,13 @@ function draw(place) {
   g.globalCompositeOperation = 'source-atop';
   g.fillStyle = round;
   g.fillRect(0, 0, W, H);
-  return canvas;
-}
+};
 
 export class Canister {
   /** @param {object} place  one of CONFIG.ROLLS.PLACES: its name and its colours are on the label */
   constructor(stage, place) {
     this.stage = stage;
-    this.texture = new THREE.CanvasTexture(draw(place));
+    this.texture = new THREE.CanvasTexture(paper(W, H, draw(place), PX));
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(W / 100, H / 100), new THREE.MeshBasicMaterial({ map: this.texture, transparent: true, depthTest: false }));
     this.mesh.renderOrder = 5; // the film comes out behind its lips
     this.mesh.position.z = 0.05;

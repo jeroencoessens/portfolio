@@ -1,0 +1,602 @@
+{
+ "catalogVersion": 5,
+ "output": {
+  "tables": {
+   "bloom.flowerPool": [
+    [
+     [[51.5313,-0.16],"spring"],
+     ["bee-orchid","common-bluebell","common-daisy","common-dandelion","garden-tulip","lily-of-the-valley","snowdrop","white-clover","wood-anemone"]
+    ],
+    [
+     [[51.5313,-0.16],"summer"],
+     [
+      "bee-orchid",
+      "common-daisy",
+      "common-dandelion",
+      "common-foxglove",
+      "common-poppy",
+      "dahlia",
+      "fireweed",
+      "heather",
+      "himalayan-blue-poppy",
+      "hydrangea",
+      "lavender",
+      "sea-holly",
+      "white-clover"
+     ]
+    ],
+    [[[51.5313,-0.16],"winter"],["common-daisy","snowdrop"]],
+    [
+     [[66.5,25.73],"summer"],
+     [
+      "common-daisy",
+      "common-dandelion",
+      "common-foxglove",
+      "common-poppy",
+      "cornflower",
+      "dahlia",
+      "fireweed",
+      "heather",
+      "hydrangea",
+      "mountain-avens",
+      "white-clover"
+     ]
+    ],
+    [[[40.71,-74.01],"winter"],["common-daisy","snowdrop"]],
+    [
+     [[40.71,-74.01],"summer"],
+     ["black-eyed-susan","common-daisy","common-dandelion","common-milkweed","common-poppy","cornflower","fireweed","hydrangea","white-clover"]
+    ],
+    [[[1.35,103.82],"summer"],["bougainvillea","chinese-hibiscus","common-dandelion","lantana","moth-orchid","rafflesia","white-clover"]],
+    [
+     [null,"summer"],
+     [
+      "alpenrose",
+      "bee-orchid",
+      "bitter-aloe",
+      "black-eyed-susan",
+      "bougainvillea",
+      "california-poppy",
+      "cattleya-orchid",
+      "century-plant",
+      "chinese-hibiscus",
+      "common-bluebell",
+      "common-daisy",
+      "common-dandelion",
+      "common-foxglove",
+      "common-milkweed",
+      "common-poppy",
+      "cornflower",
+      "crimson-bottlebrush",
+      "dahlia",
+      "darwins-orchid",
+      "edelweiss",
+      "fireweed",
+      "garden-tulip",
+      "great-white-trillium",
+      "haleakala-silversword",
+      "heather",
+      "himalayan-blue-poppy",
+      "hydrangea",
+      "kangaroo-paw",
+      "king-protea",
+      "lantana",
+      "lavender",
+      "lily-of-the-valley",
+      "moth-orchid",
+      "mountain-avens",
+      "pink-everlasting",
+      "puya-raimondii",
+      "rafflesia",
+      "sea-holly",
+      "snowdrop",
+      "sturts-desert-pea",
+      "trumpet-gentian",
+      "waratah",
+      "white-clover",
+      "wood-anemone"
+     ]
+    ]
+   ],
+   "bloom.flowersOf": [
+    [
+     ["bloom:1796644800000","spring"],
+     [
+      {"east":12.104002491,"entry":"common-bluebell","north":-4.363401739,"size":1.249020692,"skin":"classic","turn":2.586620996},
+      {"east":-16.751775807,"entry":"garden-tulip","north":-4.715209007,"size":1.040216053,"skin":"golden","turn":3.414838526},
+      {"east":-23.281469384,"entry":"common-dandelion","north":6.397147874,"size":1.107949475,"skin":"golden","turn":2.841835857},
+      {"east":-23.288002173,"entry":"lily-of-the-valley","north":-15.541343398,"size":1.202712689,"skin":"dusky","turn":1.110732078},
+      {"east":-25.968061685,"entry":"white-clover","north":-15.063897457,"size":0.785844578,"skin":"classic","turn":5.947553915},
+      {"east":0.008509868,"entry":"snowdrop","north":-33.420375076,"size":0.928295169,"skin":"classic","turn":2.087679303}
+     ]
+    ],
+    [
+     ["bloom:1796644800001","winter"],
+     [
+      {"east":4.624860032,"entry":"snowdrop","north":3.519775147,"size":1.015271999,"skin":"ember","turn":2.0095317},
+      {"east":-2.33614324,"entry":"snowdrop","north":16.130404998,"size":0.877713395,"skin":"classic","turn":3.50456961},
+      {"east":-10.664892729,"entry":"snowdrop","north":-18.551988643,"size":1.08434446,"skin":"frost","turn":5.932960314},
+      {"east":-11.458820182,"entry":"snowdrop","north":-24.508365704,"size":0.870997565,"skin":"classic","turn":2.347684232},
+      {"east":-8.81319094,"entry":"common-daisy","north":30.904665663,"size":1.239911479,"skin":"classic","turn":3.822407433},
+      {"east":-34.09066686,"entry":"snowdrop","north":-10.290128864,"size":0.927589053,"skin":"classic","turn":1.796310502}
+     ]
+    ]
+   ],
+   "clearing.canClear": [[[true,false,[true,true]],true],[[true,false,[true,false]],false],[[false,false,[true]],false],[[true,true,[true]],false],[[true,false,[]],false]],
+   "clearing.dotsOf": [
+    [[true,false,[true,false]],[true,true,false]],
+    [[false,false,[false]],[false,false]],
+    [[true,true,[true]],[]],
+    [[true,false,[]],[]],
+    [[true,false,[false,false,false,false,false,false,false,false]],[true,false,false,false,false,false,false,false,false]],
+    [[false,false,[true,true,true,true,true,true,true,true,true]],[false,true,true,true,true,true,true,true,true]]
+   ],
+   "clearing.roamOnLand": [
+    [[[["water",50.5,-0.099349904,53,1]],46,1],{"dir":1,"phase":0,"r":32.2,"speed":1,"start":0}],
+    [[[["water",50.5,-0.099523263,53,1]],46,1],{"dir":1,"phase":0,"r":32.2,"speed":1,"start":0}],
+    [[[["water",50.5,-0.099653282,53,1]],46,1],{"dir":1,"phase":0,"r":23,"speed":1,"start":0}],
+    [[[["water",50.5,-0.099783301,53,1]],46,1],{"dir":1,"phase":0,"r":13.8,"speed":1,"start":0}],
+    [[[["water",50.5,-0.099898874,53,1]],46,1],{"dir":1,"phase":0,"r":6.9,"speed":1,"start":0}],
+    [[[["closed",51.500242817,-1,53,1]],46,-1],{"dir":-1,"phase":0,"r":32.2,"speed":1,"start":0}],
+    [[[["closed",51.500125905,-1,53,1]],46,-1],{"dir":-1,"phase":0,"r":23,"speed":1,"start":0}],
+    [[[["closed",51.500071946,-1,53,1]],46,-1],{"dir":-1,"phase":0,"r":6.9,"speed":1,"start":0}],
+    [[[["unknown",51,-1,53,1]],46,1],{"dir":1,"phase":0,"r":46,"speed":1,"start":0}],
+    [[[["closed",51.500233823,-0.099566602,51.500269796,-0.09949437]],46,1],{"dir":1,"phase":0,"r":32.2,"speed":1,"start":0}],
+    [[[["land",51.499820136,-0.100288932,51.500179864,-0.099711068],["water",51,-1,53,1]],46,1],{"dir":1,"phase":0,"r":13.8,"speed":1,"start":0}],
+    [[[["land",51.499946041,-0.10008668,51.500053959,-0.09991332],["water",51,-1,53,1]],46,1],{"dir":1,"phase":0,"r":6.9,"speed":1,"start":0}]
+   ],
+   "clearing.roamerAt": [
+    [[30,0,0.5,1,0],{"heading":39.805571092,"lat":51.5,"lng":-0.1}],
+    [[30,0,0.5,-1,0],{"heading":-140.194428908,"lat":51.5,"lng":-0.1}],
+    [[30,1,0.8,1,60],{"heading":-56.730404776,"lat":51.499856988,"lng":-0.099776583}],
+    [[30,1,0.8,-1,60],{"heading":-117.782571049,"lat":51.499849124,"lng":-0.100244714}],
+    [[18,3,1.1,-1,600],{"heading":68.220703755,"lat":51.500094974,"lng":-0.100202208}]
+   ],
+   "clearing.roamersFor": [
+    [
+     ["osm:node/a",1796644800000,[51.5313,-0.16],{"biome":"forest","daylight":"day","season":"spring","weather":null}],
+     [
+      ["common-lizard","classic",{"dir":-1,"phase":3.959204336,"r":41.592687468,"speed":0.58882169,"start":1796644800000}],
+      ["willow-ptarmigan","classic",{"dir":1,"phase":2.480009737,"r":41.840242961,"speed":0.819002031,"start":1796644800000}],
+      ["roe-deer","dusky",{"dir":-1,"phase":3.252391256,"r":31.37894081,"speed":0.720210925,"start":1796644800000}],
+      ["common-lizard","classic",{"dir":1,"phase":2.339369905,"r":38.13736378,"speed":0.944571006,"start":1796644800000}]
+     ]
+    ],
+    [
+     ["osm:node/b",1796644800000,[51.5313,-0.16],{"biome":"forest","daylight":"day","season":"spring","weather":null}],
+     [
+      ["eastern-grey-squirrel","golden",{"dir":-1,"phase":2.195389087,"r":32.899934791,"speed":0.992707155,"start":1796644800000}],
+      ["common-adder","dusky",{"dir":1,"phase":5.217124025,"r":42.306704617,"speed":0.507660934,"start":1796644800000}],
+      ["european-robin","dusky",{"dir":1,"phase":6.19844943,"r":38.704440133,"speed":0.779128012,"start":1796644800000}],
+      ["red-squirrel","classic",{"dir":-1,"phase":5.232184562,"r":32.428359724,"speed":1.056797347,"start":1796644800000}]
+     ]
+    ],
+    [
+     ["osm:node/c",1796644800000,[51.5313,-0.16],{"biome":"forest","daylight":"day","season":"spring","weather":null}],
+     [
+      ["eurasian-blue-tit","dusky",{"dir":1,"phase":1.124428321,"r":24.262380059,"speed":0.907733406,"start":1796644800000}],
+      ["red-kite","dusky",{"dir":-1,"phase":4.090371417,"r":31.459110147,"speed":1.062709836,"start":1796644800000}],
+      ["red-admiral","golden",{"dir":-1,"phase":6.245847248,"r":28.806316436,"speed":0.827399818,"start":1796644800000}]
+     ]
+    ],
+    [
+     ["osm:node/d",1796644800000,[51.5313,-0.16],{"biome":"forest","daylight":"day","season":"spring","weather":null}],
+     [
+      ["common-lizard","dusky",{"dir":-1,"phase":5.68338564,"r":43.34838624,"speed":0.736095932,"start":1796644800000}],
+      ["common-raven","classic",{"dir":-1,"phase":3.872694618,"r":40.61246485,"speed":0.595074174,"start":1796644800000}],
+      ["common-raven","dusky",{"dir":1,"phase":2.266233077,"r":39.848421324,"speed":1.078437812,"start":1796644800000}]
+     ]
+    ],
+    [
+     ["osm:node/e",1796644800000,[51.5313,-0.16],{"biome":"forest","daylight":"day","season":"spring","weather":null}],
+     [
+      ["red-kite","classic",{"dir":1,"phase":1.362347254,"r":33.802365045,"speed":0.551341787,"start":1796644800000}],
+      ["common-adder","golden",{"dir":-1,"phase":5.836783799,"r":44.537432962,"speed":0.865241816,"start":1796644800000}],
+      ["common-buzzard","classic",{"dir":1,"phase":1.595254627,"r":41.349339135,"speed":0.913614658,"start":1796644800000}],
+      ["common-raven","classic",{"dir":-1,"phase":3.787083649,"r":42.615495721,"speed":0.965836366,"start":1796644800000}],
+      ["willow-ptarmigan","classic",{"dir":1,"phase":5.048574767,"r":27.747014944,"speed":0.76287994,"start":1796644800000}]
+     ]
+    ],
+    [
+     ["osm:node/f",1796644800000,[51.5313,-0.16],{"biome":null,"daylight":"day","season":"spring","weather":null}],
+     [
+      ["eurasian-tree-sparrow","dusky",{"dir":1,"phase":1.510045655,"r":44.900321747,"speed":0.692443133,"start":1796644800000}],
+      ["black-headed-gull","classic",{"dir":-1,"phase":4.367336898,"r":43.424501744,"speed":0.6440892,"start":1796644800000}],
+      ["hooded-crow","dusky",{"dir":1,"phase":2.774422287,"r":25.065632686,"speed":1.003281384,"start":1796644800000}],
+      ["red-squirrel","frost",{"dir":-1,"phase":2.151092679,"r":43.643468539,"speed":0.734766818,"start":1796644800000}],
+      ["small-white","dusky",{"dir":-1,"phase":5.164556452,"r":37.833523784,"speed":0.865583045,"start":1796644800000}]
+     ]
+    ],
+    [
+     ["osm:node/g",1796644800000,[-18.14,178.44],{"biome":"water","daylight":"night","season":"winter"}],
+     [
+      ["green-turtle","classic",{"dir":1,"phase":0.3302291,"r":35.594576501,"speed":1.050597989,"start":1796644800000}],
+      ["green-turtle","classic",{"dir":-1,"phase":4.603850104,"r":29.682852173,"speed":1.004332098,"start":1796644800000}],
+      ["green-turtle","classic",{"dir":1,"phase":4.85985144,"r":32.280929593,"speed":0.97581275,"start":1796644800000}]
+     ]
+    ],
+    [
+     [
+      "bloom:1796644800001",
+      1796644800001,
+      [51.5313,-0.16],
+      {"biome":"meadow","daylight":"day","season":"spring","weather":null},
+      {"nibbler":2,"pollinator":6}
+     ],
+     [
+      ["red-kite","classic",{"dir":-1,"phase":2.749572638,"r":22.339809379,"speed":0.978691283,"start":1796644800001}],
+      ["red-kite","classic",{"dir":1,"phase":1.945728797,"r":21.342969961,"speed":0.612452734,"start":1796644800001}],
+      ["carrion-crow","classic",{"dir":-1,"phase":1.812231342,"r":18.023082756,"speed":0.663298985,"start":1796644800001}],
+      ["barnacle-goose","classic",{"dir":-1,"phase":2.751755012,"r":38.859568114,"speed":0.545701899,"start":1796644800001}]
+     ]
+    ],
+    [
+     [
+      "bloom:1796644800002",
+      1796644800002,
+      [51.5313,-0.16],
+      {"biome":"meadow","daylight":"day","season":"spring","weather":null},
+      {"nibbler":2,"pollinator":6}
+     ],
+     [
+      ["common-lizard","classic",{"dir":-1,"phase":5.289247583,"r":28.527853201,"speed":0.60212527,"start":1796644800002}],
+      ["barnacle-goose","classic",{"dir":1,"phase":3.07616385,"r":27.362126454,"speed":0.711175032,"start":1796644800002}],
+      ["konik","classic",{"dir":1,"phase":1.937806043,"r":18.920890304,"speed":1.088933892,"start":1796644800002}],
+      ["common-blue","classic",{"dir":1,"phase":4.72221371,"r":28.914690276,"speed":0.60675045,"start":1796644800002}]
+     ]
+    ],
+    [
+     [
+      "bloom:1796644800003",
+      1796644800003,
+      [51.5313,-0.16],
+      {"biome":"meadow","daylight":"day","season":"spring","weather":null},
+      {"nibbler":2,"pollinator":6}
+     ],
+     [
+      ["western-honey-bee","frost",{"dir":-1,"phase":2.011840926,"r":41.556268654,"speed":1.004859272,"start":1796644800003}],
+      ["bluethroat","classic",{"dir":1,"phase":6.06398207,"r":31.913887635,"speed":0.955546547,"start":1796644800003}],
+      ["common-swift","classic",{"dir":1,"phase":0.766814001,"r":42.472147374,"speed":0.767374974,"start":1796644800003}],
+      ["common-adder","frost",{"dir":-1,"phase":4.964100791,"r":34.859128638,"speed":0.817784421,"start":1796644800003}]
+     ]
+    ]
+   ],
+   "clearing.zoneStatus": [
+    [[null,null,10,null],{"cleared":false,"spawns":[false],"visited":true}],
+    [[100,null,10,null],{"cleared":false,"spawns":[true],"visited":true}],
+    [[101,null,10,null],{"cleared":false,"spawns":[false],"visited":true}],
+    [[99,100,10,null],{"cleared":true,"spawns":[true],"visited":true}],
+    [[100,100,10,null],{"cleared":true,"spawns":[true],"visited":true}],
+    [[100,99,10,null],{"cleared":false,"spawns":[true],"visited":true}],
+    [[null,100,10,null],{"cleared":false,"spawns":[false],"visited":true}],
+    [[100,100,49.9,null],{"cleared":true,"spawns":[true],"visited":true}],
+    [[100,100,50.1,null],{"cleared":true,"spawns":[],"visited":true}],
+    [[null,null,10,90],{"cleared":false,"spawns":[true],"visited":true}],
+    [[200,null,10,90],{"cleared":false,"spawns":[true],"visited":true}],
+    [[200,150,10,150],{"cleared":false,"spawns":[false],"visited":true}],
+    [[200,150,10,151],{"cleared":false,"spawns":[true],"visited":true}],
+    [[200,150,10,90],{"cleared":false,"spawns":[false],"visited":true}]
+   ],
+   "groups.foodLabel": [[["red-fox"],"Eats"],[["laying-hen"],"Eats"],[["common-daisy"],"Feeds"],[["english-oak"],"Feeds"],[["fly-agaric"],"Grows on"]],
+   "groups.groupNoun": [
+    [["bird"],["bird","A bird?"]],
+    [["mammal"],["mammal","A mammal?"]],
+    [["insect"],["insect","An insect?"]],
+    [["spider"],["spider","A spider?"]],
+    [["mollusc"],["snail","A snail?"]],
+    [["amphibian"],["amphibian","An amphibian?"]],
+    [["reptile"],["reptile","A reptile?"]],
+    [["fish"],["fish","A fish?"]],
+    [["shore"],["animal","An animal?"]],
+    [["farm"],["farm animal","A farm animal?"]],
+    [["plant"],["plant","A plant?"]],
+    [["tree"],["tree","A tree?"]],
+    [["fungus"],["mushroom","A mushroom?"]]
+   ],
+   "groups.homeOf": [[["red-fox"],"urban"],[["mallard"],"water"],[["laying-hen"],"meadow"],[["english-oak"],"forest"]],
+   "habitat.habitatAt": [
+    [[[["water",51.5002,-0.1002,51.5004,-0.0998]],1,1],"park"],
+    [[[["water",51.5002,-0.1002,51.5004,-0.0998]],1,2],"park"],
+    [[[["water",51.5002,-0.1002,51.5004,-0.0998]],2,1],"park"],
+    [[[["water",51.5002,-0.1002,51.5004,-0.0998]],3,5],"water"],
+    [[[["water",51.4998,-0.0997,51.5001,-0.0994]],1,1],"park"],
+    [[[["water",51.4998,-0.0997,51.5001,-0.0994]],1,2],"park"],
+    [[[["water",51.4998,-0.0997,51.5001,-0.0994]],2,1],"park"],
+    [[[["water",51.4998,-0.0997,51.5001,-0.0994]],3,5],"water"],
+    [[[["water",51.4996,-0.1002,51.4998,-0.0998]],1,1],"park"],
+    [[[["water",51.4996,-0.1002,51.4998,-0.0998]],1,2],"park"],
+    [[[["water",51.4996,-0.1002,51.4998,-0.0998]],2,1],"park"],
+    [[[["water",51.4996,-0.1002,51.4998,-0.0998]],3,5],"water"],
+    [[[["water",51.4998,-0.1006,51.5001,-0.1003]],1,1],"park"],
+    [[[["water",51.4998,-0.1006,51.5001,-0.1003]],1,2],"park"],
+    [[[["water",51.4998,-0.1006,51.5001,-0.1003]],2,1],"park"],
+    [[[["water",51.4998,-0.1006,51.5001,-0.1003]],3,5],"water"],
+    [[[["unknown",51.5002,-0.1002,51.5004,-0.0998]],1,1],"unknown"],
+    [[[["park",51.4999,-0.1001,51.5001,-0.0999],["water",51,-1,52,1]],1,1],null],
+    [[[[null,51,-1,52,1]],1,1],null]
+   ],
+   "size.lengthRange": [[[12.5,14],"12.5 to 14 cm"],[[0.5,0.8],"5 to 8 mm"],[[30,2000],"0.3 to 20 m"],[[125,165],"1.25 to 1.65 m"]],
+   "size.lengthText": [
+    [[0.05],"0.5 mm"],
+    [[1.99],"19.9 mm"],
+    [[2],"2.0 cm"],
+    [[19.94],"19.9 cm"],
+    [[19.99],"20.0 cm"],
+    [[20],"20 cm"],
+    [[20.6],"21 cm"],
+    [[99.4],"99 cm"],
+    [[99.9],"100 cm"],
+    [[100],"1.00 m"],
+    [[100.6],"1.01 m"],
+    [[999.9],"10.00 m"],
+    [[1000],"10.0 m"],
+    [[2549],"25.5 m"]
+   ],
+   "size.measure": [
+    [["european-robin",0,0],{"cm":12.5,"g":14}],
+    [["european-robin",1,1],{"cm":14,"g":21}],
+    [["european-robin",0.5,0],{"cm":13.25,"g":16.625}],
+    [["european-robin",0.123,0.9],{"cm":12.6845,"g":16.22075}],
+    [["english-oak",0,0],{"cm":1500,"g":null}],
+    [["english-oak",1,1],{"cm":3500,"g":null}],
+    [["english-oak",0.5,0],{"cm":2500,"g":null}],
+    [["english-oak",0.123,0.9],{"cm":1746,"g":null}]
+   ],
+   "size.sizeClass": [
+    [[0],"tiny"],
+    [[0.17],"tiny"],
+    [[0.1701],"small"],
+    [[0.32],"small"],
+    [[0.3201],"average"],
+    [[0.68],"average"],
+    [[0.6801],"large"],
+    [[0.83],"large"],
+    [[0.8301],"giant"],
+    [[1],"giant"]
+   ],
+   "size.sizeOf": [
+    [["163898_-314:998139"],{"build":0.875,"size":0.568}],
+    [["163898_-315:998139"],{"build":0.394,"size":0.616}],
+    [["0_0:0"],{"build":0.287,"size":0.362}],
+    [["-5_7:1234"],{"build":0.687,"size":0.4}],
+    [["roam:osm:node/1:1796644800000:0"],{"build":0.777,"size":0.803}]
+   ],
+   "size.weightRange": [[[3.5,8.5],"3.5 to 8.5 g"],[[750,1500],"0.75 to 1.5 kg"],[[100000,230000],"100 to 230 kg"]],
+   "size.weightText": [
+    [[0.04],"0.0 g"],
+    [[12.347],"12.3 g"],
+    [[99.94],"99.9 g"],
+    [[100],"100 g"],
+    [[999.6],"1000 g"],
+    [[1000],"1.00 kg"],
+    [[9999],"10.00 kg"],
+    [[10000],"10.0 kg"],
+    [[99999],"100.0 kg"],
+    [[100000],"100 kg"],
+    [[372500],"373 kg"]
+   ],
+   "skins.coatOf": [[["european-robin"],"#7c6b52"],[["red-fox"],"#c96226"],[["grey-wolf"],"#7c818c"],[["english-oak"],"#678834"]],
+   "skins.isShiny": [
+    [[3141592653,2000],["1_115:5","1_346:5","1_700:5","1_1310:5","1_1402:5","1_1448:5","1_1468:5","1_1625:5","1_1790:5","1_1954:5"]],
+    [
+     [1,2000],
+     [
+      "1_11:5",
+      "1_124:5",
+      "1_388:5",
+      "1_440:5",
+      "1_560:5",
+      "1_652:5",
+      "1_695:5",
+      "1_876:5",
+      "1_1105:5",
+      "1_1108:5",
+      "1_1172:5",
+      "1_1203:5",
+      "1_1475:5",
+      "1_1652:5"
+     ]
+    ]
+   ],
+   "skins.lookName": [[["classic"],"Classic"],[["ember"],"Ember"],[["shiny"],"Shiny"]],
+   "skins.lookOdds": [[["classic"],2],[["golden"],5],[["dusky"],5],[["ember"],20],[["frost"],20],[["shiny"],256]],
+   "skins.lookTint": [
+    [["#000000","classic"],"#000000"],
+    [["#000000","golden"],"#74581d"],
+    [["#000000","dusky"],"#12141c"],
+    [["#000000","ember"],"#772518"],
+    [["#000000","frost"],"#768388"],
+    [["#000000","shiny"],"#ffffff"],
+    [["#000000","unknown"],"#000000"],
+    [["#ffffff","classic"],"#ffffff"],
+    [["#ffffff","golden"],"#f4d89d"],
+    [["#ffffff","dusky"],"#abadb5"],
+    [["#ffffff","ember"],"#ea988a"],
+    [["#ffffff","frost"],"#e8f6fb"],
+    [["#ffffff","shiny"],"#000000"],
+    [["#ffffff","unknown"],"#ffffff"],
+    [["#010203","classic"],"#010203"],
+    [["#010203","golden"],"#75591f"],
+    [["#010203","dusky"],"#13161e"],
+    [["#010203","ember"],"#782619"],
+    [["#010203","frost"],"#76848a"],
+    [["#010203","shiny"],"#fefdfc"],
+    [["#010203","unknown"],"#010203"],
+    [["#7f8081","classic"],"#7f8081"],
+    [["#7f8081","golden"],"#b4985e"],
+    [["#7f8081","dusky"],"#5f616a"],
+    [["#7f8081","ember"],"#b15f52"],
+    [["#7f8081","frost"],"#afbdc2"],
+    [["#7f8081","shiny"],"#807f7e"],
+    [["#7f8081","unknown"],"#7f8081"]
+   ],
+   "spawns.chunk": [
+    [
+     [[],51.5313,-0.16],
+     [
+      20487,
+      -40,
+      [
+       "163896_-318:998136",
+       "163897_-316:998136",
+       "163897_-313:998136",
+       "163898_-318:998136",
+       "163898_-316:998136",
+       "163901_-317:998136",
+       "163901_-314:998136",
+       "163901_-313:998136",
+       "163902_-320:998136",
+       "163903_-319:998136",
+       "163903_-316:998136"
+      ],
+      0,
+      1796644934024.9692
+     ]
+    ],
+    [
+     [[],-33.86,151.2],
+     [
+      -13462,
+      49917,
+      [
+       "-107696_399337:998136",
+       "-107696_399338:998136",
+       "-107696_399341:998136",
+       "-107695_399340:998136",
+       "-107695_399343:998136",
+       "-107695_399344:998136",
+       "-107694_399339:998136",
+       "-107694_399340:998136",
+       "-107693_399340:998136",
+       "-107693_399342:998136",
+       "-107693_399344:998136",
+       "-107693_399346:998136",
+       "-107693_399348:998136",
+       "-107692_399343:998136",
+       "-107692_399344:998136",
+       "-107691_399346:998136",
+       "-107691_399348:998136",
+       "-107690_399346:998136",
+       "-107690_399349:998136",
+       "-107689_399346:998136",
+       "-107689_399349:998136",
+       "-107689_399350:998136",
+       "-107689_399352:998136",
+       "-107689_399353:998136"
+      ],
+      0,
+      1796644820125.6138
+     ]
+    ],
+    [
+     [[["unknown",51,-1,51.5313,1]],51.5313,-0.16],
+     [
+      20487,
+      -40,
+      ["163901_-317:998136","163901_-314:998136","163901_-313:998136","163902_-320:998136","163903_-319:998136","163903_-316:998136"],
+      12,
+      1796644946479.2073
+     ]
+    ],
+    [[[[null,51,-1,52,1]],51.5313,-0.16],[20487,-40,[],0,"Infinity"]]
+   ],
+   "spawns.chunkSpawns": [
+    [[51.5313,-0.16,1200,0],[797,917113305]],
+    [[51.5313,-0.16,1200,5.3],[778,3315250975]],
+    [[-33.86,151.2,1200,0],[803,872544220]],
+    [[0.01,0.01,1200,0],[622,818834449]],
+    [[69.65,18.96,1200,0],[876,3975136272]],
+    [[89,20,400,0],[6,2504795522]],
+    [[51.5313,-0.16,400,0,{"stops":[{"lat":51.5316,"lng":-0.1604},{"lat":51.5303,"lng":-0.1589}]}],[79,860515801]],
+    [[51.5313,-0.16,400,0,{"weather":"rain"}],[95,2196200277]],
+    [[51.5313,-0.16,400,0,{"visitors":0.5}],[72,1894421761]]
+   ],
+   "spawns.chunksAround": [
+    [
+     [51.5313,-0.16,1500],
+     [["20487_-40","20486_-40","20487_-41","20487_-39","20488_-40","20486_-41","20486_-39","20488_-41","20488_-39"],[92,2536238041]]
+    ],
+    [
+     [-33.86,151.2,1500],
+     [
+      ["-13462_49917","-13463_49916","-13463_49915","-13462_49918","-13462_49916","-13461_49918","-13461_49919","-13463_49917","-13463_49914"],
+      [90,2965074353]
+     ]
+    ],
+    [[0.01,0.01,1500],[["3_3","4_3","3_4","4_4","3_2","2_3","4_2","2_4","5_3"],[88,3699620765]]],
+    [
+     [69.65,18.96,1500],
+     [["27690_2621","27691_2621","27690_2622","27691_2620","27690_2620","27691_2622","27689_2621","27689_2622","27692_2620"],[90,663806899]]
+    ],
+    [[89,20,600],[["35383_397","35384_397","35383_398","35383_396","35384_398","35384_396","35382_397","35382_398","35385_397"],[15,3178550598]]],
+    [[0,0,1500],[["0_-1","0_0","-1_-1","-1_0","0_-2","0_1","1_-1","1_0","-2_-1"],[88,2418649895]]]
+   ],
+   "spawns.spawnPools": [
+    [
+     [[66.5,25.73],"winter","twilight",null,"urban"],
+     {
+      "bonus": [1,"-=200000",2192434677],
+      "usual": [18,"brown-rat=18000","chewing-gum-lichen=7898","common-daisy=26326",403667463],
+      "visitors": [1,"-=0",1639788861]
+     }
+    ],
+    [
+     [[66.5,25.73],"summer","day","rain","wetland"],
+     {
+      "bonus": [2,"common-frog=480000","-=200000",4037679624],
+      "usual": [33,"banded-demoiselle=30000","barn-swallow=60000","barnacle-goose=480000",2509252126],
+      "visitors": [2,"white-stork=30000","-=0",1956408550]
+     }
+    ],
+    [
+     [[52.37,4.9],"winter","day","snow","water"],
+     {
+      "bonus": [1,"-=200000",2192434677],
+      "usual": [23,"black-headed-gull=60000","black-swan=18000","canada-goose=18000",3576029970],
+      "visitors": [5,"greater-flamingo=30000","osprey=14000","ringed-seal=14000",2567099741]
+     }
+    ],
+    [
+     [[52.37,4.9],"spring","night",null,"park"],
+     {
+      "bonus": [1,"-=200000",2192434677],
+      "usual": [46,"birch-polypore=45000","camellia=2700","cedar-of-lebanon=2700",3740182302],
+      "visitors": [1,"-=0",1639788861]
+     }
+    ],
+    [
+     [[6.52,3.38],"winter","day",null,"farmland"],
+     {
+      "bonus": [1,"-=200000",2192434677],
+      "usual": [25,"baobab=300000","barn-swallow=300000","cattle-egret=60000",275701837],
+      "visitors": [1,"-=0",1639788861]
+     }
+    ],
+    [
+     [[-1.29,36.82],"winter","day",null,"farmland"],
+     {
+      "bonus": [1,"-=200000",2192434677],
+      "usual": [26,"baobab=300000","cattle-egret=60000","citrus-swallowtail=60000",1086889659],
+      "visitors": [1,"-=0",1639788861]
+     }
+    ],
+    [
+     [[-1.29,36.82],"summer","day",null,"farmland"],
+     {"bonus":[1,"-=200000",2192434677],"usual":[39,"baobab=300000","barn-swallow=300000","black-kite=30000",7968193],"visitors":[1,"-=0",1639788861]}
+    ],
+    [
+     [[-33.87,151.21],"summer","night",null,"forest"],
+     {"bonus":[1,"-=200000",2192434677],"usual":[28,"bracken=35256","camellia=17628","camphor-tree=35256",3893763103],"visitors":[1,"-=0",1639788861]}
+    ],
+    [
+     [[64.15,-21.94],"spring","day",null,"meadow"],
+     {
+      "bonus": [1,"-=200000",2192434677],
+      "usual": [18,"arctic-fox=30000","barnacle-goose=300000","bracken=10047",4162630657],
+      "visitors": [2,"barn-swallow=60000","-=0",2110070735]
+     }
+    ]
+   ]
+  }
+ }
+}

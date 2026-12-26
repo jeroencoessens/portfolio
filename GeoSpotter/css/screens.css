@@ -1,4 +1,4 @@
-/* Full screens before the game: the first one, finding you, and what went wrong (ui/screens.js). In the colour of grass. */
+/* Full screens before the game: the first one, finding you, and what went wrong (ui/screens/screens.js). In the colour of grass. */
 .screen {
   position: fixed;
   inset: 0;

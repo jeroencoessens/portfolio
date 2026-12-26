@@ -1,7 +1,7 @@
-/* Opening a lost roll of film (ui/rolls/roll-view.js): a dark room that takes the colours of the frame you look at, until your frames lie on
+/* Opening a lost roll of film (ui/film/roll-view.js): a dark room that takes the colours of the frame you look at, until your frames lie on
    the light table. What's lit here is the show; the words and the buttons over it are as everywhere else. */
 
-/* Only the glow itself changes colour, not everything that's drawn on it. (They start as ROOMS.dark, data/theme.js.) */
+/* Only the glow itself changes colour, not everything that's drawn on it. (They start as ROOMS.dark, data/screens/theme.js.) */
 @property --room-a {
   syntax: '<color>';
   inherits: false;
@@ -23,9 +23,6 @@
   overflow: hidden;
   outline: 0;
   background: #0b0706;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
   touch-action: none;
 }
 .rolls.dark {
@@ -100,20 +97,6 @@
 }
 .rolls-say.new > * {
   animation: pop-in 0.3s var(--spring) backwards;
-}
-.rolls-say.no {
-  animation: rolls-no 0.36s;
-}
-@keyframes rolls-no {
-  25% {
-    transform: translateX(-9px);
-  }
-  50% {
-    transform: translateX(8px);
-  }
-  75% {
-    transform: translateX(-4px);
-  }
 }
 .rolls-hint {
   max-width: 340px;

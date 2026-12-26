@@ -3,9 +3,10 @@
 // flowers, crop rows, scree, paving, sand, and the wet edge of a shore. The Unity app's PhotoGround.
 
 import * as THREE from 'three';
-import { toon } from '../toon.js';
-import { mix, mul, writeLinear } from '../../core/colour.js';
-import { perlin, repeat, smooth, TAU } from './noise.js';
+import { toon } from '../models/toon.js';
+import { TAU } from '../../core/base/maths.js';
+import { mix, mul, writeLinear } from '../../core/base/colour.js';
+import { perlin, repeat, smooth } from '../base/noise.js';
 
 const EDGE_M = 1100; // reference metres to its edge (the haze ends it before that)
 const RINGS = 96;
@@ -56,7 +57,7 @@ export class Ground {
     root.add(this.mesh);
   }
 
-  /** @param {object} s  the style (core/atmosphere.js backdropFor)  @param {import('./layout.js').Layout} l */
+  /** @param {object} s  the style (core/world/atmosphere.js backdropFor)  @param {import('./layout.js').Layout} l */
   paint(s, l) {
     const k = l.scale;
     this.mesh.scale.set(k, 1, k);

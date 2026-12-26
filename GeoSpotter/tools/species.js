@@ -1,24 +1,24 @@
 // The library of species, for a person to check (tools/species.html): every species with its picture, where and when it lives, its two
 // types and all its texts. For one region, one kind or a word at a time, with a tick and a note for each. What you write stays in this
-// browser until you copy it: one button makes a list of it, to give to whoever changes the data (js/data/species/).
+// browser until you copy it: one button makes a list of it, to give to whoever changes the data (js/data/wildlife/species/).
 //
 //   library()  everything there is to check, as plain data, from the game's own modules
 //   review()   draws the page from that data and nothing else: it can't use anything outside itself, because "Save as one file" writes
 //              it into a page of its own, with every picture in it
 
 import { CONFIG } from '../js/config.js';
-import { foodLabel, groupHas } from '../js/core/groups.js';
-import { homeHere, placesByContinent, regionsAt } from '../js/core/regions.js';
-import { frameOf } from '../js/core/rolls.js';
-import { lengthRange, weightRange } from '../js/core/size.js';
-import { usualLook } from '../js/core/skins.js';
-import { CATALOG, CATALOG_VERSION } from '../js/data/catalog.js';
-import { svgIcon } from '../js/data/icons.js';
-import { REGIONS } from '../js/data/regions.js';
-import { MEASURES, SPECIES_INFO, STATUS } from '../js/data/species-info.js';
-import { CRAYONS, HUE_OF } from '../js/data/theme.js';
-import { APPROACHES, ROLES } from '../js/data/types.js';
-import { NOT_AT_HOME } from '../js/data/world-labels.js';
+import { foodLabel, groupHas } from '../js/core/wildlife/groups.js';
+import { homeHere, placesByContinent, regionsAt } from '../js/core/world/regions.js';
+import { frameOf } from '../js/core/film/finish.js';
+import { lengthRange, weightRange } from '../js/core/wildlife/size.js';
+import { usualLook } from '../js/core/wildlife/skins.js';
+import { CATALOG, CATALOG_VERSION } from '../js/data/wildlife/catalog.js';
+import { svgIcon } from '../js/data/screens/icons.js';
+import { REGIONS } from '../js/data/world/regions.js';
+import { MEASURES, SPECIES_INFO, STATUS } from '../js/data/wildlife/species-info.js';
+import { CRAYONS, HUE_OF } from '../js/data/screens/theme.js';
+import { APPROACHES, ROLES } from '../js/data/wildlife/types.js';
+import { NOT_AT_HOME } from '../js/data/world/world-labels.js';
 import { darkroom } from '../js/render/film/darkroom.js';
 
 const { BIOMES, GROUPS, RARITY, ROLLS, SKINS } = CONFIG;
@@ -41,7 +41,7 @@ function library() {
       facts: [e.fact, ...i.facts],
       more: [
         [MEASURES[i.size[0]], lengthRange(i.size.slice(1))], ['Weight', i.weight && weightRange(i.weight)], ['Lives for', i.life], [foodLabel(GROUPS, e), i.food], [groupHas(GROUPS, e, 'farmed') ? 'At a sanctuary' : 'Where to look', i.spot], ['Family', i.family],
-        ['In the wild', i.status ? `${STATUS[i.status].label} (${i.status})` : 'no status given'],
+        ['In the wild', i.status ? `${STATUS[i.status]} (${i.status})` : 'no status given'],
       ].filter(([, text]) => text),
     };
   });
@@ -54,7 +54,7 @@ function library() {
     const athome = ({ how }) => how === 'lives' || how === 'winters';
     return {
       id, name, ring, shapes,
-      sections: [...here.map((r) => section(REGIONS[r.id].name, (home) => athome(home) && home.region === r.id)), ...['brought', 'visits'].map((how) => section(NOT_AT_HOME[how].name, (home) => home.how === how))].filter((s) => s.ids.length),
+      sections: [...here.map((r) => section(REGIONS[r.id].name, (home) => athome(home) && home.region === r.id)), ...['brought', 'visits'].map((how) => section(NOT_AT_HOME[how], (home) => home.how === how))].filter((s) => s.ids.length),
     };
   };
   return {

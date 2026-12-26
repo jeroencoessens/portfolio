@@ -1,4 +1,4 @@
-/* Moment cards (ui/moment.js): a new level, a weekly goal, an animal to look after or to let go, a closer bond. Its picture sits on top of the
+/* Moment cards (ui/screens/moment.js): a new level, a weekly goal, an animal to look after or to let go, a closer bond. Its picture sits on top of the
    card, half out of it. */
 .moment {
   background: var(--veil);

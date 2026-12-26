@@ -1,30 +1,30 @@
-// The photo scene: the animal's own 3D model (render/model.js) in a small diorama of its biome, full screen, lit by
+// The photo scene: the animal's own 3D model (render/models/model.js) in a small diorama of its biome, full screen, lit by
 // the real sun. ui/photo/ owns the game; this only draws:
 //   • an eye-level camera, like a wildlife photographer's, that orbits the animal and zooms. The distance fits the
 //     animal's size, so a robin and a deer fill the frame alike
 //   • the animal, which stays put: it keeps the heading it opened with and idles in place; in a "moment" it
 //     stands tall, and a nervous one fidgets. It never turns, wanders or runs: a startle is shown by the game
-//   • its look: its coat in that skin (core/skins.js), and twinkling stars around a shiny
+//   • its look: its coat in that skin (core/wildlife/skins.js), and twinkling stars around a shiny
 //   • light from the real sun: put it behind you and the animal's face is lit ("Good light")
 //   • the sky (sky.js) and everything around it (backdrop.js), with a haze toward the horizon
 // It has its own WebGL renderer on its own canvas, made on first use. Every geometry, material and texture is made
 // once and reused, so opening it a thousand times costs nothing extra. develop() takes one photo without showing
-// anything: that's how a picture that's missing from the collection is taken again (app/album.js).
+// anything: that's how a picture that's missing from the collection is taken again (app/collection/album.js).
 
 import * as THREE from 'three';
-import { photoLight } from '../../core/atmosphere.js';
-import { smoothingFactor as damp, wrapPi } from '../../core/geo.js';
-import { coatOf } from '../../core/skins.js';
-import { ATMOSPHERE } from '../../data/atmosphere.js';
-import { creatureRecipe } from '../model-kit.js';
-import { Model } from '../model.js';
+import { RAD, TAU } from '../../core/base/maths.js';
+import { photoLight } from '../../core/world/atmosphere.js';
+import { smoothingFactor as damp, wrapPi } from '../../core/base/geo.js';
+import { coatOf } from '../../core/wildlife/skins.js';
+import { ATMOSPHERE } from '../../data/world/atmosphere.js';
+import { creatureRecipe } from '../models/model-kit.js';
+import { Model } from '../models/model.js';
 import { Backdrop } from './backdrop.js';
 import { FAR_M } from './landscape.js';
-import { seeded } from './noise.js';
+import { seeded } from '../base/noise.js';
 import { direction, PhotoSky } from './sky.js';
 import { blobTexture } from './textures.js';
 
-const RAD = Math.PI / 180;
 const FOV = 38; // vertical, degrees
 const TAN = Math.tan((FOV / 2) * RAD);
 const REF_DIST = 12; // the backdrop's reference metres: the camera stands this far away at the opening zoom
@@ -41,7 +41,6 @@ const PHONE_SHAPE = 844 / 390; // the screen a developed photo is cut from
 const WINGS_UP_S = 0.17; // in the beat of what flies: a wing that's level hardly shows at eye level
 const UP = new THREE.Vector3(0, 1, 0);
 const tmp = new THREE.Vector3(); // no garbage per frame
-
 
 /** A square with this side around the animal, inside the area. One that's too tall for it (an owl, close by) keeps its head. */
 function squareIn(area, { x, y, tall }, side) {
@@ -98,7 +97,7 @@ export class Viewfinder {
   /**
    * @param {{entry:object, tint?:string, shiny?:boolean, yawDeg:number, zoom:number, seed:number, sunUp:boolean, biome:string,
    *          sun:{azimuth:number, altitude:number}}} o
-   *   …and the world now (core/world.js contextAt): season, zone, daylight, weather, ground.
+   *   …and the world now (core/world/world.js contextAt): season, zone, daylight, weather, ground.
    *   tint: its coat in this look; yawDeg: the compass direction you look in; sunUp: false = moonlight
    */
   open(o) {
@@ -247,7 +246,7 @@ export class Viewfinder {
     const { t, h } = this;
     const size = Math.max(this.w, h);
     this.stars.children.forEach((m, i) => {
-      const a = t * 0.5 + (i / STARS) * Math.PI * 2;
+      const a = t * 0.5 + (i / STARS) * TAU;
       m.position.set(Math.cos(a) * size * 0.62, h * (0.3 + 0.6 * ((i * 0.37) % 1)) + Math.sin(t * 1.3 + i) * h * 0.06, Math.sin(a) * size * 0.62);
       m.rotation.set(0, t * 2 + i, 0.6);
       m.scale.setScalar(size * 0.045 * (0.25 + 0.75 * Math.max(0, Math.sin(t * 3.4 + i * 1.7))));

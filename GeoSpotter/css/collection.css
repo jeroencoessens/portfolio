@@ -1,4 +1,4 @@
-/* Bag → Collection (ui/tabs/collection.js): the two views, the search field, the filter buttons, and the sheet with all filters. The film
+/* Bag → Collection (ui/collection/collection.js): the two views, the search field, the filter buttons, and the sheet with all filters. The film
    itself: film.css. */
 
 /* Where you are: a tap for the list of places. */
@@ -67,13 +67,8 @@
 .chip-row {
   display: flex;
   gap: 7px;
-  margin: 10px calc(-1 * var(--pad)) 0;
+  margin-top: 10px;
   padding: 0 var(--pad);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.chip-row::-webkit-scrollbar {
-  display: none;
 }
 .chip span::first-letter {
   text-transform: uppercase;
@@ -131,7 +126,7 @@
 .sheet[open] {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
-  animation: page-up 0.3s var(--spring);
+  animation: slide-in 0.3s var(--spring);
 }
 .sheet::backdrop {
   background: var(--veil);

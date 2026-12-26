@@ -2,13 +2,13 @@
 // the colour of the backdrop's sun) on a transparent background, so the frame can put a sky behind it and grass in front.
 
 import * as THREE from 'three';
-import { POSES, STUDIO } from '../../data/film.js';
-import { creatureRecipe, forget, isBuilt } from '../model-kit.js';
-import { Model } from '../model.js';
+import { RAD } from '../../core/base/maths.js';
+import { POSES, STUDIO } from '../../data/film/film.js';
+import { creatureRecipe, forget, isBuilt } from '../models/model-kit.js';
+import { Model } from '../models/model.js';
 import { FRAME, PITCH } from './layout.js';
 
 const { FOV, CAMERA_UP, WIDE, KEY, FILL, RIMS } = STUDIO;
-const RAD = Math.PI / 180;
 
 export class Studio {
   constructor() {

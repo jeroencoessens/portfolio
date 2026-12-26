@@ -1,15 +1,13 @@
 // The debug panel: live read-outs plus knobs for testing at a desk or in the field. Its sections fold, so it
-// stays short on a phone. The markup is template.js; what the knobs do is app/debug-hooks.js.
+// stays short on a phone. The markup is template.js; what the knobs do is app/debug/debug-hooks.js.
 
-import { copyText } from '../device.js';
+import { copyText } from './device.js';
 import { debugTemplate, SLIDERS } from './template.js';
-
-const km = (m) => (m / 1000).toFixed(2);
 
 export class DebugPanel {
   /**
    * @param {HTMLElement} el
-   * @param {object} opts  the settings (app/saves.js), plus radiusM, knowM, decoys and presets [{name, lat, lng}]
+   * @param {object} opts  the settings (app/base/settings.js), plus radiusM, knowM, decoys and presets [{name, lat, lng}]
    */
   constructor(el, opts) {
     this.el = el;
@@ -116,42 +114,10 @@ export class DebugPanel {
     if (this.el.querySelector('#dbg-log').open) this.el.querySelector('#dbg-log-tail').textContent = this.handlers.logTail();
   }
 
-  // --- the read-outs --------------------------------------------------------------------------------------
-
-  /** Called a few times a second with app/debug-hooks.js snapshot(). */
-  update(s) {
+  /** A text for each read-out (data-f in template.js), a few times a second: app/debug/debug-hooks.js readings(). */
+  update(texts) {
     if (!this.open) return;
     this.#refreshLog();
-    const { full, model, low } = s.drawn;
-    const n = (source) => s.around[source] || 0;
-    const { ctx, ...w } = s.world;
-    const m = s.walks;
-    const values = {
-      pos: s.hasFix ? `${s.lat.toFixed(6)}, ${s.lng.toFixed(6)}` : 'no fix',
-      acc: s.mode === 'sim' ? 'simulated' : Number.isFinite(s.rawAccuracyM) ? `±${s.rawAccuracyM.toFixed(0)} m raw · ±${s.filteredAccuracyM.toFixed(1)} m filtered` : '—',
-      heading: s.headingDeg === null ? '—' : `${s.headingDeg.toFixed(0)}° (${s.headingSource})`,
-      speed: `${s.speedMps.toFixed(1)} m/s`,
-      nearest: s.nearestName ? `${s.nearestName} — ${s.nearestDistanceM.toFixed(1)} m` : '—',
-      inrange: s.inRange,
-      pois: `${n('overpass')} OSM · ${n('wikipedia')} wiki · ${n('tiles')} tiles`,
-      rescues: `${n('scene')} symbolic · ${n('atlas')} farms (of ${s.farmsKnown || 'none loaded'})`,
-      areas: `${s.coverage.overpass}/${s.coverage.needed} OSM · ${s.coverage.wikipedia} wiki-only · ${s.cells} cached`,
-      source: `${s.lastSource} · ${s.poiState}${s.lastDurationMs ? ` · ${(s.lastDurationMs / 1000).toFixed(1)} s` : ''}${s.lastError ? ` · ⚠ ${s.lastError}` : ''}`,
-      points: `${s.points} (${s.visited} visits · ${s.acted} liberated/witnessed)`,
-      fps: Math.round(s.fps),
-      drawn: `${full + model + low} within ${s.drawRadiusM} m (${full} full · ${model} simple models · ${low} low-res · max ${s.maxDrawn}${s.decoys ? ` · ${s.decoys} decoys` : ''})`,
-      gpu: s.gpu ? `${s.gpu.calls} draw calls · ${(s.gpu.triangles / 1000).toFixed(0)}k triangles (3D layer)` : '—',
-      data: `loaded within ${s.loadRadiusM} m · kept within ${s.keepRadiusM} m`,
-      biome: w.biome === undefined ? 'loading map data…' : w.biome === null ? 'none (building / zoo)' : w.biome,
-      world: ctx ? `${ctx.season} · ${ctx.daylight} · ${ctx.zone} · ${ctx.regions.map((r) => r.id).join(', ')}` : '—',
-      weather: ctx?.weather ? `${ctx.weather}${ctx.tempC !== null ? ` · ${ctx.tempC} °C` : ''}` : 'unknown',
-      spawns: `${w.spawns} around you${w.pending ? ` · ${w.pending} waiting for map data` : ''} · seed "${w.seed}"`,
-      guide: `${w.found} species found · catalogue v${w.catalogVersion ?? '?'} (${w.catalogSize} species)`,
-      band: `${m.band} at ${s.speedMps.toFixed(1)} m/s${m.fast ? ` · pill: ${m.fast}` : ''}`,
-      walked: `${km(m.todayM)} km today · ${km(m.weekM)} km this week · ${km(m.totalM)} km total`,
-      buddy: m.buddy ? `${m.buddy} · ${m.hearts} ♥ · level ${m.level} · ${m.mood}` : 'none (Profile › Buddy)',
-      care: `${m.patients} patients (${m.ready} ready) · ${m.slots} slots · ${m.released} released`,
-    };
-    for (const [f, text] of Object.entries(values)) this.fields[f].textContent = text;
+    for (const [f, text] of Object.entries(texts)) this.fields[f].textContent = text;
   }
 }

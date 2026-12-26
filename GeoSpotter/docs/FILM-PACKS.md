@@ -132,7 +132,7 @@ scales, fish scales, leaf veins, spores.
 
 ### What's on a roll
 
-Counted over 4,000 rolls per place with the rule itself (`core/rolls.js`), for somebody in Europe who hasn't opened any yet:
+Counted over 4,000 rolls per place with the rule itself (`core/film/rolls.js`), for somebody in Europe who hasn't opened any yet:
 
 | Place | Species (never in Europe) | Film | Slide | Autochrome | Silver mirror | Spectrum |
 |---|---|---|---|---|---|---|
@@ -144,7 +144,7 @@ Counted over 4,000 rolls per place with the rule itself (`core/rolls.js`), for s
 | North America | 160 (124) | 42 % | 36 % | 14 % | 6 % | 2.1 % |
 
 A region on a border (Mexico, China, the Arctic) belongs to the part of the world it names first. What lives nowhere but on borders, like the giant panda, is on the rolls of both sides; a mallard isn't
-on one from Southeast Asia because it lives in China too (`isFrom` in `core/regions.js`).
+on one from Southeast Asia because it lives in China too (`isFrom` in `core/world/regions.js`).
 
 **Enough for a year and more** (since build 22). Somebody in Amsterdam who chooses well has seen 24 of the 509 far-away species after 5 rolls, 89 after 20, 312 after 100, and all of them after about 300 (played out eight times). The
 twentieth roll still has four species you don't know, the hundredth three. With the 159 species of build 21 it was over after 20.
@@ -195,13 +195,13 @@ The one who gets it has *seen* the species, and the print says who made it.
 
 | File | Does |
 |---|---|
-| `js/core/rolls.js` | the rules: what's on a roll, on which film a frame is, the odds, what a spare gives back (golden case `rolls`) |
-| `js/core/collection.js`, `field-guide.js` | what you met and what you've only seen |
-| `js/app/rolls.js` | opening one, holding a frame to the light |
+| `js/core/film/rolls.js` | the rules: what's on a roll, on which film a frame is, the odds, what a spare gives back (`tools/golden/film.js` asks them) |
+| `js/core/collection/collection.js`, `field-guide.js` | what you met and what you've only seen |
+| `js/app/film/rolls.js` | opening one, holding a frame to the light |
 | `js/render/film/`: `darkroom`, `studio`, `backdrop`, `words` | make a frame: the animal's portrait, the landscape in layers, the texts |
 | `frame` | a frame as one mesh with one shader: layers, negative, finishes |
 | `strip`, `canister`, `pouches`, `stage` | the film, what it comes out of, the pouches, the canvas they're on |
-| `js/ui/rolls/`, `js/ui/sound.js` | the flow, the words, the gestures; every sound, made in code |
+| `js/ui/film/`: `roll-view`, `texts`, `gestures`, `sound` | the flow, the words, the gestures; every sound, made in code |
 | `tools/film.html` | every species on film, by group, look and finish |
 
 The try-out's **Film book** and **Finishes** pages became the collection itself and **Hold to the light** on a species' page. The pages show flat pictures of frames, so only the one you hold is live.
@@ -237,7 +237,7 @@ The owner said **"Build them in"** on 24 Dec 2026, with the recommended choices:
 
 - **It takes over from walking.** Then rolls are too easy to get. Watch it: a roll should feel like a find, not a wage.
 - **It needs a good phone.** Only the frame you hold is live, the rest are pictures, and nothing is drawn while nothing moves. Still, no phone has run it yet.
-- **Facts are drafts.** Collectors of LIFE TCG are hard on sloppy facts. Every fact on a frame needs a person's check (`data/species-info.js`).
+- **Facts are drafts.** Collectors of LIFE TCG are hard on sloppy facts. Every fact on a frame needs a person's check (`data/wildlife/species-info.js`).
 - **Rarity is ours, not nature's.** It says how rarely you meet a species in the game. Real conservation status is on the species page; letting it decide the finish is a nice
   next step, once every status has been checked.
 

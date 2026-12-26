@@ -1,5 +1,5 @@
 /* The pieces every screen is made of, for BOTH apps. The web uses this file as it is; the app's UI/Pieces.uss is made from it
-   (tools/uss.js, by the app's Tools/sync-web.sh). So another look for a button is one change here. Colours, sizes, corners: js/data/theme.js.
+   (tools/uss.js, by the app's Tools/sync-web.sh). So another look for a button is one change here. Colours, sizes, corners: js/data/screens/theme.js.
 
    It keeps to what both know: classes, boxes in a row or a column, plain colours. No gradients, shadows or sums, no elements by name.
    tools/check.py says so when the app can't do something. What only one screen has is in that screen's own sheet. To see every piece, and

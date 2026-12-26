@@ -12,7 +12,7 @@
 //   an edge  at one side only is cut off slantwise at a round corner there, unless the other sides have its colour too: `border: 0 solid …`
 //            and then the width of that side.
 
-import { SHAPES } from '../js/data/theme.js';
+import { SHAPES } from '../js/data/screens/theme.js';
 
 const CLEAR = 'rgba(0, 0, 0, 0)';
 const NOTE = "/* Written from the web's css/pieces.css by Tools/sync-web.sh (its tools/uss.js). Change it there: it's for both. */";

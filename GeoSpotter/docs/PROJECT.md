@@ -1,7 +1,7 @@
 # GeoSpotter: the whole project
 
 *Start here. What the game wants to be, what's there, how both apps are built, how the work goes, what comes next and what still has to be decided.
-Last updated: 25 Dec 2026, both at build 23. Update it with every build that changes the direction, the structure or the plan.*
+Last updated: 26 Dec 2026, both at build 24. Update it with every build that changes the direction, the structure or the plan.*
 
 [1. In one minute](#1-in-one-minute) · [2. The vision](#2-the-vision) · [3. The game](#3-the-game) · [4. Where it stands](#4-where-it-stands) ·
 [5. How it's built](#5-how-its-built) · [6. How the work goes](#6-how-the-work-goes) · [7. The plan](#7-the-plan) ·
@@ -18,11 +18,11 @@ live where they would in nature, by season, weather and time of day. You meet th
   heal while you walk, and then you let them go.
 - **Two apps, one world.** The **web version** is live and leads: every idea and rule starts there. The **Unity app** (iPhone first) follows the same
   rules. It exists because only an app can count your walks with the phone in your pocket.
-- **Status:** both can be played from start to end, and both have everything of build 23. The app has only run on a Mac and in the iPhone simulator so far.
-- **Newest:** one style for every screen, *toys*: thick round buttons, a colour for every page, and what you don't need to play folded up ([UI.md](UI.md)); search and filters in the collection; zoom with one finger (build 23). 739 species, each where it
-  really lives: your own landscape's most of the time, then your country's, your continent's, and now and then a rare visitor (build 22). Animals far away are dark shapes, every species has two types, and the best photo is the one the
+- **Status:** both can be played from start to end, and both have everything of build 24. The app has only run on a Mac and in the iPhone simulator so far.
+- **Newest:** nothing you see: both apps are divided in the same fourteen parts now, so one part can be changed or grow by itself ([FEATURES.md](FEATURES.md), build 24). Before that, one style for every screen, *toys*: thick round buttons, a colour for every page, and
+  what you don't need to play folded up ([UI.md](UI.md)); search and filters in the collection; zoom with one finger (build 23). 739 species, each where it really lives: your own landscape's most of the time, then your country's, your continent's, and now and then a rare visitor (build 22). Animals far away are dark shapes, every species has two types, and the best photo is the one the
   animal didn't mind (build 21). What still differs between the two: [FEATURES.md](FEATURES.md#what-still-differs).
-- **Next:** play build 23 on a phone, and put the app on an iPhone. Then comparing collections, and walks that count while the app is closed.
+- **Next:** play it on a phone, and put the app on an iPhone. Then comparing collections, and walks that count while the app is closed.
 
 ## 2. The vision
 
@@ -71,13 +71,13 @@ one page, with knobs to try something else: `tools/style.html`.
 **What the loop still misses:** a reason to come back tomorrow, who belongs with whom (the types only say what each one does), and anything to do together: with every region its own wildlife, comparing collections is worth something now.
 The [plan](#7-the-plan) has an answer to each.
 
-Every feature, with its code in both apps: [FEATURES.md](FEATURES.md). Every place, item and reward, and what lives where: [CONTENT.md](CONTENT.md). Every species with its picture: `tools/species.html`. How it plays, and what to find out: [GAME-STATE.md](GAME-STATE.md).
+The game part by part, with its code in both apps and how to add to it: [FEATURES.md](FEATURES.md). Every place, item and reward, and what lives where: [CONTENT.md](CONTENT.md). Every species with its picture: `tools/species.html`. How it plays, and what to find out: [GAME-STATE.md](GAME-STATE.md).
 
 ## 4. Where it stands
 
 ✅ works · 🟡 partly · ⬜ not yet · — can't
 
-| | Web (build 23) | App (build 23) |
+| | Web (build 24) | App (build 24) |
 |---|---|---|
 | Map, camera, zoom with one finger, walking; season, weather and night | ✅ | ✅ |
 | Wildlife and places, to the horizon, on open land only | ✅ | ✅ |
@@ -95,9 +95,9 @@ Every feature, with its code in both apps: [FEATURES.md](FEATURES.md). Every pla
 | A debug panel on the phone | ✅ | ✅ |
 | Short buzzes · less motion | 🟡 not on iPhones · ✅ | ⬜ · ⬜ both need a small native plugin |
 | Counting walks while closed | — | ⬜ the reason for the app |
-| **Played on a real phone** | 🟡 up to build 20 by the owner; builds 21 to 23 still to be judged | ⬜ only in the iPhone simulator |
+| **Played on a real phone** | 🟡 up to build 20 by the owner; builds 21 to 24 still to be judged | ⬜ only in the iPhone simulator |
 
-Feature by feature: [FEATURES.md](FEATURES.md). What the app does next: `Docs/ROADMAP.md` in its repository.
+Part by part: [FEATURES.md](FEATURES.md). What the app does next: `Docs/ROADMAP.md` in its repository.
 
 ## 5. How it's built
 
@@ -115,38 +115,41 @@ Feature by feature: [FEATURES.md](FEATURES.md). What the app does next: `Docs/RO
 
 ```
  WEB                                                      APP
- js/config.js   every number     ─┐
- js/data/       species, facts,   ├─ Tools/sync-web.sh ─►  Data/*.json, UI/Theme.uss
-                3D models, icons, │
+ js/config/     every number     ─┐
+ js/data/       species, facts,   ├─ Tools/sync-web.sh ─►  Data/*.json, UI/Theme.uss,
+                3D models, icons, │                          UI/Pieces.uss
                 words, colours,   │
                 film, the world  ─┘
  js/core/       every rule       ─── ported by hand ────►  Code/Core/ (C#)
       │                                                          │
-      └─► tools/golden/*.json    ─── Tools/sync-web.sh ───►  must give exactly the same 31 results
+      └─► tools/golden/*.json    ─── Tools/sync-web.sh ───►  must give exactly the same answers
 ```
 
 A rule, a number or an animal is changed **on the web first**. The app copies the data, and its tests show what has to change in the C#. How to do it: [UNITY.md](UNITY.md).
 **Only drawing and the network are written twice.** Everything else both apps need is data or a rule: when something has to look or behave the same, it belongs there, not in two places.
-Both are at build 23.
 
-### Four layers, the same in both
+### Layers and parts, the same in both
+
+Two questions say where something is. **What kind of code?** gives the layer, the folder at the top. **Which part of the game?** gives the folder in it: base, world, map, wildlife, places, photo, care, walking, film, progress, collection, models, screens,
+debug. So everything about wildlife is in the folders called `wildlife`, in both apps, and one part can be changed, grow or go without reading the rest. [FEATURES.md](FEATURES.md) goes through them one by one, and says for each how to add to it.
 
 | Layer | Does | Never |
 |---|---|---|
 | **core** | every rule of the game | draws, asks the network, or looks at the clock by itself |
 | **services** | the world outside: GPS, map data, weather, storage | decides a rule |
 | **render, ui** | draw: the map in 3D, the photo scene, menus | decide anything |
-| **app** | glue, one file per feature: what happens when | draws |
+| **app** | the glue: what happens when. Features don't know each other: who has news says so, and who cares listens | draws |
 
 The web has no build step and no server: plain JavaScript files, with MapLibre and three.js from a CDN. The app is Unity 6 with its own map renderer. In
-all about 29,000 lines for the web (and 9,000 with the species and their shapes, which both share) and 41,000 lines of C#, checks and tools included. The app has more because MapLibre and three.js do for the web what it does by itself.
+all about 19,500 lines of JavaScript for the web, 10,600 of content (species, shapes, words…), which both share, and 34,000 lines of C#. The app has more because MapLibre and three.js do for the web what it does by itself. Each has some 4,000 to 6,000
+lines of tests and tools besides.
 
 ### How a world appears without a server
 
 1. The map tiles around you say what the land is: forest, meadow, water, town, closed ground.
 2. The world is cut into cells. For each cell, a fixed calculation with the place and the half hour says what lives there, from the species that fit the region,
    the land, the season and the time of day.
-3. Same place, same time, same map: the same animal, for everyone. That's why nothing random may enter `core/spawns.js`.
+3. Same place, same time, same map: the same animal, for everyone. That's why nothing random may enter `core/wildlife/spawns.js`.
 
 ### What we get from others
 
@@ -163,7 +166,7 @@ No keys and no accounts anywhere; both apps ask the same services, except where 
 | **jsDelivr** (web only) | the libraries | free | the web version doesn't start | fine; or host them ourselves |
 | **Animal Farming Atlas** | verified farms | the owner's own | the file is ours | fine |
 
-Credits are on the intro screen and in the context menu of both (`js/data/credits.js`): required by several of these.
+Credits are on the intro screen and in the context menu of both (`js/data/screens/credits.js`): required by several of these.
 
 ### What's kept where
 
@@ -182,7 +185,7 @@ files and JPEGs. Both use the same field names, so a web player could move to th
 ### From an idea to both apps
 
 1. **Decide** and write down why ([DECISIONS.md](DECISIONS.md)). Big or unsure? Build it next to the game first, as with lost rolls (build 18 a try-out page, build 19 in the game).
-2. **Web:** a line in [FEATURES.md](FEATURES.md), the number in `config.js`, the rule in `core/` with its golden rows, then the glue, the drawing and a debug button.
+2. **Web:** find its part in [FEATURES.md](FEATURES.md): the number in `config/`, the rule in `core/` with its golden rows, then the glue, the drawing and a debug button.
 3. **Check:** the table below.
 4. **Document:** the build number, an entry in [HISTORY.md](HISTORY.md), test steps in the README, what an agent must know in the [rule file](../AGENTS.md#before-you-change) of that subject, and this page.
 5. **The owner** commits, deploys and plays it outside. What comes back goes first.
@@ -192,11 +195,11 @@ files and JPEGs. Both use the same field names, so a web player could move to th
 
 | Check | Where | It proves |
 |---|---|---|
-| `python3 tools/check.py`, one second | web | the code holds together, species, models, icons and places fit, every word can be read on its colour, no rule changed by accident (31 golden cases), the documents are up to date |
+| `python3 tools/check.py`, two seconds | web | the code holds together, every file is in its part and nothing is left unused; species, models, icons and places fit; every word can be read on its colour; no rule changed by accident; the documents are up to date |
 | Every page and every look | web, in the browser: `tools/ui-check.js`, a minute | no picture is missing, nothing sticks out, no page says too much, the map follows the light and the weather |
-| `Tools/sync-web.sh --check` | app | it has the web's latest data, and every C# file has its place in FEATURES.md |
+| `Tools/sync-web.sh --check` | app | it has the web's latest data and the same folders |
 | Core tests | app: `Tools/run-core-tests.sh` | the app has the same rules as the web |
-| Play-mode check, some 300 things | app: *GeoSpotter › Checks › Play Mode Check* | the app can be played from start to end |
+| Play-mode check, some 310 things | app: *GeoSpotter › Checks › Everything* | the app can be played from start to end |
 | Performance check | app: *GeoSpotter › Checks › Performance Check* | frame time and memory stay flat |
 | Every shape | web: `tools/models.html`, `tools/film.html` | every species looks like itself |
 | The test steps | web README, A (computer) and B (phone) | what only a person can judge |
@@ -206,10 +209,10 @@ files and JPEGs. Both use the same field names, so a web player could move to th
 | Web (`GeoSpotter/`) | |
 |---|---|
 | **docs/PROJECT.md** | this page: vision, structure, plan, decisions |
-| [README.md](../README.md) | what the game does, running, testing, the file map |
+| [README.md](../README.md) | what the game does, running, testing |
 | [AGENTS.md](../AGENTS.md), `.claude/rules/` | for AI agents: what every change needs; the rules and traps per subject, loaded with the code they're about |
 | [docs/TESTING.md](TESTING.md) | for AI agents: how to test |
-| **[docs/FEATURES.md](FEATURES.md)** | every feature, in both apps, with its code; what still differs |
+| **[docs/FEATURES.md](FEATURES.md)** | the game part by part: what it does, its code in both apps, how to add to it; what still differs |
 | **[docs/CONTENT.md](CONTENT.md)** | every species, shape, place, item and reward, and where content is missing (made from the data) |
 | **[docs/UI.md](UI.md)** | the style and how to change it, and every screen: its one job, what's on it, what's folded up; the rules for a new one |
 | [docs/GAME-STATE.md](GAME-STATE.md) | how it plays: the experience step by step, the economy, what may go wrong, how to test it with players |
@@ -230,14 +233,14 @@ files and JPEGs. Both use the same field names, so a web player could move to th
 | anything that both apps have | `python3 tools/check.py --save` (it also writes CONTENT.md), a look at what changed, a sync to the app |
 | a rule | the file in `.claude/rules/` that describes it |
 | a species | its facts (the `-info.js` file next to it), its colours (`coat`), its two types (`role`, `approach`), where it lives (`lives`, `winters`, `away`, `brought`, `visits`), `CATALOG_VERSION` one up |
-| a shape | its icon, the lists of who waits where (`config.js`), a look at it in `models.html` |
-| a feature, a file | its line in FEATURES.md |
+| a shape | its icon, the lists of who waits where (`config/places.js`), a look at it in `models.html` |
+| what a part of the game does, or where it is | its chapter in FEATURES.md |
 | a screen | its row in UI.md: its job and its budget of words |
-| a colour, a size of type, a corner; words on a screen | `data/theme.js`; `data/words.js`. `check.py --save` writes `css/theme.css`, the sync brings both to the app |
-| what you can search for | `data/search.js`: a word may mean one thing only |
-| how a frame of film looks | `FILM` in `app/album.js` one up, so its pictures are made again; a look at `tools/film.html` |
+| a colour, a size of type, a corner; words on a screen | `data/screens/theme.js`; `data/screens/words.js`. `check.py --save` writes `css/theme.css`, the sync brings both to the app |
+| what you can search for | `data/collection/search.js`: a word may mean one thing only |
+| how a frame of film looks | `FILM` in `app/collection/album.js` one up, so its pictures are made again; a look at `tools/film.html` |
 | an outside service | `credits.js`, the table in section 5, its gotchas in `.claude/rules/world.md` |
-| what's saved | the save's version and the step that updates old saves (`core/old-saves.js`), in both apps |
+| what's saved | the save's version and the step that updates old saves (`core/progress/old-saves.js`), in both apps |
 | the direction | section 2 here, and DECISIONS.md |
 
 ## 7. The plan
@@ -248,7 +251,7 @@ In this order, with the reason. S, M, L = how big it is.
 
 | # | What | Why first |
 |---|---|---|
-| 1 | **Play build 23 on a phone** (README, testing B): can you read every screen in the sun, do you find what's folded up, does the one-finger zoom feel right? And from 21 and 22: is what you meet really from where you are, do dark animals make you curious, do you notice At ease? | Builds 21 to 23 change how the game feels and looks more than any before, and a computer can't tell |
+| 1 | **Play it on a phone** (README, testing B): can you read every screen in the sun, do you find what's folded up, does the one-finger zoom feel right? And from 21 and 22: is what you meet really from where you are, do dark animals make you curious, do you notice At ease? | Builds 21 to 23 change how the game feels and looks more than any before, and a computer can't tell. Build 24 should look and play exactly like 23: anything that doesn't is a fault |
 | 2 | **The app on a real iPhone** (M; needs the Apple team). Its debug panel is ready: be anywhere, call any animal, see how much the phone can take, copy the log | It has only run in the simulator. Whatever that brings up comes before new features |
 | 3 | **Check the species** in `tools/species.html`: the homes, the pictures, the facts and the two types, a region at a time. Start with your own | They're drafts, 739 of them. A game that teaches must be right, and this is what limits how many we can have |
 
@@ -300,7 +303,7 @@ In this order, with the reason. S, M, L = how big it is.
 | Risk | You notice it by | What we have, what we can do |
 |---|---|---|
 | **Too heavy for a phone** | heat, a stuttering map, an empty battery | Every limit is a number in `RENDER`; the debug panel shows which one helps. Decoys find the ceiling of a phone |
-| **The apps drift apart** | a failing golden case, a file without a place in FEATURES.md | Web first, sync, tests. Never fix a rule only in C#. Port soon after the web changes: what waits piles up |
+| **The apps drift apart** | a failing golden answer, a folder that only one of them has | Web first, sync, tests. Never fix a rule only in C#. Port soon after the web changes: what waits piles up |
 | **A free service stops** | an empty map | The table in section 5. OpenFreeMap is the one that matters: its tiles can be hosted elsewhere |
 | **The map is wrong** | an animal on a building site, behind a fence | `OPEN_LAND` closes what OpenStreetMap knows. Players' reports, later |
 | **A symbol is read as an accusation** | "why is there a fur shop at my bakery?" | Always labelled. Ask it in every test |
@@ -308,6 +311,7 @@ In this order, with the reason. S, M, L = how big it is.
 | **A lost phone** | a lost collection | Export and import; accounts later |
 | **Too many systems** | menus nobody opens | A new one must feed the loop in section 3 or replace something. Build 21 took out three (berries, seeds, trading) and has a budget of words per page |
 | **It's all in one head** | questions nobody can answer | These documents, updated in the same change as the code |
+| **Too much code to oversee** | a small change that needs ten files; code nobody dares to take out | Parts that can be read by themselves; `check.py` says what nothing uses, and stops when parts start to depend on each other in circles |
 
 ## 10. Words we use
 

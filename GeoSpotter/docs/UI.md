@@ -43,10 +43,10 @@ What it stays away from, because every generated page looks like that: gradients
 
 | File | Has | The web's | The app's |
 |---|---|---|---|
-| [`js/data/theme.js`](../js/data/theme.js) | the crayons and who has which, corners, sizes, the typeface | `css/theme.css` (`check.py --save`) | `UI/Theme.uss` (`Tools/sync-web.sh`) |
+| [`js/data/screens/theme.js`](../js/data/screens/theme.js) | the crayons and who has which, corners, sizes, the typeface | `css/theme.css` (`check.py --save`) | `UI/Theme.uss` (`Tools/sync-web.sh`) |
 | [`css/pieces.css`](../css/pieces.css) | what a button, a card, a fold… is made of | this file | `UI/Pieces.uss` (the same) |
-| [`js/data/icons.js`](../js/data/icons.js) | every pictogram, as one path, and how thick its line is | this file | `Data/icons.json` (the same) |
-| [`js/data/words.js`](../js/data/words.js) | every word on the screens and on the film (except which setting to change in which browser or phone) | this file | `Data/words.json` (the same) |
+| [`js/data/screens/icons.js`](../js/data/screens/icons.js) | every pictogram, as one path, and how thick its line is | this file | `Data/icons.json` (the same) |
+| [`js/data/screens/words.js`](../js/data/screens/words.js) | every word on the screens and on the film (except which setting to change in which browser or phone) | this file | `Data/words.json` (the same) |
 
 So a rounder card, another green or a thicker button is one change, for both. A sheet of one screen only says where things are.
 
@@ -107,7 +107,7 @@ As in Pokémon GO's storage: type a name, or words that mean something, or press
 - **The row of buttons** under the field has what you need most: *Now* and the kinds of animals and plants. The button beside the field opens **all filters**, and the order your film lies in. Its yellow button says how many species are left.
 - **Every button writes its word in the field.** So one place says what you're looking at, and you learn the words by pressing them. The cross clears it.
 - **No dead ends:** a filter that would leave nothing isn't there, and while you type it suggests the words it knows.
-- The words are in [`js/data/search.js`](../js/data/search.js), the rules in [`js/core/search.js`](../js/core/search.js): the same in both apps.
+- The words are in [`js/data/collection/search.js`](../js/data/collection/search.js), the rules in [`js/core/collection/search.js`](../js/core/collection/search.js): the same in both apps.
 
 ## How it stays that way
 
@@ -119,7 +119,7 @@ As in Pokémon GO's storage: type a name, or words that mean something, or press
 
 ## Building a page
 
-[`css/pieces.css`](../css/pieces.css) has the pieces, and [`js/ui/pieces.js`](../js/ui/pieces.js) makes the HTML of those with something in them (the app: `Pieces.uss` and `UI/Pieces.cs`, with the same names):
+[`css/pieces.css`](../css/pieces.css) has the pieces, and [`js/ui/base/pieces.js`](../js/ui/base/pieces.js) makes the HTML of those with something in them (the app: `Pieces.uss` and `UI/Base/Pieces.cs`, with the same names):
 
 | Class | Is |
 |---|---|

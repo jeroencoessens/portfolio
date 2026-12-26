@@ -1,4 +1,4 @@
-/* One species' own page (ui/tabs/species.js), in the crayon of what it does for nature: your photo on its film, right across the screen, the
+/* One species' own page (ui/collection/species.js), in the crayon of what it does for nature: your photo on its film, right across the screen, the
    frames of its looks, its name and types, and the rest folded up. It covers the tabs too. */
 
 .menu-species {
@@ -15,24 +15,6 @@
     border-bottom: calc(100px + var(--safe-bottom)) solid var(--bright);
   }
 }
-.menu-species.from-right {
-  animation: page-right 0.28s var(--spring);
-}
-.menu-species.from-left {
-  animation: page-left 0.28s var(--spring);
-}
-@keyframes page-right {
-  from {
-    transform: translateX(56px);
-    opacity: 0;
-  }
-}
-@keyframes page-left {
-  from {
-    transform: translateX(-56px);
-    opacity: 0;
-  }
-}
 /* On the colour, and a little crooked: somebody put it there. */
 .species-film {
   margin: 0 calc(-1 * var(--pad)) 16px;
@@ -40,8 +22,6 @@
   overflow: hidden;
   background: var(--bright);
   touch-action: pan-y; /* a swipe across it is for the next look */
-  user-select: none;
-  -webkit-user-select: none;
 }
 .species-film img {
   -webkit-user-drag: none;
@@ -75,24 +55,6 @@
 .side-film .round {
   right: calc(50% - var(--photo) / 2 - 16px);
   bottom: 22px;
-}
-.species .swap-next {
-  animation: picture-next 0.3s var(--spring);
-}
-.species .swap-prev {
-  animation: picture-prev 0.3s var(--spring);
-}
-@keyframes picture-next {
-  from {
-    transform: translateX(80px);
-    opacity: 0;
-  }
-}
-@keyframes picture-prev {
-  from {
-    transform: translateX(-80px);
-    opacity: 0;
-  }
 }
 .species h2 {
   margin-top: 12px;

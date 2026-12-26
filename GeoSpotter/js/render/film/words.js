@@ -2,9 +2,10 @@
 // you can meet it, and the print on the edge of the film) and the back (the field notes: a fact, its two types, where to look, and
 // where your own photo goes).
 
-import { drawIcon } from '../../data/icons.js';
-import { COLORS } from '../../data/theme.js';
-import { WORDS } from '../../data/words.js';
+import { drawIcon } from '../../data/screens/icons.js';
+import { COLORS } from '../../data/screens/theme.js';
+import { WORDS } from '../../data/screens/words.js';
+import { box, disc, paper } from '../base/paper.js';
 import { DISPLAY, FRAME } from './layout.js';
 
 const { W, H, PX } = FRAME;
@@ -12,15 +13,6 @@ const PRINT = WORDS.print;
 const TEXT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const MONO = '"SF Mono", Menlo, ui-monospace, monospace';
 const LINE = 2.2; // of the icons, on their grid of 24
-
-function sheet(draw) {
-  const canvas = Object.assign(document.createElement('canvas'), { width: W * PX, height: H * PX });
-  const g = canvas.getContext('2d');
-  g.scale(PX, PX);
-  g.textBaseline = 'alphabetic';
-  draw(g);
-  return canvas;
-}
 
 /** Words in lines that fit; at most `most` of them. In the font that's set now. */
 function lines(g, text, width, most = 9) {
@@ -49,12 +41,9 @@ export function fitted(g, text, { width, size, least, step, one = Infinity, tigh
   }
 }
 
-/** What a species does (data/types.js): its pictogram on its crayon, as on the pages. */
+/** What a species does (data/wildlife/types.js): its pictogram on its crayon, as on the pages. */
 function role(g, { icon, color }, x, y, r) {
-  g.fillStyle = color;
-  g.beginPath();
-  g.arc(x, y, r, 0, 7);
-  g.fill();
+  disc(g, color, x, y, r);
   drawIcon(g, icon, x - r * 0.64, y - r * 0.64, r * 1.28, COLORS.ink, LINE);
 }
 
@@ -80,7 +69,7 @@ const diamonds = (g, x, y, r, filled, colour) => {
  *          plain:boolean, facts:{icon:string, text:string}[]}} o   look: Golden, Shiny…; plain: the usual film, so it doesn't say so
  */
 export const front = (o) =>
-  sheet((g) => {
+  paper(W, H, (g) => {
     // The print on the edge of the film.
     g.save();
     g.rotate(-Math.PI / 2);
@@ -127,20 +116,16 @@ export const front = (o) =>
       g.fillText(text, x + 5.4, 118.6);
       x += 5.4 + g.measureText(text).width + 4;
     }
-  });
+  }, PX);
 
 /**
  * @param {{name:string, notes:{title:string, text?:string, color?:string}[], finish:{name:string, about:string}, number:string, tint:string,
  *          photo?:CanvasImageSource}} o   notes: the first ones matter most; photo: the one you took; without it there's a place for it
  */
 export const back = (o) =>
-  sheet((g) => {
-    g.fillStyle = '#171310';
-    g.fillRect(0, 0, W, H);
-    g.fillStyle = '#f4eee0';
-    g.beginPath();
-    g.roundRect(11, 3, 78, 120, 2.4);
-    g.fill();
+  paper(W, H, (g) => {
+    box(g, '#171310', 0, 0, W, H);
+    box(g, '#f4eee0', 11, 3, 78, 120, 2.4);
     g.fillStyle = o.tint;
     g.fillRect(16, 9, 9, 1.6);
     g.fillStyle = '#2a241d';
@@ -205,4 +190,4 @@ export const back = (o) =>
     g.letterSpacing = '0px';
     g.font = `500 2.75px ${TEXT}`;
     lines(g, o.finish.about, 68, 3).forEach((row, i) => g.fillText(row, 16, 114 + i * 3.5));
-  });
+  }, PX);

@@ -1,15 +1,14 @@
 ---
 paths:
-  - "js/core/{photo,photo-session,exposure,size}.js"
-  - "js/ui/photo/**"
-  - "js/render/photo/**"
-  - "js/app/photo.js"
+  - "js/*/photo/**"
+  - "js/config/photo.js"
+  - "js/core/wildlife/size.js"
   - "css/photo-*.css"
 ---
 
 # The photo game
 
-`core/photo.js` has the rules, `core/photo-session.js` one encounter, `core/exposure.js` the camera's settings; `render/photo/` draws the scene, `ui/photo/` the screen.
+`core/photo/photo.js` has the rules, `core/photo/photo-session.js` one encounter, `core/photo/exposure.js` the camera's settings; `render/photo/` draws the scene, `ui/photo/` the screen.
 
 ## Rules
 
@@ -30,7 +29,7 @@ paths:
   A farm animal's page has nothing about photographing it: you only meet one in care.
 - **Looks:** five seeded colour skins (the same for everyone at a spot) and a **shiny** only you see: `playerSeed`, a random
   uint32 made once per device, never derived from the world. `skinTint` is exact integer maths (halves up). No XP for looks.
-- **Size and build** (`core/size.js`, `CONFIG.SIZES`): seeded per encounter like the skin; cm and grams follow from `data/species-info.js`.
+- **Size and build** (`core/wildlife/size.js`, `CONFIG.SIZES`): seeded per encounter like the skin; cm and grams follow from `data/wildlife/species-info.js`.
   Tiny … Giant is a class of the size, not a look. No XP either.
 
 ## The scene
@@ -43,7 +42,7 @@ paths:
 - **Sessions:** every `await` in a shot checks that the same session is still open, so closing mid-shot can't resolve the next one. The X within the 0.85 s after a
   good shot doesn't close: it skips to the card, because the film is used and the photo is yours.
 - **One CSS animation per element at a time:** `replay(el, class, group)` removes the group's other classes, or the opening animation overrules the blur of a miss and the "Startled!" smear.
-- **At night a photo is exposed longer** than the viewfinder (`EXPOSURE_AT_NIGHT` 4 in `data/atmosphere.js`, only while it's taken): you see on it what you hardly saw, and it isn't a black square at 105 px.
+- **At night a photo is exposed longer** than the viewfinder (`EXPOSURE_AT_NIGHT` 4 in `data/world/atmosphere.js`, only while it's taken): you see on it what you hardly saw, and it isn't a black square at 105 px.
 - **The app's `Rendering/Photo/` mirrors `render/photo/` file by file,** with the same counts, the same seeds and the same *order* of luck: the same spot has the same trees and clouds in both. Change one, change the other.
 - **`develop()` takes a picture without opening the photo game** (the album, ~10 ms). It borrows the same scene: never while the game is open.
   What flies gets its wings up first: level ones hardly show at eye level.

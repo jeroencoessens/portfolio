@@ -1,7 +1,5 @@
 // What moves like a weight on a spring: the film, the pouches, and the light on them.
 
-export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-
 /** A value that lies still. x: where it is; v: how fast it goes; to: where it wants to be. */
 export const still = (x = 0) => ({ x, v: 0, to: x });
 

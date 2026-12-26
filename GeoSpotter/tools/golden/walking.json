@@ -1,0 +1,453 @@
+{
+ "catalogVersion": 5,
+ "output": {
+  "stories": {
+   "A calendar of about a year": {
+    "of": "Movement",
+    "save": null,
+    "saved": {
+     "badges": [],
+     "biomes": {},
+     "bonds": {},
+     "buddyId": null,
+     "care": {
+      "daily": {},
+      "nextSlot": 1,
+      "patients": [],
+      "released": 0,
+      "slots": [{"id":"home","permanent":true},{"id":"home2","permanent":true},{"id":"home3","permanent":true}]
+     },
+     "days": {},
+     "markers": {"count":0,"day":"2026-12-07","nextAtM":1000},
+     "totalM": 0,
+     "week": {"claimed":[],"key":"2026-12-07","m":0}
+    },
+    "steps": [
+     ["new",[1796644800000],null],
+     ["care.takeToday",["osm:way/9",1796644800000],null,{"events":[["changed"]],"saves":1}],
+     [
+      "credit",
+      [20,"walk",null,null,1796644800000],
+      null,
+      {
+       "events": [
+        ["marker",{"km":1}],
+        ["changed"],
+        ["marker",{"km":2}],
+        ["changed"],
+        ["marker",{"km":3}],
+        ["changed"],
+        ["marker",{"km":4}],
+        ["changed"],
+        ["marker",{"km":5}],
+        ["changed"],
+        ["marker",{"km":6}],
+        ["changed"],
+        ["marker",{"km":7}],
+        ["changed"],
+        ["marker",{"km":8}],
+        ["changed"]
+       ],
+       "every": 86400000,
+       "saves": 8,
+       "times": 401
+      }
+     ],
+     ["calendar",[],[401,"2026-12-07","2028-01-11"]],
+     ["flush",[1831204800000],null,{"saves":1}],
+     ["calendar",[],[400,"2026-12-08","2028-01-11"]],
+     ["reset",[1796644800000],null,{"events":[["changed"]],"saves":1}]
+    ]
+   },
+   "A week of walking, with a fox": {
+    "of": "Movement",
+    "save": null,
+    "saved": {
+     "badges": ["km10","km50","km100","biome:forest"],
+     "biomes": {"forest":103000,"urban":5000},
+     "bonds": {"red-fox":{"giftAtM":25500,"hearts":15,"km":26500,"progressM":1500}},
+     "buddyId": null,
+     "care": {
+      "daily": {},
+      "nextSlot": 1,
+      "patients": [],
+      "released": 0,
+      "slots": [{"id":"home","permanent":true},{"id":"home2","permanent":true},{"id":"home3","permanent":true}]
+     },
+     "days": {"2026-12-07":26500,"2026-12-08":82000,"2026-12-14":10},
+     "markers": {"count":0,"day":"2026-12-14","nextAtM":109000},
+     "totalM": 108510,
+     "week": {"claimed":[],"key":"2026-12-14","m":10}
+    },
+    "steps": [
+     ["new",[1796644800000],null],
+     ["buddyLevel",[],0],
+     ["buddyBond",[],null],
+     ["setBuddy",["red-fox",1796644800000],null,{"events":[["changed"]],"saves":1}],
+     ["credit",[0,"walk","park","red-fox",1796644800000],null],
+     ["credit",[-5,"walk","park","red-fox",1796644800000],null],
+     ["credit",[100,"vehicle","park","red-fox",1796644800000],null],
+     ["dirty",[],false],
+     [
+      "credit",
+      [1000,"walk","urban","red-fox",1796644860000],
+      null,
+      {
+       "events": [
+        ["marker",{"km":1}],
+        ["heart",{"hearts":1,"level":0,"levelUp":false,"speciesId":"red-fox"}],
+        ["changed"],
+        ["marker",{"km":2}],
+        ["heart",{"hearts":2,"level":0,"levelUp":false,"speciesId":"red-fox"}],
+        ["changed"],
+        ["marker",{"km":3}],
+        ["heart",{"hearts":3,"level":0,"levelUp":false,"speciesId":"red-fox"}],
+        ["changed"],
+        ["marker",{"km":4}],
+        ["heart",{"hearts":4,"level":0,"levelUp":false,"speciesId":"red-fox"}],
+        ["changed"],
+        ["weekly",{"km":5}],
+        ["marker",{"km":5}],
+        ["heart",{"hearts":5,"level":1,"levelUp":true,"speciesId":"red-fox"}],
+        ["gift",{"speciesId":"red-fox"}],
+        ["changed"]
+       ],
+       "every": 60000,
+       "saves": 5,
+       "times": 5
+      }
+     ],
+     ["dirty",[],false],
+     ["flush",[1796645340000],null],
+     ["dirty",[],false],
+     ["flush",[1796645340000],null],
+     ["credit",[1000,"bike",null,"red-fox",1796645400000],null],
+     ["credit",[1000,"run","forest",null,1796645400000],null,{"events":[["marker",{"km":6}],["changed"]],"saves":1}],
+     ["buddyBond",[],{"giftAtM":5000,"hearts":5,"km":5500,"progressM":500}],
+     ["buddyLevel",[],1],
+     ["todayM",[1796644800000],6500],
+     ["todayM",[1796731200000],0],
+     ["weekM",[1797163200000],6500],
+     ["weekReached",[1797163200000],[5]],
+     ["weekM",[1797249600000],0],
+     ["weekReached",[1797249600000],[]],
+     [
+      "credit",
+      [1000,"walk","forest","red-fox",1796645460000],
+      null,
+      {
+       "events": [
+        ["marker",{"km":7}],
+        ["changed"],
+        ["marker",{"km":8}],
+        ["heart",{"hearts":6,"level":1,"levelUp":false,"speciesId":"red-fox"}],
+        ["gift",{"speciesId":"red-fox"}],
+        ["changed"],
+        ["marker",{"km":9}],
+        ["changed"],
+        ["marker",{"km":10}],
+        ["heart",{"hearts":7,"level":1,"levelUp":false,"speciesId":"red-fox"}],
+        ["gift",{"speciesId":"red-fox"}],
+        ["badge",{"id":"km10","km":10}],
+        ["changed"],
+        ["marker",{"km":11}],
+        ["changed"],
+        ["marker",{"km":12}],
+        ["heart",{"hearts":8,"level":1,"levelUp":false,"speciesId":"red-fox"}],
+        ["gift",{"speciesId":"red-fox"}],
+        ["changed"],
+        ["marker",{"km":13}],
+        ["changed"],
+        ["marker",{"km":14}],
+        ["heart",{"hearts":9,"level":1,"levelUp":false,"speciesId":"red-fox"}],
+        ["gift",{"speciesId":"red-fox"}],
+        ["changed"],
+        ["marker",{"km":15}],
+        ["changed"],
+        ["heart",{"hearts":10,"level":1,"levelUp":false,"speciesId":"red-fox"}],
+        ["gift",{"speciesId":"red-fox"}],
+        ["changed"],
+        ["heart",{"hearts":11,"level":1,"levelUp":false,"speciesId":"red-fox"}],
+        ["gift",{"speciesId":"red-fox"}],
+        ["changed"],
+        ["heart",{"hearts":12,"level":1,"levelUp":false,"speciesId":"red-fox"}],
+        ["gift",{"speciesId":"red-fox"}],
+        ["changed"],
+        ["heart",{"hearts":13,"level":1,"levelUp":false,"speciesId":"red-fox"}],
+        ["gift",{"speciesId":"red-fox"}],
+        ["changed"],
+        ["heart",{"hearts":14,"level":1,"levelUp":false,"speciesId":"red-fox"}],
+        ["gift",{"speciesId":"red-fox"}],
+        ["changed"],
+        ["weekly",{"km":25}],
+        ["changed"],
+        ["heart",{"hearts":15,"level":2,"levelUp":true,"speciesId":"red-fox"}],
+        ["gift",{"speciesId":"red-fox"}],
+        ["changed"]
+       ],
+       "every": 60000,
+       "saves": 16,
+       "times": 20
+      }
+     ],
+     ["credit",[1000,"walk","forest","red-fox",1796731200000],null,{"events":[["marker",{"km":27}],["changed"]],"saves":1}],
+     ["buddyBond",[],{"giftAtM":25500,"hearts":15,"km":26500,"progressM":1500}],
+     ["buddyLevel",[],2],
+     ["setBuddy",[null,1796731200000],null,{"events":[["changed"]],"saves":1}],
+     ["buddyLevel",[],0],
+     [
+      "credit",
+      [80000,"walk","forest",null,1796731200000],
+      null,
+      {
+       "events": [
+        ["weekly",{"km":50}],
+        ["marker",{"km":28}],
+        ["marker",{"km":29}],
+        ["marker",{"km":30}],
+        ["marker",{"km":31}],
+        ["marker",{"km":32}],
+        ["marker",{"km":33}],
+        ["marker",{"km":34}],
+        ["marker",{"km":35}],
+        ["marker",{"km":36}],
+        ["marker",{"km":37}],
+        ["marker",{"km":38}],
+        ["marker",{"km":39}],
+        ["marker",{"km":40}],
+        ["marker",{"km":41}],
+        ["badge",{"id":"km50","km":50}],
+        ["badge",{"id":"km100","km":100}],
+        ["badge",{"biome":"forest","id":"biome:forest","km":100}],
+        ["changed"]
+       ],
+       "saves": 1
+      }
+     ],
+     ["credit",[1000,"walk","forest",null,1796731200000],null],
+     ["credit",[10,"walk",null,null,1797249600000],null],
+     ["weekM",[1797249600000],10],
+     ["weekReached",[1797249600000],[]],
+     ["calendar",[],[3,"2026-12-07","2026-12-14"]],
+     ["flush",[1797249600000],null,{"saves":1}]
+    ]
+   },
+   "How the fox feels": {
+    "of": "BuddyMood",
+    "save": null,
+    "saved": null,
+    "steps": [
+     ["new",[],null],
+     ["update",[1000,0,"urban","red-fox"],"happy"],
+     ["update",[121000,0,"urban","red-fox"],"happy"],
+     ["update",[121001,0,"urban","red-fox"],"sleepy"],
+     ["update",[122000,0.4,"urban","red-fox"],"sleepy"],
+     ["update",[123000,0.41,"urban","red-fox"],"happy"],
+     ["update",[124000,0,"forest","red-fox"],"calm"],
+     ["update",[125000,0,"urban",null],"calm"],
+     ["update",[126000,0,null,"red-fox"],"calm"]
+    ]
+   },
+   "Kilometres from before walking had its own save, and somebody in care": {
+    "of": "Movement",
+    "save": null,
+    "saved": {
+     "badges": [],
+     "biomes": {},
+     "bonds": {},
+     "buddyId": null,
+     "care": {
+      "daily": {},
+      "nextSlot": 1,
+      "patients": [],
+      "released": 0,
+      "slots": [{"id":"home","permanent":true},{"id":"home2","permanent":true},{"id":"home3","permanent":true}]
+     },
+     "days": {},
+     "markers": {"count":0,"day":"2026-12-08","nextAtM":1000},
+     "totalM": 0,
+     "week": {"claimed":[],"key":"2026-12-07","m":0}
+    },
+    "steps": [
+     ["new",[1796644800000,{"forest":1500,"park":700.5}],null,{"saves":1}],
+     [
+      "care.admit",
+      ["common-blackbird","cleared",1796644800000],
+      {
+       "at": 1796644800000,
+       "doneM": 0,
+       "needM": 2000,
+       "slot": "home",
+       "source": "cleared",
+       "speciesId": "common-blackbird",
+       "uid": "common-blackbird:1796644800000"
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["credit",[800,"walk","park",null,1796644800000],null,{"events":[["marker",{"km":3}],["changed"]],"saves":1}],
+     ["care.readyCount",[],0],
+     ["credit",[5,"walk","park",null,1796644800000],null],
+     ["calendar",[],[1,"2026-12-07","2026-12-07"]],
+     [
+      "credit",
+      [5000,"bike",null,null,1796644800000],
+      null,
+      {"events":[["marker",{"km":4}],["marker",{"km":5}],["recovered",{"patient":"common-blackbird:1796644800000"}],["changed"]],"saves":1}
+     ],
+     [
+      "care.release",
+      ["common-blackbird:1796644800000",1796644800000],
+      {
+       "at": 1796644800000,
+       "doneM": 2000,
+       "needM": 2000,
+       "slot": "home",
+       "source": "cleared",
+       "speciesId": "common-blackbird",
+       "uid": "common-blackbird:1796644800000"
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["reset",[1796731200000],null,{"events":[["changed"]],"saves":1}],
+     [
+      "care.data",
+      [],
+      {
+       "daily": {},
+       "nextSlot": 1,
+       "patients": [],
+       "released": 0,
+       "slots": [{"id":"home","permanent":true},{"id":"home2","permanent":true},{"id":"home3","permanent":true}]
+      }
+     ]
+    ]
+   },
+   "Steps from before the game was opened": {
+    "of": "Movement",
+    "save": null,
+    "saved": {
+     "badges": ["km10"],
+     "biomes": {"park":39100},
+     "bonds": {},
+     "buddyId": null,
+     "care": {
+      "daily": {},
+      "nextSlot": 1,
+      "patients": [],
+      "released": 0,
+      "slots": [{"id":"home","permanent":true},{"id":"home2","permanent":true},{"id":"home3","permanent":true}]
+     },
+     "days": {"2026-12-06":30000,"2026-12-07":4000,"2026-12-08":5100},
+     "markers": {"count":15,"day":"2026-12-08","nextAtM":40000},
+     "totalM": 39100,
+     "week": {"claimed":[5],"key":"2026-12-07","m":9100}
+    },
+    "steps": [
+     ["new",[1796731200000],null],
+     [
+      "credit",
+      [5100,"walk","park",null,1796731200000],
+      null,
+      {
+       "events": [["weekly",{"km":5}],["marker",{"km":1}],["marker",{"km":2}],["marker",{"km":3}],["marker",{"km":4}],["marker",{"km":5}],["changed"]],
+       "saves": 1
+      }
+     ],
+     ["weekReached",[1796731200000],[5]],
+     [
+      "credit",
+      [4000,"walk","park",null,1796644800000],
+      null,
+      {"events":[["marker",{"km":6}],["marker",{"km":7}],["marker",{"km":8}],["marker",{"km":9}],["changed"]],"saves":1}
+     ],
+     ["weekM",[1796731200000],9100],
+     [
+      "credit",
+      [30000,"walk","park",null,1796558400000],
+      null,
+      {
+       "events": [
+        ["marker",{"km":10}],
+        ["marker",{"km":11}],
+        ["marker",{"km":12}],
+        ["marker",{"km":13}],
+        ["marker",{"km":14}],
+        ["marker",{"km":15}],
+        ["badge",{"id":"km10","km":10}],
+        ["changed"]
+       ],
+       "saves": 1
+      }
+     ],
+     ["weekM",[1796731200000],9100],
+     ["weekReached",[1796731200000],[5]],
+     ["todayM",[1796558400000],30000],
+     ["todayM",[1796644800000],4000],
+     ["todayM",[1796731200000],5100],
+     ["credit",[1000,"walk","park",null,1796731200000],null],
+     ["calendar",[],[3,"2026-12-06","2026-12-08"]]
+    ]
+   },
+   "The first step counts too": {
+    "of": "DistanceTracker",
+    "save": null,
+    "saved": null,
+    "steps": [
+     ["new",[],null],
+     ["update",[51.5,-0.1,1,3600000],null],
+     ["update",[51.500053959,-0.1,1,3604000],{"band":"walk","metres":5.999975334}],
+     ["update",[51.500107919,-0.1,1,3606000],{"band":"run","metres":6.00008653}]
+    ]
+   },
+   "Which steps count": {
+    "of": "DistanceTracker",
+    "save": null,
+    "saved": null,
+    "steps": [
+     ["new",[],null],
+     ["fastHint",[0],null],
+     ["update",[51.5,-0.1,0,0],null],
+     ["update",[51.500044876,-0.1,1,4000],null],
+     ["update",[51.500045056,-0.1,1,5000],{"band":"walk","metres":5.010005535}],
+     ["update",[51.500584559,-0.1,1,25000],{"band":"run","metres":59.990079372}],
+     ["update",[51.501125051,-0.1,1,45000],null],
+     ["update",[51.501214983,-0.1,1,85500],null],
+     ["update",[51.501304915,-0.1,1,125000],{"band":"walk","metres":9.999995956}],
+     ["update",[51.501366968,-0.1,1,125000],{"band":"vehicle","metres":6.899988314}],
+     ["update",[51.501366968,-0.1,3,130000],null],
+     ["fastHint",[150000],null],
+     ["fastHint",[150001],"run"],
+     ["update",[51.501366968,-0.1,7,160000],null],
+     ["fastHint",[170000],null],
+     ["fastHint",[181000],"bike"],
+     ["update",[51.501366968,-0.1,7.5,185000],null],
+     ["fastHint",[186000],"bike"],
+     ["update",[51.501366968,-0.1,1,190000],null],
+     ["fastHint",[300000],null]
+    ]
+   }
+  },
+  "tables": {
+   "buddy.bestFriends": [[[3,"red-fox"],false],[[4,"red-fox"],true],[[4,null],false]],
+   "buddy.calmFactor": [
+    [[2,"red-fox","eurasian-otter"],1],
+    [[3,"red-fox","eurasian-otter"],0.8],
+    [[3,"red-fox","mallard"],1],
+    [[4,"pig","red-fox"],0.8],
+    [[4,null,"red-fox"],1]
+   ],
+   "buddy.senses": [
+    [[1,"red-fox","eurasian-otter",5],false],
+    [[2,"red-fox","eurasian-otter",160],true],
+    [[2,"red-fox","eurasian-otter",160.1],false],
+    [[2,"red-fox","mallard",5],false],
+    [[2,"laying-hen","mallard",5],true],
+    [[2,null,"mallard",5],false]
+   ],
+   "distance.speedBand": [[[-1],"walk"],[[0],"walk"],[[2],"walk"],[[2.01],"run"],[[5.5],"run"],[[5.51],"bike"],[[8.3],"bike"],[[8.31],"vehicle"],[[40],"vehicle"]],
+   "movement.bondLevel": [[[0],0],[[4],0],[[5],1],[[14],1],[[15],2],[[39],2],[[40],3],[[99],3],[[100],4],[[101],4]],
+   "movement.markerDrops": [[[1],{"film":2}],[[2],{"meal":1}],[[3],{"film":2}],[[4],{"meal":1}],[[5],{"roll":1}],[[6],{"film":2}],[[105],{"roll":1}]],
+   "movement.metresToRoll": [[[0,1000],5000],[[4200,5000],800],[[5000,6000],5000],[[9999.5,10000],0.5]]
+  }
+ }
+}

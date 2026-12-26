@@ -3,10 +3,10 @@
 // the camera, so it always looks infinitely far away.
 
 import * as THREE from 'three';
-import { seeded } from './noise.js';
+import { RAD, TAU } from '../../core/base/maths.js';
+import { seeded } from '../base/noise.js';
 import { blob, blobTexture, canvasTexture } from './textures.js';
 
-const RAD = Math.PI / 180;
 const R = 160; // the dome, the sun and the clouds are this far from the camera
 const CLOUDS = { clear: 5, cloudy: 13, rain: 15, storm: 15, snow: 13, fog: 0 };
 const MOON_UP_DEG = 38;
@@ -64,7 +64,7 @@ export class PhotoSky {
     const rnd = seeded(42);
     const pos = [];
     for (let i = 0; i < 700; i++) {
-      const az = rnd() * Math.PI * 2;
+      const az = rnd() * TAU;
       const el = Math.asin(0.08 + rnd() * 0.92);
       pos.push(Math.sin(az) * Math.cos(el) * R, Math.sin(el) * R, -Math.cos(az) * Math.cos(el) * R);
     }
@@ -77,7 +77,7 @@ export class PhotoSky {
 
   /**
    * @param {{sun:{azimuth:number, altitude:number}, weather?:string, seed:number}} o
-   * @param {object} style  the sky and horizon colours (core/atmosphere.js backdropFor)
+   * @param {object} style  the sky and horizon colours (core/world/atmosphere.js backdropFor)
    */
   paint({ sun, weather, seed }, style) {
     const { night } = style;

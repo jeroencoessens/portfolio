@@ -3,9 +3,11 @@
 // light table, where you pick one up and turn it over.
 
 import * as THREE from 'three';
+import { clamp } from '../../core/base/maths.js';
+import { paper } from '../base/paper.js';
 import { Blank, clearFrames } from './frame.js';
 import { HOLES, PITCH } from './layout.js';
-import { clamp, spring, still } from './spring.js';
+import { spring, still } from './spring.js';
 import { calm } from './stage.js';
 
 const LEADER = 0.95; // its length
@@ -17,39 +19,36 @@ const KEEP = 2; // frames that exist on each side of the one you look at: you ne
 const STEADY = 0.006; // a phone in your hand always trembles: less than this isn't leaning
 
 /** What a photographer does on a contact sheet: a red grease pencil around the ones to keep. */
-const mark = (() => {
-  const plane = new THREE.PlaneGeometry(1.06, 1.317);
-  let texture;
-  return () => {
-    if (!texture) {
-      const canvas = Object.assign(document.createElement('canvas'), { width: 330, height: 410 });
-      const g = canvas.getContext('2d');
+const AROUND = [[40, 26], [170, 18], [298, 30], [306, 110], [300, 280], [304, 384], [180, 392], [34, 386], [24, 300], [30, 120], [22, 14]];
+let pencil; // drawn once, for all of them
+function mark() {
+  pencil ??= {
+    plane: new THREE.PlaneGeometry(1.06, 1.317),
+    map: new THREE.CanvasTexture(paper(330, 410, (g) => {
       g.strokeStyle = '#e5352b';
       g.lineCap = g.lineJoin = 'round';
-      const around = [[40, 26], [170, 18], [298, 30], [306, 110], [300, 280], [304, 384], [180, 392], [34, 386], [24, 300], [30, 120], [22, 14]];
       for (const [wide, seen, off] of [[8, 0.95, 0], [4, 0.5, 4]]) {
         g.lineWidth = wide;
         g.globalAlpha = seen;
         g.beginPath();
-        g.moveTo(around[0][0] - 22, around[0][1] + off);
-        for (let i = 0; i < around.length - 1; i++) {
-          const [x, y] = around[i];
-          const [nx, ny] = around[i + 1];
+        g.moveTo(AROUND[0][0] - 22, AROUND[0][1] + off);
+        for (let i = 0; i < AROUND.length - 1; i++) {
+          const [x, y] = AROUND[i];
+          const [nx, ny] = AROUND[i + 1];
           g.quadraticCurveTo(x + off, y + off * 0.6, (x + nx) / 2, (y + ny) / 2);
         }
         g.lineTo(26 + off, 4);
         g.stroke();
       }
-      texture = new THREE.CanvasTexture(canvas);
-    }
-    return new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthTest: false }));
+    })),
   };
-})();
+  return new THREE.Mesh(pencil.plane, new THREE.MeshBasicMaterial({ map: pencil.map, transparent: true, depthTest: false }));
+}
 
 export class Strip {
   /**
    * @param {{stage:object, darkroom:object, sound:object, on:{arrive:Function, seen:Function, end:Function, pick:Function}}} o
-   *   sound: ui/sound.js · on.arrive(i): a frame is in the gate · seen(i): …and developed · end(): you pulled past the last
+   *   sound: ui/film/sound.js · on.arrive(i): a frame is in the gate · seen(i): …and developed · end(): you pulled past the last
    *   one · pick(i): picked up from the table, or put back (−1)
    */
   constructor({ stage, darkroom, sound, on }) {

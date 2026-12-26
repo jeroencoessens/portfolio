@@ -2,41 +2,17 @@
 // grows (or stands) there, the ground, and plants close to the lens. Each layer is a canvas of its own, so the frame can move
 // them apart when you tilt it, and put its foil between them.
 
-import { DARK, DARKER, DAY, DEEP_SUN } from '../../data/film.js';
-import { mixHex } from '../../core/colour.js';
-import { seeded, TAU } from '../photo/noise.js';
+import * as FILM from '../../data/film/film.js';
+import { printColours } from '../../core/film/finish.js';
+import { TAU } from '../../core/base/maths.js';
+import { mixHex } from '../../core/base/colour.js';
+import { disc, paper, poly } from '../base/paper.js';
+import { seeded } from '../base/noise.js';
 import { FRAME } from './layout.js';
 
 const LOW = FRAME.H + 6;
 
-/** The colours of a biome at this time of day. */
-export function palette(biome, daylight = 'day') {
-  const day = DAY[biome];
-  const dark = DARK[daylight];
-  const c = dark ? Object.fromEntries(Object.keys(day).map((k) => [k, mixHex(day[k], dark[k], DARKER[k])])) : day;
-  return { ...c, deep: DEEP_SUN[daylight] };
-}
-
-function layer(px, draw) {
-  const canvas = Object.assign(document.createElement('canvas'), { width: FRAME.W * px, height: FRAME.H * px });
-  const g = canvas.getContext('2d');
-  g.scale(px, px);
-  draw(g);
-  return canvas;
-}
-
-const poly = (g, colour, points) => {
-  g.fillStyle = colour;
-  g.beginPath();
-  points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-  g.fill();
-};
-const disc = (g, colour, x, y, r, ry = r) => {
-  g.fillStyle = colour;
-  g.beginPath();
-  g.ellipse(x, y, r, ry, 0, 0, TAU);
-  g.fill();
-};
+const layer = (px, draw) => paper(FRAME.W, FRAME.H, draw, px);
 
 /** A row of hills from edge to edge. */
 function hills(g, colour, y, rise, rnd, waves = 2) {
@@ -145,7 +121,7 @@ const STANDS = {
  * @returns {{sky:HTMLCanvasElement, land:HTMLCanvasElement, near:HTMLCanvasElement}}
  */
 export function backdrop({ biome, daylight, seed, foot, wide, flies, white }) {
-  const colours = palette(biome, daylight);
+  const colours = printColours(biome, daylight, FILM);
   const c = { ...colours, sun: white ? colours.deep : colours.sun };
   const rnd = seeded(seed);
   const night = daylight === 'night';

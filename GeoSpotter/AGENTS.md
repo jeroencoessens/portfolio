@@ -7,9 +7,9 @@ behaviour, fix a non-obvious bug or learn something about an outside service.
 | Where | What |
 |---|---|
 | [docs/PROJECT.md](docs/PROJECT.md) | **the whole project:** vision, both apps, how the work goes, the plan, the owner's open decisions, words we use |
-| [docs/FEATURES.md](docs/FEATURES.md) | **every feature in both apps, with its code; what still differs** |
+| [docs/FEATURES.md](docs/FEATURES.md) | **the game part by part: what it does, where its code is in both apps, how to add to it; what still differs** |
 | [docs/CONTENT.md](docs/CONTENT.md) | **every species, shape, place, item and reward** (written from the data: don't edit it) |
-| [README.md](README.md) | what the game does, how to run and test it, the file map |
+| [README.md](README.md) | what the game does, how to run and test it |
 | [docs/TESTING.md](docs/TESTING.md) | how an agent tests it: commands, debug helpers, what looks like a bug and isn't |
 | [docs/HISTORY.md](docs/HISTORY.md) · [docs/DECISIONS.md](docs/DECISIONS.md) | what changed in each build · research and reasons |
 | [docs/UI.md](docs/UI.md) | **the style, and every screen: its one job, its budget of words, the rules for a new one** |
@@ -42,9 +42,10 @@ from the portfolio's **Field tests** section (`../index.html`, `../styles.css`, 
 - **Build number:** every pass the owner commits gets the next `BUILD.number` in `js/version.js` and an entry with the same
   number in docs/HISTORY.md. Tell the owner which build a pass is. When the direction, the structure or the plan changes, so does docs/PROJECT.md.
 - Ask when the direction is unclear; otherwise state assumptions and continue.
+- **No more code than it takes** (owner, build 24: "too much code can lead to bloat and unmanageability"): before you write something, look whether it's there; take out what nothing uses.
 - **Constraints:** no build step (plain ES modules, CDN versions pinned in the import map: MapLibre GL JS 6.18.0, three.js
   r187, @mapbox/vector-tile 2.0.4, pbf 4.0.1); no backend, no secrets (a future key must be referrer-restricted and treated
-  as public); small modules, no over-engineering.
+  as public).
 - **This repository is public.** Nothing private goes in it, documents and rule files included; `../data/README.md` says what data may.
 - **No runtime AI** (cost, setup, inconsistent art): curated lists plus context plus the seed. AI is fine *offline* to draft
   catalogue entries that a human checks.
@@ -58,18 +59,16 @@ from the portfolio's **Field tests** section (`../index.html`, `../styles.css`, 
 
 ## Two apps, one set of rules
 
-This web version is the **reference**; the **Unity app** (repository `geospotter_unity`) follows it. A rule or design direction changes here first: the number in `config.js`, the rule in
-`js/core/` with its golden case, and the rule file that describes it. Then `Tools/sync-web.sh` in the Unity project copies `config.js`, everything in `js/data/`, the golden outputs and the farms
+This web version is the **reference**; the **Unity app** (repository `geospotter_unity`) follows it. A rule or design direction changes here first: the number in `js/config/`, the rule in
+`js/core/` with its golden answer, and the rule file that describes it. Then `Tools/sync-web.sh` in the Unity project copies the config, everything in `js/data/`, the golden outputs and the farms
 file, and the C# port has to match the golden outputs. Native-only things (HealthKit, notifications) stay in the app.
-**Both are at build 23.** What still differs is in docs/FEATURES.md; how a build gets to the app in docs/UNITY.md.
+**Both are at build 24.** What still differs is in docs/FEATURES.md; how a build gets to the app in docs/UNITY.md.
 
-- **Only drawing and the network are written twice.** A colour, a word, a number, a shape, a query, "which of these is a park": data in `js/data/` or `config.js`, or a rule in `core/`. Never in `render/`, `ui/` or
+- **Only drawing and the network are written twice.** A colour, a word, a number, a shape, a query, "which of these is a park": data in `js/data/` or `js/config/`, or a rule in `core/`. Never in `render/`, `ui/` or
   `services/`, where the app would need its own copy.
-- **Golden outputs** (`tools/golden/*.json`, 31 cases) are the contract. Three carry their questions with them, so what you add there is checked in the app without any C#: a row in `tools/golden-tables.js` (one
-  function), a step in `tools/golden-stories.js` (an object that lives through things), a feature in `tools/golden-tile.js` (a map tile). docs/UNITY.md says which to pick.
-- **What's in `js/data/`** is only constants, besides small helpers that run at export: `theme.js` (every colour, size of type and corner of the screens; mixed by `crayons.js`), `words.js` (the words on them), `search.js` (what you can search for), `atmosphere.js` (how the world looks), `film.js` (backdrops, poses, studio, finishes), `types.js` (the two types of
-  a species), `world-labels.js`, `credits.js`, `regions.js` (where species can be at home), and the species, their facts, models and icons
-  (`catalog.js`, `species-info.js` and `models.js` join the files in `species/` and `shapes/`).
+- **Golden outputs** (`tools/golden/<part>.json`) are the contract. The questions are in `<part>.js` next to it: a row for a rule, a step in a story for an object that lives through things. The app asks the same questions by the same
+  names, so a new one needs no C# there.
+- **`js/data/`** has only constants, besides small helpers that run at export: the content of the game (species, shapes, regions, how it all looks) and its words. docs/FEATURES.md says for each part what's in which file.
 
 ## Architecture
 
@@ -77,32 +76,32 @@ file, and the C# port has to match the golden outputs. Native-only things (Healt
 GpsProvider/SimProvider ─fix─► PositionFilter ─► GameState ─events─► map objects (3D), HUD
   places: Overpass → Wikipedia · map tiles' poi layer · verified farms ─► mergePlaces ─► onOpenLand ─┬─► GameState
                                                                           symbolic scenes, wildlife ─┘
-  world.js context (season, daylight, zone, regions) + weather ─┐   (─► core/atmosphere.js: how it looks)
-  BiomeMap (decoded z14 tiles: biome, ground, places) ─► SpawnService ─► core/spawns.js, core/scenes.js (seeded) ─┘
-  photo game (core/photo-session.js) ─► Collection (+ app/album.js: its pictures) ─► field guide ─► collection and species pages
-  distance walked, a level, a captive place ─► a lost roll ─► core/rolls.js ─► Collection (seen, not met) ─► ui/rolls/ plays it
-  photos ─► pollen ─► core/bloom.js ─► flowers and animals around you
-  whatever you earn ─► yours at once ─► ui/flight.js shows where it goes
+  world.js context (season, daylight, zone, regions) + weather ─┐   (─► core/world/atmosphere.js: how it looks)
+  BiomeMap (decoded z14 tiles: biome, ground, places) ─► SpawnService ─► core/wildlife/spawns.js, core/places/scenes.js (seeded) ─┘
+  photo game (core/photo/photo-session.js) ─► Collection (+ app/collection/album.js: its pictures) ─► field guide ─► collection and species pages
+  distance walked, a level, a captive place ─► a lost roll ─► core/film/rolls.js ─► Collection (seen, not met) ─► ui/film/ plays it
+  photos ─► pollen ─► core/wildlife/bloom.js ─► flowers and animals around you
+  whatever you earn ─► yours at once ─► ui/progress/flight.js shows where it goes
   claims + photos ─► Passport ◄─ AreaNames (tile labels)
-  distance walked ─► core/distance.js ─► Movement ─► markers, goals, buddy, care ─► moment cards
+  distance walked ─► core/walking/distance.js ─► Movement ─► markers, goals, buddy, care ─► moment cards
 ```
 
-**Four layers, one direction** (`tools/check.py` guards it, and reports what nothing uses):
+**A folder for each layer, in it one for each part of the game** (base, world, map, wildlife, places, photo, care, walking, film, progress, collection, models, screens, debug: docs/FEATURES.md). The same names in both apps. So a
+feature is what's in the folders with its name, and a new file goes in one of them. `tools/check.py` guards all of this, and reports what nothing uses:
 
 | Layer | What goes there | Must not |
 |---|---|---|
-| `js/core/` | **every** game rule: pure classes and functions, events, `{load, save}` adapters; clocks (`now`) and luck (`rand`) are parameters. Ports 1:1 to C# | touch the DOM, MapLibre, three.js or the network; read the clock or `Math.random` without a parameter to override it |
-| `js/services/` | the outside world: GPS, places, tiles, farms, weather, storage, the console log. Every fetch goes through `http.js` (time limit) | hold game rules, or read `config.js` (what they need comes in through the constructor) |
+| `js/config/`, `js/data/` | the numbers you can turn · the content, colours and words | do anything |
+| `js/core/` | **every** game rule: pure classes and functions, events, `{load, save}` adapters; clocks (`now`) and luck (`rand`) are parameters. Ports 1:1 to C# | touch the DOM, MapLibre, three.js or the network; read the clock or `Math.random` without a parameter to override it; use a part that comes after its own |
+| `js/services/` | the outside world: GPS, places, tiles, farms, weather, storage, the console log. Every fetch goes through `http.js` (time limit) | hold game rules, or read the config (what they need comes in through the constructor) |
 | `js/render/`, `js/ui/` | drawing: the map and 3D scenes; the DOM. Data in, taps out through handlers | decide rules or call app/ modules |
-| `js/app/` | the glue, **one module per feature**: decides what happens and when | draw |
+| `js/app/` | the glue: what happens when | draw |
 
-- `main.js` = boot and the frame loop. `config.js` = every tunable, grouped by feature with a table of contents. Each file starts with what it does.
-- **`app/app.js`** creates every service and UI component once and holds the shared state (`app`, `world`, `view`, `sources`). App modules import each other in cycles; that's fine because nothing runs
-  at import time except registering event handlers. Don't add top-level code that *calls* another app module.
+- `main.js` = boot and the frame loop. Each file starts with what it does.
+- **`app/app.js`** creates every service and screen once and holds the shared state (`app`, `world`, `view`, `sources`). **No two modules need each other,** also not in a circle: who has news emits an event, and the map
+  (`app/map/`), the HUD and the menus (`app/screens/`) listen. A feature never tells them what to draw.
 
-**Adding a feature:** a line in docs/FEATURES.md → numbers in `config.js`, colours and words in `data/` → the rule in `core/` plus rows or a story in the golden files → a `services/` module if it needs the
-network → `app/<feature>.js` → drawing in `ui/` or `render/` → a debug hook and a `window.geospotter` helper → `tools/check.py --save` → README testing steps,
-the rule file, docs/HISTORY.md, and DECISIONS for the reasons → the app (docs/UNITY.md).
+**Adding a feature,** or only content: docs/FEATURES.md says where, for each part. Then `tools/check.py --save`, the rule file, docs/HISTORY.md, README testing steps, DECISIONS for the reasons, and the app (docs/UNITY.md).
 
 ## Before you change…
 
@@ -131,7 +130,7 @@ Claude Code loads these by itself when a file they're about is opened. With any 
 
 ## Testing
 
-After every change: `python3 GeoSpotter/tools/check.py` (one second, no browser). A deliberate change to a rule or the data: read the differences it names, then `--save`, and say so in the history.
+After every change: `python3 GeoSpotter/tools/check.py` (two seconds, no browser). A deliberate change to a rule or the data: read the differences it names, then `--save`, and say so in the history.
 After touching a page or film, also the page check in the browser. How to open the game, drive it from a script and read what you see: [docs/TESTING.md](docs/TESTING.md).
 
 ## Open threads

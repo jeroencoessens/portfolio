@@ -1,19 +1,22 @@
 ---
 paths:
-  - "js/render/*.js"
-  - "js/core/{render-set,atmosphere}.js"
-  - "js/data/{atmosphere,world-labels}.js"
-  - "js/services/{spawn-service,biome-map,vector-tiles,pace}.js"
-  - "js/app/{map,location,places,app}.js"
+  - "js/*/map/**"
+  - "js/render/{models,wildlife,walking}/**"
+  - "js/config/map.js"
+  - "js/core/world/atmosphere.js"
+  - "js/data/world/{atmosphere,world-labels}.js"
+  - "js/services/{base,world,wildlife}/**"
+  - "js/app/{world,map}/**"
+  - "js/app/app.js"
   - "js/main.js"
 ---
 
 # The map: what's drawn, the camera, loading
 
-`render/model-kit.js` → `model.js` (one, close by) / `many.js` (copies); `map-objects.js` draws everything that stands on the map, `companions.js` what moves with you,
+`render/models/model-kit.js` → `model.js` (one, close by) / `many.js` (copies); `map-objects.js` draws everything that stands on the map, `companions.js` what moves with you,
 `decals.js` ground marks and beams, `blooms.js` the flowers.
 
-## What's drawn (`core/render-set.js`, `CONFIG.RENDER`; owner: "as many real ones as possible", "a larger circle on the horizon")
+## What's drawn (`core/map/render-set.js`, `CONFIG.RENDER`; owner: "as many real ones as possible", "a larger circle on the horizon")
 
 - Everything within 2,400 m is a **real model**, at any zoom: `full` (moving parts, effects) for what's in reach, what roams and the nearest within
   130 m, up to 32; `model` (one piece, fewer triangles, still moving) up to 600 m; `low` beyond (the fewest triangles you
@@ -24,13 +27,14 @@ paths:
   cover the map.
 - At most 3,000 things (places get at least half), plus every rescue place within 2,400 m on top.
 - What you see is what is there: no dummy points of interest in the game (the debug panel's **decoys** are for performance tests only).
+- **The map's own layers** (water, grass, roads, buildings…: `CONFIG.MAP_LAYERS`) are one list for both apps: which classes, from which zoom, how wide, and the name of the colour in the palette.
 
 ## The camera
 
 - **MapLibre 6:** ESM-only, WebGL2; `map.transform` is gone; the custom layer uses `args.defaultProjectionData.mainMatrix`.
 - **Its gesture handlers fight our per-frame follow** (jitter). The map is `interactive: false`; `MapView` owns every gesture and applies one `jumpTo` per frame.
-- **Drag direction:** the world turns with the finger (`DRAG_ROTATE_SIGN` 1), settled on a phone.
-- **Zoom with one finger** (`core/tap-zoom.js`, `CAMERA.TAP_ZOOM`; owner: "like googlemaps and pokemon go"): tap, tap again and hold, slide **down = closer**, up = further, 96 px per level; a double tap = one step closer. Such a touch never turns the map or taps
+- **Drag direction:** the world turns with the finger, settled on a phone.
+- **Zoom with one finger** (`core/map/tap-zoom.js`, `CAMERA.TAP_ZOOM`; owner: "like googlemaps and pokemon go"): tap, tap again and hold, slide **down = closer**, up = further, 96 px per level; a double tap = one step closer. Such a touch never turns the map or taps
   something. A tap on a thing works at once; only walking (demo mode) waits those 0.3 s to see whether a second tap comes.
 - **Zoom ↔ tilt** follow one curve (`MAP.PITCH_CURVE`: 79° from z18, 0° at z13.2; the owner asked twice for "earlier"). Start zoom 17.1,
   sensitivities 1.0. The compass only turns the avatar ("camera turns with phone heading" is off by default).
@@ -63,18 +67,18 @@ paths:
 - **jsDelivr's `three.module.min.js` imports the full `three.core.js`:** an import-map entry redirects it to the minified core.
 - **Pale treetops read as snow:** the top of trees and plants uses the warm `sunlit` paint, not `light`.
 - **Snow and ice follow the weather, not the season** (owner): snowing or ≤ 0 °C → white; ≤ 5 °C → frost; else normal greens.
-- **You, the signpost and the marks are recipes too** (`MARKS` in `data/models.js`): change them there, for both apps.
+- **You, the signpost and the marks are recipes too** (`MARKS` in `data/models/models.js`): change them there, for both apps.
 
 ## Loading (owner: "not super frequent and harsh")
 
-- **The loading card** (owner's idea; `worldReady` in `app/location.js`, `CONFIG.LOADING`): until the tiles around you are in, 7 s at most. The world is built
+- **The loading card** (owner's idea; `worldReady` in `app/world/location.js`, `CONFIG.LOADING`): until the tiles around you are in, 7 s at most. The world is built
   behind it, so the frame loop must keep running.
-- **Never do the whole circle in one frame**, and never replace what didn't change. Long jobs `await breathe()` (`services/pace.js`: 4 ms a frame, 12 ms behind the
+- **Never do the whole circle in one frame**, and never replace what didn't change. Long jobs `await breathe()` (`services/base/pace.js`: 4 ms a frame, 12 ms behind the
   loading card); `SpawnService` makes the nearest chunk first and renews one every 150 ms.
 - `SpawnService` tells `'spawns'` (new chunks at most every 0.5 s, animals that come and go every 5 s) apart from `'places'` (new tiles, or 100 m further).
   `settled` = everything around you is there; what comes and goes later doesn't count.
 - **What never changes is looked up once,** a few per frame *before* `'places'` is told: what lives at a spot, where a place or a scene stands (`#lookUp`).
-- **What's drawn once and then remembered waits for its map tile** (`groundAt` is `undefined` until it's in), or it's drawn as nothing and never looked at again: your flowers after a slow start (`mapIsIn` in `app/bloom.js`).
+- **What's drawn once and then remembered waits for its map tile** (`groundAt` is `undefined` until it's in), or it's drawn as nothing and never looked at again: your flowers after a slow start (`mapIsIn` in `app/wildlife/bloom.js`).
 - **An unchanged spawn stays the same object** (`wildlifePoi` keeps its place per spawn) until its chunk is made again, so the renderer sees that nothing happened.
 - **`MapObjects`:** what's new grows (`changing`), what's gone shrinks (`leaving`), both drawn apart from the crowd, so that isn't rewritten each frame. The same
   thing at the same spot takes over without a blink.

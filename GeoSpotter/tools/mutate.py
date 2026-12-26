@@ -2,11 +2,11 @@
 """Would anyone notice? Changes the rules in js/core one little thing at a time (a number, a < or +, a whole statement) and
 runs the golden outputs again: whatever stays the same is a change nobody would notice, here or in the Unity app.
 
-    python3 GeoSpotter/tools/mutate.py photo          only the files with "photo" in their name (photo.js, photo-session.js)
+    python3 GeoSpotter/tools/mutate.py photo          only the rules of the photo game (any part of the game, or a piece of a file's path)
     python3 GeoSpotter/tools/mutate.py                every rule: a few minutes
 
 Many of the changes it prints are harmless (`<` for `<=` between two distances, a start value that's overwritten). For the
-others, add a row to tools/golden-tables.js or a step to tools/golden-stories.js. It works on copies; nothing here changes."""
+others, add a row or a step to tools/golden/<part>.js. It works on copies; nothing here changes."""
 
 import os
 import pathlib
@@ -125,9 +125,7 @@ def main():
         for i in range(WORKERS):
             d = pathlib.Path(tmp) / str(i)
             shutil.copytree(HERE / 'js', d / 'js')
-            (d / 'tools').mkdir()
-            for f in (HERE / 'tools').glob('golden*.js'):
-                shutil.copy(f, d / 'tools')
+            shutil.copytree(HERE / 'tools', d / 'tools', ignore=shutil.ignore_patterns('*.json', '*.html', '*.py'))
             (d / 'run.mjs').write_text(RUN)
             folders.put(d)
         right = answers(pathlib.Path(tmp) / '0')
@@ -146,7 +144,8 @@ def main():
                 folders.put(d)
             return job, got != right
 
-        jobs = [(f.name, src, *c) for f in sorted((HERE / 'js/core').glob('*.js')) if only in f.name for src in [f.read_text()] for c in changes(src)]
+        rules = {str(f.relative_to(HERE / 'js/core')): f.read_text() for f in sorted((HERE / 'js/core').rglob('*.js'))}
+        jobs = [(name, src, *c) for name, src in rules.items() if only in name for c in changes(src)]
         tried, missed = {}, {}
         with ThreadPoolExecutor(WORKERS) as pool:
             for (name, src, a, b, new), seen in pool.map(noticed, jobs):

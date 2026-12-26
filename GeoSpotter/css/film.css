@@ -1,4 +1,4 @@
-/* Film (ui/film.js): the collection as strips on a light table. Every column is one strip: its frames touch, and you see the
+/* Film (ui/film/film.js): the collection as strips on a light table. Every column is one strip: its frames touch, and you see the
    table through the sprocket holes. Measured like the frames themselves (render/film/layout.js): one is 100 wide and 126 high,
    with a picture of 78 × 120 in it that starts at 11, 3. The colour in --hole is that of the page. */
 
@@ -55,7 +55,7 @@
 .blank .frame-picture {
   color: var(--film-shape);
 }
-/* A picture fills whatever it's in (ui/film.js drawPage), and develops as it comes in. */
+/* A picture fills whatever it's in (ui/base/page.js drawPage), and develops as it comes in. */
 [data-picture] {
   overflow: hidden;
 }
@@ -156,10 +156,7 @@
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
 }
 .frame-words b {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  overflow: hidden;
   font: 800 min(var(--f-text), 125cqw / var(--n)) / 0.94 var(--display); /* its longest word fits (--n letters) */
   letter-spacing: -0.01em;
   text-transform: uppercase;

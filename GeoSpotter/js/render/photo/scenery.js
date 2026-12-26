@@ -6,10 +6,11 @@
 // The order in which luck is drawn is part of the picture: adding a call shifts everything after it, and the app has to follow.
 
 import * as THREE from 'three';
-import { hex, mix, mul, writeLinear } from '../../core/colour.js';
-import { ATMOSPHERE } from '../../data/atmosphere.js';
+import { clamp, TAU } from '../../core/base/maths.js';
+import { hex, mix, mul, writeLinear } from '../../core/base/colour.js';
+import { ATMOSPHERE } from '../../data/world/atmosphere.js';
 import { KINDS, sceneryMaterial } from './scenery-kinds.js';
-import { seeded, TAU } from './noise.js';
+import { seeded } from '../base/noise.js';
 
 const ORBIT_M = 16; // reference metres: the camera walks round the subject about this far out
 const TALL_M = 1.9; // an animal at least this tall stands out above the flowers; for a lower one they grow lower
@@ -32,14 +33,14 @@ export class Scenery {
   }
 
   /**
-   * @param {object} s  the style (core/atmosphere.js backdropFor)
+   * @param {object} s  the style (core/world/atmosphere.js backdropFor)
    * @param {import('./layout.js').Layout} l
    * @param {string} [group]  the subject's group of life: no trees close by while you study a tree
    */
   paint(s, l, group) {
     Object.assign(this, { s, l, R: seeded(l.seed) });
     this.near = l.subjectRadius * 1.25;
-    this.low = Math.min(1, Math.max(0.35, l.subjectHeight / TALL_M));
+    this.low = clamp(l.subjectHeight / TALL_M, 0.35, 1);
     this.clear = l.clearRadius; // nothing tall inside it, so nothing stands between the camera and the animal
     this.treesFrom = group === 'tree' ? 46 : this.clear + 2;
     this.stem = mix(s.grassDark, hex('#3f8a35'), 0.4);

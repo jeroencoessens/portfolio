@@ -27,7 +27,7 @@
   </script>
 </head>
 <body>
-  <h1>The shapes of <code>js/data/models.js</code></h1>
+  <h1>The shapes of <code>js/data/models/models.js</code></h1>
   <p>Every animal and plant as the game draws it: close by from four sides, then as one of many copies and as a far one on the horizon (with
     their triangles), its icon, and the species that share it, each in its own coat. Change a recipe and reload. Show only some with
     <code>?only=fox,seal</code>, bigger with <code>&amp;size=300</code>, in the snow with <code>&amp;snow=1</code>, or on other species with
@@ -35,13 +35,13 @@
   <div id="shapes"></div>
   <script type="module">
     import * as THREE from 'three';
-    import { coatOf } from '../js/core/skins.js';
-    import { CATALOG } from '../js/data/catalog.js';
-    import { svgIcon } from '../js/data/icons.js';
-    import { CREATURES } from '../js/data/models.js';
-    import { ManyModels } from '../js/render/many.js';
-    import { creatureRecipe, farGeometry } from '../js/render/model-kit.js';
-    import { Model } from '../js/render/model.js';
+    import { coatOf } from '../js/core/wildlife/skins.js';
+    import { CATALOG } from '../js/data/wildlife/catalog.js';
+    import { svgIcon } from '../js/data/screens/icons.js';
+    import { CREATURES } from '../js/data/models/models.js';
+    import { ManyModels } from '../js/render/models/many.js';
+    import { creatureRecipe, farGeometry } from '../js/render/models/model-kit.js';
+    import { Model } from '../js/render/models/model.js';
 
     const asked = new URLSearchParams(location.search);
     const only = asked.get('only')?.split(',');
@@ -56,7 +56,7 @@
     scene.background = new THREE.Color('#b9e3f5');
     const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: when.snowy ? '#eef4f6' : '#a5da90' }));
     ground.position.y = -0.01;
-    const sun = new THREE.DirectionalLight('#ffffff', 2.4); // the map's light (render/three-layer.js)
+    const sun = new THREE.DirectionalLight('#ffffff', 2.4); // the map's light (render/map/three-layer.js)
     sun.position.set(-0.6, 1, 0.4);
     scene.add(ground, sun, new THREE.HemisphereLight('#ffffff', '#6fae7a', 2.2));
     const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 200);

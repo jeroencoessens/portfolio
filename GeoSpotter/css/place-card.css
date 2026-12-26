@@ -1,4 +1,4 @@
-/* The place card (ui/place-card.js): a page in the crayon of that kind of place, with a disc to spin or to hold, as thick as every other
+/* The place card (ui/places/place-card.js): a page in the crayon of that kind of place, with a disc to spin or to hold, as thick as every other
    button. Its rim is yellow when you can do something here, as the place is on the map. */
 
 .place-card {
@@ -8,8 +8,6 @@
   gap: 18px;
   padding-bottom: calc(108px + var(--safe-bottom)); /* the content stays clear of the close X */
   background: var(--bright);
-  user-select: none;
-  -webkit-user-select: none;
 }
 .place-head {
   display: grid;
@@ -82,6 +80,7 @@
   stroke: var(--ink);
   stroke-width: 4;
   stroke-linecap: round;
+  stroke-dasharray: 1; /* of its pathLength (ui/places/place-card.js) */
 }
 .place-status {
   margin: 22px auto auto;

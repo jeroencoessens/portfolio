@@ -21,9 +21,10 @@ marked *(unverified)*. What's still to decide is in [PROJECT.md](PROJECT.md#8-de
 | Walking, stamps | updates 6, 8, and [MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md) |
 | Lost rolls, frames of film, seen or met | updates 17, 18, and [FILM-PACKS.md](FILM-PACKS.md) |
 | Where a species lives, how many there are, what they cost | update 21 |
-| How web and app stay the same | update 19 |
+| How web and app stay the same | updates 19, 23 |
+| How the code is divided, what's left out of it | update 23 |
 
-**Overtaken since:** colours and edges chosen screen by screen, three views of the collection (one style, search and filters, build 23), six parts of the world as the only regions (rings, build 22), berries, seed packets, rolls for pollen and the bubbles that carried rewards (build 21), the photo as an instant print and the film pack as a page of its own (build 19), pins for far things (models to the horizon, build 16), the sticker book (the collection, build 17), animals that run off (they startle and stay, build 13),
+**Overtaken since:** one long `config.js`, golden cases in four files, a feature per file in `app/` that calls the others (build 24), colours and edges chosen screen by screen, three views of the collection (one style, search and filters, build 23), six parts of the world as the only regions (rings, build 22), berries, seed packets, rolls for pollen and the bubbles that carried rewards (build 21), the photo as an instant print and the film pack as a page of its own (build 19), pins for far things (models to the horizon, build 16), the sticker book (the collection, build 17), animals that run off (they startle and stay, build 13),
 butcher and organic shops (gone, builds 15 and 16), overpass-api.de (left out, build 11), `.glb` models (models are data, build 15).
 
 ## 1. POI data source
@@ -58,7 +59,7 @@ A grid gives deterministic cache keys, so revisiting a street costs no network r
 | Pure three.js + tile loader | Yes | Yes | — | You'd rebuild tiling, LOD and styling yourself |
 | Threebox | — | — | Unmaintained since 2022. Relies on `map.transform`, which v6 removed. | No |
 
-**Tiles: [OpenFreeMap](https://openfreemap.org)** vector tiles (OpenMapTiles schema) with **our own style** (`js/render/map-style.js`): bright and label-free.
+**Tiles: [OpenFreeMap](https://openfreemap.org)** vector tiles (OpenMapTiles schema) with **our own style** (`js/render/map/map-style.js`): bright and label-free.
 - No key, no registration and no request limits. Commercial use is allowed.
 - Provided as-is, with no SLA.
 
@@ -211,7 +212,7 @@ The question: how to "scan and collect" in a nature game without AI recognition 
 
 **Answer: decide what's there from data, and make the scan a moment rather than a recognition step.**
 
-1. **A static, curated catalogue** (`js/data/catalog.js`). Each species has: realm, biomes, local seasons, day/twilight/night, optional weather, rarity, art archetype, tint and one true fact. AI is useful *offline* to draft entries against this schema; a human then checks them. It's not used at runtime.
+1. **A static, curated catalogue** (`js/data/wildlife/catalog.js`). Each species has: realm, biomes, local seasons, day/twilight/night, optional weather, rarity, art archetype, tint and one true fact. AI is useful *offline* to draft entries against this schema; a human then checks them. It's not used at runtime.
 2. **Real-world context** works out where you are: realm, biome from map data, season, daylight, weather.
 3. **A world seed** decides where and when each species appears, so everyone shares one world (below).
 4. **Observe** is a short focus game (timing a breathing ring), followed by the reveal card. There's no camera and no API cost, and every result is a catalogue entry with consistent art.
@@ -310,7 +311,7 @@ The owner's calls: snow should follow the current weather, not the season; the r
 | Rescue & recovery on the web | Patients recover with in-game km; Liberate always gives one (seeded per place), sanctuaries 25 %, cleared areas 30 %; 1 home slot + foster slots | Proves the loop before native, and gives Liberate a lasting consequence |
 | Milestones on the web | Trail markers (signpost + bubbles, 15/day), weekly goals 5/25/50 km (Monday, local), calendar without streaks, distance and biome badges | Cheap to build on in-game distance; the proposal had goals native-only |
 | Feedback | One queued "moment card" style for level up, weekly goal, rescue, release and bond level; everything else is bubbles, the signpost and small toasts | Few words on the main view, and bursts of events (a km can bring several) don't pile up |
-| Code layout | main.js (1,300 lines) split into `js/app/*` around a shared `app.js`; `core/movement.js` new; `ui/walks-ui.js`, `ui/moment.js`, `ui/format.js` new; unused builders, CSS and legacy fields removed | Readable modules for the next agents, and a clear line between rules (`core/`), glue (`app/`) and drawing (`render/`, `ui/`) |
+| Code layout | main.js (1,300 lines) split into `js/app/*` around a shared `app.js`; `core/walking/movement.js` new; `ui/walks-ui.js`, `ui/screens/moment.js`, `ui/base/format.js` new; unused builders, CSS and legacy fields removed | Readable modules for the next agents, and a clear line between rules (`core/`), glue (`app/`) and drawing (`render/`, `ui/`) |
 | Native plan | docs/UNITY.md: what must stay identical, what the web skipped, P0/P1/P2 priorities, choices for map rendering and the data pipeline | So the Unity work starts from the same direction and doesn't lose the deterministic world |
 
 ## Update 7 (6 Dec 2026): camera defaults, physical claiming, a deeper photo game, rescue landmarks
@@ -333,10 +334,10 @@ From playtest feedback the owner passed on.
 | Topic | Decision | Why |
 |---|---|---|
 | Build number | `js/version.js` (`BUILD.number`, shown in the debug panel header and logged at start); bumped with every pass the owner commits, matching the History in AGENTS.md. This pass is **build 9** (history items 1–8 were the earlier passes) | The owner needs to see on the phone whether a deploy arrived (Pages caches for 10 minutes) |
-| Map credits | No (i) on the map. Credits on the intro screen, in the context popover and in the debug panel (`data/credits.js`) | The owner wanted the (i) gone or closed. The OSM attribution guideline allows a start-screen credit plus licence links in an easy-to-find menu; a debug-only credit would not be "easily locatable", so the popover has them too |
+| Map credits | No (i) on the map. Credits on the intro screen, in the context popover and in the debug panel (`data/screens/credits.js`) | The owner wanted the (i) gone or closed. The OSM attribution guideline allows a start-screen credit plus licence links in an easy-to-find menu; a debug-only credit would not be "easily locatable", so the popover has them too |
 | Stamps (field passport) | Place stamps (one per real place claimed) and area postmarks (neighbourhood, village or town) that list the places stamped and species photographed there. Bag → Places became Bag → Stamps (its stats kept). Greyed stamps for places nearby without a stamp | ROOST.md recommendation 3, chosen by the owner: a collection of places "akin to the animals we snap" |
 | Area names | From the `place` labels in the OpenFreeMap tiles (z12 for the area, z10 for the city), not from a geocoder | Nominatim's usage policy forbids automatic reverse lookups ("periodic requests from apps", "reverse queries in a grid") and limits the whole app to 1 req/s. Tile labels are free, already cached, and the same for every player (useful for any future social feature) |
-| Code structure | `js/app/` one module per feature; `ui/` split into screens, HUD, menus + one module per tab, place card, photo game, bubbles; `data/world-labels.js`; shared `services/vector-tiles.js`; `config.js` grouped by feature with a table of contents; one stylesheet per feature | The owner asked for a clean, readable, maintainable codebase "split clearly between the features", ready for additions. No features were changed; config values were checked identical before and after |
+| Code structure | `js/app/` one module per feature; `ui/` split into screens, HUD, menus + one module per tab, place card, photo game, bubbles; `data/world/world-labels.js`; shared `services/world/vector-tiles.js`; `config.js` grouped by feature with a table of contents; one stylesheet per feature | The owner asked for a clean, readable, maintainable codebase "split clearly between the features", ready for additions. No features were changed; config values were checked identical before and after |
 | Small unifications | Group nouns in one place (`CONFIG.GROUP_NOUNS`, so fungi are "mushroom" everywhere, as the photo game already said); place-kind icons in `POI_KINDS[k].icon` | The same lists lived in two or three files |
 
 ## Update 9 / build 10 (7 Dec 2026): plants are studied, an effortless spin, the home-screen status bar
@@ -357,7 +358,7 @@ From playtest feedback the owner passed on.
 | Photo look | Eye-level camera fitted to the animal's size; a sky dome with the real sun's glare (Good light becomes visible); clouds by weather; stars at night; a soft shadow; a dappled ground; biome scenery (trees in forests, reeds by water, rocks on mountains), instanced; shutter blink, blur on a miss, fading hints, a polaroid that develops | The scene was a flat green plane seen from above with a tiny animal. A wildlife photo is taken at eye level against a background. The reveal for species you've met is shorter (no fact), with "Best photo yet" when it beats your record, because players repeat this most |
 | iOS status bar | `<body>`'s background and `theme-color` follow the map's sampled top-edge colour; full-screen views set their own; overlays get a solid colour under their gradients | Build 10's `black-translucent` didn't remove the blue bar. Community findings that agree with the WebKit source (not Apple docs): Safari 26 colours its bars from the page (a full-width fixed element's background, else `<body>`'s), not from `theme-color`, and some iOS 26.x/27 builds draw an opaque bar in home-screen apps anyway (WebKit bug 301994). Whatever iOS does, the bar now matches the top of the screen. Unverified on an iPhone. Sources: joe-bell/skills `apple-web-app` references (theme-color-and-status-bar, ios-26-notes) |
 | Overpass | Endpoints: overpass.private.coffee and maps.vk.com (the new host of maps.mail.ru). overpass-api.de removed. An HTML answer is a failure; the endpoint that answered last goes first; failures are log lines, not toasts | The owner's start-up error was private.coffee answering 200 with an HTML page. The OSM wiki (Dec 2026) says the main instance's policy discourages "websites and apps that only use OpenStreetMap data"; private.coffee and VK welcome any project. Both failed once in testing (HTML, 504), so OSM detail remains at the mercy of public servers; tile places and Wikipedia fill in |
-| Debug log | `services/console-log.js` records console calls, uncaught errors and rejections (600 lines, plus 300 from the last session in localStorage); Debug › Log › Copy log adds a device header | The home-screen app has no developer tools. The owner asked for a log they can paste into the chat |
+| Debug log | `services/debug/console-log.js` records console calls, uncaught errors and rejections (600 lines, plus 300 from the last session in localStorage); Debug › Log › Copy log adds a device header | The home-screen app has no developer tools. The owner asked for a log they can paste into the chat |
 
 ## Update 11 / build 12 (8 Dec 2026): a fuller map, more wildlife, a sturdier codebase
 
@@ -369,7 +370,7 @@ From playtest feedback the owner passed on.
 | Clearing | Radius 80 → 50 m; a spot counts once photographed after the visit, even if it re-rolled | Stops now draw ~9 spawns within 80 m that rotate while you work; 50 m keeps the effort at the old ~4 |
 | Code review | A fresh-eyes review (agent) found 25 issues; fixed: frozen roamers and stale models, rewards paid only when their card played, double level ups, tile fetches without timeout, the buddy jumping on re-centring, photo rules and the snow rule outside core/, drawing code in app/, duplicated helpers and dead code | The owner wants a clean codebase for the Unity port. Left for a follow-up: clearing, rescue, distance filter and buddy perks into core/, label-as-key checks, golden-output tests |
 | Unity | Not yet: validate the loop on real walks, finish the port contract (all rules in core/, golden tests), then start P0 while the web stays the sandbox | The web is still the fastest way to find the fun; native wins on background distance, notifications, screen control and performance |
-| Port contract | Every game rule now lives in core/: clearing and roamers (`core/clearing.js`, with the biome and context saved at clear time), rescue (`core/rescue.js`), the distance filter (`core/distance.js`), buddy perks and moods (`core/buddy.js`), groups (`core/groups.js` over one `CONFIG.GROUPS` table), drops by level (`core/inventory.js`); place kinds carry their action texts and rescue role; movement takes its clock everywhere. `tools/golden.html` runs 16 golden cases against `tools/golden/*.json` | The owner asked to do the follow-up from the review here. A C# port needs one place for the rules and something exact to diff against; the golden files are that reference, and they also catch accidental rule changes in refactors |
+| Port contract | Every game rule now lives in core/: clearing and roamers (`core/wildlife/clearing.js`, with the biome and context saved at clear time), rescue (`core/care/rescue.js`), the distance filter (`core/walking/distance.js`), buddy perks and moods (`core/walking/buddy.js`), groups (`core/wildlife/groups.js` over one `CONFIG.GROUPS` table), drops by level (`core/progress/inventory.js`); place kinds carry their action texts and rescue role; movement takes its clock everywhere. `tools/golden.html` runs 16 golden cases against `tools/golden/*.json` | The owner asked to do the follow-up from the review here. A C# port needs one place for the rules and something exact to diff against; the golden files are that reference, and they also catch accidental rule changes in refactors |
 
 
 ## Update 12 / build 13 (10 Dec 2026): names for the Unity models, a calmer photo screen, collectible skins
@@ -386,7 +387,7 @@ are in core/ with golden cases, and the Unity port follows them exactly (docs/UN
 | Skins | Five colour skins for every catalogue entry (plants too: colour variants of flowers, trees and fungi read naturally): Classic 50, Golden 20, Dusky 20, Ember 5, Frost 5 (weights). Seeded per encounter: `skinOf(worldSeed, instance)` = weighted pick with `unit(hash32(worldSeed, hashString(instance), 7))`. Spawns and roamers carry `skin`. The look is the species tint blended toward the skin's colour by its `mix` (per RGB channel, rounded half up), listed in `CONFIG.SKINS` so Unity can match | A bigger collection without more art: every species gains five things to find. Seeding keeps the world shared (two friends at one spot see the same Ember fox). A blend toward a named colour keeps each label true (a golden fox is golden-ish) and is exact integer maths in any language |
 | Shiny | A local roll per player, not seeded from the world: `isShiny(playerSeed, instance)` = `unit(hash32(playerSeed, hashString(instance), 8)) < 1/256`; `playerSeed` is a random uint32 made once per device and saved (`player`). Its look is the tint's complement, shown in the photo scene with twinkling stars (on the map the spot shows its seeded skin, so the shiny is a surprise up close). It replaces the look; the encounter's skin is still recorded | Stable for that player and encounter (reopening can't re-roll it), but nobody can predict another player's shinies or share a "shiny spot" |
 | Collection | `observe()` records `data.skins[species]` (skin ids in first-seen order) and `data.shiny[species]` (first time); both absent until something is recorded. The reveal card names the look ("Dusky look", "New look!", "Shiny!"); the sticker book shows five skin dots and a shiny star per found species. No XP for skins yet | Old saves and the golden `collection` output stay valid; rewards for looks can come later once the collection proves fun |
-| Shared hashes | The hashes and the weighted pick moved to `core/hash.js` (spawns.js re-exports them) | spawns.js attaches the skin and skins.js needs the hashes; a shared module avoids the two importing each other |
+| Shared hashes | The hashes and the weighted pick moved to `core/base/hash.js` (spawns.js re-exports them) | spawns.js attaches the skin and skins.js needs the hashes; a shared module avoids the two importing each other |
 | Golden cases | `photo` gains a `moving` sequence and `orbitMoving`; a new `skins` case (skins of fixed ids, the counts over 10,000 ids, shinies for a fixed player seed and over 100,000 ids, the look tints, a collection with skins and a shiny). The golden page now compares the output before the catalogue version, so a catalogue bump shows "same output" for untouched rules | The Unity port must reproduce these numbers exactly; the catalogue bump would otherwise flag every case and hide the real differences |
 
 ## Update 13 / build 14 (11 Dec 2026): one close button, a nervousness meter, a seasonal photo backdrop
@@ -438,7 +439,7 @@ patients; about three rescue places within 500 m. Rules are shared with the Unit
 
 | Topic | Decision | Why |
 |---|---|---|
-| Models as data | `js/data/models.js` replaces the building code in `creatures.js` and `assets.js`; the Unity app reads the same file | Two apps, one set of models: a new animal is made once. The optional `.glb` loading went with it (nobody used it) |
+| Models as data | `js/data/models/models.js` replaces the building code in `creatures.js` and `assets.js`; the Unity app reads the same file | Two apps, one set of models: a new animal is made once. The optional `.glb` loading went with it (nobody used it) |
 | One id per place | The map tiles' feature ids turned out to be OSM ids × 10 + a type digit, so a place has the same id whichever source saw it first | Before, visiting a park known from the tiles didn't count once Overpass answered, and the animal waiting there could differ between two phones. Old saves are renamed once |
 | The photo game | The encounter (ring, nerves, moments, berry, shots) is one core class with a golden case; the screen only draws it | It was the last big piece of rules inside a UI file |
 | Docs | The history moved to HISTORY.md; AGENTS.md went from 65 KB to 28 KB | Agents read it at every start; it has to be short enough to be read whole |
@@ -575,7 +576,7 @@ question was each time: how do we make sure this doesn't have to be found out ag
 | One command | `python3 tools/check.py`, with macOS's own JavaScriptCore | There's no build step to catch a wrong import, an unused function or a species without an icon. No Node needed, one second |
 | What the map means | `CONFIG.MAP_CLASSES`: which tags are a park, a forest, a closed area; which articles are a place. Queries, tiles and biomes all read it | It was spread over several modules in both apps. The places a phone keeps are filed under a hash of the classes, so a change asks for them again by itself |
 | Articles from Wikipedia | Only when the title *is* the place ("Primrose Hill"), not when it contains its name ("Queen's Hotel, Primrose Hill") | No real businesses or buildings in the game (owner) |
-| How the world looks | Data (`atmosphere.js`) plus one rule that mixes it (`core/atmosphere.js`) | Season × weather × light × biome is a big table. 302,232 colours compared between the apps: none differs |
+| How the world looks | Data (`atmosphere.js`) plus one rule that mixes it (`core/world/atmosphere.js`) | Season × weather × light × biome is a big table. 302,232 colours compared between the apps: none differs |
 | The photo scene | Stays drawing code, but the app's files mirror the web's one by one, with the same seeds in the same order | As data it would be a language of its own. Mirrored, the same spot gives the same trees, stones and clouds in both: 21 scenes compared |
 | Symbolic scenes | Where one stands is looked up once and remembered; what comes and goes is worked out from that | A look-up asks the map up to 30 times. Doing a hundred of them whenever a bird appeared was the longest frame after a jump, in both apps |
 | `drawPage` keeps pictures | …and copies one that's on the page twice | Moving an `<img>` empties the place it was in. That was the empty frame the owner saw |
@@ -626,7 +627,7 @@ that explain themselves, and rewards that fly without holding you up. They're on
 | Berries | Gone | Feeding a wild animal for a photo is what a photographer shouldn't do. It was the strongest button on the screen |
 | The white flash | Gone | We say "no flash" and then flashed |
 | At night | The photo is exposed longer than what you see (`EXPOSURE_AT_NIGHT` 4) | That's what a camera does. You see on the photo what you hardly saw through the viewfinder, and that's a small wonder |
-| The camera's settings under every photo | Worked out from the approach, the zoom, the light, the weather and the film (`core/exposure.js`), not saved | "420 mm · f/5.6 · 1/500 s" under a heron on a grey day, "130 mm · f/2 · 1/60 s · ISO 3200" under an owl at night: after twenty photos you see the pattern. Old photos have it too |
+| The camera's settings under every photo | Worked out from the approach, the zoom, the light, the weather and the film (`core/photo/exposure.js`), not saved | "420 mm · f/5.6 · 1/500 s" under a heron on a grey day, "130 mm · f/2 · 1/60 s · ISO 3200" under an owl at night: after twenty photos you see the pattern. Old photos have it too |
 | Film by its speed | 200, 800, 3200, instead of Film, Fine and Pro | The better film was called "fine-grain", which is the opposite of what fast film is. Now it's true, and the number means something |
 | The collection opens on your last photos | One strip of 36, a whole roll, in place of the statistics | Looking back is the reward. The numbers were asking for more |
 | Freeing animals gives film | The first captive place each day has a lost roll | *Film instead of cages:* that's how you see animals from the other side of the world. Once a day, because a zoo has dozens of enclosures on the map |
@@ -763,7 +764,7 @@ coherent. Make it robust and clean in the structure so that it's easy to modify 
 | Yellow | Means "you can do this now", and nothing else. One yellow button per screen | You find what to do without reading. As soon as a second thing is yellow it stops working, so a script counts them |
 | What's chosen | Stays down, in the bright colour | As on a cassette player: you see which one is in |
 | A crayon for every page | The band, the page and the edges of its buttons | You know where you are without reading, and it's the one place where the game may be as colourful as the animals |
-| How the colours are mixed | In [Oklab](https://bottosson.github.io/posts/oklab/): five tones by the same recipe, each crayon at the lightness where it's at its best (`data/crayons.js`) | With the same lightness for all, yellow came out as mustard and red as salmon. And a new colour is two numbers |
+| How the colours are mixed | In [Oklab](https://bottosson.github.io/posts/oklab/): five tones by the same recipe, each crayon at the lightness where it's at its best (`data/screens/crayons.js`) | With the same lightness for all, yellow came out as mustard and red as salmon. And a new colour is two numbers |
 | Words on a colour | Always ink | White on yellow, lime or a light blue can't be read in the sun. `check.py` measures every pair (4.5 : 1) |
 | Over the map | The same buttons with a darker edge | On snow a pale edge disappears |
 | The typeface | [M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c), 500 and 900. Free, SIL Open Font License | Compared on real screens with Grandstander, Sour Gummy, Baloo 2 and Zen Maru Gothic. It's playful without being a comic, it has a really heavy weight, and its strokes end like those of the pictograms. 42 KB for both weights |
@@ -777,12 +778,12 @@ Looked at and left out: a naturalist's field guide (cream paper, serif letters: 
 
 | Topic | Decision | Why |
 |---|---|---|
-| Colours, corners, sizes | `data/theme.js`, from which both style sheets are written | The app had a copy of every colour. That's how they drift apart |
+| Colours, corners, sizes | `data/screens/theme.js`, from which both style sheets are written | The app had a copy of every colour. That's how they drift apart |
 | What a button is made of | `css/pieces.css`, for both: the app's sheet is translated from it (`tools/uss.js`) | Unity's style sheets are nearly CSS. What they don't have (distance between things, `:disabled`, chosen, unfolded) is written differently, by the same rules every time |
 | What the app can't do | A check says so, on the web | You find out while you're drawing, not weeks later in the other repository |
 | Seeing it | `tools/style.html`: every piece, a knob for every number, and the lines to keep | Nobody can judge a colour from its number |
-| The words | `data/words.js` | The same sentence in both, and all of them on one page to read through |
-| The pictograms | One list, `data/icons.js`. Those from Lucide and Tabler are written out as plain paths like our own (arcs became curves; every one compared with the original, dot by dot) | The app had its own drawing of some seventy, so a backpack, a paw or a roll of film looked different in each |
+| The words | `data/screens/words.js` | The same sentence in both, and all of them on one page to read through |
+| The pictograms | One list, `data/screens/icons.js`. Those from Lucide and Tabler are written out as plain paths like our own (arcs became curves; every one compared with the original, dot by dot) | The app had its own drawing of some seventy, so a backpack, a paw or a roll of film looked different in each |
 
 ### Folded up, not thrown away
 
@@ -810,3 +811,42 @@ next animal, so who likes to read about the camera sees it every time.
 | A tap on something | Works at once, as before | Waiting to see whether a second tap comes makes a game feel slow. Only walking in demo mode waits, 0.3 s |
 
 Checked in a desktop browser at 390 × 844, 320 × 568, 844 × 390 and 1280 × 800, the zoom with simulated touches; not on a phone.
+
+## Update 23 / build 24 (26 Dec 2026): a structure to grow in
+
+The owner: "This app is now quite big in size and scope and we need to be able to handle it in chunks of functionality in content for future expansion", "clean up and remove any unnecessary code and assets", "too much code can lead to bloat and unmanageability,
+check if you can refactor to make the code and structure more concise without losing features or content".
+
+### What was in the way
+
+Both apps were read whole, file by file, before anything moved. The layers held, but for a handful of small rules that had stayed in a screen. Inside a layer, though, there was no order. The web had 41 files of rules next to each other in one folder; the app had divided the same rules in seventeen folders with names of its own. In the glue, 15 of the 25
+features were tied into one knot (in the app 17 classes): each called others, which called it back, so nothing could be read, tried or taken out by itself. And much of the app was in between: classes that carried words from one place to the next, a second version of what Core already said, tests that wrote the web's questions out again.
+
+### Decisions
+
+| Question | Decision | Why |
+|---|---|---|
+| Divide by layer or by feature? | **Both: layers on top, in each the same fourteen parts** | A folder per feature with everything in it reads nicely, but then nothing stops a rule from drawing. In Unity a layer is an assembly, so the compiler guards it; on the web `check.py` does. With the same names in every layer, a part is still found in one look |
+| Which parts? | What a player would call them (wildlife, places, photo, film…), and base, models, screens and debug for what serves all of them | Names that came from the code ("spawns", "movement") meant something else in each app |
+| In what order? | base → world → map → wildlife → places → photo → care → walking → film → progress → collection. A rule only uses parts before its own | Then the first parts can be understood, and changed, without the later ones. The collection knows about photos; a photo doesn't know there's a collection |
+| How do features work together? | **Who has news says so (an event); who cares listens** | A stop that's visited doesn't know there's a HUD. A new feature that wants to know about visits needs no change to the stop |
+| One list of numbers | A file per part, still one `CONFIG` | Nobody read 883 lines to find one; the app gets the same single JSON |
+| Shared questions for the rules | A file per part, asked **by name** in the app | A new rule needed its question on the web, and a line in the app to ask it. The second was the one that got forgotten |
+| Pages of the menus | A function that returns a page, and a row in a table | Each page had a way of its own to be opened, counted and drawn again |
+| What did *not* get shorter | The content, the comments that say why, code that draws something different in each app | Shorter isn't clearer there. Nothing was squeezed onto one line to count less |
+| TypeScript, a bundler, a framework | Still none | They'd bring a build step and packages to keep up with; the guards that matter fit in `check.py`, which takes two seconds |
+
+### How we know nothing changed
+
+Before the first change everything was recorded: 94 views of the web's pages at three sizes, with the place and look of every element; the style of the map in 216 combinations of season, weather and light; 233 pictures of film and photos; in the app 116 pictures of all species, places and photo scenes, and every step of
+the play-through. Afterwards they were laid next to each other. What differs is in the history of build 24, each on purpose.
+
+| | Web before | after | App before | after |
+|---|---|---|---|---|
+| Code, without content and tests (lines) | 19,974 | 19,511 | 40,922 | 34,446 |
+| Content (lines) | 10,588 | 10,582 | the web's | the web's |
+| Tests and tools (lines) | 4,198 | 3,924 | 3,977 | 1,951 |
+| Features tied in a knot | 15 | 0 | 17 | 0 |
+| In the repository | 3.2 MB | 3.0 MB | 71 MB | 40 MB |
+
+**Longer than most, and left so:** the 3D scenes (`scenery.js`, `strip.js`, `map-objects.js`: 430 to 450 lines each) and their twins in the app. Each is one thing that only makes sense together.

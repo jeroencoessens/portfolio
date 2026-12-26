@@ -1,4 +1,4 @@
-// The see-through canvas over a page that film, pouches and canisters are on (ui/rolls/roll-view.js). Measured in frames: a
+// The see-through canvas over a page that film, pouches and canisters are on (ui/film/roll-view.js). Measured in frames: a
 // frame is 1 wide, (0, 0) is the middle of the screen. It draws only when something moved. It has a WebGL context of its own,
 // so whoever opens it has to close it.
 

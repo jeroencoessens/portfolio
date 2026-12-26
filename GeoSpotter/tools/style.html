@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- The style of both apps, all of it on one page: every piece of css/pieces.css in every crayon of js/data/theme.js. Turn a knob and it
+<!-- The style of both apps, all of it on one page: every piece of css/pieces.css in every crayon of js/data/screens/theme.js. Turn a knob and it
      changes here at once; what you want to keep you copy to theme.js. Open it from a server: /GeoSpotter/tools/style.html -->
 <html lang="en">
 <head>
@@ -45,15 +45,15 @@
     <h2>To keep it</h2>
     <p id="wrong"></p>
     <pre id="changed"></pre>
-    <p class="small quiet">Put these lines in js/data/theme.js, run tools/check.py --save, and both apps have it (the Unity app with its Tools/sync-web.sh).</p>
+    <p class="small quiet">Put these lines in js/data/screens/theme.js, run tools/check.py --save, and both apps have it (the Unity app with its Tools/sync-web.sh).</p>
   </aside>
   <section id="page" class="page"></section>
 </main>
 <script type="module">
-  import { boxOf } from '../js/data/crayons.js';
-  import { COLORS, HUES, HUE_OF, SHAPES, TONES, TYPE } from '../js/data/theme.js';
-  import { svgIcon } from '../js/data/icons.js';
-  import { bar, dots, facts, fold, kind, pebble, tag } from '../js/ui/pieces.js';
+  import { boxOf } from '../js/data/screens/crayons.js';
+  import { COLORS, HUES, HUE_OF, SHAPES, TONES, TYPE } from '../js/data/screens/theme.js';
+  import { svgIcon } from '../js/data/screens/icons.js';
+  import { bar, dots, facts, fold, kind, pebble, tag } from '../js/ui/base/pieces.js';
   import { contrast, themeCss } from './theme.js';
 
   const $ = (id) => document.getElementById(id);
@@ -91,7 +91,7 @@
         ${piece('.toy .tile', `<div class="columns">${button('tile', '<b class="big">447</b><br>photos')}${button('tile', '<b class="big">122</b><br>at ease')}</div>`)}
         ${piece('.field', `<div class="line"><label class="field">${svgIcon('ui:search')}<input type="search" aria-label="Something to type" placeholder="Something to type"></label></div>`)}
         ${piece('.kind · .pebble (.low) (.own) · .tag · .count', `<div class="line">${pebble('ui:claw')}${pebble('ui:moon', { cls: 'low' })}${pebble('art:fox', { own: '#b5552d' })}${kind('ui:claw', 'Hunter')}</div><div class="line">${tag('New')}${tag('Shiny', 'sun', 'ui:sparkles')}<span class="count">3</span></div>`)}
-        ${piece('.over .toy · .label', `<div class="map over">${round('', 'ui:sprout')}<span class="label">Too far away: 120 m</span>${round('low', 'ui:x')}</div>`)}
+        ${piece('.over .toy · .label', `<div class="map over">${round('', 'art:sprout')}<span class="label">Too far away: 120 m</span>${round('low', 'ui:x')}</div>`)}
         ${piece('.small .text .title .big .huge · .quiet', `<div class="huge">GeoSpotter</div><div class="big">Red fox</div><div class="title">What lives here</div><div>Foxes sleep curled up with their bushy tail around them.</div><div class="small quiet">Vulpes vulpes · 24 Dec</div>`)}
       </div>`;
   }

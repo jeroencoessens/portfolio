@@ -6,8 +6,8 @@
 // copies' places, from the spawn's seed. Nothing is made per frame.
 
 import * as THREE from 'three';
-import { backdropFor } from '../../core/atmosphere.js';
-import { ATMOSPHERE } from '../../data/atmosphere.js';
+import { backdropFor } from '../../core/world/atmosphere.js';
+import { ATMOSPHERE } from '../../data/world/atmosphere.js';
 import { Ground } from './ground.js';
 import { Landscape } from './landscape.js';
 import { Layout } from './layout.js';
@@ -29,7 +29,7 @@ export class Backdrop {
 
   /**
    * Paint and place it all for this encounter.
-   * @param {object} env  the biome, and the world now (core/world.js contextAt)
+   * @param {object} env  the biome, and the world now (core/world/world.js contextAt)
    * @param {{seed:number, scale:number, subjectRadius:number, clearRadius:number, aquatic:boolean, swimmer:boolean, group?:string}} o
    *   scale: reference metres → scene metres; subjectRadius in scene metres; clearRadius in reference metres
    * @returns {object} the style (the viewfinder takes the sky, the haze and the sun's strength from it)

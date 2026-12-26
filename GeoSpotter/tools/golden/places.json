@@ -1,17 +1,340 @@
 {
  "catalogVersion": 5,
  "output": {
-  "merged": ["osm:way/1","osm:node/2","osm:way/3","osm:way/4","osm:way/10","osm:node/7","osm:node/8","osm:node/9","wiki:en/2"],
-  "osmIds": [
-   [12345671,"osm:node/1234567"],
-   [12345672,"osm:way/1234567"],
-   [12345673,"osm:relation/1234567"],
-   [12345674,null],
-   [12345670,null],
-   [0,null],
-   [3,null],
-   [142703596011,"osm:node/14270359601"]
-  ],
-  "withoutFarmSheds": ["osm:way/1","osm:node/2","osm:way/4","osm:way/10"]
+  "stories": {
+   "Stamps": {
+    "of": "Passport",
+    "save": null,
+    "saved": {
+     "areas": {
+      "hamlet:Kew": {"city":null,"firstAt":1796644800009,"kind":"hamlet","lastAt":1796644800009,"name":"Kew","places":[],"species":["red-fox"]},
+      "suburb:Camden": {"city":"London","firstAt":1796644800001,"kind":"suburb","lastAt":1796644800002,"name":"Camden","places":["osm:way/7"],"species":[]},
+      "town:Vic": {"city":null,"firstAt":1796644795000,"kind":"town","lastAt":1796644800004,"name":"Vic","places":["osm:way/7"],"species":["red-fox"]}
+     },
+     "places": {
+      "osm:way/7": {"area":"suburb:Camden","count":3,"firstAt":1796644800000,"kind":"green","lastAt":1796644800003,"name":"Kew Gardens"},
+      "osm:way/8": {"area":null,"count":1,"firstAt":1796644800001,"kind":"green","lastAt":1796644800001,"lat":41.93,"lng":2.2545,"name":"Vic park"}
+     }
+    },
+    "steps": [
+     ["new",[],null],
+     ["hasPlace",["osm:way/7"],false],
+     ["setArea",["osm:way/7",{"city":"London","id":"suburb:Camden","kind":"suburb","name":"Camden"},1796644800000],false],
+     [
+      "stampPlace",
+      [{"id":"osm:way/7","kind":"green","lat":51.4787,"lng":-0.2956,"name":"Kew Gardens"},1796644800000],
+      true,
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["setArea",["osm:way/7",null,1796644800000],false],
+     ["unnamed",[],[{"id":"osm:way/7","lat":51.4787,"lng":-0.2956}]],
+     [
+      "stampPlace",
+      [{"id":"osm:way/8","kind":"green","lat":41.93,"lng":2.2545,"name":"Vic park"},1796644800001],
+      true,
+      {"events":[["changed"]],"saves":1}
+     ],
+     [
+      "stampPlace",
+      [{"id":"osm:way/7","kind":"green","lat":51.4787,"lng":-0.2956,"name":"Kew Gardens"},1796644800001],
+      false,
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["unnamed",[],[{"id":"osm:way/7","lat":51.4787,"lng":-0.2956},{"id":"osm:way/8","lat":41.93,"lng":2.2545}]],
+     [
+      "setArea",
+      ["osm:way/7",{"city":"London","id":"suburb:Camden","kind":"suburb","name":"Camden"},1796644800001],
+      true,
+      {"events":[["changed"]],"saves":1}
+     ],
+     [
+      "setArea",
+      ["osm:way/7",{"city":"London","id":"suburb:Camden","kind":"suburb","name":"Camden"},1796644800002],
+      false,
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["unnamed",[],[{"id":"osm:way/8","lat":41.93,"lng":2.2545}]],
+     [
+      "stampPlace",
+      [{"id":"osm:way/7","kind":"green","lat":51.4787,"lng":-0.2956,"name":"Kew Gardens"},1796644800003],
+      false,
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["setArea",["osm:way/7",{"id":"town:Vic","kind":"town","name":"Vic"},1796644800004],true,{"events":[["changed"]],"saves":1}],
+     ["hasPlace",["osm:way/7"],true],
+     ["document",["red-fox",null,1796644800000],false],
+     ["document",["red-fox",{"id":"town:Vic","kind":"town","name":"Vic"},1796644795000],false,{"events":[["changed"]],"saves":1}],
+     ["document",["red-fox",{"id":"town:Vic","kind":"town","name":"Vic"},1796644800001],false,{"events":[["changed"]],"saves":1}],
+     ["document",["red-fox",{"id":"hamlet:Kew","kind":"hamlet","name":"Kew"},1796644800009],true,{"events":[["changed"]],"saves":1}],
+     [
+      "areasWith",
+      ["red-fox"],
+      [
+       {
+        "city": null,
+        "firstAt": 1796644795000,
+        "id": "town:Vic",
+        "kind": "town",
+        "lastAt": 1796644800004,
+        "name": "Vic",
+        "places": ["osm:way/7"],
+        "species": ["red-fox"]
+       },
+       {"city":null,"firstAt":1796644800009,"id":"hamlet:Kew","kind":"hamlet","lastAt":1796644800009,"name":"Kew","places":[],"species":["red-fox"]}
+      ]
+     ],
+     ["areasWith",["mallard"],[]],
+     ["placeCount",[],2],
+     ["areaCount",[],3]
+    ]
+   },
+   "Stamps from a save without areas": {
+    "of": "Passport",
+    "save": {"places":{"osm:way/7":{"area":null,"count":1,"firstAt":1,"kind":"green","lastAt":1,"name":"Kew Gardens"}}},
+    "saved": {"areas":{},"places":{}},
+    "steps": [
+     ["new",[],null],
+     ["placeCount",[],1],
+     ["areaCount",[],0],
+     ["unnamed",[],[]],
+     [
+      "stampPlace",
+      [{"id":"osm:way/7","kind":"green","lat":51.4787,"lng":-0.2956,"name":"Kew Gardens"},1796644800000],
+      false,
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["unnamed",[],[{"id":"osm:way/7","lat":51.4787,"lng":-0.2956}]],
+     [
+      "setArea",
+      ["osm:way/7",{"city":"London","id":"suburb:Camden","kind":"suburb","name":"Camden"},1796644800001],
+      true,
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["reset",[],null,{"events":[["changed"]],"saves":1}],
+     ["areaCount",[],0]
+    ]
+   }
+  },
+  "tables": {
+   "farms.farmsAround": [
+    [
+     [{"50_-1":[9990,9990,"b"],"50_0":[9990,10,"s"],"51_-1":[10,9990,"p"],"51_0":[10,10,"e",12,14,"u"]},51.0002,0.0002,400],
+     [
+      {"id":"farm:509990_-10","lat":50.999,"lng":-0.001,"type":"b"},
+      {"id":"farm:509990_10","lat":50.999,"lng":0.001,"type":"s"},
+      {"id":"farm:510010_-10","lat":51.001,"lng":-0.001,"type":"p"},
+      {"id":"farm:510010_10","lat":51.001,"lng":0.001,"type":"e"},
+      {"id":"farm:510012_14","lat":51.0012,"lng":0.0014,"type":"u"}
+     ]
+    ],
+    [
+     [{"50_-1":[9990,9990,"b"],"50_0":[9990,10,"s"],"51_-1":[10,9990,"p"],"51_0":[10,10,"e",12,14,"u"]},50.9998,-0.0002,400],
+     [
+      {"id":"farm:509990_-10","lat":50.999,"lng":-0.001,"type":"b"},
+      {"id":"farm:509990_10","lat":50.999,"lng":0.001,"type":"s"},
+      {"id":"farm:510010_-10","lat":51.001,"lng":-0.001,"type":"p"},
+      {"id":"farm:510010_10","lat":51.001,"lng":0.001,"type":"e"},
+      {"id":"farm:510012_14","lat":51.0012,"lng":0.0014,"type":"u"}
+     ]
+    ],
+    [[{"50_-1":[9990,9990,"b"],"50_0":[9990,10,"s"],"51_-1":[10,9990,"p"],"51_0":[10,10,"e",12,14,"u"]},51.5,0.5,400],[]],
+    [[{"89_10":[9000,0,"e"],"89_12":[9000,0,"p",8990,5,"c"]},89.9,11,5000],[{"id":"farm:899000_100000","lat":89.9,"lng":10,"type":"e"}]]
+   ],
+   "placeCells.blockOf": [
+    [
+     [["5153_-17"]],
+     {"box":{"east":-0.16,"north":51.54,"south":51.53,"west":-0.17},"keys":["5153_-17"],"lat":51.535,"lng":-0.165,"radiusM":654.750880495}
+    ],
+    [
+     [["5153_-17","5154_-18"]],
+     {
+      "box": {"east":-0.16,"north":51.55,"south":51.53,"west":-0.18},
+      "keys": ["5153_-18","5153_-17","5154_-18","5154_-17"],
+      "lat": 51.54,
+      "lng": -0.17,
+      "radiusM": 1309.44156345
+     }
+    ],
+    [
+     [["-1_-1","0_0","-1_0"]],
+     {"box":{"east":0.01,"north":0.01,"south":-0.01,"west":-0.01},"keys":["-1_-1","-1_0","0_-1","0_0"],"lat":0,"lng":0,"radiusM":1572.535901362}
+    ]
+   ],
+   "placeCells.cellAt": [[[51.5313,-0.16],"5153_-16"],[[51.5399,-0.1501],"5153_-16"],[[-33.8688,151.2093],"-3387_15120"],[[0,0],"0_0"],[[-0.0001,-0.0001],"-1_-1"]],
+   "placeCells.cellDistanceM": [[["5153_-17",51.5313,-0.16],537.476347402],[["-1_-1",0,0],786.267952178]],
+   "placeCells.cellsAround": [
+    [[51.5313,-0.16,500],["5152_-17","5152_-16","5153_-17","5153_-16"]],
+    [[51.535,-0.165,100],["5153_-17"]],
+    [[0,0,1000],["-1_-1","-1_0","0_-1","0_0"]],
+    [
+     [-33.8688,151.2093,1000],
+     [
+      "-3388_15119",
+      "-3388_15120",
+      "-3388_15121",
+      "-3388_15122",
+      "-3387_15119",
+      "-3387_15120",
+      "-3387_15121",
+      "-3387_15122",
+      "-3386_15119",
+      "-3386_15120",
+      "-3386_15121",
+      "-3386_15122"
+     ]
+    ],
+    [
+     [69.65,18.96,1000],
+     ["6964_1893","6964_1894","6964_1895","6964_1896","6964_1897","6964_1898","6965_1893","6965_1894","6965_1895","6965_1896","6965_1897","6965_1898"]
+    ]
+   ],
+   "placeCells.nextCells": [
+    [
+     [
+      ["5152_-18","5152_-17","5152_-16","5152_-15","5153_-18","5153_-17","5153_-16","5153_-15","5154_-18","5154_-17","5154_-16","5154_-15"],
+      51.5313,
+      -0.16
+     ],
+     ["5153_-17","5153_-16","5154_-17","5154_-16"]
+    ],
+    [
+     [
+      ["5152_-18","5152_-17","5152_-16","5152_-15","5153_-18","5153_-17","5153_-16","5153_-15","5154_-18","5154_-17","5154_-16","5154_-15"],
+      51.5389,
+      -0.1689
+     ],
+     ["5153_-17","5153_-16","5154_-17","5154_-16"]
+    ],
+    [[["5153_-17"],51.5313,-0.16],["5153_-17"]],
+    [[["5153_-17","5153_-15","5155_-17"],51.5313,-0.16],["5153_-17"]],
+    [[["5153_-17","5154_-18","5152_-17","5152_-16"],51.5313,-0.16],["5153_-17","5152_-17","5152_-16"]],
+    [[["5153_-17","5154_-18","5154_-17","5152_-16"],51.5313,-0.16],["5153_-17","5154_-18","5154_-17"]],
+    [[["5153_-17","5152_-18","5152_-17","5153_-18","5154_-17"],51.5313,-0.16],["5153_-17","5152_-18","5152_-17","5153_-18"]]
+   ],
+   "places.mergePlaces": [
+    [
+     [
+      [{"id":"osm:node/1","kind":"green","lat":51.4999999,"lng":-0.1000001,"name":"Kew"}],
+      [
+       {"id":"tiles:0","kind":"wild","lat":51.50037509,"lng":-0.1000001,"name":"KEW"},
+       {"id":"tiles:1","kind":"wild","lat":51.50037509,"lng":-0.099397399,"name":"KEW"},
+       {"id":"tiles:2","kind":"wild","lat":51.4999999,"lng":-0.099397399,"name":"KEW"},
+       {"id":"tiles:3","kind":"wild","lat":51.49962471,"lng":-0.099397399,"name":"KEW"},
+       {"id":"tiles:4","kind":"wild","lat":51.49962471,"lng":-0.1000001,"name":"KEW"},
+       {"id":"tiles:5","kind":"wild","lat":51.49962471,"lng":-0.100602801,"name":"KEW"},
+       {"id":"tiles:6","kind":"wild","lat":51.4999999,"lng":-0.100602801,"name":"KEW"},
+       {"id":"tiles:7","kind":"wild","lat":51.50037509,"lng":-0.100602801,"name":"KEW"}
+      ]
+     ],
+     ["osm:node/1"]
+    ],
+    [
+     [
+      [{"id":"osm:node/1","kind":"green","lat":51.4999999,"lng":-0.1000001,"name":"Kew"}],
+      [
+       {"id":"tiles:0","kind":"wild","lat":51.500387809,"lng":-0.1000001,"name":"KEW"},
+       {"id":"tiles:1","kind":"wild","lat":51.500387809,"lng":-0.099376968,"name":"KEW"},
+       {"id":"tiles:2","kind":"wild","lat":51.4999999,"lng":-0.099376968,"name":"KEW"},
+       {"id":"tiles:3","kind":"wild","lat":51.499611991,"lng":-0.099376968,"name":"KEW"},
+       {"id":"tiles:4","kind":"wild","lat":51.499611991,"lng":-0.1000001,"name":"KEW"},
+       {"id":"tiles:5","kind":"wild","lat":51.499611991,"lng":-0.100623232,"name":"KEW"},
+       {"id":"tiles:6","kind":"wild","lat":51.4999999,"lng":-0.100623232,"name":"KEW"},
+       {"id":"tiles:7","kind":"wild","lat":51.500387809,"lng":-0.100623232,"name":"KEW"}
+      ]
+     ],
+     ["osm:node/1","tiles:1","tiles:3","tiles:5","tiles:7"]
+    ],
+    [
+     [
+      [{"id":"osm:node/1","kind":"green","lat":51.5,"lng":-0.1,"name":"Kew"}],
+      [
+       {"id":"tiles:0","kind":"wild","lat":51.500530599,"lng":-0.1,"name":"KEW"},
+       {"id":"tiles:1","kind":"wild","lat":51.5,"lng":-0.099147652,"name":"KEW"},
+       {"id":"tiles:2","kind":"wild","lat":51.499469401,"lng":-0.1,"name":"KEW"},
+       {"id":"tiles:3","kind":"wild","lat":51.5,"lng":-0.100852348,"name":"KEW"}
+      ]
+     ],
+     ["osm:node/1"]
+    ],
+    [
+     [
+      [{"id":"osm:node/1","kind":"green","lat":51.5,"lng":-0.1,"name":"Kew"}],
+      [
+       {"id":"tiles:0","kind":"wild","lat":51.500548586,"lng":-0.1,"name":"KEW"},
+       {"id":"tiles:1","kind":"wild","lat":51.5,"lng":-0.099118758,"name":"KEW"},
+       {"id":"tiles:2","kind":"wild","lat":51.499451414,"lng":-0.1,"name":"KEW"},
+       {"id":"tiles:3","kind":"wild","lat":51.5,"lng":-0.100881242,"name":"KEW"}
+      ]
+     ],
+     ["osm:node/1","tiles:0","tiles:1","tiles:2","tiles:3"]
+    ],
+    [
+     [
+      [{"id":"osm:node/1","kind":"fountain","lat":51.5,"lng":-0.1,"name":"Tap"}],
+      [
+       {"id":"tiles:0","kind":"fountain","lat":51.5001331,"lng":-0.1,"name":"Well"},
+       {"id":"tiles:1","kind":"fountain","lat":51.5,"lng":-0.099786191,"name":"Well"},
+       {"id":"tiles:2","kind":"fountain","lat":51.4998669,"lng":-0.1,"name":"Well"},
+       {"id":"tiles:3","kind":"fountain","lat":51.5,"lng":-0.100213809,"name":"Well"}
+      ]
+     ],
+     ["osm:node/1"]
+    ],
+    [
+     [
+      [{"id":"osm:node/1","kind":"fountain","lat":51.5,"lng":-0.1,"name":"Tap"}],
+      [
+       {"id":"tiles:0","kind":"fountain","lat":51.500136697,"lng":-0.1,"name":"Well"},
+       {"id":"tiles:1","kind":"fountain","lat":51.5,"lng":-0.099780412,"name":"Well"},
+       {"id":"tiles:2","kind":"fountain","lat":51.499863303,"lng":-0.1,"name":"Well"},
+       {"id":"tiles:3","kind":"fountain","lat":51.5,"lng":-0.100219588,"name":"Well"}
+      ]
+     ],
+     ["osm:node/1","tiles:0","tiles:1","tiles:2","tiles:3"]
+    ],
+    [
+     [[{"id":"osm:node/1","kind":"green","lat":51.5,"lng":-0.1,"name":""}],[{"id":"osm:node/2","kind":"wild","lat":51.5002,"lng":-0.1,"name":""}]],
+     ["osm:node/1","osm:node/2"]
+    ],
+    [
+     [
+      [{"id":"osm:node/1","kind":"green","lat":51.5,"lng":-0.1,"name":"Kew"}],
+      [{"id":"osm:node/2","kind":"water","lat":51.6,"lng":-0.1,"name":"Lake"}],
+      [{"id":"osm:node/2","kind":"water","lat":51.7,"lng":-0.1,"name":"Pond"}]
+     ],
+     ["osm:node/1","osm:node/2"]
+    ]
+   ],
+   "places.withoutFarmSheds": [
+    [
+     [
+      [
+       {"id":"osm:way/190","kind":"exploitation","lat":51.50170871,"lng":-0.1,"name":"Shed","shed":true},
+       {"id":"osm:way/199.9","kind":"exploitation","lat":51.501797743,"lng":-0.1,"name":"Shed","shed":true},
+       {"id":"osm:way/200.1","kind":"exploitation","lat":51.501799541,"lng":-0.1,"name":"Shed","shed":true},
+       {"id":"osm:way/210","kind":"exploitation","lat":51.501888574,"lng":-0.1,"name":"Shed","shed":true}
+      ],
+      [{"lat":51.5,"lng":-0.1}],
+      200
+     ],
+     ["osm:way/200.1","osm:way/210"]
+    ]
+   ],
+   "scenes.generateScenes": [
+    [[51.5313,-0.16,0],[60,1540236472]],
+    [[51.5313,-0.16,2],[61,1949180335]],
+    [[-33.86,151.2,0],[64,2724667272]],
+    [[0.01,0.01,0],[62,1250246146]],
+    [[69.65,18.96,0],[62,462628190]]
+   ],
+   "scenes.knownSpot": [[[1,0],[0,100,0,true]],[[1,1],[0,100,29,true]],[[-0.16,0],[51,49,51,true]],[[-0.16,4],[51,49,100,true]],[[-1,0],[100,0,100,true]]],
+   "scenes.sceneSpot": [
+    [[[],11473,-22],{"biome":"park","land":"green","lat":51.532329682,"lng":-0.152772438}],
+    [[[[null,51,-1,52,1]],11473,-22],null],
+    [[[["urban",51,-1,52,-0.1],["water",51,-0.1,52,1]],11474,-23],{"biome":"urban","land":"town","lat":51.538968272,"lng":-0.162388869}],
+    [[[],-7541,27955],{"biome":"park","land":"green","lat":-33.867063406,"lng":151.222720379}],
+    [[[["urban",51.5346,-0.1567,51.5349,-0.1563],["water",51,-1,52,1]],11473,-22],null]
+   ]
+  }
  }
 }

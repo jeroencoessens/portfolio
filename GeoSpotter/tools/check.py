@@ -1,36 +1,41 @@
 #!/usr/bin/env python3
-"""Everything about GeoSpotter that can be checked without a browser, in about a second.
+"""Everything about GeoSpotter that can be checked without a browser, in a few seconds.
 
     python3 GeoSpotter/tools/check.py           # check
     python3 GeoSpotter/tools/check.py --save    # check, and save the golden outputs, docs/CONTENT.md and css/theme.css
 
 Run it after every change. It looks at:
 
-  code       every module can be read; every import exists and is used; no layer uses one above it (AGENTS.md, "Architecture");
+  code       every module can be read; every name in it is declared (tools/names.py), every import exists and is used; no layer uses
+             one above it, no part of the rules one that comes after it, and no modules need each other in a circle (docs/FEATURES.md);
              nothing is exported, styled or named in the page that nothing uses
-  style      sizes of type and colours come from js/data/theme.js; everything has its crayon, every word can be read on it, and the
+  style      sizes of type and colours come from js/data/screens/theme.js; everything has its crayon, every word can be read on it, and the
              app can make every piece of css/pieces.css
   data       species, models, icons, places and rewards fit together (tools/check.js)
   rules      js/core/ still gives the golden outputs (tools/golden/). A deliberate change: look at the difference,
              --save, and say so in docs/HISTORY.md; the Unity app follows with its Tools/sync-web.sh
-  documents  links and headings exist, the history has an entry for this build, docs/CONTENT.md and css/theme.css are up to date, every
-             module has its place in docs/FEATURES.md (the app's sync-web.sh --check does the same for the C#), AGENTS.md stays
-             short, and the rules in .claude/rules/ are about files that exist
+  documents  links and headings exist, the history has an entry for this build, docs/CONTENT.md and css/theme.css are up to date,
+             docs/FEATURES.md has a chapter for every part of the game and names only files that exist, AGENTS.md stays short, and the
+             rules in .claude/rules/ are about files that exist
 
 It needs macOS (the game's modules run in its JavaScriptCore). Elsewhere: open tools/golden.html in a browser.
 tools/mutate.py is the slow one: which changes to a rule would nobody notice?
 """
+import collections
 import json
 import pathlib
 import re
 import subprocess
 import sys
 
+from names import undeclared
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 JSC = '/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc'
 
 # Which layers a module may import from, besides its own. main.js and tools/ may use everything.
 LAYERS = {
+    'config': [],
     'core': [],
     'data': [],
     'services': ['core'],
@@ -38,13 +43,17 @@ LAYERS = {
     'ui': ['core', 'data', 'config', 'render', 'version'],
     'app': ['core', 'data', 'config', 'services', 'render', 'ui', 'version'],
 }
+# The parts of the game: every layer has a folder for each part it does something for, and no others. In this order: the rules of a
+# part (core/) only use those of the parts before it.
+PARTS = ['base', 'world', 'map', 'wildlife', 'places', 'photo', 'care', 'walking', 'film', 'progress', 'collection', 'models', 'screens', 'debug']
 SHOWN = 5  # differences per golden case
 MOST_LINES = 200  # of AGENTS.md: a longer one is followed less well
 RULES = sorted((ROOT / '.claude/rules').glob('*.md'))
 # These have light of their own, besides the colours of the theme: film, the picture in the photo game, the dark room.
 LIT = {'css/theme.css', 'css/film.css', 'css/photo-game.css', 'css/rolls.css'}
 # Used by something these checks can't see.
-USED_ELSEWHERE = {'STROKE'}  # how thick an icon's lines are, for the app's Tools/export-web-data.mjs
+USED_ELSEWHERE = {'STROKE',  # how thick an icon's lines are, for the app's Tools/export-web-data.mjs
+                  'onAdd', 'onRemove'}  # MapLibre calls these on a layer of our own
 
 problems = []
 
@@ -81,9 +90,20 @@ def syntax():
     return jsc('-e', script, '--', *modules).splitlines()
 
 
+def names():
+    scripts = {f: '\n'.join(re.findall(r'<script(?: type="module")?>(.*?)</script>', s, re.S)) for f, s in pages.items()}
+    return [f'{f}: nobody declares {name}' for f, s in {**modules, **scripts}.items() for name, _ in undeclared(s)]
+
+
 def layer_of(file):
     parts = file.split('/')
     return parts[1] if len(parts) > 2 else parts[-1].removesuffix('.js')
+
+
+def part_of(file):
+    """js/core/wildlife/skins.js → wildlife. Nothing for what's in no part: js/main.js, js/app/app.js."""
+    parts = file.split('/')
+    return parts[2] if len(parts) > 3 and parts[0] == 'js' else parts[2].removesuffix('.js') if file.startswith('js/config/') else None
 
 
 def exports_of(source):
@@ -93,27 +113,48 @@ def exports_of(source):
     return names
 
 
+IMPORT = re.compile(r'''(import|export)\s*(?:(?:\{([^}]*)\}|\*\s*as\s+\w+)\s*from\s*)?\(?\s*['"](\.[^'"]+)['"]\)?;?''')
+
+
 def imports():
     found = []
     exports = {f: exports_of(s) for f, s in code.items()}
-    statement = re.compile(r'''(import|export)\s*(?:\{([^}]*)\}\s*from\s*)?\(?\s*['"](\.[^'"]+)['"]\)?;?''')
+    uses = {f: set() for f in code}
+    found += [f'{f}: "{part_of(f)}" is no part of the game (PARTS)' for f in code if part_of(f) and part_of(f) not in PARTS]
     for file, source in code.items():
-        body = statement.sub('', source)
-        for kind, names, path in statement.findall(source):
+        body = IMPORT.sub('', source)
+        for kind, names, path in IMPORT.findall(source):
             target = str((ROOT / file).parent.joinpath(path).resolve().relative_to(ROOT))
             if target not in exports:
                 found.append(f'{file}: there is no {target}')
                 continue
+            uses[file].add(target)
             here, there = layer_of(file), layer_of(target)
             if file.startswith('js/') and here in LAYERS and there != here and there not in LAYERS[here]:
                 found.append(f'{file}: {here}/ may not use {target}')
+            if here == there == 'core' and PARTS.index(part_of(target)) > PARTS.index(part_of(file)):
+                found.append(f'{file}: the rules of {part_of(file)} come before those of {target}')
             for name in filter(None, (n.strip() for n in names.split(','))):
                 theirs, _, ours = name.partition(' as ')
                 if theirs not in exports[target]:
                     found.append(f'{file}: {target} has no {theirs}')
                 if kind == 'import' and not re.search(rf'(?<![\w$])(?<!(?<!\.)\.){re.escape(ours or theirs)}(?![\w$])', body):
                     found.append(f'{file}: imports {ours or theirs} but never uses it')
-    return found
+    return found + circles(uses)
+
+
+def circles(uses):
+    """Modules that need each other can only be read, changed and moved together. Gives the shortest way from one back to itself."""
+    found = []
+    for start in uses:
+        ways, seen = [[start]], set()
+        for way in ways:
+            for there in uses[way[-1]] - seen:
+                seen.add(there)
+                ways.append([*way, there])
+                if there == start:
+                    found.append(ways[-1])
+    return ['a circle: ' + ' → '.join(min(found, key=len))] if found else []
 
 
 class Names:
@@ -131,21 +172,32 @@ def unused():
     found = []
     all_code = '\n'.join(code.values())
     words = {f: set(re.findall(r'[\w$]+', s)) for f, s in code.items()}
+    files_with = collections.Counter(w for some in words.values() for w in some)
     for file, source in code.items():
         if file.startswith('js/'):
-            others = set().union(*(w for f, w in words.items() if f != file))
-            found += [f'{file}: nobody uses the export {n}' for n in sorted(exports_of(source) - USED_ELSEWHERE - others)]
+            found += [f'{file}: nobody uses the export {n}' for n in sorted(exports_of(source) - USED_ELSEWHERE) if files_with[n] < 2]
         private = set(re.findall(r'(?<![\w#\'"])#([A-Za-z_]\w*)\s*(?:\(|=|;)', source))
         found += [f'{file}: never uses its #{n}' for n in sorted(private) if len(re.findall(rf'#{n}(?!\w)', source)) == 1 and not re.fullmatch('[0-9a-fA-F]{3,8}', n)]
+    # What only a test or a tool uses isn't part of the game either (but for what's made to be typed in the console).
+    game = {f: s for f, s in code.items() if not f.startswith('tools/')}
+    said = collections.Counter(w for s in game.values() for w in re.findall(r'[\w$]+', s))
+    read = set().union(*(some for f, some in words.items() if f in game and not f.startswith('js/config')))
+    for file, source in game.items():
+        if file == 'js/app/debug/debug-hooks.js':
+            continue
+        methods = set(re.findall(r'^ +(?:static )?(?:async )?(?:get |set )?\*?([a-z]\w*)\([^()]*\) \{$', source, re.M))
+        found += [f'{file}: nobody calls {n}()' for n in sorted(methods - USED_ELSEWHERE) if said[n] < 2]
+        if file.startswith('js/config/'):
+            settings = set(re.findall(r'(?<![\w$])([A-Z][A-Z0-9_]+):', source))
+            found += [f'{file}: nobody reads {n}' for n in sorted(settings - read)]
     in_code = Names(all_code)
     for file, sheet in styles.items():
         selectors = ' '.join(s for s in re.findall(r'([^{}]+)\{', sheet) if not s.strip().startswith('@'))
         found += [f'{file}: nothing has {n}' for n in sorted(set(re.findall(r'[.#][A-Za-z_][\w-]*', selectors))) if n[1:] not in in_code]
-    sheets = '\n'.join(styles.values())
-    game = '\n'.join(s for f, s in code.items() if not f.startswith('tools/'))  # the pages in tools/ have names of their own
-    made = set(re.findall(r'(--[\w-]+)\s*:', sheets + game)) | set(re.findall(r'''['"`](--[\w-]+)['"`]''', game))
-    used = set(re.findall(r'var\((--[\w-]+)', sheets + game))
-    pieces = Names(''.join(re.findall(r'--\w[\w-]*\$\{', game)))  # var(--room-${n})
+    sheets, all_of_it = '\n'.join(styles.values()), '\n'.join(game.values())
+    made = set(re.findall(r'(--[\w-]+)\s*:', sheets + all_of_it)) | set(re.findall(r'''['"`](--[\w-]+)['"`]''', all_of_it))
+    used = set(re.findall(r'var\((--[\w-]+)', sheets + all_of_it))
+    pieces = Names(''.join(re.findall(r'--\w[\w-]*\$\{', all_of_it)))  # var(--room-${n})
     found += [f'css: nobody uses {n}' for n in sorted(made - used) if n not in pieces]
     found += [f'css: {n} is never set' for n in sorted(used - made) if n not in pieces]
     in_scripts = Names('\n'.join(s for f, s in code.items() if f.startswith('js/')) + sheets)
@@ -155,16 +207,16 @@ def unused():
 
 
 def icons():
-    """Every icon the game names is in js/data/icons.js (one that isn't draws a sparkle), and it names every one that's in there."""
-    drawn = set(re.findall(r"^  '((?:ui|art):[\w-]+)':", modules['js/data/icons.js'], re.M))
-    named = {f: set(re.findall(r"""['"`]((?:ui|art):[a-z][\w-]*)['"`]""", s)) for f, s in code.items() if f != 'js/data/icons.js'}
+    """Every icon the game names is in js/data/screens/icons.js (one that isn't draws a sparkle), and it names every one that's in there."""
+    drawn = set(re.findall(r"^  '((?:ui|art):[\w-]+)':", modules['js/data/screens/icons.js'], re.M))
+    named = {f: set(re.findall(r"""['"`]((?:ui|art):[a-z][\w-]*)['"`]""", s)) for f, s in code.items() if f != 'js/data/screens/icons.js'}
     in_game = set().union(*(keys for f, keys in named.items() if not f.startswith('tools/')))
     found = [f'{f}: there is no icon {k}' for f, keys in named.items() for k in sorted(keys - drawn)]
-    return found + [f'js/data/icons.js: nothing shows {k}' for k in sorted(drawn - in_game) if k.startswith('ui:')]
+    return found + [f'js/data/screens/icons.js: nothing shows {k}' for k in sorted(drawn - in_game) if k.startswith('ui:')]
 
 
 def one_style():
-    """Type has five sizes and every colour has a name (js/data/theme.js), so all of it can change in one place."""
+    """Type has five sizes and every colour has a name (js/data/screens/theme.js), so all of it can change in one place."""
     found = []
     for file, sheet in styles.items():
         for size in re.findall(r'(?<![\w-])font(?:-size)?:\s*([^;}]+)', sheet):
@@ -175,7 +227,7 @@ def one_style():
         for name, value in re.findall(r'([\w-]+)\s*:\s*([^;{}]+);', sheet):
             for colour in re.findall(r'#[0-9a-fA-F]{3,8}\b|\b(?:rgb|hsl)a?\([^)]*\)', re.sub(r'url\([^)]*\)', '', value)):
                 if 'mask' not in name:  # there it only says what you see
-                    found.append(f'{file}: {name} has a colour of its own, {colour}: take one of js/data/theme.js')
+                    found.append(f'{file}: {name} has a colour of its own, {colour}: take one of js/data/screens/theme.js')
     return found
 
 
@@ -205,7 +257,17 @@ def golden(results, save):
             found.append(f'{name}: and {len(changes) - SHOWN} more')
         if save:
             file.write_text(text)
-    found += [f'{f.name}: no case makes it any more' for f in sorted((ROOT / 'tools/golden').glob('*.json')) if f.stem not in results]
+    for file in sorted((ROOT / 'tools/golden').glob('*.json')):
+        if file.stem not in results:
+            found.append(f'{file.name}: no part has it any more')
+            if save:
+                file.unlink()
+    for file, source in modules.items():  # a table has the name of the module its rule is in
+        part = file.removeprefix('tools/golden/').removesuffix('.js')
+        for module, rule in re.findall(r"^  '(\w+)\.(\w+)': \{", source, re.M) if part in PARTS else []:
+            home = f"js/core/{part}/{re.sub('[A-Z]', lambda m: '-' + m[0].lower(), module)}.js"
+            if home not in modules:
+                found.append(f'{file}: {module}.{rule}: there is no {home}')
     return found
 
 
@@ -248,10 +310,13 @@ def documents(build):
     entries = re.findall(r'^(\d+)\. \*\*', (ROOT / 'docs/HISTORY.md').read_text(), re.M)
     if int(entries[-1]) != build:
         found.append(f'HISTORY.md ends with build {entries[-1]}, js/version.js says {build}')
-    named = set(re.findall(r'`([\w/-]+\.js)`', (ROOT / 'docs/FEATURES.md').read_text()))
-    there = {str(f.relative_to(ROOT / 'js')) for f in (ROOT / 'js').rglob('*.js')}
-    found += [f'FEATURES.md names {m}, which is not there' for m in sorted(named - there)]
-    found += [f'FEATURES.md does not say what {m} is for' for m in sorted(there - named)]
+    page = (ROOT / 'docs/FEATURES.md').read_text()
+    chapters = [h.lower() for h in re.findall(r'^## (.+)$', page, re.M) if h.lower() in PARTS]
+    if chapters != PARTS:
+        found.append(f'FEATURES.md has the parts {", ".join(chapters)}; they are {", ".join(PARTS)}')
+    for path in re.findall(r'`((?:config|data|core|services|render|ui|app)/[\w/.-]+|(?:css|tools)/[\w/.-]+)`', page):
+        if not (ROOT / 'js' / path).exists() and not (ROOT / path).exists():
+            found.append(f'FEATURES.md names {path}, which is not there')
     return found
 
 
@@ -260,12 +325,15 @@ def main():
     if not pathlib.Path(JSC).exists():
         sys.exit('No JavaScriptCore here (macOS has it). Open tools/golden.html in a browser instead.')
     report(f'{len(modules)} modules can be read', syntax())
+    report('every name is declared', names())
     report('imports and layers', imports())
     report('nothing unused', unused())
     report('every icon is there', icons())
     report('one style: sizes of type and colours', one_style())
     results = json.loads(jsc('-m', 'tools/check.js'))
     report('species, models, icons, places, rewards, words and colours fit together', results['wrong'])
+    if results['wrong']:
+        sys.exit('  --   First this: the rules, docs/CONTENT.md and css/theme.css only work with complete data. Nothing is saved.')
     changed = golden(results['golden'], save)
     report(f"{len(results['golden'])} golden outputs" + (', now saved' if save and changed else ''), changed)
     for file, now in {'docs/CONTENT.md': results['content'], 'css/theme.css': results['theme']}.items():
@@ -274,7 +342,7 @@ def main():
         if save:
             page.write_text(now)
         report(f'{file} is up to date', [] if save or old == now else ['it has what was in the data before: run this with --save'])
-    report('links, headings, the history and the list of features', documents(results['build']))
+    report('links, headings, the history and the parts of the game', documents(results['build']))
     report('what agents read', agent_rules())
     sys.exit(1 if problems and not save else 0)
 

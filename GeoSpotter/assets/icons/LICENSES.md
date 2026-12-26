@@ -1,6 +1,6 @@
 # Icon licences
 
-`js/data/icons.js` has icons from these two sets, written out as one path each, next to our own. The app has the same file (`Data/icons.json`), with these licences in it.
+`js/data/screens/icons.js` has icons from these two sets, written out as one path each, next to our own. The app has the same file (`Data/icons.json`), with these licences in it.
 
 ## Lucide (lucide-static 1.87.0)
 

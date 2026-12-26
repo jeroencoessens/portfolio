@@ -1,4 +1,4 @@
-/* The HUD over the map (ui/hud.js), and what flies to your bag and profile (ui/flight.js). Only its buttons take a touch: the rest is
+/* The HUD over the map (ui/screens/hud.js), and what flies to your bag and profile (ui/progress/flight.js). Only its buttons take a touch: the rest is
    for the map. */
 #hud {
   position: fixed;
@@ -88,8 +88,8 @@
 .ring circle + circle {
   stroke: var(--edge);
   stroke-linecap: round;
-  stroke-dasharray: 175.9; /* its length: ui/hud.js RING_LENGTH */
-  stroke-dashoffset: 175.9;
+  stroke-dasharray: 1; /* of its pathLength (index.html) */
+  stroke-dashoffset: 1;
   transition: stroke-dashoffset 0.6s ease-out;
 }
 #btn-bag .ring circle + circle {
@@ -106,14 +106,6 @@
 @keyframes ripe {
   50% {
     transform: rotate(-90deg) scale(1.1);
-  }
-}
-.with-ring.bump {
-  animation: bump 0.45s ease-out;
-}
-@keyframes bump {
-  40% {
-    transform: scale(1.18);
   }
 }
 .with-ring > .count {
@@ -174,12 +166,6 @@
 .sign small {
   font-size: var(--f-small);
   font-weight: var(--w-text);
-}
-.sign small:not(.cost) {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
 }
 .sign .cost {
   display: inline-flex;

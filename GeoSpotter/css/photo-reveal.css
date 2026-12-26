@@ -9,13 +9,7 @@
   border-top: var(--safe-top) solid var(--bright);
   background: var(--wash);
   overflow: hidden auto;
-  animation: reveal-in 0.4s var(--spring);
-}
-@keyframes reveal-in {
-  from {
-    transform: translateY(40px);
-    opacity: 0;
-  }
+  animation: slide-in 0.4s var(--spring);
 }
 /* On the colour, a little crooked, as on its own page. */
 .reveal-film {

@@ -1,0 +1,483 @@
+{
+ "catalogVersion": 5,
+ "output": {
+  "stories": {
+   "A save from when there was one place to recover": {
+    "of": "Care",
+    "save": {
+     "daily": {},
+     "nextSlot": 2,
+     "patients": [
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"a"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"foster1","source":"liberated","speciesId":"european-robin","uid":"b"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"european-robin","uid":"c"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"european-robin","uid":"d"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"european-robin","uid":"e"}
+     ],
+     "released": 0,
+     "slots": [{"id":"home","permanent":true},{"id":"foster1","permanent":false,"uses":1}]
+    },
+    "saved": {
+     "daily": {},
+     "nextSlot": 3,
+     "patients": [
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"a"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"foster1","source":"liberated","speciesId":"european-robin","uid":"b"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home2","source":"liberated","speciesId":"european-robin","uid":"c"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home3","source":"liberated","speciesId":"european-robin","uid":"d"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"foster2","source":"liberated","speciesId":"european-robin","uid":"e"}
+     ],
+     "released": 0,
+     "slots": [
+      {"id":"home","permanent":true},
+      {"id":"home2","permanent":true},
+      {"id":"home3","permanent":true},
+      {"id":"foster1","permanent":false,"uses":1},
+      {"id":"foster2","permanent":false,"uses":3}
+     ]
+    },
+    "steps": [
+     ["new",[],null],
+     ["waiting",[],[{"at":1796644800000,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"european-robin","uid":"e"}]],
+     ["addFosterSlot",[1796644800000],null,{"events":[["changed"]],"saves":1}],
+     ["waiting",[],[]],
+     [
+      "inCare",
+      [],
+      [
+       {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"a"},
+       {"at":1796644800000,"doneM":0,"needM":2000,"slot":"foster1","source":"liberated","speciesId":"european-robin","uid":"b"},
+       {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home2","source":"liberated","speciesId":"european-robin","uid":"c"},
+       {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home3","source":"liberated","speciesId":"european-robin","uid":"d"},
+       {"at":1796644800000,"doneM":0,"needM":2000,"slot":"foster2","source":"liberated","speciesId":"european-robin","uid":"e"}
+      ]
+     ]
+    ]
+   },
+   "Into your care, and when that is full on to a sanctuary": {
+    "of": "Care",
+    "save": null,
+    "saved": {
+     "daily": {"captivity":"2026-12-08","osm:node/0":"2026-12-07"},
+     "nextSlot": 1,
+     "patients": [
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home","source":"sanctuary","speciesId":"laying-hen","uid":"laying-hen:1796644800000"},
+      {"at":1796644800001,"doneM":0,"needM":2000,"slot":"home2","source":"liberated","speciesId":"laying-hen","uid":"laying-hen:1796644800001"},
+      {"at":1796644800002,"doneM":0,"needM":2000,"slot":"home3","source":"liberated","speciesId":"laying-hen","uid":"laying-hen:1796644800002"},
+      {"at":1796644800003,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"laying-hen","uid":"laying-hen:1796644800003"},
+      {"at":1796644800004,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"laying-hen","uid":"laying-hen:1796644800004"},
+      {"at":1796644800005,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"laying-hen","uid":"laying-hen:1796644800005"},
+      {"at":1796644800006,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"laying-hen","uid":"laying-hen:1796644800006"},
+      {"at":1796644800007,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"laying-hen","uid":"laying-hen:1796644800007"}
+     ],
+     "released": 0,
+     "slots": [{"id":"home","permanent":true},{"id":"home2","permanent":true},{"id":"home3","permanent":true}]
+    },
+    "steps": [
+     ["new",[],null],
+     [
+      "takeIn",
+      ["laying-hen","sanctuary","osm:node/0",1796644800000],
+      {
+       "patient": {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home","source":"sanctuary","speciesId":"laying-hen","uid":"laying-hen:1796644800000"},
+       "xp": 0
+      },
+      {"events":[["changed"],["changed"]],"saves":2}
+     ],
+     ["hasToday",["osm:node/0",1796644800000],false],
+     [
+      "takeIn",
+      ["laying-hen","liberated","osm:node/1",1796644800001],
+      {
+       "patient": {"at":1796644800001,"doneM":0,"needM":2000,"slot":"home2","source":"liberated","speciesId":"laying-hen","uid":"laying-hen:1796644800001"},
+       "xp": 0
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["hasToday",["osm:node/1",1796644800000],true],
+     [
+      "takeIn",
+      ["laying-hen","liberated","osm:node/2",1796644800002],
+      {
+       "patient": {"at":1796644800002,"doneM":0,"needM":2000,"slot":"home3","source":"liberated","speciesId":"laying-hen","uid":"laying-hen:1796644800002"},
+       "xp": 0
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["hasToday",["osm:node/2",1796644800000],true],
+     [
+      "takeIn",
+      ["laying-hen","liberated","osm:node/3",1796644800003],
+      {
+       "patient": {"at":1796644800003,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"laying-hen","uid":"laying-hen:1796644800003"},
+       "xp": 0
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["hasToday",["osm:node/3",1796644800000],true],
+     [
+      "takeIn",
+      ["laying-hen","liberated","osm:node/4",1796644800004],
+      {
+       "patient": {"at":1796644800004,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"laying-hen","uid":"laying-hen:1796644800004"},
+       "xp": 0
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["hasToday",["osm:node/4",1796644800000],true],
+     [
+      "takeIn",
+      ["laying-hen","liberated","osm:node/5",1796644800005],
+      {
+       "patient": {"at":1796644800005,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"laying-hen","uid":"laying-hen:1796644800005"},
+       "xp": 0
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["hasToday",["osm:node/5",1796644800000],true],
+     [
+      "takeIn",
+      ["laying-hen","liberated","osm:node/6",1796644800006],
+      {
+       "patient": {"at":1796644800006,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"laying-hen","uid":"laying-hen:1796644800006"},
+       "xp": 0
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["hasToday",["osm:node/6",1796644800000],true],
+     [
+      "takeIn",
+      ["laying-hen","liberated","osm:node/7",1796644800007],
+      {
+       "patient": {"at":1796644800007,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"laying-hen","uid":"laying-hen:1796644800007"},
+       "xp": 0
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["hasToday",["osm:node/7",1796644800000],true],
+     ["takeIn",["laying-hen","liberated","osm:node/8",1796644800008],{"patient":null,"xp":25}],
+     ["hasToday",["osm:node/8",1796644800000],true],
+     ["takeIn",["laying-hen","cleared","osm:node/9",1796644800009],{"patient":null,"xp":25}],
+     ["hasToday",["osm:node/9",1796644800000],true],
+     ["takeIn",["laying-hen","sanctuary","osm:node/10",1796644800010],{"patient":null,"xp":0}],
+     ["hasToday",["osm:node/10",1796644800000],true],
+     ["dropsHere",["captivity",1796644800000],{"meal":[1,2],"roll":[1,1]},{"events":[["changed"]],"saves":1}],
+     ["dropsHere",["captivity",1796648400000],{"meal":[1,2]}],
+     ["dropsHere",["farm",1796648400000],{"meal":[1,2]}],
+     ["dropsHere",["green",1796648400000],{"film":[2,4],"film800":[0,1]}],
+     ["dropsHere",["captivity",1796731200000],{"meal":[1,2],"roll":[1,1]},{"events":[["changed"]],"saves":1}],
+     ["dropsHere",["captivity",1796734800000],{"meal":[1,2]}]
+    ]
+   },
+   "Meals: half a kilometre each, and only for who is in care": {
+    "of": "Care",
+    "save": {
+     "daily": {},
+     "nextSlot": 1,
+     "patients": [
+      {"at":1796644800000,"doneM":1400,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"a"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home2","source":"liberated","speciesId":"european-robin","uid":"b"},
+      {"at":1796644800000,"doneM":1500,"needM":2000,"slot":"home3","source":"liberated","speciesId":"european-robin","uid":"c"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"european-robin","uid":"d"}
+     ],
+     "released": 0,
+     "slots": [{"id":"home","permanent":true},{"id":"home2","permanent":true},{"id":"home3","permanent":true}]
+    },
+    "saved": {
+     "daily": {},
+     "nextSlot": 1,
+     "patients": [
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home2","source":"liberated","speciesId":"european-robin","uid":"b"},
+      {"at":1796644800000,"doneM":2000,"needM":2000,"slot":"home3","source":"liberated","speciesId":"european-robin","uid":"c"},
+      {"at":1796644800000,"doneM":500,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"d"}
+     ],
+     "released": 1,
+     "slots": [{"id":"home","permanent":true},{"id":"home2","permanent":true},{"id":"home3","permanent":true}]
+    },
+    "steps": [
+     ["new",[],null],
+     [
+      "feed",
+      ["a",1796644800000],
+      {"at":1796644800000,"doneM":1900,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"a"},
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["readyCount",[],0],
+     [
+      "feed",
+      ["a",1796644800000],
+      {"at":1796644800000,"doneM":2000,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"a"},
+      {"events":[["recovered",{"patient":"a"}],["changed"]],"saves":1}
+     ],
+     ["feed",["a",1796644800000],null],
+     [
+      "feed",
+      ["c",1796644800000],
+      {"at":1796644800000,"doneM":2000,"needM":2000,"slot":"home3","source":"liberated","speciesId":"european-robin","uid":"c"},
+      {"events":[["recovered",{"patient":"c"}],["changed"]],"saves":1}
+     ],
+     ["readyCount",[],2],
+     ["feed",["d",1796644800000],null],
+     ["feed",["z",1796644800000],null],
+     [
+      "release",
+      ["a",1796644800000],
+      {"at":1796644800000,"doneM":2000,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"a"},
+      {"events":[["changed"]],"saves":1}
+     ],
+     [
+      "feed",
+      ["d",1796644800000],
+      {"at":1796644800000,"doneM":500,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"d"},
+      {"events":[["changed"]],"saves":1}
+     ],
+     [
+      "inCare",
+      [],
+      [
+       {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home2","source":"liberated","speciesId":"european-robin","uid":"b"},
+       {"at":1796644800000,"doneM":2000,"needM":2000,"slot":"home3","source":"liberated","speciesId":"european-robin","uid":"c"},
+       {"at":1796644800000,"doneM":500,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"d"}
+      ]
+     ]
+    ]
+   },
+   "Slots, waiting, and a foster slot that is used up": {
+    "of": "Care",
+    "save": {
+     "daily": {"osm:way/9":"2026-12-06"},
+     "nextSlot": 2,
+     "patients": [
+      {"at":1796644800000,"doneM":1990,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"a"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home2","source":"liberated","speciesId":"european-robin","uid":"b"},
+      {"at":1796644800000,"doneM":100,"needM":5000,"slot":"home3","source":"liberated","speciesId":"european-robin","uid":"c"},
+      {"at":1796644800000,"doneM":2000,"needM":2000,"slot":"foster1","source":"liberated","speciesId":"european-robin","uid":"d"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"european-robin","uid":"e"},
+      {"at":1796644800000,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"european-robin","uid":"f"}
+     ],
+     "released": 4,
+     "slots": [{"id":"home","permanent":true},{"id":"home2","permanent":true},{"id":"home3","permanent":true},{"id":"foster1","permanent":false,"uses":2}]
+    },
+    "saved": {
+     "daily": {"osm:way/8":"2026-12-08","osm:way/9":"2026-12-07"},
+     "nextSlot": 3,
+     "patients": [
+      {"at":1796644800000,"doneM":2000,"needM":2000,"slot":"home2","source":"liberated","speciesId":"european-robin","uid":"b"},
+      {"at":1796644800000,"doneM":5000,"needM":5000,"slot":"home3","source":"liberated","speciesId":"european-robin","uid":"c"},
+      {"at":1796644800000,"doneM":2000,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"f"},
+      {
+       "at": 1796644800001,
+       "doneM": 0,
+       "needM": 10000,
+       "slot": "foster2",
+       "source": "cleared",
+       "speciesId": "eurasian-otter",
+       "uid": "eurasian-otter:1796644800001"
+      },
+      {"at":1796644800002,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800002"},
+      {"at":1796644800003,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800003"},
+      {"at":1796644800004,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800004"},
+      {"at":1796644800005,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800005"}
+     ],
+     "released": 7,
+     "slots": [{"id":"home","permanent":true},{"id":"home2","permanent":true},{"id":"home3","permanent":true},{"id":"foster2","permanent":false,"uses":3}]
+    },
+    "steps": [
+     ["new",[],null],
+     ["readyCount",[],1],
+     [
+      "waiting",
+      [],
+      [
+       {"at":1796644800000,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"european-robin","uid":"e"},
+       {"at":1796644800000,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"european-robin","uid":"f"}
+      ]
+     ],
+     ["room",[],0],
+     ["release",["a",1796644800000],null],
+     ["release",["e",1796644800000],null],
+     ["release",["z",1796644800000],null],
+     [
+      "release",
+      ["d",1796644800000],
+      {"at":1796644800000,"doneM":2000,"needM":2000,"slot":"foster1","source":"liberated","speciesId":"european-robin","uid":"d"},
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["waiting",[],[{"at":1796644800000,"doneM":0,"needM":2000,"slot":null,"source":"liberated","speciesId":"european-robin","uid":"f"}]],
+     ["walked",[9.5],false],
+     ["readyCount",[],0],
+     ["walked",[9.5],true,{"events":[["recovered",{"patient":"a"}]]}],
+     ["walked",[9.5],false],
+     ["readyCount",[],1],
+     [
+      "release",
+      ["a",1796644800000],
+      {"at":1796644800000,"doneM":2000,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"a"},
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["waiting",[],[]],
+     [
+      "inCare",
+      [],
+      [
+       {"at":1796644800000,"doneM":28.5,"needM":2000,"slot":"home2","source":"liberated","speciesId":"european-robin","uid":"b"},
+       {"at":1796644800000,"doneM":128.5,"needM":5000,"slot":"home3","source":"liberated","speciesId":"european-robin","uid":"c"},
+       {"at":1796644800000,"doneM":28.5,"needM":2000,"slot":"foster1","source":"liberated","speciesId":"european-robin","uid":"e"},
+       {"at":1796644800000,"doneM":0,"needM":2000,"slot":"home","source":"liberated","speciesId":"european-robin","uid":"f"}
+      ]
+     ],
+     [
+      "walked",
+      [5000],
+      true,
+      {"events":[["recovered",{"patient":"b"}],["recovered",{"patient":"c"}],["recovered",{"patient":"e"}],["recovered",{"patient":"f"}]]}
+     ],
+     ["readyCount",[],4],
+     [
+      "release",
+      ["e",1796644800000],
+      {"at":1796644800000,"doneM":2000,"needM":2000,"slot":"foster1","source":"liberated","speciesId":"european-robin","uid":"e"},
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["room",[],0],
+     ["addFosterSlot",[1796644800000],null,{"events":[["changed"]],"saves":1}],
+     [
+      "admit",
+      ["eurasian-otter","cleared",1796644800001],
+      {
+       "at": 1796644800001,
+       "doneM": 0,
+       "needM": 10000,
+       "slot": "foster2",
+       "source": "cleared",
+       "speciesId": "eurasian-otter",
+       "uid": "eurasian-otter:1796644800001"
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     [
+      "admit",
+      ["eurasian-otter","cleared",1796644800002],
+      {"at":1796644800002,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800002"},
+      {"events":[["changed"]],"saves":1}
+     ],
+     [
+      "admit",
+      ["eurasian-otter","cleared",1796644800003],
+      {"at":1796644800003,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800003"},
+      {"events":[["changed"]],"saves":1}
+     ],
+     [
+      "admit",
+      ["eurasian-otter","cleared",1796644800004],
+      {"at":1796644800004,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800004"},
+      {"events":[["changed"]],"saves":1}
+     ],
+     [
+      "admit",
+      ["eurasian-otter","cleared",1796644800005],
+      {"at":1796644800005,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800005"},
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["admit",["eurasian-otter","cleared",1796644800006],null],
+     [
+      "waiting",
+      [],
+      [
+       {"at":1796644800002,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800002"},
+       {"at":1796644800003,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800003"},
+       {"at":1796644800004,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800004"},
+       {"at":1796644800005,"doneM":0,"needM":10000,"slot":null,"source":"cleared","speciesId":"eurasian-otter","uid":"eurasian-otter:1796644800005"}
+      ]
+     ],
+     ["hasToday",["osm:way/9",1796644800000],true],
+     ["takeToday",["osm:way/9",1796644800000],null,{"events":[["changed"]],"saves":1}],
+     ["hasToday",["osm:way/9",1796644800000],false],
+     ["hasToday",["osm:way/9",1796731200000],true],
+     ["takeToday",["osm:way/8",1796731200000],null,{"events":[["changed"]],"saves":1}],
+     ["hasToday",["osm:way/9",1796644800000],false],
+     ["tidy",[1796731200000],null],
+     ["hasToday",["osm:way/9",1796644800000],true],
+     ["hasToday",["osm:way/8",1796731200000],false]
+    ]
+   }
+  },
+  "tables": {
+   "rescue.patientFor": [
+    [["liberated","scene:1_0:5",0,[51.5313,-0.16],"truck"],"laying-hen"],
+    [["liberated","scene:2_0:5",0,[51.5313,-0.16],"truck"],"pig"],
+    [["liberated","scene:3_0:5",0,[51.5313,-0.16],"truck"],"pig"],
+    [["liberated","scene:1_0:5",0,[51.5313,-0.16],"snare"],"konik"],
+    [["liberated","scene:2_0:5",0,[51.5313,-0.16],"snare"],"mountain-hare"],
+    [["liberated","scene:3_0:5",0,[51.5313,-0.16],"snare"],"konik"],
+    [["liberated","scene:1_0:5",0,[51.5313,-0.16],"pettrade"],"fieldfare"],
+    [["liberated","scene:2_0:5",0,[51.5313,-0.16],"pettrade"],"hooded-crow"],
+    [["liberated","scene:3_0:5",0,[51.5313,-0.16],"pettrade"],"great-spotted-woodpecker"],
+    [["liberated","scene:1_0:5",0,[51.5313,-0.16],"ghostnet"],"european-herring-gull"],
+    [["liberated","scene:2_0:5",0,[51.5313,-0.16],"ghostnet"],"mallard"],
+    [["liberated","scene:3_0:5",0,[51.5313,-0.16],"ghostnet"],"great-egret"],
+    [["liberated","osm:way/7",0.1],"whooper-swan"],
+    [["liberated","osm:way/7",0.9],"whooper-swan"],
+    [["cleared","osm:way/7",0.1],"black-swan"],
+    [["cleared","osm:way/7",0.9],"smooth-newt"],
+    [["liberated",null,0.9],"smooth-newt"],
+    [["sanctuary","osm:way/7",0.5],"european-herring-gull"],
+    [["liberated","osm:way/7",0.5,[-33.87,151.21]],"white-faced-heron"]
+   ],
+   "rescue.patientPool": [
+    [["captivity",[51.5313,-0.16]],[[92,1342344853],["arctic-tern","atlantic-puffin","barn-owl","barn-swallow","barnacle-goose"]]],
+    [["captivity",[-23.55,-46.63]],[[58,1757019422],["american-bullfrog","bananaquit","barn-owl","barn-swallow","black-crowned-night-heron"]]],
+    [["farm",[51.5313,-0.16]],[[92,1342344853],["arctic-tern","atlantic-puffin","barn-owl","barn-swallow","barnacle-goose"]]],
+    [["farm",[-23.55,-46.63]],[[58,1757019422],["american-bullfrog","bananaquit","barn-owl","barn-swallow","black-crowned-night-heron"]]],
+    [["snare",[51.5313,-0.16]],[[11,1253713897],["european-badger","european-hare","european-hedgehog","european-rabbit","konik"]]],
+    [["snare",[-23.55,-46.63]],[[10,1012518630],["capybara","collared-peccary","common-marmoset","giant-anteater","golden-lion-tamarin"]]],
+    [["birdtrap",[51.5313,-0.16]],[[27,434584048],["barn-swallow","bluethroat","carrion-crow","common-blackbird","common-kingfisher"]]],
+    [["birdtrap",[-23.55,-46.63]],[[19,911683497],["bananaquit","barn-swallow","blue-and-yellow-macaw","eared-dove","fork-tailed-flycatcher"]]],
+    [["ghostnet",[51.5313,-0.16]],[[35,2916485997],["arctic-tern","atlantic-puffin","barnacle-goose","black-headed-gull","black-swan"]]],
+    [["ghostnet",[-23.55,-46.63]],[[13,1564075765],["black-crowned-night-heron","cattle-egret","coypu","giant-otter","great-egret"]]],
+    [["shed",[51.5313,-0.16]],[[6,2425770236],["broiler-chicken","dairy-cow","domestic-duck","domestic-turkey","laying-hen"]]],
+    [["shed",[-23.55,-46.63]],[[6,2425770236],["broiler-chicken","dairy-cow","domestic-duck","domestic-turkey","laying-hen"]]],
+    [["truck",[51.5313,-0.16]],[[6,2050855153],["broiler-chicken","dairy-cow","goat","laying-hen","pig"]]],
+    [["truck",[-23.55,-46.63]],[[6,2050855153],["broiler-chicken","dairy-cow","goat","laying-hen","pig"]]],
+    [["pettrade",[51.5313,-0.16]],[[33,87152376],["barn-swallow","bluethroat","carrion-crow","common-adder","common-blackbird"]]],
+    [["pettrade",[-23.55,-46.63]],[[26,1371803947],["bananaquit","barn-swallow","blue-and-yellow-macaw","boa-constrictor","brown-throated-sloth"]]],
+    [["fastfood",[51.5313,-0.16]],[[3,3755086659],["broiler-chicken","dairy-cow","pig"]]],
+    [["fastfood",[-23.55,-46.63]],[[3,3755086659],["broiler-chicken","dairy-cow","pig"]]],
+    [["fishcounter",[51.5313,-0.16]],[[1,1903029629],["farmed-carp"]]],
+    [["fishcounter",[-23.55,-46.63]],[[1,1903029629],["farmed-carp"]]],
+    [["fur",[51.5313,-0.16]],[[4,2820997803],["dairy-cow","domestic-rabbit","farmed-mink","sheep"]]],
+    [["fur",[-23.55,-46.63]],[[4,2820997803],["dairy-cow","domestic-rabbit","farmed-mink","sheep"]]],
+    [["lab",[51.5313,-0.16]],[[1,3776811568],["domestic-rabbit"]]],
+    [["lab",[-23.55,-46.63]],[[1,3776811568],["domestic-rabbit"]]],
+    [["sanctuary",[51.5313,-0.16]],[[92,1342344853],["arctic-tern","atlantic-puffin","barn-owl","barn-swallow","barnacle-goose"]]],
+    [["sanctuary",[-23.55,-46.63]],[[58,1757019422],["american-bullfrog","bananaquit","barn-owl","barn-swallow","black-crowned-night-heron"]]],
+    [["e",[51.5313,-0.16]],[[1,3847309341],["laying-hen"]]],
+    [["e",[-23.55,-46.63]],[[1,3847309341],["laying-hen"]]],
+    [["c",[51.5313,-0.16]],[[1,3200112234],["broiler-chicken"]]],
+    [["c",[-23.55,-46.63]],[[1,3200112234],["broiler-chicken"]]],
+    [["p",[51.5313,-0.16]],[[4,4253289431],["broiler-chicken","domestic-duck","domestic-turkey","laying-hen"]]],
+    [["p",[-23.55,-46.63]],[[4,4253289431],["broiler-chicken","domestic-duck","domestic-turkey","laying-hen"]]],
+    [["s",[51.5313,-0.16]],[[1,1749089167],["pig"]]],
+    [["s",[-23.55,-46.63]],[[1,1749089167],["pig"]]],
+    [["b",[51.5313,-0.16]],[[1,1976233406],["dairy-cow"]]],
+    [["b",[-23.55,-46.63]],[[1,1976233406],["dairy-cow"]]],
+    [["u",[51.5313,-0.16]],[[4,1473728741],["broiler-chicken","dairy-cow","laying-hen","pig"]]],
+    [["u",[-23.55,-46.63]],[[4,1473728741],["broiler-chicken","dairy-cow","laying-hen","pig"]]]
+   ],
+   "rescue.releaseRewards": [
+    [["european-robin"],{"items":{"pollen":100},"xp":100}],
+    [["red-fox"],{"items":{"pollen":200},"xp":250}],
+    [["eurasian-otter"],{"items":{"pollen":600},"xp":500}],
+    [["bengal-tiger"],{"items":{"pollen":600},"xp":500}]
+   ],
+   "rescue.rescueHappens": [[["cleared",0.29],true],[["cleared",0.3],false],[["liberated",0.99],true],[["sanctuary",0.99],true]],
+   "rescue.rescueWaiting": [
+    [["captivity",false,true],true],
+    [["captivity",true,true],false],
+    [["sanctuary",false,false],false],
+    [["sanctuary",false,true],true],
+    [["green",false,true],false]
+   ]
+  }
+ }
+}

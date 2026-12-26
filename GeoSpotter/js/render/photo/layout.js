@@ -2,7 +2,8 @@
 // In reference metres (the camera's opening distance is 12 of them), so a beetle and a deer get the same
 // picture; `scale` turns them into scene metres. The Unity app's PhotoLayout.
 
-import { seeded, TAU } from './noise.js';
+import { clamp, TAU } from '../../core/base/maths.js';
+import { seeded } from '../base/noise.js';
 
 export class Layout {
   /** @param {object} s the style; o: {scale, subjectRadius, subjectHeight (scene m), clearRadius (ref m), aquatic, swimmer, seed} */
@@ -11,7 +12,7 @@ export class Layout {
     this.scale = Math.max(0.05, o.scale);
     this.seed = o.seed >>> 0;
     this.water = s.waterKind;
-    this.subjectRadius = Math.min(4, Math.max(0.6, o.subjectRadius / this.scale));
+    this.subjectRadius = clamp(o.subjectRadius / this.scale, 0.6, 4);
     this.subjectHeight = o.subjectHeight / this.scale;
     this.clearRadius = o.clearRadius;
     const a = r() * TAU;

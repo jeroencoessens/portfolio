@@ -1,4 +1,4 @@
-/* The "where and when" card behind the context button (ui/context-popover.js): it hangs under that button. */
+/* The "where and when" card behind the context button (ui/screens/context-popover.js): it hangs under that button. */
 .ctxpop {
   place-items: start;
   padding: calc(76px + var(--safe-top)) calc(12px + var(--safe-right)) calc(100px + var(--safe-bottom)) calc(12px + var(--safe-left));

@@ -36,9 +36,9 @@
     // Every species as a frame of film (js/render/film/): to see at a glance whether an animal is right, in every look and on
     // every finish. How the light moves over one: geospotter.holdFilm(id, look, finish) in the game.
     import { CONFIG } from '../js/config.js';
-    import { frameOf } from '../js/core/rolls.js';
-    import { SHINY, allLooks, skinById } from '../js/core/skins.js';
-    import { CATALOG } from '../js/data/catalog.js';
+    import { frameOf } from '../js/core/film/finish.js';
+    import { SHINY, allLooks, skinById } from '../js/core/wildlife/skins.js';
+    import { CATALOG } from '../js/data/wildlife/catalog.js';
     import { darkroom } from '../js/render/film/darkroom.js';
 
     const { GROUPS, ROLLS, SKINS } = CONFIG;

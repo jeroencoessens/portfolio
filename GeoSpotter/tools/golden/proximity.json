@@ -1,7 +1,0 @@
-{
- "catalogVersion": 5,
- "output": {
-  "log": [["poi:enter",{"distance":98.888905346,"id":"a"}],["poi:enter",{"distance":64.907081509,"id":"b"}],["poi:exit",{"distance":104.882172337,"id":"a"}]],
-  "reach": [[260,false,false],[249,true,false],[253,true,false],[255,false,false],[120,true,false],[99,true,true],[103,true,true],[105,true,false]]
- }
-}

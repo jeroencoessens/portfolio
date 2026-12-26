@@ -3,8 +3,8 @@
 //   data-f a read-out that panel.js fills
 
 import { BUILD } from '../../version.js';
-import { esc } from '../format.js';
-import { foldOf } from '../pieces.js';
+import { esc } from '../base/format.js';
+import { foldOf } from '../base/pieces.js';
 
 const roundTo = (v, step) => Number((Math.round(v / step) * step).toFixed(2));
 const linear = (min, max, step) => ({ to: (x) => roundTo(min + (x / 100) * (max - min), step), from: (v) => (100 * (v - min)) / (max - min) });
@@ -59,7 +59,7 @@ export function debugTemplate(o) {
         <button type="submit" class="toy btn low">Go</button>
       </form>
       ${buttons({ fromGps: 'Walk virtually from my real position' })}`, 'open')}
-    ${part('Status', readouts({ pos: 'lat, lng', acc: 'accuracy', heading: 'heading', speed: 'speed', nearest: 'nearest', inrange: 'in range', pois: 'places', rescues: 'rescues', areas: 'areas', source: 'source', points: 'points', fps: 'FPS' }), 'open')}
+    ${part('Status', readouts({ pos: 'lat, lng', acc: 'accuracy', heading: 'heading', speed: 'speed', nearest: 'nearest', inrange: 'in range', pois: 'places', rescues: 'rescues', source: 'source', points: 'points', fps: 'FPS' }), 'open')}
     ${part('World', `
       ${readouts({ biome: 'biome', world: 'context', weather: 'weather', spawns: 'spawns', guide: 'guide' })}
       ${note('Spawns are the same on every phone: they come from the world seed, the map data and the clock. What you change here is for testing on this device only.')}

@@ -3,7 +3,8 @@
 // The finishes follow `tilt` only, never the clock: a frame that lies still is still.
 
 import * as THREE from 'three';
-import { MIRROR } from '../../data/film.js';
+import { MIRROR } from '../../data/film/film.js';
+import { paper } from '../base/paper.js';
 import { FRAME } from './layout.js';
 
 const { W, H, WINDOW } = FRAME;
@@ -18,6 +19,15 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * world;
 }`;
 
+/** Random numbers and smooth noise in a shader; the pouches (pouches.js) have wrinkles from it. */
+export const NOISE = /* glsl */ `
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) {
+  vec2 i = floor(p + 0.0001), f = p - i; // (not fract: on the very border of two cells floor and fract can round differently, which drew hairlines)
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}`;
+
 const FRAGMENT = /* glsl */ `
 varying vec2 vUv;
 varying float vHeight;
@@ -30,14 +40,9 @@ uniform vec3 ink;      // the darkest colour of its backdrop
 uniform int finish, texture_;
 
 #define S(a, b, x) smoothstep(a, b, x)
-float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+${NOISE}
 vec2 hash2(vec2 p) { return vec2(hash(p), hash(p + 17.7)); }
 mat2 turn(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
-float noise(vec2 p) {
-  vec2 i = floor(p + 0.0001), f = p - i; // (not fract: on the very border of two cells floor and fract can round differently, which drew hairlines)
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
 float box(vec2 p, vec2 half_, float r) { vec2 q = abs(p) - half_ + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 
 // --- textures taken from nature: x = 0 in the middle of a cell … 1 at its edge, y = the cell's own number ---
@@ -221,39 +226,52 @@ function texture(canvas) {
 }
 
 /** A canvas that will be drawn over: keep what's on it now. */
-export function copyOf(canvas) {
-  const c = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height });
-  c.getContext('2d').drawImage(canvas, 0, 0);
-  return c;
+export const copyOf = (canvas) => paper(canvas.width, canvas.height, (g) => g.drawImage(canvas, 0, 0));
+
+/** What hangs on the strip: `group` is it, in the scene. */
+class Film {
+  /** How much light falls through it. */
+  set dim(v) {
+    this.uniforms.dim.value = v;
+  }
+  /** Nothing of it shows below this height: it's still in its canister. */
+  set cut(height) {
+    this.uniforms.cut.value = height;
+  }
+  dispose() {
+    this.group.removeFromParent();
+    this.material.dispose();
+    for (const { value } of Object.values(this.uniforms)) if (value?.isTexture && value !== blank) value.dispose();
+  }
 }
 
 /** Film without a picture: the leader you pull it by (its tongue is cut narrow), and the end. */
-export class Blank {
+export class Blank extends Film {
   constructor(height, tongue = 0) {
-    const canvas = Object.assign(document.createElement('canvas'), { width: W * 5, height: height * W * 5 });
-    const g = canvas.getContext('2d');
-    g.scale(5, 5);
-    g.fillStyle = '#9e4d21';
-    g.beginPath();
-    g.moveTo(0, height * W);
-    g.lineTo(0, tongue ? 5 : 0);
-    if (tongue) {
-      g.quadraticCurveTo(0, 0, 5, 0);
-      g.lineTo(50, 0);
-      g.quadraticCurveTo(55, 0, 55, 5);
-      g.lineTo(55, tongue * W - 14);
-      g.quadraticCurveTo(56, tongue * W, 76, tongue * W);
-    }
-    g.lineTo(W, tongue * W);
-    g.lineTo(W, height * W);
-    g.fill();
-    g.globalCompositeOperation = 'destination-out';
-    for (let y = height * W - 9; y > 6; y -= 18)
-      for (const x of [5.4, 94.6]) {
-        g.beginPath();
-        g.roundRect(x - 2.6, y - 3.7, 5.2, 7.4, 1.1);
-        g.fill();
+    super();
+    const canvas = paper(W, height * W, (g) => {
+      g.fillStyle = '#9e4d21';
+      g.beginPath();
+      g.moveTo(0, height * W);
+      g.lineTo(0, tongue ? 5 : 0);
+      if (tongue) {
+        g.quadraticCurveTo(0, 0, 5, 0);
+        g.lineTo(50, 0);
+        g.quadraticCurveTo(55, 0, 55, 5);
+        g.lineTo(55, tongue * W - 14);
+        g.quadraticCurveTo(56, tongue * W, 76, tongue * W);
       }
+      g.lineTo(W, tongue * W);
+      g.lineTo(W, height * W);
+      g.fill();
+      g.globalCompositeOperation = 'destination-out';
+      for (let y = height * W - 9; y > 6; y -= 18)
+        for (const x of [5.4, 94.6]) {
+          g.beginPath();
+          g.roundRect(x - 2.6, y - 3.7, 5.2, 7.4, 1.1);
+          g.fill();
+        }
+    }, 5);
     this.uniforms = { map: { value: texture(canvas) }, dim: { value: 1 }, cut: { value: -1e6 } };
     this.material = new THREE.ShaderMaterial({
       vertexShader: VERTEX,
@@ -264,27 +282,21 @@ export class Blank {
     });
     this.group = new THREE.Mesh(new THREE.PlaneGeometry(1, height), this.material);
   }
-  set dim(v) {
-    this.uniforms.dim.value = v;
-  }
-  set cut(height) {
-    this.uniforms.cut.value = height;
-  }
+
   dispose() {
-    this.group.removeFromParent();
+    super.dispose();
     this.group.geometry.dispose();
-    this.material.dispose();
-    this.uniforms.map.value.dispose();
   }
 }
 
-export class Frame {
+export class Frame extends Film {
   /**
    * @param {{sky:HTMLCanvasElement, land:HTMLCanvasElement, animal:HTMLCanvasElement, near:HTMLCanvasElement,
    *          words:HTMLCanvasElement, back?:() => HTMLCanvasElement, ink:string, finish:number, texture:number}} o
    *   back: draws it, the first time you turn the frame over
    */
   constructor(o) {
+    super();
     this.drawBack = o.back;
     this.uniforms = {
       ...Object.fromEntries(['sky', 'land', 'animal', 'near', 'words'].map((k) => [k, { value: texture(o[k]) }])),
@@ -307,12 +319,6 @@ export class Frame {
   set develop(v) {
     this.uniforms.develop.value = v;
   }
-  set dim(v) {
-    this.uniforms.dim.value = v;
-  }
-  set cut(height) {
-    this.uniforms.cut.value = height;
-  }
 
   needBack() {
     if (this.uniforms.back.value === blank && this.drawBack) this.uniforms.back.value = texture(this.drawBack());
@@ -325,12 +331,6 @@ export class Frame {
     back.value.dispose();
     back.value = blank;
     this.needBack();
-  }
-
-  dispose() {
-    this.group.removeFromParent();
-    this.material.dispose();
-    for (const { value } of Object.values(this.uniforms)) if (value?.isTexture && value !== blank) value.dispose();
   }
 }
 

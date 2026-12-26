@@ -1,0 +1,172 @@
+// Golden rows and stories: the collection, the field guide and searching (js/core/collection/). How they work: tools/golden.js.
+
+import { CONFIG } from '../../js/config.js';
+import { REGIONS } from '../../js/data/world/regions.js';
+import { CATALOG } from '../../js/data/wildlife/catalog.js';
+import { SPECIES_INFO } from '../../js/data/wildlife/species-info.js';
+import { FILTERS, LETTERS, THREATENED } from '../../js/data/collection/search.js';
+import { groupHas } from '../../js/core/wildlife/groups.js';
+import { rollSeed, sparePollen, whatsOnIt } from '../../js/core/film/rolls.js';
+import { Collection, shotScore, viewOf } from '../../js/core/collection/collection.js';
+import { canMeet, chanceNow, frameNumbers, guideEntries, homeSections, howFar, lastPhotos, nextSeason, placeProgress, rescuedFrom } from '../../js/core/collection/field-guide.js';
+import { aboutSpecies, filtersFor, inOrder, searchSpecies, SearchWords } from '../../js/core/collection/search.js';
+import { CAMDEN, DAY, digest, ENTRY, IN, MINUTE, SECOND, T0, VIC } from './kit.js';
+
+const WORDS = new SearchWords(FILTERS, LETTERS);
+const ABOUT = ['european-robin', 'common-swift', 'tawny-owl', 'laying-hen', 'capybara', 'peacock-butterfly', 'rock-pigeon'].map((id) => [id]);
+const listed = (it, scope, realm) => guideEntries({ scope, catalog: CATALOG, groups: CONFIG.GROUPS, collection: it, regions: IN[realm] });
+const asked = (it, season, daylight) => (e) => aboutSpecies(e, { collection: it, ctx: { season, daylight, regions: IN.palearctic }, threatened: (id) => THREATENED.includes(SPECIES_INFO[id].status) });
+const WORLD = { realm: 'palearctic', season: 'winter', daylight: 'day', weather: null, tempC: 3.5, zone: 'temperate' };
+const frame = (entry, look, finish, n) => ({ entry, look, finish, biome: 'forest', daylight: 'day', size: 0.5, build: 0.25, seed: n });
+
+export const tables = {
+  'collection.shotScore': { ask: shotScore, rows: [[{}], [{ tier: 'clear', bonuses: [] }], [{ tier: 'perfect', bonuses: ['a', 'b', 'c'] }]] },
+  // What it takes to take a photo again: whole degrees, and nothing that isn't known.
+  'collection.viewOf': {
+    ask: viewOf,
+    rows: [
+      [{ facing: 359.6, yaw: -12.4, zoom: 0.456, seed: 77, zone: 'temperate', ground: 'frost', sun: { azimuth: 205.5, altitude: -3.5 } }],
+      [{ facing: -360, yaw: 725.5, zoom: 1, seed: 4000000000, zone: 'tropical', ground: null, sun: { azimuth: 12.2, altitude: 61.5 } }],
+    ],
+  },
+  'search.plain': { ask: (text) => WORDS.plain(text), rows: [['Tūī'], ['’Apapane'], ["Cooper's  hawk"], ['  Grey-headed (flying) fox '], ['BÄR & Löwe'], ['7-spot'], ['10 spots'], ['!?'], ['']] },
+  'search.parse': {
+    ask: (text) => WORDS.parse(text),
+    rows: [[''], [' , & ! '], ['Red fox'], ['birds, mammals & rare'], ['birds,!rare|! night;winter : Fox'], ['!!birds'], ['& birds,'], ['robin!'], ['birds !rare'], ['bird!swan'], ['birds, trees ! rare!night']],
+  },
+  'search.parts': { ask: (plain) => WORDS.parts(plain), rows: [['fox'], ['very rare fox'], ['rare fox'], ['night heron'], ['farm animals at ease'], ['very']] },
+  'search.isOn': { ask: (text, word) => WORDS.isOn(text, word), rows: [['', 'birds'], ['bird', 'birds'], ['trees, Birds & rare', 'birds'], ['!birds', 'birds'], ['birds of prey', 'birds'], ['rare', 'very rare'], ['birds !rare', 'birds'], ['birds !rare', 'rare']] },
+  // A button puts its word next to the others of its filter, and takes it out again; what you typed yourself stays.
+  'search.toggle': {
+    ask: (text, word) => WORDS.toggle(text, word),
+    rows: [
+      ['', 'birds'], ['birds', 'mammals'], ['birds, mammals', 'birds'], ['birds', 'birds'], ['ow', 'rare'], ['ow & rare', 'rare'], ['!birds', 'birds'], ['birds & rare', 'very rare'], ['Bird & Fox', 'birds'],
+      ['!birds & rare', 'fish'], ['birds, fox', 'mammals'], ['birds & birds, trees', 'birds'], ['  Fox  ', 'macro'], ['birds !rare', 'mammals'],
+    ],
+  },
+  'search.suggest': {
+    ask: (text, most) => WORDS.suggest(text, most),
+    rows: [['b', 6], ['bi', 6], ['Birds', 6], ['fox & ni', 6], ['mush', 6], ['!ra', 6], ['very', 6], ['se', 1], ['zz', 6], ['birds, ', 6], ['fa', 6], ['', 6], ['birds !ra', 6]],
+  },
+  'search.finish': { ask: (text, word) => WORDS.finish(text, word), rows: [['fox & ni', 'night'], ['mus', 'mushrooms'], ['birds,!ra', 'rare'], [' ! ra', 'rare'], ['birds !ra', 'rare']] },
+  // The whole catalogue, when you know all of it, or nothing: how many, and the first five.
+  'search.searchSpecies': {
+    ask: (text, known) => {
+      const found = searchSpecies(CATALOG, text, WORDS, (e) => ({ known, met: known, looks: [], seasons: e.seasons }));
+      return [digest(found.map((e) => e.id)), found.slice(0, 5).map((e) => e.id)];
+    },
+    rows: [
+      ...['', '!', 'fox', 'FOX', 'red fox', 'fox red', 'vulp', 'ulpes', 'birds, mammals & rare', 'very rare bird', 'rare bird', 'night heron', 'night & heron', '!birds & owl', 'tui', 'Tūī', 'rare', 'bee cafe & trees', 'macro, scenic', 'landscape', 'winter & beach & !birds', 'dawn', 'city night', 'fish', 'xyz', '!xyz', 'met', 'unknown', 'perfect', 'mush', 'mu', 'birds & very', 'fox & mush', 'golden', '!golden', 'golden & birds', 'shiny', 'birds !rare', 'bird!swan'].map((text) => [text, true]),
+      ...['fox', '!fox', 'birds', 'red & mammals', 'unknown', 'bi', 'fo', 'xyz & bi', 'golden'].map((text) => [text, false]),
+    ],
+  },
+  'search.inOrder': {
+    ask: (order, ids) => inOrder(ids.map(ENTRY), order, WORDS).map((e) => e.id),
+    rows: ['newest', 'name', 'rarest'].map((order) => [order, ['red-fox', 'tui', 'bengal-tiger', 'mallard', 'european-robin', 'barn-owl', 'arctic-fox']]),
+  },
+  'fieldGuide.canMeet': { ask: (id) => Object.keys(IN).filter((realm) => canMeet(ENTRY(id), IN[realm], CONFIG.GROUPS)), rows: ABOUT },
+  'fieldGuide.chanceNow': { ask: (id, season, daylight) => chanceNow(ENTRY(id), { regions: IN.palearctic, season, daylight }, CONFIG.GROUPS), rows: ABOUT.flatMap(([id]) => [[id, 'winter', 'night'], [id, 'summer', 'day']]) },
+  'fieldGuide.nextSeason': { ask: nextSeason, rows: [[['spring', 'summer'], 'winter'], [['spring', 'summer'], 'summer'], [['summer', 'autumn'], 'summer'], [['winter'], 'winter'], [['autumn', 'winter'], 'spring']] },
+  'fieldGuide.rescuedFrom': { ask: (id) => rescuedFrom(ENTRY(id), CONFIG.POI_KINDS, CONFIG.FARMS.TYPES), rows: CATALOG.filter((e) => groupHas(CONFIG.GROUPS, e, 'farmed')).map((e) => [e.id]) },
+};
+
+export const classes = {
+  Collection: {
+    new: (store) => new Collection({ store, skins: CONFIG.SKINS, rolls: CONFIG.ROLLS }),
+    events: ['changed'],
+    observe: (it, id, ...given) => it.observe(ENTRY(id), ...given),
+    markReleased: (it, id, ...given) => it.markReleased(ENTRY(id), ...given),
+    entries: (it, scope, realm) => listed(it, scope, realm).map((e) => e.id),
+    sections: (it, realm) => homeSections(listed(it, 'region', realm), it, IN[realm], CONFIG.GROUPS),
+    frameNumbers: (it) => frameNumbers(it),
+    lastPhotos: (it, most) => lastPhotos(it, most).map(({ id, look, photo }) => [id, look, photo.at]),
+    placeProgress: (it, realm) => placeProgress(IN[realm], { catalog: CATALOG, groups: CONFIG.GROUPS, collection: it }),
+    howFar: (it, ...ids) => howFar(ids.map(ENTRY), it),
+    about: (it, id, season, daylight) => asked(it, season, daylight)(ENTRY(id)),
+    search: (it, scope, text, season, daylight) => searchSpecies(listed(it, scope, 'palearctic'), text, WORDS, asked(it, season, daylight)).map((e) => e.id),
+    filters: (it, scope, season, daylight) => filtersFor(listed(it, scope, 'palearctic'), FILTERS, asked(it, season, daylight)).map((f) => [f.title, f.folded, f.words]),
+    openRoll: (it, where, realm, player, now) => {
+      const [place, known] = [CONFIG.ROLLS.PLACES.find((p) => p.id === where), it.looksKnown()];
+      const roll = whatsOnIt({ catalog: CATALOG, groups: CONFIG.GROUPS, skins: CONFIG.SKINS, rules: CONFIG.ROLLS, table: REGIONS, place, regions: IN[realm], known, seed: rollSeed(player, it.data.rolls) });
+      const frames = it.addRoll(roll, place, now);
+      return [frames.map((f) => `${f.entry.id}/${f.look}/${f.finish}: ${f.news}`), sparePollen(frames, CONFIG.SNAP.POLLEN)];
+    },
+    addRoll: (it, frames, place, now) => it.addRoll(frames.map((f) => ({ ...f, entry: ENTRY(f.entry) })), { id: place }, now),
+  },
+};
+
+export const stories = [
+  {
+    title: 'One species, photographed again and again',
+    of: 'Collection',
+    steps: [
+      ['observe', 'red-fox', { instance: '1_1:1', biome: 'park', skin: 'golden', size: 0.4, build: 0.5 }, WORLD, { tier: 'clear', bonuses: [], film: 'film', lat: 51.53134999, lng: -0.16005 }, T0],
+      ['observe', 'red-fox', { instance: '1_1:1', biome: 'park', skin: 'golden', size: 0.4, build: 0.5 }, WORLD, { tier: 'perfect', bonuses: [] }, T0 + 1], // the same one
+      ['observe', 'red-fox', { instance: '1_2:1', biome: 'forest', skin: 'golden', size: 0.2, build: 0.5 }, WORLD, { tier: 'sharp', bonuses: [], buddy: 'mallard' }, T0 + 2],
+      ['observe', 'red-fox', { instance: '1_3:1', biome: 'park', skin: 'golden', size: 0.9, build: 0.5 }, WORLD, { tier: 'clear', bonuses: ['light'] }, T0 + 3], // as good: the first one stays
+      ['observe', 'red-fox', { instance: '1_4:1', biome: 'park', skin: 'golden' }, WORLD, { tier: 'perfect', bonuses: [] }, T0 + 4],
+      ['observe', 'red-fox', { instance: '1_5:1', biome: 'park', skin: 'golden' }, WORLD, { tier: 'sharp', bonuses: ['moment', 'closeup', 'light'], lat: 51.53135001, lng: -0.16005 }, T0 + 5], // better, and it was perfect once
+      ['observe', 'red-fox', { instance: '1_6:1', biome: 'park', skin: 'golden', shiny: true }, WORLD, { tier: 'sharp', bonuses: ['moment', 'closeup', 'light'] }, T0 + 6],
+      ['cover', 'red-fox'], ['looksOf', 'red-fox'], ['picturesOf', 'red-fox', 'golden'], ['totals'], ['firstAt', 'red-fox'],
+      ['setArea', 'red-fox', 'golden', T0 + 4, CAMDEN, T0 + 8], ['setArea', 'red-fox', 'golden', T0 + 5, null, T0 + 8], ['setArea', 'mallard', 'golden', T0 + 5, VIC, T0 + 8],
+      ['setArea', 'red-fox', 'golden', T0 + 5, CAMDEN, T0 + 8], ['setArea', 'red-fox', 'golden', T0 + 5, VIC, T0 + 9], ['setArea', 'red-fox', 'shiny', T0 + 6, VIC, T0 + 9],
+      ['tagWithBuddy', 'red-fox', T0 + 10], ['tagWithBuddy', 'red-fox', T0 + 11], ['tagWithBuddy', 'mallard', T0 + 11],
+      ['collectedAtCellSince', '1_1', T0], ['collectedAtCellSince', '1_1', T0 + 1], ['collectedAtCellSince', '1', T0], ['isCollected', '1_1:1'], ['isCollected', '1_1:2'],
+    ],
+  },
+  {
+    title: 'A collection from when it still counted kilometres',
+    of: 'Collection',
+    save: { species: {}, looks: {}, instances: {}, walked: { forest: 1500.5, park: 20 } },
+    steps: [['legacyWalked'], ['reset', T0], ['totals']],
+  },
+  {
+    title: 'What the save of the collection forgets',
+    of: 'Collection',
+    steps: [
+      ...[0, 2 * DAY, 2 * DAY + 1].flatMap((later, i) => [
+        ['observe', 'mallard', { instance: `2_${i}:1`, biome: 'water' }, WORLD, { tier: 'clear', bonuses: [] }, T0 + later],
+        ['isCollected', '2_0:1'],
+      ]),
+      ['record', 'mallard'], ['reset', T0 + 3 * DAY], ['totals'],
+    ],
+  },
+  {
+    title: 'Cared for, seen, and met at last',
+    of: 'Collection',
+    save: { species: {}, rolls: 2 },
+    steps: [
+      ['knows', 'laying-hen'], ['markReleased', 'laying-hen', 'farmland', WORLD, T0], ['markReleased', 'laying-hen', 'farmland', WORLD, T0 + 1], ['has', 'laying-hen'], ['cover', 'laying-hen'],
+      ['addRoll', [frame('toco-toucan', 'classic', 1, 1), frame('toco-toucan', 'dusky', 2, 2), frame('laying-hen', 'classic', 0, 3)], 'neotropic', T0 + 2],
+      ['has', 'toco-toucan'], ['knows', 'toco-toucan'], ['knownIds'], ['cover', 'toco-toucan'], ['foundOf', 'mallard'], ['totals'],
+      ['addRoll', [frame('toco-toucan', 'classic', 1, 4), frame('toco-toucan', 'dusky', 3, 5), frame('toco-toucan', 'shiny', 4, 6)], 'night', T0 + 3],
+      ['cover', 'toco-toucan'], ['firstAt', 'toco-toucan'], ['firstAt', 'laying-hen'], ['firstAt', 'mallard'], ['looksKnown'],
+      ['observe', 'toco-toucan', { instance: '3_1:1', biome: 'forest', skin: 'classic', size: 0.5, build: 0.5 }, WORLD, { tier: 'clear', bonuses: [] }, T0 + 4], // your own photo comes first
+      ['cover', 'toco-toucan'], ['picturesOf', 'toco-toucan', 'classic'], ['firstAt', 'toco-toucan'], ['totals'],
+      ['addRoll', [frame('toco-toucan', 'classic', 2, 7), frame('toco-toucan', 'classic', 2, 8)], 'neotropic', T0 + 5],
+    ],
+  },
+  {
+    title: 'What the guide and search say about it', // met, cared for, and seen on a lost roll: the tiger only there, the capybara before it was met
+    of: 'Collection',
+    steps: [
+      ...['european-robin', 'red-fox', 'capybara', 'english-oak'].map((id, i) => ['observe', id, { instance: `1_${i}:5`, biome: 'park' }, WORLD, { tier: 'clear', bonuses: [] }, T0 + i * MINUTE]),
+      ['markReleased', 'laying-hen', null, WORLD, T0 + 30 * SECOND], ['addRoll', [frame('bengal-tiger', 'classic', 1, 1), frame('capybara', 'classic', 1, 2)], 'neotropic', T0 + 90 * SECOND],
+      ['observe', 'red-fox', { instance: '2_1:5', biome: 'forest', shiny: true }, WORLD, { tier: 'perfect', bonuses: ['ease'] }, T0 + 9 * MINUTE],
+      ['entries', 'mine', 'palearctic'], ['frameNumbers'], ['sections', 'palearctic'], ['sections', 'neotropic'], ['howFar'], ['howFar', 'red-fox', 'bengal-tiger', 'mallard'], ['lastPhotos', 99], ['lastPhotos', 2],
+      ...Object.keys(IN).map((realm) => ['placeProgress', realm]),
+      ...['european-robin', 'common-swift', 'tawny-owl', 'laying-hen', 'capybara', 'red-fox', 'bengal-tiger'].flatMap((id) => [['about', id, 'winter', 'night'], ['about', id, 'summer', 'day']]),
+      ['search', 'region', 'now', 'summer', 'day'], ...['now', 'met', 'seen', 'unknown & farm', 'perfect', 'at ease, seen', 'shiny', 'threatened', 'tiger'].map((text) => ['search', 'region', text, 'winter', 'night']),
+      ...['met', 'seen', 'unknown', 'perfect', 'shiny', 'robin, tiger & !birds'].map((text) => ['search', 'mine', text, 'winter', 'night']),
+      ['filters', 'mine', 'winter', 'night'], ['filters', 'region', 'winter', 'night'], ['filters', 'region', 'summer', 'day'],
+    ],
+  },
+  {
+    title: 'Fifteen rolls from one small place', // something new on each, as long as there is
+    of: 'Collection',
+    steps: [
+      ['observe', 'sulphur-crested-cockatoo', { instance: '1_1:5', biome: 'park', skin: 'classic' }, WORLD, { tier: 'perfect', bonuses: [] }, T0],
+      { do: ['openRoll', 'australasian', 'palearctic', 3141592653, T0 + MINUTE], times: 14, every: MINUTE }, ['openRoll', 'australasian', 'palearctic', 3141592653, T0 + 15 * MINUTE], ['totals'],
+    ],
+  },
+];

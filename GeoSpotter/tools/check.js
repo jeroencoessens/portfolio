@@ -2,39 +2,44 @@
 // the golden outputs as they'd be saved, the page docs/CONTENT.md, css/theme.css, and what's wrong with the data and the style.
 
 import { CONFIG } from '../js/config.js';
-import { CATALOG, CATALOG_VERSION } from '../js/data/catalog.js';
-import { CREDITS } from '../js/data/credits.js';
-import { DARK, DARKER, DAY, POSES, TEXTURE_OF } from '../js/data/film.js';
-import { ICONS } from '../js/data/icons.js';
-import { CREATURES, PAINT, PAINT_LIKE, PLACES } from '../js/data/models.js';
-import { REGIONS } from '../js/data/regions.js';
-import { homeHere, inside, realmAt, regionsAt } from '../js/core/regions.js';
-import { clueOf } from '../js/core/rolls.js';
-import { SEASONS } from '../js/core/world.js';
-import { SearchWords } from '../js/core/search.js';
-import { FILTERS, LETTERS, THREATENED } from '../js/data/search.js';
-import { MEASURES, SPECIES_INFO, STATUS } from '../js/data/species-info.js';
-import { COLORS, CRAYONS, HUE_OF } from '../js/data/theme.js';
-import { APPROACHES, ROLES } from '../js/data/types.js';
-import { WORDS } from '../js/data/words.js';
-import * as LABELS from '../js/data/world-labels.js';
+import { CATALOG } from '../js/data/wildlife/catalog.js';
+import { CREDITS } from '../js/data/screens/credits.js';
+import { DARK, DARKER, DAY, POSES, TEXTURE_OF } from '../js/data/film/film.js';
+import { ICONS } from '../js/data/screens/icons.js';
+import { CREATURES, MARKS, PAINT, PAINT_LIKE, PLACES } from '../js/data/models/models.js';
+import { ATMOSPHERE } from '../js/data/world/atmosphere.js';
+import { paletteFor } from '../js/core/world/atmosphere.js';
+import { REGIONS } from '../js/data/world/regions.js';
+import { homeHere, inside, realmAt, regionsAt } from '../js/core/world/regions.js';
+import { clueOf } from '../js/core/film/rolls.js';
+import { SEASONS } from '../js/core/world/world.js';
+import { HAS, SearchWords } from '../js/core/collection/search.js';
+import { FILTERS, LETTERS, THREATENED } from '../js/data/collection/search.js';
+import { MEASURES, SPECIES_INFO, STATUS } from '../js/data/wildlife/species-info.js';
+import { COLORS, CRAYONS, HUE_OF } from '../js/data/screens/theme.js';
+import { APPROACHES, ROLES } from '../js/data/wildlife/types.js';
+import { WORDS } from '../js/data/screens/words.js';
+import * as LABELS from '../js/data/world/world-labels.js';
 import { BUILD } from '../js/version.js';
 import { contentPage } from './content.js';
-import { ENTRY, printed } from './golden-kit.js';
+import { ENTRY, printed } from './golden/kit.js';
 import { contrast, fontFiles, themeCss } from './theme.js';
 import { runGolden } from './golden.js';
 import { piecesUss } from './uss.js';
 
-/** The parts of the world: the regions whose borders core/regions.js draws. */
+const { print, read } = globalThis; // JavaScriptCore's own
+
+/** The parts of the world: the regions whose borders core/world/regions.js draws. */
 const REALMS = Object.keys(REGIONS).filter((id) => !REGIONS[id].shapes && id !== '*');
 const wrong = [];
 const expect = (fine, what) => fine || wrong.push(what);
 /** Every value of a list is one of these. */
-const allOf = (list, values, what) => (list || []).forEach((v) => expect(values.includes(v), `${what}: ${v}`));
+const allOf = (list, values, what) => (list || []).forEach((v) => expect(values.includes(v), `${what}: there is no ${v}`));
 /** A closed table has all of its keys (the rules have no fallbacks). */
-const full = (table, keys, what) => expect(keys.every((k) => k in table), `${what}: ${Object.keys(table)} instead of ${keys}`);
+const full = (table, keys, what) => keys.forEach((k) => expect(k in table, `${what}: nothing for ${k}`));
 
 const SENTENCE = /[.!?]'?$/;
+const HEX = /^#[0-9a-f]{6}$/;
 
 /** What a coat can say about a shape: the colours of its parts, and what those follow. */
 function paintsOf(art) {
@@ -65,18 +70,19 @@ function species() {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(e.tint.slice(i, i + 2), 16));
     const light = 0.299 * r + 0.587 * g + 0.114 * b;
     expect(light > 45 && light < 175, `${e.id}: a white icon doesn't stand out on ${e.tint}`);
-    allOf(Object.keys(e.coat || {}), paintsOf(e.art), `${e.id}: nothing of a ${e.art} has its colour`);
+    allOf(Object.keys(e.coat || {}), paintsOf(e.art), `${e.id}: the coat of a ${e.art}`);
+    for (const colour of [e.tint, ...Object.values(e.coat || {})]) expect(HEX.test(colour), `${e.id}: ${colour} is no colour`);
     const info = SPECIES_INFO[e.id];
     expect(info, `${e.id}: nothing in species-info.js`);
     expect(!info || !homes.length || clueOf(e, info), `${e.id}: every fact gives its name away, so there's nothing to guess by on a lost roll`);
   }
   for (const [id, info] of Object.entries(SPECIES_INFO)) {
     expect(seen.has(id), `species-info.js: ${id} isn't in the catalogue`);
-    expect(MEASURES[info.size[0]] && info.size[1] < info.size[2], `${id}: size ${info.size}`);
-    expect(!info.weight || info.weight[0] < info.weight[1], `${id}: weight ${info.weight}`);
+    expect(MEASURES[info.size[0]] && info.size[1] > 0 && info.size[1] < info.size[2], `${id}: size ${info.size}`);
+    expect(!info.weight || (info.weight[0] > 0 && info.weight[0] < info.weight[1]), `${id}: weight ${info.weight}`);
     expect(ENTRY(id)?.group !== 'tree' || info.size[2] > 200, `${id}: a tree of ${info.size[2]} cm (sizes are in centimetres)`);
     expect(!info.status || STATUS[info.status], `${id}: status ${info.status}`);
-    expect(!info.family.startsWith('undefined') && info.spot && [1, 2].includes(info.facts.length), `${id}: a family, a tip and one or two facts`);
+    expect(!info.family.startsWith('undefined') && info.food && info.spot && [1, 2].includes(info.facts.length), `${id}: a family, what it eats, a tip and one or two facts`);
     for (const text of [info.spot, ...info.facts]) expect(text.length <= 170 && SENTENCE.test(text), `${id}: too long, or no full stop: ${text}`);
   }
 }
@@ -113,12 +119,13 @@ function types() {
   allOf(Object.keys(CONFIG.BLOOM.LIKED_BY), Object.keys(ROLES), 'BLOOM.LIKED_BY');
 }
 
-/** What a part of a model may say (data/models.js): its shape, with how many sizes each takes, and what else. */
-const FORMS = { sphere: [1, 3], dome: [1, 3], cylinder: [3, 4], cone: [2, 3], box: [3, 3], ico: [1, 1], circle: [1, 4], ring: [3, 3], torus: [4, 4], shape: [1, 1], prism: [2, 2], heart: [1, 1] };
+/** What a part of a model may say (data/models/models.js): its shape, with how many sizes each takes, and what else. */
+const FORMS = { sphere: [1, 3], dome: [1, 3], cylinder: [3, 4], cone: [2, 3], box: [3, 3], ico: [1, 1], octa: [1, 1], circle: [1, 4], ring: [3, 3], torus: [4, 4], shape: [1, 1], prism: [2, 2], heart: [1, 1] };
 const PART = ['g', 'm', 's', 'r', 'p', 'pair', 'around', 'two', 'o', 'ground', 'a', 'at', 'float', 'spin', 'when', 'only'];
 
 function models() {
-  for (const [name, model] of [...Object.entries(CREATURES), ...Object.entries(PLACES)]) {
+  full(MARKS, ['gem', 'chevron', 'spark'], 'models.js MARKS');
+  for (const [name, model] of [CREATURES, PLACES, MARKS].flatMap(Object.entries)) {
     for (const part of model.parts) {
       const [form, ...sizes] = part.g;
       const [least, most] = FORMS[form] || [];
@@ -179,12 +186,21 @@ function search() {
     full(words, all, `search.js ${filter}`);
     allOf(Object.keys(words), all, `search.js ${filter}`);
   }
-  const words = new SearchWords(FILTERS, LETTERS);
   const all = FILTERS.flatMap((f) => Object.values(f.words).flat());
-  expect(words.known.size === all.length, 'search.js: a word is there twice');
-  for (const word of all) expect(!/[&|,:;!]/.test(word) && word === word.toLowerCase(), `search.js: ${word}`);
+  const words = new SearchWords(FILTERS, LETTERS);
+  const plain = all.map((word) => words.plain(word));
+  for (const [i, word] of all.entries()) expect(!/[&|,:;!]/.test(word) && word === word.toLowerCase() && plain.indexOf(plain[i]) === i, `search.js: ${word} has a sign or a capital, or is there twice`);
+  for (const { id } of FILTERS) expect(HAS[id], `search.js: core/collection/search.js can't answer ${id}`);
   for (const e of CATALOG) expect(!/[^a-z0-9 \-/()]/.test([...`${e.name} ${e.sci}`.toLowerCase()].map((c) => LETTERS[c] ?? c).join('')), `search.js: a letter of ${e.name} (${e.sci}) isn't in LETTERS`);
   allOf(THREATENED, Object.keys(STATUS), 'search.js THREATENED');
+}
+
+/** What the world looks like: every layer of the map has a colour of the palette, and every table something for each season. */
+function looks() {
+  const palette = Object.keys(paletteFor({ season: 'summer', daylight: 'day' }, ATMOSPHERE));
+  for (const { id, colours, grass, colour, outline } of CONFIG.MAP_LAYERS) allOf([...Object.keys({ ...colours, ...grass }), colour, outline].filter(Boolean), palette, `MAP_LAYERS ${id}`);
+  const { COLORS: colours, BUSH, WATER_DEEP, CROWNS, BLOSSOM, FLOWERS, BLOOM } = ATMOSPHERE.PHOTO;
+  for (const [name, table] of Object.entries({ NATURE: ATMOSPHERE.NATURE, BUSH, WATER_DEEP, CROWNS, BLOSSOM, FLOWERS, BLOOM, ...colours })) expect(table.any || SEASONS.every((s) => table[s]), `atmosphere: ${name} has nothing for some season`);
 }
 
 /** Rarity, films, tiers… index closed tables: whoever adds one fills in every table. */
@@ -207,11 +223,11 @@ function tables() {
 function style() {
   const { kind, biome, role, season, daylight, weather } = HUE_OF;
   const all = { kind: [kind, CONFIG.POI_KINDS], biome: [biome, CONFIG.BIOMES], role: [role, ROLES], weather: [weather, LABELS.WEATHER_ICON] };
-  for (const [name, [hues, things]] of Object.entries(all)) full(hues, Object.keys(things), `theme.js HUE_OF.${name}`);
+  for (const [name, [hues, things]] of Object.entries(all)) full(hues, Object.keys(things), `theme.js HUE_OF.${name}`), allOf(Object.keys(hues), Object.keys(things), `theme.js HUE_OF.${name}`);
   full(season, SEASONS, 'theme.js HUE_OF.season');
   full(daylight, ['day', 'twilight', 'night'], 'theme.js HUE_OF.daylight');
   const used = [...Object.values(HUE_OF).flatMap((hues) => (typeof hues === 'string' ? hues : Object.values(hues))), ...WORDS.intro.steps.map((s) => s.hue), ...Object.values(CONFIG.SNAP.TIERS).map((t) => t.hue)];
-  allOf(used.filter(Boolean), Object.keys(CRAYONS), 'theme.js: no crayon');
+  allOf(used.filter(Boolean), Object.keys(CRAYONS), 'theme.js');
 
   const { ink, paper, quiet, faint, go, help } = COLORS;
   const words = [['faint on ink', faint, ink], ['ink on go', ink, go], ['help on paper', help, paper], ['quiet on paper', quiet, paper]];
@@ -231,7 +247,14 @@ models();
 places();
 words();
 search();
+looks();
 tables();
 style();
-const golden = Object.fromEntries(Object.entries(runGolden()).map(([name, result]) => [name, `${printed(result)}\n`]));
-print(JSON.stringify({ build: BUILD.number, catalogVersion: CATALOG_VERSION, wrong, golden, content: contentPage(), theme: themeCss() }));
+
+/** What the rules make of the data. They have no fallbacks, so they only get data that's complete. */
+const made = () => ({
+  golden: Object.fromEntries(Object.entries(runGolden()).map(([name, result]) => [name, `${printed(result)}\n`])),
+  content: contentPage(),
+  theme: themeCss(),
+});
+print(JSON.stringify({ build: BUILD.number, wrong, ...(!wrong.length && made()) }));

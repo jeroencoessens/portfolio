@@ -40,7 +40,7 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
      Fixed palette changes being lost while tiles load.
    - **Movement web phase:** buddy, trail markers, weekly goals, calendar, badges, rescue & recovery, speed bands, the
      running/biking pill; Profile tabs (Me/Buddy/Walks), Bag → Care, moment cards, HUD buddy badge, weekly pips, care count.
-   - **Refactor:** main.js split into `js/app/*`; shared `ui/format.js`; removed unused place builders (obelisk, crystal,
+   - **Refactor:** main.js split into `js/app/*`; shared `ui/base/format.js`; removed unused place builders (obelisk, crystal,
      tower, beacon), dead CSS and legacy fields; comprehensive README; docs/UNITY.md.
 8. **Feel, places, photos, landmarks (5–6 Dec 2026):**
    - **Camera defaults:** reach 100 m, sensitivities 1.0, start zoom 25 % further back, tilt 25 % faster.
@@ -56,8 +56,8 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
      Bag → Places became Bag → Stamps (its stats kept).
    - **Restructure, no feature changes:**
      - `js/app/` split into one module per feature; `ui/ui.js` → `screens.js` + `hud.js`; menu tabs in `ui/tabs/`;
-       `observe.js` → `photo-game.js` (CSS `photo-*`); `rewards.js` → `bubbles.js`; `data/world-labels.js`.
-     - `services/vector-tiles.js` is shared by biomes and area names.
+       `observe.js` → `photo-game.js` (CSS `photo-*`); `rewards.js` → `bubbles.js`; `data/world/world-labels.js`.
+     - `services/world/vector-tiles.js` is shared by biomes and area names.
      - `config.js` grouped by feature (values checked identical); `style.css` → one stylesheet per feature.
      - Group nouns in one place (`CONFIG.GROUP_NOUNS`; fungi are "mushroom" everywhere now); place-kind icons in `POI_KINDS[k].icon`.
 10. **Build 10: plants, an easy spin, the PWA status bar (7 Dec 2026):**
@@ -89,7 +89,7 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
    - **Port contract:** every rule in core/ (new: clearing, rescue, distance, buddy, groups; drops by level in
      inventory.js; texts and roles on POI_KINDS instead of label checks; one `CONFIG.GROUPS` table; clocks threaded
      through movement), and `tools/golden.html` with 16 golden cases in `tools/golden/*.json`.
-   - **Structure:** photo rules → core/photo.js; snow/frost → core/world.js `groundCover`; app/ no longer draws
+   - **Structure:** photo rules → core/photo/photo.js; snow/frost → core/world/world.js `groundCover`; app/ no longer draws
      (status bar, HUD icons, place-card extras, downloads); duplicates removed (sun maths, realm checks, wrapPi,
      helpers, decal code, item icons); dead code removed; numbers in text come from config; Overpass nearest-first.
 
@@ -106,7 +106,7 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
    - **Golden:** `photo` gained a `moving` sequence and `orbitMoving`; new `skins` case (17 cases); `spawns` and `rescue`
      changed with the catalogue; the page reports catalogue-version-only differences as "same output".
      **Save the new expected files on tools/golden.html** (not done by the agent: it needs a browser).
-   - `core/hash.js` (the shared hashes, so skins.js and spawns.js don't import each other); build 13.
+   - `core/base/hash.js` (the shared hashes, so skins.js and spawns.js don't import each other); build 13.
 
 14. **Build 14: one close button, the nervousness meter, a seasonal photo backdrop (11 Dec 2026):**
    - **Bottom-centre X** (owner, Pokémon GO style, the same in the Unity app): `ui/close-dock.js` + `.btn-close-dock` for the
@@ -124,7 +124,7 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
 
 15. **Build 15: real models everywhere, rescue places everywhere, a full clean-up (22 Dec 2026):**
    - **Real models instead of dots** (owner): every place, animal and plant up to 1,200 m is drawn as its own model
-     (`RENDER`, `core/render-set.js`): the whole model up close, a lighter copy that still moves a little further away, a
+     (`RENDER`, `core/map/render-set.js`): the whole model up close, a lighter copy that still moves a little further away, a
      pin only beyond that when you zoom out. Up to 800 things plus rescue places; wildlife is generated to 1,000 m.
      In Regent's Park about 700 models stand around you in ~50 draw calls (build 12–14: 110 models and ~310 pins in
      70–850 calls).
@@ -137,10 +137,10 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
      slaughterhouses, fish farms and sheds show what they are instead of a company's name.
    - **Farm animals:** 11 species (catalogue v4) with six new models; you only meet them as patients, and once
      recovered they move to a sanctuary. Three permanent care slots, at most 8 patients (a sanctuary takes the rest, +25 XP).
-   - **One place = one id** (`osm:way/…`) whichever source it comes from; old saves are renamed once (`core/old-saves.js`).
-   - **Clean-up:** every model is data (`js/data/models.js`, drawn by both apps); the photo game's state moved to
-     `core/photo-session.js` and its files into `ui/photo/` and `render/photo/`; the debug panel into `ui/debug/`;
-     saves in `app/saves.js`; one `http.js` with time limits; dead code, unused events, icons and CSS removed; colours
+   - **One place = one id** (`osm:way/…`) whichever source it comes from; old saves are renamed once (`core/progress/old-saves.js`).
+   - **Clean-up:** every model is data (`js/data/models/models.js`, drawn by both apps); the photo game's state moved to
+     `core/photo/photo-session.js` and its files into `ui/photo/` and `render/photo/`; the debug panel into `ui/debug/`;
+     saves in `app/progress/saves.js`; one `http.js` with time limits; dead code, unused events, icons and CSS removed; colours
      named once in `css/base.css`; the optional `.glb` loading is gone.
    - **Fixes:** the blur of a missed shot and the "Startled!" smear never played (build 14); weekly dots were twice too
      big; fern and ivy leaves pointed into the ground; treetops were so pale they looked snowed on; hills no longer let
@@ -151,7 +151,7 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
    - **Golden:** 24 cases (new: scenes, farms, places, drawing, photoSession, passport, oldSaves).
 
 16. **Build 16: open land only, a horizon full of life, smooth loading (22 Dec 2026):**
-   - **Nothing in water or in places you can't go** (owner): the new rule `core/open-land.js` with `OPEN_LAND` in the config. Closed: military
+   - **Nothing in water or in places you can't go** (owner): the new rule `core/world/open-land.js` with `OPEN_LAND` in the config. Closed: military
      land, prisons, airfields, railways and motorways, quarries, landfills, dams, schools and hospitals, and a circle around police and
      fire stations, courts, town halls, ministries and embassies. A stop in a lake or a fountain's basin moves to the nearest bank; ducks, fish and
      other water life stand on the bank (they had been on the water); roaming animals keep to a loop that stays dry.
@@ -183,17 +183,17 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
      how big and heavy this one was, on a ruler; three facts, food, life span, family, how it's doing in the wild, how to find it; when it's about and
      whether it could be around you now; your history together; and a button to walk with it. Swipe across the print for the next look; the
      arrows step through the species.
-   - **Every encounter has a size and a weight of its own** (`core/size.js`), seeded like its colour: from Tiny to Giant, between the smallest and the
+   - **Every encounter has a size and a weight of its own** (`core/wildlife/size.js`), seeded like its colour: from Tiny to Giant, between the smallest and the
      largest a grown one gets. The card after a photo shows it too.
-   - **Facts for all 159 species** (`data/species-info.js`): drafted offline with AI, to be spot-checked.
-   - **Photos are kept** on the device (`services/photo-store.js`), about 50 KB per look. One that isn't there (from before this build, an animal
+   - **Facts for all 159 species** (`data/wildlife/species-info.js`): drafted offline with AI, to be spot-checked.
+   - **Photos are kept** on the device (`services/collection/photo-store.js`), about 50 KB per look. One that isn't there (from before this build, an animal
      you've only had in care, a browser that cleaned up) is taken again by the photo game's own camera, from the same side, in the same light.
    - **All menus redone in the same style:** full screen, tabs on top, each tab opening with the same kind of card; Care and Buddy show your
      photos. The map isn't drawn while a menu is open; walking still counts.
    - **At night** a photo is exposed longer: it shows more than the viewfinder did, so night photos aren't black squares.
    - **Low animals stay in sight:** grass and flowers around a lizard or a beetle grow lower; they used to hide it.
    - **Cleaner photos:** the puddle under a duck or a swan is whole (it was striped), and no coloured stains in a meadow close to the lens.
-   - **Old saves** are brought up to date (`core/old-saves.js`): the looks you had met keep their dates and get a picture.
+   - **Old saves** are brought up to date (`core/progress/old-saves.js`): the looks you had met keep their dates and get a picture.
    - **Debug → Tools → Add 60 test photos** fills the collection to look at it (Reset collection takes them out again, and your own).
    - **Golden:** 27 cases (new: `size`, `fieldGuide`; `skins`, `collection`, `passport` and `oldSaves` changed on purpose).
 
@@ -211,8 +211,8 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
    - **The whole project on one page:** [PROJECT.md](PROJECT.md): the vision, how both apps are built, how work is done, the plan and what's still to decide.
    - **`tools/models.html`** shows every shape: from four sides, as a copy, on the horizon, with its icon and the species that share it.
      **`tools/film-pack/sheet.html`** shows every species in its own colours.
-   - **Clean-up:** our own icons are one path each (`OWN` in `data/icons.js`), which the Unity app now copies instead of redrawing them. What it takes to take a
-     photo again is a rule now (`viewOf` in `core/collection.js`), and "the nearest places" and the sun's height for a time of day are in one place each.
+   - **Clean-up:** our own icons are one path each (`OWN` in `data/screens/icons.js`), which the Unity app now copies instead of redrawing them. What it takes to take a
+     photo again is a rule now (`viewOf` in `core/collection/collection.js`), and "the nearest places" and the sun's height for a time of day are in one place each.
    - **Fixed in the collection, before it goes live:** a picture that's taken again shows the animal from the side you photographed it (it came back as a front view),
      and is taken again when only its colour changed; a dropped connection to the browser's storage no longer costs you the original; an old collection keeps
      its skins and shinies even when the browser was full; a postmark that gets its name later has the date of the photo.
@@ -241,7 +241,7 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
    - **Pollen has a use:** a roll costs 500, and a frame you already had gives some back.
    - **Old saves** keep everything. Perfect shots from before count for the film they're on, and everybody finds one roll in the bag.
    - **The photo's border** is the same on all sides, on the card after a photo and on the species page. With its thick bottom it looked like a registered mark.
-   - **Tools:** the try-out page of build 18 (`tools/film-pack/`) is gone: what it did is the game now (`js/core/rolls.js`, `js/render/film/`, `js/ui/rolls/`). **`tools/film.html`** shows every species on film, by group, look and
+   - **Tools:** the try-out page of build 18 (`tools/film-pack/`) is gone: what it did is the game now (`js/core/film/rolls.js`, `js/render/film/`, `js/ui/rolls/`). **`tools/film.html`** shows every species on film, by group, look and
      finish. **Debug → Tools → Open 3 lost rolls.**
    - **Performance:** the film code loads the first time you open the bag (17 ms on a fast Mac), not at the start. The canvas you open a roll on exists only while that view is open; over twelve openings
      memory stayed flat.
@@ -249,7 +249,7 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
 20. **Build 20: both apps in step, on a stronger base (24 Dec 2026):**
    - **Owner:** a thorough check of both versions; the same structure and content in both; the web's rules as a solid base for what comes next; clean, fast, readable code; and documents that list everything.
    - **Fixed: the empty frame of film** (found by the owner in build 19). On the page of a species of which you have two or more looks, picking another look left only the colour of its frame. That
-     look is on the page twice, large and in the strip of looks, and one `<img>` was used for both, but an element can only be in one place. `drawPage` (now `ui/page.js`) makes a copy when the picture
+     look is on the page twice, large and in the strip of looks, and one `<img>` was used for both, but an element can only be in one place. `drawPage` (now `ui/base/page.js`) makes a copy when the picture
      is already there. **`tools/ui-check.js`** opens every page and every look and reports a picture that's missing, text that falls out of its box and buttons under each other: clean at five window sizes.
    - **What you may notice:**
      - Wikipedia no longer puts hotels, stations, barracks and offices on the map as nature stops while OpenStreetMap is slow: only articles whose name is the park, wood or lake itself.
@@ -261,7 +261,7 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
    - **Smoother:** where a symbolic scene stands is worked out once, a few per frame, instead of all hundred whenever anything changes: after a jump that took 30 ms at once, and the longest step is under 7 ms now (on a fast Mac). A
      film frame has one shader instead of one per finish. Drawing: 2.00 → 1.91 ms per frame, 115 → 110 draw calls.
    - **Everything both apps share is data or a rule now;** only drawing and the network are written twice:
-     - new data: `data/atmosphere.js` (how the world looks by season, weather and light), `data/film.js` (backdrops, poses, studio), `world-labels.js` and `credits.js`, and you and the signpost as models in `models.js`;
+     - new data: `data/world/atmosphere.js` (how the world looks by season, weather and light), `data/film/film.js` (backdrops, poses, studio), `world-labels.js` and `credits.js`, and you and the signpost as models in `models.js`;
      - new rules in `core/`: `atmosphere.js`, `colour.js`, `map-classes.js`, `tile-math.js`, `tile-biomes.js`, `place-cells.js`, `areas.js`. What the map's features mean is `CONFIG.MAP_CLASSES`: a change there asks for all
        places again by itself.
    - **The contract with the app:** 31 golden cases. The three new ones carry their questions with them: `tables` (one rule, many inputs), `stories` (a rule object lived through step by step, 28 of them) and
@@ -276,7 +276,7 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
      earn fly without holding you up.
    - **Animals further away than your reach (100 m) are dark shapes.** You see that something is there and what it might be, not who it is; close by it shows its colours. Plants, places and your buddy's kind keep theirs. Once you've
      recognised one it stays that way. The popover at the top left shows which shapes are around. The distance is in the debug panel ("Know animals") and `RENDER.KNOW_M`.
-   - **Two types for every species** (`data/types.js`):
+   - **Two types for every species** (`data/wildlife/types.js`):
      - *what it does for nature*, ten roles: Bee café, Feeder, Pollinator, Seed carrier, Nibbler, Bug catcher, Hunter, Recycler, Home maker, Free. They don't beat each other, they help each other, round in a circle;
      - *how to photograph it with respect*, six ways that are modes of a real camera: Long lens, Fast shutter, Macro, Night, Portrait, Landscape. An animal that wants distance gets nervous sooner, a quick one moves its ring faster.
      - They're on the card after a photo, on the species' page, on every frame of film, in the photo game (the icon at the top left) and in the collection, where a tap on a role shows everybody who does the same.
@@ -302,12 +302,12 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
    - **Fixed, from build 20:** the map kept the colours it started with. Dusk, snow or rain that came later never reached the ground.
    - **Fixed along the way:** whether the sun is behind you is no longer a hint at night; the button to open a roll looks like a button; "48 m" isn't "48 M"; zoomed out, dark animals don't grow into blots.
    - **Guards:** `tools/ui-check.js` also counts the words on every page, finds type that's too small, and looks whether the map follows the light and the weather. `tools/check.py` refuses a seventh size of type.
-   - **Golden:** still 31 cases; `collection`, `drawing`, `fieldGuide`, `inventory`, `oldSaves`, `photo`, `photoSession`, `progress`, `rescue`, `rolls`, `stories` and `tables` changed on purpose. New rules: `core/exposure.js`, `core/bloom.js`.
+   - **Golden:** still 31 cases; `collection`, `drawing`, `fieldGuide`, `inventory`, `oldSaves`, `photo`, `photoSession`, `progress`, `rescue`, `rolls`, `stories` and `tables` changed on purpose. New rules: `core/photo/exposure.js`, `core/wildlife/bloom.js`.
    - **Performance:** about the same per thing: 10 whole animals, 274 models and 1,906 far ones take 146 draw calls and 0.78 ms a frame on a fast Mac (build 20: 0.73 ms for 1,474).
    - **The Unity app** got this together with build 22.
 22. **Build 22: wildlife from where you are (25 Dec 2026):**
    - **739 species instead of 159** (728 wild, 11 farm animals), in 128 shapes instead of 77, each in its own colours. Where most people live there are 100 to 200 to find; far islands and the poles have fewer, as in the real world.
-   - **What you meet is really local, in rings** (`data/regions.js`, `core/regions.js`): your landscape and its climate, your country or its neighbours, your continent, the rest of the world. The nearer a species' home, the more often you meet it. 60 regions
+   - **What you meet is really local, in rings** (`data/world/regions.js`, `core/world/regions.js`): your landscape and its climate, your country or its neighbours, your continent, the rest of the world. The nearer a species' home, the more often you meet it. 60 regions
      on the map, from Lapland to the Komodo islands:
 
      | Where | Of this landscape | Of this country | Of this continent | Everywhere, or brought by people | Rare visitors | In all |
@@ -332,7 +332,7 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
    - **What it costs:** a species is about a quarter of a kilobyte (compressed) and has no picture of its own; the four files of species and shapes are 225 KB together. The map is as fast as before: at any place only 60 to 90 different species stand around you.
      Counting the odds on a lost roll is ten times faster (110 → 10 ms).
    - **For agents:** AGENTS.md went from 498 to 150 lines. What it said about one subject is in `.claude/rules/`, and loads with the code it's about. How to test is in [TESTING.md](TESTING.md).
-   - **Golden:** still 31 cases; all of them changed, because the catalogue did (version 5). New rows: `regions.*`, `spawns.pools`, `spawns.likelyNow`. New rule: `core/regions.js`.
+   - **Golden:** still 31 cases; all of them changed, because the catalogue did (version 5). New rows: `regions.*`, `spawns.pools`, `spawns.likelyNow`. New rule: `core/world/regions.js`.
    - **The Unity app has it too,** and everything of build 21: the same species in the same places, dark animals, the two types, At ease, flowers for pollen, the calm screens. It also has a debug panel now, to test it on a phone.
      How the two came together: [UNITY.md](UNITY.md#5-bringing-a-build-to-the-app).
    - **Sizes of 48 trees** were ten to a hundred times too small on their pages (metres where centimetres belong); fixed before anybody saw them, and `tools/check.py` looks at it now.
@@ -343,7 +343,7 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
    - **One style for every screen: toys.** What you press is thick and round, and goes down when you press it; what's chosen stays down; what you only read lies flat. One yellow always says "you can do this now".
      Every page has a crayon of its own (Me purple, Walks blue, the collection green…), a species that of what it does, a place that of its kind. One round typeface (M PLUS Rounded 1c) in five sizes. A first version in flat black and white,
      as trail signs, was too stiff (owner). The rules: [UI.md](UI.md); why: [DECISIONS.md](DECISIONS.md).
-   - **Easy to change, the same in both apps:** colours, corners and sizes are in `data/theme.js`, what a button or a card is made of in `css/pieces.css`, the pictograms in `data/icons.js`, the words in `data/words.js`, and the app's are made from those. `tools/style.html` shows every piece in every crayon, with a
+   - **Easy to change, the same in both apps:** colours, corners and sizes are in `data/screens/theme.js`, what a button or a card is made of in `css/pieces.css`, the pictograms in `data/screens/icons.js`, the words in `data/screens/words.js`, and the app's are made from those. `tools/style.html` shows every piece in every crayon, with a
      knob for each number.
    - **Less on every screen.** What you need to play is large. Everything else is folded up under two or three words: facts about a species, where and when to look, how you took a photo, what a place is, the month, your badges, what an item is for. It stays
      open where you opened it. A species' page opens with 29 words (it was 100), Care with 29 (65), Items with 24 (47).
@@ -359,4 +359,17 @@ behind the bigger choices are in [DECISIONS.md](DECISIONS.md); the current rules
      was the one that couldn't work; and a page that was drawn again while you walked could miss your tap, which waits now until your finger is gone.
    - **Guards:** `tools/check.py` looks whether every size of type is one of the five, every colour comes from the theme, every word can be read on its colour, every pictogram the code names is there, everything has a crayon, the app can make every piece, and every search word means one thing.
      `tools/ui-check.js` also counts yellow buttons and tries every filter; the budgets of words went down by a third.
-   - **Golden:** still 31 cases; `fieldGuide`, `stories` and `tables` changed on purpose. New rules: `core/search.js`, `core/tap-zoom.js`.
+   - **Golden:** still 31 cases; `fieldGuide`, `stories` and `tables` changed on purpose. New rules: `core/collection/search.js`, `core/map/tap-zoom.js`.
+24. **Build 24: a structure to grow in (26 Dec 2026):** nothing you should notice while you play.
+   - **Fourteen parts, the same everywhere.** Every layer (`core`, `services`, `render`, `ui`, `app`, and `data` and `config`) has a folder for each part of the game it does something for: world, map, wildlife, places, photo, care, walking, film, progress, collection… The app has the same ones. So what
+     belongs to wildlife is in the folders called `wildlife`, and [FEATURES.md](FEATURES.md) goes through the parts: what each does, and where to add a species, a place, an item, a page. 183 files moved; `config.js`, 883 lines, is nine files now.
+   - **No knots.** The features called each other in circles, so none could be read or changed by itself. Now who has news says so, and the map, the HUD and the menus listen. No two files need each other any more, also not by a detour, and the rules of a part only use those of the parts before it.
+   - **Less of everything:** what nothing used is gone, what was written twice is written once: the frame around every screen (`ui/base/overlay.js`), the menus' pages as one table, the layers of the map as one list in the config for both apps, the edge printed on film. The app went from 41,000 to 34,500 lines, its tests to
+     half, and it lost 31 MB of an animal pack that nothing used. The web was tight already: 600 lines less, without the content.
+   - **The rules' questions are by part too:** `tools/golden/<part>.js` and what they answer in `<part>.json`, twelve files instead of 31 cases in four. Most of the app's tests ask them by name, so a new question needs no C# any more.
+   - **Guards:** `tools/check.py` also stops at a file outside the parts, a circle, a rule that uses a later part, a name nobody made (that once kept the game from starting), a setting nobody reads, a function nobody calls, a part that's missing from FEATURES.md, or a file it names that isn't there.
+     Adding content, it names each step you forgot (a species without facts, a stop without an icon, a model or a colour, a filter that asks nothing) instead of only failing.
+   - **Fixed along the way:** what a walk paid was saved up to two seconds later than you got it, so closing the game right then could lose it; it's saved at once now. A stop without wildlife around it showed one lone dot in the sign. In the app five tabs of the menus had an empty yellow badge.
+   - **Gone, because nothing asked for it:** `Progress.coolingDownCount`, the hemisphere in the world's context, the count of shinies in the totals, `CONFIG.DEBUG`, two settings of the map, and four pictograms that were there under two names (208 now).
+   - **Golden:** the same answers, sorted by part. On purpose different: `photoRewards` says only `xp` and `pollen`, `totals` only `photos` and `atEase`, how far you are `met` and `total`; new rows for hints, the colours of print on film, and the grid.
+   - **Documents:** the README is a third shorter, FEATURES.md goes by the same parts and says for each how to add to it, and what agents read says where things are now.

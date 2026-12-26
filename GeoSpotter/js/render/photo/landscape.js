@@ -3,10 +3,11 @@
 // built once as a unit ring and painted per encounter. The Unity app's PhotoLandscape.
 
 import * as THREE from 'three';
-import { toon } from '../toon.js';
-import { hex, mix, mul, writeLinear } from '../../core/colour.js';
-import { ATMOSPHERE } from '../../data/atmosphere.js';
-import { perlin, seeded, TAU } from './noise.js';
+import { toon } from '../models/toon.js';
+import { clamp, TAU } from '../../core/base/maths.js';
+import { hex, mix, mul, writeLinear } from '../../core/base/colour.js';
+import { ATMOSPHERE } from '../../data/world/atmosphere.js';
+import { perlin, seeded } from '../base/noise.js';
 
 // How far out they stand (reference metres).
 const HILL_R = 240;
@@ -36,7 +37,7 @@ export class Landscape {
     return m;
   }
 
-  /** @param {object} s  the style (core/atmosphere.js backdropFor)  @param {import('./layout.js').Layout} l */
+  /** @param {object} s  the style (core/world/atmosphere.js backdropFor)  @param {import('./layout.js').Layout} l */
   paint(s, l) {
     const k = l.scale;
     const urban = s.biome === 'urban';
@@ -112,7 +113,7 @@ function paintRing(mesh, colorAt) {
 function addTri(v, info, a, b, c, max, id, part) {
   for (const p of [a, b, c]) {
     v.push(p[0], p[1], p[2]);
-    info.push(Math.min(1, Math.max(0, p[1] / max)), id, part);
+    info.push(clamp(p[1] / max), id, part);
   }
 }
 

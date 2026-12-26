@@ -126,7 +126,7 @@ Score each finding 1–5 on each axis and work top-down. Prefer changes that rem
 | H9 | A stricter animal teaches patience, not frustration | startles per approach, how often people give up on a wary one | A slower `CLOSE` and `MOVE` in `SNAP.APPROACH` |
 | H10 | You see where pollen goes, and are glad when flowers open | "what's the yellow ring?" after half an hour | A word on the first one, more or fewer flowers |
 | H11 | You find what's folded up when you want it, and don't miss it when you don't | which folds people open, and on their how manieth species; what they ask you instead | Another word on the fold, or back on the page |
-| H12 | Searching with words is found and used | do people type a name, press a filter, or only scroll? which words did it not know? | Other words in `data/search.js`, fewer filters |
+| H12 | Searching with words is found and used | do people type a name, press a filter, or only scroll? which words did it not know? | Other words in `data/collection/search.js`, fewer filters |
 
 ---
 

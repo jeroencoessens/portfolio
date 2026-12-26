@@ -2,14 +2,14 @@
 // tools/check.py says when it is, and tools/check.py --save writes it again.
 
 import { CONFIG } from '../js/config.js';
-import { CATALOG, CATALOG_VERSION } from '../js/data/catalog.js';
-import { CREATURES } from '../js/data/models.js';
-import { SPECIES_INFO } from '../js/data/species-info.js';
-import { APPROACHES, ROLES } from '../js/data/types.js';
-import { REGIONS } from '../js/data/regions.js';
-import { homeHere, isFrom, livesHere, regionsAt } from '../js/core/regions.js';
-import { poolOf } from '../js/core/rolls.js';
-import { allLooks, lookOdds } from '../js/core/skins.js';
+import { CATALOG, CATALOG_VERSION } from '../js/data/wildlife/catalog.js';
+import { CREATURES } from '../js/data/models/models.js';
+import { SPECIES_INFO } from '../js/data/wildlife/species-info.js';
+import { APPROACHES, ROLES } from '../js/data/wildlife/types.js';
+import { REGIONS } from '../js/data/world/regions.js';
+import { homeHere, isFrom, livesHere, regionsAt } from '../js/core/world/regions.js';
+import { poolOf } from '../js/core/film/rolls.js';
+import { allLooks, lookOdds } from '../js/core/wildlife/skins.js';
 
 const { BIOMES, GROUPS, ITEMS, MOVEMENT, POI_KINDS, RARITY, ROLLS, SCENES, SIZES, SKINS, SNAP } = CONFIG;
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
@@ -34,7 +34,7 @@ function groups() {
   return table(['Group', ...Object.values(RARITY), 'In all'], rows);
 }
 
-/** The two types (data/types.js). */
+/** The two types (data/wildlife/types.js). */
 function types() {
   const roles = Object.entries(ROLES).map(([id, r]) => [r.label, count((e) => e.role === id), r.does, r.helps.map((h) => ROLES[h].label.toLowerCase()).join(', ') || '–']);
   const approaches = Object.entries(APPROACHES).map(([id, a]) => [a.label, count((e) => e.approach === id), a.mode, a.tip, a.why]);
@@ -127,9 +127,9 @@ export function contentPage() {
   const everywhere = (list, of) => list.map((x) => `${of(x)} ${x}`).join(', ');
   return `# GeoSpotter: everything that's in it
 
-**Don't edit this page:** \`python3 GeoSpotter/tools/check.py --save\` writes it from the game's own data (\`js/config.js\`, \`js/data/\`), which both the
+**Don't edit this page:** \`python3 GeoSpotter/tools/check.py --save\` writes it from the game's own data (\`js/config/\`, \`js/data/\`), which both the
 web and the app use. Every species with its picture and everything it tells: \`tools/species.html\` (open it from a local server or the website), or its
-entry in \`js/data/species/\`. What the game *does* with it all is in [FEATURES.md](FEATURES.md); what to add first is in [PROJECT.md](PROJECT.md).
+entry in \`js/data/wildlife/species/\`. What the game *does* with it all is in [FEATURES.md](FEATURES.md); what to add first is in [PROJECT.md](PROJECT.md).
 
 ## In numbers
 
@@ -147,7 +147,7 @@ ${groups()}
 
 ## What lives where
 
-How many species you can meet at a place in each region (the one the map of regions starts from, \`at\` in \`js/data/regions.js\`), and where species are
+How many species you can meet at a place in each region (the one the map of regions starts from, \`at\` in \`js/data/world/regions.js\`), and where species are
 missing. *Of its own*: they count for this region there, not for the country, the continent or the world around it.
 
 ${gaps()}
@@ -181,7 +181,7 @@ ${rolls()}
 
 ## Shapes, and how many species wear each
 
-One shape per kind of animal, drawn by both apps from \`js/data/models.js\` (\`tools/models.html\` shows them). The app has models of its own for some
+One shape per kind of animal, drawn by both apps from \`js/data/models/models.js\` (\`tools/models.html\` shows them). The app has models of its own for some
 species (its ASSETS.md).
 
 ${shapes()}

@@ -3,8 +3,9 @@
 // and trunk are one draw call), and vertex colours shade it darker underneath.
 
 import * as THREE from 'three';
-import { toon } from '../toon.js';
-import { seeded, TAU } from './noise.js';
+import { TAU } from '../../core/base/maths.js';
+import { toon } from '../models/toon.js';
+import { seeded } from '../base/noise.js';
 
 /** A shape for a scenery kind: a geometry, its colour slot (1 main, 0 second) and a shade by height (0…1 of the part). */
 function part(geo, slot, shade) {
@@ -23,41 +24,20 @@ function part(geo, slot, shade) {
   return { pos, col, sl };
 }
 
-/** Merge parts into one geometry, with face normals (each triangle has its own vertices: flat shading). */
+const joined = (arrays, size) => new THREE.Float32BufferAttribute(arrays.flatMap((a) => [...a]), size);
+
+/** Parts as one geometry, with face normals (each triangle has its own vertices: flat shading). */
 function combine(...parts) {
-  const total = parts.reduce((t, p) => t + p.sl.length, 0);
-  const pos = new Float32Array(total * 3);
-  const col = new Float32Array(total * 3);
-  const sl = new Float32Array(total);
-  let at = 0;
-  for (const p of parts) {
-    pos.set(p.pos, at * 3);
-    col.set(p.col, at * 3);
-    sl.set(p.sl, at);
-    at += p.sl.length;
-  }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  g.setAttribute('slot', new THREE.BufferAttribute(sl, 1));
+  g.setAttribute('position', joined(parts.map((p) => p.pos), 3));
+  g.setAttribute('color', joined(parts.map((p) => p.col), 3));
+  g.setAttribute('slot', joined(parts.map((p) => p.sl), 1));
   g.computeVertexNormals();
   return g;
 }
 
 /** Several geometries as one (before part()). */
-function merge(geos) {
-  const parts = geos.map((g) => (g.index ? g.toNonIndexed() : g));
-  const total = parts.reduce((t, g) => t + g.attributes.position.count, 0);
-  const pos = new Float32Array(total * 3);
-  let at = 0;
-  for (const g of parts) {
-    pos.set(g.attributes.position.array, at);
-    at += g.attributes.position.array.length;
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  return out;
-}
+const merge = (geos) => new THREE.BufferGeometry().setAttribute('position', joined(geos.map((g) => (g.index ? g.toNonIndexed() : g).attributes.position.array), 3));
 
 const ico = (r, d = 0) => new THREE.IcosahedronGeometry(r, d);
 const cone = (r, h, seg) => new THREE.ConeGeometry(r, h, seg);

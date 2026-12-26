@@ -1,8 +1,8 @@
 # GeoSpotter: everything that's in it
 
-**Don't edit this page:** `python3 GeoSpotter/tools/check.py --save` writes it from the game's own data (`js/config.js`, `js/data/`), which both the
+**Don't edit this page:** `python3 GeoSpotter/tools/check.py --save` writes it from the game's own data (`js/config/`, `js/data/`), which both the
 web and the app use. Every species with its picture and everything it tells: `tools/species.html` (open it from a local server or the website), or its
-entry in `js/data/species/`. What the game *does* with it all is in [FEATURES.md](FEATURES.md); what to add first is in [PROJECT.md](PROJECT.md).
+entry in `js/data/wildlife/species/`. What the game *does* with it all is in [FEATURES.md](FEATURES.md); what to add first is in [PROJECT.md](PROJECT.md).
 
 ## In numbers
 
@@ -34,7 +34,7 @@ entry in `js/data/species/`. What the game *does* with it all is in [FEATURES.md
 
 ## What lives where
 
-How many species you can meet at a place in each region (the one the map of regions starts from, `at` in `js/data/regions.js`), and where species are
+How many species you can meet at a place in each region (the one the map of regions starts from, `at` in `js/data/world/regions.js`), and where species are
 missing. *Of its own*: they count for this region there, not for the country, the continent or the world around it.
 
 | Region | Ring | Of its own | To meet there | Of those, animals | Rare visitors | Summer, day | Winter, day | Winter, night |
@@ -231,7 +231,7 @@ One better for 1 in 5 frames, and for good for a species you once took a Perfect
 
 ## Shapes, and how many species wear each
 
-One shape per kind of animal, drawn by both apps from `js/data/models.js` (`tools/models.html` shows them). The app has models of its own for some
+One shape per kind of animal, drawn by both apps from `js/data/models/models.js` (`tools/models.html` shows them). The app has models of its own for some
 species (its ASSETS.md).
 
 `songbird` 71 · `cardinal` 15 · `crow` 15 · `swallow` 4 · `kingfisher` 7 · `parrot` 10 · `cockatoo` 3 · `toucan` 4 · `waterbird` 10 · `duck` 7 · `heron` 22 · `wader` 14 · `rail` 3 · `gull` 10 · `penguin` 6 · `owl` 9 · `raptor` 23 · `hen` 7 · `turkey` 5 · `hummingbird` 10 · `ostrich` 4 · `flamingo` 2 · `pelican` 3 · `cormorant` 1 · `kiwi` 1 · `peafowl` 3 · `puffin` 1 · `rodent` 7 · `squirrel` 8 · `rabbit` 7 · `deer` 2 · `fox` 3 · `wolf` 7 · `cat` 2 · `tiger` 1 · `ape` 3 · `kangaroo` 6 · `horse` 1 · `badger` 3 · `raccoon` 4 · `hedgehog` 3 · `otter` 6 · `seal` 10 · `bat` 6 · `goat` 4 · `pig` 1 · `cow` 1 · `sheep` 1 · `leopard` 5 · `lion` 1 · `lynx` 4 · `bear` 7 · `monkey` 16 · `stag` 6 · `moose` 1 · `antelope` 7 · `boar` 3 · `beaver` 3 · `meerkat` 2 · `armadillo` 3 · `elephant` 2 · `giraffe` 1 · `zebra` 1 · `rhino` 2 · `hippo` 1 · `bison` 4 · `koala` 1 · `sloth` 1 · `platypus` 1 · `llama` 2 · `skunk` 1 · `anteater` 1 · `mouse` 3 · `dolphin` 3 · `butterfly` 22 · `ladybird` 2 · `bee` 2 · `dragonfly` 3 · `ant` 3 · `glowworm` 3 · `spider` 5 · `snail` 2 · `frog` 15 · `reptile` 31 · `turtle` 8 · `fish` 10 · `shell` 2 · `snake` 9 · `crocodile` 5 · `crab` 6 · `starfish` 2 · `beetle` 7 · `cricket` 3 · `cicada` 4 · `mantis` 2 · `chameleon` 2 · `flower` 9 · `poppy` 8 · `dandelion` 1 · `heather` 2 · `waterlily` 4 · `bellflower` 3 · `tree` 38 · `baobab` 3 · `conifer` 8 · `palm` 8 · `shrub` 6 · `berry` 6 · `fern` 2 · `nettle` 1 · `ivy` 1 · `bracket` 6 · `inkcap` 1 · `puffball` 1 · `mushroom` 4 · `grass` 4 · `lichen` 4 · `sprout` 0 · `cactus` 3 · `clover` 3 · `acacia` 5 · `yucca` 3 · `bamboo` 2 · `agave` 5 · `orchid` 5 · `thistle` 3 · `foxglove` 3 · `cattail` 1

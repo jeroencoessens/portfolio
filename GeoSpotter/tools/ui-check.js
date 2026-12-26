@@ -7,16 +7,16 @@
 //   await geospotter.addSamplePhotos(60)
 //   await (await import('./tools/ui-check.js')).checkPages()      // [] = all is well; about half a minute
 //
-// The app's counterpart: PlayModeCheck.RunMenus (Code/Editor/Checks/PlayModeMenuSteps.cs).
+// The app's counterpart: PlayModeCheck.RunMenus (Code/Editor/Checks/MenuSteps.cs).
 
 import { app, collection, menus, world } from '../js/app/app.js';
-import { refreshWorld } from '../js/app/environment.js';
+import { refreshWorld } from '../js/app/world/environment.js';
 import { CONFIG } from '../js/config.js';
-import { SCOPES } from '../js/core/field-guide.js';
-import { groupHas } from '../js/core/groups.js';
-import { FILTERS } from '../js/data/search.js';
-import { TYPE } from '../js/data/theme.js';
-import { consoleLog } from '../js/services/console-log.js';
+import { SCOPES } from '../js/core/collection/field-guide.js';
+import { groupHas } from '../js/core/wildlife/groups.js';
+import { FILTERS } from '../js/data/collection/search.js';
+import { TYPE } from '../js/data/screens/theme.js';
+import { consoleLog } from '../js/services/debug/console-log.js';
 
 const PATIENCE_MS = 5000; // for the next picture of a page
 /** How many words may be on the screen when a page opens (390 × 844; a wider screen may have more). What's cut can be a tap away. The
@@ -123,9 +123,9 @@ export async function checkPages() {
   const { sheet } = menus.collection; // all filters, over the collection
   const all = (page, selector, key) => [...page.querySelectorAll(selector)].map((b) => b.dataset[key]);
 
-  for (const [open, tabs] of [['openProfile', ['me', 'buddy', 'walks']], ['openBag', ['items', 'care', 'stamps', 'collection']]]) {
+  for (const [menu, tabs] of [['profile', ['me', 'buddy', 'walks']], ['bag', ['items', 'care', 'stamps', 'collection']]]) {
     for (const tab of tabs) {
-      menus[open](tab);
+      menus.open(menu, tab);
       await check(tab, body, true, MOST_WORDS[tab]);
     }
   }

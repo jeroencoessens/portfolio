@@ -68,8 +68,6 @@
   position: absolute;
   inset: 0;
   touch-action: none; /* we read every gesture: tap = snap, drag = walk around / zoom, pinch = zoom */
-  user-select: none;
-  -webkit-user-select: none;
   color: var(--paper);
 }
 /* Corners: those of a viewfinder (a camera, not a map), and the brackets of a macro lens round a plant. */
@@ -197,16 +195,11 @@
 .photo-focus.perfect {
   --ok: var(--go);
 }
+/* Next to the ring: a pose worth a photo (right), or it has noticed you (left). */
 .photo-spark,
 .photo-alert {
   position: absolute;
   top: 15%;
-  opacity: 0;
-  transform: translate(-50%, -50%) scale(0.6);
-  transition: opacity 0.2s, transform 0.25s;
-  font-style: normal;
-}
-.photo-spark {
   left: 85%;
   display: grid;
   place-items: center;
@@ -215,36 +208,25 @@
   border-radius: 56% 44% 52% 48%;
   background: var(--go);
   color: var(--ink);
-}
-.photo-spark.on {
-  opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
-  animation: twinkle 0.6s ease-in-out infinite alternate;
-}
-@keyframes twinkle {
-  to {
-    transform: translate(-50%, -50%) scale(1.15) rotate(12deg);
-  }
+  font: var(--w-bold) var(--f-title) var(--font);
+  translate: -50% -50%;
+  scale: 0.6;
+  opacity: 0;
+  transition: opacity 0.2s, scale 0.25s;
 }
 .photo-alert {
   left: 15%;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 48% 52% 44% 56%;
   background: var(--help);
-  font-size: var(--f-title);
-  font-weight: var(--w-bold);
+  color: var(--paper);
 }
-.photo-alert.on {
+:is(.photo-spark, .photo-alert).on {
+  scale: 1;
   opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
-  animation: alert-wobble 0.5s ease-in-out infinite alternate;
+  animation: wobble 0.55s ease-in-out infinite alternate;
 }
-@keyframes alert-wobble {
+@keyframes wobble {
   to {
-    transform: translate(-50%, -50%) rotate(12deg) scale(1.1);
+    transform: scale(1.12) rotate(12deg);
   }
 }
 
@@ -443,38 +425,12 @@
   opacity: 1;
   cursor: default;
 }
-.film-pick.bump {
-  animation: film-bump 0.3s ease-out;
-}
-@keyframes film-bump {
-  40% {
-    transform: scale(1.12);
-  }
-}
-.film-pick.shake {
-  animation: shake 0.42s ease-in-out;
-}
-@keyframes shake {
-  20%,
-  60% {
-    transform: translateX(-6px);
-  }
-  40%,
-  80% {
-    transform: translateX(6px);
-  }
-}
 /* Out of film: the ring fades and the way out asks for attention. */
 .overlay.photo.no-film .photo-focus {
   opacity: 0.3;
 }
 .overlay.photo.no-film #photo-leave {
-  animation: attention 1.2s ease-in-out infinite;
-}
-@keyframes attention {
-  50% {
-    transform: scale(1.12);
-  }
+  animation: bump 1.2s ease-in-out infinite;
 }
 
 /* ---------- Plants, trees and fungi: a calm study mode ----------
@@ -491,8 +447,6 @@
   --long: 18px;
   --thick: 3px;
 }
-.overlay.photo.plant .photo-nerves,
-.overlay.photo.plant .photo-alert,
-.overlay.photo.plant .photo-spark {
+.overlay.photo.plant .photo-nerves {
   display: none;
 }

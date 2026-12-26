@@ -1,10 +1,10 @@
-// The style (js/data/theme.js) as style sheets: the web's css/theme.css (check.js gives it, check.py compares it, --save writes it) and the
+// The style (js/data/screens/theme.js) as style sheets: the web's css/theme.css (check.js gives it, check.py compares it, --save writes it) and the
 // app's UI/Theme.uss (its Tools/sync-web.sh). tools/style.html makes them from values that are only being tried.
 
-import { COLORS, CRAYONS, FILM, FONT, HUE_OF, SHAPES, TYPE, WEIGHTS } from '../js/data/theme.js';
+import { COLORS, CRAYONS, FILM, FONT, HUE_OF, SHAPES, TYPE, WEIGHTS } from '../js/data/screens/theme.js';
 
-const NOTE = '/* Written from js/data/theme.js by tools/check.py --save. Change it there: what each one is for is there too. */';
-const NOTE_APP = "/* Written from the web's js/data/theme.js by Tools/sync-web.sh. Change it there: what each one is for is there too. */";
+const NOTE = '/* Written from js/data/screens/theme.js by tools/check.py --save. Change it there: what each one is for is there too. */';
+const NOTE_APP = "/* Written from the web's js/data/screens/theme.js by Tools/sync-web.sh. Change it there: what each one is for is there too. */";
 
 const kebab = (name) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 const lines = (prefix, table, value = (v) => v) => Object.entries(table).map(([name, v]) => `  --${prefix}${kebab(name)}: ${value(v)};`);

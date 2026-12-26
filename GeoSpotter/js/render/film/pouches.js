@@ -2,9 +2,12 @@
 // the tear follows your finger. The pouch shows the place the roll was lost, never what's on it.
 
 import * as THREE from 'three';
-import { WORDS } from '../../data/words.js';
+import { clamp } from '../../core/base/maths.js';
+import { WORDS } from '../../data/screens/words.js';
+import { paper } from '../base/paper.js';
+import { NOISE } from './frame.js';
 import { FRAME } from './layout.js';
-import { clamp, spring, still } from './spring.js';
+import { spring, still } from './spring.js';
 import { calm } from './stage.js';
 import { fitted } from './words.js';
 
@@ -39,12 +42,7 @@ uniform sampler2D map;
 uniform vec2 tilt;
 uniform float torn, dir, gone, dim, glint;
 uniform bool strip;
-float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float noise(vec2 p) {
-  vec2 i = floor(p + 0.0001), f = p - i; // (not fract: on the very border of two cells floor and fract can round differently, which drew hairlines)
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
+${NOISE}
 /** How high the foil is: puffed up by the canister in it, wrinkled at its sealed edges. */
 float puff(vec2 p) {
   vec2 q = p * 2.0 - 1.0;
@@ -78,51 +76,50 @@ void main() {
 function art(place, darkroom) {
   const w = Math.round(W * PX);
   const h = Math.round(H * PX);
-  const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
-  const g = canvas.getContext('2d');
   const l = darkroom.layers({ entry: place.entry, biome: place.biome, daylight: place.daylight, finish: 4, seed: 4 });
   const shadow = l.animal.getContext('2d');
   shadow.globalCompositeOperation = 'source-in';
   shadow.fillStyle = l.ink;
   shadow.fillRect(0, 0, l.animal.width, l.animal.height);
   const wide = (h * 0.86 * FRAME.W) / FRAME.H;
-  const lay = (c) => g.drawImage(c, (w - wide) / 2, h * 0.1, wide, h * 0.86);
-  g.fillStyle = l.ink;
-  g.fillRect(0, 0, w, h);
-  g.drawImage(l.sky, 0, 0, l.sky.width, 40, 0, 0, w, h * 0.12);
-  for (const c of [l.sky, l.land, l.animal, l.near]) lay(c);
+  return paper(w, h, (g) => {
+    const lay = (c) => g.drawImage(c, (w - wide) / 2, h * 0.1, wide, h * 0.86);
+    g.fillStyle = l.ink;
+    g.fillRect(0, 0, w, h);
+    g.drawImage(l.sky, 0, 0, l.sky.width, 40, 0, 0, w, h * 0.12);
+    for (const c of [l.sky, l.land, l.animal, l.near]) lay(c);
 
-  for (const colour of [l.ink, '#000000']) { // so its name can be read, whatever the colours of the place
-    const fade = g.createLinearGradient(0, h * 0.56, 0, h * 0.84);
-    fade.addColorStop(0, `${colour}00`);
-    fade.addColorStop(1, colour === l.ink ? `${colour}f2` : `${colour}66`);
-    g.fillStyle = fade;
-    g.fillRect(0, h * 0.56, w, h);
-  }
-  g.fillStyle = '#ffffff';
-  g.textAlign = 'center';
-  const { size, rows } = fitted(g, place.name.toUpperCase(), { width: w * 0.84, size: 88, least: 44, step: 4 });
-  rows.forEach((row, i) => g.fillText(row, w / 2, h * 0.895 - (rows.length - 1 - i) * size * 0.88));
-  g.font = '700 21px system-ui, sans-serif';
-  g.letterSpacing = '3px';
-  g.fillText(WORDS.print.pouch, w / 2, h * 0.925);
+    for (const colour of [l.ink, '#000000']) { // so its name can be read, whatever the colours of the place
+      const fade = g.createLinearGradient(0, h * 0.56, 0, h * 0.84);
+      fade.addColorStop(0, `${colour}00`);
+      fade.addColorStop(1, colour === l.ink ? `${colour}f2` : `${colour}66`);
+      g.fillStyle = fade;
+      g.fillRect(0, h * 0.56, w, h);
+    }
+    g.fillStyle = '#ffffff';
+    g.textAlign = 'center';
+    const { size, rows } = fitted(g, place.name.toUpperCase(), { width: w * 0.84, size: 88, least: 44, step: 4 });
+    rows.forEach((row, i) => g.fillText(row, w / 2, h * 0.895 - (rows.length - 1 - i) * size * 0.88));
+    g.font = '700 21px system-ui, sans-serif';
+    g.letterSpacing = '3px';
+    g.fillText(WORDS.print.pouch, w / 2, h * 0.925);
 
-  // Where to tear.
-  const y = h * (1 - LINE);
-  g.fillStyle = l.ink;
-  g.fillRect(0, 0, w, y);
-  g.strokeStyle = 'rgba(255,255,255,0.85)';
-  g.lineWidth = 3;
-  g.setLineDash([13, 11]);
-  g.beginPath();
-  g.moveTo(26, y);
-  g.lineTo(w - 26, y);
-  g.stroke();
-  g.fillStyle = '#ffffff';
-  g.font = '800 26px system-ui, sans-serif';
-  g.letterSpacing = '4px';
-  g.fillText(WORDS.print.tear, w / 2, y - 26);
-  return canvas;
+    // Where to tear.
+    const y = h * (1 - LINE);
+    g.fillStyle = l.ink;
+    g.fillRect(0, 0, w, y);
+    g.strokeStyle = 'rgba(255,255,255,0.85)';
+    g.lineWidth = 3;
+    g.setLineDash([13, 11]);
+    g.beginPath();
+    g.moveTo(26, y);
+    g.lineTo(w - 26, y);
+    g.stroke();
+    g.fillStyle = '#ffffff';
+    g.font = '800 26px system-ui, sans-serif';
+    g.letterSpacing = '4px';
+    g.fillText(WORDS.print.tear, w / 2, y - 26);
+  });
 }
 
 export class Pouches {

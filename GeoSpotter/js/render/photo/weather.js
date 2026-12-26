@@ -3,9 +3,10 @@
 // The Unity app's PhotoWeather.
 
 import * as THREE from 'three';
-import { mix } from '../../core/colour.js';
+import { clamp } from '../../core/base/maths.js';
+import { mix } from '../../core/base/colour.js';
 import { canvasTexture } from './textures.js';
-import { repeat, seeded, smooth } from './noise.js';
+import { repeat, seeded, smooth } from '../base/noise.js';
 
 const DROPS = 600;
 const BOX = { w: 16, h: 14, near: 1.2, far: 22 }; // reference metres in front of the camera
@@ -44,7 +45,7 @@ const alphaTexture = (w, h, alpha) =>
   canvasTexture(w, h, (g) => {
     const img = g.createImageData(w, h);
     for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) img.data.set([255, 255, 255, Math.round(255 * Math.min(1, Math.max(0, alpha((x + 0.5) / w, (y + 0.5) / h))))], (y * w + x) * 4);
+      for (let x = 0; x < w; x++) img.data.set([255, 255, 255, Math.round(255 * clamp(alpha((x + 0.5) / w, (y + 0.5) / h)))], (y * w + x) * 4);
     g.putImageData(img, 0, 0);
   });
 
@@ -68,7 +69,7 @@ export class LensWeather {
     this.flash = 0; // a storm's lightning right now, 0…1
   }
 
-  /** @param {object} s  the style (core/atmosphere.js backdropFor)  @param {number} scale  reference metres → scene metres */
+  /** @param {object} s  the style (core/world/atmosphere.js backdropFor)  @param {number} scale  reference metres → scene metres */
   paint(s, scale) {
     this.fall.visible = s.raining || s.snowing;
     this.scale = scale;

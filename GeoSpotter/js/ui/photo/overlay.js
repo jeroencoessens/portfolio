@@ -1,9 +1,9 @@
-// What lies over the photo scene and follows the encounter (core/photo-session.js): the focus ring on the animal,
+// What lies over the photo scene and follows the encounter (core/photo/photo-session.js): the focus ring on the animal,
 // its sparkle and "!", the light and zoom marks, and the nervousness meter. It only draws.
 
 import { CONFIG } from '../../config.js';
-import { mixHex } from '../../core/colour.js';
-import { CRAYONS } from '../../data/theme.js';
+import { mixHex } from '../../core/base/colour.js';
+import { CRAYONS } from '../../data/screens/theme.js';
 
 const RING_MIN_PX = 96;
 const RING_MAX = 0.78; // × the screen's narrow side
@@ -29,7 +29,7 @@ export class PhotoOverlay {
   }
 
   /**
-   * @param {import('../../core/photo-session.js').PhotoSession} s
+   * @param {import('../../core/photo/photo-session.js').PhotoSession} s
    * @param {{window:number, at:{x:number, y:number, r:number}, live:boolean, light:boolean}} o
    *   window: the focus window with this film; at: where the animal is on screen and how big (px);
    *   live: you can take a shot; light: it's good light
