@@ -1,5 +1,4 @@
-/* The cards that come out of a button of the map, and hang there: where and when (ui/screens/context-popover.js), and a wild corner
-   (ui/wildlife/corner-card.js). */
+/* The cards that hang from a button of the map: where and when (ui/screens/context-popover.js), and a wild corner (ui/wildlife/corner-card.js). */
 .ctxpop {
   place-items: start;
   padding: calc(76px + var(--safe-top)) 12px calc(100px + var(--safe-bottom));
@@ -32,7 +31,7 @@
   width: 72px;
   height: 72px;
 }
-/* Who you look out for, and whether it comes. */
+/* Who you look out for, and whether it comes (.yes). */
 .hanging .row {
   width: 100%;
   min-height: 52px;
@@ -51,7 +50,7 @@
 .hanging .row .yes {
   color: var(--edge);
 }
-/* What's in reach lies behind it, without anything in between: it steps aside. */
+/* The sign lies behind such a card, with nothing in between. */
 body:has(:is(#ctxpop, #cornerpop):not([hidden])) #sign {
   visibility: hidden;
 }

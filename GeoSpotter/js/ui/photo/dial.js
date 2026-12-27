@@ -1,19 +1,18 @@
-// A wheel for your thumb, like those on a camera: one walks you round the animal, one brings you closer (photo-game.js). It turns along with your finger.
-// Under its mark is where you are; where its ribs are gold a bonus waits, so you see which way to turn, and its lamp says when you're there.
+// A wheel for your thumb: it turns along with your finger. Where its ribs are gold a bonus waits, and its lamp says when you're there.
 
 import { RAD } from '../../core/base/maths.js';
 import { COLORS, CRAYONS } from '../../data/screens/theme.js';
+import { dotsPerPx } from '../../render/base/pixels.js';
 import { keepFinger } from '../base/motion.js';
 
-const RIB = 12; // degrees of the wheel from one rib to the next: this many times fits the half you see, and all the way round
-const THICK = 4; // px, a rib in the middle; they get thinner towards its sides, as on a real one
+const RIB = 12; // degrees from one rib to the next; it goes into 180, so a wheel that ends has a rib at both ends
+const THICK = 4; // px, a rib in the middle; thinner towards the sides
 const MARK = 6; // px, how high the mark over its middle is
-const SHARP = 2; // at most so many dots per px
 
 export class Dial {
   /**
    * @param {HTMLElement} el  with a canvas and a lamp in it
-   * @param {{per:number, turned:(by:number) => void}} o  per: how many of its degrees one of what it sets is; turned: by how much, to the right is more
+   * @param {{per:number, turned:(by:number) => void}} o  per: how many degrees it turns for one of what it sets; turned: by how much, to the right is more
    */
   constructor(el, { per, turned }) {
     Object.assign(this, { el, per, canvas: el.querySelector('canvas') });
@@ -40,10 +39,9 @@ export class Dial {
     }
   }
 
-  /** It takes its size from the page. */
   resize() {
     const { canvas } = this;
-    this.sharp = Math.min(window.devicePixelRatio || 1, SHARP);
+    this.sharp = dotsPerPx();
     [this.wide, this.high] = [canvas.clientWidth, canvas.clientHeight];
     [canvas.width, canvas.height] = [this.wide * this.sharp, this.high * this.sharp];
     this.drawn = null;
@@ -67,7 +65,7 @@ export class Dial {
     g.setTransform(sharp, 0, 0, sharp, canvas.width / 2, 0);
     g.fillStyle = COLORS.paper;
     g.fill(new Path2D(`M${-MARK} 0 H${MARK} L0 ${MARK} Z`));
-    // what's still to come is on the side it comes from
+    // A rib with a higher value is on the left: it moves to the right with your finger.
     for (let rib = Math.ceil((at * per - 90) / RIB) * RIB; rib <= at * per + 90; rib += RIB) {
       if (!within(ends, rib / per)) continue;
       const angle = (at * per - rib) * RAD;

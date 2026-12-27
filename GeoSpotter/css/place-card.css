@@ -1,12 +1,11 @@
-/* The place card (ui/places/place-card.js): a page in the crayon of that kind of place, with a disc to spin or to hold, as thick as every other
-   button. Its rim is yellow when you can do something here, as the place is on the map. */
+/* The place card (ui/places/place-card.js), with a disc to spin or to hold. */
 
 .place-card {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 18px;
-  padding-bottom: calc(108px + var(--safe-bottom)); /* the content stays clear of the close X */
+  padding-bottom: calc(108px + var(--safe-bottom)); /* clear of the round X */
   background: var(--bright);
   color: var(--on);
 }
@@ -17,7 +16,7 @@
   text-align: center;
   text-wrap: balance;
 }
-/* What it lies on doesn't turn with it. */
+/* The side of the disc is on this one, because it doesn't turn with it. */
 .place-disc-wrap {
   position: relative;
   flex: none;
@@ -44,7 +43,7 @@
   aspect-ratio: 1;
   border-radius: 50%;
   border: 16px solid var(--go);
-  background: radial-gradient(var(--paper) 0 52%, transparent 52.5%), repeating-conic-gradient(var(--tint) 0 15deg, var(--paper) 15deg 30deg); /* spokes, so you see it spin */
+  background: radial-gradient(var(--paper) 0 52%, transparent 52.5%), repeating-conic-gradient(var(--tint) 0 15deg, var(--paper) 15deg 30deg); /* spokes, or you don't see it spin */
   color: var(--ink);
   touch-action: none;
   cursor: grab;

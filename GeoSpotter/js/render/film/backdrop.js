@@ -1,6 +1,4 @@
-// The backdrop of a frame, in layers of simple shapes like a screen-printed poster: a sky with one big sun or moon, hills, what
-// grows (or stands) there, the ground, and plants close to the lens. Each layer is a canvas of its own, so the frame can move
-// them apart when you tilt it, and put its foil between them.
+// The backdrop of a frame: sky, land and plants close to the lens, each on a canvas of its own, so the frame can move them apart.
 
 import * as FILM from '../../data/film/film.js';
 import { printColours } from '../../core/film/finish.js';
@@ -14,7 +12,7 @@ const LOW = FRAME.H + 6;
 
 const layer = (px, draw) => paper(FRAME.W, FRAME.H, draw, px);
 
-/** A row of hills from edge to edge. */
+/** @returns {(x:number) => number} the y of the top of the hills at x */
 function hills(g, colour, y, rise, rnd, waves = 2) {
   const p = [rnd() * TAU, rnd() * TAU];
   const at = (x) => y - rise * (0.5 + 0.35 * Math.sin((x / 100) * waves * Math.PI + p[0]) + 0.15 * Math.sin((x / 100) * waves * 7 + p[1]));
@@ -50,7 +48,6 @@ const reed = (g, c, head, x, y, s, lean) => {
   g.stroke();
   if (head) disc(g, head, x + lean * 0.86, y - s * 0.93, s * 0.032, s * 0.11);
 };
-/** A blade of grass, or a long leaf. */
 const blade = (g, c, x, y, s, lean, w = 0.09) => {
   g.fillStyle = c;
   g.beginPath();
@@ -60,7 +57,7 @@ const blade = (g, c, x, y, s, lean, w = 0.09) => {
   g.fill();
 };
 
-/** What stands on the horizon of each biome: (canvas, colours, height of the hill at x, random numbers). */
+/** What stands on the horizon of each biome. at: the y of the hills at x; r: random numbers */
 const STANDS = {
   forest: (g, c, at, r) => {
     for (let x = -4; x < 104; x += 5 + r() * 5) (r() < 0.72 ? conifer : roundTree)(g, r() < 0.5 ? c.mid : mixHex(c.mid, c.far, 0.35), x, at(x) + 4, 24 + r() * 26);
@@ -114,11 +111,9 @@ const STANDS = {
 };
 
 /**
- * The layers of a backdrop, far to near.
  * @param {{biome:string, daylight:string, seed:number, foot:number, wide:number, flies:boolean, white:boolean}} o
- *   foot: how low the animal stands; wide: how wide it is, for its shadow (frame units); flies: its shadow lies further down;
- *   white: it's a white one
- * @returns {{sky:HTMLCanvasElement, land:HTMLCanvasElement, near:HTMLCanvasElement}}
+ *   foot, wide, flies, white: of the animal, from picture() in studio.js
+ * @returns {{sky:HTMLCanvasElement, land:HTMLCanvasElement, near:HTMLCanvasElement}}  far to near
  */
 export function backdrop({ biome, daylight, seed, foot, wide, flies, white }) {
   const colours = printColours(biome, daylight, FILM);
@@ -151,7 +146,7 @@ export function backdrop({ biome, daylight, seed, foot, wide, flies, white }) {
     if (biome !== 'mountain' && biome !== 'beach') hills(g, c.far, 80, biome === 'urban' || biome === 'farmland' ? 8 : 18, rnd, 1.6);
     const at = biome === 'forest' || biome === 'park' ? hills(g, mixHex(c.far, c.mid, 0.5), 85, 9, rnd, 1.2) : () => 86;
     STANDS[biome](g, c, at, rnd);
-    // The ground: a low rise the animal stands on, with its shadow.
+    // The ground, with the animal's shadow.
     const feet = flies ? 97 : foot;
     const top = Math.min(feet - 7, 90);
     g.fillStyle = c.ground;
@@ -176,7 +171,7 @@ export function backdrop({ biome, daylight, seed, foot, wide, flies, white }) {
     g.restore();
   });
 
-  // So close to the lens that it's out of focus: a small picture, stretched.
+  // Out of focus: a small picture, stretched.
   const near = layer(1.6, (g) => {
     for (const side of [-1, 1]) {
       const edge = side < 0 ? 9 : 91;

@@ -1,5 +1,4 @@
-/* Moment cards (ui/screens/moment.js): a new level, a weekly goal, an animal to look after or to let go, a closer bond. Its picture sits on top of the
-   card, half out of it. */
+/* Moment cards (ui/screens/moment.js). */
 .moment {
   background: var(--veil);
   outline: none;
@@ -23,7 +22,7 @@
   height: 140px;
   border: 8px solid var(--paper);
 }
-/* It hops, eager to go (it runs off on the map after "Let it go"). */
+/* An animal you can let go. */
 .moment-art.eager svg {
   animation: eager 0.9s ease-in-out infinite;
 }

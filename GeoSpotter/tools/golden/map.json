@@ -21,8 +21,7 @@
       null
      ],
      ["nearIds",[],[]],
-     ["nearest",[],null],
-     ["nearestDistanceM",[],"Infinity"],
+     ["nearestOf",[9],[]],
      [
       "setPlayer",
       [51.5,-0.1],
@@ -36,8 +35,8 @@
       }
      ],
      ["nearIds",[],["a","c","d"]],
-     ["nearest",[],"d"],
-     ["nearestDistanceM",[],29.999987866],
+     ["nearestOf",[9],[["d",29.999987866],["a",99.900106373],["b",100.100035128],["c",249.000143922]]],
+     ["nearestOf",[1],[["d",29.999987866]]],
      ["setPlayer",[51.499964027,-0.1],null],
      ["setPlayer",[51.499962229,-0.1],null,{"events":[["poi:exit",{"distance":104.100055749,"poi":"a"}]]}],
      ["setPlayer",[51.5,-0.1],null,{"events":[["poi:enter",{"distance":99.900106373,"poi":"a"}]]}],
@@ -65,13 +64,11 @@
      ],
      ["nearIds",[],["c","e"]],
      ["distances",[],[["b",100.100035128],["c",249.000143922],["e",60.000086928]]],
-     ["nearest",[],"e"],
      ["setProximityRadius",[50],null,{"events":[["poi:exit",{"distance":60.000086928,"poi":"e"}]]}],
      ["setProximityRadius",[0],null],
      ["reachOf",[{"id":"a","kind":"green","lat":51.5,"lng":-0.1}],1],
      ["setPois",[[]],null,{"events":[["poi:exit",{"distance":249.000143922,"poi":"c"}]]}],
-     ["nearest",[],null],
-     ["nearestDistanceM",[],"Infinity"]
+     ["nearestOf",[1],[]]
     ]
    },
    "Zooming with one finger": {

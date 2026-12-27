@@ -1,15 +1,12 @@
-// The sign behind the context button (top-left): the season, the time of day and the weather, what that means for wildlife (one
-// sentence, about what's special now), and the way to what's out at this moment. Folded in below: who made the map (it has no (i)
-// button; data/screens/credits.js).
+// The card behind the context button: the season, the time of day and the weather, what that means for wildlife, and who made the map.
 
-import { svgIcon } from '../../data/screens/icons.js';
-import { MAP_CREDITS_HTML, MORE_CREDITS_HTML } from '../../data/screens/credits.js';
+import { svgIcon } from '../../render/base/icon.js';
 import { HUE_OF } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
 import * as LABELS from '../../data/world/world-labels.js';
 import { esc, cap, say } from '../base/format.js';
 import { Overlay } from '../base/overlay.js';
-import { closeButton, foldOf, pebble } from '../base/pieces.js';
+import { closeButton, credits, foldOf, pebble } from '../base/pieces.js';
 import { noteFor, seasonThere } from '../../core/world/world.js';
 
 const { DAYLIGHT_ICON, SEASON_ICON, WEATHER_ICON } = LABELS;
@@ -43,15 +40,11 @@ export class ContextPopover extends Overlay {
         </div>
         <p>${esc(nothingHere ? WORDS.now.town : noteFor(ctx, LABELS))}</p>
         <button class="toy btn go wide" id="ctx-out" type="button">${svgIcon('ui:paw-print')}${say(WORDS.now.out, out)}</button>
-        ${foldOf('', WORDS.intro.credits, `<p class="small-print">${MAP_CREDITS_HTML} · ${MORE_CREDITS_HTML}</p>`)}
+        ${foldOf('', WORDS.intro.credits, `<p class="small-print">${credits(true)} · ${credits(false)}</p>`)}
       </div>
       ${closeButton('ctx-close')}`;
     this.el.setAttribute('aria-label', WORDS.hud.now);
     this.el.hidden = false;
     this.el.querySelector('#ctx-out').focus({ preventScroll: true });
-  }
-
-  close() {
-    this.el.hidden = true;
   }
 }

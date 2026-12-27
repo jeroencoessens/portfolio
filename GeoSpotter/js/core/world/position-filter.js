@@ -1,18 +1,5 @@
-// GPS smoothing: a small constant-velocity Kalman filter.
-//
-// State per axis (north, east): position + velocity. Both axes share one 2×2
-// covariance because GPS accuracy is a circle, so the maths stays tiny:
-//
-//   predict (dt):  pos += vel·dt;  P = F·P·Fᵀ + Q   (Q = white-noise acceleration, ACCEL_NOISE_MPS2²)
-//   update (fix):  gain from P and the fix's accuracy²; pulls position and velocity
-//
-// Why velocity matters: phones report about one fix per second. With a position-only
-// filter the avatar dashes to each new fix and stops, a stop-start shuffle that the
-// locked camera turns into whole-screen jitter. Tracking velocity lets the view
-// extrapolate between fixes (predict()) so walking looks like walking.
-//
-// Course (direction of travel) is measured from the filtered track over a baseline
-// longer than the GPS error, so standing still never spins the avatar.
+// GPS smoothing: a Kalman filter of position and velocity, north and east. Both share one covariance, because GPS accuracy is a circle.
+// The velocity lets you walk on between fixes: without it you'd dash to each one and stop.
 
 import { clamp } from '../base/maths.js';
 import { haversineM, bearingDeg, metersPerDegree } from '../base/geo.js';
@@ -21,10 +8,9 @@ const STANDING_MPS = 0.5;
 
 export class PositionFilter {
   /**
-   * @param {object} o
-   * @param {number} o.accelNoiseMps2  how hard we believe the player can speed up / turn (m/s²).
-   *   Lower = smoother but slower to react to a turn.
-   * @param {number} o.maxAcceptedAccuracyM  fixes worse than this are ignored once we had a good one
+   * @param {{accelNoiseMps2:number, maxAcceptedAccuracyM:number}} o
+   *   accelNoiseMps2: how fast you can speed up or turn: lower is smoother, but later in a turn; maxAcceptedAccuracyM: after a good fix, worse ones
+   *   than this are ignored
    */
   constructor({ accelNoiseMps2, maxAcceptedAccuracyM }) {
     this.qa = accelNoiseMps2;
@@ -35,11 +21,11 @@ export class PositionFilter {
   reset() {
     this.lat = 0;
     this.lng = 0;
-    this.vN = 0; // velocity north, m/s
-    this.vE = 0; // velocity east, m/s
-    this.P = null; // {pp, pv, vv}: position var (m²), pos/vel covariance, velocity var; null = no estimate
-    this.timestamp = 0; // fix time (ms) of the last update
-    this.receivedAt = 0; // local Date.now() of the last update, for predict()
+    this.vN = 0; // m/s north
+    this.vE = 0; // m/s east
+    this.P = null; // the covariance: {pp: position, pv, vv: velocity}; null = no estimate yet
+    this.timestamp = 0; // of the last fix, by its own clock (ms)
+    this.receivedAt = 0; // …and by ours, for predict()
     this.courseDeg = null;
     this.courseAnchor = null;
     this.bestAccuracyM = Infinity;
@@ -49,7 +35,7 @@ export class PositionFilter {
     return this.P !== null;
   }
 
-  /** Estimated 1-sigma error of the filtered position, in metres. */
+  /** The error of the position in metres, 1 sigma. */
   get accuracyM() {
     return this.P ? Math.sqrt(this.P.pp) : Infinity;
   }
@@ -59,33 +45,33 @@ export class PositionFilter {
   }
 
   /**
-   * Feed a raw fix. Returns false if the fix was rejected.
    * @param {{lat:number, lng:number, accuracy:number, timestamp:number}} fix
+   * @returns {boolean} false: too poor, ignored
    */
   update({ lat, lng, accuracy, timestamp }, now = Date.now()) {
     const acc = Math.max(1, Number.isFinite(accuracy) ? accuracy : 50);
 
-    // Once we've had a reasonable fix, ignore very poor ones (Wi-Fi/cell fallbacks).
+    // After a good fix, ignore very poor ones (from Wi-Fi or a phone mast).
     if (this.hasEstimate && acc > this.maxAcceptedAccuracyM && this.bestAccuracyM <= this.maxAcceptedAccuracyM) {
       return false;
     }
     this.bestAccuracyM = Math.min(this.bestAccuracyM, acc);
 
     const dt = this.hasEstimate ? (timestamp - this.timestamp) / 1000 : 0;
-    // First fix, or a gap so long (tunnel, app in background) that the old motion means nothing.
+    // The first fix, or a gap so long that the old motion means nothing.
     if (!this.hasEstimate || dt > 30) {
       this.lat = lat;
       this.lng = lng;
       this.vN = 0;
       this.vE = 0;
-      this.P = { pp: acc * acc, pv: 0, vv: 4 }; // velocity unknown: ±2 m/s
+      this.P = { pp: acc * acc, pv: 0, vv: 4 }; // velocity unknown: ± 2 m/s
       this.timestamp = timestamp;
       this.receivedAt = now;
       this.courseAnchor = { lat, lng };
       return true;
     }
 
-    // --- predict ---
+    // Predict: P = F·P·Fᵀ + Q, where Q is white-noise acceleration.
     if (dt > 0) {
       const m = metersPerDegree(this.lat);
       this.lat += (this.vN * dt) / m.lat;
@@ -99,7 +85,7 @@ export class PositionFilter {
       };
     }
 
-    // --- update with the fix (position measurement, variance = accuracy²) ---
+    // Update: the variance of the fix is its accuracy².
     const m = metersPerDegree(this.lat);
     const dN = (lat - this.lat) * m.lat;
     const dE = (lng - this.lng) * m.lng;
@@ -115,8 +101,7 @@ export class PositionFilter {
     this.timestamp = Math.max(this.timestamp, timestamp);
     this.receivedAt = now;
 
-    // Course (direction of travel): fix-to-fix bearings are mostly noise, so only
-    // measure it once we've moved clearly further than the position error.
+    // From fix to fix the direction is mostly noise, so it's measured over clearly more than the error.
     const baseline = Math.max(5, 1.5 * this.accuracyM);
     if (haversineM(this.courseAnchor.lat, this.courseAnchor.lng, this.lat, this.lng) > baseline) {
       this.courseDeg = bearingDeg(this.courseAnchor.lat, this.courseAnchor.lng, this.lat, this.lng);
@@ -125,11 +110,13 @@ export class PositionFilter {
     return true;
   }
 
-  /**
-   * Where the player probably is *now*, extrapolated from the last fix along the
-   * estimated velocity (for drawing only; game logic uses the filtered fix).
-   * Slower than STANDING_MPS the velocity is mostly noise, so we don't extrapolate.
-   */
+  /** Which way you go (degrees), by the phone, else by the fixes. null: slower than minMps, where neither can tell. */
+  courseOf({ heading, speed }, minMps) {
+    if (heading !== null && (speed ?? this.speedMps) >= minMps) return heading;
+    return this.speedMps >= minMps ? this.courseDeg : null;
+  }
+
+  /** Where you probably are now, for drawing only; null before the first fix. Below STANDING_MPS the velocity is mostly noise. */
   predict(maxAheadS, now = Date.now()) {
     if (!this.hasEstimate) return null;
     if (this.speedMps < STANDING_MPS) return { lat: this.lat, lng: this.lng };

@@ -1,5 +1,4 @@
-// Every number of the game you can turn, one file per part of it (config/). All of it is plain data: the Unity app gets it as one JSON
-// file (its Tools/sync-web.sh). Nothing here is secret: the game only uses services without a key.
+// Every number of the game you can turn, one file per part (config/). Plain data only: the Unity app gets it as one JSON file.
 
 import * as collection from './config/collection.js';
 import * as film from './config/film.js';
@@ -13,5 +12,5 @@ import * as world from './config/world.js';
 
 export const CONFIG = { ...map, ...world, ...wildlife, ...places, ...photo, ...film, ...collection, ...walking, ...progress };
 
-/** What kind of place something on the map is: its icon, what you do there, who waits. */
-export const kindOf = (poi) => CONFIG.POI_KINDS[poi.kind] || CONFIG.POI_KINDS.green;
+/** What kind of place this is: its icon, what you do there, who waits. Not for wildlife. */
+export const kindOf = (place) => CONFIG.POI_KINDS[place.kind];

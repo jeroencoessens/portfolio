@@ -1,11 +1,10 @@
-/* The photo game, full screen (ui/photo/ + render/photo/): the animal, and over it what a camera shows, on dark labels (.label), so they can be
-   read on any sky. The page after a photo: photo-reveal.css. */
+/* The photo game (ui/photo/, render/photo/). The page after a photo: photo-reveal.css. */
 
 .overlay.photo {
   padding: 0;
-  background: var(--sky, var(--ink)); /* the sky's colour (set when it opens): iOS 26+ takes the status bar's colour from it */
+  background: var(--sky, var(--ink)); /* iOS 26+ takes the colour of the status bar from it */
   overflow: hidden;
-  outline: none; /* it takes the focus for its keys */
+  outline: none; /* it has the focus, for its keys */
 }
 .photo-canvas {
   position: absolute;
@@ -14,7 +13,6 @@
   height: 100%;
   display: block;
 }
-/* Opening: the lens comes into focus. */
 .photo-canvas.opening {
   animation: lens-open 0.45s ease-out;
 }
@@ -33,7 +31,6 @@
     opacity: 0;
   }
 }
-/* A blurry shot blurs the scene for a moment. */
 .photo-canvas.blurry {
   animation: blurry 0.55s ease-out;
 }
@@ -42,7 +39,7 @@
     filter: blur(7px);
   }
 }
-/* It moved while the shutter was open: a smear and a jolt; nothing runs off. */
+/* It moved while the shutter was open. */
 .photo-canvas.moved {
   animation: moved 0.9s ease-out;
 }
@@ -64,7 +61,7 @@
     transform: none;
   }
 }
-/* While you draw a circle, what's around the animal melts away (--x, --y, --r: where the line around it is; ui/photo/overlay.js). */
+/* While you draw a circle, what's around the animal is blurred. --x, --y, --r: the line around it (ui/photo/overlay.js). */
 .photo-melt {
   --mask: radial-gradient(circle at var(--x) var(--y), transparent calc(var(--r) * 0.9), #000 calc(var(--r) * 1.7));
   position: absolute;
@@ -77,7 +74,7 @@
   transition: opacity 0.12s;
   pointer-events: none;
 }
-/* A scent: a breath of leaf green that rises from below. */
+/* A scent. */
 .photo-mist {
   position: absolute;
   inset: 0;
@@ -104,10 +101,10 @@
 .photo-ui {
   position: absolute;
   inset: 0;
-  touch-action: none; /* we read every finger: a tap or a circle, and the wheels */
+  touch-action: none; /* ui/photo/ reads every finger itself */
   color: var(--paper);
 }
-/* Who it is, small: you look at the animal. One line of it: what doesn't fit next to a long name goes to the next, which you don't see. */
+/* Who it is, on one line: what doesn't fit next to a long name goes to a next one, which you don't see. */
 .photo-who {
   position: absolute;
   inset: calc(12px + var(--safe-top)) 0 auto;
@@ -129,9 +126,9 @@
   display: none;
 }
 
-/* ---------- The lens ----------
-   The line round the animal, the ring and the circle you draw are drawn on paper as big as the screen (ui/photo/overlay.js). .photo-focus sits on the
-   animal, as big as the line around it. */
+/* --- the lens --- */
+/* .photo-ring: a canvas for the line round the animal, the ring and the circle you draw. .photo-focus lies on the animal, as big as that line. Both:
+   ui/photo/overlay.js. */
 .photo-ring {
   position: absolute;
   inset: 0;
@@ -150,8 +147,7 @@
 .photo-focus.hidden {
   opacity: 0;
 }
-/* On the line: a pose worth a photo (right), and its heart (left), which says how it feels about you: the risk shows before the shot. As long as it
-   stays green it's at ease, and that's the best bonus there is. */
+/* On that line: it strikes a pose (right), and how nervous it is (left; --n: 0 to 1turn, --mood: the colour). */
 .photo-spark,
 .photo-heart {
   position: absolute;
@@ -211,8 +207,7 @@
   }
 }
 
-/* ---------- The wheels ----------
-   The left one walks you round it, the right one brings you closer (ui/photo/dial.js), each where a thumb is. */
+/* --- the wheels (ui/photo/dial.js): round it, and closer --- */
 .photo-dials {
   position: absolute;
   inset: auto var(--side) calc(116px + var(--safe-bottom));
@@ -237,7 +232,7 @@
   pointer-events: auto;
 }
 .dial::before {
-  content: ''; /* easier to grab than it looks */
+  content: ''; /* makes it easier to grab */
   position: absolute;
   inset: -12px -6px;
 }
@@ -250,7 +245,7 @@
   min-width: 0;
   height: 100%;
 }
-/* Lit when what's under its mark is gold: good light, a close-up. */
+/* Lit where a wheel gives you a bonus: good light, a close-up. */
 .lamp {
   display: grid;
   place-items: center;
@@ -264,13 +259,13 @@
   background: var(--go);
   color: var(--ink);
 }
-/* The hint that shows is about this one. */
+/* The hint that shows is about this wheel. */
 .photo-ui:has(.photo-hint.show[data-about='light']) #photo-round,
 .photo-ui:has(.photo-hint.show[data-about='closeup']) #photo-near {
   animation: bump 1.2s ease-in-out infinite;
 }
 
-/* ---------- The shot: shutter, the word, the bonuses. No white flash: that's what you never do to an animal. ---------- */
+/* --- the shot --- */
 .photo-shutter {
   position: absolute;
   inset: 0;
@@ -300,8 +295,7 @@
     transform: scaleY(1);
   }
 }
-/* The film in the camera closes round what you took: it winds on out of its canister, and the photo is in its frame (--x, --y, --photo: where it
-   was on the screen). What's around it goes dark, and what you don't need for a moment goes away. */
+/* The film closes round what you took. --x, --y, --photo: where that was on the screen, and how big. */
 .photo-ui::before {
   content: '';
   position: absolute;
@@ -353,7 +347,7 @@
     transform: translateX(-110%);
   }
 }
-/* It develops, a step at a time (--soft: from 1 to 0), and you feel each of them. */
+/* It develops in steps: --soft goes from 1 to 0. */
 .photo-gate .side-photo > img {
   scale: calc(1 + var(--soft) * 0.06);
   filter: blur(calc(var(--soft) * 13px)) saturate(calc(1 - var(--soft) * 0.6));
@@ -367,7 +361,7 @@
     transform: translateX(-9px);
   }
 }
-/* It moved: what you see is a smear, and the film winds on without it. */
+/* It isn't sharp: the film winds on. */
 .photo-gate.lost {
   translate: 200% 0;
   transition: translate 0.4s 0.6s ease-in;
@@ -375,7 +369,7 @@
 .photo-gate.lost img {
   animation: moved 0.9s ease-out;
 }
-/* It's sharp: sparks fly off it, in the colour of the shot. */
+/* It's sharp. */
 .photo-burst {
   position: absolute;
   left: calc(var(--x) + var(--photo) / 2);
@@ -425,7 +419,7 @@
   padding-bottom: 4px;
   font-size: var(--f-text);
 }
-/* On the edge of the film, and what you did well under it. */
+/* On the edge of the film. */
 .photo-ui.taken .photo-pop {
   top: max(calc(12px + var(--safe-top)), calc(var(--y) - 66px));
 }
@@ -487,7 +481,7 @@
   animation: pop-in 0.3s var(--spring) backwards;
 }
 
-/* ---------- Hints and the bottom bar ---------- */
+/* --- hints and the bottom bar --- */
 .photo-hint {
   position: absolute;
   left: 50%;
@@ -496,7 +490,7 @@
   width: max-content;
   max-width: min(100% - 2 * var(--side), 420px);
   padding: 10px 18px;
-  text-wrap: pretty; /* as wide as its words, like the app's */
+  text-wrap: pretty;
   pointer-events: none;
   opacity: 0;
   transform: translate(-50%, -8px);
@@ -506,7 +500,7 @@
   opacity: 1;
   transform: translate(-50%, 0);
 }
-/* The camera's mode it's about. */
+/* The mode of the camera it's about. */
 .photo-hint b {
   display: flex;
   align-items: center;
@@ -524,7 +518,6 @@
 .photo-bottom > button {
   pointer-events: auto;
 }
-/* A scent, with how many you have. Used: it stays down. */
 .photo-scent {
   position: relative;
 }
@@ -533,8 +526,7 @@
   top: -8px;
   right: -6px;
 }
-/* The film in the camera: its canister, with how much of it you have on the film that sticks out. Behind it the next kind: a press puts
-   that in. */
+/* The film in the camera, with how much you have of it. Behind it the next kind: a press puts that in. */
 .film-pick {
   position: relative;
   display: flex;
@@ -554,7 +546,7 @@
   left: 10px;
   top: -5px;
 }
-/* The only film you have: nothing to change. */
+/* The only film you have. */
 .film-pick:disabled {
   opacity: 1;
   cursor: default;
@@ -574,7 +566,6 @@
     transform: translateY(70px) rotate(-14deg);
   }
 }
-/* Out of film: the ring fades and the way out asks for attention. */
 .overlay.photo.no-film .photo-ring {
   opacity: 0.3;
 }
@@ -582,7 +573,7 @@
   animation: bump 1.2s ease-in-out infinite;
 }
 
-/* Plants, trees and fungi are studied: no heart (CONFIG.SNAP.PLANT). */
+/* Plants, trees and fungi don't mind you. */
 .overlay.photo.plant .photo-heart {
   display: none;
 }

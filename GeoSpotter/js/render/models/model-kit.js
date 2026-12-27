@@ -1,10 +1,5 @@
-// Turns the models of js/data/models/models.js into three.js geometry, once each, shared by every copy.
-//   nearMeshes()  a model close by: one mesh for all that stays together, one per moving part
-//                 (and one more for see-through water), so 1–4 draw calls
-//   farGeometry() the same model in one piece with fewer triangles, for many copies in one draw call;
-//                 `low` = in as few as it takes to recognise it from far away
-// Every vertex carries its paint (attributes `paint` and `glow`, see render/models/toon.js), so a model
-// needs only one material however many colours it has.
+// Turns the recipes of data/models/models.js into three.js geometry, once each. Every vertex carries its paint (toon.js), so a model
+// needs one material however many colours it has.
 
 import * as THREE from 'three';
 import { TAU } from '../../core/base/maths.js';
@@ -12,12 +7,11 @@ import { CONFIG } from '../../config.js';
 import { CREATURES, MARKS, PAINT, PAINT_LIKE, PLACES } from '../../data/models/models.js';
 import { QUIRKS } from '../../data/models/quirks.js';
 import { quirkOf } from '../../core/wildlife/quirks.js';
-import { MOVES } from './toon.js';
+import { HOVER_M, MOVES } from './toon.js';
 
 /**
- * The model of a species: its shape, with the colours of its coat (`coat` in data/wildlife/catalog.js) for the paints it has
- * differently, like a robin's breast, and the parts that only some have (`only`: a cobra's hood) when its coat gives them a
- * colour. Its own colour isn't in here: that comes with every copy (coatOf in core/wildlife/skins.js).
+ * The shape of a species in the colours of its coat, with the `only` parts its coat has a colour for.
+ * Its main colour isn't in here: that comes with every copy (coatOf in core/wildlife/skins.js).
  */
 export function creatureRecipe({ id, art, coat }) {
   if (!painted.has(id)) {
@@ -32,31 +26,31 @@ export function creatureRecipe({ id, art, coat }) {
   }
   return painted.get(id);
 }
-const painted = new Map(); // species id → its recipe, always the same object, so what's built from it is kept
+const painted = new Map(); // species id → its recipe, always the same object: `cache` goes by it
 
 /** A shape without the parts that only some species have. */
 function plainRecipe(art) {
   if (!plain.has(art)) plain.set(art, { ...CREATURES[art], quirk: quirkOf(art, QUIRKS), parts: CREATURES[art].parts.filter((p) => !p.only) });
   return plain.get(art);
 }
-const plain = new Map(); // shape → its recipe
+const plain = new Map();
 
-/** The same shape in one colour, the one that comes with the copy: an animal too far away to tell what it is. */
+/** The whole shape in the colour that comes with the copy: an animal too far away to tell what it is. */
 export function shadeRecipe({ art }) {
   if (!shades.has(art)) shades.set(art, { ...plainRecipe(art), paint: ONE_COLOR });
   return shades.get(art);
 }
-const shades = new Map(); // shape → its recipe
+const shades = new Map();
 const ONE_COLOR = Object.fromEntries(Object.keys(PAINT).map((name) => [name, { tint: 1 }]));
 
 export const placeRecipe = (asset) => PLACES[asset];
 export { MARKS };
 
-// --- shapes ------------------------------------------------------------------------------------
+// --- shapes ---
 
 const polygon = (points) => new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
 
-/** Fewer segments from far away (detail < 1), but never fewer than `min` (a bit less when it's very far), nor more than the shape has. */
+/** How many of n segments are left at this detail (1 = all). */
 const seg = (n, detail, min) => Math.min(n, Math.max(detail < 0.5 ? Math.max(2, Math.ceil(min * 0.7)) : min, Math.round(n * detail)));
 
 function heart(size, detail) {
@@ -70,7 +64,7 @@ function heart(size, detail) {
   return new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.15, ...round }).center().scale(size, size, size);
 }
 
-// Big parts keep a rounder outline than small ones: from far away you see those.
+// d: the detail. Big parts keep more of it: from far away you see their outline.
 const SHAPES = {
   sphere: (d, r, w = 12, h = 9) => new THREE.SphereGeometry(r, seg(w, d, r < 0.3 ? 4 : 6), seg(h, d, r < 0.3 ? 3 : 4)),
   dome: (d, r, w = 14, h = 7) => new THREE.SphereGeometry(r, seg(w, d, 6), seg(h, d, 2), 0, TAU, 0, Math.PI / 2),
@@ -87,18 +81,17 @@ const SHAPES = {
   heart: (d, size) => heart(size, d),
 };
 
-// --- merging -----------------------------------------------------------------------------------
+// --- merging ---
 
-/** Collects parts into one geometry. */
 class Merger {
-  /** @param {object} [paint]  the paints this model has differently (creatureRecipe) */
+  /** @param {object} [paint]  what this model has other than PAINT */
   constructor(paint = {}) {
     this.paint = { ...PAINT, ...paint };
     this.a = { position: [], normal: [], paint: [], glow: [], move: [] };
     this.index = [];
   }
 
-  /** One part, with its mirrored, turned and inside-out copies; `at` = its pivot when that isn't a mesh of its own. */
+  /** One part, with its copies (around, pair, two). at: its pivot, when it won't be a mesh of its own */
   add(part, detail, move, at = [0, 0, 0]) {
     const [kind, ...sizes] = part.g;
     const { s = [1, 1, 1], r = [0, 0, 0], p = [0, 0, 0] } = part;
@@ -152,7 +145,7 @@ class Merger {
   }
 }
 
-// --- models ------------------------------------------------------------------------------------
+// --- models ---
 
 const SHOWS = { snow: (w) => w.snowy, thaw: (w) => !w.snowy, held: (w) => !w.freed, freed: (w) => w.freed };
 const shows = (part, when) => !part.when || !!SHOWS[part.when](when);
@@ -167,7 +160,7 @@ function cached(recipe, key, build) {
 
 export const isBuilt = (recipe) => cache.has(recipe);
 
-/** Throw away what was built from it: a species you only look at on film. All 700 together would take over 70 MB, and one is made again in less than a millisecond. */
+/** Frees what was built from it. Kept for every species you see on film, it would be too much memory. */
 export function forget(recipe) {
   for (const built of cache.get(recipe)?.values() ?? []) {
     if (Array.isArray(built)) for (const { geometry } of built) geometry.dispose();
@@ -176,7 +169,7 @@ export function forget(recipe) {
   cache.delete(recipe);
 }
 
-/** Which version of a model shows now: only what it depends on counts, so most models have one. */
+/** A key for the version that shows now: only what this model depends on counts. */
 export function variantOf(recipe, when) {
   const uses = cached(recipe, 'uses', () => new Set(recipe.parts.map((p) => p.when)));
   return `${(uses.has('snow') || uses.has('thaw')) && when.snowy ? 'snow' : ''}${(uses.has('held') || uses.has('freed')) && when.freed ? 'freed' : ''}`;
@@ -185,10 +178,10 @@ export function variantOf(recipe, when) {
 const floats = (p) => (p.float ? (p.spin ? 'floatspins' : 'floats') : p.spin ? 'spins' : null);
 
 /**
- * The meshes of a model up close. mover = what moves the mesh: 'still', 'body' (a creature's own
- * movement), 'floats' / 'spins' / 'floatspins', or a moving part's name with its pivot `at`.
+ * A model up close: one mesh for all that stays together, one for each moving part.
  * @param {{snowy?:boolean, freed?:boolean}} when
  * @returns {{mover:string, at:number[], opacity:number, geometry:THREE.BufferGeometry}[]}
+ *   mover: 'still', 'body' (the creature's own movement), 'floats', 'spins', 'floatspins', or a moving part's name; at: its pivot
  */
 export function nearMeshes(recipe, when) {
   return cached(recipe, `near ${variantOf(recipe, when)}`, () => {
@@ -204,7 +197,7 @@ export function nearMeshes(recipe, when) {
   });
 }
 
-/** How big a part is: its longest side. */
+/** The longest side of a part. */
 function sizeOf({ g: [kind, ...sizes], s = [1, 1, 1] }) {
   const g = SHAPES[kind](1, ...sizes).scale(...s.map(Math.abs));
   g.computeBoundingBox();
@@ -213,7 +206,7 @@ function sizeOf({ g: [kind, ...sizes], s = [1, 1, 1] }) {
   return Math.max(max.x - min.x, max.y - min.y, max.z - min.z);
 }
 
-/** The whole model as one geometry, for render/models/many.js. On the horizon a species is only its shape in its own colour, so all of that shape are one draw call. */
+/** A model in one piece with fewer triangles, for many.js. low: even fewer; a species is only its shape then: one draw call for all of that shape */
 export function farGeometry(recipe, when, low = false) {
   if (low && recipe.shape) return farGeometry(recipe.shape, when, low);
   return cached(recipe, `${low ? 'low' : 'far'} ${variantOf(recipe, when)}`, () => {
@@ -228,10 +221,10 @@ export function farGeometry(recipe, when, low = false) {
   });
 }
 
-/** How high a model reaches (its highest point at rest; fliers hover above the ground). */
+/** The highest point of a model at rest, or of a flier as it hovers. */
 export function heightOf(recipe) {
   return cached(recipe, 'height', () => {
     const top = Math.max(...nearMeshes(recipe, {}).filter((m) => m.mover !== 'still' || !recipe.motion).map((m) => m.geometry.boundingBox.max.y + m.at[1]));
-    return top + (recipe.motion === 'float' ? 3 : 0);
+    return top + (recipe.motion === 'float' ? HOVER_M + 0.4 : 0);
   });
 }

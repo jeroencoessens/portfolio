@@ -1,33 +1,26 @@
-// How big one is. Every encounter has a size and a build of its own, seeded like its skin (core/wildlife/skins.js), so everyone
-// measures the same heron at the same spot. Pure; port 1:1. Numbers: CONFIG.SIZES; how big a species gets: data/wildlife/species-info.js.
-//
-//   • size  – 0 (the smallest a grown one gets) … 1 (the largest): the average of three rolls, so most are average and a
-//             tiny one or a giant is something to remember.
-//   • build – 0 (slim) … 1 (sturdy): one roll. It only shifts the weight a little.
-//
-// A size is something to collect and to compare: it pays no extra XP, like the skins.
+// How big one is: seeded, so everyone measures the same. size: from 0, the smallest a grown one gets, to 1, the average of three rolls, so most are
+// average. build: from 0 (slim) to 1 (sturdy), one roll.
 
 import { hash32, hashString, unit } from '../base/hash.js';
 
-const SIZE_SALTS = [32, 33, 34]; // the other salts: .claude/rules/world.md
+const SIZE_SALTS = [32, 33, 34]; // the list of salts: .claude/rules/world.md
 const BUILD_SALT = 35;
 
 const thousandths = (x) => Math.floor(x * 1000 + 0.5) / 1000;
 
-/** The size and build of an encounter (a spawn or roamer instance id): {size, build}, both 0–1. */
+/** {size, build}, both 0…1. instance: the id of a spawn or roamer. */
 export function sizeOf(worldSeed, instance) {
   const id = hashString(instance);
   const roll = (salt) => unit(hash32(worldSeed, id, salt));
   return { size: thousandths(SIZE_SALTS.reduce((sum, salt) => sum + roll(salt), 0) / SIZE_SALTS.length), build: thousandths(roll(BUILD_SALT)) };
 }
 
-/** Tiny, Small, Average, Large or Giant: an entry of SIZES.CLASSES ({id, label, max}). */
+/** @returns {{id:string, label:string, max:number}} */
 export const sizeClass = (size, rules) => rules.CLASSES.find((c) => size <= c.max) || rules.CLASSES[rules.CLASSES.length - 1];
 
 /**
- * What the tape measure and the scales say.
- * @param {{size:[string, number, number], weight?:[number, number]}} info  the species (data/wildlife/species-info.js)
- * @returns {{cm:number, g:number|null}}  g is null when the species' weight isn't listed
+ * @param {{size:[string, number, number], weight?:[number, number]}} info  data/wildlife/species-info.js
+ * @returns {{cm:number, g:number|null}}  g: null when its weight isn't listed
  */
 export function measure(info, { size, build }, rules) {
   const between = ([min, max], share) => min + (max - min) * share;
@@ -35,9 +28,9 @@ export function measure(info, { size, build }, rules) {
   return { cm: between(info.size.slice(1), size), g: info.weight ? between(info.weight, heavy) : null };
 }
 
-// --- in words -------------------------------------------------------------------------------------------------
+// --- in words ---
 
-// Up to this many cm (or g): in which unit, and with how many decimals.
+// Below so many cm or g: in which unit, and with how many decimals.
 const LENGTHS = [
   { below: 2, factor: 10, unit: 'mm', decimals: 1 },
   { below: 20, factor: 1, unit: 'cm', decimals: 1 },
@@ -64,10 +57,10 @@ const rangeText = ([min, max], units) => {
   return `${rounded(min, u)} to ${rounded(max, u)} ${u.unit}`;
 };
 
-/** 13.4 → "13.4 cm", 0.64 → "6.4 mm", 142 → "1.42 m". */
+/** 13.4 → "13.4 cm", 0.64 → "6.4 mm", 142 → "1.42 m" */
 export const lengthText = (cm) => text(cm, LENGTHS);
-/** 17.3 → "17.3 g", 4320 → "4.32 kg". */
+/** 17.3 → "17.3 g", 4320 → "4.32 kg" */
 export const weightText = (g) => text(g, WEIGHTS);
-/** [12.5, 14] → "12.5 to 14 cm". */
+/** [12.5, 14] → "12.5 to 14 cm" */
 export const lengthRange = (range) => rangeText(range, LENGTHS);
 export const weightRange = (range) => rangeText(range, WEIGHTS);

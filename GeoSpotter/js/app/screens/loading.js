@@ -4,13 +4,10 @@ import { CONFIG } from '../../config.js';
 import { hurry } from '../../services/base/pace.js';
 import { screens, spawnService } from '../app.js';
 
-const HURRY_MS = 12; // of a frame: behind the loading card the world is made faster
-let ready = null; // the first look at the map
+const HURRY_MS = 12; // of each frame: nobody sees the map yet, so the world is made faster
+let ready = null;
 
-/**
- * The loading card, once: until the map data around you is in and everything stands where it belongs (the frame loop
- * already runs behind it), then all screens go. CONFIG.LOADING limits how long.
- */
+/** Shows it, once, until everything around you stands there, within CONFIG.LOADING. The frame loop has to run meanwhile: it makes the world. */
 export function worldReady() {
   ready ??= new Promise((done) => {
     const { MIN_MS, MAX_MS } = CONFIG.LOADING;

@@ -1,8 +1,7 @@
-// Profile → Buddy: who walks with you, how far you are to the next heart, and the picker. What your bond brings is folded in. Rules:
-// core/walking/movement.js; glue: js/app/walking/buddy.js.
+// Profile → Buddy: who walks with you, how far you are to the next heart, and the picker.
 
 import { CONFIG } from '../../config.js';
-import { svgIcon } from '../../data/screens/icons.js';
+import { svgIcon } from '../../render/base/icon.js';
 import { bondLevel } from '../../core/walking/movement.js';
 import { canBeBuddy } from '../../core/wildlife/groups.js';
 import { WORDS } from '../../data/screens/words.js';
@@ -12,7 +11,7 @@ import { bar, facts, fold } from '../base/pieces.js';
 
 const W = WORDS.buddy;
 
-/** What a perk of the bond says (CONFIG.MOVEMENT.BUDDY.PERKS), with its numbers filled in. */
+/** A perk of the bond, with its numbers filled in. */
 export const perkLabel = ({ label }) => label.replace('{gift}', km(CONFIG.MOVEMENT.BUDDY.GIFT_EVERY_M)).replace('{sense}', km(CONFIG.MOVEMENT.BUDDY.SENSE_RADIUS_M));
 
 /** picking: you're choosing another one */

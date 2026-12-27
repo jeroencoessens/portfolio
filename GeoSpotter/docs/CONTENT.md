@@ -6,7 +6,7 @@ entry in `js/data/wildlife/species/`. What the game *does* with it all is in [FE
 
 ## In numbers
 
-- **739 species** (catalogue version 5): 728 wild ones and 11 farm animals, in 128 shapes. 697 have a coat of their own colours.
+- **739 species** (catalogue version 5): 728 wild ones and 11 farm animals, in 127 shapes. 697 have a coat of their own colours.
 - **4368 photos to take:** every wild species in 6 looks (classic, golden, dusky, ember, frost, shiny).
 - **By rarity:** 296 common, 227 uncommon, 119 rare, 97 very rare.
 - **By part of the world:** North America 169 · Central & South America 158 · Africa south of the Sahara 130 · South & Southeast Asia 156 · Australia & the Pacific 133 · Europe & North Asia 303. 9 of them live everywhere.
@@ -142,7 +142,7 @@ A pair pays 250 / 400 / 600 / 1000 XP (by the rarest of the two) and 1000 pollen
 - **Looks:** Classic (1 in 2), Golden (1 in 5), Dusky (1 in 5), Ember (1 in 20), Frost (1 in 20), and a shiny only you can see (1 in 256).
 - **Sizes:** Tiny, Small, Average, Large, Giant, seeded per encounter, between the smallest and the largest a grown one gets.
 - **Shots:** Good shot (5 XP), Great shot (20 XP), Perfect shot (50 XP). **Bonuses:** At ease (30 XP), Moment (25 XP), Close-up (15 XP), Good light (15 XP), Circle (20 XP), On the beat (15 XP).
-- **A photo pays** 10 / 20 / 40 / 80 XP by rarity, twice that for a new species, and 25 / 50 / 100 / 200 pollen, more for a better shot.
+- **A photo pays** 10 / 20 / 40 / 80 XP by rarity, 2 × that for a new species, and 25 / 50 / 100 / 200 pollen, more for a better shot.
 
 ## Places
 
@@ -193,33 +193,33 @@ A pair pays 250 / 400 / 600 / 1000 XP (by the rarest of the two) and 1000 pollen
 
 ## Items
 
-| Item | At the start | At most | From level | What for |
-|---|---|---|---|---|
-| Film 200 | 15 | 60 | 1 | The finest grain: pays the most. For daylight and a green ring. |
-| Film 800 | 0 | 40 | 3 | Fast: makes every ring greener. |
-| Film 3200 | 0 | 30 | 6 | The fastest: for the shy, the rare and the dark. |
-| Scents | 0 | 30 | 1 | Plants leave their smell on you. Tap the leaf while you photograph an animal: it smells the place, not you, and calms down. |
-| Meals | 0 | 30 | 1 | For the animals in your care. |
-| Lost rolls | 1 | 99 | 1 | Five photos from far away. |
-| Pollen | 0 | 999999 | 1 | It sticks to you with every photo and in every green place, as it does to a bee. With enough of it you can let a wild corner grow: the flower on the map. |
+| Item | At the start | At most | From level | What for | Where from |
+|---|---|---|---|---|---|
+| Film 200 | 15 | 60 | 1 | One for each photo. The finest grain, so it pays the most: for daylight and a green ring. | From every stop, signposts, new levels and your buddy. |
+| Film 800 | 0 | 40 | 3 | Fast: makes every ring greener. | From signposts, parks and forests, and 25 km in a week. |
+| Film 3200 | 0 | 30 | 6 | The fastest: for the shy, the rare and the dark. | From wild places, sanctuaries, and 50 km in a week. |
+| Scents | 0 | 30 | 1 | Tap the leaf while you photograph an animal: it smells the place, not you, and calms down. | From a great photo of a plant: it leaves its smell on you. |
+| Meals | 0 | 30 | 1 | For the animals in your care: as good as walking 1 km for them. | From places where you free an animal, sanctuaries and vegan places. |
+| Lost rolls | 1 | 99 | 1 | Five photos from far away. | From every fifth signpost, weekly goals, every second level, pairs, and the first captive place you open each day. |
+| Pollen | 0 | 999999 | 1 | With enough of it you can let a wild corner grow: the flower on the map. | It sticks to you with every photo and in every green place, as it does to a bee. |
 
 ## Rewards for walking and caring
 
 | What | How | What you get |
 |---|---|---|
-| Level up | 100 · L · (L − 1) XP | 10 film 200, 3 meals; every 2 levels 1 lost roll; every 5 levels 1 care slot for 3 animals |
-| Clearing an area | photograph everything within 50 m of a nature stop you visited | 100 XP, 3–5 film 200, 1–2 film 800, 0–1 film 3200, 1–2 meals, 150–250 pollen; 3–5 animals come out for 30 minutes |
+| Level up | 100 · L · (L − 1) XP | 10 film 200; every 2 levels 1 lost roll |
+| Clearing an area | photograph everything within 50 m of a nature stop you visited | 100 XP, 3–5 film 200, 1–2 film 800, 0–1 film 3200, 150–250 pollen; 3–5 animals come out for 30 minutes |
 | A wild corner | 1000 pollen, at the flower on the map | 46 flowers open around you; for 30 minutes 8 animals come to them, one every 3 minutes. First who you look out for: 1 / 0.8 / 0.5 / 0.2 by rarity, as much again after each time it didn’t come |
-| Signposts | every km, 15 a day at most, in turns | 2 film 200 → 1 meal → 2 film 200 → 1 meal → 1 lost roll |
-| Weekly goal 5 km | from Monday to Sunday | 10 film 200, 3 meals, 1 lost roll |
-| Weekly goal 25 km | from Monday to Sunday | 8 film 800, 1 care slot for 3 animals, 1 lost roll |
+| Signposts | every km, 15 a day at most, in turns | 3 film 200 → 1 film 800 → 3 film 200 → 1 film 800 → 1 lost roll |
+| Weekly goal 5 km | from Monday to Sunday | 10 film 200, 1 lost roll |
+| Weekly goal 25 km | from Monday to Sunday | 8 film 800, 1 lost roll |
 | Weekly goal 50 km | from Monday to Sunday | 5 film 3200, 2 lost rolls |
 | Distance badges | in your whole life | 10 km, 50 km, 100 km, 500 km, 1000 km |
 | Biome badges | 100 km in one biome | Forest, Park, Meadow, Wetland, Water, Beach, Farmland, Mountain, Town |
-| Buddy: a heart | every 1000 / 2000 / 3000 / 5000 m by rarity, twice as fast in its favourite biome | 5 hearts: Brings a gift every 2 km · 15 hearts: Senses its kind, and its other half, within 160 m · 40 hearts: Its kind stays calmer: a greener ring · 100 hearts: Best friends: photos you take together get a heart |
+| Buddy: a heart | every 1000 / 2000 / 3000 / 5000 m by rarity, twice as fast in its favourite biome | 5 hearts: Brings a gift every 2 km · 15 hearts: Senses its kind, and its other half, within 160 m · 40 hearts: Its kind stays calmer: a greener ring · 100 hearts: Best friends: every animal stays calmer |
 | Buddy: a gift | every 2 km | 1–2 film 200, 100–200 pollen |
-| Care | 3 slots, 8 animals at most; they recover in 2000 / 5000 / 10000 / 10000 m by rarity | 100 / 250 / 500 / 500 XP and 100 / 200 / 400 / 600 pollen by rarity |
-| Care: a meal | for an animal that has a slot | 500 m less to go |
+| Care | 6 animals at a time; they recover in 2000 / 5000 / 10000 / 10000 m by rarity | 100 / 250 / 500 / 500 XP and 100 / 200 / 400 / 600 pollen by rarity |
+| Care: a meal | for one of them | 1000 m less to go |
 
 ## Lost rolls of film
 
@@ -248,4 +248,4 @@ One better for 1 in 5 frames, and for good for a species you once took a Perfect
 One shape per kind of animal, drawn by both apps from `js/data/models/models.js` (`tools/models.html` shows them). The app has models of its own for some
 species (its ASSETS.md).
 
-`songbird` 71 · `cardinal` 15 · `crow` 15 · `swallow` 4 · `kingfisher` 7 · `parrot` 10 · `cockatoo` 3 · `toucan` 4 · `waterbird` 10 · `duck` 7 · `heron` 22 · `wader` 14 · `rail` 3 · `gull` 10 · `penguin` 6 · `owl` 9 · `raptor` 23 · `hen` 7 · `turkey` 5 · `hummingbird` 10 · `ostrich` 4 · `flamingo` 2 · `pelican` 3 · `cormorant` 1 · `kiwi` 1 · `peafowl` 3 · `puffin` 1 · `rodent` 7 · `squirrel` 8 · `rabbit` 7 · `deer` 2 · `fox` 3 · `wolf` 7 · `cat` 2 · `tiger` 1 · `ape` 3 · `kangaroo` 6 · `horse` 1 · `badger` 3 · `raccoon` 4 · `hedgehog` 3 · `otter` 6 · `seal` 10 · `bat` 6 · `goat` 4 · `pig` 1 · `cow` 1 · `sheep` 1 · `leopard` 5 · `lion` 1 · `lynx` 4 · `bear` 7 · `monkey` 16 · `stag` 6 · `moose` 1 · `antelope` 7 · `boar` 3 · `beaver` 3 · `meerkat` 2 · `armadillo` 3 · `elephant` 2 · `giraffe` 1 · `zebra` 1 · `rhino` 2 · `hippo` 1 · `bison` 4 · `koala` 1 · `sloth` 1 · `platypus` 1 · `llama` 2 · `skunk` 1 · `anteater` 1 · `mouse` 3 · `dolphin` 3 · `butterfly` 22 · `ladybird` 2 · `bee` 2 · `dragonfly` 3 · `ant` 3 · `glowworm` 3 · `spider` 5 · `snail` 2 · `frog` 15 · `reptile` 31 · `turtle` 8 · `fish` 10 · `shell` 2 · `snake` 9 · `crocodile` 5 · `crab` 6 · `starfish` 2 · `beetle` 7 · `cricket` 3 · `cicada` 4 · `mantis` 2 · `chameleon` 2 · `flower` 9 · `poppy` 8 · `dandelion` 1 · `heather` 2 · `waterlily` 4 · `bellflower` 3 · `tree` 38 · `baobab` 3 · `conifer` 8 · `palm` 8 · `shrub` 6 · `berry` 6 · `fern` 2 · `nettle` 1 · `ivy` 1 · `bracket` 6 · `inkcap` 1 · `puffball` 1 · `mushroom` 4 · `grass` 4 · `lichen` 4 · `sprout` 0 · `cactus` 3 · `clover` 3 · `acacia` 5 · `yucca` 3 · `bamboo` 2 · `agave` 5 · `orchid` 5 · `thistle` 3 · `foxglove` 3 · `cattail` 1
+`songbird` 71 · `cardinal` 15 · `crow` 15 · `swallow` 4 · `kingfisher` 7 · `parrot` 10 · `cockatoo` 3 · `toucan` 4 · `waterbird` 10 · `duck` 7 · `heron` 22 · `wader` 14 · `rail` 3 · `gull` 10 · `penguin` 6 · `owl` 9 · `raptor` 23 · `hen` 7 · `turkey` 5 · `hummingbird` 10 · `ostrich` 4 · `flamingo` 2 · `pelican` 3 · `cormorant` 1 · `kiwi` 1 · `peafowl` 3 · `puffin` 1 · `rodent` 7 · `squirrel` 8 · `rabbit` 7 · `deer` 2 · `fox` 3 · `wolf` 7 · `cat` 2 · `tiger` 1 · `ape` 3 · `kangaroo` 6 · `horse` 1 · `badger` 3 · `raccoon` 4 · `hedgehog` 3 · `otter` 6 · `seal` 10 · `bat` 6 · `goat` 4 · `pig` 1 · `cow` 1 · `sheep` 1 · `leopard` 5 · `lion` 1 · `lynx` 4 · `bear` 7 · `monkey` 16 · `stag` 6 · `moose` 1 · `antelope` 7 · `boar` 3 · `beaver` 3 · `meerkat` 2 · `armadillo` 3 · `elephant` 2 · `giraffe` 1 · `zebra` 1 · `rhino` 2 · `hippo` 1 · `bison` 4 · `koala` 1 · `sloth` 1 · `platypus` 1 · `llama` 2 · `skunk` 1 · `anteater` 1 · `mouse` 3 · `dolphin` 3 · `butterfly` 22 · `ladybird` 2 · `bee` 2 · `dragonfly` 3 · `ant` 3 · `glowworm` 3 · `spider` 5 · `snail` 2 · `frog` 15 · `reptile` 31 · `turtle` 8 · `fish` 10 · `shell` 2 · `snake` 9 · `crocodile` 5 · `crab` 6 · `starfish` 2 · `beetle` 7 · `cricket` 3 · `cicada` 4 · `mantis` 2 · `chameleon` 2 · `flower` 9 · `poppy` 8 · `dandelion` 1 · `heather` 2 · `waterlily` 4 · `bellflower` 3 · `tree` 38 · `baobab` 3 · `conifer` 8 · `palm` 8 · `shrub` 6 · `berry` 6 · `fern` 2 · `nettle` 1 · `ivy` 1 · `bracket` 6 · `inkcap` 1 · `puffball` 1 · `mushroom` 4 · `grass` 4 · `lichen` 4 · `cactus` 3 · `clover` 3 · `acacia` 5 · `yucca` 3 · `bamboo` 2 · `agave` 5 · `orchid` 5 · `thistle` 3 · `foxglove` 3 · `cattail` 1

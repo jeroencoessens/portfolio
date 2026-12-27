@@ -1,7 +1,7 @@
-// Species at home in Africa and the Middle East. What each field means: data/wildlife/catalog.js, which joins these files.
+// Species at home in Africa and the Middle East. The fields: data/wildlife/catalog.js.
 
 export const AFRICA = [
-  // ───────────────────────── Birds ─────────────────────────
+  // --- birds ---
   { id: 'hadeda-ibis', name: "Hadeda ibis", sci: 'Bostrychia hagedash', group: 'bird', role: 'catcher', approach: 'calm', art: 'wader', tint: '#787454',
     coat: { main: '#7d7259', light: '#8f8468', head: '#857a62', dark: '#4f6a50', beak: '#3b3530', leg: '#5a4a44' },
     lives: 'cape southern-africa east-africa west-africa', biomes: 'urban park meadow wetland', time: 'day twilight', rarity: 1,
@@ -127,7 +127,7 @@ export const AFRICA = [
     lives: 'indian-ocean', biomes: 'forest park', time: 'day', rarity: 4,
     fact: "Around 1990 about ten were left in the wild. People helped, and now there are hundreds." },
 
-  // ───────────────────────── Mammals ─────────────────────────
+  // --- mammals ---
   { id: 'rock-hyrax', name: "Rock hyrax", sci: 'Procavia capensis', group: 'mammal', role: 'nibbler', approach: 'wary', art: 'rodent', tint: '#8a6a4a',
     lives: 'cape southern-africa east-africa middle-east', biomes: 'mountain meadow', time: 'day', rarity: 2,
     fact: "Rock hyraxes look like big guinea pigs, yet their closest living relatives include elephants." },
@@ -260,7 +260,7 @@ export const AFRICA = [
     lives: 'madagascar', biomes: 'forest', time: 'twilight night', rarity: 4,
     fact: "It looks like a cat and barks like a dog, but it's family of the mongoose." },
 
-  // ───────────────────────── Insects ─────────────────────────
+  // --- insects ---
   { id: 'desert-locust', name: "Desert locust", sci: 'Schistocerca gregaria', group: 'insect', role: 'nibbler', approach: 'quick', art: 'cricket', tint: '#b8923a',
     coat: { main: '#d9b45a', dark: '#b8923a' },
     lives: 'sahara middle-east maghreb east-africa india', visits: { regions: 'west-africa iberia mediterranean caribbean macaronesia', seasons: 'summer autumn' },
@@ -295,14 +295,14 @@ export const AFRICA = [
     lives: 'madagascar', biomes: 'forest', time: 'night', rarity: 4,
     fact: "Its tails are 15 centimetres long and spin in the air. A bat chases the tails." },
 
-  // ───────────────────────── Snails & shells ─────────────────────────
+  // --- snails & shells ---
   { id: 'giant-african-snail', name: "Giant African snail", sci: 'Lissachatina fulica', group: 'mollusc', role: 'recycler', approach: 'calm', art: 'snail', tint: '#8a5f3a',
     coat: { main: '#9a6a3e', dark: '#5f3f26', skin: '#8f7a66' },
     lives: 'east-africa', brought: 'west-africa india indochina malay-islands brazil hawaii madagascar caribbean deep-south andes amazonia new-guinea china south-seas indian-ocean', 
     biomes: 'park forest urban farmland', time: 'twilight night', weather: 'rain', rarity: 1,
     fact: "Its shell can be as long as your hand." },
 
-  // ───────────────────────── Amphibians ─────────────────────────
+  // --- amphibians ---
   { id: 'african-bullfrog', name: "African bullfrog", sci: 'Pyxicephalus adspersus', group: 'amphibian', role: 'hunter', approach: 'night', art: 'frog', tint: '#7a8a3a',
     coat: { main: '#6f7f3c', light: '#e8d86a' },
     lives: 'southern-africa east-africa', biomes: 'meadow wetland farmland', seasons: 'summer', time: 'night', weather: 'rain', rarity: 3,
@@ -312,7 +312,7 @@ export const AFRICA = [
     lives: 'madagascar', biomes: 'park urban wetland', time: 'night', weather: 'rain', rarity: 2,
     fact: "She is as red as a ripe tomato, he a bit more orange." },
 
-  // ───────────────────────── Reptiles ─────────────────────────
+  // --- reptiles ---
   { id: 'red-headed-rock-agama', name: "Red-headed rock agama", sci: 'Agama agama', group: 'reptile', role: 'catcher', approach: 'quick', art: 'reptile', tint: '#cc562c',
     coat: { main: '#3f5796', light: '#6d86c4', head: '#e8562c', dark: '#26376b' },
     lives: 'west-africa east-africa congo', brought: 'deep-south', biomes: 'urban park meadow', time: 'day', rarity: 1,
@@ -350,13 +350,13 @@ export const AFRICA = [
     lives: 'indian-ocean', biomes: 'meadow park beach', time: 'day', rarity: 3,
     fact: "About a hundred thousand of them share one ring of coral islands in the Indian Ocean." },
 
-  // ───────────────────────── Fish ─────────────────────────
+  // --- fish ---
   { id: 'mudskipper', name: "Atlantic mudskipper", sci: 'Periophthalmus barbarus', group: 'fish', role: 'catcher', approach: 'wary', art: 'fish', tint: '#7a7550',
     coat: { main: '#8a8460', light: '#e0d6b0', bar: '#5a86b0', dark: '#5f5a40' },
     lives: 'west-africa congo', biomes: 'beach', time: 'day', rarity: 2,
     fact: "It's a fish that walks, climbs and jumps, and spends most of its life out of the water." },
 
-  // ───────────────────────── Plants ─────────────────────────
+  // --- plants ---
   { id: 'garden-tulip', name: "Garden tulip", sci: 'Tulipa gesneriana', group: 'plant', role: 'blossom', approach: 'calm', art: 'poppy', tint: '#d2443a',
     coat: { main: '#e0483e', yellow: '#3a2a2a', leaf: '#6f9a5a' },
     lives: 'middle-east siberia', brought: 'europe nearctic japan new-zealand east-australia southern-cone patagonia iceland tasmania', biomes: 'park urban', seasons: 'spring', time: 'day', rarity: 1,
@@ -378,7 +378,7 @@ export const AFRICA = [
     lives: 'madagascar', biomes: 'forest', time: 'night', rarity: 3,
     fact: "Its nectar sits in a tube of thirty centimetres. Darwin said: there must be a moth with a tongue that long." },
 
-  // ───────────────────────── Trees ─────────────────────────
+  // --- trees ---
   { id: 'baobab', name: "Baobab", sci: 'Adansonia digitata', group: 'tree', role: 'builder', approach: 'scenic', art: 'baobab', tint: '#967654',
     coat: { main: '#7ea04c', wood: '#a48a74' },
     lives: 'southern-africa east-africa west-africa', biomes: 'meadow farmland urban', rarity: 2,

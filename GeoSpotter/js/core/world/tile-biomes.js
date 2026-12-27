@@ -1,10 +1,5 @@
-// What one map tile says about the ground in it: can something stand at a point, which biome does it have, and which of our
-// places are there? The seeded world depends on the answers, so they always come from this one zoom, the most detailed
-// there is, and never from what's on the screen: the same for everyone. What the classes mean: map-classes.js.
-// Pure: it takes a decoded tile (in the form of @mapbox/vector-tile); services/world/biome-map.js loads them. Port 1:1.
-//
-// Closed ground (CONFIG.OPEN_LAND) = where you can't or shouldn't go: barracks, prisons, airfields, railways, motorways,
-// schools…, and a circle around what the map only has as a point (a police station, a ministry).
+// What one map tile says about the ground: can something stand at a point, which biome is it, and which of our places are there?
+// It takes a tile as @mapbox/vector-tile decodes it, always of this one zoom: the seeded world depends on the answers.
 
 import { clamp } from '../base/maths.js';
 import { biomeOf, placeOfTile, tilePlaceId } from './map-classes.js';
@@ -12,7 +7,7 @@ import { pixelsPerMetre, tilePixelToLatLng, tileXY } from './tile-math.js';
 
 export const BIOME_ZOOM = 14;
 const [POINT, LINE, POLYGON] = [1, 2, 3]; // types of features
-const CELLS = 16; // 16 × 16 cells per tile: a point only looks at what touches its own
+const CELLS = 16; // 16 × 16 per tile: a point only looks at what touches its own
 const BANDS = 64;
 const PAUSE_EVERY = 100; // features
 
@@ -22,7 +17,7 @@ const slot = (v, below) => Math.min(below - 1, Math.max(0, Math.floor(v)));
 class Cells {
   constructor(extent) {
     this.size = extent / CELLS;
-    this.lists = []; // made when something touches one: most cells of most layers stay empty
+    this.lists = [];
   }
 
   add(thing, [x1, y1, x2, y2]) {
@@ -35,7 +30,7 @@ class Cells {
   }
 }
 
-/** Polygons. One can have thousands of edges (a city's residential area), so they're kept per horizontal band of the tile. */
+/** Polygons, with their edges in horizontal bands: one can have thousands. */
 class Polygons {
   constructor(extent) {
     this.extent = extent;
@@ -47,12 +42,12 @@ class Polygons {
     this.cells.add({ feature, box, bands: null }, box);
   }
 
-  /** The properties of the first one (in the order of the tile) that holds a point. */
+  /** The properties of the first one that holds a point, in the order of the tile. */
   at(px, py) {
     for (const p of this.cells.at(px, py)) {
       const [x1, y1, x2, y2] = p.box;
       if (px < x1 || px > x2 || py < y1 || py > y2) continue;
-      p.bands ??= this.#bandsOf(p.feature.loadGeometry()); // taken apart the first time somebody asks
+      p.bands ??= this.#bandsOf(p.feature.loadGeometry());
       if (isInside(p.bands[this.#band(py)], px, py)) return p.feature.properties;
     }
     return undefined;
@@ -62,13 +57,13 @@ class Polygons {
     return slot((y / this.extent) * BANDS, BANDS);
   }
 
-  /** The edges in every band, those of all rings together: holes and multipolygons work out by themselves. */
+  /** The edges in every band, of all rings together: so holes and multipolygons work out by themselves. */
   #bandsOf(rings) {
     const bands = Array.from({ length: BANDS }, () => []);
     for (const ring of rings) {
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
         const [a, b] = [ring[i], ring[j]];
-        if (a.y === b.y) continue; // a line to the right never crosses it
+        if (a.y === b.y) continue; // level: a line to the right never crosses it
         for (let k = this.#band(Math.min(a.y, b.y)); k <= this.#band(Math.max(a.y, b.y)); k++) bands[k].push(a.x, a.y, b.x, b.y);
       }
     }
@@ -76,7 +71,7 @@ class Polygons {
   }
 }
 
-/** How many edges does a line from the point to the right cross? Odd = inside. */
+/** Counts the edges that a line from the point to the right crosses: odd = inside. */
 function isInside(edges, px, py) {
   let inside = false;
   for (let i = 0; i < edges.length; i += 4) {
@@ -87,7 +82,7 @@ function isInside(edges, px, py) {
   return inside;
 }
 
-/** Lines that take up some room on both sides. */
+/** Lines, each with a width on both sides. */
 class Strips {
   constructor(extent) {
     this.cells = new Cells(extent);
@@ -109,7 +104,7 @@ class Strips {
   }
 }
 
-/** Every feature of one type in a layer. It pauses (yields) now and then: a tile has thousands. */
+/** Every feature of one type in a layer. It yields now and then: a tile has thousands. */
 function* each(layer, type, then) {
   for (let i = 0; layer && i < layer.length; i++) {
     if (i % PAUSE_EVERY === 0) yield;
@@ -119,13 +114,13 @@ function* each(layer, type, then) {
 }
 
 export class TileBiomes {
-  /** @param {{openLand: object, classes: object}} rules  CONFIG.OPEN_LAND and CONFIG.MAP_CLASSES */
+  /** @param {{openLand:object, classes:object}} rules  CONFIG.OPEN_LAND and CONFIG.MAP_CLASSES */
   constructor(x, y, { openLand, classes }) {
     Object.assign(this, { x, y, openLand, classes });
-    this.places = []; // our kinds of places in this tile: {id, kind, name, source, lat, lng}
+    this.places = []; // {id, kind, name, source, lat, lng}
   }
 
-  /** Read a decoded tile, in steps: whoever reads it decides how long to rest in between (services/base/pace.js). */
+  /** In steps: every yield is a chance to do something else. */
   *read({ layers }) {
     const { x, y, openLand, classes } = this;
     const extent = (layers.landcover || layers.building)?.extent ?? 4096;
@@ -142,7 +137,7 @@ export class TileBiomes {
     this.closed = yield* polygons(layers.landuse, (is) => openLand.CLOSED_LAND.includes(is.class));
     this.airfields = yield* polygons(layers.aeroway, any);
     this.cover = yield* polygons(layers.landcover, any);
-    this.use = yield* polygons(layers.landuse, (is) => !classes.AREA_NAMES.includes(is.class));
+    this.use = yield* polygons(layers.landuse, (is) => !classes.ONLY_NAMES.includes(is.class));
     this.reserves = yield* polygons(layers.park, any);
     this.buildings = yield* polygons(layers.building, any);
 
@@ -152,7 +147,7 @@ export class TileBiomes {
       if (width && is.brunnel !== 'tunnel') for (const line of f.loadGeometry()) this.strips.add(line, width * metre);
     });
 
-    this.sites = []; // closed sites the map only has as a point (the tiles repeat those up to a quarter tile over their edge)
+    this.sites = []; // closed, but only a point. Tiles repeat points up to a quarter tile over their edge, so no circle stops there
     yield* each(layers.poi, POINT, (f, is) => {
       const radius = openLand.CLOSED_AROUND_M[is.subclass];
       const place = placeOfTile(is, classes);
@@ -177,12 +172,12 @@ export class TileBiomes {
     return closed ? 'closed' : 'land';
   }
 
-  /** Can something stand at a point of this tile? 'land' | 'water' | 'closed' */
+  /** @returns {'land'|'water'|'closed'} */
   groundAt(lat, lng) {
     return this.#ground(...this.#pixel(lat, lng));
   }
 
-  /** The biome at a point of this tile, or null: no wildlife (a building, a zoo, closed ground). */
+  /** The biome, or null: no wildlife (a building, a zoo, closed ground). */
   biomeAt(lat, lng) {
     const at = this.#pixel(lat, lng);
     const ground = this.#ground(...at);

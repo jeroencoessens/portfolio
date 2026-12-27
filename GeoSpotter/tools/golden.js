@@ -1,20 +1,19 @@
-// Golden outputs: the rules of js/core/ asked questions whose answers we keep (tools/golden/<part>.json). A refactor or a port (C#) must
-// give exactly the same. tools/check.py compares (or tools/golden.html, in a browser).
+// Golden outputs: questions to the rules of js/core/, and the answers we keep (tools/golden/<part>.json). A refactor or a port (C#) must give
+// exactly the same. tools/check.py compares them, or tools/golden.html in a browser.
 //
 // The questions are in tools/golden/<part>.js, one file for each part of the game:
-//   • tables   a rule and what it's asked: 'photo.shotTier': { ask, rows: [[0.05, 0.15, false], …] }. Mostly borders: what happens
-//              exactly at, just before and just after the point where the answer changes.
-//   • stories  the classes that remember something, step by step. A step is [method or property, …what it's given], or
-//              {do: […], times, every}: the same step again, `every` ms later each time.
-//   • classes  for the stories: how one is made, its events, and what to do for a step that needs what can't be written down
-// …and a made-up tile of the map, in tools/golden/tile.js.
+//   tables   a rule and what it's asked: 'photo.goodLight': { ask, rows: [[-4, 0], …] }. Mostly borders: exactly at, just before and just
+//            after the point where the answer changes
+//   stories  a class that remembers something, step by step. A step is [method or property, …what it's given], or {do: [a step], times,
+//            every}: so many times, each time with `every` ms more as its last argument
+//   classes  for the stories: how one is made (new), its events, and what to do for a step that needs what JSON can't hold
+// and a made-up tile of the map in tools/golden/tile.js.
 //
-// In the saved file they stand with their answers: [[question, answer], …], and [name, given, gave, {events, saves, times, every}] (the
-// last part only when there's something in it). So a port reads the questions from there, and a row or a step added here is checked there
-// without any work, as long as it knows the rule, the class, its methods and events by name. A name it doesn't know makes its test fail.
+// The saved file has them with their answers: [[question, answer], …] and [name, given, gave, {events, saves, times, every}] (the last part
+// only when there's something in it). A port reads the questions from there: a new row or step needs no work in it, a new rule, class,
+// method or event does (a name it doesn't know makes its test fail).
 //
-// To be the same on every machine and in every language, what's asked is plain JSON: a species is its id, a map a list of rectangles,
-// luck a list of numbers, a time ms. tools/mutate.py shows which changes to a rule nobody would notice.
+// What's asked is plain JSON, the same in every language: a species is its id, a map a list of rectangles, luck a list of numbers, a time ms.
 
 import { CATALOG_VERSION } from '../js/data/wildlife/catalog.js';
 import * as base from './golden/base.js';

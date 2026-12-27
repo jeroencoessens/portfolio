@@ -1,9 +1,5 @@
-// A silent recorder of the console and of uncaught errors, so a phone (or the home-screen app,
-// which has no developer tools) can hand its log over: Debug › Log › Copy log.
-//
-// It keeps the last MAX lines of this session in memory and saves them now and then (and when the
-// page is hidden), so after a crash or a reload the previous session's tail is still there.
-// Imported first by main.js, so it hears everything after it.
+// Records the console and uncaught errors, so a phone, which has no developer tools, can hand over its log. The last lines are saved now and
+// then: after a crash or a reload they're there as the previous session.
 
 const MAX = 600; // lines kept this session
 const SAVED = 300; // lines saved for the next session
@@ -23,7 +19,6 @@ try {
   previous = null;
 }
 
-/** One argument as text: strings as they are, errors with the top of their stack, objects as JSON. */
 function show(a) {
   if (typeof a === 'string') return a;
   if (a instanceof Error) return `${a.name}: ${a.message}${a.stack ? `\n    ${a.stack.split('\n').slice(1, 4).map((s) => s.trim()).join('\n    ')}` : ''}`;
@@ -52,7 +47,7 @@ function save() {
   try {
     localStorage.setItem(KEY, JSON.stringify({ startedAt, savedAt: Date.now(), lines: lines.slice(-SAVED) }));
   } catch {
-    /* storage full or blocked: the log is a nice-to-have */
+    /* storage is full or blocked */
   }
 }
 
@@ -85,7 +80,6 @@ const clock = (t) => {
 const format = (l) => `${clock(l.t)} ${l.level.padEnd(5)} ${l.text}`;
 
 export const consoleLog = {
-  /** Counts for the debug panel. */
   counts() {
     return {
       lines: lines.length,
@@ -95,12 +89,11 @@ export const consoleLog = {
     };
   },
 
-  /** The last n lines of this session, formatted. */
   tail(n = 40) {
     return lines.slice(-n).map(format).join('\n');
   },
 
-  /** Everything, as plain text to paste: a header (key: value lines), this session, then the previous one. */
+  /** Everything, to paste. header: {name: value}, a line for each at the top */
   text(header = {}) {
     const head = Object.entries(header).map(([k, v]) => `${k}: ${v}`);
     const out = [...head, '', `--- this session (since ${new Date(startedAt).toLocaleString()}) ---`, ...lines.map(format)];

@@ -1,23 +1,13 @@
-// The three.js scene drawn inside MapLibre's WebGL context, as a custom layer. It holds the camera, the
-// light and the coordinates; what's in the scene is drawn by:
-//   map-objects.js  places and wildlife      player-marker.js  you, your range and the GPS accuracy
-//   companions.js   the buddy, signposts, released animals     weather-fx.js  rain and snow
-//   blooms.js       the flowers of your wild corner
-//
-// Coordinates of the scene: metres, local to `origin`:
-//   +X = east, +Y = up (metres above sea level), +Z = south   ("north" is −Z, three.js's usual "forward")
-//
-// MapLibre hands us a projection matrix for mercator space each frame; we append
-// translate(origin) · scale(metres → mercator units) · rotateX(90°) so plain metre coordinates land in
-// the right place. Keeping them relative to a nearby origin keeps float32 precision on the GPU
-// (re-based when the player wanders off). With 3D terrain on, objects are lifted to
-// map.queryTerrainElevation(): the same (exaggerated) height MapLibre draws the ground at.
+// The three.js scene in MapLibre's WebGL context, as a custom layer: the camera, the light and the coordinates.
+// The scene is in metres from `origin`: +x east, +y up (from sea level), +z south.
 
 import * as THREE from 'three';
 import { MercatorCoordinate } from 'maplibre-gl';
 import { mapLight } from '../../core/world/atmosphere.js';
+import { tileXY } from '../../core/world/tile-math.js';
 import { haversineM } from '../../core/base/geo.js';
 import { ATMOSPHERE } from '../../data/world/atmosphere.js';
+import { shine } from '../base/light.js';
 import { Blooms } from '../wildlife/blooms.js';
 import { Companions } from '../walking/companions.js';
 import { DECAL_LAYER, Decals } from './decals.js';
@@ -39,11 +29,11 @@ export class ThreeLayer {
     this.origin = null;
     this.originMerc = null;
     this.metreScale = 1;
-    this.transform = new THREE.Matrix4(); // local metres → mercator (changes with the origin)
+    this.transform = new THREE.Matrix4(); // scene metres → mercator
     this.time = 0;
-    this.objectScale = 1; // grows when zoomed out (MapView.objectScaleFor), so objects stay visible
+    this.objectScale = 1; // MapView.objectScale: more than 1 when zoomed out
     this.snowy = false;
-    this.gpuStats = null; // {calls, triangles} of the last frame, for the debug panel
+    this.gpuStats = null; // {calls, triangles} of the last frame
 
     this.hemi = new THREE.HemisphereLight();
     this.sun = new THREE.DirectionalLight();
@@ -58,25 +48,16 @@ export class ThreeLayer {
     this.weather = new WeatherFX(this.scene);
   }
 
-  /**
-   * Match the scene to the world: light by time of day and weather, falling rain or snow, snow caps on
-   * trees and ice on ponds.
-   * @param {object} ctx  core/world/world.js contextAt
-   */
+  /** @param {object} ctx  the world now (core/world/world.js contextAt) */
   setEnvironment(ctx) {
-    const light = mapLight(ctx, ATMOSPHERE);
-    this.sun.intensity = light.sun;
-    this.sun.color.set(light.sunColor);
-    this.hemi.intensity = light.sky;
-    this.hemi.color.set(light.skyColor);
-    this.hemi.groundColor.set(light.grassColor);
+    shine(this, mapLight(ctx, ATMOSPHERE));
     this.weather.set(ctx.weather);
     this.snowy = ctx.ground === 'snow';
     this.objects.setSnowy(this.snowy);
     this.companions.setSnowy(this.snowy);
   }
 
-  // --- MapLibre CustomLayerInterface -----------------------------------------
+  // --- MapLibre's CustomLayerInterface ---
 
   onAdd(map, gl) {
     this.map = map;
@@ -88,9 +69,9 @@ export class ThreeLayer {
     if (!this.originMerc) return;
     this.camera.projectionMatrix.fromArray(args.defaultProjectionData.mainMatrix).multiply(this.transform);
     this.renderer.resetState();
-    // The map canvas can be resized (rotation, URL bar); always match its buffer.
+    // MapLibre resizes the canvas (rotation, the browser's bars) without telling three.js.
     this.renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
-    // Two passes: the ground marks first, then the models, which then always cover them.
+    // Two passes: the ground marks, then the models, which so always cover them.
     this.gpuStats = { calls: 0, triangles: 0 };
     for (const layer of [DECAL_LAYER, 0]) {
       this.camera.layers.set(layer);
@@ -104,15 +85,17 @@ export class ThreeLayer {
     this.renderer?.dispose();
   }
 
-  // --- coordinates -------------------------------------------------------------
+  // --- coordinates ---
 
+  // MapLibre gives a matrix for mercator units, and `transform` brings our metres there. The origin moves along with the player: the 32-bit floats of the
+  // GPU are too coarse far away from it.
   setOrigin(lat, lng) {
     const moved = this.originMerc ? this.toLocal(lat, lng) : null;
     this.origin = { lat, lng };
     this.originMerc = MercatorCoordinate.fromLngLat([lng, lat], 0);
     const s = (this.metreScale = this.originMerc.meterInMercatorCoordinateUnits());
     const o = this.originMerc;
-    // translate(origin) · scale(metres → mercator; mercator y points south) · rotateX(90°) (three's Y-up → the map's Z-up)
+    // From three.js's y up to the map's z up; mercator's y points south, so −s.
     this.transform
       .makeTranslation(o.x, o.y, o.z)
       .scale(new THREE.Vector3(s, -s, s))
@@ -124,8 +107,7 @@ export class ThreeLayer {
 
   /** lat/lng → scene metres {x, z}. */
   toLocal(lat, lng) {
-    const x = (lng + 180) / 360; // web mercator, 0…1
-    const y = 0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI);
+    const { x, y } = tileXY(lat, lng, 0);
     return { x: (x - this.originMerc.x) / this.metreScale, z: (y - this.originMerc.y) / this.metreScale };
   }
 
@@ -133,12 +115,12 @@ export class ThreeLayer {
     return !!this.map?.getTerrain?.();
   }
 
-  /** Ground height in metres (already multiplied by the terrain exaggeration), 0 without terrain. */
+  /** The height of the ground as it's drawn (metres, with the exaggeration); 0 without terrain, or while its tile isn't there. */
   elevationAt(lat, lng) {
     return this.hasTerrain ? (this.map.queryTerrainElevation([lng, lat]) ?? 0) : 0;
   }
 
-  /** The camera's compass bearing, in radians. */
+  /** The camera's bearing, in radians. */
   get bearing() {
     return ((this.map?.getBearing() || 0) * Math.PI) / 180;
   }
@@ -161,18 +143,15 @@ export class ThreeLayer {
     return p ? this.screenOf(p.x, p.y + up * object.scale.y, p.z) : null;
   }
 
-  // --- every frame -------------------------------------------------------------
+  // --- every frame ---
 
-  /**
-   * Where the avatar is and how it stands.
-   * @param {{lat:number, lng:number, groundM:number, headingDeg:number|null, moving:boolean, accuracyM:number}} p  accuracyM 0 = don't show it
-   */
+  /** @param {{lat:number, lng:number, groundM:number, headingDeg:number|null, moving:boolean, accuracyM:number}} p  as in PlayerMarker.place() */
   updatePlayer({ lat, lng, groundM, headingDeg, moving, accuracyM }) {
     if (!this.origin || haversineM(lat, lng, this.origin.lat, this.origin.lng) > REBASE_DISTANCE_M) this.setOrigin(lat, lng);
     this.player.place({ ...this.toLocal(lat, lng), y: groundM }, headingDeg, moving, accuracyM);
   }
 
-  /** Enlarge objects and the avatar when zoomed out (1 = normal). */
+  /** A tiny change doesn't count: every change draws all far objects again (MapObjects). */
   setObjectScale(s) {
     if (Math.abs(s - this.objectScale) >= 0.01) this.objectScale = s;
   }
@@ -189,7 +168,7 @@ export class ThreeLayer {
     this.weather.update(dt, this.player.root.position, this.objectScale < ATMOSPHERE.FALLING.MAX_SCALE);
   }
 
-  /** Something on the map moves that deserves a smooth frame rate (a bounce, a signpost, a release, flowers that open). */
+  /** Something moves: worth a smooth frame rate. */
   get busy() {
     return this.objects.busy || this.companions.busy || this.blooms.busy;
   }

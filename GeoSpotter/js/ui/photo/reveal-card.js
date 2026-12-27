@@ -1,17 +1,15 @@
-// The page after a photo, like the species' own: the frame of film you just took, still on its strip, with the camera's settings printed on its
-// edge as on a real one; how rare it is, who it is, what it pays, and one thing you're getting further with: of a new species the pair it's half of, or
-// how much you've met of what lives around you; after that its shot list. Folded up, for who's curious: something about the animal, and how you took it.
+// The page after a photo: the frame you just took, still on its strip, what it pays, and one thing you're getting further with.
 
 import { CONFIG } from '../../config.js';
-import { cameraOf, exposureText } from '../../core/photo/exposure.js';
-import { svgIcon } from '../../data/screens/icons.js';
+import { cameraOf, exposureWords } from '../../core/photo/exposure.js';
+import { svgIcon } from '../../render/base/icon.js';
 import { HUE_OF } from '../../data/screens/theme.js';
 import { APPROACHES } from '../../data/wildlife/types.js';
 import { WORDS } from '../../data/screens/words.js';
 import { REGIONS } from '../../data/world/regions.js';
 import { canister, rarityTag, shotSigns, shotWords, sideFilm, sticker } from '../film/film.js';
 import { esc, say } from '../base/format.js';
-import { reduceMotion } from '../base/motion.js';
+import { reduceMotion } from '../../render/base/motion.js';
 import { foldOf, gains, howFarLine, pebble, tag } from '../base/pieces.js';
 
 const W = WORDS.after;
@@ -31,7 +29,7 @@ export class RevealCard {
     this.el.hidden = true;
   }
 
-  /** The photo as it lies here, for whoever lets it fly from there: {src, rect}, or null. */
+  /** The photo as it lies here: {src, rect}, or null. */
   get print() {
     const img = this.el.hidden ? null : this.el.querySelector('img');
     return img && { src: img.src, rect: img.getBoundingClientRect() };
@@ -67,7 +65,7 @@ export class RevealCard {
         ${gains(rewards)}
         ${toPair || (region ? howFarLine(esc(REGIONS[region.id].name), region.met, region.total, say(WORDS.collection.met, region.met, region.total)) : shotSigns(shots))}
         ${news.kept ? '' : `<p class="quiet">${W.best}</p>`}
-        ${foldOf('', `<span>${WORDS.species.notes}</span>`, `<p>${esc(entry.fact)}</p><p>${shotWords(shot)}.${camera ? ` ${exposureText(camera)}` : ''}</p><p>${APPROACHES[entry.approach].why}</p>`)}
+        ${foldOf('', `<span>${WORDS.species.notes}</span>`, `<p>${esc(entry.fact)}</p><p>${shotWords(shot)}.${camera ? ` ${exposureWords(camera).join(' · ')}` : ''}</p><p>${APPROACHES[entry.approach].why}</p>`)}
       </div>
       <div class="reveal-foot"><button class="toy btn go wide" id="reveal-done" type="button">${W.keep}</button></div>`;
     this.el.hidden = false;

@@ -1,17 +1,13 @@
-// Goes through the pages of the menus like a player does, and the card of a place of each kind, and tells what's wrong with them: a
-// frame that lost its animal, a picture that doesn't load, something that sticks out of the screen or ends under the X, a button
-// without a name, a word that was never meant to be read ("undefined"), type too small to read or in a colour you can't tell from
-// what's behind it, a page that says too much, two yellow buttons on one screen (docs/UI.md), an error in the log. And whether the
-// map takes the colours of the time of day and the weather. It runs inside the game (?debug=1), in a window of any size, on what's
-// in the collection, so fill that first:
+// Goes through the pages of the menus like a player does, the card of a place of each kind and the big button, and tells what's wrong with them: pictures,
+// layout, words, type, colours, errors in the log. It runs inside the game (?debug=1), in a window of any size, on what's in the collection,
+// so fill that first:
 //
 //   await geospotter.addSamplePhotos(60)
 //   await (await import('./tools/ui-check.js')).checkPages()      // [] = all is well; about half a minute
-//
-// The app's counterpart: PlayModeCheck.RunMenus (Code/Editor/Checks/MenuSteps.cs).
 
-import { app, collection, game, menus, placeCard, world } from '../js/app/app.js';
+import { app, collection, game, hud, menus, placeCard, world } from '../js/app/app.js';
 import { tapPlace } from '../js/app/screens/actions.js';
+import { updateInteraction } from '../js/app/screens/hud.js';
 import { refreshWorld } from '../js/app/world/environment.js';
 import { CONFIG } from '../js/config.js';
 import { SCOPES } from '../js/core/collection/field-guide.js';
@@ -19,12 +15,13 @@ import { groupHas } from '../js/core/wildlife/groups.js';
 import { FILTERS } from '../js/data/collection/search.js';
 import { contrast } from '../js/data/screens/crayons.js';
 import { TYPE } from '../js/data/screens/theme.js';
+import { WORDS } from '../js/data/screens/words.js';
 import { consoleLog } from '../js/services/debug/console-log.js';
 
 const PATIENCE_MS = 5000; // for the next picture of a page
-/** How many words may be on the screen when a page opens (390 × 844; a wider screen may have more), names on film left out: they're part of a
- *  picture. What's cut can be a tap away. The stamps are mostly names: a full screen of them is what they're for. */
+/** How many words may be on the screen when a page opens, without the names on film. For 390 × 844: a wider screen may have more. */
 const MOST_WORDS = { me: 40, buddy: 25, walks: 30, items: 35, care: 40, stamps: 60, collection: 30, pairs: 75, species: 45 };
+const SIGN_EDGE = 8; // px that stay free on the right of the big button
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const onScreen = (el, page) => {
   const [r, p] = [el, page].map((e) => e.getBoundingClientRect());
@@ -42,7 +39,7 @@ function pictures(page) {
   return out;
 }
 
-const FAINT = '.frame, .side-film, .film-edge, .off'; // on film (that's a picture: tools/check.js knows its colours), or meant to be
+const FAINT = '.frame, .side-film, .film-edge, .off'; // may be hard to see: film is a picture, and what's off is meant to be
 const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
 /** Any colour of css, as [r, g, b, a]. */
 function rgba(colour) {
@@ -52,7 +49,7 @@ function rgba(colour) {
   return [...pen.getImageData(0, 0, 1, 1).data];
 }
 
-/** How well you can tell a colour from what's behind it (crayons.js): the first one up the tree you can't see through, of a gradient the one it starts with. */
+/** The contrast of a colour with what's behind it: the first one up the tree you can't see through, of a gradient the one it starts with. */
 function clearness(el, colour) {
   let back;
   for (let up = el; !back; up = up.parentElement) {
@@ -64,7 +61,7 @@ function clearness(el, colour) {
   return contrast(front, ground);
 }
 
-/** How it reads: the type, and how much there is of it on the first screen. most: a budget from MOST_WORDS */
+/** Type that's too small or too faint, and too many words on the first screen. most: from MOST_WORDS */
 function reading(page, most) {
   let words = 0;
   const small = new Set();
@@ -93,12 +90,11 @@ function reading(page, most) {
 /** Words that only show when something is missing. */
 const words = (page) => (page.textContent.match(/\b(undefined|NaN|null|Infinity)\b|\[object/g) || []).map((word) => `it says "${word}"`);
 
-/** What's wrong with how it's laid out. */
 function layout(page) {
   const out = [];
   if (page.scrollWidth > page.clientWidth) out.push(`it's ${page.scrollWidth - page.clientWidth} px too wide`);
   for (const b of page.querySelectorAll('button')) if (!(b.getAttribute('aria-label') || b.textContent).trim() && b.checkVisibility()) out.push(`a button without a name: ${b.outerHTML.slice(0, 80)}`);
-  // One thing to do now. In a list that can be every row: each animal in Care that's well again.
+  // At most one, but in a list every row can have one.
   const yellow = new Set([...page.querySelectorAll('.btn.go')].filter((b) => onScreen(b, page)).map((b) => b.closest('ul') || b)).size;
   if (yellow > 1) out.push(`${yellow} yellow buttons on one screen`);
   const at = page.scrollTop;
@@ -119,7 +115,7 @@ async function swipe(page, way) {
   await pause(100); // right after a swipe nothing is a tap
 }
 
-/** One species for every way to know one. */
+/** One species for every way to know one: [way, entry]. */
 function kinds() {
   const { GROUPS } = CONFIG;
   const looks = (e) => collection.looksOf(e.id);
@@ -134,7 +130,7 @@ function kinds() {
   return Object.entries(tried).filter(([, e]) => e);
 }
 
-/** The map looks different by day, at dusk, at night and in the snow, also when that comes later (it didn't in build 20). On a mild day: in Lapland it's white already. */
+/** The map takes other colours by day, at dusk, at night and in the snow. On a mild day: in the cold the ground is white already. */
 function colours() {
   const kept = { ...world.overrides };
   const skies = [['day', 'clear'], ['twilight', 'clear'], ['night', 'clear'], ['day', 'snow']].map(([daylight, weather]) => ({ daylight, weather, tempC: 15 }));
@@ -147,6 +143,23 @@ function colours() {
   Object.assign(world.overrides, kept);
   refreshWorld(true);
   return new Set(seen).size === skies.length ? [] : [`the map: its colours don't follow the light or the weather: ${seen.join(' ')}`];
+}
+
+/** The big button on the map: whatever it says stays inside it. */
+function sign() {
+  const { photograph, visit, noFilm, slowDown } = WORDS.hud;
+  const out = [];
+  for (const act of new Set([photograph, visit, noFilm, slowDown, ...Object.values(CONFIG.POI_KINDS).map((k) => k.action)])) {
+    if (!act) continue;
+    hud.setInteraction({ key: act, art: 'ui:film', name: act, act, can: true });
+    const el = document.getElementById('sign');
+    const said = document.createRange();
+    said.selectNodeContents(el.querySelector('b'));
+    const over = said.getBoundingClientRect().right - el.getBoundingClientRect().right + SIGN_EDGE;
+    if (over > 0) out.push(`the big button: "${act}" is ${Math.ceil(over)} px too long`);
+  }
+  updateInteraction();
+  return out;
 }
 
 /** @returns {Promise<string[]>} what's wrong: 'where: what' */
@@ -201,7 +214,7 @@ export async function checkPages() {
   menus.openCollection('pairs');
   await check('pairs', menus.body, true, MOST_WORDS.pairs);
   for (const fold of menus.body.querySelectorAll('details')) {
-    fold.open = true; // (one pair at a time)
+    fold.open = true; // (closes the one before)
     await check(`the pair ${fold.dataset.pair}`, menus.body, true);
   }
   menus.openCollection('region');
@@ -239,6 +252,7 @@ export async function checkPages() {
     placeCard.close();
     await pause(20); // the next one opens when this one is done
   }
+  found.push(...sign());
   const errors = consoleLog.counts().errors - before;
   if (errors) found.push(`${errors} errors in the log; the end of it: ${consoleLog.tail(5)}`);
   return found;

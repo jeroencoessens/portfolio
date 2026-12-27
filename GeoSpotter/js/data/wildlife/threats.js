@@ -1,9 +1,6 @@
-// Why a species isn't doing well, and in the same breath what helps: never one without the other, no blame, nothing you must do. It's
-// for who's curious: a line in its field notes (ui/collection/species.js), nowhere else. Every species that's at least nearly threatened
-// is in one or two of them, the ones that matter most for it (tools/check.js looks). Only constants: exported to the Unity app with
-// species-info.js. Drafted offline with AI, as the rest of it: a person has to check them (tools/species.html).
+// Why species aren't doing well. Every one that's at least nearly threatened is in one or two of these, those that matter most for it.
+// text: what's wrong and what helps, never one without the other, without blame, at most 100 characters.
 
-/** {id: {icon, text, of: [species, …]}} */
 export const THREATS = {
   home: {
     icon: 'ui:trees',
@@ -84,7 +81,7 @@ export const THREATS = {
   },
 };
 
-/** The ids of what a species runs into, or undefined. */
+/** The ids of a species' threats, or undefined. */
 export const threatsOf = (id) => {
   const those = Object.keys(THREATS).filter((t) => THREATS[t].of.includes(id));
   return those.length ? those : undefined;

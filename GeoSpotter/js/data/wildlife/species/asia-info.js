@@ -1,7 +1,7 @@
-// More about the species at home in Asia, from Siberia to Indonesia. What each field means: data/wildlife/species-info.js, which joins these files.
+// More about the species at home in Asia, from Siberia to Indonesia. The fields: data/wildlife/species-info.js.
 
 export const ASIA_INFO = {
-  // ───────────────────────── Birds ─────────────────────────
+  // --- birds ---
   'common-myna': { size: ['length', 23, 26], weight: [82, 140], family: 'Sturnidae', status: 'LC',
     life: "About 4 years, up to 12", food: "Insects, fruit, grain and leftovers",
     spot: "Strutting through streets and parks in pairs. White patches flash when it flies.",
@@ -55,7 +55,7 @@ export const ASIA_INFO = {
   'bar-headed-goose': { size: ['length', 68, 78], weight: [1800, 3000], family: 'Anatidae', status: 'LC',
     life: "10 to 20 years", food: "Grass, grain and roots",
     spot: "In winter on wet fields in India, with two black stripes behind its head.",
-    facts: ["It does it at night and in the morning, when the cold air carries better."] },
+    facts: ["It crosses the mountains at night and in the morning, when the cold air carries better."] },
   'red-crowned-crane': { size: ['length', 120, 158], weight: [7000, 10500], family: 'Gruidae', status: 'VU',
     life: "30 to 40 years", food: "Frogs, fish and rice",
     spot: "On the snow in Hokkaido in winter, dancing in pairs.",
@@ -155,7 +155,7 @@ export const ASIA_INFO = {
   'orange-footed-scrubfowl': { size: ['length', 35, 47], weight: [650, 1000], family: 'Megapodiidae', status: 'LC',
     life: "Unknown", food: "Seeds, fruit and insects",
     spot: "In gardens in Darwin and in the forest of Komodo, with bright orange feet.",
-    facts: ["The heap keeps the eggs warm. Nobody has to sit on them."] },
+    facts: ["Its eggs lie in a warm heap of earth and leaves. Nobody has to sit on them."] },
   'stellers-sea-eagle': { size: ['length', 85, 105], weight: [4900, 9000], family: 'Accipitridae', status: 'VU',
     life: "About 20 years", food: "Salmon and other fish",
     spot: "On the drift ice near Hokkaido in February.",
@@ -170,7 +170,7 @@ export const ASIA_INFO = {
     spot: "High in the Himalaya. In January 2022 a flock of them suddenly circled over Singapore.",
     facts: ["Young ones get lost in winter, and turn up thousands of kilometres to the south."] },
 
-  // ───────────────────────── Mammals ─────────────────────────
+  // --- mammals ---
   'indian-flying-fox': { size: ['wingspan', 110, 150], weight: [600, 1600], family: 'Pteropodidae', status: 'LC',
     life: "Up to about 30 years in care", food: "Fruit, nectar and pollen",
     spot: "Look for a big tree full of umbrellas, hanging upside down.",
@@ -302,7 +302,7 @@ export const ASIA_INFO = {
     spot: "In every park in Singapore, along the branches and the wires.",
     facts: ["It eats fruit and spits out the seeds, somewhere else."] },
 
-  // ───────────────────────── Insects ─────────────────────────
+  // --- insects ---
   'harlequin-ladybird': { size: ['body', 0.5, 0.8], family: 'Coccinellidae',
     life: "About a year", food: "Greenfly by the hundred",
     spot: "On leaves in summer. In late autumn, in the corners of window frames.",
@@ -341,13 +341,13 @@ export const ASIA_INFO = {
     spot: "In gardens in Asia, busy at the hibiscus.",
     facts: ["It flaps while it drinks, so it's nearly weightless on the flower."] },
 
-  // ───────────────────────── Spiders ─────────────────────────
+  // --- spiders ---
   'giant-golden-orb-weaver': { size: ['body', 3, 5], family: 'Araneidae',
     life: "About a year", food: "Flies, beetles and butterflies",
     spot: "In a web as wide as a door, between two trees. It looks scary and is harmless.",
     facts: ["He is ten times smaller, and lives in a corner of her web."] },
 
-  // ───────────────────────── Amphibians ─────────────────────────
+  // --- amphibians ---
   'japanese-tree-frog': { size: ['length', 2, 4.5], weight: [2, 9], family: 'Hylidae', status: 'LC',
     life: "About 6 years", food: "Small insects and spiders",
     spot: "On a leaf at the edge of a rice field, when it's about to rain.",
@@ -362,7 +362,7 @@ export const ASIA_INFO = {
     spot: "Under a street lamp after rain, waiting with its mouth shut.",
     facts: ["One toad eats thousands of insects in a summer. A good neighbour for a garden."] },
 
-  // ───────────────────────── Reptiles ─────────────────────────
+  // --- reptiles ---
   'asian-water-monitor': { size: ['length', 120, 210], weight: [2000, 18000], family: 'Varanidae', status: 'LC',
     life: "Often 10 years or more", food: "Fish, frogs, crabs, eggs and carrion",
     spot: "Along canals and ponds in warm cities. At first you think it's a log.",
@@ -407,7 +407,7 @@ export const ASIA_INFO = {
     facts: ["It smells with its tongue, and finds a meal four kilometres away.",
       "A mother without a mate can have babies all by herself."] },
 
-  // ───────────────────────── Fish ─────────────────────────
+  // --- fish ---
   'siamese-fighting-fish': { size: ['length', 4, 6], family: 'Osphronemidae', status: 'VU',
     life: "2 to 3 years", food: "Mosquito larvae and other small insects",
     spot: "In a shallow rice field, hard to see between the plants.",
@@ -418,13 +418,13 @@ export const ASIA_INFO = {
     spot: "On wide mudflats at low tide, dozens of heads and fins.",
     facts: ["To impress her he leaps high into the air with his fins open."] },
 
-  // ───────────────────────── Shore life ─────────────────────────
+  // --- shore life ---
   'chinese-mitten-crab': { size: ['shell', 5, 8], family: 'Varunidae',
     life: "3 to 5 years", food: "Everything it finds on the bottom",
     spot: "On the bank of a big river in autumn, on its way to the sea.",
     facts: ["It's born in the sea and walks up the river, hundreds of kilometres. Dams don't stop it: it climbs out and goes round."] },
 
-  // ───────────────────────── Plants ─────────────────────────
+  // --- plants ---
   'sacred-lotus': { size: ['flower', 15, 30], family: 'Nelumbonaceae',
     life: "Many years. Its seeds can sleep for centuries", food: "Bees and beetles",
     spot: "On still ponds early in the morning, when the flowers open.",
@@ -462,7 +462,7 @@ export const ASIA_INFO = {
     facts: ["It has no leaves, no stem and no roots. It lives inside a vine until it flowers.",
       "It stinks of rotten meat, because flies find that delicious."] },
 
-  // ───────────────────────── Trees ─────────────────────────
+  // --- trees ---
   'banyan': { size: ['height', 1200, 3000], family: 'Moraceae', status: 'LC',
     life: "Hundreds of years", food: "Birds, bats and monkeys, with its figs",
     spot: "Look for curtains of hanging roots.",

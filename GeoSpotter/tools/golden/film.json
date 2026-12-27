@@ -156,6 +156,78 @@
      }
     ]
    ],
+   "frameWords.wordsOn": [
+    [
+     ["european-robin","classic","day",0.4,0.6],
+     {
+      "facts": [{"icon":"ui:ruler","text":"13.1 cm"},{"icon":"ui:weight","text":"17.2 g"},{"icon":"ui:day","text":"by day"}],
+      "look": "",
+      "notes": [
+       {"text":"Young robins are speckled brown and don't have a red breast yet.","title":"Did you know"},
+       {"text":"Keeps insects and other small animals in balance.","title":"Bug catcher"},
+       {"text":"Kneel to its eye level and wait for a moment.","title":"Portrait"},
+       {"text":"Low in hedges, or close to someone who is digging: robins wait for the worms.","title":"Where to look"},
+       {"text":"Insects, worms, spiders and berries","title":"Eats"}
+      ]
+     }
+    ],
+    [
+     ["european-robin","golden","twilight"],
+     {
+      "facts": [{"icon":"ui:sunset","text":"at twilight"}],
+      "look": "Golden",
+      "notes": [
+       {"text":"Young robins are speckled brown and don't have a red breast yet.","title":"Did you know"},
+       {"text":"Keeps insects and other small animals in balance.","title":"Bug catcher"},
+       {"text":"Kneel to its eye level and wait for a moment.","title":"Portrait"},
+       {"text":"Low in hedges, or close to someone who is digging: robins wait for the worms.","title":"Where to look"},
+       {"text":"Insects, worms, spiders and berries","title":"Eats"}
+      ]
+     }
+    ],
+    [
+     ["tawny-owl","shiny","night",1,1],
+     {
+      "facts": [{"icon":"ui:ruler","text":"43 cm"},{"icon":"ui:weight","text":"650 g"},{"icon":"ui:moon","text":"at night"}],
+      "look": "Shiny",
+      "notes": [
+       {"text":"Its ears sit at slightly different heights, which tells it exactly where a rustle comes from.","title":"Did you know"},
+       {"text":"Keeps other animals in balance, so none of them takes over.","title":"Hunter"},
+       {"text":"No flash: it dazzles them. Hold still and let the light in.","title":"Night"},
+       {"text":"You hear it long before you see it. By day, small birds making a fuss may have found one asleep.","title":"Where to look"},
+       {"text":"Mice, voles, small birds, frogs and worms","title":"Eats"}
+      ]
+     }
+    ],
+    [
+     ["laying-hen","classic","day",0,0],
+     {
+      "facts": [{"icon":"ui:ruler","text":"30 cm"},{"icon":"ui:weight","text":"1.50 kg"}],
+      "look": "",
+      "notes": [
+       {"text":"Her wild cousin lays about a dozen eggs a year. She has been bred to lay around 300.","title":"Did you know"},
+       {"text":"Owes nobody anything. Here it just gets to live.","title":"Free"},
+       {"text":"Kneel to its eye level and wait for a moment.","title":"Portrait"},
+       {"text":"Watch one scratch: two kicks back, one look down.","title":"At a sanctuary"},
+       {"text":"Seeds, grass, insects and worms","title":"Eats"}
+      ]
+     }
+    ],
+    [
+     ["english-oak","classic","day",0.5,0.5],
+     {
+      "facts": [{"icon":"ui:ruler","text":"25.0 m"}],
+      "look": "",
+      "notes": [
+       {"text":"An oak is about 40 years old before it grows its first good crop of acorns.","title":"Did you know"},
+       {"text":"Feeds others: with berries, nuts and leaves, or below the ground.","title":"Feeder"},
+       {"text":"Step back and show where it lives.","title":"Landscape"},
+       {"text":"Wavy leaves with hardly any stalk, and acorns on long ones.","title":"Where to look"},
+       {"text":"Jays, squirrels, deer and hundreds of kinds of insects","title":"Feeds"}
+      ]
+     }
+    ]
+   ],
    "rolls.clueOf": [
     [["great-tit"],"A pair brings its chicks hundreds of caterpillars a day."],
     [["great-spotted-woodpecker"],"A drum roll has ten beats or more, in well under a second."],
@@ -188,7 +260,7 @@
     [["short-eared-owl"],"In a year with many voles it can have ten chicks. In a lean year it moves away."],
     [["greater-flamingo"],"It's born grey. The pink comes from the shrimps it eats."],
     [["golden-eagle"],"It sees a hare from three kilometres away."],
-    [["pacific-golden-plover"],"The young make the trip by themselves, without anybody to show them the way."],
+    [["pacific-golden-plover"],"The young cross the ocean by themselves, without anybody to show them the way."],
     [["griffon-vulture"],"Pairs nest together on one rock, and take turns on the egg."],
     [["ruddy-turnstone"],"It turns over stones to see who lives there. Together they roll big ones."],
     [["red-fox"],"Their pupils are upright slits, like a cat's."],
@@ -392,7 +464,7 @@
     [["house-crow"],"It has a grey scarf, and lives nowhere without people."],
     [["demoiselle-crane"],"Twice a year it flies over the Himalaya, higher than some planes."],
     [["himalayan-monal"],"It's the national bird of Nepal."],
-    [["bar-headed-goose"],"It does it at night and in the morning, when the cold air carries better."],
+    [["bar-headed-goose"],"It crosses the mountains at night and in the morning, when the cold air carries better."],
     [["red-crowned-crane"],"When two of them dance, the rest of the group soon joins in."],
     [["azure-winged-magpie"],"They live in big families, and aunts and uncles feed the chicks."],
     [["warbling-white-eye"],"Its tongue ends in a little brush, to drink nectar with."],
@@ -416,7 +488,7 @@
     [["red-vented-bulbul"],"It bites into every fruit just once, so farmers don't like it much."],
     [["crested-ibis"],"In spring it paints itself grey, with a dark powder from its own skin."],
     [["black-naped-oriole"],"She weaves a hammock for the eggs, between two twigs high in a tree."],
-    [["orange-footed-scrubfowl"],"The heap keeps the eggs warm. Nobody has to sit on them."],
+    [["orange-footed-scrubfowl"],"Its eggs lie in a warm heap of earth and leaves. Nobody has to sit on them."],
     [["stellers-sea-eagle"],"In 2021 one flew from Siberia to the other side of America, and stayed for years. People drove for days to see it."],
     [["siberian-crane"],"Young ones learned the way by flying behind a small aeroplane."],
     [["himalayan-vulture"],"It flies over the highest mountains in the world."],
@@ -581,7 +653,7 @@
     [["mudskipper"],"It keeps a sip of water in its cheeks, to breathe with on land."],
     [["garden-tulip"],"It closes in the evening and opens with the sun."],
     [["king-protea"],"After a fire it grows back from under the ground."],
-    [["papyrus"],"They built boats from it too."],
+    [["papyrus"],"The Egyptians even built boats from it."],
     [["bitter-aloe"],"People have used its juice for sore skin for hundreds of years."],
     [["darwins-orchid"],"It smells sweetest after dark, for a visitor that flies at night."],
     [["baobab"],"Its big white flowers open at dusk, and bats carry the pollen."],
@@ -758,7 +830,7 @@
     [["prickly-pear"],"A piece that falls off grows roots and becomes a new plant."],
     [["california-poppy"],"It closes at night and on cloudy days, as if it only gets up for the sun."],
     [["black-eyed-susan"],"Many people grow it to help butterflies."],
-    [["common-milkweed"],"Its juice is poisonous. The caterpillars don't mind, and become poisonous too."],
+    [["common-milkweed"],"Without it there would be no monarch butterflies: their caterpillars eat nothing else."],
     [["century-plant"],"The Aztecs made rope, paper and needles from it."],
     [["dahlia"],"It's the national flower of Mexico."],
     [["cattleya-orchid"],"Its seeds are as fine as dust, and need a fungus to help them start."],
@@ -804,7 +876,7 @@
     [["black-swan"],"It stands on the flag of Western Australia."],
     [["wedge-tailed-eagle"],"Forty of them can wait their turn at one meal."],
     [["tawny-frogmouth"],"It isn't an owl. By day it stretches out, shuts its eyes and becomes a broken branch."],
-    [["australian-brushturkey"],"He uses his beak as a thermometer, and keeps the heap at 33 degrees."],
+    [["australian-brushturkey"],"He uses his beak as a thermometer, and keeps his heap of leaves at 33 degrees."],
     [["silver-gull"],"The redder its beak and legs, the older and fitter it is."],
     [["willie-wagtail"],"On moonlit nights it sings for hours."],
     [["budgerigar"],"They fly in thousands without ever bumping, because everybody passes on the right."],

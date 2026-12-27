@@ -8,43 +8,56 @@ paths:
   - "js/ui/screens/moment.js"
 ---
 
-# What you carry, walking, levels, and what's saved
+# What you carry, care, walking, levels, and what's saved
 
-## What you carry (`ITEMS`, `LEVEL_GIFTS`, `CORNER`; owner: "clearer and understood")
+## What you carry (`ITEMS`, `LEVEL_GIFTS`)
 
-- **One use for each, where you'd expect it:** film (200, 800, 3200: its speed) → photos; scents (from photographing plants, 30 at most) → putting an animal at ease in the photo game, only there; meals → patients in care, **never a wild animal**; pollen → a wild corner (the ring round the flower button); XP → the ring round the
-  profile; rolls → opening. A new thing to carry must replace one of these, or it's one too many.
-- **The number on the bag** (`app/screens/hud.js`) is only what waits for you in it: animals that can go home, pairs that are ready, and rolls. The bag then opens on Care when somebody can go home.
-- **Pollen** comes from photos (none for a guest of your corner, or it would pay for the next one), stops in nature, clearing, releases, spare frames, your buddy's gifts, and a pair gives enough for one corner.
-- **A level gives** `levelGift(level)`: film and meals always, a roll every 2nd, a foster place every 5th. Levels: `xpForLevel(L) = 100·L·(L−1)`.
+**One use for each** (owner). A new thing to carry replaces one of these, or it's one too many.
 
-## A wild corner (`core/wildlife/corner.js`, `app/wildlife/corner.js`, `CONFIG.CORNER`; owner: "a lure … in a more thought-out way")
+| | For | From |
+|---|---|---|
+| **Film 200** | one per photo; pays a fifth more | every stop, signposts, a new level, your buddy, 5 km in a week, clearing |
+| **Film 800, 3200** | one per photo; surer, and they see in the dark (from level 3 and 6 on) | signposts, parks and forests (800), wild places and sanctuaries, 25 and 50 km in a week, clearing |
+| **Scents** | put one animal at ease, in the photo game | a Great (1) or a Perfect (2) photo of a plant |
+| **Meals** | as good as 1 km, for one animal in your care, **never for a wild one** | places where you free an animal, sanctuaries, vegan places |
+| **Pollen** | 1,000 let a wild corner grow | photos (not of a corner's guests), stops in nature, clearing, letting an animal go, your buddy, spare frames; a pair gives 1,000 |
+| **Lost rolls** | five photos from far away | every 5th signpost, weekly goals, every 2nd level, pairs, the first captive place of a day |
+| **XP** | levels: which film you can use, how shy the animals are that you meet | everything you do |
 
-- **You choose where and when:** 1,000 pollen let flowers open where you stand. For half an hour (`CLEAR.ROAM_MIN`) eight animals walk in from 60 m away, one every three minutes, and the flowers' snails and mushrooms are simply there. One corner at a time, on open land only. It took the place of flowers that opened by themselves (build 21 to 27).
+- **One function pays:** `pay(items, { gift })` in `app/progress/rewards.js`. Film above your level becomes film 200 (`usableAt`). What doesn't fit in the bag is lost, except a gift: what has a card of its own (a level, a weekly goal, a pair).
+- **The Items page says where each comes from** (`ITEMS[id].from`): keep that true. How much there is of everything is in [GAME-STATE.md](../../docs/GAME-STATE.md#2-the-economy): when you change what something pays or costs, count again with `tools/economy.js`.
+- **A level** gives film 200, and every 2nd a lost roll (`levelGift`). Level L takes 100 · L · (L − 1) XP in all (`xpForLevel`).
+- **The number on the bag** (`app/screens/hud.js`) is what waits for you in it: animals that can go, pairs that are ready, rolls. It opens on Care when an animal can go.
+
+## Care (`core/care/care.js`, `CARE`)
+
+- **Six places.** Every animal in them gets better as you walk: 2, 5, 10, 10 km by rarity. When it's full, a sanctuary takes the next one and you get `FULL_XP`; a sanctuary's own animal of the day waits there until you have room.
+- **Letting one go** pays XP and pollen, and it's in your collection from then on ("met in care"). Wild animals go back to the wild, farm animals to a sanctuary.
+- Animals in care and your buddy count the same km: neither costs the other anything.
+
+## A wild corner (`core/wildlife/corner.js`, `app/wildlife/corner.js`, `CORNER`)
+
+- **You choose where and when** (owner): the flowers open where you stand, on open land, one corner at a time. For half an hour (`CLEAR.ROAM_MIN`) eight animals walk in, one every three minutes; its snails and mushrooms are simply there.
 - **It isn't a lure:** no food, no bait, no calls. A good place grows, and who lives around comes to it, or doesn't. Keep every word on its card like that.
-- **The ones you look out for come first,** if they can (`comesHere`): they live in this region, walk or fly (`roams`) or live between flowers (`nestles`), their ground is within 45 m (`NEAR_M`), and it's their season and time of day. Then the chance by how rare: 1, 0.8, 0.5, 0.2, times one more for each corner it stayed away from (`Lookout.tried`). The card says so before you pay.
-- **What it's decided on is kept** (`progress.corner`: `as`, `comes`), so a reload, midnight or a new season changes nothing. Who comes, and when, is `guestsOf`: the card and the map both ask it. A look-out can also come as an ordinary guest: then it came.
-- **A species that's there already comes less often** (`CLEAR.AGAIN`), also in a cleared area: not five squirrels.
+- **The ones you look out for come first,** if they can (`comesHere`): they live in this region, walk or fly (`roams`) or live between flowers (`nestles`), their ground is within `NEAR_M`, and it's their season and time of day. Then a chance by how rare they are, higher after every corner they stayed away from (`Lookout.tried`). The card says so before you pay.
+- **What it was decided on is kept** (`progress.corner`: `as`, `comes`), so a reload, midnight or a new season changes nothing. Who comes, and when, is `guestsOf`: the card and the map both ask it.
+- **A species that's there already comes less often** (`CLEAR.AGAIN`), also in a cleared area.
 
 ## Walking (`core/walking/movement.js`, `core/walking/distance.js`)
 
-- Only distance with the game open counts. Steps ≥ 5 m; ≥ 60 m at once is a jump and is dropped; very slow is drift. Bands: walk ≤ 2.0,
-  run ≤ 5.5, bike ≤ 8.3 m/s → credit 1 / 1 / 0.5 / 0. Demo walking counts too (remove that in a release build).
-- `credit(metres, {band, biome, buddy}, now)` is the one entry point (native health data must call the same, with the time it was walked: last week's km don't count for this week's goals).
-- Markers every km (15 a day), their drops in turns (`markerDrops`; the 5th is a roll of film); weekly goals reset Monday 00:00 local; badges per total and per biome.
-- Buddy: animals only (no plants, fungi, fish); 1/2/3/5 km per heart by rarity, ×2 in its favourite biome; bond levels at 5/15/40/100 hearts. Every 2 km a gift: film and pollen (meals there were plenty of). From the second level it senses its own kind and the other half of its pair (`senses`).
-- **Counted for your profile:** circles drawn and your best one (`stats.drawn`, `bestCircle`: percents), At ease and species met (`collection.totals`). They're also how the photo screen knows what you've never done yet (`hints.js`).
-- **Rewards are paid, and saved, when they happen**; only their cards wait. A double level up pays two gifts.
+- Only distance with the game open counts. Steps under `STEP_M` are added up, over `JUMP_M` they're dropped, very slow is drift. A band by speed says how much of it counts: walking and running all, biking half, faster nothing. The demo walk counts too.
+- `credit(metres, {band, biome, buddy}, now)` is the one way in. `now` is when it was walked: last week's km don't count for this week's goals.
+- Signposts every km (`markerDrops`: what they give, in turns); weekly goals from Monday 00:00 local; badges for the total and per biome.
+- **Buddy:** animals only (no plants, fungi, fish). A heart per 1, 2, 3 or 5 km by rarity, twice as fast in its favourite biome; bond levels at 5, 15, 40, 100 hearts: gifts, sensing its kind and the other half of its pair (`senses`), its kind calmer, every animal calmer (`calmFactor`).
+- **Counted for your profile,** and for what the photo screen still explains (`hints.js`): circles drawn and your best one (`stats.drawn`, `bestCircle`), scents used, photos taken; At ease and species met come from the collection (`totals`).
 
 ## Showing what you earned
 
-- **`app/progress/rewards.js`**: `rewardFlow()` shows what you earned (and already have) flying to its button; don't `await` it unless something has to come after it. `payGift()` = items and maybe a care slot.
-  **`ui/progress/flight.js`** draws it; `flight.land()` ends it at once, which every tap and every view that opens does.
-- **`app/base/one-at-a-time.js`**: `exclusive(fn)` is what you do (a second tap meanwhile does nothing); `later(fn)` holds walking, buddy, care, level and stamp feedback until no overlay or action is busy, and
-  waits for each to be over. `hud.toast()` lies over every page and gives a promise for that.
+- **It's paid and saved when it happens;** only the show waits. `rewardFlow()` lets it fly to its button: don't `await` that unless something has to come after it. Every tap and every view that opens ends it (`flight.land()`).
+- **`app/base/one-at-a-time.js`**: `exclusive(fn)` is what you do (a second tap meanwhile does nothing); `later(fn)` holds the cards of walking, care, levels and stamps until nothing is open or busy, and waits for each to be over. A toast lies over every page.
 
 ## What's saved (`app/progress/saves.js`, `core/progress/old-saves.js`)
 
-- The settings, the player seed and the save adapters. Anything that was saved differently before is brought up to date here, once (`SETTINGS_VERSION`, `SAVES_VERSION`); an old collection does that
-  itself whenever it's loaded. The app has the same steps.
-- **A save you edit by hand** (keys `geospotter:v1:…`) is overwritten when the page closes: edit it on `tools/golden.html`, then open the game.
+- **A save that has to change** gets a step in `UPDATES`, which runs once, before anything reads it; the app has the same steps. The number of the last one that ran is `saves.v`. Settings have their own (`SETTINGS_VERSION`).
+- **Never rename or empty a field that's saved.** GitHub Pages keeps files for ten minutes, so just after a deploy a phone can run an older module on a newer save.
+- **To edit a save by hand** (keys `geospotter:v1:…`) do it on `tools/golden.html`, then open the game: an open game writes its own when the page closes.

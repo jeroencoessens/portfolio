@@ -1,4 +1,4 @@
-// What's said while you open a lost roll of film (roll-view.js), where it takes more than a word from data/screens/words.js.
+// The longer texts of a lost roll of film.
 
 import { CONFIG } from '../../config.js';
 import { WORDS } from '../../data/screens/words.js';
@@ -14,11 +14,7 @@ export function summary(frames) {
   return Object.entries(W.sum).filter(([news]) => n(news)).map(([news, words]) => sayMany(words, n(news)).replaceAll(' ', '\u00a0')).join(', ');
 }
 
-/**
- * What can be on a roll.
- * @param {{name:string}} place
- * @param {number[]} odds  share of each finish (core/film/rolls.js rollOdds)
- */
+/** @param {{name:string}} place  @param {number[]} odds  the share of each finish (core/film/rolls.js rollOdds) */
 export function oddsHtml(place, odds) {
   const share = (v) => `${v && v < 0.095 ? (v * 100).toFixed(1) : Math.round(v * 100)} %`;
   const by = Object.fromEntries(Object.entries(ROLLS.FINISH_OF).map(([rarity, finish]) => [finish, say(W.oddsOf, RARITY[rarity])]));

@@ -1,5 +1,4 @@
-// Water in the photo scene: a pond (wetland), a lake or the sea, with foam along the shore, deeper blue further
-// out, and pale ice in the snow. One grid whose points move to the shore of this encounter. The Unity app's PhotoWater.
+// Water in the photo scene: a pond, a lake or the sea. One grid, whose points move to the shore of each encounter.
 
 import * as THREE from 'three';
 import { toon } from '../models/toon.js';
@@ -54,7 +53,7 @@ export class Water {
     const [dx, dz] = l.shore;
     const shallowFoam = mix(s.foam, s.water, 0.55);
     for (let r = 0; r < ROWS; r++) {
-      // From the shore out: dense near it (the foam and the shallows), then wider steps.
+      // Dense near the shore (the foam, the shallows), then wider steps.
       const u = r / (ROWS - 1);
       const fromShore = r === 0 ? 0 : r === 1 ? 0.5 : r === 2 ? 1.3 : u ** 2.2 * (sea ? SEA_REACH_M : l.waterRadius) + 1.3;
       for (let c = 0; c <= COLS; c++) {
@@ -62,7 +61,7 @@ export class Water {
         let x;
         let z;
         if (sea) {
-          const along = (0.5 - v) * 2 * SEA_HALF_M; // this way round it faces up, like the lake: then it takes the same light
+          const along = (0.5 - v) * 2 * SEA_HALF_M; // this way round it faces up, like the lake, and takes the same light
           const off = l.seaShore(along) + fromShore;
           x = -dz * along + dx * off;
           z = dx * along + dz * off;

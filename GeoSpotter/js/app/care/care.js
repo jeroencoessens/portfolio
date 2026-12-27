@@ -1,7 +1,4 @@
-// Rescue & recovery: animals that need care come from rescue places, recover with your km, and then go back to the wild, or to a
-// sanctuary if they're farm animals. A meal helps them along. The rules are in core/care/ (rescue.js:
-// who, where, what it pays; care.js: patients and how they recover); this runs and shows it. Rescue places are landmarks on the map (big, with a
-// light beam while an animal waits).
+// Rescue and recovery: who you take in, their cards, and letting them go when they're well. The rules: core/care/.
 
 import { CONFIG, kindOf } from '../../config.js';
 import { groupHas } from '../../core/wildlife/groups.js';
@@ -11,18 +8,16 @@ import { REGIONS } from '../../data/world/regions.js';
 import { HUE_OF } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
 import { PATIENT_FROM } from '../../data/world/world-labels.js';
-import { showMoment } from '../../ui/screens/moment.js';
 import { km, say } from '../../ui/base/format.js';
 import { buzz, wait } from '../../ui/base/motion.js';
-import { app, care, collection, game, hud, inventory, menus, progress, world } from '../app.js';
-import { later } from '../base/one-at-a-time.js';
+import { app, care, collection, game, hud, inventory, menus, moment, progress, world } from '../app.js';
+import { exclusive, later } from '../base/one-at-a-time.js';
 import { avatarPoint } from '../map/points.js';
-import { rewardFlow, rewardIcons, xpIcon } from '../progress/rewards.js';
+import { pay, rewardFlow, rewardIcons, xpIcon } from '../progress/rewards.js';
 
 const W = WORDS.moment;
 const isFarmed = (entry) => groupHas(CONFIG.GROUPS, entry, 'farmed');
 
-/** Is an animal waiting to be rescued here? (Captive places, farms and scenes until you free it; sanctuaries once a day.) */
 export function rescueWaiting(poi) {
   if (poi.spawn) return false;
   const kind = kindOf(poi);
@@ -30,9 +25,9 @@ export function rescueWaiting(poi) {
 }
 
 /**
- * Take in the animal of a place (or, without one, any that lives where you are): who it is, and where it goes.
+ * Take in the animal of a place, or, without one, any that lives where you are.
  * @param {'liberated'|'sanctuary'|'cleared'|'test'} source
- * @returns {{source:string, entry:object, patient:object|null, xp:number}|null}  for showRescue(); null = nobody lives here
+ * @returns {{source:string, entry:object, patient:object|null, xp:number}|null}  for showRescue(). patient: null = no room for it; null = nobody lives here
  */
 export function rescue(source, poi = null) {
   const from = poi ? CONFIG.FARMS.TYPES[poi.farm] || kindOf(poi) : undefined;
@@ -48,12 +43,12 @@ export function rescue(source, poi = null) {
 export function showRescue({ source, entry: e, patient, xp }) {
   later(async () => {
     if (!patient && !xp) return hud.toast(WORDS.toast.careFull, { icon: 'ui:hand-heart', ms: 5000 });
-    await showMoment({
+    await moment.open({
       art: `art:${e.art}`,
       tint: e.tint,
       hue: HUE_OF.page.care,
       title: e.name,
-      sub: `${PATIENT_FROM[source]}. ${!patient ? W.toSanctuary : !patient.slot ? W.waits : W.toCare}`,
+      sub: `${PATIENT_FROM[source]}. ${patient ? W.toCare : W.toSanctuary}`,
       rewards: patient ? [{ icon: 'ui:footprints', count: say(W.walkFor, km(patient.needM)) }] : [xpIcon(xp)],
       button: patient ? W.care : W.wave,
     });
@@ -61,24 +56,26 @@ export function showRescue({ source, entry: e, patient, xp }) {
   });
 }
 
-/** Give a patient something to eat: it's better sooner (core/care/care.js). Only in care: a wild animal finds its own. */
 function feed(uid) {
   if (!inventory.count('meal') || !care.feed(uid)) return;
   inventory.use('meal');
   buzz(20);
 }
 
-/** The goodbye: rewards, a mark in the collection, and off it goes. */
-export async function release(uid) {
+export function release(uid) {
+  menus.close();
+  return exclusive(() => letGo(uid));
+}
+
+async function letGo(uid) {
   const patient = care.release(uid);
   const e = patient && app.byId.get(patient.speciesId);
   if (!e) return;
-  menus.close();
   const { xp, items: loot } = releaseRewards(e, CONFIG.MOVEMENT.CARE);
-  const items = inventory.add(loot);
-  collection.markReleased(e, world.biome || null, world.ctx || {});
+  const items = pay(loot);
+  collection.markReleased(e);
   progress.grant(null, xp, 'released');
-  await showMoment({
+  await moment.open({
     art: `art:${e.art}`,
     tint: e.tint,
     hue: HUE_OF.page.care,
@@ -93,7 +90,6 @@ export async function release(uid) {
   rewardFlow(avatarPoint(), xp, items);
 }
 
-/** The nearest places with an animal waiting, for the Care tab. */
 const rescuePlaces = () => game.nearestOf(rescueWaiting, 6).map(({ poi: { id, name, kind }, distanceM }) => ({ id, name, kind, distanceM }));
 
 care.on('recovered', ({ patient }) => {

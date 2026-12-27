@@ -5,9 +5,9 @@ import { app, game, view } from '../app.js';
 import { actionable } from './world-objects.js';
 
 const SELECTED_MS = 15000; // what you tapped comes first for this long
-const NOTHING_TO_DO_M = 5000; // something with nothing to do comes after everything else
+const NOTHING_TO_DO_M = 5000; // where there's nothing to do comes after everything else
 
-/** Something you tapped (if still in reach), else the nearest thing with an action waiting, else anything in reach. null = nothing. */
+/** What you tapped (if still in reach), else the nearest with something to do, else the nearest. null = nothing is in reach. */
 export function thingInReach() {
   const sel = view.selected;
   if (sel && performance.now() - sel.at < SELECTED_MS && game.isNear(sel.id)) return game.pois.get(sel.id);
@@ -25,10 +25,10 @@ export function thingInReach() {
   return best;
 }
 
-/** Select something (as if tapped), so the next act() uses it. */
+/** As if you tapped it: the next act() is about this one. */
 export const select = (id) => (view.selected = { id, at: performance.now() });
 
-/** Turn the map to something. In reach, it's the one you do something with. */
+/** Turn the map to something, and select it. */
 export function faceTo(id) {
   const poi = game.pois.get(id);
   if (!poi) return;

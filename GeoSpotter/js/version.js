@@ -1,4 +1,2 @@
-// The build you're running, shown in the debug panel (and logged at start) so you can check a
-// phone picked up the latest deploy. Bump NUMBER with every pass the owner commits, and add a
-// line to docs/HISTORY.md with the same number.
-export const BUILD = { number: 28, date: '2026-12-26' };
+// The build you're running: in the debug panel and the log. Every pass the owner commits gets the next number, here and in docs/HISTORY.md.
+export const BUILD = { number: 29, date: '2026-12-27' };

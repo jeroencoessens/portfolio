@@ -1,23 +1,22 @@
-// The photo game's hints: one line at a time, under its name. Which one, and when: core/photo/hints.js.
+// The photo game's hints, one line at a time. Which one, and when: core/photo/hints.js.
 
 import { CONFIG } from '../../config.js';
 import { explains, firstHint } from '../../core/photo/hints.js';
 import { APPROACHES } from '../../data/wildlife/types.js';
-import { svgIcon } from '../../data/screens/icons.js';
+import { svgIcon } from '../../render/base/icon.js';
 import { WORDS } from '../../data/screens/words.js';
 import { esc } from '../base/format.js';
 import { replay } from '../base/motion.js';
 
 const { BONUSES, PLANT } = CONFIG.SNAP;
-const HINT_MS = 4800; // a hint fades after this long
+const HINT_MS = 4800;
 
 export class Tips {
-  /** @param {HTMLElement} el */
   constructor(el) {
     this.el = el;
   }
 
-  /** An encounter starts. @param {object} at  core/photo/hints.js firstHint. Returns which hint it is */
+  /** at: see firstHint in core/photo/hints.js. Returns which hint it is. */
   open(at) {
     const hint = firstHint(at, CONFIG.SNAP);
     Object.assign(this, { at, told: new Set() });
@@ -37,8 +36,8 @@ export class Tips {
   }
 
   /**
-   * One line; it fades, unless it has to stay. mode: the camera's mode it's about, in front of it (data/wildlife/types.js);
-   * about: which hint it is: the wheel it's about moves (photo-game.css)
+   * mode: the camera's mode it's about, in front of the line (one of APPROACHES in data/wildlife/types.js); about: which hint it is, so the wheel it's
+   * about moves (css/photo-game.css)
    */
   say(text, { stay = false, mode = null, about = '' } = {}) {
     clearTimeout(this.timer);
@@ -48,7 +47,6 @@ export class Tips {
     if (!stay) this.timer = setTimeout(() => this.hide(), HINT_MS);
   }
 
-  /** Take the line away: a good shot, or the screen closes. */
   hide() {
     clearTimeout(this.timer);
     this.el.classList.remove('show');

@@ -1,8 +1,8 @@
-// Seeded luck and smooth noise for the photo scene, so a spawn always gets the same picture.
+// Seeded luck and smooth noise. The app has the same formulas and draws luck in the same order, so a seed gives the same photo scene in both.
 
 import { clamp } from '../../core/base/maths.js';
 
-/** Seeded random numbers 0…1 (the Unity app's PhotoRandom). */
+/** Random numbers 0…1: the same row for the same seed. */
 export function seeded(seed) {
   let s = (Math.abs(Math.floor(seed)) % 2147483646) + 1;
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -17,7 +17,7 @@ export const smooth = (a, b, x) => {
 /** x modulo n, never negative. */
 export const repeat = (x, n) => x - Math.floor(x / n) * n;
 
-/** Smooth 2D gradient noise, about 0…1 (like Unity's Mathf.PerlinNoise). Used once, when meshes are built. */
+/** Smooth 2D noise, 0…1. */
 export const perlin = (() => {
   const rnd = seeded(1234);
   const p = new Uint8Array(512);

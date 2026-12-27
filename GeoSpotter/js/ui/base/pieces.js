@@ -1,41 +1,41 @@
-// The pieces of css/pieces.css as HTML: what every screen is made of (the app's are in UI/Pieces.cs). A `hue` is the name of a crayon
-// (data/screens/theme.js HUES); without one a piece has the crayon of the page it's on.
+// The pieces of css/pieces.css as HTML. hue: the name of a crayon (HUES in data/screens/theme.js); without one a piece has the page's.
 
 import { clamp } from '../../core/base/maths.js';
 import { CONFIG } from '../../config.js';
-import { svgIcon } from '../../data/screens/icons.js';
+import { svgIcon } from '../../render/base/icon.js';
+import { CREDITS, CREDITS_IN_SIGHT } from '../../data/screens/credits.js';
 import { WORDS } from '../../data/screens/words.js';
 import { esc, itemIcon, sayMany } from './format.js';
 
 const crayon = (hue) => (hue ? ` hue-${hue}` : '');
 
-// --- what you can press ---------------------------------------------------------------------------------------
+// --- what you can press ---
 
-/**
- * The bottom-centre close button (Pokémon GO style): one round white X for every close or leave. Nothing else may sit under it while its
- * screen is open. Cards with a button of their own (after a photo, moments) don't get one. Escape and a tap beside a card close too.
- */
-export const closeButton = (id, label = 'Close') => `<button class="toy round close" id="${id}" type="button" aria-label="${label}">${svgIcon('ui:x', { size: 28 })}</button>`;
+export const closeButton = (id, label = WORDS.menus.close) => `<button class="toy round close" id="${id}" type="button" aria-label="${label}">${svgIcon('ui:x', { size: 28 })}</button>`;
 
-/** The sound, on or off: small, for a corner of the page. attributes: how the page knows it was pressed */
+/** attributes: how the page knows it was pressed */
 export const soundButton = (attributes, on) =>
   `<button type="button" class="toy round low" ${attributes} aria-label="${WORDS.menus.sound[on ? 1 : 0]}">${svgIcon(on ? 'ui:sound' : 'ui:sound-off')}</button>`;
 
-/** You have a lost roll of film: open it. A button, with data-act="rolls". */
+/** '' when you have none. */
 export const rollButton = (n) => (n ? `<button type="button" class="toy btn go wide" data-act="rolls">${svgIcon('ui:canister')}${sayMany(WORDS.collection.roll, n)}</button>` : '');
 
 /**
- * One tap away: what isn't needed to play. Its name, and what's behind it.
- * @param {string} id  it stays open where you left it that way (unfold)
+ * A title with what's folded up behind it; '' when that's empty.
+ * @param {string} id  remembers whether it's open (unfold)
  * @param {string} [more]  at the end of its line
  */
 export const fold = (id, title, html, more = '') => (html ? foldOf(`data-fold="${id}"`, `<span>${title}</span>${more}`, html) : '');
 
-/** The same with a line of your own. attributes: of the whole */
-export const foldOf = (attributes, line, html) =>
-  `<details class="fold" ${attributes}><summary class="fold-head">${line}${svgIcon('ui:chevron-down', { size: 26 }).replace('<svg', '<svg class="fold-arrow"')}</summary><div class="fold-inside">${html}</div></details>`;
+/** It points at what's folded up. */
+export const foldArrow = svgIcon('ui:chevron-down', { size: 26, cls: 'fold-arrow' });
 
-const open = new Set(); // what's unfolded, on any page: also for the next species
+/** The same with a line of your own. attributes: of the <details> */
+export const foldOf = (attributes, line, html) =>
+  `<details class="fold" ${attributes}><summary class="fold-head">${line}${foldArrow}</summary><div class="fold-inside">${html}</div></details>`;
+
+
+const open = new Set(); // what's unfolded, on any page
 /** Have this one open on the page that's drawn next, and no other of its kind ("pair/…"). */
 export function openFold(id) {
   const kin = `${id.split('/')[0]}/`;
@@ -50,13 +50,9 @@ export function unfold(page) {
   }
 }
 
-// --- what you read --------------------------------------------------------------------------------------------
+// --- what you read ---
 
-/**
- * A pictogram on its pebble.
- * @param {{hue?:string, own?:string, size?:number, title?:string, cls?:string}} [o]
- *   own: an animal's own colour instead of a crayon; title: what it says to who can't see it
- */
+/** @param {{hue?:string, own?:string, size?:number, title?:string, cls?:string}} [o]  own: a colour instead of a crayon; title: for screen readers */
 export const pebble = (icon, { hue, own, size = 26, title, cls = '' } = {}) =>
   `<span class="pebble${crayon(hue)}${own ? ' own' : ''} ${cls}"${own ? ` style="background:${own}"` : ''}>${svgIcon(icon, { size, title })}</span>`;
 
@@ -66,19 +62,18 @@ export const kind = (icon, label, { hue, attributes } = {}) => {
   return `<${tag} class="${cls}${crayon(hue)}">${pebble(icon, { size: 20, cls: 'low' })}${label}</${tag.split(' ')[0]}>`;
 };
 
-/** A word that says how something is. */
 export const tag = (text, hue, icon) => `<span class="tag${crayon(hue)}">${icon ? svgIcon(icon, { size: 16, stroke: 3 }) : ''}${text}</span>`;
 
-/** How far something is, 0–1. label: in words, for who can't see it */
+/** share: 0…1; label: for screen readers */
 export const bar = (share, label, hue) => {
   const part = clamp(share || 0), percent = Math.round(part * 100);
   return `<span class="bar${crayon(hue)}" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}">${part ? `<i class="bar-fill" style="width:${percent}%"></i>` : ''}</span>`;
 };
 
-/** What you've found of all there is: what it's about, how many, and a bar. label: in words, for who can't see it */
+/** A title, "3/12" and a bar. label: for screen readers */
 export const howFarLine = (title, done, total, label) => `<div class="how-far"><b>${title}</b><b>${done}/${total}</b>${bar(done / (total || 1), label)}</div>`;
 
-/** How many of a few: a stop's area, weekly goals. */
+/** A dot for each of a few, filled when it's done. @param {boolean[]} done */
 export const dots = (done = []) => (done.length ? `<span class="dots" aria-hidden="true">${done.map((on) => `<i class="dot${on ? ' on' : ''}"></i>`).join('')}</span>` : '');
 
 /** Facts, one to a line: [icon, text (HTML)] each; what's empty is left out. */
@@ -88,10 +83,17 @@ export const facts = (list) =>
     .map(([icon, text]) => `<li class="fact">${svgIcon(icon)}<span>${text}</span></li>`)
     .join('')}</ul>`;
 
-/** What you'd get, as {film: 10, meal: 3, foster: 1}: pictograms with a number. */
+/** Who made the map, or all others who gave something: with links. */
+export const credits = (ofMap) =>
+  Object.entries(CREDITS)
+    .filter(([id]) => CREDITS_IN_SIGHT.includes(id) === ofMap)
+    .map(([, parts]) => parts.map((p) => (Array.isArray(p) ? `<a href="${p[1]}" target="_blank" rel="noopener">${p[0]}</a>` : p)).join(''))
+    .join(' · ');
+
+/** What you'd get, as {film: 10, roll: 1}: pictograms with a number. */
 export const gifts = (rewards) =>
   `<span class="gifts">${Object.entries(rewards)
-    .map(([id, n]) => `<span class="gift" title="${CONFIG.ITEMS[id]?.label || WORDS.menus.care}">${svgIcon(itemIcon(id))}${n}</span>`)
+    .map(([id, n]) => `<span class="gift" title="${CONFIG.ITEMS[id].label}">${svgIcon(itemIcon(id))}${n}</span>`)
     .join('')}</span>`;
 
 /** What you got: {icon, count} each; a number gets a +, words stay as they are. */

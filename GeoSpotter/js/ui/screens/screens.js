@@ -1,12 +1,10 @@
-// The full-page screens before the game: intro, "finding your location", and errors (with
-// platform-specific help for blocked location). No game logic here.
+// The full-page screens before the game: intro, status (finding your location, loading) and errors.
 
-import { MAP_CREDITS_HTML, MORE_CREDITS_HTML } from '../../data/screens/credits.js';
-import { svgIcon } from '../../data/screens/icons.js';
+import { svgIcon } from '../../render/base/icon.js';
 import { FIRST_FILM } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
 import { esc } from '../base/format.js';
-import { foldOf, pebble } from '../base/pieces.js';
+import { credits, foldOf, pebble } from '../base/pieces.js';
 
 const W = WORDS.intro;
 const NO = WORDS.noPosition;
@@ -49,26 +47,26 @@ export class Screens {
       <p id="intro-note" class="card"></p>
       ${foldOf('', W.how, `<div class="steps">${W.steps.map(({ icon, hue, text }) => `<p>${pebble(icon, { hue })}<span>${text}</span></p>`).join('')}</div>`)}
       ${foldOf('', W.privacy, `<p>${W.privacyText}</p>`)}
-      ${foldOf('', W.credits, `<p>${MORE_CREDITS_HTML}</p>`)}
-      <p class="small-print">${MAP_CREDITS_HTML}</p>`; // in sight at start: the map itself has no (i) button (data/screens/credits.js)
+      ${foldOf('', W.credits, `<p>${credits(false)}</p>`)}
+      <p class="small-print">${credits(true)}</p>`;
     for (const id of ['btn-status-sim', 'btn-error-sim']) $(id).textContent = WORDS.loading.demo;
     $('btn-start-gps').addEventListener('click', () => this.handlers.startGps?.());
     for (const id of ['btn-start-sim', 'btn-status-sim', 'btn-error-sim']) $(id).addEventListener('click', () => this.handlers.startSim?.());
     $('btn-error-retry').addEventListener('click', () => this.handlers.retry?.());
   }
 
-  /** Register callbacks: startGps, startSim, retry. */
+  /** Its callbacks: startGps, startSim, retry. */
   on(handlers) {
     Object.assign(this.handlers, handlers);
   }
 
-  /** Once a part of the game is missing that's all you see: what still comes in after it can't mend it. */
+  /** Once the game is broken that's all you see: what still comes in after it can't mend it. */
   #show(id) {
     if (this.broken && id !== 'screen-error') return;
     for (const s of SCREENS) $(s).hidden = s !== id;
   }
 
-  /** The world is loading: `part` = 0…1. */
+  /** part: 0…1 */
   showLoading(part) {
     const bar = $('status-bar');
     if (bar.hidden) {
@@ -84,7 +82,7 @@ export class Screens {
     this.#show(null);
   }
 
-  /** The first screen. Its buttons come with it: they work as soon as you see them. reason: why your position can't be used */
+  /** reason: why your position can't be used */
   showIntro({ canUseGps, reason = '' }) {
     $('btn-start-gps').disabled = !canUseGps;
     $('btn-start-gps').classList.toggle('go', !reason);

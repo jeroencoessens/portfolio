@@ -1,6 +1,4 @@
-// The far landscape of the photo scene, in three rings around you: rolling hills, a mountain range (with snow caps
-// in the mountains, and wherever it snows or freezes), and on the urban edge a town whose windows light up at night. Each is
-// built once as a unit ring and painted per encounter. The Unity app's PhotoLandscape.
+// The far landscape of the photo scene: hills, mountains and a town, each a ring of radius 1, built once and painted for every encounter.
 
 import * as THREE from 'three';
 import { toon } from '../models/toon.js';
@@ -13,7 +11,7 @@ import { perlin, seeded } from '../base/noise.js';
 const HILL_R = 240;
 const MOUNTAIN_R = 450;
 const SKYLINE_R = 190;
-/** …and the camera has to see this far for the highest of them. */
+/** …and this far the camera has to see for the highest of them. */
 export const FAR_M = 520;
 
 export class Landscape {
@@ -45,7 +43,7 @@ export class Landscape {
     const mountain = s.biome === 'mountain';
     const H = hex(s.horizon);
 
-    // Hills: rolling, lower on a beach (dunes and a far coast), none in town (the skyline).
+    // Hills, but in town the skyline.
     this.hills.visible = !urban;
     const hillH = beach ? 0.5 : s.biome === 'meadow' || s.biome === 'farmland' ? 1.25 : mountain ? 1.8 : s.biome === 'wetland' || s.biome === 'water' ? 0.8 : 1;
     this.hills.scale.set(HILL_R * k, hillH * k, HILL_R * k);
@@ -60,7 +58,7 @@ export class Landscape {
       return mul(mix(c, hillHaze, 0.5), 0.97 + id * 0.06);
     });
 
-    // Mountains: big in the mountains, a far silhouette elsewhere.
+    // Mountains: low and hazy where you aren't in them.
     const mh = mountain ? 0.9 : beach ? 0.25 : s.biome === 'forest' ? 0.55 : 0.45;
     this.mountains.scale.set(MOUNTAIN_R * k, mh * k, MOUNTAIN_R * k);
     this.mountains.rotation.y = l.mountainTurn;
@@ -75,19 +73,18 @@ export class Landscape {
       return mul(mix(c, haze, 0.35 + 0.2 * (1 - h)), 0.95 + id * 0.1);
     });
 
-    // Town: houses and blocks on the urban edge (windows lit at night: brighter than white, so they glow).
     this.skyline.visible = urban;
     if (urban) {
       this.skyline.scale.set(SKYLINE_R * k, k, SKYLINE_R * k);
       this.skyline.rotation.y = l.hillTurn;
       const walls = s.buildings;
-      const glass = mix(hex('#a9cbe0'), H, 0.3);
-      const lit = [3.4, 0.78 * 3.4, 0.42 * 3.4];
+      const glass = mix(s.window, H, 0.3);
+      const lit = [3.4, 0.78 * 3.4, 0.42 * 3.4]; // brighter than white: it glows in the dark
       const unlit = mix(s.buildings[0], hex(ATMOSPHERE.DARK.INK), 0.5);
       paintRing(this.skyline, (h, id, partId) => {
         if (partId > 1.5) {
           if (!s.night) return mix(glass, walls[Math.floor(id * 997) % walls.length], 0.25);
-          return (id * 13) % 1 < 0.55 ? lit : unlit; // most windows lit
+          return (id * 13) % 1 < 0.55 ? lit : unlit;
         }
         const c = partId > 0.5 ? s.roof : walls[Math.floor(id * 997) % walls.length];
         return mix(c, H, s.night ? 0.1 : 0.25);
@@ -96,7 +93,7 @@ export class Landscape {
   }
 }
 
-/** Rewrite a landscape ring's vertex colours from its per-vertex info (height share, facet random, part). */
+/** colorAt(height as a share of the highest, the luck of its facet 0…1, part: 0 wall, 1 roof, 2 window) → [r, g, b], for every vertex. */
 function paintRing(mesh, colorAt) {
   const info = mesh.userData.info;
   const attr = mesh.geometry.attributes.color;
@@ -108,7 +105,7 @@ function paintRing(mesh, colorAt) {
   attr.needsUpdate = true;
 }
 
-// --- the shapes: unit rings --------------------------------------------------------------------------
+// --- the shapes ---
 
 function addTri(v, info, a, b, c, max, id, part) {
   for (const p of [a, b, c]) {
@@ -117,8 +114,7 @@ function addTri(v, info, a, b, c, max, id, part) {
   }
 }
 
-// A band of facets round the ring: each column from the foot (radius 1, a little under the ground) up
-// to its crest (pulled in to `top` of the radius, so the slopes face the middle).
+// Facets round the ring, column by column: from the foot (radius 1, a little under the ground) to the crest (at `top` × the radius: they lean back, into the sun).
 function band(heights, max, columns, rnd, top, rows) {
   const v = [];
   const info = [];
@@ -157,7 +153,7 @@ function hillsShape(rnd) {
     max = Math.max(max, y);
   }
   h[cols] = h[0];
-  return band(h, max, cols, rnd, 0.94, [0, 0.45, 0.8, 1]);
+  return band(h, max, cols, rnd, 1.06, [0, 0.45, 0.8, 1]);
 }
 
 function mountainsShape(rnd) {
@@ -179,10 +175,9 @@ function mountainsShape(rnd) {
     max = Math.max(max, y);
   }
   h[cols] = h[0];
-  return band(h, max, cols, rnd, 0.9, [0, 0.4, 0.75, 1]);
+  return band(h, max, cols, rnd, 1.1, [0, 0.4, 0.75, 1]);
 }
 
-// Houses and blocks round a unit ring: walls facing the middle, flat or pitched roofs, windows.
 function skylineShape(rnd) {
   const v = [];
   const info = [];
@@ -211,8 +206,8 @@ function skylineShape(rnd) {
     const b1 = P(a1, r1, -1);
     const b2 = P(a1, r1, h);
     const b3 = P(a0, r1, h);
-    quad(f0, f1, f2, f3, id, 0); // the front, facing the middle
-    // Windows just in front of the wall (each its own random, so some are lit at night).
+    quad(f0, f1, f2, f3, id, 0); // the front
+    // Windows, a hair in front of the wall, each with its own luck.
     const width = (a1 - a0) * SKYLINE_R;
     const columns = Math.max(1, Math.floor((width - 1.2) / 2.6));
     const floors = Math.max(1, Math.floor((h - 1.5) / 3));

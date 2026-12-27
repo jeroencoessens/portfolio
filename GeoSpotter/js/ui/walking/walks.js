@@ -1,8 +1,7 @@
-// Profile → Walks: this week and its goals. Folded in: this month day by day, the badges for how far you've come, in all and in each biome,
-// and what counts.
+// Profile → Walks: this week and its goals, this month day by day, the badges, and what counts.
 
 import { CONFIG } from '../../config.js';
-import { svgIcon } from '../../data/screens/icons.js';
+import { svgIcon } from '../../render/base/icon.js';
 import { HUE_OF } from '../../data/screens/theme.js';
 import { dayKey } from '../../core/base/days.js';
 import { metresToRoll } from '../../core/walking/movement.js';

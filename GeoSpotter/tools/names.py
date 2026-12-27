@@ -1,8 +1,7 @@
-"""Names that a module uses but that nobody declares where it can see them: what's left behind when something moves or gets another name.
-There is no build step here to notice, and a browser only says so once that line runs. tools/check.py asks this of every module.
+"""For tools/check.py: the names that a module uses but that nobody declares where it can see them.
 
-It reads the words and brackets of a module, not its grammar, so it knows our own way of writing (semicolons, no labels, no `var`
-before its time). Where it can't be sure, it stays silent.
+It reads words and brackets, not grammar, so it counts on our own way of writing: semicolons, no labels, no `var` before its time.
+Where it can't be sure, it stays silent.
 """
 import re
 

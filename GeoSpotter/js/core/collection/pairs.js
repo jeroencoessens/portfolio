@@ -1,35 +1,31 @@
-// Pairs: two species that belong together (data/wildlife/pairs.js). You find both, put them together in the collection, and then you read what's
-// between them. Only a species you've met counts, as everywhere: a lost roll of film can only tell you its name. All that's saved is which ones you put
-// together, so what you had met before there were pairs counts at once. Event: 'changed'. Port 1:1.
+// Pairs: two species that belong together (data/wildlife/pairs.js). When you've met both (seen on a roll doesn't count) you put them together.
+// Event: 'changed'.
 
 import { Emitter } from '../base/events.js';
 import { canMeet } from './field-guide.js';
 
-/** The pairs a species is in. */
 export const pairsOf = (pairs, id) => pairs.filter(({ a, b }) => a === id || b === id);
 
-/** The halves of a pair you have yet to find: ids. */
+/** The ids of the halves you haven't met. */
 export const missingOf = ({ a, b }, collection) => [a, b].filter((id) => !collection.has(id));
 
 export class Pairs extends Emitter {
-  /** @param {{store?: {load:Function, save:Function}}} o */
   constructor({ store } = {}) {
     super();
     this.store = store;
     this.made = store?.load()?.made || {}; // pair id → when you put it together
   }
 
-  /** How far you are with one: 'none', 'half' (you met one of the two), 'ready' (both: put them together) or 'made'. */
+  /** 'none' | 'half' (you met one of the two) | 'ready' (both) | 'made' (you put them together). */
   stateOf(pair, collection) {
     return this.made[pair.id] ? 'made' : ['ready', 'half', 'none'][missingOf(pair, collection).length];
   }
 
-  /** The ones you can put together now. */
   ready(pairs, collection) {
     return pairs.filter((pair) => this.stateOf(pair, collection) === 'ready');
   }
 
-  /** Put the two together. False when you haven't met both, or did it before. */
+  /** Put the two together. false: you haven't met both, or did it before. */
   make(pair, collection, now = Date.now()) {
     if (this.stateOf(pair, collection) !== 'ready') return false;
     this.made[pair.id] = now;
@@ -48,17 +44,16 @@ export class Pairs extends Emitter {
   }
 }
 
-/** What putting a pair together is worth: by the rarest of the two. rules: CONFIG.PAIRS */
+/** By the rarest of the two. rules: CONFIG.PAIRS */
 export const pairXp = ({ a, b }, byId, rules) => rules.XP[Math.max(byId.get(a).rarity, byId.get(b).rarity)];
 
 /**
- * The pairs as the collection lists them: what you can do something about first.
+ * The pairs, by what you can do about them.
  * @param {object[]} pairs  data/wildlife/pairs.js
- * @param {{saved:Pairs, collection:import('./collection.js').Collection, byId:Map<string, object>, regions:object[], groups:object}} o
- *   byId: the species, none while they're loading; regions: where you are (core/world/regions.js regionsAt)
+ * @param {object} o  saved: Pairs; byId: a Map of the species, empty while they load; regions: where you are (core/world/regions.js regionsAt)
  * @returns {{ready:object[], half:object[], made:object[], here:object[], far:object[], elsewhere:number, done:number, total:number}}
- *   half: the other half lives here too, the common ones first; here: neither found yet, and both live here; far: you have one, and the other lives
- *   somewhere else; elsewhere: how many you have nothing of and can't find here; done, total: of the pairs that live here
+ *   half: you met one, and the other can be met here; far: …and the other can't; here: you met neither, and both can be met here;
+ *   elsewhere: how many others there are; done, total: of the pairs that can be met here
  */
 export function pairList(pairs, { saved, collection, byId, regions, groups }) {
   const near = (id) => canMeet(byId.get(id), regions, groups);
@@ -74,7 +69,7 @@ export function pairList(pairs, { saved, collection, byId, regions, groups }) {
     else list.elsewhere++;
   }
   const rarity = (pair) => missingOf(pair, collection).reduce((sum, id) => sum + byId.get(id).rarity, 0);
-  for (const part of [list.half, list.here]) part.sort((p, q) => rarity(p) - rarity(q)); // (as many: in the order of the data)
+  for (const part of [list.half, list.here]) part.sort((p, q) => rarity(p) - rarity(q)); // stable: equals stay in the order of the data
   list.made.sort((p, q) => saved.made[q.id] - saved.made[p.id]);
   return list;
 }

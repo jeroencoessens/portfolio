@@ -12,7 +12,7 @@ import { Collection, shotScore, viewOf } from '../../js/core/collection/collecti
 import { canMeet, frameNumbers, guideEntries, homeSections, howFar, finestFinds, nextSeason, placeProgress, rescuedFrom } from '../../js/core/collection/field-guide.js';
 import { Lookout, nearestOf } from '../../js/core/collection/lookout.js';
 import { missingOf, pairList, Pairs, pairsOf, pairXp } from '../../js/core/collection/pairs.js';
-import { aboutSpecies, filtersFor, inOrder, searchSpecies, SearchWords } from '../../js/core/collection/search.js';
+import { aboutSpecies, filtersFor, inOrder, searchSpecies, SearchWords, wordOf } from '../../js/core/collection/search.js';
 import { CAMDEN, DAY, digest, ENTRY, IN, MINUTE, SECOND, T0, VIC } from './kit.js';
 
 const WORDS = new SearchWords(FILTERS, LETTERS);
@@ -37,6 +37,7 @@ export const tables = {
       [{ facing: -360, yaw: 725.5, zoom: 1, seed: 4000000000, zone: 'tropical', ground: null, sun: { azimuth: 12.2, altitude: 61.5 } }],
     ],
   },
+  'search.wordOf': { ask: (filter, id) => wordOf(FILTERS, filter, id), rows: [['shot', 'ease'], ['role', 'pollinator'], ['season', 'winter']] },
   'search.plain': { ask: (text) => WORDS.plain(text), rows: [['Tūī'], ['’Apapane'], ["Cooper's  hawk"], ['  Grey-headed (flying) fox '], ['BÄR & Löwe'], ['7-spot'], ['10 spots'], ['!?'], ['']] },
   'search.parse': {
     ask: (text) => WORDS.parse(text),
@@ -136,16 +137,15 @@ export const stories = [
       ['cover', 'red-fox'], ['looksOf', 'red-fox'], ['picturesOf', 'red-fox', 'golden'], ['totals'], ['firstAt', 'red-fox'],
       ['setArea', 'red-fox', 'golden', T0 + 4, CAMDEN, T0 + 8], ['setArea', 'red-fox', 'golden', T0 + 5, null, T0 + 8], ['setArea', 'mallard', 'golden', T0 + 5, VIC, T0 + 8],
       ['setArea', 'red-fox', 'golden', T0 + 5, CAMDEN, T0 + 8], ['setArea', 'red-fox', 'golden', T0 + 5, VIC, T0 + 9], ['setArea', 'red-fox', 'shiny', T0 + 6, VIC, T0 + 9],
-      ['tagWithBuddy', 'red-fox', T0 + 10], ['tagWithBuddy', 'red-fox', T0 + 11], ['tagWithBuddy', 'mallard', T0 + 11],
       ['collectedAtCellSince', '1_1', T0], ['collectedAtCellSince', '1_1', T0 + 1], ['collectedAtCellSince', '1', T0], ['isCollected', '1_1:1'], ['isCollected', '1_1:2'],
     ],
   },
   {
-    title: 'A shot list: what an old save knew of it, what a photo that you did not keep adds, and all of it',
+    title: 'A shot list: what a photo that you did not keep adds, and all of it',
     of: 'Collection',
     save: {
-      species: { 'red-fox': { count: 3, firstAt: T0, lastAt: T0, atEase: 1 }, mallard: { count: 1, firstAt: T0, lastAt: T0 } },
-      looks: { 'red-fox': { classic: { count: 3, firstAt: T0, photo: { at: T0, tier: 'perfect', bonuses: ['moment', 'light'], film: 'film' } } }, mallard: { classic: { count: 1, firstAt: T0, photo: { at: T0 } } } },
+      species: { 'red-fox': { count: 3, firstAt: T0, lastAt: T0, atEase: 1, shots: ['ease', 'moment', 'light'] }, mallard: { count: 1, firstAt: T0, lastAt: T0, shots: [] } },
+      looks: { 'red-fox': { classic: { count: 3, firstAt: T0, lastAt: T0, perfect: true, photo: { at: T0, tier: 'perfect', bonuses: ['moment', 'light'], film: 'film' } } }, mallard: { classic: { count: 1, firstAt: T0, lastAt: T0, photo: { at: T0 } } } },
     },
     steps: [
       ['shotsOf', 'red-fox'], ['shotsOf', 'mallard'], ['shotsOf', 'bengal-tiger'],
@@ -153,14 +153,8 @@ export const stories = [
         ['observe', 'red-fox', { instance: `4_${i}:1`, biome: 'park', skin: 'classic', list: ['ease', 'moment', 'closeup', 'light', 'hand', 'beat'] }, WORLD, { tier: 'clear', bonuses, circle: 70 + i }, T0 + 1 + i],
         ['shotsOf', 'red-fox'], ['picturesOf', 'red-fox', 'classic'],
       ]),
-      ['finestFinds', 3], ['picturesOf', 'red-fox', 'dusky'],
+      ['finestFinds', 3], ['picturesOf', 'red-fox', 'dusky'], ['totals'],
     ],
-  },
-  {
-    title: 'A collection from when it still counted kilometres',
-    of: 'Collection',
-    save: { species: {}, looks: {}, instances: {}, walked: { forest: 1500.5, park: 20 } },
-    steps: [['legacyWalked'], ['reset', T0], ['totals']],
   },
   {
     title: 'What the save of the collection forgets',
@@ -178,7 +172,7 @@ export const stories = [
     of: 'Collection',
     save: { species: {}, rolls: 2 },
     steps: [
-      ['knows', 'laying-hen'], ['markReleased', 'laying-hen', 'farmland', WORLD, T0], ['markReleased', 'laying-hen', 'farmland', WORLD, T0 + 1], ['has', 'laying-hen'], ['cover', 'laying-hen'],
+      ['knows', 'laying-hen'], ['markReleased', 'laying-hen', T0], ['markReleased', 'laying-hen', T0 + 1], ['has', 'laying-hen'], ['cover', 'laying-hen'],
       ['addRoll', [frame('toco-toucan', 'classic', 1, 1), frame('toco-toucan', 'dusky', 2, 2), frame('laying-hen', 'classic', 0, 3)], 'neotropic', T0 + 2],
       ['has', 'toco-toucan'], ['knows', 'toco-toucan'], ['knownIds'], ['cover', 'toco-toucan'], ['foundOf', 'mallard'], ['totals'],
       ['addRoll', [frame('toco-toucan', 'classic', 1, 4), frame('toco-toucan', 'dusky', 3, 5), frame('toco-toucan', 'shiny', 4, 6)], 'night', T0 + 3],
@@ -193,7 +187,7 @@ export const stories = [
     of: 'Collection',
     steps: [
       ...['european-robin', 'red-fox', 'capybara', 'english-oak'].map((id, i) => ['observe', id, { instance: `1_${i}:5`, biome: 'park' }, WORLD, { tier: 'clear', bonuses: [] }, T0 + i * MINUTE]),
-      ['markReleased', 'laying-hen', null, WORLD, T0 + 30 * SECOND], ['addRoll', [frame('bengal-tiger', 'classic', 1, 1), frame('capybara', 'classic', 1, 2)], 'neotropic', T0 + 90 * SECOND],
+      ['markReleased', 'laying-hen', T0 + 30 * SECOND], ['addRoll', [frame('bengal-tiger', 'classic', 1, 1), frame('capybara', 'classic', 1, 2)], 'neotropic', T0 + 90 * SECOND],
       ['observe', 'red-fox', { instance: '2_1:5', biome: 'forest', shiny: true }, WORLD, { tier: 'perfect', bonuses: ['ease'] }, T0 + 9 * MINUTE],
       ['entries', 'mine', 'palearctic'], ['frameNumbers'], ['sections', 'palearctic'], ['sections', 'neotropic'], ['howFar'], ['howFar', 'red-fox', 'bengal-tiger', 'mallard'], ['finestFinds', 99], ['finestFinds', 2],
       ...Object.keys(IN).map((realm) => ['placeProgress', realm]),
@@ -201,11 +195,11 @@ export const stories = [
       ['search', 'region', 'now', 'summer', 'day'], ...['now', 'met', 'seen', 'unknown & farm', 'perfect', 'at ease, seen', 'shiny', 'threatened', 'tiger'].map((text) => ['search', 'region', text, 'winter', 'night']),
       ...['met', 'seen', 'unknown', 'perfect', 'shiny', 'robin, tiger & !birds'].map((text) => ['search', 'mine', text, 'winter', 'night']),
       ['filters', 'mine', 'winter', 'night'], ['filters', 'region', 'winter', 'night'], ['filters', 'region', 'summer', 'day'],
-      // Your film goes by what you photographed last: also a look you had, when the new photo isn't better.
+      // In order of what you photographed last: also a look you had, when the new photo isn't better.
       ...['red-fox', 'bengal-tiger', 'laying-hen', 'mallard'].flatMap((id) => [['latestLook', id], ['lastAt', id]]),
       ['observe', 'red-fox', { instance: '3_1:5', biome: 'park' }, WORLD, { tier: 'clear', bonuses: [] }, T0 + 10 * MINUTE], ['latestLook', 'red-fox'], ['cover', 'red-fox'],
       ['observe', 'european-robin', { instance: '3_2:5', biome: 'park', skin: 'golden' }, WORLD, { tier: 'clear', bonuses: [] }, T0 + 11 * MINUTE], ['entries', 'mine', 'palearctic'], ['frameNumbers'],
-      // To be proud of: the finest film, then the rarest, the newest, and by id.
+      // The finest film first, then the rarest, the newest, and by id.
       ...[['tawny-owl', 12], ['rock-pigeon', 13], ['mallard', 13], ['common-swift', 9], ['snowy-owl', 8], ['great-tit', 14]].map(([id, m], i) => ['observe', id, { instance: `4_${i}:5`, biome: 'park' }, WORLD, { tier: i > 3 ? 'perfect' : 'clear', bonuses: [] }, T0 + m * MINUTE]),
       ['finestFinds', 99], ['totals'],
     ],

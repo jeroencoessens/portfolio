@@ -1,44 +1,41 @@
-// Which movement counts as walked distance. The web can only count while the game is open; a
-// native app should feed health data straight into Movement.credit() instead. Pure; port 1:1.
-//   • credited in steps of at least STEP_M
-//   • a step of JUMP_M or more at once is a GPS jump, a teleport or a hidden page: not walked
-//   • slower than MIN_SPEED_MPS on average is drift while standing still: not walked
-//   • the speed band (walk / run / bike / vehicle) decides how much counts (core/walking/movement.js)
-// Also notices running or biking for a while (the "fast" pill).
+// Which movement counts as walked, and whether you go faster than a walk for a while.
 
 import { haversineM } from '../base/geo.js';
 
-/** Speed band from metres per second. rules = CONFIG.MOVEMENT.BANDS */
+/** 'walk' | 'run' | 'bike' | 'vehicle'. rules: CONFIG.MOVEMENT.BANDS */
 export function speedBand(mps, rules) {
-  if (!(mps >= 0)) return 'walk';
+  if (!(mps >= 0)) return 'walk'; // not known: NaN
   if (mps <= rules.WALK_MAX) return 'walk';
   if (mps <= rules.RUN_MAX) return 'run';
   if (mps <= rules.BIKE_MAX) return 'bike';
   return 'vehicle';
 }
 
+const MOVING_MPS = 0.4; // slower is GPS noise
+
+export const isMoving = (mps) => mps > MOVING_MPS;
+
 export class DistanceTracker {
   /** @param {object} rules  CONFIG.MOVEMENT */
   constructor(rules) {
     this.rules = rules;
-    this.from = null; // {lat, lng} of the last counted point
-    this.at = 0; // when (ms)
-    this.fastSince = 0; // when the current fast band started (ms), 0 = walking
-    this.fastBand = null;
+    this.from = null; // {lat, lng} where the last step ended, whether it counted or not
+    this.at = 0; // …and when (ms)
+    this.band = 'walk'; // how you go now…
+    this.fastSince = 0; // …and since when that's faster than a walk (ms); 0: it isn't
   }
 
   /**
-   * Feed the current position often (every frame is fine).
-   * @param {number} speedMps  the current speed (for the fast pill)
-   * @param {number} now       ms, any steady clock
-   * @returns {{metres:number, band:string}|null}  distance to credit, or null
+   * Where you are now: call it often.
+   * @param {number} speedMps  only for fastHint(): a step has an average speed of its own
+   * @param {number} now  ms, of any steady clock
+   * @returns {{metres:number, band:string}|null}  what to credit
    */
   update(lat, lng, speedMps, now) {
     const M = this.rules;
-    const band = speedBand(speedMps, M.BANDS);
-    if (band === 'walk') this.fastSince = 0;
-    else if (!this.fastSince || band !== this.fastBand) this.fastSince = now;
-    this.fastBand = band;
+    this.band = speedBand(speedMps, M.BANDS);
+    if (this.band === 'walk') this.fastSince = 0;
+    else this.fastSince ||= now;
 
     if (!this.from) {
       this.from = { lat, lng };
@@ -56,8 +53,8 @@ export class DistanceTracker {
     return { metres: d, band: speedBand(avg, M.BANDS) };
   }
 
-  /** 'run' | 'bike' | 'vehicle' once above walking pace for FAST_HINT_S, else null. */
+  /** The band you're in, once you've been faster than a walk for FAST_HINT_S; else null. */
   fastHint(now) {
-    return this.fastSince && now - this.fastSince > this.rules.FAST_HINT_S * 1000 ? this.fastBand : null;
+    return this.fastSince && now - this.fastSince > this.rules.FAST_HINT_S * 1000 ? this.band : null;
   }
 }

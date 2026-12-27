@@ -1,15 +1,13 @@
-// A line drawn on the photo screen with a finger: how far it goes round, and how round it is, next to a perfect circle. The screen says where the finger is in
-// parts of its narrow side, so a circle is graded the same on every screen. The numbers: CONFIG.SNAP.CIRCLE. What a circle does for the photo:
-// core/photo/photo.js shotOf. Port 1:1.
+// A line drawn with a finger: how far round it goes, and how round it is. Lengths are in parts of the narrow side of the screen.
 
 import { RAD, clamp } from '../base/maths.js';
 import { wrapPi } from '../base/geo.js';
 
 /**
- * The circle that fits these points best (least squares, Kåsa's way), or null: they're on one line.
+ * The circle that fits these points best (least squares, Kåsa's method); null: they're on one line.
  * @param {{x:number, y:number}[]} points
  * @returns {{x:number, y:number, r:number, off:number, turned:number}|null}
- *   off: how far the points are off it, on average (rms), in parts of its radius; turned: degrees from the first to the last one, going along
+ *   off: how far the points are off it (rms), in parts of its radius; turned: degrees, going along them from the first to the last
  */
 export function fitCircle(points) {
   const n = points.length;
@@ -39,12 +37,12 @@ export class Stroke {
   /** @param {object} rules  CONFIG.SNAP.CIRCLE */
   constructor(rules) {
     this.R = rules;
-    this.points = []; // evenly spread along it
+    this.points = []; // evenly spread
     this.length = 0;
-    this.fit = null; // the circle it's nearest to (fitCircle)
+    this.fit = null; // fitCircle(points)
   }
 
-  /** The finger is here now. A quick one skips a lot: what's in between is filled in. Once it's all the way round nothing changes any more. */
+  /** The finger is here now. A quick one skips a lot, so what's in between is filled in, until the line is closed or LONGEST. */
   add(x, y) {
     const { STEP, LONGEST } = this.R;
     const from = this.points.at(-1);
@@ -59,27 +57,26 @@ export class Stroke {
     }
   }
 
-  /** How round it is so far, 0…1: 1 is a perfect circle. */
+  /** How round it is so far, 0…1. */
   get round() {
     return this.fit ? clamp(1 - this.R.SLOPE * this.fit.off) : 0;
   }
 
-  /** How far round it is, 0…1. A scribble, or a line that goes to and fro, gets nowhere. */
+  /** How far round it is, 0…1; of a scribble 0. */
   get share() {
     return this.round && this.fit.r >= this.R.SMALLEST ? Math.min(1, Math.abs(this.fit.turned) / 360) : 0;
   }
 
-  /** It's all the way round. */
   get closed() {
     return this.share === 1;
   }
 
-  /** The finger lifts: is it far enough round to be a circle? */
+  /** Does it count when the finger lifts here? */
   get enough() {
     return this.share >= this.R.ENOUGH;
   }
 
-  /** How round it is as a whole, in whole percents (what you read is what counts): what's missing lowers it. */
+  /** 0…1, in whole percents: what you read is what counts. */
   get grade() {
     return Math.round(this.round * this.share * 100) / 100;
   }

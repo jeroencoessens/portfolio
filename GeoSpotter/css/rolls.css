@@ -1,7 +1,6 @@
-/* Opening a lost roll of film (ui/film/roll-view.js): a dark room that takes the colours of the frame you look at, until your frames lie on
-   the light table. What's lit here is the show; the words and the buttons over it are as everywhere else. */
+/* Opening a lost roll of film (ui/film/roll-view.js). */
 
-/* Only the glow itself changes colour, not everything that's drawn on it. (They start as ROOMS.dark, data/screens/theme.js.) */
+/* Registered, so they can have a transition; inherits: false, so only the glow is drawn again. They start as ROOMS.dark (data/screens/theme.js). */
 @property --room-a {
   syntax: '<color>';
   inherits: false;
@@ -40,7 +39,7 @@
   left: 50%;
   top: var(--lamp-y, 45%);
   width: var(--lamp-w, 300px);
-  aspect-ratio: 100 / 124;
+  aspect-ratio: 100 / 126;
   translate: -50% -50%;
   border-radius: 20px;
   background: #fff3d6;
@@ -65,7 +64,7 @@
   touch-action: none;
 }
 
-/* ---------- The words ---------- */
+/* --- the words --- */
 .rolls-say {
   position: absolute;
   inset: calc(16px + var(--safe-top)) var(--side) auto;
@@ -90,7 +89,6 @@
   line-height: 1.18;
   text-wrap: balance;
 }
-/* What's said about a frame is there to read. */
 .rolls:is([data-step='pull'], [data-step='hold']) .rolls-text {
   font-size: var(--f-text);
   line-height: 1.3;
@@ -107,7 +105,7 @@
   display: none;
 }
 
-/* ---------- The buttons: the round X in the middle, the rest around it ---------- */
+/* --- the buttons --- */
 .rolls-foot {
   position: absolute;
   inset: auto var(--side) calc(100px + var(--safe-bottom));
@@ -119,7 +117,7 @@
 .rolls-foot button {
   pointer-events: auto;
 }
-/* While you pull, what to do is written on the film itself, below the frame. */
+/* While you pull, what to do is written on the film, below the frame. */
 .rolls[data-step='pull'] .rolls-foot {
   top: calc(var(--lamp-y, 45%) + var(--lamp-w, 300px) * 0.63 + 12px);
   bottom: auto;
@@ -161,7 +159,7 @@
     right: auto;
   }
 }
-/* ---------- What's on it, in numbers ---------- */
+/* --- what's on it, in numbers --- */
 .rolls-odds {
   max-width: min(430px, 100vw - 2 * var(--side));
   max-height: 86dvh;
@@ -178,5 +176,5 @@
   gap: 14px;
 }
 .rolls-odds h2 {
-  outline: 0; /* it only takes the focus so the sheet starts at the top */
+  outline: 0; /* it has the focus only so that the sheet starts at the top */
 }

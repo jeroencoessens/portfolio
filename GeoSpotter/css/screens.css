@@ -1,4 +1,4 @@
-/* Full screens before the game: the first one, finding you, and what went wrong (ui/screens/screens.js). In the colour of grass. */
+/* The full screens before the game: the first one, finding you, and what went wrong (ui/screens/screens.js). */
 .screen {
   position: fixed;
   inset: 0;
@@ -6,7 +6,7 @@
   display: flex;
   flex-direction: column;
   justify-content: safe center;
-  background-color: var(--bright); /* iOS 26+ colours the status bar from this */
+  background-color: var(--bright); /* iOS 26+ takes the colour of the status bar from this */
   color: var(--on);
   overflow: hidden auto;
 }
@@ -48,7 +48,6 @@
   align-items: center;
   gap: 14px;
 }
-/* A strip of film with who you may meet, as it hangs to dry. It runs off the screen on both sides. */
 .intro-film {
   flex: none;
   display: flex;
@@ -93,8 +92,7 @@
 #error-help li {
   margin: 6px 0;
 }
-/* It's held upright. A home-screen app asks for that (manifest.webmanifest), but an iPhone doesn't listen to it and a browser can't: a phone on its side
-   says so instead. (A tablet has room enough either way, and so has a computer.) */
+/* For a phone on its side: a web page can't lock the screen upright, and an iPhone ignores the `orientation` of a home-screen app (manifest.webmanifest). */
 #upright {
   z-index: 50;
   display: none;

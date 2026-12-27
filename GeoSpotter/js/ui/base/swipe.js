@@ -1,15 +1,14 @@
-// Swipe a page aside for the one next to it. It follows your finger, with the other one right beside it; let go far enough or fast enough and
-// that's where you are, otherwise it comes back. A tab or an arrow does the same by itself: go(). Up and down stays the browser's (css:
-// touch-action), and what you slide along, drag or type in keeps its own.
+// Swipe a page aside for the one next to it, which comes along beside it; go() does the same by itself. Up and down is the browser's (css: touch-action).
 
-import { keepFinger, reduceMotion } from './motion.js';
+import { REST_MS, keepFinger } from './motion.js';
+import { reduceMotion } from '../../render/base/motion.js';
 
-const KEEPS = '.swipe, input, dialog';
+const KEEPS = '.swipe, input, dialog'; // what keeps its own sideways movement
 const START_PX = 10; // this far, and more sideways than up or down: a swipe
 const FAR = 0.3; // of the width: let go here and it goes on…
 const FAST = 0.4; // …or with this speed, in px per ms
-const REST_MS = 80; // your finger lay still this long before it let go: no speed
-const STIFF = 0.25; // how far it gives where there's nothing next to it
+const CLICK_MS = 80; // the click at the end of a swipe comes within this: it isn't a tap
+const STIFF = 0.25; // of your finger's way, where there's nothing next to it
 const GLIDE = { ms: 280, least: 140, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }; // a whole page aside; what's left of one takes less
 const BURST_MS = 60; // two fingers on a trackpad: after a pause this long it's the next swipe
 
@@ -17,14 +16,14 @@ export class Swipe {
   /**
    * @param {HTMLElement} el  where you swipe
    * @param {{page:() => HTMLElement, beside:(way:number, which?:any) => HTMLElement|null, turned:() => void, left:(page:HTMLElement) => void}} on
-   *   page: the one on screen; beside: the one on that side of it, drawn (way 1: the next; −1: the one before; null: there's none);
-   *   turned: that's the one on screen now; left: this one is out of sight
+   *   page: the one on screen; beside: draws the one next to it (way 1: the next; −1: the one before; null: there's none);
+   *   turned: that one is on screen now; left: this one is out of sight
    */
   constructor(el, on) {
     Object.assign(this, { el, on });
     this.finger = null; // where it is, and how fast
-    this.pages = null; // while they move: {here, there, way, x}
-    this.last = -Infinity; // the last swipe
+    this.pages = null; // while they move: {here, there, way, x, gone}; gone: on to there, or back
+    this.last = -Infinity; // when the last swipe ended
     el.addEventListener('pointerdown', (e) => {
       const { clientX: x, clientY: y, timeStamp: at } = e;
       if (e.isPrimary) this.finger = e.button > 0 || e.target.closest(KEEPS) ? null : { x, y, from: x, at, speed: 0, swipes: false };
@@ -33,8 +32,8 @@ export class Swipe {
     for (const up of ['pointerup', 'pointercancel']) el.addEventListener(up, (e) => e.isPrimary && this.#up(e));
     el.addEventListener('dragstart', (e) => e.preventDefault()); // a mouse would take the picture along
     el.addEventListener('click', (e) => {
-      if (performance.now() - this.last > REST_MS) return;
-      e.stopPropagation(); // the end of a swipe isn't a tap
+      if (performance.now() - this.last > CLICK_MS) return;
+      e.stopPropagation();
       e.preventDefault();
     }, true);
     let turned = -Infinity;
@@ -53,7 +52,7 @@ export class Swipe {
     this.#letGo(Boolean(this.pages.there));
   }
 
-  /** What still moves is there now. */
+  /** End what still moves. */
   settle() {
     if (!this.pages) return;
     const { here, there, gone } = this.pages;
@@ -102,7 +101,6 @@ export class Swipe {
     this.#letGo(e.type === 'pointerup' && there !== null && (speed > FAST || (far && speed > -FAST)));
   }
 
-  /** The page on that side comes along. */
   #bring(way, which) {
     this.settle();
     const here = this.on.page();
@@ -113,7 +111,7 @@ export class Swipe {
     there.scrollTop = 0;
   }
 
-  /** On to the one beside it, or back. */
+  /** on: to the one beside it; otherwise back. */
   #letGo(on) {
     const { here, there, way, x } = this.pages;
     const width = this.el.clientWidth;

@@ -1,10 +1,6 @@
 # The screens: one style, one job each
 
-How every screen looks, what it's for, and what isn't on it. Read this before you put anything on a screen. What the screens show is in [FEATURES.md](FEATURES.md); why it went this way in [DECISIONS.md](DECISIONS.md).
-
-Build 21 gave every screen one job. Build 23 gave them all one style. The owner had found them too full and "too AI-looking": "pick a style, colour-theme and font group and stick with it", "make the buttons clear and big on what's important
-for the game, everything else can be hidden behind their respective collapsable fields". And of the first answer, flat black and white trail signs: "a bit stiff", make it "more playful and rounded, like the previous style but more coherent".
-Build 25 took the shouting out of its colours: they were "a bit too bright and harsh and don't fit well together". Build 27 put the animals, rare finds and progress first, and learning where you find it when you feel like it. Build 28 made the photo screen calm (it was getting "too busy, especially on low DPI phones") and every screen upright. The app still has the colours of build 23 ([FEATURES.md](FEATURES.md#what-still-differs)).
+How every screen looks, what it's for, and what isn't on it. Read this before you put anything on a screen. What the screens do is in [FEATURES.md](FEATURES.md), why they look like this in [DECISIONS.md](DECISIONS.md), and what goes wrong in browsers in [screens.md](../.claude/rules/screens.md).
 
 ## The style: toys
 
@@ -56,7 +52,7 @@ So a rounder card, another green or a thicker button is one change, for both. A 
 
 ## What comes first
 
-The owner (build 27): the game is about "the satisfying, quirky, cute animals and species collecting and feeling the dopamine of finding rare stuff and progressing". Facts are "just for the curious few", never "shoved down anyone's throat, it comes off as condescending". So everything on a screen has one of three places:
+The game is about collecting cute, quirky animals, finding something rare and getting further (owner). Facts are for who's curious, and never pushed: that comes off as condescending. So everything on a screen has one of three places:
 
 | | What it is | How it looks | For example |
 |---|---|---|---|
@@ -76,7 +72,7 @@ The owner (build 27): the game is about "the satisfying, quirky, cute animals an
 3. **For everything on a screen: keep, icon, fold, move or cut.** *Keep* it when you decide something with it here and now. Make it an *icon* when you've seen it often. *Fold* it when some people want to know: facts, how a photo was taken,
    what a place is. *Move* it when there's a better moment or place. *Cut* it when nobody would miss it.
 4. **A fold says what's in it in two or three words,** and stays open where you left it open, also on the next species.
-5. **A budget of words** for the first screen of a page, on a phone of 390 × 844 (below). Names on film aren't counted since build 28: they're part of a picture.
+5. **A budget of words** for the first screen of a page, on a phone of 390 × 844 (below). Names on film aren't counted: they're part of a picture.
 6. **A bar is progress,** everywhere; round the profile and the flower button it's bent into a ring. Full means something happens.
 7. **A number has its icon, never its unit in words:** a star and `+80`, not "80 XP earned".
 8. **One close button,** the round X at the bottom centre. Nothing else sits under it.
@@ -85,40 +81,36 @@ The owner (build 27): the game is about "the satisfying, quirky, cute animals an
 11. **What lies next to each other, you can swipe to:** a tab, a species. It follows your finger, and the button or the arrow for it is still there. What scrolls sideways itself (the filters, a strip) keeps its own.
 12. **Show it as it is.** What you aim at is as wide as what counts, the odds are counted with the rule itself, a bar is as full as it is. Never a picture that only looks like it.
 13. **A colour never says it alone.** The photo's ring runs from green to red with the chance of a sharp photo; not everybody can tell those apart. So its name says how shy the animal is, the rim round its heart fills up as it gets nervous (on edge it's a "!"), and a tip says what would help.
-
-14. **Upright only** (owner, build 28: "Portrait is our focus"): every screen fits from the smallest phone, 320 × 568, to a tablet, 820 × 1180. There are no layouts for a phone on its side: it's asked to turn (`#upright` in `index.html`). On a computer it only has to be playable: the same pages, in the middle.
+14. **Upright only** (owner): every screen fits from the smallest phone, 320 × 568, to a tablet, 820 × 1180. There are no layouts for a phone on its side: it's asked to turn (`#upright` in `index.html`). On a computer it only has to be playable: the same pages, in the middle.
 15. **A place in a list is a way to it:** tap it, the page closes and the map turns there. Never a distance with a compass point you have to work out.
 
 ## Screen by screen
 
-*Words* are on the whole page as it opens, without what's folded up: in build 20 → 21 → 23 (→ 27 → 28, where it changed; from 28 on without the names on film). *At most* is the budget for its first screen.
+*At most* is the budget of words for the first screen of a page as it opens, without what's folded up and without the names on film.
 
-| Screen | Its one job | On it | Folded up, or one tap further | Words | At most |
-|---|---|---|---|---|---|
-| **First screen** | start | the name, one line, **Use my location**, and a way in without it | how it works (four pictures with a line each), your privacy, who made the map | | |
-| **The map** | go and look | who's in reach and what to do, as one sign; what you look out for, with how far it is; your level, the flower with your pollen, your bag | everything | | |
-| **A wild corner** (the flower) | let it grow here? | what it is in two lines, who of the ones you look out for will come, **Let it grow** or how much pollen is missing; once it's open: who came, and how long it lasts | who lives here | | |
-| **Now** (top left) | what's special now | season, time, weather, one sentence, **See 53 species** (what's out now) | who made the map | | |
-| **Photo game** | the moment | the ring that lands on its line, in the colour of your chance, with its heart on that line; one small bar with its name, how rare and how shy it is; two wheels with a lamp each; your film and your scents | another film: tap the canister; drawing a circle: a hand shows it until you've done it once; hints only in your first photos | | |
-| **After a photo** | savour it | the photo on film, beside the canister it came from; how rare, who it is, what you got, and one thing you're getting further with (the pair it makes, your region, or its shot list), **Keep it** | field notes: a fact, and how you took it | | |
-| **A place** | visit or free | its name, the disc, what to do or how long to wait | about this place | | |
-| **Profile · Me** | how far am I? | your level, what the next one brings, your twelve finest finds, six numbers: species met, pairs, at ease, your best circle, set free, stamps; in a corner the sound, on or off | the page of each number | 59 → 25 → 26 → 46 → 26 | 40 |
-| **Profile · Buddy** | who walks with me? | its picture, its hearts, how far to the next | what your bond brings; another buddy; its page | 61 → 20 → 16 | 25 |
-| **Profile · Walks** | this week | how far, three goals with their gifts, the next lost roll | the month, badges, what counts | 130 → 46 → 30 | 30 |
-| **Bag · Collection** | find, and look back | the search field, the filters, your film | a species, all filters, another region | – → 63 → 31 → 17 | 30 |
-| **Bag · Pairs** (a view of the collection) | who's the other half? | how it works in one line, how many you have of those around here; a riddle for each pair, the ready ones first | where and when to look, **Look out for it**; what a pair pays, **Put them together**; why they're a pair; the six bonds | 61 | 75 |
-| **Bag · Items** | what can I do with it? | **Open your lost rolls**, and how much of everything | what each thing is for | 100 → 47 → 24 | 35 |
-| **Bag · Care** | who needs me? | every patient with a bar, and one button each: **Feed**, or **Let it go**; who waits for a place, as pictures | where others wait for you | 139 → 65 → 29 → 22 | 40 |
-| **Bag · Stamps** | where have I been? | your stamps by area | the nearest places without one | 130 → 73 → 51 → 21 | 60 |
-| **A species** | who is it, and what's left to get of it? | your photo, its looks, how rare it is, its name, its shot list, what it does, *Look out for it*, *Walk with it*, its pairs | where and when, this photo, the two of you, field notes | 283 → 100 → 29 → 44 → 32 | 45 |
-| **A lost roll** | who's on it? | the frame | what can be on it (the odds) | | |
+| Screen | Its one job | On it | Folded up, or one tap further | At most |
+|---|---|---|---|---|
+| **First screen** | start | the name, one line, **Use my location**, and a way in without it | how it works (four pictures with a line each), your privacy, who made the map | |
+| **The map** | go and look | who's in reach and what to do, as one sign; what you look out for, with how far it is; your level, the flower with your pollen, your bag | everything | |
+| **A wild corner** (the flower) | let it grow here? | what it is in two lines, who of the ones you look out for will come, **Let it grow** or how much pollen is missing; once it's open: who came, and how long it lasts | who lives here | |
+| **Now** (top left) | what's special now | season, time, weather, one sentence, **See 53 species** (what's out now) | who made the map | |
+| **Photo game** | the moment | the ring that lands on its line, in the colour of your chance, with its heart on that line; one small bar with its name, how rare and how shy it is; two wheels with a lamp each; your film and your scents | another film: tap the canister; drawing a circle: a hand shows it until you've done it once; hints only in your first photos | |
+| **After a photo** | savour it | the photo on film, beside the canister it came from; how rare, who it is, what you got, and one thing you're getting further with (the pair it makes, your region, or its shot list), **Keep it** | field notes: a fact, and how you took it | |
+| **A place** | visit or free | its name, the disc, what to do or how long to wait | about this place | |
+| **Profile · Me** | how far am I? | your level, what the next one brings, your twelve finest finds, six numbers: species met, pairs, at ease, your best circle, set free, stamps; in a corner the sound, on or off | the page of each number | 40 |
+| **Profile · Buddy** | who walks with me? | its picture, its hearts, how far to the next | what your bond brings; another buddy; its page | 25 |
+| **Profile · Walks** | this week | how far, three goals with their gifts, the next lost roll | the month, badges, what counts | 30 |
+| **Bag · Collection** | find, and look back | the search field, the filters, your film | a species, all filters, another region | 30 |
+| **Bag · Pairs** (a view of the collection) | who's the other half? | how it works in one line, how many you have of those around here; a riddle for each pair, the ready ones first | where and when to look, **Look out for it**; what a pair pays, **Put them together**; why they're a pair; the six bonds | 75 |
+| **Bag · Items** | what can I do with it? | **Open your lost rolls**, and how much of everything | what each thing is for, and where it comes from | 35 |
+| **Bag · Care** | who needs me? | every patient with a bar, and one button each: **Feed**, or **Let it go**; how many more you have room for | where others wait for you | 40 |
+| **Bag · Stamps** | where have I been? | your stamps by area | the nearest places without one | 60 |
+| **A species** | who is it, and what's left to get of it? | your photo, its looks, how rare it is, its name, its shot list, what it does, *Look out for it*, *Walk with it*, its pairs | where and when, this photo, the two of you, field notes | 45 |
+| **A lost roll** | who's on it? | the frame | what can be on it (the odds) | |
 
-- **Me** has your finest finds since build 27, where your last photos were (those are on top of the collection). Its first numbers fit above the round X, also on a phone with a notch.
-- **A species** says what's left to get of it before it says anything about it: six pictograms, and one line about the one you tap.
-- **Care** may have 40: four patients whose names are two words long make 36 (build 26), and who they are is what the page is for.
-- **Pairs** may have 75: six or seven riddles fit on a screen, each a title and what kind of animal to look for, and a riddle is made of words. All that isn't one is a line and a bar.
-- **The stamps** are mostly names. That's what they're for.
-- **A species you don't know** keeps its name to itself: its shape, what it does, how rare it is, and where and when to look.
+- **Me:** its first numbers fit above the round X, also on a phone with a notch.
+- **A species** says what's left to get of it before it says anything about it: six pictograms, and one line about the one you tap. One you don't know keeps its name to itself.
+- **Pairs** may have 75: six or seven riddles fit on a screen, and a riddle is made of words. **The stamps** are mostly names: that's what they're for.
 
 ## Finding something in the collection
 

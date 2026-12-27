@@ -1,29 +1,14 @@
-// The photo game (the Observe action), full screen, with the animal's real 3D model (render/photo/viewfinder.js). What there is to read is at the top,
-// what your hands need at the bottom, and the middle is for the animal.
-// The encounter itself (the ring, moments, nervousness, which shot a tap makes, whether the animal holds still) is
-// core/photo/photo-session.js; this screen shows it and passes on what the player does. What a photo pays and
-// where it's kept is app/photo/photo.js. No AI and no device camera: what you meet comes from the seeded spawn.
-//
-// Easy to start: a ring closes in on the line around the animal, at a steady beat. Tap ANYWHERE when it lands on the line: Perfect; close to it: Great; in
-// the rest of the band: Good. The ring stops as your finger comes down, and that's what counts. Its colour says how likely it is that the photo comes out
-// sharp: green, gold, orange, red. A rare or a shy animal starts red, and all that's good photography makes it greener, at once: a calm heart,
-// faster film, the sun behind you, a pose it strikes, a scent. One hint at a time says so (tips.js).
-// Hard to master: draw a circle round it. The photo is taken as it closes, and gets a grade: how round it is (core/photo/circle.js). A hand shows how, once each
-// time you play until you've done it (drawing.js).
-// The film closes round the photo (#wind), which develops step by step (#develop): sharp, and it's yours; or a smear, because the animal moved, and you try
-// again. It never runs off, and there's nothing to lure it with: a wild animal isn't fed for a photo.
-// Plants, trees and fungi are studied: corners instead of a ring, and they always hold still. They leave their scent on you.
-//
-// Built to be played thousands of times: every step that waits checks that it still belongs to this opening (leaving
-// mid-shot can't settle the next one), a tap goes on to what comes next, and a double tap never burns two films.
+// The photo game, full screen: it shows an encounter (core/photo/photo-session.js) and passes on what the player does. Every step that waits checks
+// that it still belongs to this opening, or leaving mid-shot would settle the next one.
 
 import { CONFIG } from '../../config.js';
 import { along } from '../../core/base/maths.js';
+import { shotScore } from '../../core/collection/collection.js';
 import { groupGuess, isStill } from '../../core/wildlife/groups.js';
 import { whatHelps } from '../../core/photo/hints.js';
 import { goodLight } from '../../core/photo/photo.js';
 import { PhotoSession } from '../../core/photo/photo-session.js';
-import { svgIcon } from '../../data/screens/icons.js';
+import { svgIcon } from '../../render/base/icon.js';
 import { WORDS } from '../../data/screens/words.js';
 import { esc, say } from '../base/format.js';
 import { everyFrame, replay, wait } from '../base/motion.js';
@@ -38,7 +23,7 @@ import { Tips } from './tips.js';
 
 const { GROUPS, ITEMS, RARE_FROM, RARITY, SNAP } = CONFIG;
 const W = WORDS.photo;
-const SHUTTER_MS = 40; // it's closing before the photo is made: one with a circle takes a moment (render/photo/viewfinder.js)
+const SHUTTER_MS = 40; // it closes before the photo is made: one with a circle takes a moment
 const GRADE_MS = 520; // you see how round your circle was, before the film comes…
 const COUNT_MS = 260; // …and it counts up to that
 const WIND_MS = 430; // the film winds on, round the photo…
@@ -46,18 +31,15 @@ const STEP_MS = 290; // …which develops, step by step…
 const ADMIRE_MS = 800; // …and then you look at it, before its card
 const MOVED_MS = 950; // or you see that it moved
 const TOO_SOON_MS = 220; // a tap this soon after the shot was the same one
-const SPARKS = 12; // that fly off a photo that came out sharp
-const NOTES = 8; // one after the other, on your way round it
-const HALFWAY = 0.4; // this far round a line was going to be a circle
+const SPARKS = 12; // fly off a sharp photo
+const NOTES = 8; // on your way round a circle
 const KEY_DEG = 8; // an arrow key walks this far around it…
 const KEY_ZOOM = 0.08; // …or zooms this much
-const ROUND_PER_DEG = 0.75; // the wheel you walk round it with turns this much slower than you: so you always see a bit of its gold
-const NEAR_DEG = 180; // the other one goes half round, from wide to close
+const ROUND_PER_DEG = 0.75; // degrees of the wheel for each you walk round it: so few that you always see a bit of its gold
+const NEAR_DEG = 180; // …and of the other wheel, from wide to close
 // CSS animations of the same element: one at a time (photo-game.css).
 const LENS_MOVES = ['opening', 'blurry', 'moved'];
 const FILM_MOVES = ['bump', 'shake', 'load'];
-const UNEASY_SOON = 0.8; // of what it can take before its heart stops being green: time for a hint
-const SHY = 3; // from here on how shy it is, is worth a word
 const PARTS = ['canvas', 'ui', 'leave', 'name', 'rarity', 'shy', 'melt', 'mist', 'focus', 'ring', 'heart', 'beat', 'spark', 'round', 'round-lamp', 'near', 'gate', 'burst', 'pop', 'bonuses', 'hint', 'film', 'scent', 'shutter'];
 
 const HTML = `
@@ -96,7 +78,7 @@ export class PhotoGame extends Overlay {
     this.bag = bag;
     this.sound = sound;
     this.filmId = bag.films[0];
-    this.opening = 0; // counts openings, so a step that waited knows whether it still matters
+    this.opening = 0;
     this.phase = 'closed'; // aim → shutter → moved → aim, or → done (the card); closed
     this.el.classList.add('photo');
     this.el.innerHTML = HTML;
@@ -133,7 +115,7 @@ export class PhotoGame extends Overlay {
     });
   }
 
-  /** The scene and its camera, made at the first use. The collection also takes its missing pictures with it (app/collection/album.js). */
+  /** The scene and its camera, made at the first use. */
   async viewfinder() {
     const { Viewfinder } = await import('../../render/photo/viewfinder.js');
     this.vf ??= new Viewfinder(this.dom.canvas);
@@ -141,16 +123,14 @@ export class PhotoGame extends Overlay {
   }
 
   /**
-   * Meet it. Resolves {result: 'observed', tier, bonuses, circle, photo, film, yaw, zoom} (then call reveal()) or {result: 'left'}.
-   *   circle: how round it was, in percents (null: a tap); photo: the picture in two sizes ({print, thumb}: data URLs, or null); film: the kind of film
-   *   it's on; yaw, zoom: where you stood
+   * Resolves {result: 'observed', tier, bonuses, circle, photo, film, yaw, zoom} (then call reveal()) or {result: 'left'}.
+   *   circle: how round, in percents (null: a tap); photo: {print, thumb} as data URLs, or null; film: the kind it's on; yaw, zoom: where you stood
    * @param {{entry:object, known:boolean, shy:number, calm:number, yawDeg:number, seed:number, photos:number, drawn:number, best:number, scented:number,
    *          newApproach:boolean, tint:string, shiny:boolean, env:object, onScent:() => void}} o
-   *   shy: 1–5 (core/wildlife/shyness.js); calm: how much your buddy calms its own kind (core/walking/buddy.js; 1 = not at all)
-   *   yawDeg: the direction you face on the map (the photo starts looking the same way)
-   *   photos: how many the player has taken, drawn: of them with a circle, best: their best one, in percents; scented: how many scents they used;
-   *     newApproach: no photo yet of a species that wants to be photographed this way (tips.js); onScent: they use one
-   *   tint, shiny: its look (core/wildlife/skins.js); env: the world around it (app/collection/album.js sceneWorld)
+   *   shy: 1–5 (core/wildlife/shyness.js); calm: how much your buddy calms it (core/walking/buddy.js; 1: not at all); yawDeg: where you look on the map
+   *   photos: how many you took; drawn: of them with a circle; best: your roundest, in percents; scented: how many scents you used
+   *   newApproach: no photo yet of a species with this approach; onScent: you use one
+   *   tint, shiny: its look (core/wildlife/skins.js); env: the world around it (core/photo/photo-scene.js sceneWorld)
    */
   async open({ entry, known, shy, calm, yawDeg, seed, photos, drawn, best, scented, newApproach, tint, shiny, env, onScent }) {
     const opening = ++this.opening;
@@ -176,7 +156,7 @@ export class PhotoGame extends Overlay {
     this.dom.pop.hidden = true;
     this.dom.name.textContent = known ? entry.name : groupGuess(GROUPS, entry);
     this.dom.rarity.innerHTML = rarityMark(rarity);
-    this.dom.shy.textContent = plant || shy < SHY ? '' : W.shy[shy - 1];
+    this.dom.shy.textContent = plant || shy < SNAP.HINTS.SHY ? '' : W.shy[shy - 1];
     this.dom['round-lamp'].innerHTML = svgIcon(this.sunny ? 'ui:sun' : 'ui:moon', { size: 20 });
     this.overlay.open();
     this.#reload();
@@ -190,7 +170,7 @@ export class PhotoGame extends Overlay {
     this.teaches = this.tips.open(at) === 'circle'; // a hand shows how to draw one…
     this.shown ||= this.teaches; // …once each time you play
     if (shiny || rarity >= RARE_FROM) {
-      this.#pop(shiny ? W.shiny : `${RARITY[rarity]}!`, 'gold'); // you're in luck, and nothing waits for it
+      this.#pop(shiny ? W.shiny : `${RARITY[rarity]}!`, 'gold');
       this.sound.found(shiny ? 5 : rarity);
     }
     this.el.focus({ preventScroll: true });
@@ -198,7 +178,7 @@ export class PhotoGame extends Overlay {
     return new Promise((resolve) => (this.answer = resolve));
   }
 
-  /** Turn the scene into the reveal card (reveal-card.js). Resolves when the player closes it: {result, print: the photo as it lay there, toPair: to its pair}. */
+  /** Turn the scene into the reveal card. Resolves when you close it: {result, print: the photo as it lay there, toPair: on to its pair}. */
   reveal(o) {
     const { opening, dom: { ui, gate } } = this;
     this.card.show(o, gate).then(() => {
@@ -233,7 +213,7 @@ export class PhotoGame extends Overlay {
     answer?.(result);
   }
 
-  // --- every frame -------------------------------------------------------------------------------
+  // --- every frame ---
 
   #loop() {
     this.stop?.();
@@ -244,7 +224,7 @@ export class PhotoGame extends Overlay {
       const poses = s.update(time);
       if (this.phase === 'aim') {
         if (poses) this.tips.once('moment');
-        if (s.ease && s.nervous > UNEASY_SOON * SNAP.NERVOUS.METER[0]) this.tips.once('ease');
+        if (s.ease && s.nervous > SNAP.HINTS.UNEASY * SNAP.NERVOUS.METER[0]) this.tips.once('ease');
       }
       vf.setView(this.yaw, s.zoom);
       vf.update(time, s);
@@ -256,7 +236,6 @@ export class PhotoGame extends Overlay {
     });
   }
 
-  /** What the camera has to do with how a photo turns out: the film in it, and where the light comes from. */
   get #aim() {
     return { film: ITEMS[this.filmId].film, light: this.#goodLight };
   }
@@ -277,9 +256,8 @@ export class PhotoGame extends Overlay {
     for (const part of [this.overlay, this.round, this.near]) part.resize();
   }
 
-  // --- what the player does ------------------------------------------------------------------------
+  // --- what the player does ---
 
-  /** Walk around it: the camera orbits, so the animal turns along with the wheel. */
   #orbit(deg) {
     this.yaw += deg;
     this.session.orbitBy(deg);
@@ -291,23 +269,21 @@ export class PhotoGame extends Overlay {
     this.tips.once('closeup');
   }
 
-  /** A finger draws a line, or it's gone again (null): then it stopped halfway, or it was a drag. */
+  /** A finger draws a line; null: it's gone, and it was no circle. */
   #line(stroke) {
     if (stroke) this.overlay.drawing.begin(stroke);
     else this.overlay.drawing.end();
-    if (!stroke && this.stroke && !this.teaches) this.tips.say(this.stroke.share > HALFWAY ? W.further : W.wheels);
+    if (!stroke && this.stroke && !this.teaches) this.tips.say(this.stroke.share > SNAP.HINTS.HALFWAY ? W.further : W.wheels);
     this.stroke = stroke;
     this.note = 0;
   }
 
-  /** The further round, the higher. */
   #hum() {
     const note = Math.floor(this.stroke.share * NOTES);
     if (note > this.note) this.sound.round(note);
     this.note = note;
   }
 
-  /** Smell of the place: what's nearest to you is what it smells of. */
   #scent() {
     const { session: s } = this;
     if (this.phase !== 'aim' || s.scented || !this.bag.use('scent')) return;
@@ -335,19 +311,17 @@ export class PhotoGame extends Overlay {
     else if (e.key === 'ArrowDown') this.#zoom(-KEY_ZOOM);
   }
 
-  // --- film -------------------------------------------------------------------------------------------
+  // --- film ---
 
   get #filmsLeft() {
     return this.bag.films.filter((id) => this.bag.count(id) > 0);
   }
 
-  /** Load the next kind of film you have. */
   #nextFilm() {
     const have = this.#filmsLeft;
     if (have.length) this.filmId = have[(have.indexOf(this.filmId) + 1) % have.length];
   }
 
-  /** The last of its kind is used: the next one goes in. */
   #reload() {
     if (!this.bag.count(this.filmId)) this.#nextFilm();
     this.#drawBag();
@@ -362,10 +336,7 @@ export class PhotoGame extends Overlay {
     this.tips.say(`${label}. ${about}`);
   }
 
-  /**
-   * The canister in the camera, with how much of that film you have on what sticks out of it. Behind it the next kind, if you have another. And your
-   * scents: only for an animal, and when you have one.
-   */
+  /** The canister in the camera, the next kind behind it, and your scents. */
   #drawBag() {
     const { film, scent } = this.dom;
     const { plant, scented } = this.session;
@@ -382,7 +353,7 @@ export class PhotoGame extends Overlay {
     film.disabled = !next;
   }
 
-  // --- the shot -----------------------------------------------------------------------------------------
+  // --- the shot ---
 
   /**
    * @param {{d:number, moment:boolean}} seen  what the player saw as the finger came down, or as the circle closed (PhotoSession.hold)
@@ -424,18 +395,18 @@ export class PhotoGame extends Overlay {
     this.#wind(photo);
     if (circle === null) this.#pop(SNAP.TIERS[tier].label, SNAP.TIERS[tier].hue);
     const hurried = await this.#develop(shot);
-    if (opening !== this.opening) return; // closed meanwhile
+    if (opening !== this.opening) return;
     if (sharp) {
       this.dom.bonuses.innerHTML = bonuses.map((b, i) => `<span class="label" style="animation-delay:${i * 0.09}s">${svgIcon(SNAP.BONUSES[b].icon, { size: 22 })}${esc(bonusWords(b, taken))}</span>`).join('');
       this.#sparks(SNAP.TIERS[tier].hue);
-      sound.sharp({ clear: 1, sharp: 2, perfect: 3 }[tier] + bonuses.length);
+      sound.sharp(shotScore(shot));
       if (!hurried) await this.#look(ADMIRE_MS);
       if (opening !== this.opening) return;
       this.phase = 'done';
       return this.#settle({ result: 'observed', tier, bonuses, photo, ...taken });
     }
 
-    // It moved while the shutter was open: a smear, and that photo is lost. Then you can try again.
+    // It moved: that photo is lost, and you can try again.
     this.phase = 'moved';
     this.dom.gate.classList.add('lost');
     this.#lens('moved');
@@ -460,10 +431,7 @@ export class PhotoGame extends Overlay {
     ]);
   }
 
-  /**
-   * The photo in its film gets clearer, step by step, until it's sharp or turns out to have moved (core/photo/photo.js develop: it's certain already). A photo that
-   * couldn't fail is sharp at once. Resolves whether you tapped on.
-   */
+  /** The photo gets clearer step by step; how it ends is certain already. Resolves whether you tapped on. */
   async #develop({ sharp, steps }) {
     const { gate } = this.dom;
     const { opening } = this;
@@ -481,7 +449,7 @@ export class PhotoGame extends Overlay {
     return false;
   }
 
-  /** The circle closed, and the world stands still: the line takes its shape, and it counts up to how round it was, in percents. */
+  /** The world stands still while the line takes its shape and a number counts up to how round it was. round: in percents */
   async #grade(round) {
     const { opening, overlay: { drawing }, dom: { pop }, best } = this;
     const from = performance.now();
@@ -503,20 +471,18 @@ export class PhotoGame extends Overlay {
     this.still = false;
   }
 
-  /** The shutter closes, and opens. */
   #click() {
     replay(this.dom.shutter, 'on');
     this.sound.shutter();
   }
 
-  /** They fly off the photo. */
   #sparks(hue) {
     const { burst } = this.dom;
     burst.className = `photo-burst ${hue ? `hue-${hue}` : ''}`;
     burst.hidden = false;
   }
 
-  /** The film in the camera winds on and closes round what you took: the photo in its frame, where it was on the screen. */
+  /** The film winds on and closes round the photo, where that was on the screen. */
   #wind(photo) {
     const { ui, gate } = this.dom;
     const { x, y, w } = this.vf.square;
@@ -535,12 +501,12 @@ export class PhotoGame extends Overlay {
     gate.innerHTML = bonuses.innerHTML = '';
   }
 
-  /** The scene goes out of focus for a moment: 'opening', 'blurry' (you missed the ring) or 'moved' (a smear). */
+  /** The scene goes out of focus for a moment. kind: 'opening', 'blurry' (you missed the ring) or 'moved' */
   #lens(kind) {
     replay(this.dom.canvas, kind, LENS_MOVES);
   }
 
-  /** A big word over the scene. hue: its crayon (data/screens/theme.js); without one it's white */
+  /** A big word over the scene. hue: its crayon, if it has one */
   #pop(text, hue) {
     const { pop } = this.dom;
     pop.textContent = text;

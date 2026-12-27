@@ -1,8 +1,5 @@
-// The pictures of the collection, kept on this device (IndexedDB: they're too big for localStorage). A convenience, like
-// the tile cache: when a browser has no room for them, or forgets them, app/collection/album.js takes them again. So nothing here
-// ever throws: what doesn't work gives null.
-//
-// Bytes rather than Blobs, because some iOS versions refuse to store a Blob.
+// The collection's pictures on this device (IndexedDB: too big for localStorage). They can be made again, so nothing here throws: what
+// doesn't work gives null. Bytes, not Blobs: some iOS versions refuse to store a Blob.
 
 const DATABASE = 'geospotter';
 const PHOTOS = 'photos';

@@ -1,14 +1,9 @@
-// Pairs: two species that belong together, and why. You find both, put them together in the collection (core/collection/pairs.js), and then you read
-// what's between them. Both apps use it (exported to the Unity app), so constants only.
-//
-// A pair: [one, the other, its title, why]. Both are in the catalogue and can be met in the same place somewhere (tools/check.js looks). The two
-// ids make the pair's id, and that's saved with a player's pairs: don't swap them.
+// Pairs: two species that belong together, and why. A pair: [one, the other, its title, why]. There has to be a region where you can meet both. The two ids
+// make the pair's id, which is in players' saves: don't swap them.
 //   title  a small riddle, at most 26 characters: you see it before you know who it's about
-//   why    what they are to each other, at most 170 characters: one or two true, friendly sentences for families, no gore
-//
-// Drafts until a person has checked them (tools/species.html).
+//   why    what they are to each other, at most 170 characters: one or two true, friendly sentences, no gore
 
-/** What two species can be to each other. text: what such a pair stands for, in one sentence. */
+/** What two species can be to each other. */
 export const BONDS = {
   help: { name: 'Good for both', icon: 'ui:hand-heart', hue: 'leaf', text: 'They help each other: both are better off together.' },
   needs: { name: 'Can’t do without', icon: 'ui:heart', hue: 'auburn', text: 'One of them can’t live without the other. Look after one, and you look after both.' },

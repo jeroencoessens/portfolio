@@ -1,30 +1,28 @@
-// Groups of life (CONFIG.GROUPS): which groups are animals, which stay put, which can roam,
-// be rescued or walk with you. One table in config, read through these helpers, so the rules
-// never keep their own lists. Pure; port 1:1.
+// What each group of life can do (CONFIG.GROUPS), asked about an entry of the catalogue.
 
-/** Does this catalogue entry's group have a trait ('still' | 'roams' | 'patient' | 'farmed')? */
+/** trait: 'still' | 'roams' | 'nestles' | 'patient' | 'farmed' */
 export const groupHas = (groups, entry, trait) => !!groups[entry.group]?.[trait];
 
-/** Which animals an entry belongs with: its own group, or its wild kin's for a farm animal (a hen is a bird). */
+/** The group it belongs with: a farm animal's wild kin (a hen is a bird), else its own. */
 export const kinOf = (entry) => entry.kin || entry.group;
 
-/** Can this animal walk with you? No plants, no fungi and no fish, a farmed carp included. */
+/** Can it walk with you? For a farm animal its kin decides: a hen can, a carp can't. */
 export const canBeBuddy = (groups, entry) => !!groups[kinOf(entry)]?.buddy;
 
-/** Plants, trees and fungi: studied (the calm photo mode), not stalked. */
+/** Plants, trees and fungi. */
 export const isStill = (groups, entry) => groupHas(groups, entry, 'still');
 
-/** The biome to picture an entry in when nothing else is known: its favourite one, or the meadow of a sanctuary for a farm animal. */
+/** The biome to picture it in when nothing else is known; for a farm animal the meadow of a sanctuary. */
 export const homeOf = (groups, entry) => (groupHas(groups, entry, 'farmed') ? 'meadow' : entry.biomes[0]);
 
-/** One word for an entry you haven't identified yet ("bird", "mushroom"). */
-export const groupNoun = (groups, entry) => groups[entry.group]?.noun || 'creature';
+/** "bird", "mushroom" */
+export const groupNoun = (groups, entry) => groups[entry.group].noun;
 
-/** …and as a question: "A bird?", "An insect?" */
+/** "A bird?", "An insect?" */
 export function groupGuess(groups, entry) {
   const noun = groupNoun(groups, entry);
   return `${/^[aeiou]/.test(noun) ? 'An' : 'A'} ${noun}?`;
 }
 
-/** What goes before the food of a species: "Eats" insects, "Feeds" bees, "Grows on" dead wood. */
+/** What goes before its food: "Eats" insects, "Feeds" bees, "Grows on" dead wood. */
 export const foodLabel = (groups, entry) => groups[entry.group].food || 'Eats';

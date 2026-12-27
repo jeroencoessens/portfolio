@@ -1,13 +1,9 @@
-// The bag: how much you have of everything (film, meals, pollen…), each with a cap.
-// Engine-agnostic; persistence goes through a {load, save} adapter.
-//
-// Items are defined in CONFIG.ITEMS: {id: {label, start, max, …}}.
-// Events: 'changed'
+// What you carry: how many of each of CONFIG.ITEMS, up to its `max`. Event: 'changed'.
 
 import { Emitter } from '../base/events.js';
 
 export class Inventory extends Emitter {
-  /** @param {{items: object, store?: {load:Function, save:Function}}} o  items = CONFIG.ITEMS */
+  /** items: CONFIG.ITEMS */
   constructor({ items, store }) {
     super();
     this.defs = items;
@@ -15,33 +11,27 @@ export class Inventory extends Emitter {
     const saved = store?.load();
     this.counts = {};
     for (const [id, def] of Object.entries(items)) this.counts[id] = saved?.counts?.[id] ?? def.start;
-    /** The kinds of film, plain first. */
-    this.films = Object.keys(items).filter((id) => items[id].film);
+    this.films = Object.keys(items).filter((id) => items[id].film); // in the order of ITEMS: plain first
   }
 
   count(id) {
     return this.counts[id] || 0;
   }
 
-  /** Film of every kind together. */
   get filmTotal() {
     return this.films.reduce((n, id) => n + this.count(id), 0);
   }
 
-  /** Space left for an item (0 when the bag is full of it). */
+  /** How many more fit. A gift can go over the max, hence the 0. */
   room(id) {
     return Math.max(0, this.defs[id].max - this.count(id));
   }
 
-  /**
-   * Add items, respecting the caps. Returns what was actually added, e.g. {film: 3}.
-   * @param {Record<string, number>} items
-   */
-  add(items) {
+  /** Add as many as fit; a gift always does. Returns what was added: {film: 3}. */
+  add(items, gift = false) {
     const added = {};
     for (const [id, n] of Object.entries(items)) {
-      if (!this.defs[id] || !(n > 0)) continue;
-      const k = Math.min(n, this.room(id));
+      const k = gift ? n : Math.min(n, this.room(id));
       if (k > 0) {
         this.counts[id] += k;
         added[id] = k;
@@ -51,7 +41,7 @@ export class Inventory extends Emitter {
     return added;
   }
 
-  /** Use one (or n) of an item. Returns false if there aren't enough. */
+  /** false: there aren't that many. */
   use(id, n = 1) {
     if (this.count(id) < n) return false;
     this.counts[id] -= n;
@@ -70,21 +60,21 @@ export class Inventory extends Emitter {
   }
 }
 
-/**
- * Roll a drop table for a player at `level`: an item above their level (better film, `minLevel`)
- * becomes its `below` item (plain film) instead.
- * @param {object} items  CONFIG.ITEMS
- */
-export function dropsAtLevel(table, level, items, rand = Math.random) {
+/** What waits in your bag for you to do, by its page: rolls to open and pairs to put together, and animals that can go home. */
+export const waitingIn = ({ inventory, pairs, collection, care }, PAIRS) => ({ collection: inventory.count('roll') + pairs.ready(PAIRS, collection).length, care: care.readyCount });
+
+/** What a player at `level` gets of these: an item they can't use yet (`minLevel`) becomes the one `below` it. items: CONFIG.ITEMS */
+export function usableAt(level, counts, items) {
   const out = {};
-  for (const [id, n] of Object.entries(rollDrops(table, rand))) {
-    const key = (items[id]?.minLevel || 0) > level ? items[id].below || id : id;
+  for (const [id, n] of Object.entries(counts)) {
+    const { minLevel = 0, below } = items[id];
+    const key = minLevel > level ? below : id;
     out[key] = (out[key] || 0) + n;
   }
   return out;
 }
 
-/** Roll a drop table like {film: [2, 4], meal: [0, 2]} into counts. `rand` = () => [0, 1). */
+/** {film: [2, 4]}: 2 to 4 of it, both included. rand is asked once for each item, in the order of the table. */
 export function rollDrops(table = {}, rand = Math.random) {
   const out = {};
   for (const [id, [min, max]] of Object.entries(table)) {

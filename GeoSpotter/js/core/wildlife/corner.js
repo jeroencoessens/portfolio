@@ -1,8 +1,5 @@
-// A wild corner: what pollen is for (CONFIG.CORNER). You carry it away from every photo, as a bee does, and with enough of it you let flowers
-// open where you stand. For a while animals come to them, one after another (core/wildlife/clearing.js roamersFor): first the ones you look
-// out for (core/collection/lookout.js), if they live on this kind of ground and are about now, then whoever likes flowers. No food, no bait, no
-// calls: it's a good place to be. Pure, and seeded by the corner's id, so it's the same after a reload; whether one you look out for comes
-// is luck (`rand`), decided as it opens. Port 1:1.
+// A wild corner: the flowers that open where you stand, and which species you look out for come to it. Seeded by its id, so the same after a reload;
+// only who comes is luck, decided as it opens.
 
 import { TAU } from '../base/maths.js';
 import { groupHas } from './groups.js';
@@ -14,28 +11,27 @@ import { byId, chanceNow } from './habitat.js';
 
 const onDryLand = (entry) => entry.biomes.some((b) => b !== 'water' && b !== 'wetland');
 
-/** The flowers that can open: the plants that live here and feed bees and butterflies, the ones in season if there's a choice. */
-export function flowerPool({ catalog, groups, regions, season }) {
-  const all = byId(catalog).filter((e) => e.role === 'blossom' && e.group === 'plant' && groupHas(groups, e, 'still') && onDryLand(e));
+/** Which flowers can open: plants that feed bees and grow on dry land, from around here if there are any, in season if there's a choice. */
+export function flowerPool({ catalog, regions, season }) {
+  const all = byId(catalog).filter((e) => e.role === 'blossom' && e.group === 'plant' && onDryLand(e));
   const here = all.filter((e) => livesHere(e, regions));
   const inSeason = here.filter((e) => e.seasons.includes(season));
   return inSeason.length > 1 ? inSeason : here.length ? here : all;
 }
 
 /**
- * Every flower of a corner: which one, its colours, and where it opens.
- * @param {{id:string, as:{regions:object[], season:string}, catalog:object[], groups:object, rules:object, worldSeed:number, skins:object}} o
- *   as: where it is (core/world/regions.js regionsAt) and the moment it opened; rules = CONFIG.CORNER; skins = CONFIG.SKINS
+ * @param {{id:string, as:{regions:object[], season:string}, catalog:object[], rules:object, worldSeed:number, skins:object}} o
+ *   as: the place and the moment it opened; rules: CONFIG.CORNER; skins: CONFIG.SKINS
  * @returns {{entry:object, skin:string, east:number, north:number, size:number, turn:number}[]}
- *   east, north: metres from the middle, the nearest first (they open from the middle out); size ×; turn: radians
+ *   the nearest first; east, north: metres from the middle; size: ×; turn: radians
  */
-export function flowersOf({ id, as, catalog, groups, rules, worldSeed, skins }) {
-  const pool = flowerPool({ catalog, groups, regions: as.regions, season: as.season });
+export function flowersOf({ id, as, catalog, rules, worldSeed, skins }) {
+  const pool = flowerPool({ catalog, regions: as.regions, season: as.season });
   const h = hashString(id);
   const [from, to] = rules.RADIUS_M;
   return Array.from({ length: rules.FLOWERS }, (_, k) => {
     const luck = (n) => unit(hash32(h, k, n));
-    const r = Math.sqrt(from * from + (to * to - from * from) * ((k + luck(1)) / rules.FLOWERS)); // spread evenly over the ring
+    const r = Math.sqrt(from * from + (to * to - from * from) * ((k + luck(1)) / rules.FLOWERS)); // evenly spread over the ring
     const angle = luck(2) * TAU;
     return {
       entry: pickWeighted(pool, pool.map(() => 1), luck(3)),
@@ -48,22 +44,19 @@ export function flowersOf({ id, as, catalog, groups, rules, worldSeed, skins }) 
   });
 }
 
-/**
- * The kinds of ground a corner counts as: what you stand on, and what's within so many metres of it. So by the water ducks come too, and at the edge of
- * a wood its birds. In a town, or a building, it's a little park.
- */
+/** The kinds of ground a corner has: where you stand, and so many metres to each side. In a town or a building it's a park too. */
 export function groundsAt(at, metres, biomeAt) {
   const grounds = new Set([biomeAt(at.lat, at.lng), ...onFourSides(at, metres, biomeAt)].filter(Boolean));
   return !grounds.size || grounds.has('urban') ? [...grounds.add('urban').add('park')] : [...grounds];
 }
 
 /**
- * How likely a species you look out for comes to a corner that opens here and now, or why it doesn't.
- * @param {{grounds:string[], regions:object[], season:string, daylight:string}} here  grounds: groundsAt; the rest as in chanceNow
+ * How likely a species you look out for comes to a corner that opens here and now, or why it won't.
+ * @param {{grounds:string[], regions:object[], season:string, daylight:string}} here  grounds: groundsAt()
  * @param {{groups:object, rules:object}} o  CONFIG.GROUPS and CONFIG.CORNER
- * @param {number} tries  how many corners it could have come to, and didn't: each makes it likelier
+ * @param {number} tries  corners it stayed away from: each makes it likelier
  * @returns {{chance:number} | {not:'stays'|'ground'|'time'|'season'|'visits'|'region'|'rescue'}}
- *   stays: a tree, or life under water; ground: it lives on another kind of ground; the others: chanceNow
+ *   stays: a tree, or life under water; ground: it lives on another kind; the others: chanceNow
  */
 export function comesHere(entry, here, { groups, rules }, tries = 0) {
   const when = chanceNow(entry, here, groups);
@@ -75,8 +68,22 @@ export function comesHere(entry, here, { groups, rules }, tries = 0) {
 }
 
 /**
- * Who of them comes. @param {{entry:object, tries:number}[]} sought @param {() => number} rand
- * @returns {Record<string, boolean>} by species id; without the ones that can't come here and now
+ * Did a species you looked out for come? They come before the others, one after another, so once the last of them had its turn we know. One that stayed
+ * away can still be an ordinary guest.
+ * @param {string} id  one of corner.comes (whoComes)
+ * @param {{at:number, comes:object}} corner
+ * @param {{entry:object, roam:{start:number}}[]} guests  roamersFor() of clearing.js
+ * @returns {'came'|'may'|'missed'}
+ */
+export function didCome(id, { at, comes }, guests, now, { GUESTS }) {
+  const own = guests.filter(({ entry }) => entry.id === id);
+  if (own.some(({ roam }) => roam.start <= now)) return 'came';
+  return own.length || now < at + (Object.keys(comes).length - 1) * GUESTS.EVERY_MIN * 60000 ? 'may' : 'missed';
+}
+
+/**
+ * @param {{entry:object, tries:number}[]} sought
+ * @returns {Record<string, boolean>} does it come? By species id, without those that can't come here and now
  */
 export function whoComes(sought, here, config, rand = Math.random) {
   const all = sought.map(({ entry, tries }) => [entry.id, comesHere(entry, here, config, tries).chance]);

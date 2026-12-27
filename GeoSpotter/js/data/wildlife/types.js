@@ -1,11 +1,6 @@
-// The two types of a species (`role` and `approach` in the catalogue): an icon and a word you recognise anywhere, as in a card
-// game, and each role a crayon (HUE_OF.role in theme.js). But nobody is strong against anybody here.
-//   • ROLES: what it does for the rest of nature. Every role helps others along, so together they go round in a circle.
-//   • APPROACHES: how you photograph it with respect. Each one is a mode on a real camera, with the setting that matters
-//     most, so whoever learns the animals learns to photograph. What they change in the photo game: CONFIG.SNAP.APPROACH.
-// Only constants: exported to the Unity app. The words are drafts, like the facts: a person has to check them.
+// The two types of a species in the catalogue: its `role` in nature, and the `approach` to photograph it with respect.
 
-/** `does` = one line about the role; `helps` = the roles that need it most. */
+/** helps: the roles that need it most. */
 export const ROLES = {
   blossom: { label: 'Bee café', icon: 'art:flower', does: 'Feeds bees, butterflies and other insects with its flowers.', helps: ['pollinator'] },
   feeder: { label: 'Feeder', icon: 'ui:acorn', does: 'Feeds others: with berries, nuts and leaves, or below the ground.', helps: ['nibbler', 'sower', 'catcher'] },
@@ -19,10 +14,7 @@ export const ROLES = {
   free: { label: 'Free', icon: 'ui:free', does: 'Owes nobody anything. Here it just gets to live.', helps: [] },
 };
 
-/**
- * `mode` = its name on a camera; `tip` = what to do, said before the shot; `why` = what the camera did, said with the photo.
- * The lens and the opening of each are in CONFIG.SNAP.APPROACH.
- */
+/** mode: its name on a camera; tip: said before the shot; why: said with the photo. What each changes in the photo game: CONFIG.SNAP.APPROACH. */
 export const APPROACHES = {
   wary: { label: 'Wary', mode: 'Long lens', icon: 'ui:tele', tip: 'Stay back: let the lens come closer, not you.', why: 'A long lens let you keep your distance.' },
   quick: { label: 'Quick', mode: 'Fast shutter', icon: 'ui:stopwatch', tip: 'It never sits still. A fast shutter freezes it.', why: 'A fast shutter froze it as it moved.' },

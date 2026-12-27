@@ -1,12 +1,15 @@
-// One thing at a time. What you do (a photo, a visit, a card you open) is ignored while something else is open or going on. What walking,
-// care and stamps have to tell comes in bursts (a km can bring a signpost, a heart and a weekly goal at once): it waits its turn, so it
-// never lands on top of the photo game, a menu or what you just earned. What it pays is paid at once; only the show waits.
+// One thing at a time: what you do is ignored while something else is open or going on, and what walking, care and stamps have to tell
+// waits its turn. Only the show waits: pay before you call later().
 
 import { flight, overlayOpen } from '../app.js';
 import { wait } from '../../ui/base/motion.js';
 
 let busy = false;
+let shows = 0; // still to come, or going on
 let queue = Promise.resolve();
+
+/** Is nothing going on, open or in the air, and nothing left to show? */
+export const allQuiet = () => !busy && !shows && !overlayOpen() && !flight.busy;
 
 /** Do this now, unless you're doing something already. */
 export async function exclusive(fn) {
@@ -20,12 +23,14 @@ export async function exclusive(fn) {
   }
 }
 
-/** Show this once all is quiet, after everything queued before it. It returns a promise: the next one waits until it's been seen. */
+/** Show this once all is quiet, after what was queued before it. fn may return a promise: the next one waits for it. */
 export function later(fn) {
+  shows++;
   queue = queue
     .then(async () => {
       while (busy || overlayOpen() || !flight.quiet) await wait(150);
       await fn();
     })
-    .catch((err) => console.error('[feedback]', err));
+    .catch((err) => console.error('[feedback]', err))
+    .finally(() => shows--);
 }

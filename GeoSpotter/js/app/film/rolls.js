@@ -1,6 +1,5 @@
-// Lost rolls of film (core/film/rolls.js): opening one, and holding the frames you have to the light.
-// What's on a roll is decided, paid for and in the collection as soon as its pouch is torn; the view (ui/film/roll-view.js)
-// only shows it. So closing it, or losing the page, costs nothing and changes nothing.
+// Lost rolls of film: opening one, and holding the frames you have to the light.
+// What's on a roll is decided, paid and saved as soon as its pouch is torn; the view only shows it, so closing it changes nothing.
 
 import { CONFIG } from '../../config.js';
 import { frameNumbers } from '../../core/collection/field-guide.js';
@@ -13,14 +12,14 @@ import { REGIONS } from '../../data/world/regions.js';
 import { WORDS } from '../../data/screens/words.js';
 import { day } from '../../ui/base/format.js';
 import { pictureOf } from '../collection/album.js';
-import { app, collection, hud, inventory, menus, movement, rollView, spawnService, world } from '../app.js';
+import { app, collection, hud, inventory, menus, movement, rollView, world } from '../app.js';
 import { setViewTopColor } from '../../ui/base/status-bar.js';
-import { colourTop } from '../screens/pages.js';
+import { pay } from '../progress/rewards.js';
 import { playerSeed } from '../progress/saves.js';
 
 const { ROLLS, GROUPS, SKINS, SNAP, MOVEMENT } = CONFIG;
 
-/** What a roll from this place is made of. */
+/** All that decides what's on a roll from this place (core/film/rolls.js whatsOnIt). */
 const from = (place) => ({ place, regions: world.ctx?.regions ?? [], known: collection.looksKnown(), catalog: app.catalog, groups: GROUPS, skins: SKINS, rules: ROLLS, table: REGIONS });
 
 /** The rolls you have, and where they may come from. */
@@ -36,13 +35,13 @@ function open(place) {
   if (!inventory.use('roll')) return null;
   const frames = collection.addRoll(whatsOnIt({ ...from(place), seed: rollSeed(playerSeed, collection.data.rolls) }), place);
   const pollen = sparePollen(frames, SNAP.POLLEN);
-  inventory.add({ pollen });
+  pay({ pollen });
   return { frames, pollen };
 }
 
 export const openRolls = () => rollView.openRolls();
 
-/** The picture on the back of a frame: the photo you took. You can't photograph a farm animal, so that's its portrait at the sanctuary. */
+/** The back of a frame: your photo, or a farm animal's portrait (you can't photograph one). Else null. */
 const photoFor = (entry, look) => (collection.picturesOf(entry.id, look).photo || groupHas(GROUPS, entry, 'farmed') ? pictureOf(entry, look, 'print') : null);
 
 /** Where a frame in the collection comes from, in a few words. */
@@ -71,13 +70,12 @@ rollView.on({
   open,
   odds: (place) => rollOdds(from(place)),
   photo: photoFor,
-  light: setViewTopColor,
+  light: (colour) => setViewTopColor('film', colour),
   opened: () => (menus.covered = true),
   closed: ({ found, halfway }) => {
     if (found) menus.toNewest();
     menus.covered = false;
-    colourTop();
-    spawnService.invalidate(); // what you've seen has a name now
+    setViewTopColor('film', null);
     if (halfway) hud.toast(WORDS.toast.rollKept, { icon: 'ui:canister' });
   },
   failed: (err) => {

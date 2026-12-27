@@ -1,20 +1,15 @@
-// Real-world context for a place and moment: season, climate zone, regions (core/world/regions.js),
-// daylight. Pure functions (no DOM, map or network): the same inputs give the same
-// answer on every device, which the seeded spawns rely on. Port 1:1 to Unity/Godot.
-//
-// Deliberately coarse and easy to refine later:
-//   • seasons are meteorological (whole months), flipped for the southern hemisphere
-//   • climate zone comes from latitude, with an alpine override from elevation
+// The world at a place and moment: season, daylight, climate, regions, weather.
+// The seeded picks go by it, so it may never depend on the device (its time zone, say).
 
 import { RAD } from '../base/maths.js';
 import { realmAt, regionsAt } from './regions.js';
 
-/** The closed list (catalogue entries use exactly these values). */
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+export const DAYLIGHTS = ['day', 'twilight', 'night'];
 
-/** Meteorological season at a latitude: Mar–May spring, Jun–Aug summer… (north); flipped in the south. */
+/** Whole months, by UTC; the other way round south of the equator. */
 export function seasonAt(date, lat) {
-  let m = date.getUTCMonth(); // 0 = Jan
+  let m = date.getUTCMonth(); // 0 = January
   if (lat < 0) m = (m + 6) % 12;
   if (m >= 2 && m <= 4) return 'spring';
   if (m >= 5 && m <= 7) return 'summer';
@@ -23,7 +18,7 @@ export function seasonAt(date, lat) {
 }
 
 /**
- * Climate zone from latitude, with an alpine override from (real, un-exaggerated) elevation.
+ * By latitude, but alpine above a real height (not exaggerated, as on the map).
  * @returns {'tropical'|'subtropical'|'temperate'|'boreal'|'polar'|'alpine'}
  */
 export function climateZone(lat, elevationM = 0) {
@@ -36,10 +31,7 @@ export function climateZone(lat, elevationM = 0) {
   return 'polar';
 }
 
-/**
- * Sun position (low-precision, ±1°): altitude above the horizon and azimuth clockwise from
- * north (90 = east), in degrees. The photo game lights the animal from this direction.
- */
+/** In degrees: altitude above the horizon, azimuth clockwise from north. */
 export function sunPositionDeg(date, lat, lng) {
   const d = date.getTime() / 86400000 - 10957.5; // days since J2000.0
   const g = RAD * (357.529 + 0.98560028 * d); // mean anomaly
@@ -56,7 +48,7 @@ export function sunPositionDeg(date, lat, lng) {
   return { altitude: alt / RAD, azimuth: ((az / RAD) % 360 + 360) % 360 };
 }
 
-/** 'day' above 4°, 'twilight' (dawn/dusk, golden hour) down to −8°, otherwise 'night'. */
+/** @returns {'day'|'twilight'|'night'} */
 export function daylightAt(date, lat, lng) {
   const alt = sunPositionDeg(date, lat, lng).altitude;
   if (alt > 4) return 'day';
@@ -64,32 +56,25 @@ export function daylightAt(date, lat, lng) {
   return 'night';
 }
 
-/**
- * Everything the spawn rules and the map palette need about here-and-now.
- * `overrides` (debug panel) can force season / daylight / weather for testing; rules = CONFIG.WORLD, regions = REGIONS.
- */
+/** overrides: a season, daylight, weather or tempC to test with. rules: CONFIG.WORLD; regions: REGIONS. */
 export function contextAt({ lat, lng, date = new Date(), elevationM = 0, weather = null, overrides = {} }, rules, regions) {
   const ctx = {
     season: overrides.season ?? seasonAt(date, lat),
     daylight: overrides.daylight ?? daylightAt(date, lat, lng),
     zone: climateZone(lat, elevationM),
     realm: realmAt(lat, lng),
-    regions: regionsAt(lat, lng, regions), // what lives where you are
-    weather: overrides.weather ?? weather?.condition ?? null, // 'clear' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'storm'
+    regions: regionsAt(lat, lng, regions),
+    weather: overrides.weather ?? weather?.condition ?? null, // as weatherOf(); null = not known
     tempC: overrides.tempC ?? weather?.tempC ?? null,
   };
   ctx.ground = groundCover(ctx, rules);
   return ctx;
 }
 
-/** The season as people there know it: it's warm all year in the tropics. For signs and words; what's about goes by the calendar. */
+/** For signs and words only: what's about goes by the calendar, in the tropics too. */
 export const seasonThere = ({ season, zone }) => (zone === 'tropical' ? 'tropical' : season);
 
-/**
- * What's special for wildlife here and now, in one sentence: the weather when it matters, else the time of day, else the season.
- * @param {{season:string, zone:string, daylight:string, weather:string|null}} ctx
- * @param {{SEASON_NOTE:object, DAYLIGHT_NOTE:object, WEATHER_NOTE:object}} notes  data/world/world-labels.js
- */
+/** What's special for wildlife now, in a sentence: the weather when it matters, else the time of day, else the season. */
 export function noteFor({ season, zone, daylight, weather }, { SEASON_NOTE, DAYLIGHT_NOTE, WEATHER_NOTE }) {
   const warming = daylight === 'day' && (season !== 'winter' || zone === 'tropical'); // a clear sky warms nobody at night or in winter
   return ((weather !== 'clear' || warming) && WEATHER_NOTE[weather]) || DAYLIGHT_NOTE[daylight] || SEASON_NOTE[seasonThere({ season, zone })];
@@ -101,7 +86,7 @@ export function signOf({ season, zone, daylight, weather }) {
   return daylight === 'day' ? ['season', seasonThere({ season, zone })] : ['daylight', daylight];
 }
 
-/** The weather in a word, from the code weather services answer with (WMO 4677): 'clear' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'storm'. */
+/** A WMO 4677 code → 'clear' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'storm' */
 export function weatherOf(code) {
   if (code === 0 || code === 1) return 'clear';
   if (code === 45 || code === 48) return 'fog';
@@ -110,12 +95,7 @@ export function weatherOf(code) {
   return code >= 95 ? 'storm' : 'cloudy';
 }
 
-/**
- * Snow and frost follow the real weather, not the calendar: snowing, or at/below SNOW_BELOW_C →
- * 'snow'; at/below FROST_BELOW_C → 'frost'; otherwise null (the season's greens). Never in the tropics.
- * @param {{zone:string, weather:string|null, tempC:number|null}} ctx
- * @param {{SNOW_BELOW_C:number, FROST_BELOW_C:number}} rules  CONFIG.WORLD
- */
+/** 'snow', 'frost' or null: by the weather, never by the calendar. rules: CONFIG.WORLD */
 export function groundCover({ zone, weather, tempC }, rules) {
   if (zone === 'tropical') return null;
   const known = tempC !== null;

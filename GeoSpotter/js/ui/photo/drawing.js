@@ -1,23 +1,21 @@
-// The circle you draw round the animal: a line of chalk behind your finger, which takes the colour of how round it is so far; as it closes it jumps into the perfect
-// circle it was nearest to. And the hand that shows how it's done, for who never did it (core/photo/hints.js). How round it is: core/photo/circle.js.
-// It only draws, on the paper of overlay.js.
+// The circle you draw round the animal, in the colour of how round it is so far, and the hand that shows how it's done. On the canvas of overlay.js.
 
 import { CONFIG } from '../../config.js';
 import { mixHex } from '../../core/base/colour.js';
 import { TAU, along, clamp } from '../../core/base/maths.js';
 import { smoothingFactor } from '../../core/base/geo.js';
-import { drawIcon } from '../../data/screens/icons.js';
+import { drawIcon } from '../../render/base/icon.js';
 import { COLORS, CRAYONS } from '../../data/screens/theme.js';
 
 const { CIRCLE, RING } = CONFIG.SNAP;
 const WIDTH = 11; // px, with ink on both sides of it…
 const EDGE = 3;
 const FATTER = 0.9; // …and so much thicker for a moment, as it closes
-const JUDGED = 0.2; // so far round you can tell how round it is: until then it's just chalk
+const JUDGED = 0.2; // of the way round: before this you can't tell how round it is, so the line has no colour yet
 const QUICK = 13; // how fast it comes, goes and changes colour (per second)…
 const JUMP = 15; // …and takes its shape
 const LANDS = (RING.FROM - 1) / (RING.FROM - RING.TO); // this far into a beat the ring is on the line
-const HAND = { SIZE: 62, TIP: [10, 2.3] }; // …and where its fingertip is, on its grid of 24
+const HAND = { SIZE: 62, TIP: [10, 2.3] }; // px; TIP: its fingertip, on the icon's grid of 24
 
 /** The colour of a chance, or of how round something is. hues: [[at, crayon], …] */
 export function crayonAt(hues, x) {
@@ -31,12 +29,12 @@ export class Drawing {
     Object.assign(this, { stroke, closed: false, gone: false, seen: 0, round: 1, tint: 0, jump: 0 });
   }
 
-  /** It's a circle, and the photo is taken. */
+  /** It's a circle: the line takes its shape. */
   close() {
     this.closed = true;
   }
 
-  /** The finger lifted, and it was no circle: the line fades. */
+  /** The line fades: it was no circle, or it's been graded. */
   end() {
     this.gone = true;
   }
@@ -63,7 +61,7 @@ export class Drawing {
     this.#line(g, path, WIDTH * (1 + FATTER * Math.sin(Math.PI * this.jump)), mixHex(COLORS.paper, crayonAt(CIRCLE.HUES, this.round), this.tint), this.seen);
   }
 
-  /** How it's done: a hand goes round the animal while the ring comes in, and is back where it started as the ring lands. phase: of the beat, 0…1 */
+  /** The hand is back where it started as the ring lands. phase: of the beat, 0…1 */
   show(g, { x, y }, radius, phase) {
     const share = Math.min(1, phase / LANDS);
     const seen = clamp(share / 0.12) * clamp((1 - phase) / 0.2);

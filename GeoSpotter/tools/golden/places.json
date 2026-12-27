@@ -270,6 +270,38 @@
     ],
     [
      [
+      [{"id":"osm:node/1","kind":"water","lat":69.65,"lng":18.96,"name":"Prestvannet"}],
+      [
+       {"id":"tiles:0","kind":"wild","lat":69.65037519,"lng":18.96,"name":"Prestvannet"},
+       {"id":"tiles:1","kind":"wild","lat":69.65037519,"lng":18.961078896,"name":"Prestvannet"},
+       {"id":"tiles:2","kind":"wild","lat":69.65,"lng":18.961078896,"name":"Prestvannet"},
+       {"id":"tiles:3","kind":"wild","lat":69.64962481,"lng":18.961078896,"name":"Prestvannet"},
+       {"id":"tiles:4","kind":"wild","lat":69.64962481,"lng":18.96,"name":"Prestvannet"},
+       {"id":"tiles:5","kind":"wild","lat":69.64962481,"lng":18.958921104,"name":"Prestvannet"},
+       {"id":"tiles:6","kind":"wild","lat":69.65,"lng":18.958921104,"name":"Prestvannet"},
+       {"id":"tiles:7","kind":"wild","lat":69.65037519,"lng":18.958921104,"name":"Prestvannet"}
+      ]
+     ],
+     ["osm:node/1"]
+    ],
+    [
+     [
+      [{"id":"osm:node/1","kind":"water","lat":69.65,"lng":18.96,"name":"Prestvannet"}],
+      [
+       {"id":"tiles:0","kind":"wild","lat":69.650387909,"lng":18.96,"name":"Prestvannet"},
+       {"id":"tiles:1","kind":"wild","lat":69.650387909,"lng":18.961115469,"name":"Prestvannet"},
+       {"id":"tiles:2","kind":"wild","lat":69.65,"lng":18.961115469,"name":"Prestvannet"},
+       {"id":"tiles:3","kind":"wild","lat":69.649612091,"lng":18.961115469,"name":"Prestvannet"},
+       {"id":"tiles:4","kind":"wild","lat":69.649612091,"lng":18.96,"name":"Prestvannet"},
+       {"id":"tiles:5","kind":"wild","lat":69.649612091,"lng":18.958884531,"name":"Prestvannet"},
+       {"id":"tiles:6","kind":"wild","lat":69.65,"lng":18.958884531,"name":"Prestvannet"},
+       {"id":"tiles:7","kind":"wild","lat":69.650387909,"lng":18.958884531,"name":"Prestvannet"}
+      ]
+     ],
+     ["osm:node/1","tiles:1","tiles:3","tiles:5","tiles:7"]
+    ],
+    [
+     [
       [{"id":"osm:node/1","kind":"fountain","lat":51.5,"lng":-0.1,"name":"Tap"}],
       [
        {"id":"tiles:0","kind":"fountain","lat":51.5001331,"lng":-0.1,"name":"Well"},

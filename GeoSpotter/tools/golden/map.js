@@ -40,7 +40,7 @@ export const tables = {
   'renderSet.beamsFor': {
     ask: (list, spacingM) => [...beamsFor(list.map(([id, metres, rank]) => ({ id, rank, lat: 51.5 + metres / 111195, lng: -0.1 })), spacingM)],
     rows: [
-      [[['b', 0, 0], ['a', 10, 0], ['c', 20, 0]], 90], // nobody waits: the first by id
+      [[['b', 0, 0], ['a', 10, 0], ['c', 20, 0]], 90], // the same rank: the first by id
       [[['b', 0, 0], ['a', 10, 0], ['c', 20, 1]], 90],
       [[['a', 0, 1], ['b', 89.9, 1], ['c', 90.1, 1]], 90],
       [[['a', 0, 1], ['a', 200, 1], ['Z', 0, 1]], 90],
@@ -55,7 +55,7 @@ export const classes = {
     new: () => new GameState({ proximityRadiusM: CONFIG.PROXIMITY.RADIUS_M, hysteresisM: CONFIG.PROXIMITY.HYSTERESIS_M, kinds: CONFIG.POI_KINDS }),
     events: ['poi:enter', 'poi:exit'],
     setPlayer: (it, lat, lng) => it.setPlayer({ lat, lng }),
-    nearest: (it) => it.nearest?.id,
+    nearestOf: (it, many) => it.nearestOf(() => true, many).map(({ poi, distanceM }) => [poi.id, distanceM]),
     nearIds: (it) => [...it.nearIds],
     distances: (it) => [...it.distances],
   },
@@ -79,10 +79,10 @@ export const stories = [
     title: 'In reach, and out of it again',
     of: 'GameState',
     steps: [
-      ['setPois', [poi('a', 99.9), poi('b', 100.1), poi('c', 249, 'farm'), poi('d', -30, 'fountain')]], ['nearIds'], ['nearest'], ['nearestDistanceM'], ['setPlayer', 51.5, -0.1], ['nearIds'], ['nearest'], ['nearestDistanceM'],
+      ['setPois', [poi('a', 99.9), poi('b', 100.1), poi('c', 249, 'farm'), poi('d', -30, 'fountain')]], ['nearIds'], ['nearestOf', 9], ['setPlayer', 51.5, -0.1], ['nearIds'], ['nearestOf', 9], ['nearestOf', 1],
       ['setPlayer', north(-4), -0.1], ['setPlayer', north(-4.2), -0.1], ['setPlayer', 51.5, -0.1], ['isNear', 'a'], ['isNear', 'b'], ['reachOf', poi('a', 0)], ['reachOf', poi('c', 0, 'farm')],
-      ['setPois', [poi('b', 100.1), poi('c', 249, 'farm'), poi('e', 60)]], ['nearIds'], ['distances'], ['nearest'],
-      ['setProximityRadius', 50], ['setProximityRadius', 0], ['reachOf', poi('a', 0)], ['setPois', []], ['nearest'], ['nearestDistanceM'],
+      ['setPois', [poi('b', 100.1), poi('c', 249, 'farm'), poi('e', 60)]], ['nearIds'], ['distances'],
+      ['setProximityRadius', 50], ['setProximityRadius', 0], ['reachOf', poi('a', 0)], ['setPois', []], ['nearestOf', 1],
     ],
   },
 ];

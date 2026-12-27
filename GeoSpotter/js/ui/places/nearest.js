@@ -1,4 +1,4 @@
-// The nearest places of some kind, on a page (Bag → Care, Bag → Stamps): tap one, and the map turns there.
+// The nearest places of some kind, on a page: tap one, and the map turns there.
 
 import { CONFIG } from '../../config.js';
 import { HUE_OF } from '../../data/screens/theme.js';

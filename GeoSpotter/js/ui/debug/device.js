@@ -1,6 +1,6 @@
-// What the page looks like to the browser and the phone, the clipboard, and saving a file.
+// The page as the browser sees it, the clipboard, and saving a file.
 
-/** For a copied log: screen, home-screen app, safe areas, page colour. */
+/** {label: text}, for the head of the log. */
 export function pageInfo() {
   // env() can't be read directly: measure a probe element padded by the insets.
   const probe = document.createElement('div');
@@ -18,7 +18,6 @@ export function pageInfo() {
   };
 }
 
-/** Save data as a JSON file (the browser's download). */
 export function downloadJson(name, data) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
@@ -29,5 +28,5 @@ export function downloadJson(name, data) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
-/** Copy text to the clipboard. Resolves true when that worked (it's only there on https). */
+/** Resolves true when it worked. The clipboard is only there on https. */
 export const copyText = async (text) => navigator.clipboard?.writeText(text).then(() => true, () => false) ?? false;

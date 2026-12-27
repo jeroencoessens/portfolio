@@ -1,22 +1,20 @@
-// The see-through canvas over a page that film, pouches and canisters are on (ui/film/roll-view.js). Measured in frames: a
-// frame is 1 wide, (0, 0) is the middle of the screen. It draws only when something moved. It has a WebGL context of its own,
-// so whoever opens it has to close it.
+// The see-through canvas over a page that film, pouches and canisters are on. It draws only when something moved.
+// Its units: a frame is 1 wide, (0, 0) is the middle of the screen.
 
 import * as THREE from 'three';
+import { dotsPerPx } from '../base/pixels.js';
 import { PITCH } from './layout.js';
 
 const FOV = 30;
-/** calm.matches: somebody who'd rather have things stand still. */
-export const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 export class Stage {
-  /** @param {HTMLElement} holder  the canvas fills it. foot: how much of its bottom has to stay free (pixels): the round X */
+  /** @param {HTMLElement} holder  foot: pixels at its bottom that have to stay free; onFit: it got another size */
   constructor(holder, { foot = 0, onFit = () => {} } = {}) {
     this.holder = holder;
     this.footPx = foot;
     this.onFit = onFit;
     this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer.setPixelRatio(dotsPerPx());
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the shaders work in the screen's own colours
     holder.append(this.renderer.domElement);
     this.scene = new THREE.Scene();
@@ -50,7 +48,7 @@ export class Stage {
     this.renderer.render(this.scene, this.camera);
   }
 
-  /** For tests: skip ahead (a page in the background gets few frames). */
+  /** For tests: a page in the background gets few animation frames. */
   run(seconds) {
     for (let t = 0; t < seconds; t += 1 / 60) this.#move(1 / 60);
     this.#draw();
@@ -80,7 +78,7 @@ export class Stage {
     return this.holder.clientHeight / 2 - y * this.px;
   }
 
-  /** Let go of the graphics card. */
+  /** Always needed: a browser allows only a few WebGL contexts. */
   close() {
     cancelAnimationFrame(this.next);
     removeEventListener('resize', this.#fitAgain);

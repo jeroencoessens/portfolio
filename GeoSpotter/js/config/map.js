@@ -3,38 +3,26 @@
 import { MAP_CLASSES } from './world.js';
 
 export const MAP = {
-  // OpenFreeMap: free, no API key, no request limits (https://openfreemap.org).
-  // Vector tiles use the OpenMapTiles schema; the style in render/map/map-style.js
-  // is our own, so we can make it look like a game instead of a road map.
+  // OpenFreeMap: free, no key, no request limits (https://openfreemap.org). Its tiles have the OpenMapTiles schema.
   TILEJSON_URL: 'https://tiles.openfreemap.org/planet',
   GLYPHS_URL: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-  // Pokémon GO-style camera: pinch/scroll moves the camera along ONE curve that couples
-  // zoom and tilt. Zoomed in, the camera drops low behind you and tilts up until the
-  // horizon and sky show; zoomed out it rises and tilts toward straight down. Unlike
-  // Pokémon GO it keeps going to a bird's-eye view, to plan a walk.
-  START_ZOOM: 17.1, // 25 % further back than the old 17.4 (log2(1.25) ≈ 0.32 zoom levels)
+  START_ZOOM: 17.1,
   MIN_ZOOM: 13.2, // bird's-eye: a few kilometres across
   MAX_ZOOM: 19.2,
-  // [zoom, tilt in degrees from straight down], eased between the stops.
-  // Tilt starts early (Pokémon GO is already well tilted at its farthest zoom) and reaches the
-  // horizon at zoom 18; above that only the distance changes. (Dec 2026: 25 % faster than the
-  // old curve, whose stops sat at 14.2 / 15.2 / 16.2 / 17.2 / 18.3 / 19.2.)
+  // Zoom and tilt are one movement: [zoom, degrees from straight down], eased in between. From zoom 18 on only the distance changes.
   PITCH_CURVE: [[13.2, 0], [14.0, 26], [14.8, 45], [15.6, 57], [16.4, 64], [17.3, 72], [18.0, 79]],
-  // The player sits this far below the screen centre (fraction of the viewport height)
-  // when the camera is tilted; it slides to the centre as the view turns top-down.
+  // You stand this far below the middle of the screen (share of its height) when the camera is tilted, in the middle when it looks straight down.
   PLAYER_SCREEN_OFFSET: 0.15,
-  // Objects grow when you zoom out below this zoom, so they stay visible from the sky
-  // (×2 per zoom level × this factor, capped).
+  // Below this zoom everything on the map grows, so you still see it from the sky: ×2 per zoom level × GROWTH, up to MAX_SCALE.
   OBJECT_ZOOM_REF: 16.4,
   OBJECT_ZOOM_GROWTH: 0.75,
   OBJECT_ZOOM_MAX_SCALE: 7,
-  MAX_PIXEL_RATIO: 2, // caps GPU load on high-DPI phones
+  MAX_PIXEL_RATIO: 2, // so many dots for each px at most: for the map, and for everything else that's drawn
 };
 
 const [MAJOR, MINOR] = [['motorway', 'trunk', 'primary', 'secondary', 'tertiary'], ['minor', 'service', 'track', 'busway', 'raceway']];
 
-// What's drawn of the tiles (OpenMapTiles' layers and classes: https://openmaptiles.org/schema/), from the bottom up; nothing that's in
-// a tunnel. Both apps draw it from this list.
+// What's drawn of the tiles (layers and classes: https://openmaptiles.org/schema/), from the bottom up; nothing that's in a tunnel.
 //   from      a layer of the tiles
 //   colours   a colour of the season's palette (data/world/atmosphere.js) → the classes that have it. For grass: its subclasses
 //   colour    …of everything else in that layer; without one, nothing else of it is drawn
@@ -46,12 +34,11 @@ export const MAP_LAYERS = [
     id: 'landcover', from: 'landcover', colours: { forest: ['wood'], wetland: ['wetland'], farmland: ['farmland'], sand: ['sand'], rock: ['rock'], ice: ['ice'] },
     grass: { park: MAP_CLASSES.PARK_GRASS, scrub: ['scrub', 'heath', 'fell'] }, colour: 'meadow',
   },
-  // Nature reserves and national parks: a soft wash and a dashed edge, so you can see you're inside one.
   { id: 'nature-reserve', from: 'park', opacity: 0.25, colour: 'meadow' },
   { id: 'nature-reserve-edge', from: 'park', opacity: 0.7, colour: 'forest', width: [1, 4], dash: [3, 2] },
   { id: 'waterway', from: 'waterway', colour: 'waterLine', width: [1.5, 12] },
   { id: 'water', from: 'water', colour: 'water', outline: 'waterLine' },
-  { id: 'building', from: 'building', opacity: 0.7, colour: 'building', outline: 'buildingOutline' }, // muted, so nature and what's on the map stand out
+  { id: 'building', from: 'building', opacity: 0.7, colour: 'building', outline: 'buildingOutline' },
   // Roads: their casings first.
   { id: 'road-major-casing', from: 'transportation', colours: { roadCasing: MAJOR }, width: [4, 64], round: true },
   { id: 'road-minor-casing', from: 'transportation', colours: { roadCasing: MINOR }, width: [2.5, 44], round: true },
@@ -62,57 +49,40 @@ export const MAP_LAYERS = [
 ];
 
 export const CAMERA = {
-  // Drag spins the world like a turntable around the player: the ground under your finger
-  // follows it (Pokémon GO).
-  DRAG_ROTATE_DEG_PER_PX: 0.3, // only used right next to the player, where angles are noisy
-  // Sensitivity multipliers (also sliders in the debug panel; your choice is remembered).
-  DRAG_SENSITIVITY: 1, // 1 = the world turns exactly as far as your finger travels around you
-  ZOOM_SENSITIVITY: 1, // pinch / scroll / trackpad zoom speed
+  // Dragging turns the world around you like a turntable: the ground stays under your finger.
+  DRAG_ROTATE_DEG_PER_PX: 0.3, // only right next to you, where the angle of a finger is noise
+  DRAG_SENSITIVITY: 1, // 1 = exactly as far as your finger travels around you (a slider in the debug panel, and so is the next one)
+  ZOOM_SENSITIVITY: 1,
   SPIN_FRICTION: 4.5, // a flick keeps spinning; higher = stops sooner (per second)
   MAX_SPIN_DEG_PER_S: 300,
   KEY_ROTATE_DEG_PER_S: 90, // Q / E on desktop
   ZOOM_SHARPNESS: 10, // how fast scroll-wheel zoom eases in (per second)
-  // Zooming with one finger (core/map/tap-zoom.js): tap, tap again within MS and APART_PX, hold, and slide down (closer) or up (further).
-  // LEVEL_PX is one zoom level (MapLibre's own takes 128: here the whole way out has to fit under one thumb); a double tap that doesn't
-  // slide is one STEP closer.
+  // Zooming with one finger: tap, tap again within MS and APART_PX, hold, and slide down (closer) or up. LEVEL_PX: one zoom level; STEP: a double tap
+  // that doesn't slide.
   TAP_ZOOM: { MS: 300, APART_PX: 40, SLIDE_PX: 4, LEVEL_PX: 96, STEP: 1 },
-  // Off: the compass only turns your character, never the camera. Debug option to turn it on.
-  ROTATE_WITH_HEADING: false,
+  ROTATE_WITH_HEADING: false, // does the compass turn the camera too, not only you? (an option in the debug panel)
   HEADING_SMOOTH_TIME_S: 0.6,
   HEADING_RESUME_MS: 4000, // after you rotate by hand, heading-follow waits this long
-  // GPS display smoothing (spring time, seconds): the avatar and the locked camera follow
-  // where the filter predicts you are. Standing still, GPS drift is pure noise, so the
-  // spring gets softer; walking, it tightens so the avatar doesn't lag behind.
+  // How softly you and the camera follow where the filter says you are (spring time): softer at rest, where all movement is noise.
   FOLLOW_SMOOTH_TIME_S: 1.0,
   REST_SMOOTH_TIME_S: 2.5,
-  // The camera orbits the player's own ground height (smoothed), not whatever terrain
-  // happens to be under the screen centre, so slopes don't make the view bob.
-  ELEVATION_SHARPNESS: 3,
+  ELEVATION_SHARPNESS: 3, // how fast the camera follows the height of the ground you stand on (per second)
 };
 
-// Gentle relief from a free elevation model (Mapterhorn: no key, no rate limit,
-// commercial use OK — https://mapterhorn.com/faq). Toggle it in the debug panel.
+// Relief, from Mapterhorn: free, no key, no rate limit, commercial use is fine (https://mapterhorn.com/faq).
 export const TERRAIN = {
   DEM_TILEJSON_URL: 'https://tiles.mapterhorn.com/tilejson.json',
-  // Finest elevation tiles to fetch. z12 (~12 m per pixel) is plenty for gentle relief and exists everywhere on
-  // land; finer ones only in some countries (elsewhere every request is a 404). One tile covers a whole
-  // neighbourhood, so the heights around you stay loaded.
-  DEM_MAX_ZOOM: 12,
-  EXAGGERATION: 1.3, // 1 = real heights. Keep it low: this is texture, not a mountain sim
-  HILLSHADE_EXAGGERATION: 0.25, // soft shading on slopes, visible even when heights are small
+  DEM_MAX_ZOOM: 12, // about 12 m per pixel; finer ones exist only in some countries (elsewhere every request is a 404)
+  EXAGGERATION: 1.3, // 1 = real heights
+  HILLSHADE_EXAGGERATION: 0.25,
 };
 
 export const RENDER = {
-  // Location games exaggerate object size so things read from a tilted camera.
-  // Multiplies every POI and the avatar (on top of their own `scale`).
-  WORLD_SCALE: 2.4,
-  // Level of detail: core/map/render-set.js decides, both apps draw it the same way.
-  //   full  – everything in reach, roaming animals and the nearest things within FULL_M, up to FULL_MAX:
-  //           the whole model with its moving parts and effects (a few draw calls each)
-  //   model – everything else up to MODEL_M: the same model in one piece with fewer triangles, still
-  //           moving a little (one draw call for all of a kind), so what you see is what is there
-  //   low   – beyond that, out to the horizon: the same again, in as few triangles as it takes to recognise it,
-  //           without its ring, shadow and gem
+  WORLD_SCALE: 2.4, // everything on the map is this much larger than life, on top of its own `scale`
+  // Level of detail (core/map/render-set.js):
+  //   full   everything in reach, roaming animals and the nearest within FULL_M, up to FULL_MAX: with moving parts and effects (a few draw calls each)
+  //   model  up to MODEL_M: in one piece, fewer triangles, still moving a little (one draw call for all of a kind)
+  //   low    out to the horizon: as few triangles as it takes to recognise it, without ring, shadow and gem
   FULL_M: 130,
   FULL_MAX: 32,
   FULL_HYSTERESIS_M: 15, // switch at ± this, so nothing flickers at the edge
@@ -121,32 +91,26 @@ export const RENDER = {
   MODEL_DETAIL: 0.55, // share of the full model's roundness (segments)
   LOW_DETAIL: 0.3,
   LOW_MIN_PART: 0.16, // …and parts smaller than this share of the model's height are left out
-  // Far models grow with (distance / FULL_M)^MODEL_GROWTH, up to MODEL_MAX_GROWTH, so you can still
-  // tell what they are.
+  // Far models grow with (distance / FULL_M)^MODEL_GROWTH, up to MODEL_MAX_GROWTH.
   MODEL_GROWTH: 0.3,
   MODEL_MAX_GROWTH: 2.4,
-  // Zooming out makes everything grow (MAP.OBJECT_ZOOM_…), but these only take this share of it, or they'd cover the map: animals
-  // you don't recognise yet, and rescue places without a beam of their own (most enclosures of a zoo).
+  // Of the growing as you zoom out (MAP.OBJECT_ZOOM_…) this share for what would cover the map: dark shapes, and rescue places without a beam of their own.
   QUIET_GROWTH: 0.4,
   BEAM_SPACING_M: 90, // rescue places closer together than this share one light beam
-  RARE_SPACING_M: 400, // and the rarest animal within this has one of its own, a slim gold one: something to walk to, before you know what it is
-  // Further away than this an animal is only a dark shape: you find out who it is by walking there (owner, Dec 2026). The same as
-  // your reach, so it shows itself at the moment you can do something. Plants, trees and fungi always show.
-  KNOW_M: 100,
-  // Frames per second: smooth while the view moves or something happens, calmer otherwise (battery, heat).
-  MAX_FPS: 60,
-  CALM_FPS: 30,
+  RARE_SPACING_M: 400, // the rarest animal within this has a slim gold one, also while you don't know what it is
+  KNOW_M: 100, // further away an animal is only a dark shape (plants always show). The same as your reach: it shows itself when you can do something
+  MAX_FPS: 60, // while the view moves or something happens…
+  CALM_FPS: 30, // …and otherwise (battery, heat)
 };
 
-// Player avatar.
 export const PLAYER = {
-  scale: 1.5, // relative to WORLD_SCALE; a bit larger than POIs so you never lose yourself
+  scale: 1.5, // relative to WORLD_SCALE
   bodyColor: '#b5503a',
 };
 
 export const COLORS = {
-  POI_NEAR: '#eab94e', // material colour of a POI while the player is in range (gold = "you can act")
-  POI_NEAR_EMISSIVE: '#5a3d08', // extra glow while in range
+  POI_NEAR: '#eab94e', // in reach: gold is what you can do something with…
+  POI_NEAR_EMISSIVE: '#5a3d08', // …and its glow
   POI_DONE: '#c3c1b0', // ring colour once liberated
   POI_VISITED: '#a79ac0', // a stop just after a visit (fades back to its own colour)
   HIDDEN: '#4c5248', // an animal too far away to tell what it is (RENDER.KNOW_M): a dark shape…

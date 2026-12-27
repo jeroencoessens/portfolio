@@ -1,17 +1,11 @@
-// The one style of both apps: TOYS OF PAINTED WOOD. What you press is one: thick, round, and it goes down when you press it. What you can't
-// press lies flat. The colours are those of a walk: leaf, moss, gold, amber, auburn, bark, a lake; calm, on cream paper, so your film and the
-// animals are the brightest things there are. The rules: docs/UI.md. To see all of it and try other values: tools/style.html.
-//
-// Another colour, corner, size or typeface: change it here and nowhere else. The web's css/theme.css is written from this
-// (tools/check.py --save), and so is the app's UI/Theme.uss (its Tools/sync-web.sh). What a button or a card is made of is in
-// css/pieces.css, also for both. Only constants, and the colours mixed from them.
+// The colours, letters and sizes of both apps: css/theme.css is written from this by tools/check.py --save, the app's UI/Theme.uss by its
+// Tools/sync-web.sh. The rules of the style: docs/UI.md. To see it and try other values: tools/style.html.
 
 import { boxOf, mixed } from './crayons.js';
 
-// ---------- colours: a box of crayons ----------
+// --- colours ---
 
-/** Each crayon as it is at its brightest: [how light, how much colour, its place on the circle] (crayons.js). The dark ones have paper-coloured
- *  words on them, the light ones ink: which, follows. */
+/** Each crayon at its brightest: [how light, how much colour, its place on the circle] (crayons.js). */
 export const HUES = {
   gold: [0.81, 0.135, 84],
   amber: [0.71, 0.115, 62],
@@ -25,7 +19,7 @@ export const HUES = {
   moss: [0.74, 0.1, 112],
 };
 
-/** …and the tones each of them comes in: so much darker, or as light as this with no more colour than `most`, or only this much of it in linen. */
+/** The tones each of them comes in (boxOf in crayons.js). */
 export const TONES = {
   bright: {}, // a band, what's chosen, the pebble under a pictogram
   edge: { darker: 0.11 }, // the side of something bright
@@ -34,35 +28,35 @@ export const TONES = {
   wash: { in: 0.07 }, // a page
 };
 
-/** What's under the colours: the words, a card, and the linen every page is made of. */
+/** The words, a card, and what every page is made of. */
 export const GROUND = { ink: mixed([0.31, 0.03, 135]), paper: mixed([0.99, 0.012, 90]), linen: [0.965, 0.018, 88] };
 
-/** crayon → its tones: '#rrggbb' each, and `on`: the colour of the words on its bright one. On a screen the class `hue-…` gives them to whatever is
- *  in it, as --bright, --edge… */
+/** crayon → its tones, '#rrggbb' each, and `on`: the colour of words on its bright one. The class `hue-…` gives them to what's in it, as --bright, --edge… */
 export const CRAYONS = boxOf(HUES, TONES, GROUND);
 
-/** Whose crayon is which. A page has one of its own, so you know where you are before you've read a word. */
+/** Who has which crayon. */
 export const HUE_OF = {
   game: 'leaf', // what isn't on a page: the map, the first screen
   page: { me: 'heather', buddy: 'bramble', walks: 'river', collection: 'leaf', items: 'amber', care: 'auburn', stamps: 'lake' },
   role: { blossom: 'bramble', feeder: 'leaf', pollinator: 'gold', sower: 'amber', nibbler: 'moss', catcher: 'lake', hunter: 'auburn', recycler: 'heather', builder: 'river', free: 'blossom' },
   biome: { forest: 'leaf', park: 'moss', meadow: 'bramble', wetland: 'lake', water: 'river', beach: 'gold', farmland: 'amber', mountain: 'heather', urban: 'blossom' },
-  // Places are close to their colour on the map (CONFIG.POI_KINDS): red where animals are held, orange for what's only a symbol.
+  // close to their colour on the map (CONFIG.POI_KINDS): red where animals are held, orange for a symbolic scene
   kind: {
     captivity: 'auburn', exploitation: 'auburn', farm: 'auburn',
     snare: 'amber', birdtrap: 'amber', ghostnet: 'amber', shed: 'amber', truck: 'amber', pettrade: 'amber', fastfood: 'amber', fishcounter: 'amber', fur: 'amber', lab: 'amber',
     sanctuary: 'blossom', vegan: 'moss', forest: 'leaf', green: 'leaf', water: 'river', wild: 'gold', fountain: 'lake',
   },
   film: { film: 'amber', film800: 'river', film3200: 'heather' }, // the label of a canister: for the day, for shade, for the night
+  fast: { run: 'leaf', bike: 'river', vehicle: 'heather' }, // too fast for wildlife, and what still counts
   season: { spring: 'moss', summer: 'gold', autumn: 'amber', winter: 'river', tropical: 'leaf' },
   daylight: { day: 'gold', twilight: 'blossom', night: 'heather' },
   weather: { clear: 'gold', cloudy: 'river', fog: 'heather', rain: 'river', snow: 'lake', storm: 'heather' },
 };
 
-/** What has one meaning, everywhere. */
+/** Each of these has one meaning, everywhere. */
 export const COLORS = {
   ink: GROUND.ink, // words, pictograms, what lies over the map or a photo
-  veil: `${GROUND.ink}80`, // over whatever is under a card
+  veil: `${GROUND.ink}80`, // over what's under a card
   paper: GROUND.paper, // a card, a button, words on something dark
   quiet: mixed([0.5, 0.025, 130]), // words that come second
   faint: mixed([0.83, 0.02, 120]), // …on ink
@@ -71,18 +65,16 @@ export const COLORS = {
   help: CRAYONS.auburn.bright, // something ran out, or went wrong
 };
 
-/** Film: its black edge, the letters the camera prints on it, and a frame that isn't developed yet with what's drawn on it. The rest of a
- *  frame is in film.js. */
+/** Film: its edge, what the camera prints on it, and a frame you don't have yet with what's drawn on it. */
 export const FILM = { base: '#1d1b19', print: '#f3a63b', blank: '#5a3c28', shape: '#c79a68', hint: '#d9ac79' };
 
-/** The light in the room where you open a lost roll, from the middle out: a darkroom's red lamp, and then the light table. In between it
- *  takes the colours of the frame you look at. */
+/** The light where you open a lost roll, from the middle out: the darkroom, and the light table. */
 export const ROOMS = {
   dark: ['#4a100c', '#210908', '#0b0706'],
   table: ['#ffffff', '#ffffff', '#efede8'],
 };
 
-/** Who's on the strip of film of the first screen, each on the colour of its picture. */
+/** Who's on the strip of film of the first screen. */
 export const FIRST_FILM = [
   { icon: 'art:frog', color: '#4a8a3c' },
   { icon: 'art:owl', color: '#35466b' },
@@ -91,10 +83,9 @@ export const FIRST_FILM = [
   { icon: 'art:stag', color: '#7a5a34' },
 ];
 
-// ---------- letters ----------
+// --- letters ---
 
-/** The typeface of everything but film: round and thick, with strokes that end like those of the pictograms. On the web it comes in parts, a
- *  file for each weight, and a browser only asks for the ones it needs: name of a part → the characters in it. */
+/** The typeface of everything but film. On the web it comes in parts, a file for each weight; parts: name → the characters in it. */
 export const FONT = {
   family: 'M PLUS Rounded 1c',
   file: 'https://cdn.jsdelivr.net/npm/@fontsource/m-plus-rounded-1c@6.0.0/files/m-plus-rounded-1c-{0}-{1}-normal.woff2', // part, weight
@@ -104,10 +95,9 @@ export const FONT = {
   },
 };
 
-/** Two weights: to read, and to see from afar. */
 export const WEIGHTS = { text: 500, bold: 900 };
 
-/** The sizes of type, in px at the usual setting of a phone. Nothing is smaller: what doesn't fit like this doesn't belong on the screen. */
+/** In px, at a phone's usual setting. Nothing on a screen is smaller than `small`. */
 export const TYPE = {
   small: 14, // a second line, a label
   text: 17, // to read
@@ -116,13 +106,13 @@ export const TYPE = {
   huge: 56, // one number, the name of the game
 };
 
-// ---------- shapes, in px ----------
+// --- shapes, in px ---
 
 export const SHAPES = {
   card: 26, // the corners of a card
   tile: 22, // …of one you can press
   picture: 16, // …of a picture on it
-  pill: 40, // …of what's round at both ends: more than half as high as the highest one
+  pill: 40, // …of what's round at both ends: more than half the height of the highest one
   base: 6, // how thick a button is: what you see of its side
   stroke: 2, // an outline
   button: 58, // how high a button is
@@ -130,5 +120,5 @@ export const SHAPES = {
 
 const PETALS = 11;
 const around = (r, petal) => [Math.sin, Math.cos].map((f, i) => (12 + (i ? -r : r) * f((petal / PETALS) * 2 * Math.PI)).toFixed(2)).join(' ');
-/** The sticker on what's new to you: a golden flower with a word on it. Its outline, on a grid of 24. */
+/** The outline of the golden flower on what's new, on a grid of 24. */
 export const STICKER = `M${around(9.9, 0)} ${Array.from({ length: PETALS }, (_, i) => `Q${around(13.6, i + 0.5)} ${around(9.9, i + 1)}`).join(' ')} Z`;

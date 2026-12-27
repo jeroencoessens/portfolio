@@ -1,4 +1,4 @@
-// The shapes of plants, trees and fungi (how a model is described: data/models/models.js).
+// The shapes of plants, trees and fungi (how a model is written down: data/models/models.js).
 
 import { bloom, LEAN, rod, round, toward, turned, UP } from './kit.js';
 
@@ -12,24 +12,23 @@ const teeth = (n, long, from, to) => {
   }).flat();
   return [[0, 0], ...right, [0, long], ...right.map(([x, y]) => [-x, y]).reverse()];
 };
-/** An ivy leaf, hanging: five points and a notch for its stalk. */
 const IVY_LEAF = [[0, -0.95], [0.28, -0.42], [0.86, -0.36], [0.5, 0.12], [0.7, 0.66], [0.2, 0.44], [0, 0.6], [-0.2, 0.44], [-0.7, 0.66], [-0.5, 0.12], [-0.86, -0.36], [-0.28, -0.42]];
 /** Half the size of the stone that lichens grow on. */
 const STONE = [1.05, 0.62, 0.86];
 
-/** A ball of stiff, pointed leaves: a yucca's head. */
-const spiky = ([x, y, z], long, n) => Array.from({ length: n }, (_, i) => { // spread evenly over a ball
+/** A ball of stiff, pointed leaves. */
+const spiky = ([x, y, z], long, n) => Array.from({ length: n }, (_, i) => {
   const up = 1 - ((i + 0.5) / n) * 1.6;
   const a = i * 2.39996;
   const flat = Math.sqrt(1 - up * up);
   const way = [Math.cos(a) * flat, up, Math.sin(a) * flat];
   return { g: ['cone', round(long * 0.16), long, 4], m: i % 3 ? 'main' : 'dark', r: toward(...way), p: [x + way[0] * long * 0.45, y + way[1] * long * 0.45, z + way[2] * long * 0.45].map(round) };
 });
-/** Fruit or blossom all over a tree's crown, for a species that has it (`crest`). */
+/** Fruit or blossom all over a tree's crown (`crest`). */
 const FRUIT = [[-0.52, 1.74, -0.5], [0.12, 1.62, -0.7], [0.62, 1.86, -0.38], [-0.1, 2.2, -0.68], [0.52, 2.36, -0.42], [-0.62, 2.2, -0.22], [0.86, 2.36, 0.06], [-0.32, 2.72, -0.42], [0.3, 2.84, -0.14], [-0.68, 1.8, 0.22], [0.5, 1.8, 0.52], [0, 2.5, 0.5], [0.62, 2.7, 0.4]];
 
 export const PLANTS = {
-  flower: { // a daisy: many narrow petals round a yellow heart
+  flower: { // a daisy
     motion: 'sway', h: 1.9, parts: [
       rod([0, 0, 0.05], [0, 1.5, 0], 0.055, 'stem'),
       rod([0.12, 0, 0.2], [0.62, 0.92, 0.25], 0.045, 'stem'),
@@ -41,7 +40,7 @@ export const PLANTS = {
       { g: ['sphere', 0.14, 8, 5], m: 'yellow', s: [1, 0.55, 1], r: [LEAN, 0, 0], p: [0.62, 0.98, 0.17] },
     ],
   },
-  poppy: { // a bowl of big petals
+  poppy: {
     motion: 'sway', h: 1.9, parts: [
       rod([0, 0, 0.05], [0.04, 0.8, 0.12], 0.045, 'stem'),
       rod([0.04, 0.78, 0.12], [0, 1.42, 0], 0.045, 'stem'),
@@ -54,7 +53,7 @@ export const PLANTS = {
       { g: ['sphere', 0.1, 8, 6], m: 'yellow', p: [-0.58, 0.98, 0.09] },
     ],
   },
-  dandelion: { // a pompom of narrow petals, and one gone to seed
+  dandelion: {
     motion: 'sway', h: 1.7, parts: [
       rod([0, 0, 0.05], [0, 1.24, 0], 0.055, 'stem'),
       rod([0.14, 0, 0.2], [0.6, 1.02, 0.28], 0.045, 'stem'),
@@ -66,7 +65,7 @@ export const PLANTS = {
       { g: ['sphere', 0.07, 6, 4], m: 'wood', p: [0.6, 1.03, 0.28] },
     ],
   },
-  heather: { // stalks full of little bells
+  heather: {
     motion: 'sway', h: 1.6, parts: [
       ...[[-0.36, 0.1, -0.2, 1.05], [0.05, -0.1, 0.05, 1.35], [0.42, 0.15, 0.25, 0.95]].flatMap(([x, z, lean, h]) => [
         rod([round(x * 0.5), 0, round(z * 0.5)], [round(x + lean * 0.5), h, z], 0.035, 'stem'),
@@ -117,7 +116,7 @@ export const PLANTS = {
       { g: ['dome', 0.38, 10, 5], m: 'snow', s: [1, 0.4, 1], p: [-0.3, 2.95, -0.1], when: 'snow' },
     ],
   },
-  baobab: { // more trunk than crown
+  baobab: {
     motion: 'sway', h: 3, parts: [
       { g: ['cylinder', 0.44, 0.72, 1.7, 9], m: 'wood', p: [0, 0.85, 0], ground: true },
       ...[[0.62, 2.4, 0.1], [-0.66, 2.3, -0.1], [0.1, 2.6, -0.42], [-0.12, 2.5, 0.5]].flatMap(([x, y, z]) => [
@@ -153,7 +152,7 @@ export const PLANTS = {
       { g: ['sphere', 0.5, 10, 6], m: 'main', s: [0.28, 0.07, 1.25], r: [0.45, 5.38559, 0], p: [0.25, 2.45, 0] },
     ],
   },
-  shrub: { // a bush in blossom
+  shrub: {
     motion: 'sway', h: 1.5, parts: [
       { g: ['ico', 0.66], m: 'main', p: [0, 0.6, 0] },
       { g: ['ico', 0.5], m: 'main', r: [0, 0.6, 0], p: [0.52, 0.46, 0.18] },
@@ -166,7 +165,7 @@ export const PLANTS = {
       { g: ['dome', 0.42, 10, 5], m: 'snow', s: [1, 0.4, 1], p: [-0.45, 0.82, -0.15], when: 'snow' },
     ],
   },
-  berry: { // a bush full of clusters
+  berry: {
     motion: 'sway', h: 1.5, parts: [
       { g: ['ico', 0.66], m: 'leaf', p: [0, 0.64, 0] },
       { g: ['ico', 0.5], m: 'leaf', r: [0, 0.6, 0], p: [0.52, 0.48, 0.18] },
@@ -176,7 +175,7 @@ export const PLANTS = {
         .flatMap(([x, y, z], i) => [[0, 0, 0], [0.13, -0.09, 0.02], [-0.1, -0.12, 0.03]].slice(0, i < 8 ? 3 : 2).map(([dx, dy, dz], k) => ({ g: ['sphere', k ? 0.1 : 0.125, 6, 4], m: 'main', p: [x + dx, y + dy, z + dz].map(round) }))),
     ],
   },
-  fern: { // a ring of fronds that arch over, toothed on both sides
+  fern: {
     motion: 'sway', h: 1.3, parts: Array.from({ length: 8 }, (_, i) => {
       const a = (i / 8) * Math.PI * 2;
       const k = [1, 0.8, 0.92, 0.86][i % 4];
@@ -189,7 +188,7 @@ export const PLANTS = {
       });
     }).flat(),
   },
-  nettle: { // pairs of toothed leaves up a straight stem, each crosswise on the last
+  nettle: {
     motion: 'sway', h: 1.8, parts: [[0, 0, 1.6], [0.46, 0.2, 1.2], [-0.42, 0.26, 1.35]].flatMap(([x, z, h], n) => [
       rod([x * 0.7, 0, z * 0.7], [x, h, z], 0.032, 'dark'),
       ...[0.38, 0.68, 1].flatMap((u, i) => [0, 1].map((side) => {
@@ -202,7 +201,7 @@ export const PLANTS = {
       })),
     ]),
   },
-  ivy: { // five-pointed leaves climbing up a trunk
+  ivy: {
     h: 2.1, parts: [
       { g: ['cylinder', 0.38, 0.5, 2, 9], m: 'wood', p: [0, 1, 0.1] },
       ...[[3.1, 0.24, 0.3], [2.5, 0.36, 0.26], [3.7, 0.42, 0.28], [2.95, 0.6, 0.28], [2.1, 0.62, 0.22], [4.2, 0.7, 0.24], [3.45, 0.84, 0.26], [2.6, 0.9, 0.26], [3.95, 1.06, 0.22], [3.05, 1.14, 0.26], [2.2, 1.16, 0.2], [3.5, 1.36, 0.22], [2.7, 1.42, 0.22], [3.15, 1.64, 0.2], [3.8, 1.66, 0.16], [2.5, 1.74, 0.16], [1.2, 0.4, 0.26], [0.4, 0.7, 0.24], [5.2, 0.5, 0.26], [5.8, 1, 0.2], [0.9, 1.1, 0.2]]
@@ -214,7 +213,7 @@ export const PLANTS = {
         rod([Math.sin(a) * (0.5 - y * 0.06), y, 0.1 + Math.cos(a) * (0.5 - y * 0.06)], [Math.sin(b) * (0.5 - top * 0.06), top, 0.1 + Math.cos(b) * (0.5 - top * 0.06)], 0.03, 'dark'))),
     ],
   },
-  bracket: { // shelves on a trunk: an edge, a band and a heart
+  bracket: {
     h: 2.3, parts: [
       { g: ['cylinder', 0.38, 0.52, 1.8, 9], m: 'wood', p: [0, 0.9, 0.25] },
       { g: ['cone', 0.2, 0.4, 4], m: 'wood', p: [-0.16, 1.94, 0.3] },
@@ -223,7 +222,7 @@ export const PLANTS = {
         { g: ['sphere', round(r * k), 10, 5], m, s: [1.12, round(thick / k), 0.95], r: [0.12, turn, 0], p: [x, round(y + up), round(-0.12 - (1 - k) * r * 0.25)] }))),
     ],
   },
-  inkcap: { // tall shaggy bells whose edge turns to ink
+  inkcap: {
     motion: 'sway', h: 1.5, parts: [[0, 0, 1], [0.46, 0.2, 0.68], [-0.4, 0.26, 0.56]].flatMap(([x, z, k]) => [
       { g: ['cylinder', 0.075, 0.1, 0.8], m: 'cream', s: [k, k, k], p: [x, round(0.4 * k), z] },
       { g: ['cylinder', 0.2, 0.27, 0.1, 10], m: 'ink', s: [k, k, k], p: [x, round(0.6 * k), z] },
@@ -237,7 +236,7 @@ export const PLANTS = {
       { g: ['sphere', 0.1, 7, 5], m: 'white', s: [k, 0.7 * k, k], p: [x, round(1.4 * k), z] },
     ]),
   },
-  puffball: { // balls with little warts and a hole for the spores
+  puffball: {
     motion: 'sway', h: 1.1, parts: [[0, 0, 1], [0.66, 0.16, 0.66], [-0.58, 0.24, 0.52]].flatMap(([x, z, k]) => [
       { g: ['cylinder', 0.3, 0.2, 0.36], m: 'light', s: [k, k, k], p: [x, round(0.18 * k), z] },
       { g: ['sphere', 0.44], m: 'main', s: [k, 0.92 * k, k], p: [x, round(0.6 * k), z] },
@@ -264,7 +263,7 @@ export const PLANTS = {
       { g: ['sphere', 0.065, 6, 5], m: 'white', p: [-0.05, 0.98, -0.28] },
     ],
   },
-  grass: { // a tuft of blades with plumes
+  grass: {
     motion: 'sway', h: 2.1, parts: [
       ...Array.from({ length: 13 }, (_, i) => {
         const a = i * 2.4;
@@ -279,7 +278,7 @@ export const PLANTS = {
       ]),
     ],
   },
-  lichen: { // lichens and mosses: rosettes on a stone
+  lichen: { // mosses too
     h: 1, parts: [
       { g: ['sphere', 1, 9, 6], m: 'rock', s: STONE, r: [0, 0.35, 0], p: [0, 0.3, 0.1] },
       { g: ['sphere', 0.42, 7, 5], m: 'rock', s: [1.1, 0.7, 1], p: [-1.02, 0.14, -0.3] },
@@ -288,18 +287,11 @@ export const PLANTS = {
           const far = Math.hypot(x, y, z);
           const p = [x, y, z].map((v, k) => (v / far) * STONE[k]);
           const out = p.map((v, k) => v / STONE[k] ** 2);
-          const [nx, ny, nz] = out.map((v) => v / Math.hypot(...out)); // straight out of the stone
+          const [nx, ny, nz] = out.map((v) => v / Math.hypot(...out));
           const on = (up) => [p[0] + nx * up, p[1] + ny * up + 0.3, p[2] + nz * up + 0.1].map(round);
           const flat = (size, m, up) => ({ g: ['circle', round(r * size), 7], m, r: [round(-Math.asin(ny)), round(Math.atan2(nx, nz)), 0], p: on(up) });
           return [{ g: ['cylinder', round(r * 0.8), r, 0.1, 8], m: 'main', r: toward(nx, ny, nz), p: on(0.02) }, flat(0.56, 'dark', 0.078), ...(i < 5 ? [flat(0.26, 'light', 0.084)] : [])];
         }),
-    ],
-  },
-  sprout: { // what isn't in the list is drawn as this
-    motion: 'sway', h: 1, parts: [
-      { g: ['sphere', 0.65, 12, 6], m: 'main', s: [1.2, 0.35, 1.2], p: [0, 0.05, 0], ground: true },
-      { g: ['cylinder', 0.04, 0.05, 0.5, 5], m: 'stem', p: [0, 0.42, 0] },
-      { g: ['sphere', 0.35, 10, 6], m: 'leaf', s: [1, 0.15, 0.5], r: [0, 0, 0.6], p: [0.25, 0.68, 0], pair: true },
     ],
   },
   cactus: {
@@ -313,7 +305,7 @@ export const PLANTS = {
       { g: ['sphere', 0.13, 8, 6], m: 'pink', p: [0, 2.1, 0] },
     ],
   },
-  clover: { // leaves of three, and round flower heads
+  clover: {
     motion: 'sway', h: 1.2, parts: [
       ...[[0.12, 0.62, -0.42, 0], [-0.52, 0.5, -0.16, 0.7], [0.56, 0.46, 0.06, 1.4], [-0.1, 0.42, 0.4, 0.3]].flatMap(([x, y, z, turn]) => [
         rod([round(x * 0.3), 0, round(z * 0.3)], [x, y, z], 0.03, 'stem'),
@@ -329,7 +321,7 @@ export const PLANTS = {
       ]),
     ],
   },
-  acacia: { // a flat crown; stone pines and rain trees too. `crest`: a flamboyant's flowers
+  acacia: { // stone pines and rain trees too; `crest`: a flamboyant's flowers
     motion: 'sway', h: 3, parts: [
       { g: ['cylinder', 0.12, 0.2, 1.3, 7], m: 'wood', p: [0, 0.65, 0] },
       rod([0, 1.2, 0], [0.62, 2.16, 0.1], 0.085, 'wood'), rod([0, 1.2, 0], [-0.58, 2.12, -0.12], 0.085, 'wood'), rod([0, 1.25, 0], [0.04, 2.2, -0.42], 0.075, 'wood'),
@@ -340,7 +332,7 @@ export const PLANTS = {
       { g: ['dome', 1.02, 12, 4], m: 'snow', s: [1.05, 0.24, 0.9], p: [0, 2.6, 0], when: 'snow' },
     ],
   },
-  yucca: { // Joshua trees and dragon trees: heads of stiff leaves on bare branches
+  yucca: { // Joshua trees and dragon trees too
     motion: 'sway', h: 3, parts: [
       { g: ['cylinder', 0.16, 0.22, 1.2, 7], m: 'wood', p: [0, 0.6, 0] },
       ...[[[0, 1.1, 0], [0.62, 1.7, 0.1]], [[0, 1.1, 0], [-0.5, 1.95, -0.05]], [[-0.24, 1.5, -0.02], [0.06, 2.3, -0.2]]].map(([from, to]) => ({ ...rod(from, to, 0.13, 'wood'), g: ['cylinder', 0.11, 0.14, round(Math.hypot(...to.map((v, i) => v - from[i])) + 0.08), 6] })),
@@ -359,7 +351,7 @@ export const PLANTS = {
       ]),
     ],
   },
-  agave: { // a rosette of thick, pointed leaves: aloes and flax too. `crest`: the flowers on its stalk
+  agave: { // aloes and flax too; `crest`: the flowers on its stalk
     motion: 'idle', h: 1.6, parts: [
       ...[[9, 1.02, 1.12, 0], [8, 0.66, 1.2, 0.35], [6, 0.32, 1.22, 0.1]].flatMap(([n, lean, long, from], ring) => Array.from({ length: n }, (_, i) => {
         const a = from + (i / n) * Math.PI * 2;
@@ -384,7 +376,7 @@ export const PLANTS = {
       ]),
     ],
   },
-  thistle: { // a scaly bud (`crest`) with a tuft: proteas and waratahs too
+  thistle: { // proteas and waratahs too; `crest`: its scaly bud
     motion: 'sway', h: 1.9, parts: [
       rod([0, 0, 0.05], [0, 1.15, 0], 0.06, 'stem'), rod([0.04, 0.5, 0.03], [0.5, 0.95, 0.1], 0.045, 'stem'),
       ...[[0.4, 0.5, 0.62], [2.2, 0.42, 0.7], [3.6, 0.62, 0.55], [5.3, 0.3, 0.75]].map(([a, y, long]) => ({ g: ['shape', teeth(3, long, 0.12, 0.2)], m: 'leaf', r: [-1.0, round(a), 0], p: [0, y, 0.04], two: true })),
@@ -401,7 +393,7 @@ export const PLANTS = {
       ]),
     ],
   },
-  foxglove: { // a spike of bells: fireweed, lupins and kangaroo paws too
+  foxglove: { // fireweed, lupins and kangaroo paws too
     motion: 'sway', h: 2.2, parts: [
       rod([0, 0, 0.05], [0, 2.1, 0], 0.05, 'stem'),
       ...[0.3, 1.6, 2.8, 4.1, 5.3].map((a, i) => ({ g: ['sphere', 0.36, 8, 5], m: 'leaf', s: [1, 0.1, 0.38], r: turned(0.32, a, 0), p: [round(Math.cos(a) * 0.32), round(0.16 + (i % 2) * 0.12), round(-Math.sin(a) * 0.32)] })),
@@ -419,7 +411,7 @@ export const PLANTS = {
       { g: ['cone', 0.055, 0.22, 5], m: 'leaf', p: [0, 2.16, 0] },
     ],
   },
-  cattail: { // brown heads between long leaves
+  cattail: {
     motion: 'sway', h: 2.5, parts: [
       ...[[0, 0.02, 2.35, 0.02], [0.3, 0.14, 2.05, 0.1], [-0.26, 0.1, 1.85, -0.1]].flatMap(([x, z, high, lean]) => [
         rod([x * 0.5, 0, z], [round(x + lean), high, z], 0.03, 'stem'),

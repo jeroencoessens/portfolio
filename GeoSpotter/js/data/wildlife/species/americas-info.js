@@ -1,7 +1,7 @@
-// More about the species at home in North, Central and South America. What each field means: data/wildlife/species-info.js, which joins these files.
+// More about the species at home in North, Central and South America. The fields: data/wildlife/species-info.js.
 
 export const AMERICAS_INFO = {
-  // ───────────────────────── Birds ─────────────────────────
+  // --- birds ---
   'american-robin': { size: ['length', 23, 28], weight: [60, 94], family: 'Turdidae', status: 'LC',
     life: "About 2 years, a few pass 10", food: "Worms, insects and berries",
     spot: "On lawns in the morning: it runs, stops and tilts its head.",
@@ -327,7 +327,7 @@ export const AMERICAS_INFO = {
     spot: "In a spruce wood. Stand still, and it may come to look at you.",
     facts: ["It nests while the snow is still deep, in a nest as warm as a winter coat."] },
 
-  // ───────────────────────── Mammals ─────────────────────────
+  // --- mammals ---
   'eastern-grey-squirrel': { size: ['body', 23, 30], weight: [400, 700], family: 'Sciuridae', status: 'LC',
     life: "About 6 years, up to 12", food: "Acorns, nuts, buds and mushrooms",
     spot: "In parks with old oaks. A flicking tail means it has seen you.",
@@ -536,7 +536,7 @@ export const AMERICAS_INFO = {
     spot: "Look up: a dark ball high in a tree may be one, asleep. Keep dogs close.",
     facts: ["It loves salt, and nibbles on old canoe paddles to get it."] },
 
-  // ───────────────────────── Insects ─────────────────────────
+  // --- insects ---
   'monarch-butterfly': { size: ['wingspan', 8.9, 10.2], family: 'Nymphalidae',
     life: "2 to 6 weeks in summer. The travellers live up to 8 months", food: "Nectar. The caterpillars eat only milkweed",
     spot: "On milkweed and autumn flowers. In September, look for groups on their way south.",
@@ -577,21 +577,21 @@ export const AMERICAS_INFO = {
     spot: "In a banana garden at dusk, or on a slice of old pineapple.",
     facts: ["It flies when others go to bed, half an hour in the evening."] },
 
-  // ───────────────────────── Spiders ─────────────────────────
+  // --- spiders ---
   'pink-toed-tarantula': { size: ['body', 4, 6], family: 'Theraphosidae',
     life: "She up to 12 years, he 3", food: "Crickets, moths and small frogs",
     spot: "Under a palm leaf or the roof of a wooden house in Suriname.",
     facts: ["It's shy and soft as velvet. When it's scared it jumps away.",
       "It lives in trees, in a sleeping bag of silk."] },
 
-  // ───────────────────────── Snails & shells ─────────────────────────
+  // --- snails & shells ---
   'queen-conch': { size: ['shell', 15, 30], weight: [700, 2300], family: 'Strombidae',
     life: "20 to 30 years", food: "Algae and sea grass",
     spot: "In shallow water between the sea grass. An empty shell on the beach is somebody's next home.",
     facts: ["Hold an empty shell to your ear, and you hear the sea. Really it's the sound around you.",
       "Very rarely it makes a pink pearl."] },
 
-  // ───────────────────────── Amphibians ─────────────────────────
+  // --- amphibians ---
   'cane-toad': { size: ['length', 10, 15], weight: [100, 1300], family: 'Bufonidae', status: 'LC',
     life: "5 to 10 years", food: "Beetles, ants and whatever fits in its mouth",
     spot: "Under a street lamp on a warm wet night.",
@@ -620,7 +620,7 @@ export const AMERICAS_INFO = {
     spot: "On a window at night, in the light, with sucker feet as big as buttons.",
     facts: ["It travels in flower pots. That's how it got to Florida."] },
 
-  // ───────────────────────── Reptiles ─────────────────────────
+  // --- reptiles ---
   'green-iguana': { size: ['length', 100, 170], weight: [1000, 5000], family: 'Iguanidae', status: 'LC',
     life: "About 8 years, over 15 in care", food: "Leaves, flowers and fruit",
     spot: "On branches over the water, on a sunny morning.",
@@ -693,7 +693,7 @@ export const AMERICAS_INFO = {
     spot: "On every black rock, doing push-ups.",
     facts: ["It sits on the back of a marine iguana, and catches the flies."] },
 
-  // ───────────────────────── Fish ─────────────────────────
+  // --- fish ---
   'guppy': { size: ['length', 1.5, 6], family: 'Poeciliidae', status: 'LC',
     life: "About 2 years", food: "Algae and mosquito larvae",
     spot: "In warm ditches and streams, small groups near the surface.",
@@ -708,7 +708,7 @@ export const AMERICAS_INFO = {
     facts: ["It barks at others that come too close.",
       "It cleans the river of everything that's dead."] },
 
-  // ───────────────────────── Shore life ─────────────────────────
+  // --- shore life ---
   'atlantic-ghost-crab': { size: ['shell', 3.5, 5.5], family: 'Ocypodidae',
     life: "About 3 years", food: "Whatever the sea washes up",
     spot: "On a sandy beach in the evening. Stand still and look at the holes.",
@@ -722,7 +722,7 @@ export const AMERICAS_INFO = {
     spot: "On black rocks in the spray. It sees your shadow before you see it.",
     facts: ["It walks over the marine iguanas and picks off dead skin."] },
 
-  // ───────────────────────── Plants ─────────────────────────
+  // --- plants ---
   'bougainvillea': { size: ['height', 200, 800], family: 'Nyctaginaceae',
     life: "50 years or more", food: "Nectar for butterflies",
     spot: "Over garden walls, bright purple from far away.",
@@ -755,7 +755,7 @@ export const AMERICAS_INFO = {
   'common-milkweed': { size: ['height', 60, 150], family: 'Apocynaceae',
     life: "Its roots live for many years", food: "Bees, and it's the only food of monarch caterpillars",
     spot: "In a rough field or along a railway line. It smells of honey.",
-    facts: ["Its juice is poisonous. The caterpillars don't mind, and become poisonous too."] },
+    facts: ["Its juice is poisonous. The caterpillars that eat it don't mind, and become poisonous too."] },
   'century-plant': { size: ['height', 100, 900], family: 'Asparagaceae', status: 'LC',
     life: "10 to 30 years, and it flowers only once", food: "Bats in America, bees and birds elsewhere",
     spot: "On dry hills by the sea, with blue swords and one enormous stem.",
@@ -793,7 +793,7 @@ export const AMERICAS_INFO = {
     facts: ["It's in no hurry: a plant can be seven years old or more before it flowers.",
       "As a flower gets older, its white slowly turns pink."] },
 
-  // ───────────────────────── Trees ─────────────────────────
+  // --- trees ---
   'sugar-maple': { size: ['height', 1500, 3500], family: 'Sapindaceae', status: 'LC',
     life: "Up to 300 years or more", food: "Squirrels, deer and songbirds",
     spot: "Its leaf looks like the one on Canada's flag.",
@@ -883,7 +883,7 @@ export const AMERICAS_INFO = {
     spot: "The tree that stands out above all the others.",
     facts: ["Bald eagles love to build their nest at the top of a tall one."] },
 
-  // ───────────────────────── Fungi & lichens ─────────────────────────
+  // --- fungi & lichens ---
   'indigo-milk-cap': { size: ['cap', 5, 15], family: 'Russulaceae',
     life: "A few weeks", food: "It swaps water for sugar with oaks and pines",
     spot: "Under oaks and pines after a lot of rain, if you're lucky.",

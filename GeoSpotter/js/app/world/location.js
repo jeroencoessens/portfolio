@@ -1,4 +1,4 @@
-// Where the player is: real GPS (GpsProvider → Kalman filter) or demo mode (SimProvider), and the screen wake lock.
+// Where you are: GPS through the filter, or demo mode. And the lock that keeps the screen on.
 
 import { CONFIG } from '../../config.js';
 import { WORDS } from '../../data/screens/words.js';
@@ -13,8 +13,7 @@ const OFFER_DEMO_MS = 6000; // this long without a fix: say so, and offer demo m
 let waiting = null; // the timers, from startGps() until its first fix
 
 export function startGps() {
-  // Must run synchronously inside the click handler: iOS only shows the compass
-  // permission prompt for a direct user gesture.
+  // Synchronously in the click: iOS only asks for the compass on a direct tap.
   requestCompassPermission();
 
   app.sim?.stop();
@@ -40,7 +39,7 @@ export function startGps() {
     screens.showStatus(WORDS.loading.position, WORDS.loading.permission);
   } else {
     hud.setMode('gps');
-    hud.toast('Switched to GPS. Waiting for a fix…', { sticky: true });
+    hud.toast(WORDS.loading.position, { sticky: true });
   }
   waitForFix();
   requestWakeLock();
@@ -90,7 +89,7 @@ export function startSim(start) {
 export function retry() {
   if (screens.broken) return location.reload();
   if (screens.errorKind === 'nofix' && app.mode === 'gps') {
-    // Keep the existing watch running and just give it more time.
+    // The watch still runs: give it more time.
     screens.showStatus(WORDS.loading.looking, '', { offerDemo: true });
     return waitForFix();
   }
@@ -104,12 +103,10 @@ function onGpsFix(fix) {
   const log = app.gpsLog;
   log.push({ t: fix.timestamp, lat: fix.lat, lng: fix.lng, acc: fix.accuracy, heading: fix.heading, speed: fix.speed, accepted, fLat: filter.lat, fLng: filter.lng, fAcc: +filter.accuracyM.toFixed(2) });
   if (log.length > 5000) log.shift();
-  if (!accepted) return; // rejected as too inaccurate
+  if (!accepted) return;
 
-  const minCourse = CONFIG.GEO.MIN_SPEED_FOR_COURSE_MPS;
-  const course = fix.heading !== null && (fix.speed ?? filter.speedMps) >= minCourse ? fix.heading : filter.speedMps >= minCourse ? filter.courseDeg : null;
-
-  game.setPlayer({ lat: filter.lat, lng: filter.lng, accuracyM: fix.accuracy, headingDeg: course, speedMps: fix.speed ?? filter.speedMps });
+  const headingDeg = filter.courseOf(fix, CONFIG.GEO.MIN_SPEED_FOR_COURSE_MPS);
+  game.setPlayer({ lat: filter.lat, lng: filter.lng, accuracyM: fix.accuracy, headingDeg, speedMps: fix.speed ?? filter.speedMps });
   app.lastGps = { lat: filter.lat, lng: filter.lng };
   poiService.update(filter.lat, filter.lng);
   saveLastPosition(filter.lat, filter.lng);
@@ -144,13 +141,12 @@ function onSimFix(fix) {
 
 let lastSaved = 0;
 function saveLastPosition(lat, lng) {
-  // Stored only on this device, rounded to ~10 m, so demo mode can start where you were.
+  // Only on this device, to about 10 m: demo mode can start there.
   if (Date.now() - lastSaved < 30000) return;
   lastSaved = Date.now();
   storage.set('lastpos', { lat: +lat.toFixed(4), lng: +lng.toFixed(4) });
 }
 
-// Keep the screen awake while playing (walking with the phone in hand).
 let wakeLock = null;
 async function requestWakeLock() {
   try {
@@ -160,6 +156,6 @@ async function requestWakeLock() {
   }
 }
 document.addEventListener('visibilitychange', () => {
-  // The browser drops the lock whenever the page is hidden; take it again on return.
+  // The browser drops the lock when the page is hidden.
   if (document.visibilityState === 'visible' && app.mode === 'gps' && (!wakeLock || wakeLock.released)) requestWakeLock();
 });

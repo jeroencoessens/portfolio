@@ -1,12 +1,11 @@
-// One model close to the player (or in the photo scene): its meshes, its colour, its idle movement.
-// The recipe comes from js/data/models/models.js, the geometry from render/models/model-kit.js. Models face −z (north).
+// One model up close: its meshes, its colour, its idle movement. Models face −z (north).
 
 import * as THREE from 'three';
 import { poseAt } from '../../core/wildlife/quirks.js';
 import { nearMeshes, variantOf } from './model-kit.js';
-import { paintMaterial } from './toon.js';
+import { HOVER_M, paintMaterial } from './toon.js';
 
-// Materials are handed back and used again, so objects coming and going never make the GPU rebuild a shader.
+// Materials are handed back and used again, never disposed of, or the GPU has to build their shader anew.
 const spare = [];
 const NO_GLOW = new THREE.Color(0);
 
@@ -24,9 +23,9 @@ function takeMaterial(opacity) {
 
 export class Model {
   /**
-   * @param {object} recipe  creatureRecipe(entry) or placeRecipe(asset)
+   * @param {object} recipe  creatureRecipe(), placeRecipe() or one of MARKS (model-kit.js)
    * @param {{tint?:THREE.ColorRepresentation, snowy?:boolean, freed?:boolean, phase?:number}} [o]
-   *   phase: where in its idle movement it starts (radians), so copies don't move in step
+   *   phase: shifts its idle movement, so copies don't move in step
    */
   constructor(recipe, { tint = '#ffffff', snowy = false, freed = false, phase = 0 } = {}) {
     this.recipe = recipe;
@@ -43,7 +42,7 @@ export class Model {
     this.setWhen({ snowy, freed });
   }
 
-  /** Snow or no snow, animals held or freed: shows the parts that belong to it. */
+  /** Shows the parts for this. when: {snowy?, freed?} */
   setWhen(when) {
     this.when = { ...this.when, ...when };
     const variant = variantOf(this.recipe, this.when);
@@ -72,17 +71,12 @@ export class Model {
     }
   }
 
-  /** Hide its colours behind this one: 0 = as it is, 1 = only a dark shape. */
+  /** Hides its own colours behind this one. amount: 0…1 */
   shade(color, amount) {
     for (const m of this.materials) m.shade.value.set(color.r, color.g, color.b, amount);
   }
 
-  /**
-   * Idle movement, every frame.
-   * @param {number} t  seconds
-   * @param {number} dt
-   * @param {{walking?:boolean, spin?:number}} [o]  walking: on the move; spin: how fast a place's parts turn (rad/s)
-   */
+  /** Its idle movement at t (seconds). spin: how fast its spinning parts turn (rad/s) */
   animate(t, dt, { walking = false, spin = 0.6 } = {}) {
     this.rest();
     if (this.motion) this.#moveBody(t, walking);
@@ -95,23 +89,23 @@ export class Model {
     }
   }
 
-  /** Stand still, where it belongs: every movement starts from here. */
+  /** Back to how it stands: every movement starts from here. */
   rest() {
     const { position, rotation, scale } = this.body;
     position.set(0, 0, 0);
     rotation.set(0, 0, 0);
     scale.set(1, 1, 1);
-    this.leap = 0; // so far off the ground, only for a moment
-    this.body.visible = true; // a fish is only seen while it leaps
+    this.leap = 0; // how high its quirk lifts it
+    this.body.visible = true;
   }
 
-  /** After animate(), what it does when it feels like it. u: how far it is with that, 0…1, or null: it isn't (core/wildlife/quirks.js) */
+  /** On top of animate(), so call it after that. u: how far it is with its quirk, 0…1, or null: not now */
   quirk(u) {
     if (u === null || !this.recipe.quirk) return;
     const { up, nod, tilt, turn, wide, tall } = poseAt(this.recipe.quirk, u);
     const { position, rotation, scale } = this.body;
     if (this.motion === 'jump') {
-      const own = 1 - Math.min(1, u * 8, (1 - u) * 8); // it leaps from the surface, wherever it was with a leap of its own
+      const own = 1 - Math.min(1, u * 8, (1 - u) * 8); // its own leap makes way: this one starts from the surface
       position.multiplyScalar(own);
       rotation.x *= own;
     }
@@ -121,7 +115,7 @@ export class Model {
     rotation.set(rotation.x - nod, rotation.y + turn, rotation.z + (head.length ? 0 : tilt));
     scale.set(wide, tall, wide);
     for (const { mesh } of head) {
-      mesh.rotation.y *= Math.max(0, 1 - Math.abs(tilt) * 5); // it stops looking around, and looks at you
+      mesh.rotation.y *= Math.max(0, 1 - Math.abs(tilt) * 5); // it stops looking around
       mesh.rotation.z = tilt * 2;
     }
   }
@@ -143,13 +137,13 @@ export class Model {
         b.rotation.z = Math.sin(t * 1.1 + ph) * 0.05;
         break;
       case 'float':
-        b.position.set(Math.sin(t * 0.7 + ph) * 1.1, 2.6 + Math.sin(t * 1.9 + ph) * 0.45, Math.cos(t * 0.9 + ph) * 0.9);
+        b.position.set(Math.sin(t * 0.7 + ph) * 1.1, HOVER_M + Math.sin(t * 1.9 + ph) * 0.45, Math.cos(t * 0.9 + ph) * 0.9);
         b.rotation.y = Math.sin(t * 0.35 + ph) * 1.6;
         break;
       case 'jump': {
         const k = ((t * 0.33 + ph) % 1) / 0.32;
         b.visible = k < 1;
-        if (!b.visible) break; // under water, at its spot
+        if (!b.visible) break; // under water
         b.rotation.x = (k - 0.5) * 2.2;
         b.position.set(0, Math.sin(k * Math.PI) * 2.2, b.rotation.x);
         break;
@@ -161,12 +155,11 @@ export class Model {
       case 'crawl':
         b.position.z = Math.sin(t * 0.5 + ph) * 0.25;
         break;
-      default: // idle: look around now and then
+      default: // idle
         b.rotation.y = Math.sin(t * 0.35 + ph) * 0.45;
     }
   }
 
-  /** Take it out of the scene and hand its materials back. */
   dispose() {
     this.root.removeFromParent();
     this.#clear();

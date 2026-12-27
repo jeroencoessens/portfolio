@@ -1,30 +1,22 @@
-// XP, levels and per-place progress. Engine-agnostic like game-state.js.
-//
-// Rules (driven by CONFIG.POI_KINDS[kind]):
-//   stop: true   – a Pokéstop-style place: in range, the player taps Visit for XP + items,
-//                  then it shows as "visited" and fades back to ready over VISIT_COOLDOWN_MS.
-//   alignment 'bad' – the player performs the kind's `action` ("Liberate", "Bear witness")
-//                  once for XP; the place then stays liberated.
-//   anything else – no XP.
-//   cleared      – a nature stop whose nearby wildlife was all observed while it was visited
-//                  (app/wildlife/clearing.js decides; this class just remembers when).
-//   corner       – the wild corner you let grow with your pollen (app/wildlife/corner.js decides; remembered here: where, and since when).
-//
-// XP used to be called "points": the save keeps the old `points` field, so progress carries over.
-// Persistence goes through a {load(), save(data)} adapter (localStorage here, PlayerPrefs in Unity).
-//
-// Events:
-//   'reward'  {poi, xp}   XP earned (poi is null for what doesn't come from a place, like releasing a recovered animal)
-//   'changed'             the XP did
-//   'level'   {level}     a new level (one event for each one crossed)
+// XP and levels, when you were at each place, and what's counted for your profile.
+// Events: 'reward' {poi, xp} (poi: null when it isn't from a place), 'changed' (the XP did), 'level' {level} (one for each level crossed)
 
 import { Emitter } from '../base/events.js';
 import { isScene } from '../places/scenes.js';
 
 const DAY_MS = 24 * 3600 * 1000;
-const NO_STATS = { visited: 0, acted: 0, observed: 0, cleared: 0, released: 0, corners: 0, drawn: 0, bestCircle: 0, scented: 0 };
+const KEEP_VISITS = 4; // × the cooldown: a visit is forgotten after that
 
-/** Total XP needed to reach a level: L2 = 200, L3 = 600, L4 = 1200, L5 = 2000… */
+const blank = () => ({
+  points: 0, // XP: never rename it, or a phone that still has an older file reads 0
+  visits: {}, // stop id → when you were there last (ms)
+  done: {}, // place id → when you freed it
+  cleared: {}, // stop id → {at, as}, see markCleared
+  corner: null, // see `corner`
+  stats: { visited: 0, acted: 0, observed: 0, released: 0, corners: 0, drawn: 0, bestCircle: 0, scented: 0 }, // how often; bestCircle: in percents
+});
+
+/** The XP you need in all to reach a level. */
 export const xpForLevel = (level) => 100 * level * (level - 1);
 
 export function levelFor(xp) {
@@ -33,7 +25,7 @@ export function levelFor(xp) {
   return L;
 }
 
-/** What reaching a level gives: items, and maybe `foster`, a care slot. gifts = CONFIG.LEVEL_GIFTS */
+/** What reaching a level gives. gifts: CONFIG.LEVEL_GIFTS */
 export function levelGift(level, gifts) {
   const out = {};
   for (const [every, items] of Object.entries(gifts)) {
@@ -43,7 +35,7 @@ export function levelGift(level, gifts) {
   return out;
 }
 
-/** 0..1 progress from the current level to the next. */
+/** How far you are to the next level, 0…1. */
 export function levelProgress(xp) {
   const L = levelFor(xp);
   const a = xpForLevel(L);
@@ -56,16 +48,8 @@ export class Progress extends Emitter {
     this.kinds = kinds;
     this.cooldownMs = cooldownMs;
     this.store = store;
-    const saved = store?.load() || {};
-    this.data = {
-      points: saved.points || 0, // = XP
-      visits: saved.visits || {}, // poi id -> last visit time (ms)
-      done: saved.done || {}, // poi id -> time the action was performed
-      cleared: saved.cleared || {}, // stop id -> time its area was cleared
-      clearedAs: saved.clearedAs || {}, // stop id -> {biome, season, daylight} then (its roamers stay the same)
-      corner: saved.corner || null, // see `corner`
-      stats: Object.fromEntries(Object.entries(NO_STATS).map(([id, none]) => [id, saved.stats?.[id] ?? none])),
-    };
+    const saved = store?.load();
+    this.data = { ...blank(), ...saved, stats: { ...blank().stats, ...saved?.stats } };
   }
 
   get total() {
@@ -84,10 +68,7 @@ export class Progress extends Emitter {
     return !!this.kindOf(poi).stop;
   }
 
-  /**
-   * 'neutral' | 'ready' (stop, can be visited) | 'cooldown' (stop, visited recently)
-   * | 'open' (bad, action available) | 'done' (bad, action performed)
-   */
+  /** A stop: 'ready' | 'cooldown' (you were there just now). A bad place: 'open' | 'done' (you freed it). Any other: 'neutral'. */
   stateOf(poi, now = Date.now()) {
     const k = this.kindOf(poi);
     if (k.alignment === 'bad') return this.data.done[poi.id] ? 'done' : 'open';
@@ -98,12 +79,11 @@ export class Progress extends Emitter {
     return 'neutral';
   }
 
-  /** True when the place should look used up (liberated). Stops use visitedFraction instead. */
   isSpent(poi, now = Date.now()) {
     return this.stateOf(poi, now) === 'done';
   }
 
-  /** 1 right after a visit, falling to 0 when the stop is ready again (drives the colour fade). */
+  /** From 1 right after a visit to 0 when the stop is ready again. */
   visitedFraction(poi, now = Date.now()) {
     if (!this.isStop(poi)) return 0;
     const last = this.data.visits[poi.id];
@@ -111,7 +91,6 @@ export class Progress extends Emitter {
     return Math.max(0, 1 - (now - last) / this.cooldownMs);
   }
 
-  /** Minutes until a stop can be visited again (0 if ready). */
   minutesLeft(poi, now = Date.now()) {
     const last = this.data.visits[poi.id];
     return last !== undefined ? Math.ceil(Math.max(0, this.cooldownMs - (now - last)) / 60000) : 0;
@@ -122,7 +101,7 @@ export class Progress extends Emitter {
     return s === 'open' || s === 'ready';
   }
 
-  /** Visit a ready stop. Returns the XP earned, or 0 if it isn't ready. The caller checks range. */
+  /** Visit a stop. Returns the XP; 0: it isn't ready. Whether it's in reach is for the caller, also in act(). */
   visit(poi, now = Date.now()) {
     const k = this.kindOf(poi);
     if (!k.stop || this.stateOf(poi, now) !== 'ready') return 0;
@@ -132,7 +111,7 @@ export class Progress extends Emitter {
     return k.xp;
   }
 
-  /** Perform a 'bad' place's action. The caller checks the player is in range. */
+  /** Free a bad place. Returns the XP; 0: it isn't open. */
   act(poi, now = Date.now()) {
     const k = this.kindOf(poi);
     if (this.stateOf(poi, now) !== 'open') return 0;
@@ -142,42 +121,32 @@ export class Progress extends Emitter {
     return k.xp;
   }
 
-  /** When this place was last visited (ms), or undefined. */
   visitedAt(id) {
     return this.data.visits[id];
   }
 
-  /** A stop's last clear: {at, as} (as = biome and context then, null in old saves), or null. */
-  clearOf(id) {
-    const at = this.data.cleared[id];
-    return at === undefined ? null : { at, as: this.data.clearedAs[id] || null };
-  }
-
-  /** Every remembered clear: [stopId, {at, as}][]. */
-  clears() {
-    return Object.keys(this.data.cleared).map((id) => [id, this.clearOf(id)]);
+  get cleared() {
+    return this.data.cleared;
   }
 
   /**
-   * The wild corner you let grow last, or null: {id, at, lat, lng, as, comes}. as: the ground and the moment then (as in markCleared); comes: which of
-   * the species you looked out for come to it (core/wildlife/corner.js whoComes). It's over when its time is.
+   * The last wild corner you let grow, also when it's over: {id, at, lat, lng, as, comes}, or null.
+   * as: as in markCleared, and its `grounds`; comes: species id → does it come (whoComes in core/wildlife/corner.js)
    */
   get corner() {
     return this.data.corner;
   }
 
-  /** Counters: visited, acted, observed, cleared, released, corners (wild ones you let grow), drawn (photos taken with a circle), scented (scents used); and bestCircle, in percents. */
   get stats() {
     return this.data.stats;
   }
 
-  /** You used a scent. */
   scented(now = Date.now()) {
     this.data.stats.scented++;
     this.#save(now);
   }
 
-  /** You drew a circle, this round (percents). */
+  /** A photo with a circle. round: its grade, in percents */
   drew(round, now = Date.now()) {
     const { stats } = this.data;
     stats.drawn++;
@@ -185,28 +154,19 @@ export class Progress extends Emitter {
     this.#save(now);
   }
 
-  /**
-   * XP from something else than visiting or liberating a place.
-   * @param {'observed'|'cleared'|'rescued'|'released'|'paired'} what  observed and released are counted for the profile here
-   */
+  /** XP for anything but visit() and act(). what: 'observed' | 'cleared' | 'rescued' | 'released' | 'paired' */
   grant(poi, xp, what, now = Date.now()) {
     if (what === 'observed' || what === 'released') this.data.stats[what]++;
     this.#award(poi, xp, now);
   }
 
-  /**
-   * Remember that a stop's area was cleared (roaming animals appear there for a while), and the
-   * biome and context then, so its roamers don't change species when dusk falls or a tile reloads.
-   * @param {{biome:string, season:string, daylight:string}|null} as
-   */
-  markCleared(stopId, as = null, now = Date.now()) {
-    this.data.cleared[stopId] = now;
-    if (as) this.data.clearedAs[stopId] = as;
-    this.data.stats.cleared++;
+  /** as: {biome, season, daylight} of that moment: it decides who roams there, also after dusk. */
+  markCleared(stopId, as, now = Date.now()) {
+    this.data.cleared[stopId] = { at: now, as };
     this.#save(now);
   }
 
-  /** A wild corner opens. @param {{lat:number, lng:number, as:object, comes:Record<string, boolean>}} corner */
+  /** corner: {lat, lng, as, comes}, see `corner` */
   growCorner(corner, now = Date.now()) {
     this.data.corner = { id: `corner:${now}`, at: now, ...corner };
     this.data.stats.corners++;
@@ -214,7 +174,7 @@ export class Progress extends Emitter {
   }
 
   reset(now = Date.now()) {
-    this.data = { points: 0, visits: {}, done: {}, cleared: {}, clearedAs: {}, corner: null, stats: { ...NO_STATS } };
+    this.data = blank();
     this.#save(now);
     this.emit('changed');
   }
@@ -229,12 +189,11 @@ export class Progress extends Emitter {
   }
 
   #save(now) {
-    // Keep the save small: forget visits, clears and symbolic scenes whose effect ended long ago.
-    const cutoff = now - this.cooldownMs * 4;
+    // Forget what's long over. A real place you freed stays free.
+    const cutoff = now - this.cooldownMs * KEEP_VISITS;
     for (const [id, t] of Object.entries(this.data.visits)) if (t < cutoff) delete this.data.visits[id];
-    for (const [id, t] of Object.entries(this.data.cleared)) if (t < now - DAY_MS) delete this.data.cleared[id];
+    for (const [id, { at }] of Object.entries(this.data.cleared)) if (at < now - DAY_MS) delete this.data.cleared[id];
     for (const [id, t] of Object.entries(this.data.done)) if (isScene(id) && t < now - DAY_MS) delete this.data.done[id];
-    for (const id of Object.keys(this.data.clearedAs)) if (!(id in this.data.cleared)) delete this.data.clearedAs[id];
     this.store?.save(this.data);
   }
 }

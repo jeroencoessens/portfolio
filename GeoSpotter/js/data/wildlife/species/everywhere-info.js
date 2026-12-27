@@ -1,7 +1,7 @@
-// More about the species at home in three parts of the world or more, or all over it. What each field means: data/wildlife/species-info.js, which joins these files.
+// More about the species at home in three parts of the world or more, or all over it. The fields: data/wildlife/species-info.js.
 
 export const EVERYWHERE_INFO = {
-  // ───────────────────────── Birds ─────────────────────────
+  // --- birds ---
   'great-tit': { size: ['length', 12.5, 14], weight: [14, 22], family: 'Paridae', status: 'LC',
     life: "About 3 years, a few pass 10", food: "Caterpillars and other insects, seeds and nuts",
     spot: "Listen for a squeaky 'tea-cher, tea-cher', like a little bicycle pump.",
@@ -152,7 +152,7 @@ export const EVERYWHERE_INFO = {
   'pacific-golden-plover': { size: ['length', 23, 26], weight: [100, 190], family: 'Charadriidae', status: 'LC',
     life: "About 5 years, a few pass 20", food: "Worms, insects and berries",
     spot: "On the lawn of a hotel in Hawaiʻi in winter, always the same bird on the same lawn.",
-    facts: ["The young make the trip by themselves, without anybody to show them the way."] },
+    facts: ["The young cross the ocean by themselves, without anybody to show them the way."] },
   'griffon-vulture': { size: ['length', 93, 122], weight: [6000, 11000], family: 'Accipitridae', status: 'LC',
     life: "About 25 years, in a zoo more than 40", food: "Carrion",
     spot: "In Monfragüe in Spain, twenty of them turning above a rock.",
@@ -163,7 +163,7 @@ export const EVERYWHERE_INFO = {
     spot: "On rocks and piers by the sea, on every coast in the world.",
     facts: ["It breeds in the far north and spends the winter as far as Australia and South Africa."] },
 
-  // ───────────────────────── Mammals ─────────────────────────
+  // --- mammals ---
   'red-fox': { size: ['body', 60, 85], weight: [3500, 9000], family: 'Canidae', status: 'LC',
     life: "Often 2 to 4 years, up to about 10", food: "Voles, rabbits, worms, beetles, berries and leftovers",
     spot: "At dusk along hedges and quiet streets. A fox trots in a straight line, as if it has an appointment.",
@@ -212,7 +212,7 @@ export const EVERYWHERE_INFO = {
     spot: "It lives around Antarctica. In winter one sometimes comes to sleep on a beach in New Zealand. Stay 50 metres away.",
     facts: ["It has teeth like a sieve: with those it filters tiny krill out of the sea."] },
 
-  // ───────────────────────── Insects ─────────────────────────
+  // --- insects ---
   'red-admiral': { size: ['wingspan', 5, 6.5], family: 'Nymphalidae', status: 'LC',
     life: "A few weeks, or up to 10 months over winter", food: "Nectar and ripe fruit. The caterpillars eat nettles",
     spot: "In autumn, check fallen apples and flowering ivy.",
@@ -260,27 +260,27 @@ export const EVERYWHERE_INFO = {
     spot: "Around lemon trees in gardens, always in a hurry.",
     facts: ["It keeps beating its wings while it drinks."] },
 
-  // ───────────────────────── Reptiles ─────────────────────────
+  // --- reptiles ---
   'green-turtle': { size: ['shell', 80, 120], weight: [65000, 190000], family: 'Cheloniidae', status: 'LC',
     life: "Probably 70 years or more", food: "Sea grass and algae",
     spot: "From the shore, a head that comes up for a breath. On a nesting beach, only with a guide.",
     facts: ["How warm the sand is decides whether the babies become girls or boys.",
       "It's named after the green of its fat, not of its shell."] },
 
-  // ───────────────────────── Fish ─────────────────────────
+  // --- fish ---
   'three-spined-stickleback': { size: ['length', 3.5, 7], family: 'Gasterosteidae', status: 'LC',
     life: "1 to 3 years", food: "Water fleas, insect larvae and worms",
     spot: "Look into clear ditches and ponds in spring, close to the edge.",
     facts: ["The father guards the nest and fans fresh water over the eggs with his fins.",
       "Some live in the sea and swim up a river to breed."] },
 
-  // ───────────────────────── Shore life ─────────────────────────
+  // --- shore life ---
   'horned-ghost-crab': { size: ['shell', 4, 8], family: 'Ocypodidae',
     life: "About 3 years", food: "Whatever the sea washes up",
     spot: "On a tropical beach after sunset, next to a round hole in the sand.",
     facts: ["Its eyes stand on stalks with little horns on top, and see all the way around."] },
 
-  // ───────────────────────── Plants ─────────────────────────
+  // --- plants ---
   'white-clover': { size: ['height', 5, 25], family: 'Fabaceae',
     life: "Several years, creeping along the ground", food: "Bumblebees, honeybees and caterpillars",
     spot: "In lawns and meadows, from May to October.",
@@ -321,14 +321,14 @@ export const EVERYWHERE_INFO = {
     facts: ["One plant makes about 80,000 seeds, each with its own parachute.",
       "The flowers open from the bottom up. When the top ones bloom, summer is nearly over."] },
 
-  // ───────────────────────── Trees ─────────────────────────
+  // --- trees ---
   'white-willow': { size: ['height', 1000, 2500], family: 'Salicaceae', status: 'LC',
     life: "About 100 years", food: "Early bees and hundreds of other insects",
     spot: "Beside water, with silvery leaves that shimmer in the wind.",
     facts: ["Push a fresh twig into wet soil and it grows into a tree.",
       "Willows that are cut back again and again get hollow heads, where owls and ducks nest."] },
 
-  // ───────────────────────── Fungi & lichens ─────────────────────────
+  // --- fungi & lichens ---
   'fly-agaric': { size: ['cap', 8, 20], family: 'Amanitaceae',
     life: "The toadstool a week or two, the threads underground for years", food: "Woodland soil, close to birch, pine and spruce",
     spot: "September to November, under birches. It's poisonous, so only look.",

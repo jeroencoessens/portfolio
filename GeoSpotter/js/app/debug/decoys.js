@@ -1,5 +1,4 @@
-// Performance testing: decoys around you, drawn like places but not part of the game (no reach, no rewards).
-// Set from the debug panel; not saved, so they're gone after a reload.
+// Decoys, to test performance: drawn like places, but no part of the game. Not saved.
 
 import { CONFIG } from '../../config.js';
 import { destinationPoint, haversineM } from '../../core/base/geo.js';
@@ -22,8 +21,8 @@ export function setDecoys(count) {
   refreshRenderSet(true);
 }
 
-// They follow once you leave their area (this fires as you walk, see services/wildlife/spawn-service.js).
-spawnService.on('spawns', () => {
+// They come along when you leave their area: 'places' is told as you walk.
+spawnService.on('places', () => {
   const { lat, lng } = game.player;
   if (center && haversineM(lat, lng, center.lat, center.lng) > settings.drawRadiusM / 2) setDecoys(sources.decoys.length);
 });

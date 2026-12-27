@@ -1,11 +1,11 @@
-// The shapes of the places on the map, by POI_KINDS[k].asset, and of the symbolic scenes (how a model is described: data/models/models.js).
+// The shapes of the places on the map and of the symbolic scenes (how a model is written down: data/models/models.js).
 
 import { UP } from './kit.js';
 
 /** The heart over a place once its animals are free. */
 const freed = (y, size = 1) => ({ g: ['heart', size], m: 'heart', p: [0, y, 0], float: true, spin: true, when: 'freed' });
 const pedestal = { g: ['cylinder', 2.2, 2.6, 0.8, 16], m: 'stone', p: [0, 0.4, 0] };
-/** A generic animal: oval body, head, two ears, two visible legs. */
+/** An animal of no kind in particular. */
 const animal = (y, when) => [
   { g: ['sphere', 1], m: 'fur', s: [1.25, 0.85, 0.85], p: [0, 1.7 + y, 0], when },
   { g: ['sphere', 0.62], m: 'fur', p: [1.05, 2.45 + y, 0], when },
@@ -14,7 +14,7 @@ const animal = (y, when) => [
   { g: ['cylinder', 0.18, 0.18, 0.9, 6], m: 'fur', p: [0.6, 0.9 + y, 0.4], when },
   { g: ['cylinder', 0.18, 0.18, 0.9, 6], m: 'fur', p: [-0.6, 0.9 + y, -0.4], when },
 ];
-/** A long shed without windows, its door to the front (−z). */
+/** A long shed, its door to the front (−z). */
 const shed = (x, w, h, len, doorWhen) => [
   { g: ['box', w, h, len], m: 'wall', p: [x, h / 2 + 0.1, 0] },
   { g: ['prism', [[-w / 2 - 0.25, 0], [w / 2 + 0.25, 0], [0, h * 0.5]], len + 0.4], m: 'main', p: [x, h + 0.1, -len / 2 - 0.2] },
@@ -22,14 +22,14 @@ const shed = (x, w, h, len, doorWhen) => [
   { g: ['cylinder', 0.16, 0.2, 0.5, 8], m: 'metal', p: [x, h * 1.5 + 0.15, -len / 4] },
   { g: ['cylinder', 0.16, 0.2, 0.5, 8], m: 'metal', p: [x, h * 1.5 + 0.15, len / 4] },
 ];
-/** A market stall: counter, back wall, a striped awning. What it sells goes on top. */
+/** A market stall. What it sells goes on top. */
 const stall = [
   { g: ['box', 3.8, 1.2, 1.1], m: 'wood', p: [0, 0.6, -0.7] },
   { g: ['box', 3.8, 2.6, 0.14], m: 'wall', p: [0, 1.3, 1.1] },
   { g: ['cylinder', 0.09, 0.09, 3.2, 6], m: 'wood', p: [1.8, 1.6, -1.15], pair: true },
   ...[-1.75, -1.05, -0.35, 0.35, 1.05, 1.75].map((x, i) => ({ g: ['box', 0.7, 0.14, 2.8], m: i % 2 ? 'white' : 'main', r: [-0.22, 0, 0], p: [x, 3.3, -0.1] })),
 ];
-/** A little round cage with a bird in it. */
+/** A round cage with a bird in it, until it's freed. */
 const smallCage = (x, y, z) => [
   { g: ['cylinder', 0.42, 0.42, 0.08, 10], m: 'metal', p: [x, y, z] },
   { g: ['dome', 0.42, 10, 4], m: 'metal', s: [1, 0.6, 1], p: [x, y + 0.75, z] },
@@ -66,7 +66,6 @@ export const PLACES = {
       { g: ['sphere', 1, 16, 12], m: 'main', s: [1, 1.3, 1], p: [0, 5, 0], float: true },
     ],
   },
-  // Forest: a stacked conifer.
   pine: {
     h: 7.7, parts: [
       { g: ['cylinder', 0.3, 0.45, 2.2, 7], m: 'wood', p: [0, 1.1, 0] },
@@ -78,7 +77,6 @@ export const PLACES = {
       { g: ['cone', 0.72, 1.15], m: 'snow', p: [0, 7.15, 0], when: 'snow' },
     ],
   },
-  // Natural water: a pond with reeds, and a floating drop so it reads from afar.
   pond: {
     h: 6.3, parts: [
       { g: ['circle', 2.9], m: 'main', o: 0.9, r: [UP, 0, 0], p: [0, 0.12, 0] },
@@ -88,14 +86,12 @@ export const PLACES = {
       { g: ['sphere', 1, 16, 12], m: 'main', o: 0.9, s: [1, 1.3, 1], p: [0, 5, 0], float: true },
     ],
   },
-  // Wild places (peaks, caves, beaches, old trees, viewpoints): a little mountain.
   peak: {
     h: 4.9, parts: [
       { g: ['cone', 2.7, 4.8, 5], m: 'main', p: [0, 2.4, 0] },
       { g: ['cone', 1.05, 1.9, 5], m: 'stone', p: [0, 3.95, 0] },
     ],
   },
-  // Plant-based food: a sprout in a pot.
   sprout: {
     h: 5.4, parts: [
       pedestal,
@@ -104,9 +100,7 @@ export const PLACES = {
       { g: ['sphere', 1, 12, 8], m: 'main', s: [1.25, 0.22, 0.65], r: [0, 0, -0.45], p: [1.05, 4.7, 0], pair: true, spin: true },
     ],
   },
-  // Sanctuary: a big floating heart.
   heart: { h: 7.6, parts: [pedestal, { g: ['heart', 1.4], m: 'main', p: [0, 5.5, 0], float: true, spin: true }] },
-  // Captivity: an animal behind bars. Liberated: the bars are gone and a heart floats above it.
   cage: {
     h: 6.5, parts: [
       pedestal,
@@ -118,7 +112,6 @@ export const PLACES = {
       freed(6, 1.4),
     ],
   },
-  // Exploitation: a barn. After bearing witness a small heart hovers over it.
   barn: {
     h: 5.4, parts: [
       { g: ['box', 4.2, 3, 3.2], m: 'wall', p: [0, 1.9, 0] },
@@ -127,7 +120,7 @@ export const PLACES = {
       freed(7.4),
     ],
   },
-  // A factory farm: two long sheds and a feed silo.
+  // a factory farm
   farm: {
     h: 4, parts: [
       ...shed(-1.35, 2, 1.7, 5, 'held'),
@@ -140,7 +133,7 @@ export const PLACES = {
     ],
   },
 
-  // --- symbolic rescue scenes ---
+  // --- symbolic scenes ---
   snare: {
     h: 3.6, parts: [
       { g: ['sphere', 1, 12, 6], m: 'leaf', s: [2.5, 0.08, 1.7], p: [0, 0.04, 0] },

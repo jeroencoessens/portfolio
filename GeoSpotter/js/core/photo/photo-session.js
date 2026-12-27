@@ -1,18 +1,12 @@
-// One encounter in the photo game: where the focus ring is, how nervous the animal gets, its moments,
-// and what each Snap makes of it. The screen (ui/photo/photo-game.js) draws this and passes in what the
-// player does; the rules it runs on are in core/photo/photo.js and CONFIG.SNAP. Its clock is update(dt), its luck is `rand`.
-// Port 1:1.
+// One encounter in the photo game, by the rules in core/photo/photo.js: the ring, the animal's nerves and moments, and what each shot becomes.
+// Its clock is update(dt), its luck is `rand`.
 
 import { clamp } from '../base/maths.js';
 import { smoothingFactor } from '../base/geo.js';
 import { atEase, beatOf, bonusesFor, chanceOf, develop, nervousnessStep, orbitMoving, ringAt, shotOf, windowOf } from './photo.js';
 
 export class PhotoSession {
-  /**
-   * @param {{rarity:number, approach:string, plant:boolean, shy?:number, calm?:number, daylight?:string, rules:object, rand?:() => number}} o
-   *   approach: how it wants to be photographed (data/wildlife/types.js); plant: studied, not stalked (core/wildlife/groups.js isStill);
-   *   shy: 1–5 (core/wildlife/shyness.js); calm: what your buddy adds (core/walking/buddy.js); rules = CONFIG.SNAP
-   */
+  /** shy: 1–5 (core/wildlife/shyness.js); calm: calmFactor() of core/walking/buddy.js; rules: CONFIG.SNAP */
   constructor({ rarity, approach, plant, shy = 1, calm = 1, daylight = 'day', rules, rand = Math.random }) {
     Object.assign(this, { rarity, approach, plant, shy, calm, daylight, rand });
     this.R = rules;
@@ -20,79 +14,68 @@ export class PhotoSession {
     this.t = 0; // seconds since it opened
     this.zoom = rules.START_ZOOM; // 0 wide … 1 close
     this.nervous = plant ? 0 : rules.NERVOUS.START; // 0…1
-    this.ease = !plant; // it has been at ease all this time
-    this.scented = false; // you smell of the place
-    this.orbit = 0; // degrees walked around it since the last frame
+    this.ease = !plant; // at ease all this time
+    this.scented = false; // you used a scent
+    this.orbit = 0; // degrees you walked round it since the last frame
     this.orbitSpeed = 0; // degrees per second, smoothed
-    this.moving = 0; // …as 0…1 (orbitMoving)
+    this.moving = 0; // …as 0…1
     this.momentUntil = -1;
     this.nextMoment = rules.MOMENT_FIRST_S;
     this.misses = 0;
-    this.readyAt = 0; // the shutter rests a moment after a miss
-    this.stillUntil = 0; // the ring stands still: a finger is down, or you see what a shot made of it
-    this.seen = []; // {t, d, phase}: how far the ring was from the line in the last frames (RING.GRACE_S)
+    this.readyAt = 0; // the shutter rests until then
+    this.stillUntil = 0; // the ring stands still until then
+    this.seen = []; // {t, d, phase} of the frames of the last RING.GRACE_S; d: how far the ring was from the line
     this.#beat();
   }
 
-  /** The ring comes in (again), as fast as its heart beats now. */
+  /** The ring comes in (again), at one pace until the next time. */
   #beat() {
     this.phase = 0;
     this.beat = beatOf(this, this.plant, this.R);
   }
 
-  /** The ring's size next to the line's: 1 when they meet. */
   get ring() {
     return ringAt(this.phase, this.plant, this.R);
   }
 
-  /** How far the ring is from the line now. */
   get distance() {
     return Math.abs(this.ring - 1);
   }
 
-  /** It strikes a pose right now. */
+  /** Does it strike a pose now? */
   get moment() {
     return this.t < this.momentUntil;
   }
 
-  /** How far it is with that, 0…1, or null (quirks.js). */
+  /** …and how far it is with that, 0…1; null: it doesn't. */
   get posing() {
     return this.moment ? 1 - (this.momentUntil - this.t) / this.R.MOMENT_S : null;
   }
 
-  get closeup() {
-    return !this.plant && this.zoom >= this.R.CLOSEUP_ZOOM;
-  }
-
-  /** Nervous enough to show a warning. */
   get edgy() {
     return this.nervous > this.R.NERVOUS.EDGY;
   }
 
-  /** Too nervous to strike a pose: it fidgets. */
   get restless() {
     return this.nervous >= this.R.NERVOUS.NO_MOMENT;
   }
 
-  /** Can you take a shot now? */
   get ready() {
     return this.t >= this.readyAt;
   }
 
   /**
-   * How likely it is that a photo comes out sharp, 0…1. Without `shot`: one you'd take now, however well you take it (the colour of the ring).
-   * @param {{film:{sure:number, dark:number}, light:boolean}} o  film: ITEMS[id].film; light: goodLight() of core/photo/photo.js
-   * @param {{moment?:boolean, sure?:number}} [shot]  sure: shotOf() of core/photo/photo.js
+   * How likely it is that a photo is sharp, 0…1. Without `sure`: one you'd take now, which is the colour of the ring.
+   * film: ITEMS[id].film; light: goodLight(); sure: shotOf()
    */
   chance({ film, light }, { moment = this.moment, sure } = {}) {
     const { rarity, shy, plant, nervous, calm, daylight, scented } = this;
     return chanceOf({ rarity, shy, plant, nervous, calm, daylight, scented, film, light, moment, sure }, this.R);
   }
 
-  /** From now on it's this nervous. Once its heart isn't green any more, you weren't as careful as you could be. */
   #feel(nervous) {
     this.nervous = Math.min(1, nervous);
-    if (!atEase(this.nervous, this.R)) this.ease = false;
+    if (!atEase(this.nervous, this.R)) this.ease = false; // for good
   }
 
   /** A frame of dt seconds. Returns true when a moment starts. */
@@ -113,7 +96,6 @@ export class PhotoSession {
     if (this.plant) return false;
     this.#feel(nervousnessStep(this.nervous, this, dt, R));
     if (this.t < this.nextMoment) return false;
-    // Now and then it strikes a pose, unless it's too nervous.
     const [from, to] = R.MOMENT_EVERY_S;
     const poses = !this.restless;
     if (poses) this.momentUntil = this.t + R.MOMENT_S;
@@ -121,17 +103,14 @@ export class PhotoSession {
     return poses;
   }
 
-  /** Walk around it by this many degrees (either way). */
   orbitBy(deg) {
     this.orbit += Math.abs(deg);
   }
 
-  /** Zoom in (or out, negative). */
   zoomBy(d) {
     this.zoom = clamp(this.zoom + d);
   }
 
-  /** You smell of the place now, not of yourself: it calms down, minds you less from here on, and soon looks up. */
   scent() {
     const { CALM, POSES_IN_S } = this.R.SCENT;
     this.scented = true;
@@ -140,9 +119,8 @@ export class PhotoSession {
   }
 
   /**
-   * A finger comes down (or closes a circle). The ring stops where you saw it (at its best of the last moments: screen and finger lag) until the finger
-   * lifts (snap) or turns out to do something else (release), so what you see is what counts. Returns that, or null while the shutter rests. It doesn't
-   * for a circle, which is never a miss.
+   * A finger comes down, or a circle closes: the ring stops at its best of the last GRACE_S (screen and finger lag) until snap() or release().
+   * @returns {{d:number, moment:boolean}|null}  for snap(); null: the shutter rests, which it doesn't for a circle
    */
   hold(circle = false) {
     if (!this.ready && !circle) return null;
@@ -158,13 +136,12 @@ export class PhotoSession {
   }
 
   /**
-   * A Snap, and all that comes of it: which shot it is, and whether it held still. The ring stays where it was: for good after a shot (or until settle()),
-   * for a moment after a miss.
+   * Take the shot. After it the ring stands still until settle(), after a miss only while the shutter rests.
    * @param {{d:number, moment:boolean}} aim  hold()
    * @param {{film:object, light:boolean}} o  as in chance()
-   * @param {number|null} [circle]  you drew one: its grade, 0…1
+   * @param {number|null} [circle]  its grade, 0…1; null: a tap
    * @returns {{tier:string|null, late?:boolean, bonuses:string[], sharp?:boolean, steps?:number}}
-   *   tier null: you missed the ring (late: it was past the line), the shutter rests a moment and the animal gets uneasy; sharp, steps: develop()
+   *   tier: null when you missed the ring (late: it was past the line); sharp, steps: develop()
    */
   snap({ d, moment }, { film, light }, circle = null) {
     const { plant, ease, zoom } = this;
@@ -176,7 +153,7 @@ export class PhotoSession {
     return { tier: null, late: this.ring < 1, bonuses: [] };
   }
 
-  /** It had moved, and that photo is lost: it heard you, and the ring comes in anew. */
+  /** The photo was blurred: the animal heard you, and the ring comes in anew. */
   settle() {
     this.#feel(this.nervous + this.R.NERVOUS.MOVED);
     this.#beat();

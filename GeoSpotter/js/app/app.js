@@ -1,7 +1,4 @@
-// Shared app state: every service and UI component is created here once, and the js/app/*
-// feature modules import what they need from this file. Mutable "where are we" state (mode,
-// map, layer…) lives on `app`. Only js/app/* and main.js know about every module; core/ has no
-// idea the DOM, MapLibre or three.js exist.
+// Every service, save and screen, made once, and the state they share. The rest of app/ imports them from here.
 
 import { CONFIG } from '../config.js';
 import { GameState } from '../core/map/game-state.js';
@@ -23,6 +20,7 @@ import { DebugPanel } from '../ui/debug/panel.js';
 import { PhotoGame } from '../ui/photo/photo-game.js';
 import { Menus } from '../ui/screens/menus.js';
 import { ContextPopover } from '../ui/screens/context-popover.js';
+import { MomentCard } from '../ui/screens/moment.js';
 import { CornerCard } from '../ui/wildlife/corner-card.js';
 import { RewardFlight } from '../ui/progress/flight.js';
 import { PlaceCard } from '../ui/places/place-card.js';
@@ -41,11 +39,10 @@ export const urlStart = (() => {
   return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
 })();
 
-// --- services ----------------------------------------------------------------------------------
+// --- services ---
 
-/** Where a core/ class keeps its data; the player hears it (once) if this browser won't keep it. */
-const saved = (key) =>
-  savedIn(key, () => setTimeout(() => hud.toast(WORDS.toast.notSaved, { warn: true, sticky: true })));
+/** Where a core/ class keeps its data. The player hears it, once, when this browser won't. */
+const saved = (key) => savedIn(key, () => hud.toast(WORDS.toast.notSaved, { warn: true, sticky: true }));
 
 export const game = new GameState({ proximityRadiusM: CONFIG.PROXIMITY.RADIUS_M, hysteresisM: CONFIG.PROXIMITY.HYSTERESIS_M, kinds: CONFIG.POI_KINDS });
 export const progress = new Progress({ kinds: CONFIG.POI_KINDS, cooldownMs: CONFIG.GAME.VISIT_COOLDOWN_MS, store: saved('progress') });
@@ -55,8 +52,7 @@ export const collection = new Collection({ store: saved('collection'), skins: CO
 export const pairs = new Pairs({ store: saved('pairs') });
 export const lookout = new Lookout({ most: CONFIG.LOOKOUT.MOST, store: saved('lookout') });
 export const inventory = new Inventory({ items: CONFIG.ITEMS, store: saved('inventory') });
-// Distance per biome used to live in the collection's save (before Dec 2026): carried over once.
-export const movement = new Movement({ rules: CONFIG.MOVEMENT, store: saved('movement'), seedBiomes: collection.legacyWalked });
+export const movement = new Movement({ rules: CONFIG.MOVEMENT, store: saved('movement') });
 export const care = movement.care; // part of the same save
 export const passport = new Passport({ store: saved('passport') });
 export const weather = new WeatherService(CONFIG.WEATHER);
@@ -73,10 +69,10 @@ export const spawnService = new SpawnService({
 });
 export const areaNames = new AreaNames({ tileJsonUrl: CONFIG.MAP.TILEJSON_URL, rules: CONFIG.AREAS });
 
-// --- UI ------------------------------------------------------------------------------------------
+// --- screens ---
 
-export const screens = new Screens(); // intro, status and error screens
-export const hud = new Hud(); // everything drawn over the map
+export const screens = new Screens(); // the intro, status and error screens
+export const hud = new Hud();
 const regionSpots = Object.values(REGIONS).filter((r) => r.shapes && r.ring < 3).map(({ name, at: [lat, lng] }) => ({ name: `What lives in: ${name}`, lat, lng }));
 export const debug = new DebugPanel(document.getElementById('debug'), { ...settings, radiusM: CONFIG.PROXIMITY.RADIUS_M, knowM: CONFIG.RENDER.KNOW_M, decoys: 0, presets: [...CONFIG.SIM.PRESETS, ...regionSpots] });
 const sound = new Sound(settings.sound, (on) => {
@@ -90,59 +86,61 @@ export const cornerCard = new CornerCard();
 export const flight = new RewardFlight();
 export const placeCard = new PlaceCard();
 export const rollView = new RollView({ sound });
+export const moment = new MomentCard();
 
-/** Is a full-screen view or a menu open? (Then map taps, the action button and movement feedback wait.) */
-export const overlayOpen = () => photoGame.isOpen || menus.isOpen || rollView.isOpen || contextPopover.isOpen || cornerCard.isOpen || placeCard.isOpen;
+export const overlayOpen = () => [photoGame, menus, rollView, contextPopover, cornerCard, placeCard, moment].some((it) => it.isOpen);
 
-// --- mutable state -------------------------------------------------------------------------------
+// --- the shared state ---
 
 export const app = {
-  mode: 'none', // 'gps' | 'sim'
+  mode: 'none', // 'none' | 'gps' | 'sim'
   gps: null, // GpsProvider
   sim: null, // SimProvider
-  mapView: null, // MapView (created at the first known position)
-  layer: null, // ThreeLayer
-  catalog: [], // species, sorted as in catalog.js (loaded after the first paint)
-  info: {}, // …and what the collection tells about them (data/wildlife/species-info.js, loaded after that)
+  mapView: null, // MapView, from the first known position on
+  layer: null, // ThreeLayer, the same
+  catalog: [], // every species (data/wildlife/catalog.js); empty until it's loaded
+  info: {}, // their sizes, food, facts… (data/wildlife/species-info.js), loaded after that
   byId: new Map(), // species id → entry
   catalogVersion: null,
-  rawAccuracyM: NaN,
-  lastGps: null, // last filtered GPS position, for "walk virtually from my real position"
-  gpsLog: [], // raw + filtered fixes, exportable from the debug panel
+  rawAccuracyM: NaN, // of the last fix, also one that was rejected
+  lastGps: null, // {lat, lng}: the last one after the filter, kept in demo mode too
+  gpsLog: [], // raw and filtered fixes, for the debug panel
 };
 
-/** Where and when we are (season, daylight, realm, weather…); refreshed every few seconds. */
+/**
+ * Where and when you are.
+ *   ctx: season, daylight, region, weather… (core/world/world.js contextAt); at, from: when and where that was worked out
+ *   overrides: what the debug panel puts in its place; biome: under you (null = none, undefined = its tile isn't in yet)
+ */
 export const world = { ctx: null, overrides: {}, biome: undefined, at: 0, from: null };
 
-/**
- * Everything around the player, by source. The first three are joined into `places` (app/places/places.js): Overpass or Wikipedia, the
- * map's tiles, farms. Then what comes and goes: symbolic scenes, wildlife, roaming animals, and test decoys.
- */
+/** Everything around you, by source. places: primary (Overpass or Wikipedia), tiles and farms as one list, on open land. The others come and go. */
 export const sources = { primary: [], tiles: [], farms: [], places: [], scenes: [], spawns: [], roamers: [], decoys: [] };
 
-/** The displayed avatar and camera follow (smoothed; game logic uses the filtered fix). */
+/** What's drawn: you and the camera, smoothed (the rules go by game.player), and how things on the map look. */
 export const view = {
   lat: 0,
   lng: 0,
-  snap: true, // next frame jumps straight to the target (no glide)
-  vN: 0, // velocity of the displayed avatar (m/s), for the follow spring
+  snap: true, // the next frame jumps to where you are
+  vN: 0, // m/s, for the spring
   vE: 0,
   heading: 0,
-  headingSource: 'none',
+  headingSource: 'none', // …or 'compass' | 'gps course' | 'movement'
   compassHeading: null,
-  compassAt: 0,
-  groundM: 0, // ground height under the avatar (m, exaggerated like the map)…
+  compassAt: 0, // performance.now()
+  groundM: 0, // ground height under you (m, exaggerated like the map)…
   elevation: 0, // …and smoothed, for the camera
   elevSnap: true,
-  selected: null, // {id, at}: something the player tapped
-  renderSetAt: null, // {lat, lng} where what's drawn was last chosen (app/map/world-objects.js); null = choose again
-  levels: new Map(), // …and the result: POI id → level of detail (core/map/render-set.js)
-  led: new Set(), // the nearest one of each species you look out for: POI ids (app/wildlife/lookout.js)
-  recognised: new Set(), // the animals you've been near enough to; the others are dark shapes (app/map/world-objects.js isHidden)
-  fps: 60, // frames a second, smoothed
+  selected: null, // {id, at}: what you tapped
+  renderSetAt: null, // {lat, lng}: where what's drawn was chosen last; null = choose again
+  levels: new Map(), // …and what was chosen: id → level of detail (core/map/render-set.js)
+  led: new Set(), // ids of the nearest one of each species you look out for
+  recognised: new Set(), // the animals (`who`) you've been near enough to; the others are dark shapes…
+  knowM: CONFIG.RENDER.KNOW_M, // …and this is near enough
+  fps: 60, // smoothed
 };
 
-// The catalogue is a big static list: load it after the first paint.
+// Big, so the start doesn't wait for it.
 export const catalogReady = import('../data/wildlife/catalog.js')
   .then(({ CATALOG, CATALOG_VERSION }) => {
     app.catalog = CATALOG;

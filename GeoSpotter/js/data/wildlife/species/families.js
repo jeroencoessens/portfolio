@@ -1,5 +1,4 @@
-// What people call each family of animals, plants and fungi, by its Latin name (data/wildlife/species-info.js puts the two together).
-// In order of the alphabet. One name per family, the same for all its species.
+// What people call each family of animals, plants and fungi, by its Latin name, in order of the alphabet.
 
 export const FAMILIES = {
   Accipitridae: 'Hawks and eagles', Achatinidae: 'Giant land snails', Acrididae: 'Grasshoppers', Agamidae: 'Agamas',

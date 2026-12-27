@@ -1,12 +1,8 @@
-// The shapes of everything small or cold-blooded: insects, spiders, snails, frogs, reptiles, fish and what lives on the shore
-// (how a model is described: data/models/models.js).
+// The shapes of insects, spiders, snails, frogs, reptiles, fish and what lives on the shore (how a model is written down: data/models/models.js).
 
 import { bloom, rod, round, stripes, toward, UP } from './kit.js';
 
-/**
- * One wing of a butterfly on both sides, lying flat (outline: [out from the body, forward]): a dark edge, its own colour within it on
- * top and underneath, and light dots on the edge.
- */
+/** One wing of a butterfly on both sides, lying flat. outline, middle, dots: [out from the body, forward]. */
 const wings = (outline, middle, dots) => [1, -1].flatMap((side) => {
   const moves = { a: side > 0 ? 'flutterR' : 'flutterL', at: [0, 0.03, 0] };
   const inner = outline.map(([x, y]) => [round(middle[0] + (x - middle[0]) * 0.8), round(middle[1] + (y - middle[1]) * 0.78)]);
@@ -18,7 +14,7 @@ const wings = (outline, middle, dots) => [1, -1].flatMap((side) => {
   ];
 });
 
-/** Rods from point to point: a bent leg, a curled tail. */
+/** Rods from point to point. */
 const bent = (points, radius, m, more) => points.slice(1).map((to, i) => rod(points[i], to, Array.isArray(radius) ? radius[i] : radius, m, more));
 
 export const SMALL = {
@@ -127,7 +123,7 @@ export const SMALL = {
       { g: ['cylinder', 0.03, 0.03, 1, 4], m: 'dark', r: [0, 0.375, 0.95], p: [0.5, 0.42, 0.3], pair: true },
     ],
   },
-  snail: { // the shell a coil in three turns
+  snail: {
     motion: 'crawl', h: 1.1, parts: [
       { g: ['sphere', 0.3], m: 'skin', s: [0.8, 0.42, 2.5], p: [0, 0.13, 0.02] },
       { g: ['sphere', 0.2, 10, 7], m: 'skin', s: [0.9, 1.2, 1.05], r: [0.5, 0, 0], p: [0, 0.27, -0.66] },
@@ -217,7 +213,7 @@ export const SMALL = {
       { g: ['torus', 0.19, 0.03, 5, 12], m: 'dark', r: toward(0, 0.9, -0.42).map((v, k) => (k ? v : round(v + 1.5708))), p: [0, 0.81, 0.37] },
     ],
   },
-  snake: { // coiled up. `crest`: a cobra's hood
+  snake: { // `crest`: a cobra's hood
     motion: 'idle', h: 1.2, parts: [
       { g: ['torus', 0.6, 0.19, 8, 16], m: 'main', r: [UP, 0, 0], p: [0, 0.19, 0.1] },
       { g: ['torus', 0.36, 0.18, 8, 14], m: 'main', r: [UP, 0, 0], p: [0.02, 0.48, 0.08] },
@@ -236,7 +232,7 @@ export const SMALL = {
       { g: ['cone', 0.13, 0.5, 6], m: 'main', r: toward(0.9, 0.05, 0.45), p: [0.72, 0.16, 0.5] },
     ],
   },
-  crocodile: { // caimans and gharials too
+  crocodile: {
     motion: 'crawl', h: 0.9, parts: [
       { g: ['sphere', 0.5], m: 'main', s: [0.98, 0.56, 1.9], p: [0, 0.4, 0.2] },
       { g: ['sphere', 0.46], m: 'light', s: [0.98, 0.44, 1.9], p: [0, 0.28, 0.16] },
@@ -270,7 +266,7 @@ export const SMALL = {
       ...[-0.12, 0.08, 0.28, 0.46].flatMap((z, i) => bent([[0.5, 0.44, z], [0.94, 0.6, round(z * 1.5 + 0.02)], [1.2 - i * 0.05, 0.03, round(z * 2.1)]], [0.05, 0.036], 'main', { pair: true })),
     ],
   },
-  starfish: { // on a stone, low tide
+  starfish: {
     motion: 'idle', h: 1.2, parts: [
       { g: ['ico', 0.62], m: 'rock', s: [1.5, 0.8, 1], p: [0, 0.22, 0.32], ground: true },
       { g: ['sphere', 0.24, 10, 6], m: 'main', s: [1, 0.55, 1], r: [-0.85, 0, 0], p: [0, 0.72, -0.12] },
@@ -296,7 +292,7 @@ export const SMALL = {
       ...bent([[0.14, 0.38, -0.9], [0.4, 0.46, -1.0], [0.5, 0.46, -1.16]], 0.022, 'ink', { pair: true }),
     ],
   },
-  cricket: { // grasshoppers, locusts and wetas too
+  cricket: {
     motion: 'hop', h: 1.4, parts: [
       { g: ['sphere', 0.27], m: 'main', s: [0.9, 0.95, 2], p: [0, 0.6, 0.38] },
       { g: ['sphere', 0.3, 10, 7], m: 'main', s: [0.95, 1.1, 0.95], p: [0, 0.7, -0.2] },
@@ -309,7 +305,7 @@ export const SMALL = {
       ...bent([[0.07, 0.92, -0.66], [0.22, 1.24, -1.05], [0.42, 1.2, -1.6]], 0.016, 'ink', { pair: true }),
     ],
   },
-  cicada: { // on the bark of a tree, its head up. `cheek`: its eyes
+  cicada: { // `cheek`: its eyes
     motion: 'idle', h: 2, parts: [
       { g: ['cylinder', 0.44, 0.5, 2.3, 9], m: 'wood', p: [0, 1.15, 0.52], ground: true },
       { g: ['sphere', 0.3], m: 'main', s: [0.95, 1.6, 0.8], p: [0, 0.96, -0.02] },
@@ -337,7 +333,7 @@ export const SMALL = {
       ...[[-0.2], [0.48]].map(([z]) => ({ g: ['sphere', 0.17, 8, 5], m: 'plume', s: [1.3, 0.18, 0.9], r: [0, 0, 0.3], p: [0.4, 0.9, z], pair: true, only: true })),
     ],
   },
-  chameleon: { // on a branch, its tail curled up
+  chameleon: {
     motion: 'idle', h: 1.8, parts: [
       rod([0.02, 0.6, -1.15], [-0.02, 0.48, 1.3], 0.09, 'wood', { ground: true }), rod([0, 0, 0.62], [0, 0.55, 0.62], 0.08, 'wood', { ground: true }),
       { g: ['sphere', 0.5], m: 'main', s: [0.48, 0.82, 1.2], p: [0, 1.06, 0.05] },

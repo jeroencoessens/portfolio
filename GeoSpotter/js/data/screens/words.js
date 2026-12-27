@@ -1,6 +1,5 @@
-// The words on the screens, for both apps (exported to the Unity app). What's said about a kind of place, an item, a season or a
-// species is with those (config.js, world-labels.js, types.js, species/). {0} and {1} are filled in; two of them: for one, and for
-// more. As few as possible, and plain: docs/UI.md. Only constants.
+// The words on the screens. What's said about a kind of place, an item, a season or a species is with those (js/config/, world-labels.js, types.js,
+// species/). {0} and {1} are filled in (`say` in ui/base/format.js); two texts in a list: for one, and for more (`sayMany`).
 
 export const WORDS = {
   // --- before the game ---
@@ -18,6 +17,9 @@ export const WORDS = {
     privacy: 'Your exact position stays on this device',
     privacyText: 'To find places and the weather, the game asks OpenStreetMap, Wikipedia and Open-Meteo about the area around you, for the weather rounded to about 10 km.',
     credits: 'Who made the map',
+    // on the web: why your position can't be used
+    needsHttps: 'Location needs https:// (or localhost). Demo mode still works.',
+    blocked: 'Location is blocked for this site. You can allow it in your browser settings.',
   },
   loading: {
     position: 'Finding you…',
@@ -27,7 +29,6 @@ export const WORDS = {
     world: 'Waking up the wildlife…',
     demo: 'Play without location',
   },
-  // Which setting to change is different for each phone and browser: that's with the screens themselves.
   noPosition: {
     off: 'Location is off',
     offText: 'GeoSpotter can’t see where you are.',
@@ -119,7 +120,6 @@ export const WORDS = {
     weekSub: 'Weekly goal reached',
     bond: 'Bond level {0}',
     toCare: 'It gets better as you walk.',
-    waits: 'It waits for a free place.',
     toSanctuary: 'Your care is full: a sanctuary takes it in.',
     wild: 'Back to the wild',
     home: 'Off to a sanctuary',
@@ -160,6 +160,7 @@ export const WORDS = {
     best: 'Your best!', // circle
     further: 'All the way round, and it’s a photo.',
     wheels: 'To walk round it or come closer, turn the wheels.', // for who drags
+    look: '{0} look', // its skin
     shiny: 'Shiny!',
     shy: ['Bold', 'Curious', 'Careful', 'Shy', 'Very shy'], // CONFIG.SHYNESS
     red: 'The redder the ring, the less it holds still. The greener, the surer.',
@@ -333,6 +334,6 @@ export const WORDS = {
   },
   walks: { week: 'this week', today: '{0} today', roll: 'Lost roll in {0}', how: 'What counts', counts: 'Your walk counts while the game is open. By bike half of it, in a car nothing.', badges: 'Badges', total: '{0} in all' },
   items: { level: 'From level {0}', nextRoll: 'The next one in {0}.', of: '{0} of {1}' },
-  care: { room: 'Room for {0} more', full: 'No room for more now', toWalk: '{0} to walk', feed: 'Feed', meal: 'Give a meal: {0} less to walk', meals: 'Your meals', ready: 'Better!', letGo: 'Let it go', home: 'Bring it home', waiting: 'Waiting for a place', need: 'They need you', empty: 'Nobody in your care now. Follow a beam of light on the map: an animal waits there.' },
+  care: { room: 'Room for {0} more', full: 'No room for more now', toWalk: '{0} to walk', feed: 'Feed', meal: 'Give a meal: {0} less to walk', ready: 'Better!', letGo: 'Let it go', home: 'Bring it home', need: 'They need you', empty: 'Nobody in your care now. Follow a beam of light on the map: an animal waits there.' },
   stamps: { places: ['{0} place', '{0} places'], areas: ['in {0} area', 'in {0} areas'], elsewhere: 'Elsewhere', photos: 'Where you took photos', near: 'Not yet, near you', empty: 'Every place you visit gives you its stamp.' },
 };

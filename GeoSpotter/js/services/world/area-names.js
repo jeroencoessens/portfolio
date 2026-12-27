@@ -1,8 +1,5 @@
-// Which neighbourhood, village or town is this? For the photos and stamps (the rule: core/world/areas.js).
-//
-// Read from the `place` labels in the OpenFreeMap tiles at fixed zooms, so every player gets the same names and nothing is
-// sent to a geocoder. (Nominatim's usage policy forbids automatic reverse lookups as players move: "periodic requests from
-// apps" and "reverse queries in a grid".) The labels of a tile are kept for the session.
+// Which neighbourhood, village or town this is, from the `place` labels in the map's tiles at fixed zooms: the same for everyone.
+// Not from a geocoder: Nominatim's policy discourages periodic requests from apps (https://operations.osmfoundation.org/policies/nominatim/).
 
 import { areaOf, cityOf } from '../../core/world/areas.js';
 import { tilePixelToLatLng, tilesWithin } from '../../core/world/tile-math.js';
@@ -18,7 +15,7 @@ export class AreaNames {
   }
 
   /**
-   * The area at a point, or null (no labels near: open country, or tiles not reachable).
+   * The area at a point. null = no labels near (open country), or the tiles can't be read.
    * @returns {Promise<{id:string, name:string, kind:string, city:string|null}|null>}
    */
   async areaAt(lat, lng) {

@@ -1,27 +1,19 @@
-// What walking brings (docs/MOVEMENT-REWARDS.md). Engine-agnostic.
-//
-// Distance walked WITH THE GAME OPEN is credited by speed band (walk/run 100 %, bike 50 %,
-// vehicle 0) and feeds:
-//   • trail markers   – a small reward every km (daily cap)
-//   • weekly goals    – 5 / 25 / 50 km, Monday 00:00 local
-//   • calendar        – credited metres per local day; lifetime and per-biome badges
-//   • the buddy       – bond hearts per km (×2 in its favourite biome); levels unlock perks
-//   • care            – rescued animals recover with your km (core/care/care.js, part of the same save)
-// With the game closed nothing can be counted in a browser; a native app would feed the same
-// `credit()` from HealthKit / Health Connect.
-//
-// Events: 'marker' {km}, 'weekly' {km}, 'heart' {speciesId, hearts, level, levelUp},
-//         'gift' {speciesId}, 'badge' {id, km, biome?}, 'changed' (also when it's about care)
-// Persistence goes through a {load, save} adapter.
+// What walking brings, by CONFIG.MOVEMENT (`rules`): signposts, weekly goals, a calendar, badges, your buddy's bond, and what it does for the animals
+// in your care (core/care/care.js, in the same save).
+// Events: 'marker' {km}, 'weekly' {km}, 'heart' {speciesId, hearts, level, levelUp}, 'gift' {speciesId}, 'badge' {id, km, biome?},
+//   'changed' (also in care, but not for metres alone: those wait for flush())
 
 import { dayKey, weekKey } from '../base/days.js';
 import { Emitter } from '../base/events.js';
 import { Care } from '../care/care.js';
+import { hasPerk } from './buddy.js';
 
-/** What the signpost at a kilometre gives: the drops take turns. rules = CONFIG.MOVEMENT */
+const KEEP_DAYS = 400; // of the calendar: about a year
+
+/** What the signpost at this km gives. */
 export const markerDrops = (km, rules) => rules.MARKER_DROPS[(km - 1) % rules.MARKER_DROPS.length];
 
-/** Metres to go until the next signpost with a lost roll of film. rules = CONFIG.MOVEMENT */
+/** Metres to the next signpost with a lost roll; Infinity: none has one. */
 export function metresToRoll({ totalM, markers }, rules) {
   for (let i = 0; i < rules.MARKER_DROPS.length; i++) {
     const at = markers.nextAtM + i * 1000;
@@ -30,68 +22,53 @@ export function metresToRoll({ totalM, markers }, rules) {
   return Infinity;
 }
 
-/** Bond level (0–4) for a number of hearts. */
+/** 0: none yet. levels: how many hearts each takes */
 export const bondLevel = (hearts, levels) => levels.filter((h) => hearts >= h).length;
 
-/** An empty save. Trail markers continue from the km already walked. */
+/** An empty save. The signposts go on from what was walked already (totalM). */
 function blank(rules, totalM, now) {
   return {
-    totalM, // credited lifetime metres
-    biomes: {}, // credited metres per biome
-    days: {}, // local day key → credited metres (calendar)
-    week: { key: weekKey(now), m: 0, claimed: [] }, // this week's metres and goals reached (km)
+    totalM, // all metres that counted…
+    biomes: {}, // …by biome
+    days: {}, // …by day (dayKey)
+    week: { key: weekKey(now), m: 0, claimed: [] }, // claimed: the goals you reached, in km
     markers: { nextAtM: Math.floor(totalM / 1000) * 1000 + 1000, day: dayKey(now), count: 0 },
-    badges: [], // 'km10', 'biome:forest'…
+    badges: [], // 'km10', 'biome:forest'
     buddyId: null,
-    bonds: {}, // speciesId → {hearts, progressM: metres since the last heart, km: metres together, giftAtM: those at the last gift}
-    care: Care.blank(rules.CARE),
+    bonds: {}, // species id → {hearts, progressM: since the last heart, km: together, but in METRES, giftAtM: `km` at the last gift}
+    care: Care.blank(),
   };
 }
 
 export class Movement extends Emitter {
-  /**
-   * @param {{rules: object, store?: {load:Function, save:Function}, seedBiomes?: Record<string, number>|null, now?: Date}} o
-   *   rules = CONFIG.MOVEMENT; seedBiomes = metres per biome from an older save, used when there is no save yet
-   */
-  constructor({ rules, store, seedBiomes = null, now = new Date() }) {
+  constructor({ rules, store, now = new Date() }) {
     super();
     this.R = rules;
     this.store = store;
-    let s = store?.load();
-    const seeded = !s && !!seedBiomes && Object.keys(seedBiomes).length > 0;
-    if (seeded) s = { biomes: { ...seedBiomes }, totalM: Object.values(seedBiomes).reduce((a, b) => a + b, 0) };
-    s ||= {};
-    this.data = { ...blank(rules, s.totalM || 0, now), ...s };
-    this.care = new Care(rules.CARE, (when) => this.#changed(when));
-    this.care.load(this.data.care);
+    const saved = store?.load() || {};
+    this.data = { ...blank(rules, saved.totalM || 0, now), ...saved };
+    this.care = new Care(rules.CARE, this.data.care, (when) => this.#changed(when));
     this.dirty = false;
-    if (seeded) this.#save(now);
   }
 
-  // --- read-outs ---------------------------------------------------------------------------
-
-  /** Credited metres today (local day). */
   todayM(now = new Date()) {
     return this.data.days[dayKey(now)] || 0;
   }
 
-  /** Credited metres this week (since Monday 00:00 local). */
   weekM(now = new Date()) {
     return this.data.week.key === weekKey(now) ? this.data.week.m : 0;
   }
 
-  /** Weekly goals (km) already reached this week. */
+  /** The goals you reached this week, in km. */
   weekReached(now = new Date()) {
     return this.data.week.key === weekKey(now) ? this.data.week.claimed : [];
   }
-
-  // --- buddy -----------------------------------------------------------------------------
 
   get buddyBond() {
     return this.data.buddyId ? this.#bond(this.data.buddyId) : null;
   }
 
-  /** The buddy's bond level, 0–4 (0 = no perks yet, or no buddy). */
+  /** 0: no perks yet, or no buddy. */
   get buddyLevel() {
     const b = this.buddyBond;
     return b ? bondLevel(b.hearts, this.R.BUDDY.LEVELS) : 0;
@@ -107,14 +84,12 @@ export class Movement extends Emitter {
     this.#changed(now);
   }
 
-  // --- crediting ------------------------------------------------------------------------------
-
   /**
-   * Credit a stretch of real movement: a few metres at a time while you play. A native app's health data counts the same: a
-   * lot at once (which brings one gift of the buddy, not a pile), and maybe from a while ago (then it's on that day's page of
-   * the calendar, but last week's walk doesn't count for this week's goals).
+   * You moved: a few metres, or a lot at once and from days ago (an app that reads health data). Then the buddy brings one gift, not a pile, and
+   * last week's walk doesn't count for this week's goals.
    * @param {number} metres
-   * @param {{band:string, biome?:string|null, buddy?:{rarity:number, favourite:string}|null}} o
+   * @param {{band:string, biome?:string|null, buddy?:{rarity:number, favourite:string}|null}} o  buddy: buddyInfo() of core/walking/buddy.js
+   * @param {Date} [now]  when it was
    */
   credit(metres, { band = 'walk', biome = null, buddy = null }, now = new Date()) {
     const R = this.R;
@@ -131,7 +106,6 @@ export class Movement extends Emitter {
     if (biome) D.biomes[biome] = (D.biomes[biome] || 0) + m;
     D.days[day] = (D.days[day] || 0) + m;
 
-    // Weekly goals.
     const week = weekKey(now);
     if (week > D.week.key) D.week = { key: week, m: 0, claimed: [] };
     if (week === D.week.key) D.week.m += m;
@@ -142,7 +116,7 @@ export class Movement extends Emitter {
       }
     }
 
-    // Trail markers: one per km of lifetime distance, at most MARKERS_PER_DAY a day.
+    // Past MARKERS_PER_DAY a signpost is gone, not kept for tomorrow.
     if (day > D.markers.day) D.markers = { ...D.markers, day, count: 0 };
     while (D.totalM >= D.markers.nextAtM) {
       const km = Math.round(D.markers.nextAtM / 1000);
@@ -153,7 +127,6 @@ export class Movement extends Emitter {
       }
     }
 
-    // Buddy bond.
     if (D.buddyId && buddy) {
       const b = this.#bond(D.buddyId);
       b.km += m;
@@ -165,7 +138,7 @@ export class Movement extends Emitter {
         const level = bondLevel(b.hearts, R.BUDDY.LEVELS);
         pay('heart', { speciesId: D.buddyId, hearts: b.hearts, level, levelUp: level > before });
       }
-      if (bondLevel(b.hearts, R.BUDDY.LEVELS) >= 1 && b.km - b.giftAtM >= R.BUDDY.GIFT_EVERY_M) {
+      if (hasPerk('gifts', this.buddyLevel, R.BUDDY) && b.km - b.giftAtM >= R.BUDDY.GIFT_EVERY_M) {
         b.giftAtM = b.km;
         pay('gift', { speciesId: D.buddyId });
       }
@@ -173,7 +146,6 @@ export class Movement extends Emitter {
 
     if (this.care.walked(m)) paid = true;
 
-    // Badges.
     for (const km of R.BADGES_KM) {
       const id = `km${km}`;
       if (D.totalM >= km * 1000 && !D.badges.includes(id)) {
@@ -189,28 +161,25 @@ export class Movement extends Emitter {
     else this.dirty = true;
   }
 
-  /** Save what you walked (call every few seconds; crediting happens per few metres). */
+  /** Save the metres since the last time: call it every few seconds. */
   flush(now = new Date()) {
     if (this.dirty) this.#save(now);
   }
 
   reset(now = new Date()) {
     this.data = blank(this.R, 0, now);
-    this.care.load(this.data.care);
+    this.care.data = this.data.care;
     this.#changed(now);
   }
 
-  /** Save it, and tell. */
   #changed(now) {
     this.#save(now);
     this.emit('changed');
   }
 
-  /** `now` decides what's still "today" (tests and ports pass their own clock). */
   #save(now) {
-    // Keep about a year of calendar days.
-    const keys = Object.keys(this.data.days).sort();
-    for (const k of keys.slice(0, Math.max(0, keys.length - 400))) delete this.data.days[k];
+    const days = Object.keys(this.data.days).sort();
+    for (const day of days.slice(0, Math.max(0, days.length - KEEP_DAYS))) delete this.data.days[day];
     this.care.tidy(now);
     this.dirty = false;
     this.store?.save(this.data);

@@ -8,60 +8,47 @@ const ON_FOOT = [
 const PERCHING = ['songbird', 'cardinal', 'crow', 'swallow', 'kingfisher', 'parrot', 'cockatoo', 'toucan', 'hen', 'peafowl', 'hummingbird'];
 const ON_THE_SHORE = ['waterbird', 'duck', 'heron', 'wader', 'rail', 'gull', 'penguin', 'puffin', 'cormorant', 'pelican', 'flamingo'];
 
-/** A symbolic scene: what they all have in common. Each only says what it is, who waits there, and what its card says. */
+/** What all symbolic scenes have in common. */
 const symbolic = ({ label, icon, asset, open, done, claimed, ...who }) => ({
   label, icon, alignment: 'bad', action: 'Rescue', xp: 30, drops: { meal: [1, 2] }, color: '#d59051', asset, scale: 1.2, landmark: true, symbolic: true,
   rescue: 'liberated', ...who, act: { icon: 'ui:lock-open', open, done, claimed },
 });
 
 export const PROXIMITY = {
-  RADIUS_M: 100, // a POI becomes "near" (in reach) when the player is within this geodesic distance (owner, Dec 2026)
-  // A POI stops being "near" only beyond RADIUS_M + HYSTERESIS_M, so GPS jitter
-  // around the edge doesn't make it flicker on and off.
-  HYSTERESIS_M: 4,
+  RADIUS_M: 100, // what's this close is in reach…
+  HYSTERESIS_M: 4, // …until it's this much further away, or it flickers at the edge
 };
 
-// Place "kinds": real nature and animal places from OpenStreetMap, each with its own
-// procedural 3D asset and colour family. Businesses, buildings and monuments are left
-// out on purpose (the game is about nature). Which features of the map they are: MAP_CLASSES in config/world.js.
-//   alignment 'bad'     – animals are exploited here; walk up and tap `action` for XP (once)
-//   alignment 'good'    – good for animals or nature; stop: true = an explicit Visit pays XP + drops, then a cooldown
-//   alignment 'neutral' – a small stop (drinking water: little XP, a film or two)
-//   icon                – the icon in the in-reach pill, the place card and its stamp
-//   landmark            – a big structure with a light beacon, drawn from far away (POI.LANDMARK_RADIUS_M):
-//                         where animals can be rescued. Like gyms in Pokémon GO.
-//   drops, daily        – what it gives: every time, and with the first of its kind each day (core/places/places.js dropsHere)
-//   rescue              – where a patient comes from: 'liberated' (until you liberate it) or 'sanctuary' (one a day)
-//   animals, wildlife   – who waits there: farm animals by catalogue id, and/or wild animals of these shapes (`art`)
-//                         and biomes. Neither = any wild animal of the region that can be a patient (core/care/rescue.js)
-//   reachM              – reach from further away than PROXIMITY.RADIUS_M (a farm: from the public road)
-//   symbolic            – a seeded scene that stands for a kind of place (SCENES below), not for anything at that
-//                         spot: it says so, has an orange beam and never gets a passport stamp
-// Colour families: red/brown = exploitation, pink = animals, lime = vegan,
-// greens = vegetation, blues = water, ochre = wild/geology.
+// The kinds of places. No businesses, buildings or monuments, except places that are fully vegan. Which features of the map they are: MAP_CLASSES
+// (config/world.js).
+//   alignment          'bad': animals are used here, you do its `action` once. 'good', 'neutral': with `stop` you visit it, and again after a while
+//   landmark           drawn from far away (POI.LANDMARK_RADIUS_M), with a beam of light while an animal waits
+//   drops, daily       what it gives: every time, and with the first of its kind each day
+//   rescue             an animal waits here: 'liberated' = until you free it, 'sanctuary' = one a day
+//   animals, wildlife  who that can be: farm animals by id, and wild ones of these shapes (`art`) and biomes. Neither: any that lives here
+//   reachM             instead of PROXIMITY.RADIUS_M (a farm: from the public road)
+//   symbolic           a seeded scene (SCENES). It always says so, and gives no stamp
+//   act                what its card says before (open) and after (done), and as it happens (claimed); its icon from then on
 export const POI_KINDS = {
-  // --- bad for animals: an action, once ---
-  // act: what the place card says about it: before (open), after (done), and the moment it happens (claimed). icon: its
-  // picture from then on, an open lock.
+  // --- bad for animals ---
   captivity: {
     label: 'Captivity', icon: 'ui:lock', alignment: 'bad', action: 'Liberate', xp: 50, drops: { meal: [1, 2] },
-    daily: { roll: [1, 1] }, // film instead of cages: that's how you see animals from far away
+    daily: { roll: [1, 1] },
     color: '#a8442f', asset: 'cage', scale: 1.5, landmark: true,
-    rescue: 'liberated', // an animal waits here until you liberate it (the same one for everyone)
+    rescue: 'liberated',
     act: { icon: 'ui:lock-open', open: 'Animals are held here.', done: 'You opened the gate here. The animals are free (in the game).', claimed: 'The gate is open!' },
   },
   exploitation: {
     label: 'Exploitation', icon: 'ui:eye', alignment: 'bad', action: 'Bear witness', xp: 30, drops: { film: [1, 2] }, color: '#8a6b57', asset: 'barn', scale: 1,
     act: { icon: 'ui:eye', open: 'Animals suffer here. Look, and remember.', done: 'You bore witness here.', claimed: 'Seen and remembered.' },
   },
-  // Factory farms from the Animal Farming Atlas (FARMS below): real, verified sites, shown without a name. The
-  // animals who wait there follow from the farm's type. You reach one from the public road: nobody has to go in.
+  // Real, verified sites (FARMS), without a name; who waits there follows from its type.
   farm: {
     label: 'Factory farm', icon: 'ui:farm', alignment: 'bad', action: 'Liberate', xp: 60, drops: { meal: [1, 2] }, color: '#8d3b2b', asset: 'farm', scale: 1.5, landmark: true, reachM: 250,
     rescue: 'liberated',
     act: { icon: 'ui:lock-open', open: 'Many animals are kept indoors here. Stay on the public road: you can free one from there (in the game).', done: 'You freed an animal here (in the game).', claimed: 'One of them is free!' },
   },
-  // --- symbolic rescue scenes (SCENES below): kinds of places, never a real business or person ---
+  // --- symbolic scenes: kinds of places, never a real business or person ---
   snare: symbolic({
     label: 'Wire snare', icon: 'ui:snare', asset: 'snare', wildlife: { art: ON_FOOT, biomes: ['forest', 'mountain', 'meadow', 'farmland'] },
     open: 'A wire loop, set to catch whoever walks through.', done: 'You opened this snare.', claimed: 'The snare is open!',
@@ -102,9 +89,9 @@ export const POI_KINDS = {
     label: 'Animal testing', icon: 'ui:flask', asset: 'lab', animals: ['domestic-rabbit'],
     open: 'Animals wait in cages for the next test.', done: 'You opened a cage here.', claimed: 'The cage is open!',
   }),
-  // --- stops: tap Visit for XP + items, then they cool down (Pokéstop-style) ---
+  // --- stops ---
   sanctuary: { label: 'Sanctuary', icon: 'ui:heart', alignment: 'good', stop: true, nature: true, xp: 40, drops: { film: [3, 5], film800: [0, 2], film3200: [0, 1], meal: [2, 3], pollen: [40, 80] }, color: '#d98088', asset: 'heart', scale: 1.4, landmark: true, rescue: 'sanctuary' }, // shelters, reserves, national parks, bird hides; rescue: one patient a day
-  vegan: { label: 'Vegan', icon: 'art:sprout', alignment: 'good', stop: true, xp: 20, drops: { meal: [2, 4], film: [1, 2] }, color: '#a3b055', asset: 'sprout', scale: 1 }, // fully vegan places only (diet:vegan=only)
+  vegan: { label: 'Vegan', icon: 'ui:sprout', alignment: 'good', stop: true, xp: 20, drops: { meal: [2, 4], film: [1, 2] }, color: '#a3b055', asset: 'sprout', scale: 1 }, // fully vegan places only (diet:vegan=only)
   forest: { label: 'Forest', icon: 'art:conifer', alignment: 'good', stop: true, nature: true, xp: 25, drops: { film: [1, 3], film800: [0, 1], pollen: [20, 60] }, color: '#4f7d4b', asset: 'pine', scale: 1 },
   green: { label: 'Park & garden', icon: 'art:tree', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [1, 3], film800: [0, 1], pollen: [20, 60] }, color: '#7ba656', asset: 'tree', scale: 1 }, // parks, gardens, allotments, dog parks, picnic spots
   water: { label: 'Water', icon: 'ui:waves', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [1, 3], pollen: [20, 60] }, color: '#5a93b5', asset: 'pond', scale: 1 }, // springs, waterfalls, named ponds and lakes
@@ -113,14 +100,10 @@ export const POI_KINDS = {
 };
 
 export const GAME = {
-  // A stop can be visited again after this long. It fades from VISITED back to its own colour meanwhile.
-  VISIT_COOLDOWN_MS: 10 * 60 * 1000,
+  VISIT_COOLDOWN_MS: 10 * 60 * 1000, // until you can visit a stop again
 };
 
-// Symbolic rescue scenes (core/places/scenes.js; owner, Dec 2026): animals need help everywhere, but real
-// captive places are rare and real businesses stay out of the game. So every ~500 m there is a seeded scene
-// that fits the land (a snare in the woods, a net by the water, a shed between the fields, a truck in
-// town), the same for everyone, and a new one somewhere else in the same cell every few hours.
+// Symbolic scenes (core/places/scenes.js): seeded, so the same for everyone, and never about anything real at that spot.
 export const SCENES = {
   LABEL: 'Symbolic scene',
   NOTE: 'A symbol for places like this everywhere, not for anything at this spot.',
@@ -129,7 +112,7 @@ export const SCENES = {
   RADIUS_M: 2200, // out to the horizon
   TRIES: 6, // candidate spots per cell and slot: the first one on open land wins
   SHORE_PROBE_M: 60, // water this close to a spot makes it a shore
-  // Biome under the spot → the kind of land → which scenes fit there, by weight. Not listed (water) = no scene.
+  // Biome under the spot → the kind of land → which scenes fit there, by weight. Not listed = no scene.
   LAND: { forest: 'wild', mountain: 'wild', park: 'green', meadow: 'green', farmland: 'farm', wetland: 'shore', beach: 'shore', urban: 'town' },
   KINDS: {
     wild: { snare: 3, birdtrap: 2 },
@@ -140,8 +123,8 @@ export const SCENES = {
   },
 };
 
-// Factory farms (core/places/farms.js): the verified sites of the Animal Farming Atlas, as positions and a type only
-// (no names; built by tools/build_geospotter_farms.py in the portfolio). One animal per farm, once.
+// Factory farms (core/places/farms.js): only the verified sites of the Animal Farming Atlas, as a position and a type (tools/build_geospotter_farms.py in
+// the portfolio makes the file).
 export const FARMS = {
   DATA_URL: '../data/geospotter-farms/farms.json', // relative to index.html
   SAME_SITE_M: 200, // an OpenStreetMap farm shed this close to one of these farms is the same site
@@ -156,42 +139,32 @@ export const FARMS = {
 };
 
 export const POI = {
-  // The world is split into fixed grid cells; each cell is fetched once and cached.
-  CELL_SIZE_DEG: 0.01, // ≈ 1.1 km north–south, ~0.7 km east–west at 50° latitude
-  LOAD_RADIUS_M: 500, // make sure all cells within this distance are loaded (grows with the draw radius, up to MAX_LOAD_RADIUS_M)
-  MAX_LOAD_RADIUS_M: 1000, // bigger areas make Overpass queries slow and likely to fail
-  KEEP_RADIUS_M: 2600, // drop POIs farther than this from the player (memory)
-  // Defaults for the debug panel's "Objects" sliders (it remembers your changes):
-  RENDER_RADIUS_M: 2400, // draw places and wildlife within this distance (the map data is loaded this far too)…
-  LANDMARK_RADIUS_M: 2400, // …but landmarks (rescue places) from this far, on top of the limit below
-  MAX_RENDERED: 3000, // …and at most this many: places nearest first (at least half the budget), then wildlife (RENDER has their level of detail)
-  CACHE_TTL_MS: 7 * 24 * 3600 * 1000, // OSM data changes slowly
-  FALLBACK_TTL_MS: 3600 * 1000, // Wikipedia-only cells are retried with Overpass after 1 h
-  MAX_CACHED_CELLS: 80, // localStorage budget (≈30–60 KB per busy city cell)
+  CELL_SIZE_DEG: 0.01, // places are fetched and kept by cells of a fixed grid: about 1.1 km north–south, 0.7 km east–west at 50° latitude
+  LOAD_RADIUS_M: 500, // the cells within this distance are loaded (it grows with the draw radius…
+  MAX_LOAD_RADIUS_M: 1000, // …up to here: for a bigger area Overpass is slow and likely to fail)
+  KEEP_RADIUS_M: 2600, // places further away are forgotten
+  RENDER_RADIUS_M: 2400, // places and wildlife are drawn this far (a slider in the debug panel)…
+  LANDMARK_RADIUS_M: 2400, // …landmarks this far, on top of the limit below
+  MAX_RENDERED: 3000, // at most so many (a slider too): places nearest first, at least half of it, then wildlife
+  CACHE_TTL_MS: 7 * 24 * 3600 * 1000,
+  FALLBACK_TTL_MS: 3600 * 1000, // a cell that only has Wikipedia's places is asked again after this
+  MAX_CACHED_CELLS: 80, // 30 to 60 KB each in a busy city: localStorage holds about 5 MB
 
-  // Overpass (OpenStreetMap). The one that answered last time goes first, then the rest in order;
-  // the next one is used on 429/5xx/timeout or a web page instead of data. Both are public,
-  // key-less, CORS-enabled and welcome use in any project (OSM wiki "Overpass API", checked
-  // Dec 2026). The main instance (overpass-api.de) is left out: its policy discourages apps that
-  // only show OSM data. maps.vk.com is the former maps.mail.ru.
+  // The one that answered last goes first; the next one after a 429, a 5xx, a time-out or a web page instead of data. Both are public, without a key, and
+  // may be used by any project. Not overpass-api.de: its policy discourages apps that only show OpenStreetMap's data.
   OVERPASS_ENDPOINTS: [
     'https://overpass.private.coffee/api/interpreter',
     'https://maps.vk.com/osm/tools/overpass/api/interpreter',
   ],
   OVERPASS_SERVER_TIMEOUT_S: 25,
-  // Server time limit + up to ~15 s waiting for a free slot on busy public servers + transfer.
-  OVERPASS_CLIENT_TIMEOUT_MS: 55000,
+  OVERPASS_CLIENT_TIMEOUT_MS: 55000, // that, up to 15 s of waiting for a free slot, and the transfer
   OVERPASS_MAX_RESULTS: 600, // per request, at least…
   OVERPASS_MAX_RESULTS_PER_CELL: 200, // …or this much per grid cell in the request
-  // If Overpass hasn't answered after this long, show Wikipedia results meanwhile.
-  INTERIM_AFTER_MS: 4000,
-  // Back-off after Overpass fails on every endpoint (doubles each time, capped).
-  RETRY_BASE_MS: 15000,
-  RETRY_MAX_MS: 5 * 60 * 1000,
+  INTERIM_AFTER_MS: 4000, // no answer after this long: Wikipedia's places meanwhile
+  RETRY_BASE_MS: 15000, // after both failed; twice as long each time…
+  RETRY_MAX_MS: 5 * 60 * 1000, // …up to this
 
   WIKIPEDIA_LANG: 'en',
-  // Wikimedia asks API clients to identify themselves. Browsers can't set
-  // User-Agent, so this goes in the Api-User-Agent header. Adding your site URL
-  // or a contact address is good etiquette.
+  // Wikimedia asks who's calling. A browser can't set User-Agent: this goes in the Api-User-Agent header.
   WIKIPEDIA_API_USER_AGENT: 'GeoSpotter/0.1 (browser game prototype)',
 };

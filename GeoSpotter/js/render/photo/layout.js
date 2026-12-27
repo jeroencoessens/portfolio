@@ -1,12 +1,16 @@
-// Where things go around the subject for one encounter: the water and its shore, the park path, the crop rows.
-// In reference metres (the camera's opening distance is 12 of them), so a beetle and a deer get the same
-// picture; `scale` turns them into scene metres. The Unity app's PhotoLayout.
+// Where things go around the animal for one encounter: the water and its shore, the park's path, the crop rows. It's in reference metres: the camera opens
+// at the same number of them for a beetle and a deer (REF_DIST in viewfinder.js), so both get the same picture.
 
 import { clamp, TAU } from '../../core/base/maths.js';
 import { seeded } from '../base/noise.js';
 
 export class Layout {
-  /** @param {object} s the style; o: {scale, subjectRadius, subjectHeight (scene m), clearRadius (ref m), aquatic, swimmer, seed} */
+  /**
+   * @param {object} s  the style (core/world/atmosphere.js backdropFor)
+   * @param {{seed:number, scale:number, subjectRadius:number, subjectHeight:number, clearRadius:number, aquatic:boolean, swimmer:boolean}} o
+   *   subjectRadius, subjectHeight in scene metres, clearRadius in reference metres; scale: scene metres per reference metre;
+   *   aquatic: it's in the pond or the lake; swimmer: in the sea
+   */
   constructor(s, o) {
     const r = seeded(o.seed + 31);
     this.scale = Math.max(0.05, o.scale);
@@ -22,7 +26,7 @@ export class Layout {
     this.waterRadius = 0;
     this.shoreDistance = 0;
     if (this.water === 'lake') {
-      this.waterRadius = 72; // aquatic animals 14 m out from one shore; others on the bank, the water just in front
+      this.waterRadius = 72; // aquatic: not far from one shore; else on the bank, the water just in front
       const k = o.aquatic ? -(this.waterRadius - 14) : this.waterRadius + 4;
       this.waterCentre = [dx * k, dz * k];
     } else if (this.water === 'pond') {
@@ -30,11 +34,11 @@ export class Layout {
       const k = o.aquatic ? -(this.waterRadius - 6) : this.waterRadius + 4 + r() * 4;
       this.waterCentre = [dx * k, dz * k];
     } else if (this.water === 'sea') {
-      this.shoreDistance = o.swimmer ? -6 : 5 + r() * 4; // fish swim in it, the rest stand on the beach
+      this.shoreDistance = o.swimmer ? -6 : 5 + r() * 4;
     }
     const p = r() * TAU;
     this.pathRadius = 26 + r() * 14;
-    const pd = this.pathRadius + 5 + r() * 6; // the park path passes 5–11 m away
+    const pd = this.pathRadius + 5 + r() * 6; // the path passes 5 to 11 m away
     this.pathCentre = [Math.cos(p) * pd, Math.sin(p) * pd];
     const rows = r() * Math.PI;
     this.rows = [Math.cos(rows), Math.sin(rows)];

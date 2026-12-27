@@ -1,5 +1,4 @@
-// Minimal event emitter. The core game logic talks to the outside world only
-// through events like these, which map 1:1 onto C# events / Godot signals.
+// A minimal event emitter. A handler that throws doesn't stop the others.
 
 export class Emitter {
   #handlers = new Map();

@@ -1,4 +1,5 @@
-// Golden rows and stories: seasons, light and weather, where species are at home, how it looks, the map's tiles, open land, areas, and where you are (js/core/world/). How they work: tools/golden.js.
+// Golden rows and stories: seasons, light and weather, where species are at home, how it looks, the map's tiles, open land, areas, and where
+// you are (js/core/world/). How they work: tools/golden.js.
 
 import { CONFIG } from '../../js/config.js';
 import { ATMOSPHERE } from '../../js/data/world/atmosphere.js';
@@ -7,7 +8,7 @@ import { CATALOG } from '../../js/data/wildlife/catalog.js';
 import { hexOf } from '../../js/core/base/colour.js';
 import { hashString } from '../../js/core/base/hash.js';
 import { areaOf, cityOf } from '../../js/core/world/areas.js';
-import { backdropFor, mapLight, paletteFor, photoLight } from '../../js/core/world/atmosphere.js';
+import { backdropFor, mapLight, paletteFor, photoLight, skyOf } from '../../js/core/world/atmosphere.js';
 import { biomeOf, osmIdOf, overpassFilters, placeOfElement, placeOfTags, placeOfTile, placeOfTitle, tilePlaceId } from '../../js/core/world/map-classes.js';
 import { openSpot } from '../../js/core/world/open-land.js';
 import { PositionFilter } from '../../js/core/world/position-filter.js';
@@ -25,7 +26,7 @@ function changes(steps, what) {
 }
 
 const now = (season, zone, daylight, weather = null, ground = null) => ({ season, zone, daylight, weather, ground });
-/** One number for how something looks in every kind of weather and light of a season. */
+/** How something looks in every kind of weather and light of a season, as [how many, one number for all of them]. */
 function everyLook(season, look) {
   const seen = [];
   for (const zone of ['temperate', 'tropical'])
@@ -87,7 +88,7 @@ export const tables = {
       ['Quito', -0.2, -78.5], ['Rio de Janeiro', -22.9, -43.2], ['Fernando de Noronha', -3.85, -32.4], ['Ushuaia', -54.8, -68.3],
     ],
   },
-  // The same, every half degree of a band of latitude, as one number per band: no border can move without anyone noticing.
+  // The same, every half degree of the whole map, as one number per band of latitude.
   'regions.realms': {
     ask: (south, north) => {
       const map = [];
@@ -96,7 +97,7 @@ export const tables = {
     },
     rows: Array.from({ length: 18 }, (_, i) => [i * 10 - 90, i * 10 - 80]),
   },
-  // Which regions a city is in, the nearest ring first: that decides what lives there (data/world/regions.js).
+  // Which regions a city is in, the nearest ring first.
   'regions.regionsAt': {
     ask: (city, lat, lng) => regionsAt(lat, lng, REGIONS).map(({ id }) => id).join(' '),
     rows: [
@@ -150,7 +151,7 @@ export const tables = {
   },
   // The places you can look at from afar.
   'regions.placesByContinent': { ask: () => placesByContinent(REGIONS), rows: [[]] },
-  // How a species is at home somewhere: by itself, only in winter, not in winter, brought there, or a rare visitor; and the nearest region counts.
+  // How a species is at home somewhere: by itself, only in winter, not in winter, brought there, or a rare visitor. The nearest region counts.
   'regions.homeHere': {
     ask: (id, city, lat, lng) => homeHere(ENTRY(id), regionsAt(lat, lng, REGIONS)),
     rows: [
@@ -187,7 +188,6 @@ export const tables = {
     ask: (zone, weather, tempC) => groundCover({ zone, weather, tempC }, CONFIG.WORLD),
     rows: [['temperate', null, 0], ['temperate', null, 0.1], ['temperate', 'rain', 5], ['temperate', 'rain', 5.1], ['temperate', 'snow', 9], ['alpine', 'snow', null], ['polar', null, null], ['tropical', 'snow', -3], ['tropical', null, 4]],
   },
-  // Every code there is.
   'world.noteFor': {
     ask: (season, zone, daylight, weather) => noteFor({ season, zone, daylight, weather }, LABELS),
     rows: [
@@ -200,6 +200,7 @@ export const tables = {
     ask: (season, daylight, weather, zone = 'temperate') => signOf({ season, zone, daylight, weather }),
     rows: [['winter', 'day', 'clear', 'tropical'], ['winter', 'day', 'rain', 'tropical'], ['spring', 'day', 'clear'], ['autumn', 'day', 'cloudy'], ['winter', 'day', null], ['winter', 'twilight', 'clear'], ['summer', 'night', 'cloudy'], ['summer', 'night', 'rain'], ['winter', 'day', 'snow'], ['autumn', 'twilight', 'fog'], ['spring', 'day', 'storm']],
   },
+  // Every code there is.
   'world.weatherOf': { ask: (codes) => changes(codes, weatherOf), rows: [[100]] },
   'atmosphere.paletteFor': {
     ask: (ctx) => paletteFor(ctx, ATMOSPHERE),
@@ -214,6 +215,10 @@ export const tables = {
   'atmosphere.photoLight': {
     ask: (altitude, sunUp, daylight, weather) => photoLight({ sun: { altitude }, sunUp, daylight, weather }, ATMOSPHERE),
     rows: [[40, true, 'day', null], [10, true, 'day', 'clear'], [9.9, true, 'twilight', 'cloudy'], [3, true, 'twilight', 'rain'], [-1, false, 'twilight', 'fog'], [-20, false, 'night', 'storm']],
+  },
+  'atmosphere.skyOf': {
+    ask: (altitude, sunUp, daylight, weather) => skyOf({ sun: { azimuth: 200, altitude }, sunUp, daylight, weather }, '#eef2e6', ATMOSPHERE),
+    rows: [[40, true, 'day', 'clear'], [40, true, 'day', null], [9.9, true, 'day', 'clear'], [1, true, 'twilight', null], [-3, false, 'twilight', null], [40, true, 'day', 'cloudy'], [5, true, 'day', 'storm'], [40, true, 'day', 'fog'], [-20, false, 'night', 'clear'], [-20, false, 'night', 'cloudy'], [-20, false, 'night', 'snow']],
   },
   'atmosphere.backdropFor': {
     ask: (biome, ctx) => inHex(backdropFor(biome, ctx, ATMOSPHERE)),
@@ -250,7 +255,7 @@ export const tables = {
       [{ class: 'spring' }], [{ class: 'park', subclass: 'playground', name: 'Swings' }], [{ class: 'zoo', name: '動物園', 'name:latin': 'Dōbutsuen' }], [{ class: 'cafe', subclass: 'cafe', name: 'A cafe' }], [{}],
     ],
   },
-  // Both apps ask OpenStreetMap the same, and read its answer the same.
+  // What OpenStreetMap is asked, and how its answer is read.
   'mapClasses.overpassFilters': { ask: () => overpassFilters(CONFIG.MAP_CLASSES), rows: [[]] },
   'mapClasses.placeOfElement': {
     ask: (element) => placeOfElement(element, CONFIG.MAP_CLASSES),
@@ -322,6 +327,7 @@ export const classes = {
     new: () => new PositionFilter({ accelNoiseMps2: CONFIG.GEO.ACCEL_NOISE_MPS2, maxAcceptedAccuracyM: CONFIG.GEO.MAX_ACCEPTED_ACCURACY_M }),
     update: (it, lat, lng, accuracy, timestamp, now) => [it.update({ lat, lng, accuracy: accuracy ?? undefined, timestamp }, now), whereItIs(it)],
     predict: (it, now) => it.predict(CONFIG.GEO.PREDICT_MAX_S, now),
+    courseOf: (it, heading, speed) => it.courseOf({ heading, speed: speed ?? undefined }, CONFIG.GEO.MIN_SPEED_FOR_COURSE_MPS),
     reset: (it) => { it.reset(); return whereItIs(it); },
   },
 };
@@ -333,7 +339,7 @@ export const stories = [
     steps: [
       ['hasEstimate'], ['predict', 0], ['update', 51.5, -0.1, 10, 0, 100], ['predict', 5000],
       ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((s) => ['update', north(1.4 * s), -0.1 + 0.00001 * s, 6 + (s % 3) * 4, s * SECOND, s * SECOND + 100]),
-      ['predict', 12100], ['predict', 12600], ['predict', 14100], ['predict', 99000], ['predict', 0],
+      ['courseOf', null, null], ['courseOf', 90, null], ['courseOf', 90, 0.1], ['courseOf', 90, 2], ['predict', 12100], ['predict', 12600], ['predict', 14100], ['predict', 99000], ['predict', 0],
       ['update', 51.6, -0.1, 121, 13 * SECOND, 13100], ['update', north(18), -0.0999, 120, 13 * SECOND, 13100], ['update', north(19), -0.0999, null, 14 * SECOND, 14100], ['update', north(20), -0.0999, 0.2, 15 * SECOND, 15100],
       ['update', north(21), -0.0999, 5, 15 * SECOND, 15200], ['update', north(22), -0.0999, 5, 14 * SECOND, 15300],
       ['update', north(60), -0.0999, 5, 45 * SECOND, 45100], ['update', north(300), -0.0999, 5, 75.001 * SECOND, 75100], ['predict', 76000], ['update', north(302), -0.0999, 5, 76 * SECOND, 76100], ['predict', 77000], ['reset'], ['hasEstimate'],
@@ -342,7 +348,7 @@ export const stories = [
   {
     title: 'A bad start: poor fixes are better than none',
     of: 'PositionFilter',
-    steps: [['update', 51.5, -0.1, 300, 0, 0], ['update', north(50), -0.1, 200, SECOND, SECOND], ['update', north(20), -0.1, 20, 2 * SECOND, 2 * SECOND], ['update', north(90), -0.1, 200, 3 * SECOND, 3 * SECOND]],
+    steps: [['update', 51.5, -0.1, 300, 0, 0], ['courseOf', 90, null], ['courseOf', 90, 2], ['courseOf', null, 2], ['update', north(50), -0.1, 200, SECOND, SECOND], ['update', north(20), -0.1, 20, 2 * SECOND, 2 * SECOND], ['update', north(90), -0.1, 200, 3 * SECOND, 3 * SECOND]],
   },
   {
     title: 'Fixes when they come: twice a second, or every few seconds',

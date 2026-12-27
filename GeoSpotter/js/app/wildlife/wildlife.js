@@ -1,26 +1,24 @@
-// The seeded wildlife around you (services/wildlife/spawn-service.js), as things on the map.
+// The seeded wildlife around you, as things on the map.
 
 import { CONFIG } from '../../config.js';
 import { groupNoun, isStill } from '../../core/wildlife/groups.js';
 import { coatOf, skinTint } from '../../core/wildlife/skins.js';
+import { WORDS } from '../../data/screens/words.js';
+import { say } from '../../ui/base/format.js';
 import { collection, sources, spawnService } from '../app.js';
-import { placesHere } from '../places/places.js';
+import { publish } from '../map/world-objects.js';
 
 const made = new WeakMap(); // spawn → its object, so what didn't change isn't made again
 
 /** What you call a species: "Unknown bird" until you know it. */
-export const nameOf = (entry) => (collection.knows(entry.id) ? entry.name : `Unknown ${groupNoun(CONFIG.GROUPS, entry)}`);
+export const nameOf = (entry) => (collection.knows(entry.id) ? entry.name : say(WORDS.species.unknown, groupNoun(CONFIG.GROUPS, entry)));
 
 /**
- * An animal or plant as something on the map.
- *   • Its name stays "Unknown bird" until you know the species: you met it, or saw it on a lost roll of film.
- *   • Its colours are the species' in its seeded skin (core/wildlife/skins.js): `coat` for the model, `tint` for its ring and its
- *     icon. A shiny shows only in the photo scene, for the player who rolled it: a surprise up close.
- *   • `who` is this one animal, whether you know its species or not; null for what grows, which never hides (isHidden).
- *   • Its id changes with the time slot, the species (dusk can change the pick), "known" and "met" (until then it has a
- *     gem), so the model is rebuilt whenever what it shows changes.
- * @param {{instance:string, entry:object, lat:number, lng:number, skin:string, guest?:boolean}} w
- *   a seeded spawn (core/wildlife/spawns.js) or a roaming animal (core/wildlife/clearing.js); guest: of your wild corner
+ * An animal or plant as something on the map. A shiny doesn't show here, only in the photo game.
+ *   id: changes with everything that shows (its time slot, species, known, met), so its model is made anew then
+ *   who: this one animal, whether you know its species or not; null for what grows, which is never a dark shape
+ *   coat: the model's colour; tint: that of its ring and its icon
+ * @param {{instance:string, entry:object, lat:number, lng:number, skin:string, guest?:boolean}} w  a spawn or a roaming animal; guest: of your wild corner
  */
 export function wildlifePoi(w) {
   const { entry, instance, lat, lng, skin } = w;
@@ -41,8 +39,9 @@ export function wildlifePoi(w) {
   return poi;
 }
 
-/** Other wildlife around you, minus what you already observed. */
 spawnService.on('spawns', ({ spawns }) => {
   sources.spawns = spawns.filter((s) => !collection.isCollected(s.instance)).map(wildlifePoi);
-  placesHere();
+  publish();
 });
+// One you photographed is gone from the map, and what you know now has its name.
+collection.on('changed', () => spawnService.tellAgain());

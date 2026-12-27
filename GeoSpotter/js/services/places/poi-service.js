@@ -1,20 +1,5 @@
-// Loads POIs around the player using a fixed grid of cells.
-//
-// Why cells? A grid gives deterministic cache keys: the same street corner always
-// maps to the same cell, so a cell fetched yesterday (or by walking past it a
-// minute ago) is served from localStorage instead of hitting Overpass again.
-//
-// Flow on every (throttled) player update:
-//   1. List the cells within the load radius (LOAD_RADIUS_M, or setLoadRadius()) of the player.
-//   2. Load any of them that are cached from localStorage. Old ones too: they're shown until there's something newer.
-//   3. Fetch what's missing or old from Overpass, nearest first, at most a 2 × 2 block of cells per request
-//      (smaller queries fail less on busy public servers); the next block follows.
-//      If Overpass is slow (> INTERIM_AFTER_MS), show Wikipedia landmarks meanwhile.
-//      If Overpass fails on every endpoint, keep Wikipedia data and retry later
-//      with exponential back-off.
-//   4. Publish every POI within KEEP_RADIUS_M as a 'pois' event.
-//
-// Events: 'pois' {pois}, and 'failed' when there's nothing to show and nobody answers.
+// The places around you from Overpass, by cells of a fixed grid (core/places/place-cells.js), each kept in localStorage. While Overpass is slow or
+// fails, Wikipedia's fill the empty ones. Events: 'pois' {pois}, and 'failed' when there's nothing to show and nobody answers.
 
 import { Emitter } from '../../core/base/events.js';
 import { haversineM } from '../../core/base/geo.js';
@@ -23,8 +8,13 @@ import { blockOf, cellAt, cellDistanceM, cellsAround, nextCells } from '../../co
 import { storage } from '../base/storage.js';
 import { fetchOverpass, fetchWikipedia } from './poi-sources.js';
 
-/** What a kept cell looks like. Count it on when that changes, or phones keep week-old cells of the old kind (they go when space is needed). */
+/** Count on when what's kept of a cell looks different, or phones go on with the old ones. */
 const FORMAT = 7;
+
+const LOOK = { everyM: 25, everyMs: 2000 }; // what's missing is looked up again after this far, or this long
+const TELL_EVERY_M = 300; // after this far 'pois' is told again: what you left behind is gone
+const FORGET_M = 1500; // cells this far past what's kept only stay in localStorage
+const WIKIPEDIA_REST_MS = 30000; // after it failed
 
 export class PoiService extends Emitter {
   /** @param {object} cfg  CONFIG.POI @param {object} classes  CONFIG.MAP_CLASSES */
@@ -42,30 +32,29 @@ export class PoiService extends Emitter {
     this.retryAt = 0;
     this.retryTimer = null;
     this.abort = null;
-    this.wikiBusyUntil = 0;
-    this.lastError = ''; // for the debug panel and the log
+    this.toldAt = null; // {lat, lng}: where 'pois' was told last
+    this.wikiInflight = false;
+    this.wikiRetryAt = 0;
+    this.lastError = '';
     this.complained = false; // that there's nothing to show: once, until something comes in
     this.loadRadiusM = cfg.LOAD_RADIUS_M;
   }
 
-  // --- public API -----------------------------------------------------------
-
-  /** Call on every position update; cheap, internally throttled. */
+  /** For every new position. */
   update(lat, lng) {
     this.player = { lat, lng };
     const moved = this.lastCheck ? haversineM(lat, lng, this.lastCheck.lat, this.lastCheck.lng) : Infinity;
-    if (moved < 25 && performance.now() - this.lastCheck.t < 2000) return;
+    if (moved < LOOK.everyM && performance.now() - this.lastCheck.t < LOOK.everyMs) return;
     this.lastCheck = { lat, lng, t: performance.now() };
     this.#tick();
   }
 
-  /** Check now what's missing around the player (debug "Reload places"). */
+  /** Look now what's missing. */
   reload() {
     this.lastCheck = null;
     if (this.player) this.#tick();
   }
 
-  /** Load places further out (or less far). Takes effect immediately. */
   setLoadRadius(m) {
     if (m === this.loadRadiusM) return;
     this.loadRadiusM = m;
@@ -73,7 +62,7 @@ export class PoiService extends Emitter {
     if (this.player) this.#tick();
   }
 
-  /** Forget everything (memory + localStorage) and fetch again. */
+  /** Forget all places, and ask again. */
   clearCache() {
     this.abort?.abort();
     storage.clear('cell:');
@@ -90,8 +79,6 @@ export class PoiService extends Emitter {
     return Date.now() < this.retryAt && this.#needed().some((key) => this.cells.get(key)?.source !== 'overpass') ? 'busy' : null;
   }
 
-  // --- internals ------------------------------------------------------------
-
   /** Is there something newer (or better than Wikipedia) to get for this cell? */
   #old = (cell) => cell.source !== 'overpass' || Date.now() - cell.savedAt > this.cfg.CACHE_TTL_MS;
 
@@ -100,7 +87,7 @@ export class PoiService extends Emitter {
     const { lat, lng } = this.player;
     const needed = this.#needed();
 
-    // 1) Pull cached cells into memory.
+    // What was kept, old ones too: they're shown until there's something newer.
     let changed = false;
     for (const key of needed) {
       if (this.cells.has(key)) continue;
@@ -109,37 +96,32 @@ export class PoiService extends Emitter {
       this.cells.set(key, { ...kept.data, savedAt: kept.savedAt });
       changed = true;
     }
-    // Republish after cache loads, or after a big move (e.g. a teleport) so POIs far
-    // away are dropped even before the new area's data arrives.
-    const sincePublish = this.lastPublishPos ? haversineM(lat, lng, this.lastPublishPos.lat, this.lastPublishPos.lng) : Infinity;
-    if (changed || sincePublish > 300) this.#publish();
+    if (changed || !this.toldAt || haversineM(lat, lng, this.toldAt.lat, this.toldAt.lng) > TELL_EVERY_M) this.#publish();
 
-    // 2) What still needs Overpass? Missing cells, and the old ones once the back-off allows.
+    // What's missing, and what's old once we may ask again.
     const now = Date.now();
     const missing = needed.filter((k) => !this.cells.has(k) || (now >= this.retryAt && this.#old(this.cells.get(k))));
 
-    if (!missing.length || this.inflight) return; // the current request finishes first; we re-tick after it
+    if (!missing.length || this.inflight) return; // #fetch looks again when it's done
 
     if (now < this.retryAt) {
-      // Backing off; make sure we come back.
       clearTimeout(this.retryTimer);
-      this.retryTimer = setTimeout(() => this.#tick(), this.retryAt - now + 50);
-      this.#fetchWikipediaInto(missing); // (only cells with nothing in them now)
+      this.retryTimer = setTimeout(() => this.#tick(), this.retryAt - now);
+      this.#fetchWikipediaInto(missing); // here only cells with nothing in them
       return;
     }
 
     this.#fetch(blockOf(nextCells(missing, lat, lng, this.cfg.CELL_SIZE_DEG), this.cfg.CELL_SIZE_DEG));
   }
 
-  /** The cells around the player. */
   #needed = () => cellsAround(this.player.lat, this.player.lng, this.loadRadiusM, this.cfg.CELL_SIZE_DEG);
 
-  /** @param {object} area  blockOf() some cells (core/places/place-cells.js) */
+  /** @param {object} area  from blockOf() */
   async #fetch(area) {
     this.inflight = true;
     this.abort = new AbortController();
     const signal = this.abort.signal;
-    // Public Overpass servers are often busy: Wikipedia's landmarks meanwhile, or instead.
+    // Wikipedia's, while Overpass is slow or when it fails.
     const landmarks = async () => {
       const empty = area.keys.filter((k) => !this.cells.has(k));
       if (empty.length) await this.#fetchWikipediaInto(empty, area);
@@ -153,8 +135,7 @@ export class PoiService extends Emitter {
         onSuccess: (url) => storage.set('overpass:good', url),
         serverTimeoutS: this.cfg.OVERPASS_SERVER_TIMEOUT_S,
         clientTimeoutMs: this.cfg.OVERPASS_CLIENT_TIMEOUT_MS,
-        // The cap guards against huge answers; scale it with the area so a big
-        // rectangle isn't cut off arbitrarily (which would cache half-empty cells).
+        // Against huge answers. It grows with the area: one that's cut off would be kept as half-empty cells.
         maxResults: Math.max(this.cfg.OVERPASS_MAX_RESULTS, this.cfg.OVERPASS_MAX_RESULTS_PER_CELL * area.keys.length),
         signal,
       });
@@ -174,12 +155,11 @@ export class PoiService extends Emitter {
       clearTimeout(slow);
       this.inflight = false;
       this.abort = null;
-      // The player may have moved while we were waiting.
-      setTimeout(() => this.#tick(), 0);
+      this.#tick(); // you may have moved meanwhile
     }
   }
 
-  /** The endpoint that answered last time first (it's probably still the healthy one), then the rest. */
+  /** The one that answered last goes first. */
   #endpoints() {
     const all = this.cfg.OVERPASS_ENDPOINTS;
     const good = storage.get('overpass:good')?.data;
@@ -187,34 +167,35 @@ export class PoiService extends Emitter {
   }
 
   async #fetchWikipediaInto(keys, area = blockOf(keys, this.cfg.CELL_SIZE_DEG)) {
-    if (performance.now() < this.wikiBusyUntil) return; // in flight, or recently failed
-    this.wikiBusyUntil = performance.now() + 15000;
+    if (this.wikiInflight || performance.now() < this.wikiRetryAt) return;
+    this.wikiInflight = true;
     try {
       const pois = await fetchWikipedia(area.lat, area.lng, area.radiusM, {
         classes: this.classes,
         lang: this.cfg.WIKIPEDIA_LANG,
         userAgent: this.cfg.WIKIPEDIA_API_USER_AGENT,
       });
-      // Overpass may have answered while we waited — never overwrite better data.
+      // Overpass may have answered meanwhile: never overwrite better data.
       this.#storeCells(keys.filter((k) => this.cells.get(k)?.source !== 'overpass'), pois, 'wikipedia');
-      this.wikiBusyUntil = 0;
     } catch (err) {
-      this.wikiBusyUntil = performance.now() + 30000;
+      this.wikiRetryAt = performance.now() + WIKIPEDIA_REST_MS;
       console.warn('[poi] Wikipedia failed:', err.message);
       if (this.cells.size || this.complained) return;
       this.complained = true;
       this.emit('failed');
+    } finally {
+      this.wikiInflight = false;
     }
   }
 
-  /** Bucket POIs into the given cells (by their own coordinates) and persist them. */
+  /** Put places in the cells they're in, and keep those. */
   #storeCells(keys, pois, source) {
     if (!keys.length) return;
     const wanted = new Set(keys);
     const buckets = new Map(keys.map((k) => [k, []]));
     for (const p of pois) {
       const k = cellAt(p.lat, p.lng, this.cfg.CELL_SIZE_DEG);
-      if (wanted.has(k)) buckets.get(k).push(p); // POIs outside the requested cells belong to other cells
+      if (wanted.has(k)) buckets.get(k).push(p); // an answer can cover more than these cells
     }
     this.complained = false;
     const savedAt = Date.now();
@@ -229,12 +210,12 @@ export class PoiService extends Emitter {
   #publish() {
     if (!this.player) return;
     const { lat, lng } = this.player;
-    this.lastPublishPos = { lat, lng };
+    this.toldAt = { lat, lng };
     const keepM = this.cfg.KEEP_RADIUS_M;
     const out = new Map();
     for (const [key, cell] of this.cells) {
-      if (cellDistanceM(key, lat, lng, this.cfg.CELL_SIZE_DEG) > keepM + 1500) {
-        this.cells.delete(key); // far away: free memory (it stays in localStorage)
+      if (cellDistanceM(key, lat, lng, this.cfg.CELL_SIZE_DEG) > keepM + FORGET_M) {
+        this.cells.delete(key);
         continue;
       }
       for (const p of cell.pois) {

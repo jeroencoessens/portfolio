@@ -1,23 +1,14 @@
-// What the collection tells you about each species, next to the catalogue's own `fact`: how big it gets, how long it lives, what it eats,
-// how it's doing and how to find it. The entries are in species/*-info.js, beside the catalogue's; this file says what the fields
-// mean and joins them. Loaded when the game first needs it (app/, ui/), exported to the Unity app by its Tools/sync-web.sh.
-//
-// Fields (all but `size`, `family`, `spot` and `facts` may be missing: leave out what isn't well known)
-//   size     [measure, smallest, largest] in CENTIMETRES, for a grown one. `measure` is a key of MEASURES. The size of one you photograph
-//            lies between the two (core/wildlife/size.js).
-//   weight   [lightest, heaviest] in GRAMS. Left out for plants, trees, fungi and most small creatures.
-//   family   Its Latin name; data/wildlife/species/families.js has what people call it. The game gets both: "True owls (Strigidae)".
-//   status   How the species is doing in the wild: a key of STATUS, after the IUCN Red List. Left out where it hasn't been assessed or the
-//            sources disagree.
-//   threats  Added here: why it isn't doing well, for those that aren't (threats.js).
-//   life     How long it lives. Farm animals: how long they could live, and how long they get on a farm.
-//   food     Animals: what they eat. Plants and trees: whom they feed. Fungi and lichens: what they grow on.
-//   spot     A tip for finding it outside, with a word about keeping your distance where that matters. Farm animals: what to look for at a
-//            sanctuary.
-//   facts    One or two more true, friendly sentences. The catalogue's `fact` is the first; don't repeat it.
-//
-// Written in our own words, for families: no gore, nothing about eating the species, no shaky numbers. Drafted offline with AI, so a
-// person has to check them (tools/species.html).
+// More about each species. This file joins the entries in species/*-info.js. Their fields; weight, status and life may be missing:
+//   size     [measure, smallest, largest] in CENTIMETRES, for a grown one; measure: a key of MEASURES
+//   weight   [lightest, heaviest] in GRAMS
+//   family   its Latin name, a key of FAMILIES in species/families.js. The game gets "True owls (Strigidae)".
+//   status   how the species is doing in the wild: a key of STATUS, after the IUCN Red List. Left out where it isn't assessed or sources disagree.
+//   threats  added here: the ids of its THREATS (threats.js)
+//   life     how long it lives. Farm animals: how long they could live, and how long they get on a farm.
+//   food     animals: what they eat. Plants and trees: whom they feed. Fungi and lichens: what they grow on.
+//   spot     a tip for finding it outside, and for keeping your distance where that matters. Farm animals: what to look for at a sanctuary.
+//   facts    one or two more, besides the catalogue's `fact`
+// spot and facts are true, friendly sentences in our own words, at most 170 characters: no gore, nothing about eating the species, no shaky numbers.
 
 import { THREATS, threatsOf } from './threats.js';
 import { FAMILIES } from './species/families.js';

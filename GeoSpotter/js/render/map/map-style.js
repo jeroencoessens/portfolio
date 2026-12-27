@@ -1,17 +1,10 @@
-// Our own MapLibre style on top of OpenFreeMap's vector tiles: the layers of CONFIG.MAP_LAYERS, with relief, sky and, when
-// they're switched on, train and metro lines.
-//
-// Its colours are by real-world biome, and shift with the season, the weather and the time of day: the palette P comes
-// from core/world/atmosphere.js paletteFor.
-//
-//   buildMapStyle(P)      → initial style
-//   applyPalette(map, P)  → recolour a running map
+// The map's style: the layers of CONFIG.MAP_LAYERS, relief, sky, and train and metro lines. P is its palette (core/world/atmosphere.js paletteFor).
 
 import { CONFIG } from '../../config.js';
 
 const LAYERS = CONFIG.MAP_LAYERS;
 
-// Width that grows with zoom; values are line widths in px at zoom 14 and 20.
+// Line widths in px at zoom 14 and at zoom 20.
 const widthByZoom = ([z14, z20]) => ['interpolate', ['exponential', 1.6], ['zoom'], 14, z14, 20, z20];
 
 const notTunnel = ['!=', ['get', 'brunnel'], 'tunnel'];
@@ -21,12 +14,12 @@ const ROUND = { 'line-cap': 'round', 'line-join': 'round' };
 
 /** A layer's colour of the palette, by class where it has several. */
 function colourOf({ colours, grass, colour }, P) {
-  if (!colour) return P[Object.keys(colours)[0]]; // only its classes are drawn, in one colour
+  if (!colour) return P[Object.keys(colours)[0]]; // only these classes are drawn, in one colour
   const by = (key, table) => ['match', ['get', key], ...Object.entries(table).flatMap(([name, values]) => [values, P[name]])];
   return colours ? [...by('class', colours), ...(grass ? ['grass', [...by('subclass', grass), P[colour]]] : []), P[colour]] : P[colour];
 }
 
-/** Paint properties that carry palette colours, per layer id. */
+/** The paint properties that have a colour of the palette, by layer id. */
 const palettePaint = (P) => ({
   background: { 'background-color': P.land },
   hillshade: { 'hillshade-shadow-color': P.hillShadow, 'hillshade-highlight-color': P.hillLight, 'hillshade-accent-color': P.hillShadow },
@@ -43,7 +36,6 @@ const skySpec = (P) => ({
   'atmosphere-blend': 0,
 });
 
-/** Recolour a running map (no reload, no flicker). */
 export function applyPalette(map, P) {
   for (const [id, paint] of Object.entries(palettePaint(P))) {
     for (const [prop, value] of Object.entries(paint)) map.setPaintProperty(id, prop, value);
@@ -51,16 +43,9 @@ export function applyPalette(map, P) {
   map.setSky(skySpec(P));
 }
 
-/** A layer from the vector tiles. */
 const layer = (id, type, from, paint, more) => ({ id, type, source: 'omt', 'source-layer': from, ...more, paint });
 
-/**
- * Train, metro and tram lines plus stations, straight from the OpenMapTiles data the
- * map already loads (transportation: class rail/transit with subclass subway, tram,
- * light_rail; poi: class railway with subclass station, subway, tram_stop). Hidden until
- * switched on (MapView.setTransitVisible). The tiles carry no line numbers or official
- * colours; those need OSM route relations or Transitous (see docs/DECISIONS.md).
- */
+/** Train, metro and tram lines with their stops, hidden at first. MapView.setTransitVisible finds them by the `transit-` in their ids. */
 function transitLayers(P) {
   const bySub = (...pairs) => ['match', ['get', 'subclass'], ...pairs];
   const lineColor = bySub('subway', P.metro, 'tram', P.tram, 'light_rail', P.lightRail, P.train);

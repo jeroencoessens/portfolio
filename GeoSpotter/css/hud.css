@@ -1,5 +1,4 @@
-/* The HUD over the map (ui/screens/hud.js), and what flies to its buttons (ui/progress/flight.js). Only its buttons take a touch: the rest is
-   for the map. */
+/* The HUD over the map (ui/screens/hud.js), and what flies to its buttons (ui/progress/flight.js). Only its buttons take a touch, the rest goes to the map. */
 #hud {
   position: fixed;
   inset: 0;
@@ -22,7 +21,7 @@
 }
 .hud-tr {
   right: 12px;
-  flex-direction: row-reverse; /* the tag beside the button: under it, whatever opens there would cut it in half */
+  flex-direction: row-reverse; /* the tag beside the button: under it, what opens there would cover it */
 }
 #btn-debug {
   width: 38px;
@@ -32,7 +31,7 @@
   background: var(--bright);
   color: var(--on);
 }
-/* Places are being looked up; red: it didn't work, yet. */
+/* Places are being looked up; .warn: that didn't work yet. */
 .loader {
   display: grid;
   place-items: center;
@@ -50,7 +49,7 @@
   background: var(--help);
 }
 
-/* What you look out for and is around: who, which way (the arrow on its rim), and how far. */
+/* What you look out for: who, which way (--at and --map turn the arrow on its rim), and how far. */
 #lookout {
   position: absolute;
   top: calc(88px + var(--safe-top));
@@ -90,7 +89,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* --- The bottom row: your profile, the sign, your bag --- */
+/* --- the bottom row: your profile, the sign, your bag --- */
 .hud-bottom {
   position: absolute;
   bottom: calc(16px + var(--safe-bottom));
@@ -107,7 +106,7 @@
 #btn-bag {
   grid-column: 3;
 }
-/* A ring that fills: experience round your profile, pollen round the flower. */
+/* A ring that fills: XP round your profile, pollen round the flower. */
 .with-ring {
   position: relative;
   width: 72px;
@@ -140,7 +139,7 @@
   position: relative;
   display: grid;
 }
-/* A wild corner: over the bag, as it's for now and then. Beating: there's enough pollen for one. In colour: yours is open. */
+/* A wild corner. .ripe: there's enough pollen for one; .open: yours is open. */
 #btn-corner {
   position: absolute;
   right: 18px;
@@ -176,7 +175,6 @@
   background: var(--help);
   color: var(--paper);
 }
-/* Your buddy, in the middle of your profile. */
 .buddy-happy {
   animation: hop 1.6s ease-in-out infinite;
 }
@@ -191,7 +189,7 @@
   }
 }
 
-/* What's in reach, and what you can do with it: who or what it is on its pebble, and then the words. */
+/* What's in reach, and what you can do with it. */
 .sign {
   grid-column: 2;
   justify-self: center;
@@ -237,33 +235,45 @@
 .sign .dots {
   margin-top: 5px;
 }
-/* On its yellow. */
 .sign.go .dot {
   background: var(--go-edge);
 }
 .sign.go .dot.on {
   background: var(--ink);
 }
-/* Only a name, or how fast you go: nothing to press, so it lies flat. */
+/* Nothing to press: only a name, or how fast you go. */
 #hud .sign.still {
   border-bottom-width: var(--stroke);
   pointer-events: none;
 }
+/* "Photograph" has to fit on a narrow phone. */
 @media (max-width: 379px) {
+  .sign {
+    gap: 6px;
+    padding: 6px 10px 6px 6px;
+  }
+  .sign .pebble {
+    width: 40px;
+    height: 40px;
+  }
+  .sign .pebble svg {
+    width: 28px;
+    height: 28px;
+  }
   .sign b {
     font-size: var(--f-text);
   }
 }
-@media (max-width: 349px) {
+@media (max-width: 359px) {
+  .sign {
+    padding: 6px 10px;
+  }
   .sign .pebble {
     display: none;
   }
-  .sign {
-    padding: 6px 10px 6px 12px;
-  }
 }
 
-/* --- Messages: above the bottom row, and above whatever page is open --- */
+/* --- messages, also over an open page --- */
 .toast {
   position: fixed;
   z-index: 28;
@@ -279,7 +289,7 @@
   background: var(--help);
 }
 
-/* --- What you earned flies to the buttons: one canvas for all of it, your photo, and beside each button what came in --- */
+/* --- what you earned flies to the buttons, and beside them is what came in --- */
 .fx {
   position: fixed;
   inset: 0;
@@ -298,7 +308,7 @@
 }
 .gains {
   position: absolute;
-  bottom: calc(106px + var(--safe-bottom)); /* above the button and its number, beside the flower */
+  bottom: calc(106px + var(--safe-bottom)); /* above the button, beside the flower */
   display: grid;
   gap: 4px;
   transition: opacity 0.35s, transform 0.35s;

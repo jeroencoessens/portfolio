@@ -1,6 +1,4 @@
-// Bag → Collection → Pairs: species that belong together (core/collection/pairs.js). A closed one is two small frames of film and a riddle; it opens
-// in place, one at a time. Nothing found yet: only two shapes. One found: when and where to look for the other, and a button to look out for it.
-// Both: put them together. Their film slides into one, and then you read what's between them.
+// Bag → Collection → Pairs: two small frames of film and a riddle each. They open in place, one at a time.
 
 import { CONFIG } from '../../config.js';
 import { missingOf, pairList, pairXp } from '../../core/collection/pairs.js';
@@ -14,13 +12,9 @@ import { chanceText, homeText, lookButton } from './finding.js';
 
 const W = WORDS.pairs;
 
-/** Have this pair open on the page that's drawn next. */
 export const openPair = (id) => openFold(`pair/${id}`);
 
-/**
- * The two on film, side by side. Together they're one piece: what they are to each other lies on the seam, and their film is one finer.
- * @param {boolean} [small]  for in a line: only their pictures
- */
+/** The two on film; once they're together as one piece, one step finer. small: only their pictures, for in a line */
 function duo(pair, { pairs, collection, lookout, byId }, small) {
   const one = pairs.stateOf(pair, collection) === 'made';
   const { icon, hue } = BONDS[pair.bond];
@@ -32,7 +26,7 @@ function duo(pair, { pairs, collection, lookout, byId }, small) {
   return small ? `<span class="duo small${one ? ' one' : ''}">${frames.join('')}${seam}</span>` : `<div class="duo${one ? ' one' : ''}"><ul>${frames.join('')}</ul>${seam}</div>`;
 }
 
-/** A pair in one line: its two frames, its riddle, and what there's to do. For in a list, or on a button. d: see pairsPage */
+/** A pair in one line. d: see pairsPage */
 export function pairLine(pair, d) {
   const { pairs, collection, byId } = d;
   const called = (id) => (collection.knows(id) ? byId.get(id).name : groupNoun(CONFIG.GROUPS, byId.get(id)));
@@ -46,7 +40,7 @@ export function pairLine(pair, d) {
   return `${duo(pair, d, true)}<span class="row-words">${esc(pair.title)}<small>${esc(line)}</small></span>`;
 }
 
-/** What's in it when it's open. joined: you did it just now, and see what you got */
+/** What's in it when it's open. joined: you put them together just now */
 function inside(pair, d, joined) {
   const { pairs, collection, lookout, byId, ctx } = d;
   const { name, text } = BONDS[pair.bond];

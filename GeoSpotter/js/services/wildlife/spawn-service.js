@@ -1,42 +1,25 @@
-// Keeps what lives around the player up to date, a little at a time. The world is made in chunks (core/wildlife/spawns.js
-// chunkSpawns, 280 m), nearest first, as many per frame as fit in its share of it (services/base/pace.js):
-//   • a chunk you come near is made once its map data is in, and kept until you're well past it, so walking
-//     only adds what comes into view and never touches the rest;
-//   • one whose animals change (a time slot ended, dusk, rain) is made again in its turn, a few per second.
-// What changed is told in one go, now and then, so the game and the map aren't rebuilt for every single animal.
-//
-// Spawn points near stops are busier; the stops come from the same fixed-zoom tiles as the biomes (BiomeMap), so
-// every phone gets the same spawns. The symbolic scenes (core/places/scenes.js) are seeded on the same map.
-//
-// What lives at a spot, and where a place or a scene stands, doesn't change: looked up once, and when a new piece of
-// the map is in, a few at a time before anybody hears of it.
-//
-// Events: 'spawns' {spawns}   what lives around you changed
-//         'places'            the map's own places around you may have changed (placesAround)
+// What lives around you, made in chunks (core/wildlife/spawns.js chunkSpawns), a little per frame, nearest first. Events: 'spawns' {spawns},
+// in one go now and then, and 'places': the map's own places around you may have changed (biomes.placesAround).
 
 import { Emitter } from '../../core/base/events.js';
 import { haversineM } from '../../core/base/geo.js';
 import { hashString } from '../../core/base/hash.js';
 import { openSpot } from '../../core/world/open-land.js';
 import { generateScenes, knownSpot, sceneCells } from '../../core/places/scenes.js';
-import { chunkAt, chunksAround, chunkSpawns, spawnPools } from '../../core/wildlife/spawns.js';
+import { chunksAround, chunksOfStop, chunkSpawns, spawnPools } from '../../core/wildlife/spawns.js';
 import { BiomeMap } from '../world/biome-map.js';
 import { paceMs } from '../base/pace.js';
 
 const LOOK_EVERY_M = 20; // which chunks are near is looked at again after walking this far
 const PLACES_EVERY_M = 100; // …and the places at the edge after this far
 const KEEP_CHUNK_M = 300; // a chunk stays until you're this far past the edge: no coming and going
-const RENEW_EVERY_MS = 150; // chunks whose animals change, one at a time: all of them take about half a minute
+const RENEW_EVERY_MS = 150; // chunks whose animals change are made again one at a time, this often
 const TELL_NEW_MS = 500; // new chunks are told at most this often…
 const TELL_CHANGES_MS = 5000; // …and animals that came or went this often
 const MAX_REMEMBERED = 60000; // spots; after a long walk it starts over
 
 export class SpawnService extends Emitter {
-  /**
-   * @param {{tileJsonUrl:string, rules:object, regions:object, groups:object, scenes:object, openLand:object, classes:object, skins:object, stopKinds:Set<string>}} o
-   *   CONFIG.SPAWNS, REGIONS (data/world/regions.js), CONFIG.GROUPS, SCENES, OPEN_LAND, MAP_CLASSES and SKINS; stopKinds: the kinds of
-   *   places that draw animals. The species: setCatalog
-   */
+  /** @param {object} o  rules: CONFIG.SPAWNS; stopKinds: a Set with the kinds of places that draw animals. The species: setCatalog() */
   constructor({ tileJsonUrl, rules, regions, groups, scenes, openLand, classes, skins, stopKinds }) {
     super();
     this.rules = rules;
@@ -62,17 +45,16 @@ export class SpawnService extends Emitter {
     this.tellAfterMs = Infinity; // since toldAt; Infinity = nothing to tell
     this.ctxKey = '';
     this.poolsAt = null;
-    this.habitats = new Map(); // cell → what lives at its spawn point (core/wildlife/habitat.js)
-    this.spots = new Map(); // place id → {lat, lng, spot}: where it goes (core/world/open-land.js openSpot)
-    this.sceneSpots = new Map(); // a cell's key → where its scene is (core/places/scenes.js knownSpot)
+    this.habitats = new Map(); // looked up once: cell → what lives at its spawn point (core/wildlife/habitat.js)…
+    this.spots = new Map(); // …place id → {lat, lng, spot}: where it goes (core/world/open-land.js openSpot)…
+    this.sceneSpots = new Map(); // …a cell's key → where its scene is (core/places/scenes.js knownSpot)
   }
 
-  /** Everything that lives around the player. */
   get spawns() {
     return [...this.chunks.values()].flatMap((c) => c.spawns);
   }
 
-  /** Spawn points still waiting for map data. */
+  /** How many spawn points wait for map data. */
   get pending() {
     let n = 0;
     for (const c of this.chunks.values()) n += c.pending;
@@ -84,8 +66,8 @@ export class SpawnService extends Emitter {
     return !!this.lookedAt && !this.newMap && !this.looking && this.tellAfterMs > TELL_NEW_MS && ![...this.chunks.values()].some((c) => !c.made);
   }
 
-  /** Tell again at the next update (e.g. after a photo, so the observed one disappears). */
-  invalidate() {
+  /** Tell 'spawns' once more at the next update. */
+  tellAgain() {
     this.tellAfterMs = 0;
   }
 
@@ -95,11 +77,10 @@ export class SpawnService extends Emitter {
     for (const c of this.chunks.values()) c.made = false;
   }
 
-  /** Biome at a point (services/world/biome-map.js). */
   biomeAt = (lat, lng) => this.biomes.biomeAt(lat, lng);
   groundAt = (lat, lng) => this.biomes.groundAt(lat, lng);
 
-  /** These places where they can stand: on open land (core/world/open-land.js). Left out: what can't, and what the map data can't tell yet. */
+  /** These places, each where it can stand. Left out: those that can't, and those the map data can't tell yet. */
   onOpenLand(places) {
     const out = [];
     for (const p of places) {
@@ -118,7 +99,6 @@ export class SpawnService extends Emitter {
     return spot;
   }
 
-  /** The symbolic scenes around a position now (core/places/scenes.js). */
   scenesAround = (lat, lng, now) => generateScenes(this.#sceneRules(lat, lng, now)).scenes;
   #sceneRules = (lat, lng, timeMs) => ({ seed: this.seed, lat, lng, timeMs, biomeAt: this.biomeAt, rules: this.scenes, spots: this.sceneSpots });
 
@@ -134,10 +114,8 @@ export class SpawnService extends Emitter {
   }
 
   /**
-   * Call every frame: does a small piece of whatever there is to do.
-   * @param {number} lat
-   * @param {number} lng
-   * @param {object} ctx  contextAt(): season, daylight, weather
+   * For every frame: a small piece of whatever there is to do.
+   * @param {object} ctx  from contextAt()
    * @param {number} dataM  how far around you map data is needed (places are drawn from further away than wildlife)
    */
   update(lat, lng, ctx, dataM, now = Date.now()) {
@@ -176,7 +154,7 @@ export class SpawnService extends Emitter {
     this.poolsAt = spawnPools({ catalog: this.catalog, ctx, rules: this.rules, regions: this.regions, groups: this.groups });
   }
 
-  /** Which chunks are around you now? New ones wait their turn, those you left behind go. */
+  /** New chunks wait their turn, those you left behind go. */
   #lookAround(lat, lng) {
     if (this.habitats.size > MAX_REMEMBERED) this.habitats.clear();
     const R = this.rules.RADIUS_M;
@@ -191,23 +169,19 @@ export class SpawnService extends Emitter {
     for (const c of near.values()) if (c.d <= R && !this.chunks.has(c.key)) this.chunks.set(c.key, { ...c, spawns: [], pending: 0, until: Infinity, ctxKey: '', stops: '', made: false, old: false });
   }
 
-  /** The stops around you, by the chunks they draw animals to. */
+  /** The stops around you, by the chunks they draw animals to. From the tiles, never from Overpass: everyone has to get the same spawns. */
   #findStops(lat, lng) {
     const { RADIUS_M, NEAR_STOP } = this.rules;
-    const m = NEAR_STOP.RADIUS_M;
     this.stops.clear();
-    for (const stop of this.onOpenLand(this.biomes.placesAround(lat, lng, RADIUS_M + KEEP_CHUNK_M + 3 * m).filter((p) => this.stopKinds.has(p.kind)))) {
-      const dLat = m / 111320;
-      const dLng = dLat / Math.max(0.05, Math.cos((stop.lat * Math.PI) / 180));
-      const keys = new Set([[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([y, x]) => chunkAt(stop.lat + y * dLat, stop.lng + x * dLng, this.rules)));
-      for (const key of keys) this.stops.has(key) ? this.stops.get(key).push(stop) : this.stops.set(key, [stop]);
+    for (const stop of this.onOpenLand(this.biomes.placesAround(lat, lng, RADIUS_M + KEEP_CHUNK_M + 3 * NEAR_STOP.RADIUS_M).filter((p) => this.stopKinds.has(p.kind)))) {
+      for (const key of chunksOfStop(stop, this.rules)) this.stops.has(key) ? this.stops.get(key).push(stop) : this.stops.set(key, [stop]);
     }
     for (const c of this.chunks.values()) c.old = c.made && c.stops !== this.#stopsKey(c);
   }
 
   #stopsKey = (c) => (this.stops.get(c.key) || []).map((s) => s.id).sort().join();
 
-  /** Make chunks for as long as this frame has time for it. */
+  /** Make new chunks for as long as this frame has time for it, and now and then one again whose animals change. */
   #work(ctx, now, t) {
     const nearest = (needs) => {
       let best = null;

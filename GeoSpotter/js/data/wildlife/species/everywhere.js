@@ -1,7 +1,7 @@
-// Species at home in three parts of the world or more, or all over it. What each field means: data/wildlife/catalog.js, which joins these files.
+// Species at home in three parts of the world or more, or all over it. The fields: data/wildlife/catalog.js.
 
 export const EVERYWHERE = [
-  // ───────────────────────── Birds ─────────────────────────
+  // --- birds ---
   { id: 'great-tit', name: "Great tit", sci: 'Parus major', group: 'bird', role: 'catcher', approach: 'quick', art: 'songbird', tint: '#b38c10',
     coat: { main: '#7f9449', light: '#f0cf3a', head: '#1f2228', cheek: '#f4f4ee', dark: '#5f7d9c', bar: '#eef1ee', beak: '#2b2b2e', leg: '#5a6470' },
     lives: 'europe siberia near-east', biomes: 'park forest urban', time: 'day', rarity: 1,
@@ -152,7 +152,7 @@ export const EVERYWHERE = [
     lives: '*', away: 'arctic polar-ice siberia north-woods', biomes: 'beach', rarity: 2,
     fact: "It turns over stones to see who lives there. Together they roll big ones." },
 
-  // ───────────────────────── Mammals ─────────────────────────
+  // --- mammals ---
   { id: 'red-fox', name: "Red fox", sci: 'Vulpes vulpes', group: 'mammal', role: 'hunter', approach: 'night', art: 'fox', tint: '#c96226',
     lives: 'europe siberia east-asia near-east nearctic india', brought: 'east-australia west-australia', biomes: 'urban park forest farmland meadow mountain beach', time: 'twilight night', rarity: 2,
     fact: "Foxes sleep curled up with their bushy tail, called a brush, wrapped around them like a warm scarf." },
@@ -193,7 +193,7 @@ export const EVERYWHERE = [
     visits: { regions: 'new-zealand tasmania east-australia southern-cone patagonia cape', seasons: 'winter spring' }, biomes: 'beach', rarity: 4,
     fact: "It sings under water, hanging upside down, for hours." },
 
-  // ───────────────────────── Insects ─────────────────────────
+  // --- insects ---
   { id: 'red-admiral', name: "Red admiral", sci: 'Vanessa atalanta', group: 'insect', role: 'pollinator', approach: 'tiny', art: 'butterfly', tint: '#c43f2d',
     coat: { main: '#e04a28', light: '#f6f4ee', dark: '#241f22' },
     lives: 'europe near-east nearctic macaronesia', brought: 'new-zealand hawaii', biomes: 'park meadow urban forest', seasons: 'spring summer autumn', time: 'day', rarity: 1,
@@ -238,26 +238,26 @@ export const EVERYWHERE = [
     lives: 'india indochina malay-islands tropical-north middle-east', brought: 'caribbean', biomes: 'park urban farmland', time: 'day', weather: 'clear', rarity: 1,
     fact: "As a young caterpillar it looks like a bird dropping, so nobody wants it." },
 
-  // ───────────────────────── Reptiles ─────────────────────────
+  // --- reptiles ---
   { id: 'green-turtle', name: "Green turtle", sci: 'Chelonia mydas', group: 'reptile', role: 'nibbler', approach: 'wary', art: 'turtle', tint: '#5f7a4a',
     coat: { main: '#6f7a4a', light: '#cfc79a', dark: '#565f38', cheek: '#7a8358' },
     lives: 'hawaii caribbean galapagos mesoamerica deep-south malay-islands tropical-north east-australia east-africa madagascar west-africa india indochina brazil mediterranean andes south-seas macaronesia indian-ocean', visits: { regions: 'pacific-coast west-europe', seasons: 'summer autumn' },
     biomes: 'water beach', time: 'day night', rarity: 4,
     fact: "She comes back to the very beach where she hatched, to lay her own eggs." },
 
-  // ───────────────────────── Fish ─────────────────────────
+  // --- fish ---
   { id: 'three-spined-stickleback', name: "Three-spined stickleback", sci: 'Gasterosteus aculeatus', group: 'fish', role: 'catcher', approach: 'tiny', art: 'fish', tint: '#c0443a',
     coat: { main: '#6f8f86', light: '#dc4630', dark: '#56706a', bar: '#5b7a72' },
     lives: 'europe nearctic japan iceland', away: 'lapland north-woods', biomes: 'water wetland', time: 'day', rarity: 2,
     fact: "In spring, male sticklebacks get a red throat and build a little nest of plant bits for the eggs." },
 
-  // ───────────────────────── Shore life ─────────────────────────
+  // --- shore life ---
   { id: 'horned-ghost-crab', name: "Horned ghost crab", sci: 'Ocypode ceratophthalmus', group: 'shore', role: 'recycler', approach: 'quick', art: 'crab', tint: '#a08c62',
     coat: { main: '#d9c9a0', light: '#efe6cf', bar: '#c4a978' },
     lives: 'east-africa madagascar india indochina malay-islands borneo tropical-north east-australia hawaii south-seas new-guinea indian-ocean', biomes: 'beach', time: 'twilight night', rarity: 2,
     fact: "It runs so fast over the sand that it seems to float: about two metres a second." },
 
-  // ───────────────────────── Plants ─────────────────────────
+  // --- plants ---
   { id: 'white-clover', name: "White clover", sci: 'Trifolium repens', group: 'plant', role: 'blossom', approach: 'tiny', art: 'clover', tint: '#4b964a',
     coat: { main: '#f3e9ea', light: '#f0c3cf', leaf: '#4f9e4d' },
     lives: 'europe siberia near-east iceland', brought: '*', biomes: 'park meadow urban farmland', seasons: 'spring summer autumn', rarity: 1,
@@ -292,12 +292,12 @@ export const EVERYWHERE = [
     lives: 'lapland nordic arctic rockies europe siberia nearctic iceland', biomes: 'forest meadow urban mountain', seasons: 'summer', rarity: 1,
     fact: "It's the first flower to come back after a forest fire." },
 
-  // ───────────────────────── Trees ─────────────────────────
+  // --- trees ---
   { id: 'white-willow', name: "White willow", sci: 'Salix alba', group: 'tree', role: 'blossom', approach: 'scenic', art: 'tree', tint: '#749752',
     lives: 'europe siberia near-east', brought: 'nearctic andes southern-cone new-zealand east-australia tasmania', biomes: 'water wetland park', rarity: 1,
     fact: "Willow bark contains salicin, a natural substance that helped inspire the invention of aspirin." },
 
-  // ───────────────────────── Fungi & lichens ─────────────────────────
+  // --- fungi & lichens ---
   { id: 'fly-agaric', name: "Fly agaric", sci: 'Amanita muscaria', group: 'fungus', role: 'feeder', approach: 'tiny', art: 'mushroom', tint: '#d03328',
     lives: 'europe siberia east-asia nearctic iceland', brought: 'east-australia new-zealand southern-africa southern-cone andes brazil cape west-australia tasmania',
     biomes: 'forest park', seasons: 'autumn', rarity: 3,

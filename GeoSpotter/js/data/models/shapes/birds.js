@@ -1,15 +1,14 @@
-// The shapes of birds (how a model is described: data/models/models.js).
+// The shapes of birds (how a model is written down: data/models/models.js).
 
 import { rod, round, toward, UP } from './kit.js';
 
-/** What a perching bird sits on. */
 const perch = (radius, height) => ({ g: ['cylinder', radius, round(radius * 1.25), height, 7], m: 'wood', p: [0, height / 2, 0], ground: true });
-/** A bird's legs, from its body (top) to the ground, with webbed feet or toes this long. */
+/** Legs from its body (top) to the ground, with toes this long. */
 const birdLegs = (x, top, z, radius, toe) => [
   { g: ['cylinder', radius, radius, top, 5], m: 'leg', p: [x, round(top / 2), z], pair: true },
   { g: ['cone', round(toe * 0.55), toe, 3], m: 'leg', s: [1, 1, 0.22], r: [1.5708, 0, 0], p: [x, 0.03, round(z - toe * 0.3)], pair: true },
 ];
-/** A songbird, with whatever stands on its head. `plume`: a long tail, for those that have one. */
+/** crest: the parts on its head. The paint `plume`: a long tail. */
 const songbird = (...crest) => ({
   motion: 'hop', h: 1.9, parts: [
     { g: ['sphere', 0.6], m: 'main', s: [0.9, 0.84, 1.16], r: [0.2, 0, 0], p: [0, 0.95, 0.02] },
@@ -27,7 +26,6 @@ const songbird = (...crest) => ({
     ...birdLegs(0.17, 0.5, 0, 0.035, 0.26),
   ],
 });
-/** A wading bird, with its beak. */
 const wader = (...beak) => ({
   motion: 'idle', h: 2, parts: [
     { g: ['sphere', 0.46], m: 'main', s: [0.84, 0.8, 1.3], r: [0.18, 0, 0], p: [0, 1.12, 0.06] },
@@ -41,7 +39,7 @@ const wader = (...beak) => ({
     ...birdLegs(0.15, 0.82, 0.04, 0.04, 0.32),
   ],
 });
-/** A parrot, with or without a crest. */
+/** crest: feathers on its head, [up, back, how long, how far they lean]. */
 const parrot = (...crest) => ({
   motion: 'idle', h: 2.7, parts: [
     perch(0.2, 0.8),
@@ -176,7 +174,7 @@ export const BIRDS = {
     { g: ['cylinder', 0.055, 0.075, 0.42, 6], m: 'beak', r: [-1.62, 0, 0], p: [0, 1.6, -0.94] },
     { g: ['cone', 0.055, 0.42, 6], m: 'beak', r: [-1.86, 0, 0], p: [0, 1.53, -1.33] },
   ),
-  rail: wader( // a swamphen, a coot: a stout beak with a shield on its forehead
+  rail: wader( // a stout beak with a shield on its forehead
     { g: ['cone', 0.13, 0.42, 6], m: 'beak', s: [0.75, 1, 1.1], r: [-1.75, 0, 0], p: [0, 1.58, -0.92] },
     { g: ['sphere', 0.13, 8, 6], m: 'beak', s: [0.8, 1.1, 0.6], r: [0.45, 0, 0], p: [0, 1.76, -0.74] },
     { g: ['box', 0.16, 0.24, 0.06], m: 'white', r: [-0.5, 0, 0], p: [0, 0.86, 0.72] },
@@ -277,7 +275,7 @@ export const BIRDS = {
       { g: ['sphere', 0.05, 8, 6], m: 'eye', p: [0.15, 0.76, -0.42], pair: true, a: 'graze', at: [0, 1.35, -0.55] },
     ],
   },
-  hummingbird: { // hovering, its wings a blur (sunbirds too)
+  hummingbird: {
     motion: 'float', h: 1.1, parts: [
       { g: ['sphere', 0.27], m: 'main', s: [0.86, 1.42, 0.88], r: [-0.5, 0, 0], p: [0, -0.02, 0.06] },
       { g: ['sphere', 0.24], m: 'light', s: [0.84, 1.34, 0.8], r: [-0.5, 0, 0], p: [0, -0.07, -0.05] },
@@ -293,7 +291,7 @@ export const BIRDS = {
       { g: ['sphere', 0.05, 6, 4], m: 'leg', s: [0.8, 0.6, 1.3], p: [0.07, -0.34, 0.02], pair: true },
     ],
   },
-  ostrich: { // the big ones that run: emu, rhea, cassowary (its casque is the crest)
+  ostrich: { // `crest`: a cassowary's casque
     motion: 'idle', h: 4, parts: [
       { g: ['sphere', 0.72], m: 'main', s: [0.86, 0.82, 1.18], r: [0.08, 0, 0], p: [0, 2.02, 0.15] },
       { g: ['sphere', 0.56], m: 'dark', s: [0.3, 0.74, 1.1], r: [0.12, 0, 0], p: [0.52, 2.04, 0.24], pair: true },
@@ -340,7 +338,7 @@ export const BIRDS = {
       ...birdLegs(0.22, 0.5, 0.06, 0.06, 0.44),
     ],
   },
-  cormorant: { // drying its wings
+  cormorant: {
     motion: 'idle', h: 2.5, parts: [
       perch(0.24, 0.5),
       { g: ['sphere', 0.42], m: 'main', s: [0.84, 1.34, 0.86], r: [-0.12, 0, 0], p: [0, 1.12, 0.06] },
@@ -370,7 +368,7 @@ export const BIRDS = {
       ...[-0.4, 0, 0.4].map((a) => ({ g: ['cone', 0.045, 0.34, 5], m: 'leg', r: toward(Math.sin(a), -0.08, -Math.cos(a)), p: [round(0.22 + Math.sin(a) * 0.14), 0.05, round(0.02 - Math.cos(a) * 0.14)], pair: true })),
     ],
   },
-  peafowl: { // its train up like a fan, an eye on every feather (a lyrebird's too)
+  peafowl: { // its train up like a fan
     motion: 'idle', h: 3, parts: [
       { g: ['circle', 1.62, 20, 0, 3.1416], m: 'dark', r: [-0.14, 0, 0], p: [0, 0.96, 0.52], two: true },
       { g: ['circle', 1.12, 18, 0, 3.1416], m: 'light', r: [-0.14, 0, 0], p: [0, 0.96, 0.48], two: true },

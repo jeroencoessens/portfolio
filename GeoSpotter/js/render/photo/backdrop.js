@@ -1,9 +1,5 @@
-// Everything around the animal in the photo scene, in the mood of a catching screen (bright, friendly) and in step
-// with the map: the ground, the far landscape, water, scenery and weather, by biome, season, weather and time
-// of day. Presentation only, no game rule. The Unity app follows it file by file (Rendering/Photo).
-//
-// Light for phones: every mesh is built once; an encounter only rewrites colours, the water's points and the
-// copies' places, from the spawn's seed. Nothing is made per frame.
+// Everything around the animal in the photo scene: ground, far landscape, water, scenery and weather. Every mesh is built once: an encounter only
+// repaints it, and moves the water's points and the copies.
 
 import * as THREE from 'three';
 import { backdropFor } from '../../core/world/atmosphere.js';
@@ -28,11 +24,9 @@ export class Backdrop {
   }
 
   /**
-   * Paint and place it all for this encounter.
    * @param {object} env  the biome, and the world now (core/world/world.js contextAt)
-   * @param {{seed:number, scale:number, subjectRadius:number, clearRadius:number, aquatic:boolean, swimmer:boolean, group?:string}} o
-   *   scale: reference metres → scene metres; subjectRadius in scene metres; clearRadius in reference metres
-   * @returns {object} the style (the viewfinder takes the sky, the haze and the sun's strength from it)
+   * @param {object} o  as in Layout, and group: which group of life the animal is of
+   * @returns {object} the style (core/world/atmosphere.js backdropFor)
    */
   paint(env, o) {
     const s = backdropFor(env.biome, env, ATMOSPHERE);
@@ -45,7 +39,7 @@ export class Backdrop {
     return s;
   }
 
-  /** How high the surface is under the subject (scene metres): the water it swims in, or 0 on land. */
+  /** How high the surface under the animal is (scene metres): the water's, or 0 on land. */
   get surface() {
     return this.layout.water && this.layout.land(0, 0) < 0 ? this.water.height : 0;
   }

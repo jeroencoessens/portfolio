@@ -1,19 +1,17 @@
-// How to find a species, for its own page (species.js) and for a pair with a half missing (pairs.js): when to look, where it's at home, and the
-// button to look out for it.
+// How to find a species: when to look, where it's at home, and the button to look out for it.
 
 import { CONFIG } from '../../config.js';
 import { nextSeason } from '../../core/collection/field-guide.js';
 import { groupHas } from '../../core/wildlife/groups.js';
 import { chanceNow } from '../../core/wildlife/habitat.js';
 import { homeHere, seasonsHere } from '../../core/world/regions.js';
-import { svgIcon } from '../../data/screens/icons.js';
+import { svgIcon } from '../../render/base/icon.js';
 import { WORDS } from '../../data/screens/words.js';
 import { REGIONS } from '../../data/world/regions.js';
 import { WHEN_ABOUT } from '../../data/world/world-labels.js';
 import { listOf, say } from '../base/format.js';
 
 const W = WORDS.species;
-const FEW = 3; // regions, for a species you don't know yet
 
 /** Regions in a sentence: "Lapland, the Alps and Siberia"; most: this many, and the rest as a number. */
 export function regionList(ids, most = Infinity) {
@@ -33,14 +31,14 @@ export function chanceText(entry, ctx) {
   }[chanceNow(entry, ctx, CONFIG.GROUPS)];
 }
 
-/** Where it's at home. Its region for someone here comes first: that's how local it is. */
+/** Where it's at home, the region you share with it first. */
 export function homeText(entry, { regions }, known) {
   if (entry.lives.includes('*')) return W.world;
   const own = homeHere(entry, regions)?.region;
-  return say(W.home, regionList([...entry.lives].sort((a, b) => (b === own) - (a === own)), known ? Infinity : FEW));
+  return say(W.home, regionList([...entry.lives].sort((a, b) => (b === own) - (a === own)), known ? Infinity : CONFIG.LOOKOUT.REGIONS));
 }
 
-/** Look out for it (app/wildlife/lookout.js), or not any more: where it lives, and as long as you do. */
+/** The button to look out for it, or to stop. '' when it can't be met here, unless you look out for it already. */
 export function lookButton(entry, { lookout, ctx }) {
   const on = lookout.has(entry.id);
   if (!on && (groupHas(CONFIG.GROUPS, entry, 'farmed') || !homeHere(entry, ctx.regions))) return '';

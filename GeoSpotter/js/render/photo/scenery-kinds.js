@@ -1,13 +1,12 @@
-// The scenery of the photo scene, kind by kind: trees, bushes, grass, flowers, reeds, rocks, boxes… Each is one shape
-// with two colours per copy: the vertex attribute `slot` says which part takes which (a tree's crown
-// and trunk are one draw call), and vertex colours shade it darker underneath.
+// The scenery of the photo scene, kind by kind. Each is one shape with two colours per copy: the vertex attribute `slot` says which part takes which,
+// so a tree's crown and trunk are one draw call.
 
 import * as THREE from 'three';
 import { TAU } from '../../core/base/maths.js';
 import { toon } from '../models/toon.js';
 import { seeded } from '../base/noise.js';
 
-/** A shape for a scenery kind: a geometry, its colour slot (1 main, 0 second) and a shade by height (0…1 of the part). */
+/** slot: 1 takes the main colour, 0 the second; shade(h): how light it is at a height, 0…1 of the part. */
 function part(geo, slot, shade) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   g.computeBoundingBox();
@@ -26,7 +25,7 @@ function part(geo, slot, shade) {
 
 const joined = (arrays, size) => new THREE.Float32BufferAttribute(arrays.flatMap((a) => [...a]), size);
 
-/** Parts as one geometry, with face normals (each triangle has its own vertices: flat shading). */
+/** Parts as one geometry. Every triangle has its own vertices, so it's flat-shaded: MeshToonMaterial has no flatShading. */
 function combine(...parts) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', joined(parts.map((p) => p.pos), 3));
@@ -36,7 +35,7 @@ function combine(...parts) {
   return g;
 }
 
-/** Several geometries as one (before part()). */
+/** Several geometries as one, for part(). */
 const merge = (geos) => new THREE.BufferGeometry().setAttribute('position', joined(geos.map((g) => (g.index ? g.toNonIndexed() : g).attributes.position.array), 3));
 
 const ico = (r, d = 0) => new THREE.IcosahedronGeometry(r, d);
@@ -51,7 +50,7 @@ function treeGeo(detail) {
   );
 }
 
-// Three tiers of needles on a short trunk; a snowy one has white caps (its second colour).
+// With snow the second colour is for the caps, and the trunk is a dark shade of the main one.
 function pineGeo(seg, snowy = false) {
   const tiers = merge([cone(1.55, 2.3, seg).translate(0, 2.15, 0), cone(1.2, 2.0, seg).translate(0, 3.2, 0), cone(0.85, 1.7, seg).translate(0, 4.15, 0)]);
   const trunk = cyl(0.12, 0.2, 1.3, 6).translate(0, 0.65, 0);
@@ -156,8 +155,7 @@ export const KINDS = {
   log: [() => combine(part(cyl(0.5, 0.5, 1, 8), 1, () => 1)), 40],
 };
 
-/** The scenery material: toon, one program; the vertex `slot` picks the instance's main or second colour. The
- *  geometry is non-indexed with face normals (combine()), so it's flat-shaded (MeshToonMaterial has no flatShading). */
+/** Toon, in one program: `slot` chooses between the two colours of a copy. */
 export function sceneryMaterial() {
   const m = toon('#ffffff', { vertexColors: true });
   m.onBeforeCompile = (shader) => {

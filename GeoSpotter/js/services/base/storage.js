@@ -1,6 +1,5 @@
-// What this browser keeps for us (localStorage), each with the moment it was saved. Every access is wrapped in try/catch:
-// private browsing, blocked storage or a full quota must never break the game. The places (`cell:…`) are only a cache: when
-// it's full, the oldest go.
+// What this browser keeps for us (localStorage), each with the moment it was saved. Nothing here throws, also when storage is blocked or full.
+// The places (`cell:…`) are only a cache: when it's full, the oldest go.
 
 const PREFIX = 'geospotter:v1:';
 

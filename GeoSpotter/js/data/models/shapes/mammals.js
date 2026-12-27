@@ -1,8 +1,8 @@
-// The shapes of mammals, wild and farmed (how a model is described: data/models/models.js).
+// The shapes of mammals, wild and farmed (how a model is written down: data/models/models.js).
 
 import { rod, round, stripes, toward, UP } from './kit.js';
 
-/** A coat of spines over the back of such a body, leaning backwards. */
+/** Spines over the back of a long body (a sphere of this radius, scaled by s, at p), leaning backwards. */
 const spines = (radius, [sx, sy, sz], [x, y, z]) => [-0.4, -0.16, 0.1, 0.36, 0.58].flatMap((d, row) => {
   const wide = radius * Math.sqrt(1 - (d / (radius * sz)) ** 2);
   return (row % 2 ? [0.3, 0.9, 1.5] : [0, 0.6, 1.2, 1.75]).map((a, i) => {
@@ -15,7 +15,7 @@ const spines = (radius, [sx, sy, sz], [x, y, z]) => [-0.4, -0.16, 0.1, 0.36, 0.5
   });
 });
 
-/** A deer without its antlers: antelopes and the bigger deer have its body too. */
+/** Without its antlers. */
 const deer = () => [
   { g: ['sphere', 0.7], m: 'main', s: [0.66, 0.7, 1.35], p: [0, 1.58, 0.15] },
   { g: ['sphere', 0.5], m: 'main', s: [0.8, 1.02, 0.9], p: [0, 1.62, -0.55] },
@@ -38,9 +38,9 @@ const deer = () => [
   { g: ['sphere', 0.1, 6, 5], m: 'light', s: [0.5, 1.8, 0.4], r: [0, 0, -0.95], p: [0.36, 0.99, -0.35], pair: true, a: 'graze', at: [0, 1.85, -0.75] },
   { g: ['sphere', 0.065, 8, 6], m: 'eye', p: [0.2, 0.9, -0.54], pair: true, a: 'graze', at: [0, 1.85, -0.75] },
 ];
-/** Antlers or horns on such a head: rods from one point to another, on both sides. */
+/** Antlers or horns on a deer's head: rods from one point to another, on both sides. */
 const antlers = (rods, radius = 0.035, m = 'wood') => rods.map(([from, to]) => rod(from, to, radius, m, { pair: true, a: 'graze', at: [0, 1.85, -0.75] }));
-/** A horse. sock: the paint of its lower legs */
+/** sock: the paint of its lower legs. */
 const horse = (sock) => [
   { g: ['sphere', 0.76], m: 'main', s: [0.72, 0.74, 1.42], p: [0, 1.62, 0.12] },
   { g: ['sphere', 0.5], m: 'main', s: [0.92, 1.05, 0.9], p: [0, 1.7, -0.6] },
@@ -60,7 +60,7 @@ const horse = (sock) => [
   { g: ['sphere', 0.06, 8, 6], m: 'eye', p: [0.2, 0.92, -0.82], pair: true, a: 'graze', at: [0, 1.95, -0.7] },
   { g: ['sphere', 0.17, 8, 6], m: 'dark', s: [0.9, 3, 0.9], r: [-0.16, 0, 0], p: [0, -0.46, 0.12], a: 'tail', at: [0, 1.92, 1.16] },
 ];
-/** Pairs of legs: [x, z, how high they start, how thick there, how thick at the foot] each, with paws, or hooves in the paint `hoof`. */
+/** Pairs of legs: [x, z, how high they start, how thick there, how thick at the foot] each, with paws or hooves in the paint `foot`. */
 const legs = (pairs, m, foot, hooves = false) => pairs.flatMap(([x, z, top, wide, thin]) => [
   { g: ['cylinder', wide, thin, round(top - 0.08), 7], m, p: [x, round(top / 2 + 0.04), z], pair: true },
   hooves
@@ -72,7 +72,6 @@ const spots = (radius, [sx, sy, sz], [x, y, z], list, m, more) => list.map(([d, 
   const wide = radius * Math.sqrt(1 - (d / (radius * sz)) ** 2) + 0.012;
   return { g: ['circle', size, 7], m, r: [UP, 0, -a], p: [round(x + sx * wide * Math.sin(a)), round(y + sy * wide * Math.cos(a)), round(z + d)], ...(a && { pair: true }), ...more };
 });
-/** A big cat, before anything is drawn on it. */
 const bigCat = () => [
   { g: ['sphere', 0.54], m: 'main', s: [0.74, 0.78, 1.66], p: [0, 1.02, 0.16] },
   { g: ['sphere', 0.43], m: 'light', s: [0.72, 0.64, 1.62], p: [0, 0.83, 0.1] },
@@ -457,7 +456,7 @@ export const MAMMALS = {
       { g: ['sphere', 0.04, 8, 6], m: 'eye', p: [0.16, 0.3, -0.67], pair: true, a: 'graze', at: [0, 1.25, -0.7] },
     ],
   },
-  leopard: { // jaguars, cheetahs, and a puma, which has no spots (`bar`)
+  leopard: { // `bar`: its spots
     motion: 'idle', h: 2.1, parts: [
       ...bigCat(),
       ...spots(0.54, [0.74, 0.78, 1.66], [0, 1.02, 0.16], [[-0.5, 0.35, 0.08], [-0.24, 0.2, 0.085], [0, 0.42, 0.09], [0.26, 0.22, 0.09], [0.52, 0.42, 0.085], [-0.42, 0.95, 0.09], [-0.14, 0.9, 0.1], [0.16, 1, 0.1],
@@ -479,7 +478,7 @@ export const MAMMALS = {
       { g: ['sphere', 0.14, 8, 6], m: 'dark', s: [0.9, 0.9, 1.5], r: [-0.32, 0, 0], p: [0, 0.4, 1.2], a: 'tail', at: [0, 1.08, 0.98] },
     ],
   },
-  lynx: { // tufts on its ears, a short tail
+  lynx: {
     motion: 'idle', h: 2.4, parts: [
       { g: ['sphere', 0.5], m: 'main', s: [0.76, 0.8, 1.4], p: [0, 1.16, 0.12] },
       { g: ['sphere', 0.4], m: 'light', s: [0.72, 0.66, 1.4], p: [0, 0.97, 0.04] },
@@ -571,7 +570,7 @@ export const MAMMALS = {
       ...antlers([[[0.21, 1.8, -0.24], [0.17, 2.1, -0.4]]], 0.032, 'cream'),
     ],
   },
-  boar: { // warthogs and peccaries too
+  boar: {
     motion: 'idle', h: 1.9, parts: [
       { g: ['sphere', 0.7], m: 'main', s: [0.7, 0.8, 1.42], p: [0, 1.0, 0.2] },
       { g: ['sphere', 0.58], m: 'main', s: [0.82, 1.04, 0.9], p: [0, 1.14, -0.34] },
@@ -586,7 +585,7 @@ export const MAMMALS = {
       { g: ['sphere', 0.075, 6, 5], m: 'dark', s: [0.8, 1.5, 0.8], p: [0, -0.5, 0.22], a: 'tail', at: [0, 1.2, 1.16] },
     ],
   },
-  beaver: { // with a twig to gnaw on
+  beaver: {
     motion: 'idle', h: 1.6, parts: [
       { g: ['sphere', 0.62], m: 'main', s: [0.92, 0.9, 1.08], r: [-0.2, 0, 0], p: [0, 0.66, 0.16] },
       { g: ['sphere', 0.46], m: 'light', s: [0.88, 0.94, 0.7], p: [0, 0.58, -0.2] },
@@ -603,7 +602,7 @@ export const MAMMALS = {
       { g: ['sphere', 0.44, 12, 6], m: 'dark', s: [0.72, 0.16, 1.35], r: [-0.06, 0, 0], p: [0, -0.1, 0.52], a: 'tail', at: [0, 0.24, 0.68] },
     ],
   },
-  meerkat: { // standing guard; prairie dogs too
+  meerkat: { // prairie dogs too
     motion: 'idle', h: 2, parts: [
       { g: ['sphere', 0.36], m: 'main', s: [0.84, 1.62, 0.78], p: [0, 0.8, 0.06] },
       { g: ['sphere', 0.3], m: 'light', s: [0.8, 1.5, 0.62], p: [0, 0.78, -0.1] },
@@ -621,7 +620,7 @@ export const MAMMALS = {
       rod([0, -0.08, 0.6], [0, -0.06, 0.86], 0.055, 'dark', { a: 'tail', at: [0, 0.18, 0.26] }),
     ],
   },
-  armadillo: { // pangolins too
+  armadillo: {
     motion: 'crawl', h: 1.2, parts: [
       { g: ['sphere', 0.6], m: 'main', s: [0.84, 0.8, 1.3], p: [0, 0.64, 0.12] },
       { g: ['sphere', 0.5], m: 'light', s: [0.86, 0.6, 1.3], p: [0, 0.42, 0.06] },
@@ -709,7 +708,7 @@ export const MAMMALS = {
       { g: ['sphere', 0.09, 6, 5], m: 'main', s: [0.8, 2.2, 0.8], p: [0, 1.2, 1.64] },
     ],
   },
-  bison: { // buffaloes, yaks and muskoxen too. `crest`: the wool on its shoulders and head
+  bison: { // buffaloes, yaks and muskoxen too; `crest`: the wool on its shoulders and head
     motion: 'idle', h: 2.7, parts: [
       { g: ['sphere', 0.8], m: 'main', s: [0.74, 0.82, 1.32], p: [0, 1.38, 0.42] },
       { g: ['sphere', 0.84], m: 'crest', s: [0.78, 1.05, 0.88], p: [0, 1.68, -0.36] },
@@ -725,7 +724,7 @@ export const MAMMALS = {
       { g: ['sphere', 0.085, 6, 5], m: 'dark', s: [0.8, 1.6, 0.8], p: [0, -0.7, 0.23], a: 'tail', at: [0, 1.74, 1.42] },
     ],
   },
-  koala: { // up in its tree
+  koala: {
     motion: 'idle', h: 2.4, parts: [
       { g: ['cylinder', 0.24, 0.3, 2.6, 8], m: 'wood', p: [0, 1.3, 0.42], ground: true },
       { g: ['sphere', 0.52], m: 'main', s: [0.92, 1.08, 0.86], p: [0, 1.04, -0.06] },
@@ -742,7 +741,7 @@ export const MAMMALS = {
       { g: ['sphere', 0.13, 8, 6], m: 'dark', s: [0.9, 0.7, 1.3], p: [0.34, 0.46, 0.24], pair: true },
     ],
   },
-  sloth: { // hugging its tree
+  sloth: {
     motion: 'idle', h: 2.7, parts: [
       { g: ['cylinder', 0.2, 0.26, 3, 8], m: 'wood', p: [0, 1.5, 0.46], ground: true },
       { g: ['sphere', 0.5], m: 'main', s: [0.9, 1.3, 0.8], p: [0, 1.12, 0] },
@@ -820,7 +819,7 @@ export const MAMMALS = {
       { g: ['sphere', 0.46], m: 'main', s: [0.5, 0.86, 1.6], r: [0.18, 0, 0], p: [0, -0.08, 0.86], a: 'tail', at: [0, 1.24, 0.9] },
     ],
   },
-  mouse: { // rats and opossums too. `pink`: its ears, feet and tail
+  mouse: { // rats and opossums too; `pink`: its ears, feet and tail
     motion: 'hop', h: 1, parts: [
       { g: ['sphere', 0.4], m: 'main', s: [0.86, 0.86, 1.22], p: [0, 0.42, 0.12] },
       { g: ['sphere', 0.33], m: 'light', s: [0.84, 0.7, 1.24], p: [0, 0.31, 0.06] },
@@ -837,7 +836,7 @@ export const MAMMALS = {
       rod([0.04, -0.24, 0.88], [-0.16, -0.16, 1.18], 0.022, 'pink', { a: 'tail', at: [0, 0.34, 0.56] }),
     ],
   },
-  dolphin: { // leaping
+  dolphin: {
     motion: 'jump', h: 2.2, parts: [
       { g: ['circle', 1.6], m: 'water', o: 0.8, r: [-1.5708, 0, 0], ground: true, when: 'thaw' },
       { g: ['circle', 1.6], m: 'ice', o: 0.95, r: [-1.5708, 0, 0], ground: true, when: 'snow' },

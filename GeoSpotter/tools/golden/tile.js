@@ -1,9 +1,8 @@
-// A made-up map tile, for the golden case `tile`: what core/world/tile-biomes.js makes of it. It has everything the rules look at
-// (every kind of land, holes, tunnels, closed ground, points with a circle around them, places with and without a name), in
-// blocks of 512 pixels (190 m), and it's written down in the golden file, so a port reads the same one.
+// A made-up map tile in blocks of 512 pixels (190 m), and what core/world/tile-biomes.js makes of it. The tile is written down in the golden
+// file too, so a port reads the same one.
 //
-// A feature is [type, properties, geometry, id]: type 1 point, 2 line, 3 polygon; the geometry is a list of points, lines
-// or rings, each as [x, y, x, y…] in pixels of the tile. The first one of a layer that holds a point counts.
+// A feature is [type, properties, geometry, id]: type 1 point, 2 line, 3 polygon; the geometry is a list of points, lines or rings, each as
+// [x, y, x, y…] in pixels of the tile. The first one of a layer that holds a point counts.
 
 import { CONFIG } from '../../js/config.js';
 import { BIOME_ZOOM, TileBiomes } from '../../js/core/world/tile-biomes.js';

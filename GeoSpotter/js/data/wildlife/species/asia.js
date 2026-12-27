@@ -1,7 +1,7 @@
-// Species at home in Asia, from Siberia to Indonesia. What each field means: data/wildlife/catalog.js, which joins these files.
+// Species at home in Asia, from Siberia to Indonesia. The fields: data/wildlife/catalog.js.
 
 export const ASIA = [
-  // ───────────────────────── Birds ─────────────────────────
+  // --- birds ---
   { id: 'common-myna', name: "Common myna", sci: 'Acridotheres tristis', group: 'bird', role: 'catcher', approach: 'calm', art: 'songbird', tint: '#8a5428',
     coat: { main: '#7d4a2c', light: '#8f5a38', head: '#26221f', cheek: '#f0bd2e', dark: '#5f3a24', bar: '#f4f0e6', beak: '#f0b52c', leg: '#eab52e' },
     lives: 'india indochina siberia', brought: 'southern-africa east-australia new-zealand hawaii malay-islands middle-east madagascar south-seas china indian-ocean', 
@@ -162,7 +162,7 @@ export const ASIA = [
     lives: 'himalaya', visits: { regions: 'malay-islands indochina india', seasons: 'winter' }, biomes: 'mountain', time: 'day', rarity: 3,
     fact: "It flies over the highest mountains in the world." },
 
-  // ───────────────────────── Mammals ─────────────────────────
+  // --- mammals ---
   { id: 'indian-flying-fox', name: "Indian flying fox", sci: 'Pteropus medius', group: 'mammal', role: 'sower', approach: 'night', art: 'bat', tint: '#8a5a38',
     coat: { main: '#b5672e', light: '#c98848', dark: '#3a2c2a' },
     lives: 'india', biomes: 'urban park forest farmland', time: 'twilight night', rarity: 1,
@@ -280,7 +280,7 @@ export const ASIA = [
     lives: 'malay-islands borneo indochina', biomes: 'park forest urban', time: 'day', rarity: 1,
     fact: "It makes one sound for a snake, another for a hawk." },
 
-  // ───────────────────────── Insects ─────────────────────────
+  // --- insects ---
   { id: 'harlequin-ladybird', name: "Harlequin ladybird", sci: 'Harmonia axyridis', group: 'insect', role: 'catcher', approach: 'tiny', art: 'ladybird', tint: '#c4562a',
     coat: { main: '#e0702c' },
     lives: 'east-asia siberia', brought: 'europe nearctic southern-cone brazil southern-africa cape andes', biomes: 'park forest urban', seasons: 'spring summer autumn', time: 'day', rarity: 1,
@@ -314,13 +314,13 @@ export const ASIA = [
     lives: 'india indochina malay-islands borneo china japan', biomes: 'park urban forest', time: 'day', weather: 'clear', rarity: 1,
     fact: "Some females dress up as a butterfly that tastes horrible. Birds leave them alone." },
 
-  // ───────────────────────── Spiders ─────────────────────────
+  // --- spiders ---
   { id: 'giant-golden-orb-weaver', name: "Giant golden orb-weaver", sci: 'Nephila pilipes', group: 'spider', role: 'catcher', approach: 'calm', art: 'spider', tint: '#b8962a',
     coat: { main: '#2f2f34', dark: '#f0c42a' },
     lives: 'japan china india indochina malay-islands borneo tropical-north new-guinea', biomes: 'forest park', seasons: 'summer autumn', time: 'day', rarity: 2,
     fact: "Its web shines like gold in the sun, and you can feel how strong it is." },
 
-  // ───────────────────────── Amphibians ─────────────────────────
+  // --- amphibians ---
   { id: 'japanese-tree-frog', name: "Japanese tree frog", sci: 'Dryophytes japonicus', group: 'amphibian', role: 'catcher', approach: 'tiny', art: 'frog', tint: '#6a9a34',
     coat: { main: '#7fbf3f', light: '#f2efd8' },
     lives: 'japan china siberia', biomes: 'wetland farmland park', seasons: 'spring summer', time: 'twilight night', weather: 'rain', rarity: 1,
@@ -334,7 +334,7 @@ export const ASIA = [
     lives: 'indomalayan', brought: 'madagascar', biomes: 'park urban wetland farmland', time: 'night', weather: 'rain', rarity: 1,
     fact: "It wears black eyeliner, and black tips on its fingers." },
 
-  // ───────────────────────── Reptiles ─────────────────────────
+  // --- reptiles ---
   { id: 'asian-water-monitor', name: "Asian water monitor", sci: 'Varanus salvator', group: 'reptile', role: 'recycler', approach: 'wary', art: 'reptile', tint: '#687646',
     coat: { main: '#5f5f42', light: '#d3c88c', dark: '#3a3a2a' },
     lives: 'indochina malay-islands borneo', biomes: 'water wetland park urban', time: 'day', rarity: 2,
@@ -373,7 +373,7 @@ export const ASIA = [
     lives: 'komodo', biomes: 'beach meadow forest', time: 'day', rarity: 2,
     fact: "It's the biggest lizard in the world: three metres from nose to tail." },
 
-  // ───────────────────────── Fish ─────────────────────────
+  // --- fish ---
   { id: 'siamese-fighting-fish', name: "Siamese fighting fish", sci: 'Betta splendens', group: 'fish', role: 'catcher', approach: 'calm', art: 'fish', tint: '#a03a5a',
     coat: { main: '#7a4a4a', light: '#5aa08a', bar: '#c23a4a', dark: '#5f3a3a' },
     lives: 'indochina', biomes: 'wetland farmland', time: 'day', rarity: 2,
@@ -383,13 +383,13 @@ export const ASIA = [
     lives: 'india indochina malay-islands borneo', biomes: 'beach', time: 'day', rarity: 2,
     fact: "It's a fish that lives on land: it walks on its fins and rests in a hole in the mud." },
 
-  // ───────────────────────── Shore life ─────────────────────────
+  // --- shore life ---
   { id: 'chinese-mitten-crab', name: "Chinese mitten crab", sci: 'Eriocheir sinensis', group: 'shore', role: 'recycler', approach: 'night', art: 'crab', tint: '#8a7a4a',
     coat: { main: '#8a8050', light: '#b8a878', bar: '#5a4632' },
     lives: 'china', brought: 'north-sea west-europe central-europe british-isles', biomes: 'water wetland beach', time: 'twilight night', rarity: 2,
     fact: "It wears mittens: thick fur around its claws." },
 
-  // ───────────────────────── Plants ─────────────────────────
+  // --- plants ---
   { id: 'sacred-lotus', name: "Sacred lotus", sci: 'Nelumbo nucifera', group: 'plant', role: 'blossom', approach: 'scenic', art: 'waterlily', tint: '#c45282',
     coat: { main: '#f28fb4' },
     lives: 'indomalayan east-asia tropical-north', brought: 'deep-south east-australia indian-ocean', biomes: 'water wetland', rarity: 2,
@@ -425,7 +425,7 @@ export const ASIA = [
     lives: 'borneo malay-islands', biomes: 'forest', time: 'day', rarity: 4,
     fact: "It's the biggest flower in the world: as wide as a car tyre, and heavier than a cat." },
 
-  // ───────────────────────── Trees ─────────────────────────
+  // --- trees ---
   { id: 'banyan', name: "Banyan", sci: 'Ficus benghalensis', group: 'tree', role: 'feeder', approach: 'scenic', art: 'tree', tint: '#588836',
     lives: 'india', brought: 'indochina malay-islands hawaii deep-south indian-ocean', biomes: 'urban park forest farmland', rarity: 1,
     fact: "Banyan roots hang down from the branches and grow into new trunks, so one tree can look like a forest." },

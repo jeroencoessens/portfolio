@@ -1,5 +1,4 @@
-// The debug panel: live read-outs plus knobs for testing at a desk or in the field. Its sections fold, so it
-// stays short on a phone. The markup is template.js; what the knobs do is app/debug/debug-hooks.js.
+// The debug panel: read-outs, and knobs for testing. Its markup: template.js.
 
 import { copyText } from './device.js';
 import { debugTemplate, SLIDERS } from './template.js';
@@ -44,9 +43,8 @@ export class DebugPanel {
   }
 
   /**
-   * Register what the controls do: one handler per data-act, data-check and data-slider name in template.js, plus
-   * mode('gps'|'sim'), goto(preset), search(text), override(name, value), and for the log: logText() → string,
-   * logCounts() → {lines, warnings, errors}, logTail() → string, logCopied(ok, lines).
+   * What the controls do: a handler for each data-act, data-check and data-slider in template.js, plus mode('gps'|'sim'), goto(preset), search(text),
+   * override(name, value; null: as it really is), logText() → string, logCounts() → {lines, warnings, errors}, logTail() → string, logCopied(ok, lines).
    */
   on(handlers) {
     Object.assign(this.handlers, handlers);
@@ -64,7 +62,6 @@ export class DebugPanel {
     this.el.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
   }
 
-  /** Move a slider (e.g. after "Back to defaults"). */
   setSlider(name, value) {
     this.el.querySelector(`[data-slider="${name}"]`).value = SLIDERS[name].from(value).toFixed(1);
     this.fields[name].textContent = SLIDERS[name].text(value);
@@ -75,16 +72,16 @@ export class DebugPanel {
     const go = form.querySelector('button');
     const q = input.value.trim();
     if (!q) return;
-    go.disabled = true; // Nominatim allows 1 request a second: one search at a time
+    go.disabled = true;
     try {
       await this.handlers.search(q);
       input.blur(); // closes the phone keyboard
     } finally {
-      setTimeout(() => (go.disabled = false), 1100);
+      go.disabled = false;
     }
   }
 
-  // --- the log ------------------------------------------------------------------------------------------
+  // --- the log ---
 
   /** Straight from the tap: iOS only allows the clipboard inside one. Not allowed: show the log selected. */
   async #copyLog() {
@@ -104,7 +101,6 @@ export class DebugPanel {
     getSelection().addRange(range);
   }
 
-  /** Counts in the section's title, the last lines when it's open. At most once a second. */
   #refreshLog(force = false) {
     const now = performance.now();
     if (!force && now - this.logAt < 1000) return;
@@ -114,7 +110,7 @@ export class DebugPanel {
     if (this.el.querySelector('#dbg-log').open) this.el.querySelector('#dbg-log-tail').textContent = this.handlers.logTail();
   }
 
-  /** A text for each read-out (data-f in template.js), a few times a second: app/debug/debug-hooks.js readings(). */
+  /** @param {Record<string, string|number>} texts  one for each read-out (data-f in template.js) */
   update(texts) {
     if (!this.open) return;
     this.#refreshLog();

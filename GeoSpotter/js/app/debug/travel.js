@@ -1,17 +1,15 @@
-// Going somewhere without walking (the debug panel, and window.geospotter): a place by its name, coordinates, or your real position
-// in demo mode. And what the GPS said on a real walk, as a file.
+// Going somewhere without walking, to test. And what the GPS said on a real walk, as a file.
 
 import { CONFIG } from '../../config.js';
-import { fetchOk } from '../../services/base/http.js';
+import { findPlace } from '../../services/world/geocoder.js';
 import { requestCompassPermission } from '../../services/world/gps-provider.js';
 import { downloadJson } from '../../ui/debug/device.js';
 import { app, filter, hud, view } from '../app.js';
 import { startSim } from '../world/location.js';
 
-/** Jump the (simulated) player somewhere. Switches to demo mode if needed. */
+/** Put the player somewhere, in demo mode. */
 export function goTo({ lat, lng, name }) {
   if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return hud.toast('Those coordinates are out of range.', { warn: true });
-  // Toast first: landing next to a place can trigger a reward popup, which should win.
   hud.toast(`Moved to ${name}`);
   if (app.mode === 'sim' && app.sim) {
     app.sim.teleport(lat, lng);
@@ -21,21 +19,20 @@ export function goTo({ lat, lng, name }) {
   }
 }
 
-/** Debug search: "lat, lng" or a place name (OpenStreetMap Nominatim, max 1 request/s). */
+/** To "lat, lng", or a place by its name. */
 export async function search(q) {
   const m = q.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)\s*$/);
   if (m) return goTo({ lat: Number(m[1]), lng: Number(m[2]), name: `${m[1]}, ${m[2]}` });
   try {
-    const url = `${CONFIG.SIM.GEOCODER_URL}?${new URLSearchParams({ q, format: 'jsonv2', limit: '1' })}`;
-    const [hit] = await (await fetchOk(url, { timeoutMs: 15000, headers: { 'Accept-Language': navigator.language || 'en' } })).json();
-    if (!hit) return hud.toast(`No place found for “${q}”.`, { warn: true });
-    goTo({ lat: Number(hit.lat), lng: Number(hit.lon), name: hit.display_name.split(',').slice(0, 2).join(',') });
+    const place = await findPlace(CONFIG.SIM.GEOCODER_URL, q);
+    if (!place) return hud.toast(`No place found for “${q}”.`, { warn: true });
+    goTo(place);
   } catch (err) {
     hud.toast(`Search failed (${err.message}).`, { warn: true });
   }
 }
 
-/** Switch to demo mode at your real position, so you can test nearby places without walking. */
+/** Demo mode from your real position. */
 export function walkFromRealPosition() {
   if (app.mode === 'gps' && filter.hasEstimate) return goTo({ lat: filter.lat, lng: filter.lng, name: 'your real position' });
   if (app.lastGps) return goTo({ ...app.lastGps, name: 'your last GPS position' });
@@ -49,7 +46,7 @@ export function walkFromRealPosition() {
   );
 }
 
-/** Download the raw + filtered fixes as JSON (debug panel → Tools), to tune the filter offline. */
+/** The fixes, raw and filtered, as a file: to tune the filter with. */
 export function exportGpsLog() {
   if (!app.gpsLog.length) return hud.toast('No GPS fixes recorded yet. Play in GPS mode first.');
   const data = {

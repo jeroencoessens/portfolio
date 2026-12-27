@@ -1,5 +1,5 @@
-// The map and the 3D layer, created once at the first known position. MapLibre and three.js are imported lazily: if the CDN or WebGL
-// fails, the intro and error screens still work. Whoever draws on the map, or listens to it, waits for `mapReady`.
+// The map and its 3D layer, made once at the first known position. MapLibre and three.js are imported only then: without the CDN or WebGL
+// the intro and the error screens still work.
 
 import { setMapTopColor } from '../../ui/base/status-bar.js';
 import { app, screens } from '../app.js';
@@ -11,7 +11,7 @@ let ready;
 /** Resolves with {mapView, layer} once they're there. */
 export const mapReady = new Promise((resolve) => (ready = resolve));
 
-/** Create the map + 3D layer (once). Resolves false if WebGL or the libraries fail. */
+/** Make them, once. Resolves false when WebGL or the libraries fail. */
 export function ensureMap(lat, lng) {
   creating ??= create(lat, lng).catch((err) => {
     console.error(err);
@@ -33,7 +33,7 @@ async function create(lat, lng) {
   layer.setOrigin(lat, lng);
   Object.assign(app, { mapView, layer });
 
-  // Add the 3D layer as soon as the style is parsed (don't wait for every tile).
+  // As soon as the style is parsed: 'load' would wait for every tile.
   mapView.map.once('style.load', () => {
     mapView.map.addLayer(layer);
     if (!settings.terrain) mapView.setTerrainEnabled(false);
@@ -41,7 +41,7 @@ async function create(lat, lng) {
     applyEnvironment();
   });
   mapView.map.on('error', (e) => console.warn('[map]', e.error?.message || e));
-  mapView.on('topcolor', ({ css }) => setMapTopColor(css)); // the status bar follows the map's top edge
+  mapView.on('topcolor', ({ css }) => setMapTopColor(css));
   ready({ mapView, layer });
   return true;
 }

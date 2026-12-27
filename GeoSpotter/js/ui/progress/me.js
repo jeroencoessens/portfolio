@@ -1,9 +1,10 @@
-// Profile → Me: your level and what comes with the next one, your finest finds, and six numbers to be proud of, each a way to the page
-// that's about it. In the corner the sound, on or off.
+// Profile → Me: your level, your finest finds, and six numbers, each a way to the page that's about it.
 
 import { CONFIG } from '../../config.js';
 import { finestFinds } from '../../core/collection/field-guide.js';
+import { wordOf } from '../../core/collection/search.js';
 import { levelGift, xpForLevel } from '../../core/progress/progress.js';
+import { FILTERS } from '../../data/collection/search.js';
 import { HUE_OF } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
 import { coverFrame, filmFrame } from '../film/film.js';
@@ -12,7 +13,6 @@ import { bar, gifts, soundButton } from '../base/pieces.js';
 
 const W = WORDS.me;
 
-/** Your finest finds: what you'd show somebody. */
 function finest(collection, byId) {
   const finds = finestFinds(collection, [...byId.values()], CONFIG.ROLLS, CONFIG.FILM.FINEST);
   const one = ({ entry: e, look }) =>
@@ -37,6 +37,6 @@ export function mePage({ progress, collection, pairs, passport, byId, sound }) {
     </div>
     ${finest(collection, byId)}
     <div class="columns">${number(species, W.species, 'bag/collection/mine')}${number(Object.keys(pairs.made).length, W.pairs, 'bag/collection/pairs')}</div>
-    <div class="columns">${number(atEase, W.atEase, `bag/collection/mine/${W.atEase}`)}${number(bestCircle ? `${bestCircle}%` : '–', W.circle, 'bag/collection/mine')}</div>
+    <div class="columns">${number(atEase, W.atEase, `bag/collection/mine/${wordOf(FILTERS, 'shot', 'ease')}`)}${number(bestCircle ? `${bestCircle}%` : '–', W.circle, 'bag/collection/mine')}</div>
     <div class="columns">${number(released, W.free, 'bag/care')}${number(passport.placeCount, W.places, 'bag/stamps')}</div>`;
 }

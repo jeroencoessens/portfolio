@@ -2,14 +2,13 @@
 
 import { CONFIG } from '../../js/config.js';
 import { CATALOG } from '../../js/data/wildlife/catalog.js';
-import { dropsHere } from '../../js/core/places/places.js';
+import { takeDrops } from '../../js/core/places/places.js';
 import { Care } from '../../js/core/care/care.js';
 import { patientFor, patientPool, releaseRewards, rescueHappens, rescueWaiting, takeIn } from '../../js/core/care/rescue.js';
 import { dated, DAY, digest, ENTRY, LONDON, luck, MINUTE, regionsOf, T0 } from './kit.js';
 
 const RULES = CONFIG.MOVEMENT.CARE;
-const patient = (uid, slot, doneM, needM = 2000) => ({ uid, speciesId: 'european-robin', needM, doneM, source: 'liberated', at: T0, slot });
-const home = (id) => ({ id, permanent: true });
+const patient = (uid, doneM, needM = 2000) => ({ uid, speciesId: 'european-robin', needM, doneM });
 
 export const tables = {
   'rescue.rescueWaiting': {
@@ -39,32 +38,26 @@ export const tables = {
 export const classes = {
   Care: {
     new: (store) => {
-      const it = new Care(RULES, () => { store.save(it.data); it.emit('changed'); });
-      it.load(store.load() || Care.blank(RULES));
+      const it = new Care(RULES, store.load() || Care.blank(), () => { store.save(it.data); it.emit('changed'); });
       return it;
     },
     events: ['recovered', 'changed'],
-    admit: (it, id, ...given) => it.admit(ENTRY(id), ...given),
-    ...dated('hasToday', 'takeToday', 'tidy', 'addFosterSlot', 'release', 'feed'),
-    takeIn: (it, id, source, placeId, now) => takeIn(it, ENTRY(id), { source, placeId, now }),
-    dropsHere: (it, kind, now) => dropsHere(kind, CONFIG.POI_KINDS, it, new Date(now)),
+    admit: (it, id, now) => it.admit(ENTRY(id), new Date(now)),
+    ...dated('hasToday', 'takeToday', 'tidy', 'release', 'feed'),
+    takeIn: (it, id, source, placeId, now) => takeIn(it, ENTRY(id), { source, placeId, now: new Date(now) }),
+    takeDrops: (it, kind, now) => takeDrops(kind, CONFIG.POI_KINDS, it, new Date(now)),
   },
 };
 
 export const stories = [
   {
-    title: 'Slots, waiting, and a foster slot that is used up',
+    title: 'They get better as you walk, and then they can go',
     of: 'Care',
-    save: {
-      slots: [home('home'), home('home2'), home('home3'), { id: 'foster1', permanent: false, uses: 2 }],
-      patients: [patient('a', 'home', 1990), patient('b', 'home2', 0), patient('c', 'home3', 100, 5000), patient('d', 'foster1', 2000), patient('e', null, 0), patient('f', null, 0)],
-      released: 4, nextSlot: 2, daily: { 'osm:way/9': '2026-12-06' },
-    },
+    save: { patients: [patient('a', 1990), patient('b', 0), patient('c', 100, 5000), patient('d', 2000)], daily: { 'osm:way/9': '2026-12-06' } },
     steps: [
-      ['readyCount'], ['waiting'], ['room'], ['release', 'a', T0], ['release', 'e', T0], ['release', 'z', T0],
-      ['release', 'd', T0], ['waiting'], ['walked', 9.5], ['readyCount'], ['walked', 9.5], ['walked', 9.5], ['readyCount'],
-      ['release', 'a', T0], ['waiting'], ['inCare'], ['walked', 5000], ['readyCount'], ['release', 'e', T0], ['room'], ['addFosterSlot', T0], // its last use: the slot is gone
-      ...[1, 2, 3, 4, 5, 6].map((n) => ['admit', 'eurasian-otter', 'cleared', T0 + n]), ['waiting'],
+      ['readyCount'], ['room'], ['release', 'a', T0], ['release', 'z', T0], ['release', 'd', T0], ['walked', 9.5], ['readyCount'], ['walked', 9.5], ['walked', 9.5], ['readyCount'],
+      ['release', 'a', T0], ['walked', 5000], ['readyCount'], ['release', 'c', T0], ['room'],
+      ...[1, 2, 3, 4, 5, 6].map((n) => ['admit', 'eurasian-otter', T0 + n]), ['room'],
       ['hasToday', 'osm:way/9', T0], ['takeToday', 'osm:way/9', T0], ['hasToday', 'osm:way/9', T0], ['hasToday', 'osm:way/9', T0 + DAY], ['takeToday', 'osm:way/8', T0 + DAY],
       ['hasToday', 'osm:way/9', T0], ['tidy', T0 + DAY], ['hasToday', 'osm:way/9', T0], ['hasToday', 'osm:way/8', T0 + DAY],
     ],
@@ -73,21 +66,15 @@ export const stories = [
     title: 'Into your care, and when that is full on to a sanctuary',
     of: 'Care',
     steps: [
-      ...['sanctuary', ...Array(RULES.MAX_PATIENTS).fill('liberated'), 'cleared', 'sanctuary'].flatMap((source, i) => [['takeIn', 'laying-hen', source, `osm:node/${i}`, T0 + i], ['hasToday', `osm:node/${i}`, T0]]),
-      // Two cages today and one tomorrow: a lost roll with the first of each day. Other places give the same every time.
-      ...[['captivity', 0], ['captivity', 1], ['farm', 1], ['green', 1], ['captivity', 24], ['captivity', 25]].map(([kind, hours]) => ['dropsHere', kind, T0 + hours * 60 * MINUTE]),
+      ...['sanctuary', ...Array(RULES.PLACES).fill('liberated'), 'cleared', 'sanctuary'].flatMap((source, i) => [['takeIn', 'laying-hen', source, `osm:node/${i}`, T0 + i], ['hasToday', `osm:node/${i}`, T0]]),
+      // Two cages today and two tomorrow: a lost roll with the first of each day. Other places give the same every time.
+      ...[['captivity', 0], ['captivity', 1], ['farm', 1], ['green', 1], ['captivity', 24], ['captivity', 25]].map(([kind, hours]) => ['takeDrops', kind, T0 + hours * 60 * MINUTE]),
     ],
   },
   {
-    title: 'Meals: half a kilometre each, and only for who is in care',
+    title: 'Meals: a kilometre each, until it is better',
     of: 'Care',
-    save: { slots: ['home', 'home2', 'home3'].map(home), patients: [patient('a', 'home', 1400), patient('b', 'home2', 0), patient('c', 'home3', 1500), patient('d', null, 0)], released: 0, nextSlot: 1, daily: {} },
-    steps: [['feed', 'a', T0], ['readyCount'], ['feed', 'a', T0], ['feed', 'a', T0], ['feed', 'c', T0], ['readyCount'], ['feed', 'd', T0], ['feed', 'z', T0], ['release', 'a', T0], ['feed', 'd', T0], ['inCare']],
-  },
-  {
-    title: 'A save from when there was one place to recover',
-    of: 'Care',
-    save: { slots: [home('home'), { id: 'foster1', permanent: false, uses: 1 }], patients: ['a', 'b', 'c', 'd', 'e'].map((uid, i) => patient(uid, ['home', 'foster1'][i] ?? null, 0)), released: 0, nextSlot: 2, daily: {} },
-    steps: [['waiting'], ['addFosterSlot', T0], ['waiting'], ['inCare']],
+    save: { patients: [patient('a', 900), patient('b', 0), patient('c', 1500)], daily: {} },
+    steps: [['feed', 'a', T0], ['readyCount'], ['feed', 'a', T0], ['feed', 'a', T0], ['feed', 'c', T0], ['readyCount'], ['feed', 'z', T0], ['release', 'a', T0], ['feed', 'b', T0]],
   },
 ];

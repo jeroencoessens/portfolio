@@ -1,7 +1,7 @@
-// The debug panel's markup. Every control names its handler (panel.js binds them all the same way):
-//   data-act a button · data-check a checkbox · data-slider a slider · data-override a world override
-//   data-f a read-out that panel.js fills
+// The debug panel's markup. panel.js binds everything by its name: data-act a button, data-check a checkbox, data-slider a slider, data-override
+// something of the world, data-f a read-out.
 
+import { DAYLIGHTS } from '../../core/world/world.js';
 import { BUILD } from '../../version.js';
 import { esc } from '../base/format.js';
 import { foldOf } from '../base/pieces.js';
@@ -59,12 +59,12 @@ export function debugTemplate(o) {
         <button type="submit" class="toy btn low">Go</button>
       </form>
       ${buttons({ fromGps: 'Start where I really am' })}`, 'open')}
-    ${part('Status', readouts({ pos: 'lat, lng', acc: 'accuracy', heading: 'heading', speed: 'speed', nearest: 'nearest', inrange: 'in range', pois: 'places', rescues: 'rescues', source: 'source', points: 'points', fps: 'FPS' }), 'open')}
+    ${part('Status', readouts({ pos: 'lat, lng', acc: 'accuracy', heading: 'heading', speed: 'speed', nearest: 'nearest', inrange: 'in range', pois: 'places', rescues: 'rescues', source: 'source', xp: 'XP', fps: 'FPS' }), 'open')}
     ${part('World', `
       ${readouts({ biome: 'biome', world: 'context', weather: 'weather', spawns: 'spawns', guide: 'guide' })}
       ${note('Spawns are the same on every phone: they come from the world seed, the map data and the clock. What you change here is for testing on this device only.')}
       ${override('season', 'Season', same(['spring', 'summer', 'autumn', 'winter']))}
-      ${override('daylight', 'Time of day', same(['day', 'twilight', 'night']))}
+      ${override('daylight', 'Time of day', same(DAYLIGHTS))}
       ${override('weather', 'Weather', same(['clear', 'cloudy', 'rain', 'storm', 'snow', 'fog']))}
       ${override('tempC', 'Temperature', [[-5, '−5 °C (snow)'], [3, '3 °C (frost)'], [12, '12 °C'], [25, '25 °C']])}`)}
     ${part('Walks, buddy &amp; care', `
@@ -77,7 +77,7 @@ export function debugTemplate(o) {
       ${slider('decoys', 'Decoys')}
       ${readouts({ drawn: 'drawn', gpu: 'GPU', data: 'data' })}
       ${check('saveBattery', 'Save battery (30 frames a second while calm)')}
-      ${note("Decoys are random objects around you (not real places, no points) to find the limit where FPS drops. They're gone after a reload.")}
+      ${note("Decoys are random objects around you (not real places, no XP) to find the limit where FPS drops. They're gone after a reload.")}
       ${buttons({ objectsDefault: 'Back to defaults' })}`)}
     ${part('Map &amp; game', `
       ${slider('radiusM', 'Reach')}
@@ -97,7 +97,7 @@ export function debugTemplate(o) {
       ${buttons({
         reload: 'Reload places',
         clearCache: 'Clear cache',
-        reset: 'Reset points',
+        reset: 'Reset XP and bag',
         fillBag: 'Fill the bag',
         corner: 'A wild corner here',
         fillCollection: 'Add 60 test photos',

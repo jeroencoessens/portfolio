@@ -1,7 +1,6 @@
-// Species kept by people: you only meet them by rescuing them. What each field means: data/wildlife/catalog.js, which joins these files.
+// Species kept by people. The fields: data/wildlife/catalog.js.
 
 export const FARM = [
-  // ───────────────────────── Farm animals ─────────────────────────
   { id: 'laying-hen', name: "Laying hen", sci: 'Gallus gallus domesticus', group: 'farm', role: 'free', approach: 'calm', kin: 'bird', art: 'hen', tint: '#a8562f',
     biomes: 'meadow farmland', rarity: 1,
     fact: "Hens cluck to their chicks before they hatch, and the chicks peep back from inside the egg." },

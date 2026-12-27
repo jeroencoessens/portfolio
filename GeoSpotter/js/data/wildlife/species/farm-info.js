@@ -1,7 +1,6 @@
-// More about the species kept by people: you only meet them by rescuing them. What each field means: data/wildlife/species-info.js, which joins these files.
+// More about the species kept by people. The fields: data/wildlife/species-info.js.
 
 export const FARM_INFO = {
-  // ───────────────────────── Farm animals ─────────────────────────
   'laying-hen': { size: ['height', 30, 42], weight: [1500, 2200], family: 'Phasianidae', status: 'DO',
     life: "Could live 8 years or more. On a farm: about a year and a half", food: "Seeds, grass, insects and worms",
     spot: "Watch one scratch: two kicks back, one look down.",

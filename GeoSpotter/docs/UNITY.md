@@ -1,11 +1,8 @@
 # The native app (Unity)
 
-**The app exists** (since 8 Dec 2026): repository `geospotter_unity`, project `GeoSpotter-Unity-v1`. It plays the same world with
-the same rules as this web version, which stays live and stays the reference. This page says how the two stay the same, and what
-only a native app can do. The vision, the plan and the open decisions are the same for both: [PROJECT.md](PROJECT.md). Where each part of the game is, and what still differs:
-[FEATURES.md](FEATURES.md). How the app itself is built is in its own `Docs/` (start with `Docs/AGENTS.md`).
+Repository `geospotter_unity`, project `GeoSpotter-Unity-v1`. The app plays the same world with the same rules as this web version, which stays the reference. This page says how the two stay the same, and what only a native app can do. The vision, the plan and the open decisions are the same for both: [PROJECT.md](PROJECT.md). Where each part of the game is, and what still differs: [FEATURES.md](FEATURES.md). How the app itself is built is in its own `Docs/` (start with `Docs/AGENTS.md`).
 
-**The web is at build 28, the app at build 24** (26 Dec 2026): the owner tries out the look on the web first. What the app gets then: [FEATURES.md](FEATURES.md#what-still-differs). How a build gets to the app: [below](#5-bringing-a-build-to-the-app).
+**Both are at build 29.** How the next build gets to the app: [below](#5-bringing-a-build-to-the-app).
 
 ## 1. One set of rules
 
@@ -60,7 +57,7 @@ else, in both apps, is drawn from `js/data/models/models.js`, which has the righ
 
 | The web can't | The app can |
 |---|---|
-| **count walking while closed** (no step counter, no background location in browsers) | HealthKit and Health Connect: distance and steps since the last visit. **The main reason for the app**; the design is in [MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md) |
+| **count walking while closed** (no step counter, no background location in browsers) | HealthKit and Health Connect: distance and steps since the last visit. **The main reason for the app**; what's known about it is in [IDEAS.md](IDEAS.md) |
 | bring you back | local notifications: a patient recovered, a weekly goal reached. Opt-in, few, never guilt-tripping (not in 1.0) |
 | vibrate on iPhone; control the status bar | haptics for shots and rewards; the whole screen |
 | keep a steady compass | the system's heading, smoothed |
@@ -89,13 +86,9 @@ picture that isn't there is made anew, so only the save has to move.
 
 ## 5. Bringing a build to the app
 
-This order worked, and it's the one to use again:
-
 1. **Sync:** `Tools/sync-web.sh`, then `Tools/run-core-tests.sh`. The tests name what follows: a key without its C# field, an answer that differs. Something only the web needs goes on the list at the top of the app's `Tools/export-web-data.mjs`. A species, a colour, a number, a shape or a word needs nothing more.
 2. **Rules,** until all tests pass (`Code/Core/`). `git diff <the app's last build> -- GeoSpotter/js/core` in this repository shows what changed.
 3. **What draws and glues,** one part at a time, with the web's folder of that name next to it. [UI.md](UI.md) says what may be on a screen. Does a frame of film look different? Count the app's
    own number for its pictures on (`PhotoAlbum`).
 4. **Checks:** a few lines for what's new in one of the app's `…Steps`, then look at the pictures next to the web.
 5. **Documents:** *What still differs* in [FEATURES.md](FEATURES.md), the build numbers here, on PROJECT.md and in both AGENTS.md.
-
-Buzzes, less motion and hills are still missing in the app.

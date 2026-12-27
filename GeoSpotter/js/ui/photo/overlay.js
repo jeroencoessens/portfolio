@@ -1,27 +1,26 @@
-// What lies over the photo scene and follows the encounter (core/photo/photo-session.js): the line round the animal and the ring that closes in,
-// the circle you draw (drawing.js), and on that line its heart and its sparkle. It only draws.
+// What lies over the photo scene: the line round the animal with its heart, the ring that closes in, and the circle you draw. It only draws.
 
 import { CONFIG } from '../../config.js';
 import { mixHex } from '../../core/base/colour.js';
 import { TAU, clamp } from '../../core/base/maths.js';
 import { smoothingFactor } from '../../core/base/geo.js';
 import { COLORS, CRAYONS } from '../../data/screens/theme.js';
+import { dotsPerPx } from '../../render/base/pixels.js';
 import { Drawing, crayonAt } from './drawing.js';
 
 const { CHANCE, NERVOUS, PLANT, RING } = CONFIG.SNAP;
 
-// The line round the animal, in px from its middle: so many times as big as the animal, at least MIN, and at most so big that the ring
-// still has ROOM at the sides of the screen when it's at its widest.
+// The radius of the line: OF times the animal's, at least MIN px, and so that the ring at its widest leaves ROOM px at the sides of the screen.
 const LINE = { OF: 1.25, MIN: 62, ROOM: 10 };
-const OWN = 6; // how thick the ring is, always…
-const OWN_HELD = 9; // …and while a finger holds it
-const EDGE = 2; // of ink, on both sides of it: so you see it on grass and on snow
+const OWN = 6; // px, how thick the ring is…
+const OWN_HELD = 9; // …and when it stands still
+const EDGE = 2; // of ink, on both sides of it
 const BRACKET = { ARM: 0.52, CORNER: 0.3 }; // round a plant: four corners instead of a ring, in parts of its size
 const CORNERS = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
 const TURNS = 9; // how fast the ring takes another colour (per second)…
 const FADES = 18; // …and comes and goes
 
-// Its heart: green as long as it's at ease, then from uneasy to on edge; the rim around it fills up.
+// The colours of its heart.
 const CALM = CRAYONS.leaf.bright;
 const UNEASY = CRAYONS.gold.bright;
 const ON_EDGE = CRAYONS.auburn.bright;
@@ -36,20 +35,18 @@ export class PhotoOverlay {
     this.drawing = new Drawing();
   }
 
-  /** An encounter starts. */
   open() {
     this.radius = 0; // of the line, as last drawn
-    this.there = 0; // how much you see of it and the ring
-    this.chance = null; // …and the ring's colour
-    this.mood = -1; // the meter's
+    this.there = 0; // how much you see of it and the ring, 0…1
+    this.chance = null; // of a sharp photo, as the ring's colour shows it
+    this.mood = -1; // how nervous its heart was last drawn
     this.drawing.stroke = null;
   }
 
-  /** The paper it's drawn on is as big as the screen. */
   resize() {
     const { ring } = this.dom;
     this.side = Math.min(innerWidth, innerHeight);
-    this.sharp = Math.min(window.devicePixelRatio || 1, 2);
+    this.sharp = dotsPerPx();
     ring.width = innerWidth * this.sharp;
     ring.height = innerHeight * this.sharp;
   }
@@ -78,8 +75,8 @@ export class PhotoOverlay {
   }
 
   /**
-   * The line with its band, to scale: on the line it's Perfect, close to it Great, in all of the band Good (core/photo/photo.js shotOf). The ring that
-   * comes in has the colour of how it will turn out.
+   * The ring, and the line with its band, to scale: on the line a tap is Perfect, close to it Great, in the rest of the band Good
+   * (core/photo/photo.js shotOf).
    */
   #ring(s, { x, y, r }) {
     const { dom: { focus }, g, side } = this;
@@ -105,13 +102,12 @@ export class PhotoOverlay {
     line(radius, band * RING.PARTS.sharp, COLORS.paper, 0.34 + 0.2 * near);
     line(radius, Math.max(3, band * RING.PARTS.perfect), COLORS.paper, 0.8 + 0.2 * near);
 
-    const there = s.plant ? 1 : clamp(s.phase / 0.12) * clamp((1 - s.phase) / 0.1); // it comes and goes softly
+    const there = s.plant ? 1 : clamp(s.phase / 0.12) * clamp((1 - s.phase) / 0.1);
     const own = s.stillUntil > s.t ? OWN_HELD : OWN;
     line(radius * s.ring, own + 2 * EDGE, COLORS.ink, 0.85 * there);
     line(radius * s.ring, own, s.ready ? crayonAt(CHANCE.HUES, this.chance) : COLORS.faint, there);
   }
 
-  /** A ring this far from the middle, or the four corners round a plant. */
   #outline(r, plant) {
     const { g } = this;
     g.beginPath();
@@ -124,7 +120,7 @@ export class PhotoOverlay {
     }
   }
 
-  /** What's around the animal melts away as you go round it. share: how far, 0…1 */
+  /** What's around the animal melts away. share: how far round it you've drawn, 0…1 */
   #melt(share, { x, y }) {
     const { style } = this.dom.melt;
     if (style.opacity === '0' && !share) return;
@@ -132,10 +128,7 @@ export class PhotoOverlay {
     style.opacity = share;
   }
 
-  /**
-   * Green to red as it gets nervous, its heart beating faster; it shakes while you walk around it fast, and when it's on edge there's a "!" instead. The heart is
-   * filled as long as it has been at ease all the time.
-   */
+  /** It beats faster as the animal gets nervous, and shakes while you walk round it fast. ease: filled; edgy: a "!" instead. */
   #heart({ nervous, edgy, ease, moving, t }) {
     const { heart, beat } = this.dom;
     heart.classList.toggle('ease', ease);

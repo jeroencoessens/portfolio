@@ -1,6 +1,6 @@
-// Drawing on a canvas: what film, the photo scene and whatever flies to your bag have in common.
+// Drawing on a canvas.
 
-/** A canvas with something drawn on it, once. px: pixels per unit. */
+/** A canvas of w × h units with something drawn on it. px: pixels per unit. */
 export function paper(w, h, draw, px = 1) {
   const canvas = Object.assign(document.createElement('canvas'), { width: w * px, height: h * px });
   const g = canvas.getContext('2d');
@@ -23,7 +23,6 @@ export function disc(g, colour, x, y, r, ry = r) {
   g.fill();
 }
 
-/** A box with round corners. */
 export function box(g, colour, x, y, w, h, r = 0) {
   g.fillStyle = colour;
   g.beginPath();

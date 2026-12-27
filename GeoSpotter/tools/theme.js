@@ -1,5 +1,5 @@
-// The style (js/data/screens/theme.js) as style sheets: the web's css/theme.css (check.js gives it, check.py compares it, --save writes it) and the
-// app's UI/Theme.uss (its Tools/sync-web.sh). tools/style.html makes them from values that are only being tried.
+// js/data/screens/theme.js as style sheets: css/theme.css for the web (tools/check.py --save writes it) and Theme.uss for the app (its
+// Tools/sync-web.sh does).
 
 import { COLORS, CRAYONS, FILM, FONT, HUE_OF, SHAPES, TYPE, WEIGHTS } from '../js/data/screens/theme.js';
 
@@ -12,7 +12,7 @@ const lines = (prefix, table, value = (v) => v) => Object.entries(table).map(([n
 /** Every file of the typeface: [url, weight, the characters in it]. */
 export const fontFiles = () => Object.entries(FONT.parts).flatMap(([part, characters]) => Object.values(WEIGHTS).map((weight) => [FONT.file.replace('{0}', part).replace('{1}', weight), weight, characters]));
 
-/** What both have. type: how a size of type is written */
+/** What both have. size: how a size of type is written */
 const shared = ({ colors, crayons, film, type, shapes }, size) => [
   ...lines('', colors),
   ...lines('film-', film),
@@ -45,7 +45,7 @@ export const themeCss = (style = {}) =>
     ...shared({ ...STYLE, ...style }, (v) => `${v / 16}rem`),
   ].join('\n');
 
-/** The app's: a px is a point there. Without --pill: tools/uss.js says why. Its letters: Rendering/Common/PhoneFonts.cs. */
+/** The app's: a px is a point there. Without --pill: tools/uss.js says why. */
 export const themeUss = () => {
   const { pill, ...shapes } = SHAPES;
   return [NOTE_APP, '', ':root {', ...shared({ ...STYLE, shapes }, (v) => `${v}px`)].join('\n');

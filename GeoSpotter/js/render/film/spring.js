@@ -1,10 +1,10 @@
-// What moves like a weight on a spring: the film, the pouches, and the light on them.
+// Values that move like a weight on a spring.
 
 /** A value that lies still. x: where it is; v: how fast it goes; to: where it wants to be. */
 export const still = (x = 0) => ({ x, v: 0, to: x });
 
 /**
- * Let it follow `to`, for dt seconds.
+ * Lets it follow `to` for dt seconds.
  * @param {number} stiff  how fast  @param {number} damp  1 = without swinging
  * @returns {boolean} whether it moved
  */

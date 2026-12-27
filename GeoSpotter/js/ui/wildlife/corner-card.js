@@ -1,8 +1,7 @@
-// The card at the flower button on the map: what a wild corner is, who of those you look out for would come to one here and now, and the button that
-// lets it grow. While one is open: how long still, and who came. (app/wildlife/corner.js says what's in it.)
+// The card at the flower button: let a wild corner grow here, and who would come. While one is open: how long still, and who came.
 
 import { CONFIG } from '../../config.js';
-import { svgIcon } from '../../data/screens/icons.js';
+import { svgIcon } from '../../render/base/icon.js';
 import { WORDS } from '../../data/screens/words.js';
 import { WHEN_ABOUT } from '../../data/world/world-labels.js';
 import { esc, listOf, say, sayMany } from '../base/format.js';
@@ -10,12 +9,11 @@ import { Overlay } from '../base/overlay.js';
 import { bar, closeButton, pebble } from '../base/pieces.js';
 
 const W = WORDS.corner;
-const LIKELY = 0.5; // from here on
 
 /** Will it come, or why not: in words. */
 function wordFor({ entry, seasons, chance, not, state }) {
   if (state) return W[state];
-  if (chance) return chance >= 1 ? W.sure : chance >= LIKELY ? W.likely : W.luck;
+  if (chance) return chance >= 1 ? W.sure : chance >= CONFIG.CORNER.LIKELY ? W.likely : W.luck;
   const about = { ground: entry.biomes.map((b) => CONFIG.BIOMES[b].label.toLowerCase()), time: entry.time.map((t) => WHEN_ABOUT[t]), season: seasons }[not];
   return about ? say(W.not[not], listOf(about, W.or)) : W.not[not];
 }
@@ -59,9 +57,5 @@ export class CornerCard extends Overlay {
       ${open ? '' : pollen < needs ? `<div>${bar(pollen / needs, '', 'gold')}<p>${say(W.of, pollen, needs)}</p></div>`
         : `${onLand ? '' : `<p>${W.closed}</p>`}<button type="button" class="toy btn go wide" data-act="grow"${onLand ? '' : ' disabled'}>${svgIcon('art:flower')}${W.grow}</button>`}`;
     if (html !== this.html) this.el.firstElementChild.innerHTML = this.html = html;
-  }
-
-  close() {
-    this.el.hidden = true;
   }
 }

@@ -1,13 +1,13 @@
-// Bag → Care: the animals you rescued, getting better as you walk (and sooner with a meal), and their goodbye. Folded in: where others
-// wait. Glue: js/app/care/care.js.
+// Bag → Care: the animals you rescued, getting better as you walk, and sooner with a meal.
 
 import { CONFIG } from '../../config.js';
+import { isWell } from '../../core/care/care.js';
 import { groupHas } from '../../core/wildlife/groups.js';
-import { svgIcon } from '../../data/screens/icons.js';
+import { svgIcon } from '../../render/base/icon.js';
 import { WORDS } from '../../data/screens/words.js';
 import { coverPicture } from '../film/film.js';
 import { esc, km, say } from '../base/format.js';
-import { bar, fold, gifts, pebble } from '../base/pieces.js';
+import { bar, fold, gifts } from '../base/pieces.js';
 import { nearestList } from '../places/nearest.js';
 
 const W = WORDS.care;
@@ -18,7 +18,7 @@ export function carePage({ care, collection, inventory, byId, rescuePlaces }) {
   const patient = (p) => {
     const e = byId.get(p.speciesId);
     if (!e) return '';
-    const well = p.doneM >= p.needM;
+    const well = isWell(p);
     const left = well ? W.ready : say(W.toWalk, km(p.needM - p.doneM));
     const button = well
       ? `<button class="toy btn low go" type="button" data-release="${esc(p.uid)}">${groupHas(CONFIG.GROUPS, e, 'farmed') ? W.home : W.letGo}</button>`
@@ -32,14 +32,13 @@ export function carePage({ care, collection, inventory, byId, rescuePlaces }) {
     </li>`;
   };
   const places = rescuePlaces(); // the nearest ones where an animal waits
-  const waiting = care.waiting.map((p) => byId.get(p.speciesId)).filter(Boolean);
+  const { patients } = care.data;
 
   return `
     ${
-      care.inCare.length
-        ? `<ul class="stack">${care.inCare.map(patient).join('')}</ul>
-          <div class="lead-line">${waiting.length ? W.waiting : care.room > 0 ? say(W.room, care.room) : W.full}${gifts({ meal: meals })}</div>
-          <div class="chips">${waiting.map((e) => pebble(`art:${e.art}`, { own: e.tint, title: esc(e.name) })).join('')}</div>`
+      patients.length
+        ? `<ul class="stack">${patients.map(patient).join('')}</ul>
+          <div class="lead-line">${care.room ? say(W.room, care.room) : W.full}${gifts({ meal: meals })}</div>`
         : `<p class="empty-line">${W.empty}</p>`
     }
     ${places.length ? fold('need', W.need, nearestList(places)) : ''}`;

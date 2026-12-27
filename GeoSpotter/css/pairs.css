@@ -1,4 +1,4 @@
-/* Bag → Collection → Pairs (ui/collection/pairs.js), and a pair's line on a species' page. */
+/* Bag → Collection → Pairs (ui/collection/pairs.js), and a pair on a species' page. */
 
 .pair-list {
   display: grid;
@@ -25,16 +25,14 @@
 .pair-list .gifts {
   justify-content: center;
 }
-/* You can put these together now. */
 .pair-list [data-state='ready'] {
   border-color: var(--go);
 }
-/* Open: the two frames are large under its line, so they needn't be small in it. */
 .pair-list [open] .duo.small {
   display: none;
 }
 
-/* Two frames of film: loose and a bit crooked, or one piece, with what they are to each other on the seam. */
+/* Two frames of film: loose, or one piece (.one), with their bond on the seam. */
 .duo {
   position: relative;
   display: grid;
@@ -76,7 +74,7 @@
   height: 28px;
   outline-width: 2px;
 }
-/* You put them together just now: they slide into each other, it clicks (collection.js JOIN_MS), and then you read why. */
+/* They slide into each other in 0.3s, which is also JOIN_MS in ui/collection/collection.js. */
 [data-state='joined'] .fold-inside .frame {
   animation: join 0.3s cubic-bezier(0.5, 0, 0.9, 0.5) backwards;
 }

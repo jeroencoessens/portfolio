@@ -1,15 +1,11 @@
-// Where places come from when the map's own tiles aren't enough, as {id, lat, lng, name, kind, source} (and from Overpass
-// `shed`: a farm building that may belong to a known farm, core/places/places.js):
-//
-//  • Overpass (OpenStreetMap), the primary source: it knows what the tiles leave out (vegan places, enclosures, farm
-//    buildings). No key. The public servers are shared, and can be slow or overloaded: a time limit, then the next one.
-//  • Wikipedia's articles about places nearby, meanwhile or instead: fast and reliable, but only what's notable.
+// Where places come from besides the map's own tiles, as {id, lat, lng, name, kind, source}; from Overpass also `shed` (core/places/places.js).
+// Overpass knows most, but its public servers can be slow or overloaded. Wikipedia is fast, but has only what's notable.
 
 import { clamp } from '../../core/base/maths.js';
 import { overpassFilters, placeOfElement, placeOfTitle } from '../../core/world/map-classes.js';
 import { fetchOk, timeLimit } from '../base/http.js';
 
-// --- Overpass ----------------------------------------------------------------
+// --- Overpass ---
 
 function overpassQuery(box, classes, serverTimeoutS, maxResults) {
   const bbox = [box.south, box.west, box.north, box.east].map((n) => n.toFixed(6)).join(',');
@@ -17,7 +13,7 @@ function overpassQuery(box, classes, serverTimeoutS, maxResults) {
   return `[out:json][timeout:${serverTimeoutS}][bbox:${bbox}];(${overpassFilters(classes).join(';')};);out tags center ${maxResults};`;
 }
 
-/** A place source failed; retryAfterMs = how long it asked us to stay away. */
+/** retryAfterMs: how long the server asked us to stay away */
 class SourceError extends Error {
   constructor(message, retryAfterMs = 0) {
     super(message);
@@ -25,7 +21,7 @@ class SourceError extends Error {
   }
 }
 
-/** One server's answer to a query, as Overpass elements. The error says what it did instead ("answered HTTP 504"). */
+/** One server's answer, as Overpass elements. The error says what it did instead. */
 async function askOverpass(url, body, signal) {
   // A form-encoded POST is a CORS "simple request": no preflight round-trip.
   const res = await fetch(url, { method: 'POST', body, signal });
@@ -44,13 +40,10 @@ async function askOverpass(url, body, signal) {
   return json.elements || [];
 }
 
-/**
- * Fetch POIs inside a bounding box from Overpass, trying each endpoint in turn.
- * Throws a SourceError if every endpoint fails.
- */
+/** The places in a box, from the first endpoint that answers. Throws a SourceError when none does. */
 export async function fetchOverpass(box, { classes, endpoints, serverTimeoutS, clientTimeoutMs, maxResults, signal, onSuccess }) {
   const body = new URLSearchParams({ data: overpassQuery(box, classes, serverTimeoutS, maxResults) });
-  const failures = []; // one per endpoint, so the log shows why each one failed
+  const failures = [];
   for (const url of endpoints) {
     try {
       const elements = await askOverpass(url, body, timeLimit(clientTimeoutMs, signal));
@@ -64,14 +57,13 @@ export async function fetchOverpass(box, { classes, endpoints, serverTimeoutS, c
   throw new SourceError(failures.map((f) => f.text).join(' · '), Math.max(...failures.map((f) => f.retryAfterMs)));
 }
 
-// --- Wikipedia ---------------------------------------------------------------
+// --- Wikipedia ---
 
 const WIKIPEDIA_TIMEOUT_MS = 10000;
 
 /**
- * Geotagged Wikipedia articles around a point (max radius 10 km, max 500 results).
- * `origin=*` enables anonymous CORS. Browsers can't set User-Agent, so Wikimedia
- * asks for an Api-User-Agent header instead.
+ * Articles about something around a point: 10 km and 500 at most. `origin=*` allows anonymous CORS. Browsers can't set User-Agent, so
+ * Wikimedia asks for an Api-User-Agent (https://www.mediawiki.org/wiki/API:Etiquette).
  */
 export async function fetchWikipedia(lat, lng, radiusM, { classes, lang, userAgent }) {
   const params = new URLSearchParams({

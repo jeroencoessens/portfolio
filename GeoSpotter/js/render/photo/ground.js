@@ -1,6 +1,4 @@
-// The ground of the photo scene: one wide disc, dense near the subject and sparse toward the horizon, painted
-// through its vertex colours: grass patches, leaf litter, a park's mowing stripes and gravel path, meadow
-// flowers, crop rows, scree, paving, sand, and the wet edge of a shore. The Unity app's PhotoGround.
+// The ground of the photo scene: one wide disc, painted through its vertex colours.
 
 import * as THREE from 'three';
 import { toon } from '../models/toon.js';
@@ -8,7 +6,7 @@ import { TAU } from '../../core/base/maths.js';
 import { mix, mul, writeLinear } from '../../core/base/colour.js';
 import { perlin, repeat, smooth } from '../base/noise.js';
 
-const EDGE_M = 1100; // reference metres to its edge (the haze ends it before that)
+const EDGE_M = 1100; // reference metres to its edge: the haze ends it before that
 const RINGS = 96;
 const SEGMENTS = 120;
 
@@ -22,7 +20,7 @@ export class Ground {
     nrm[1] = 1;
     for (let k = 1; k <= RINGS; k++) {
       const u = k / RINGS;
-      const r = EDGE_M * u * u * u + 0.4 * k; // dense near the subject, sparse toward the horizon
+      const r = EDGE_M * u * u * u + 0.4 * k; // dense near the animal, sparse toward the horizon
       for (let s = 0; s < SEGMENTS; s++, v++) {
         const a = ((s + (k % 2) * 0.5) * TAU) / SEGMENTS; // staggered rings: no radial seams
         pos[v * 3] = Math.cos(a) * r;
@@ -61,7 +59,7 @@ export class Ground {
   paint(s, l) {
     const k = l.scale;
     this.mesh.scale.set(k, 1, k);
-    this.mesh.position.y = -0.02 * k; // a hair lower than what lies flat on it: the puddle under a duck came out striped
+    this.mesh.position.y = -0.02 * k; // a hair lower than what lies flat on it (the puddle under a duck), or that comes out striped
     const pos = this.mesh.geometry.attributes.position.array;
     const colAttr = this.mesh.geometry.attributes.color;
     const col = colAttr.array;
@@ -93,7 +91,7 @@ export class Ground {
       const r = Math.hypot(x, z);
       into(dark, s.grassLight, smooth(0.3, 0.72, nx));
       toward(s.grassDry, smooth(0.6, 0.8, ny) * 0.5);
-      // Close by, lighter and darker speckles, so the ground in front of the lens reads as grass.
+      // Speckles close by, so it reads as grass.
       if (r < 40 && !s.snowy) scale(1 + (nz - 0.5) * 0.18 * smooth(40, 8, r));
       const across = x * rx + z * rz;
       const along = x * rz - z * rx;
@@ -109,7 +107,7 @@ export class Ground {
         }
         case 'meadow':
           toward(s.grassDry, smooth(0.5, 0.8, ny) * 0.5);
-          // Specks of flowers further off; close by they'd be stains, and real flowers stand there.
+          // Specks of flowers, but not close by: there they look like stains.
           if (flowers.length && nz > 1 - 0.09 * s.flowerDensity && r > 20) toward(flowers[Math.floor(ny * 97) % flowers.length], 0.85);
           break;
         case 'farmland':
@@ -139,12 +137,12 @@ export class Ground {
           break;
         }
       }
-      // Along any shore: wet sand or mud.
+      // Wet sand or mud along the water.
       if (l.water) {
         const d = l.land(x, z);
         if (d < 3.5) toward(shore, smooth(3.5, 0.5, d));
       }
-      scale(0.96 + nz * 0.08); // a fine speckle
+      scale(0.96 + nz * 0.08);
       writeLinear(col, i * 3, c[0], c[1], c[2]);
     }
     colAttr.needsUpdate = true;

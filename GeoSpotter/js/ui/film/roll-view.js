@@ -1,15 +1,11 @@
-// Opening a lost roll of film: choose a pouch, tear it open, pull the strip out of its canister frame by frame, and look at
-// your frames on the light table. The same view holds the frames you have of one species to the light.
-//
-// This file has the flow, the words and the light in the room. What moves is in render/film/, loaded the first time. What's on
-// a roll, and what it costs and gives, is decided (and saved) in app/film/rolls.js the moment the pouch is torn: closing this view
-// halfway loses nothing.
+// Open a lost roll of film: choose a pouch, tear it open, pull the strip out frame by frame, and look at the frames on a light table. Or hold
+// frames you have to the light. What moves is in render/film/, loaded the first time.
 
 import { CONFIG } from '../../config.js';
 import { mixHex } from '../../core/base/colour.js';
 import { printColours } from '../../core/film/finish.js';
 import { clueOf } from '../../core/film/rolls.js';
-import { svgIcon } from '../../data/screens/icons.js';
+import { svgIcon } from '../../render/base/icon.js';
 import { ROOMS } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
 import { esc, km, say, sayMany } from '../base/format.js';
@@ -28,7 +24,8 @@ export class RollView extends Overlay {
   /**
    * Its callbacks: offer() → {rolls, nextM, places}, odds(place) → shares, open(place) → {frames, pollen}|null,
    * photo(entry, look) → Promise<url|null>, light(colour), opened(), closed({found, halfway}), failed(error).
-   *   places: CONFIG.ROLLS.PLACES, each with its `entry` (the animal on the pouch), `species` and `strangers` (how many)
+   *   places: those of CONFIG.ROLLS.PLACES you can choose, each with its `entry` (the animal on the pouch), `species` and `strangers` (how many)
+   *   open: all of it is yours, and saved, from then on: closing halfway loses nothing
    *   found: you opened a roll; halfway: and didn't see all of it
    * @param {{sound:import('../base/sound.js').Sound}} o
    */
@@ -88,7 +85,6 @@ export class RollView extends Overlay {
     return this.loading;
   }
 
-  /** Choose a roll and open it. */
   async openRolls() {
     if (await this.#enter()) this.#choose();
   }
@@ -145,13 +141,12 @@ export class RollView extends Overlay {
     this.handlers.closed(seen);
   }
 
-  /** One step back: a frame you picked up goes back on the table; then it closes. */
   back() {
     if ($('rolls-odds').open) return; // Escape closes only that
     if (!this.strip?.putBack()) this.close();
   }
 
-  // --- the words, the light and the buttons ------------------------------------------------------------------------------
+  // --- the words, the light and the buttons ---
 
   #go(step) {
     this.step = step;
@@ -161,10 +156,9 @@ export class RollView extends Overlay {
     this.#dock();
   }
 
-  /** One line at the top, and over it the words that say how it is: gold is what's new. What was there already doesn't move. */
+  /** What was there already doesn't move. tags: [words, hue?][] */
   #say(text, tags = []) {
-    const isNew = [W.species, W.look, W.better];
-    const html = [tags.map((t) => tag(esc(t), isNew.includes(t) ? 'gold' : '')).join(''), esc(text)];
+    const html = [tags.map(([words, hue]) => tag(esc(words), hue)).join(''), esc(text)];
     [...$('rolls-say').children].forEach((el, i) => {
       if (el.html === html[i]) return;
       el.html = el.innerHTML = html[i];
@@ -181,13 +175,11 @@ export class RollView extends Overlay {
     this.handlers.light(c);
   }
 
-  /** The room takes the colours of the frame you're looking at. */
   #lightOf({ biome, daylight }) {
     const c = printColours(biome, daylight, this.film);
     this.#light([mixHex(c.top, '#000000', 0.38), mixHex(c.near, '#000000', 0.4), '#0b0908']);
   }
 
-  /** The lamp shines behind the frame you look at. */
   #lamp() {
     const { px } = this.stage;
     const { style } = this.el;
@@ -217,7 +209,6 @@ export class RollView extends Overlay {
     if (!this.el.contains(document.activeElement) || document.activeElement.hidden) this.el.focus({ preventScroll: true });
   }
 
-  /** The screen got another size. */
   #fit() {
     if (this.step === 'choose') this.pouches.fit(this.#room());
     else if (this.step === 'table') this.strip.arrange(this.#room());
@@ -230,7 +221,7 @@ export class RollView extends Overlay {
     return { top: height($('rolls-say').getBoundingClientRect().bottom + 14), bottom: height($('rolls-foot').getBoundingClientRect().top - 14) };
   }
 
-  // --- choose a pouch ------------------------------------------------------------------------------------------------------
+  // --- choose a pouch ---
 
   #choose() {
     this.strip.can?.leave();
@@ -272,7 +263,7 @@ export class RollView extends Overlay {
     box.showModal();
   }
 
-  // --- tear it, pull it out -------------------------------------------------------------------------------------------------
+  // --- tear it, pull it out ---
 
   #open(place) {
     const roll = this.handlers.open(place);
@@ -305,7 +296,7 @@ export class RollView extends Overlay {
     }
     this.#hint('');
     if (develop === 1) return this.#seen(i);
-    this.#say(this.#clue(print), [say(W.count, i + 1, slots.length)]);
+    this.#say(this.#clue(print), [[say(W.count, i + 1, slots.length)]]);
   }
 
   /** …and you can see what it is. */
@@ -313,8 +304,8 @@ export class RollView extends Overlay {
     const { slots, current } = this.strip;
     if (this.step !== 'pull' || i !== current) return;
     const { print } = slots[i];
-    const spare = print.news === 'spare' ? [say(W.pollen, CONFIG.SNAP.POLLEN[print.entry.rarity])] : [];
-    this.#say(this.#clue(print), [say(W.count, i + 1, slots.length), W[print.news], ...spare]);
+    const paid = print.news === 'spare' ? [[say(W.pollen, CONFIG.SNAP.POLLEN[print.entry.rarity])]] : [];
+    this.#say(this.#clue(print), [[say(W.count, i + 1, slots.length)], this.#newsOf(print), ...paid]);
     this.#hint(i === slots.length - 1 ? W.last : i ? '' : W.more);
   }
 
@@ -322,7 +313,7 @@ export class RollView extends Overlay {
     return clueOf(entry, this.film.SPECIES_INFO[entry.id]);
   }
 
-  // --- the light table --------------------------------------------------------------------------------------------------------
+  // --- the light table ---
 
   #end() {
     if (this.step !== 'pull') return;
@@ -335,7 +326,7 @@ export class RollView extends Overlay {
 
   #tellTable() {
     const { frames, pollen } = this.roll;
-    this.#say(summary(frames), pollen ? [say(W.pollen, pollen)] : []);
+    this.#say(summary(frames), pollen ? [[say(W.pollen, pollen)]] : []);
     this.#hint(W.tap);
   }
 
@@ -345,14 +336,13 @@ export class RollView extends Overlay {
     if (i < 0) return this.#tellTable();
     const { print } = this.strip.slots[i];
     this.#fetchPhoto(print);
-    this.#say('', [W[print.news], ...this.#kindOf(print)]);
+    this.#say('', [this.#newsOf(print), ...this.#kindOf(print)]);
     this.#hint(W.light);
   }
 
-  /** How rare it is, and the film that says so. */
-  #kindOf({ entry, finish }) {
-    return [CONFIG.RARITY[entry.rarity], CONFIG.ROLLS.FINISHES[finish].name];
-  }
+  // As tags: what's new about it, and how rare it is.
+  #newsOf = ({ news }) => [W[news], news === 'spare' ? '' : 'gold'];
+  #kindOf = ({ entry, finish }) => [[CONFIG.RARITY[entry.rarity]], [CONFIG.ROLLS.FINISHES[finish].name]];
 
   /** The photo you took of this look yourself, for its back. */
   async #fetchPhoto(print) {
@@ -365,7 +355,7 @@ export class RollView extends Overlay {
     await photo.decode().then(() => this.strip?.addPhoto(print, photo), () => {}); // without it there's a place for one
   }
 
-  // --- the keyboard -------------------------------------------------------------------------------------------------------------
+  // --- the keyboard ---
 
   key(e) {
     if (!this.stage || this.step === 'wait' || $('rolls-odds').open) return;

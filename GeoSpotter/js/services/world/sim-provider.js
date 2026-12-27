@@ -1,8 +1,4 @@
-// Simulated location for testing at a desk.
-//   • WASD / arrow keys walk relative to the camera direction (Shift = run)
-//   • tap/click on the map walks the avatar to that point
-//
-// Emits the same 'fix' events as GpsProvider, so the rest of the game can't tell the difference.
+// Demo mode: you walk with WASD or the arrow keys (Shift = run), or to where you tap. The same 'fix' events as GpsProvider.
 
 import { Emitter } from '../../core/base/events.js';
 import { haversineM, bearingDeg, destinationPoint } from '../../core/base/geo.js';
@@ -27,14 +23,14 @@ export class SimProvider extends Emitter {
     this.shift = false;
     this.target = null;
     this.running = false;
-    this.cameraBearing = 0; // set by the game each frame, so "W" means "into the screen"
+    this.cameraBearing = 0; // set for every frame: "W" is into the screen
 
     this.onKeyDown = (e) => {
       if (e.target instanceof HTMLInputElement) return;
       this.shift = e.shiftKey;
       if (KEY_DIRS[e.code]) {
         this.keys.add(e.code);
-        this.target = null; // keyboard overrides click-to-move
+        this.target = null; // the keys win from a tap
         e.preventDefault();
       }
     };
@@ -76,13 +72,12 @@ export class SimProvider extends Emitter {
     this.target = { lat, lng };
   }
 
-  /** Advance the simulation; call once per frame. */
+  /** For every frame. */
   update(dtSeconds) {
     if (!this.running || dtSeconds <= 0) return;
     const speed = this.shift ? this.run : this.walk;
     let moved = false;
 
-    // Keyboard: sum the pressed directions in screen space, rotate by camera bearing.
     let x = 0;
     let y = 0;
     for (const k of this.keys) {

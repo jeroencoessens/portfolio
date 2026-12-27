@@ -1,5 +1,4 @@
-// The species you look out for (core/collection/lookout.js), out on the map. The nearest one of each has a light over it (render/map/map-objects.js) and
-// a button at the side of the screen that says how far it is and which way: tap it, and the map turns there. You hear it when one turns up.
+// The species you look out for, on the map: the nearest one of each gets a light and a button that leads there, and you hear it when one turns up.
 
 import { bearingDeg } from '../../core/base/geo.js';
 import { nearestOf } from '../../core/collection/lookout.js';
@@ -10,7 +9,6 @@ import { isSought, refreshVisualStates } from '../map/world-objects.js';
 
 let near = []; // the nearest of each: {species, d, poi}
 
-/** Where they are now. Called a few times a second. */
 export function refreshLookout() {
   const were = new Set(near.map((n) => n.species));
   const seen = [...sources.spawns, ...sources.roamers].filter(isSought);
@@ -25,7 +23,7 @@ export function refreshLookout() {
   if (fresh) hud.toast(say(WORDS.toast.about, away(fresh.d)), { icon: `art:${fresh.poi.spawn.entry.art}` });
 }
 
-/** The button on a species' page: look out for it, or not any more. */
+/** Look out for it, or not any more. */
 function lookFor(species) {
   const { on, instead } = lookout.toggle(species);
   if (!on) return;

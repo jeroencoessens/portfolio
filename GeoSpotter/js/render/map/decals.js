@@ -1,16 +1,15 @@
-// Flat marks on the ground (shadows, rings, ripples, the range around you) and the light beams over
-// rescue places. All marks together are one draw call, all beams another (render/models/many.js).
-//
-// Marks are flat and the 3D relief isn't: they're compared with the ground as if they were a few times their own
-// size nearer to you, so the slope they lie on never swallows them, but a hill in front hides them. They sit on
-// their own layer, which ThreeLayer draws first, so the models drawn after always cover them.
+// Flat marks on the ground (shadows, rings, discs) and light beams. A Decals or a Beams is one draw call, however many it has.
 
 import * as THREE from 'three';
 import { ManyMarks } from '../models/many.js';
 
-export const DECAL_LAYER = 1;
+/** An animal on the map: its feet stay this far out of a slope (metres), and its shadow has this radius, in the model's own units. */
+export const LIFT = 0.25;
+export const ANIMAL_SHADOW = 1.2;
 
-/** Shapes for add(): a soft shadow, a full disc, or a ring (the inner edge as a share of its size). */
+export const DECAL_LAYER = 1; // drawn before the models (three-layer.js), so those always cover the marks
+
+// Shapes for add(): a soft shadow, a full disc, or a ring (its inner edge, as a share of its size).
 const SHADOW = -1;
 export const DISC = 0;
 
@@ -26,7 +25,8 @@ void main() {
   vTone = tone;
   vShape = shape;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(at.xyz + position * at.w, 1.0);
-  // Depth in clip space is a + b / w, with w the distance along the view in map units.
+  // A mark is flat and the relief is not: it gets the depth of a spot a few times its own size nearer, so the slope under it never swallows it, but a
+  // hill in front still hides it. Depth in clip space is a + b / w, with w the distance along the view (a metre is length(along) of it).
   vec3 depth = vec3(projectionMatrix[0][2], projectionMatrix[1][2], projectionMatrix[2][2]);
   vec3 along = vec3(projectionMatrix[0][3], projectionMatrix[1][3], projectionMatrix[2][3]);
   float a = dot(depth, along) / dot(along, along);
@@ -39,7 +39,7 @@ const decalMaterial = new THREE.ShaderMaterial({
   transparent: true,
   depthWrite: false,
   vertexShader: VERTEX,
-  // Edges are drawn a pixel soft, so thin rings stay smooth at any distance.
+  // Edges are a pixel soft, so thin rings stay smooth at any distance.
   fragmentShader: /* glsl */ `
 varying vec2 vAt;
 varying vec4 vTone;
@@ -55,7 +55,7 @@ void main() {
 }`,
 });
 
-/** Marks on the ground: add(x, y, z, radius, colour, alpha, SHADOW | DISC | inner edge). */
+/** add(x, y, z, radius, colour, alpha, SHADOW | DISC | a ring's inner edge) */
 export class Decals extends ManyMarks {
   constructor(scene, order = 0) {
     super(scene, new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), decalMaterial, { layer: DECAL_LAYER, order });
@@ -69,7 +69,7 @@ const BLACK = new THREE.Color(0);
 
 const beamMaterial = new THREE.ShaderMaterial({
   transparent: true,
-  premultipliedAlpha: true, // half glow, half paint: pure glow turns every colour white by day
+  premultipliedAlpha: true, // half glow, half paint: glow alone turns every colour white by day
   depthWrite: false,
   side: THREE.DoubleSide,
   vertexShader: /* glsl */ `
@@ -80,7 +80,7 @@ varying vec4 vTone;
 void main() {
   vUp = uv.y;
   vTone = tone;
-  // A beam between you and the camera would cut across the view: it fades out as its foot leaves the bottom.
+  // Between you and the camera a beam would cut across the view: it fades out as its foot leaves the bottom of the screen.
   vec4 foot = projectionMatrix * modelViewMatrix * vec4(at.xyz, 1.0);
   vTone.a *= foot.w > 0.0 ? smoothstep(-1.05, -0.8, foot.y / foot.w) : 0.0;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(at.xyz + position * at.w, 1.0);
@@ -96,7 +96,7 @@ void main() {
 }`,
 });
 
-/** Light beams: add(x, y, z, scale, colour, brightness). About 26 × the scale tall. */
+/** add(x, y, z, scale, colour, brightness) */
 export class Beams extends ManyMarks {
   constructor(scene) {
     super(scene, new THREE.CylinderGeometry(0.9, 1.6, 26, 16, 1, true).translate(0, 13, 0), beamMaterial, { order: 4 });

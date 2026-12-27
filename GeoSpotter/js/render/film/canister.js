@@ -1,5 +1,4 @@
-// The canister the film comes out of. It lies on its side at the bottom of the screen with its felt lips up; its label has the
-// colours of the place the roll was lost. Drawn flat, once: you never see another side of it.
+// The canister the film comes out of: a flat picture of one on its side, with its lips up.
 
 import * as THREE from 'three';
 import { printColours } from '../../core/film/finish.js';
@@ -13,7 +12,7 @@ const W = 122; // of the picture, in hundredths of a frame
 const H = 76;
 const LIPS = 71; // how high the film comes out, from its bottom
 const PX = 6;
-const ABOVE = 0.1; // its middle lies this far above what has to stay free: the round X covers its bottom, not its label
+const ABOVE = 0.1; // its middle lies this far above `stage.foot`: the close button covers its bottom, not its label
 
 const draw = (place) => (g) => {
   const c = printColours(place.biome, place.daylight, FILM);
@@ -49,7 +48,7 @@ const draw = (place) => (g) => {
 };
 
 export class Canister {
-  /** @param {object} place  one of CONFIG.ROLLS.PLACES: its name and its colours are on the label */
+  /** @param {object} place  one of CONFIG.ROLLS.PLACES */
   constructor(stage, place) {
     this.stage = stage;
     this.texture = new THREE.CanvasTexture(paper(W, H, draw(place), PX));
@@ -61,17 +60,16 @@ export class Canister {
     stage.movers.add(this);
   }
 
-  /** Where it lies: at the bottom of the screen. */
+  /** Where it lies: a height on the stage. */
   get home() {
     return -this.stage.h / 2 + this.stage.foot + ABOVE;
   }
 
-  /** Where the film comes out of it then. */
+  /** Where the film comes out then. */
   get slot() {
     return this.home + (LIPS - H / 2) / 100;
   }
 
-  /** Down to where it lies. */
   drop() {
     this.lies = true;
   }

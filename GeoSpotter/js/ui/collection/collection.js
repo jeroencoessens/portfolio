@@ -1,17 +1,12 @@
-// Bag → Collection: wildlife on film. Three views (their rules: core/collection/field-guide.js and pairs.js):
-//   My film      every species you know, the newest first: what you met, and what you've only seen on a lost roll
-//   Around here  everything you can meet at a place, known or not: its own species first, then what it shares with its neighbours
-//   Pairs        species that belong together (ui/collection/pairs.js)
-// What you type narrows the first two down (core/collection/search.js): a name, or words like "birds & rare". The buttons under the field, and the sheet
-// with all of them, write their words in that same field, so there's one place that says what you're looking at. The sheet also has the order
-// your film lies in. A tap on a frame opens the species' own page (species.js).
+// Bag → Collection, in three views: My film (every species you know), Around here (all you can meet at a place, known or not) and Pairs (pairs.js).
+// What you type narrows the first two down. The filter buttons write their words in that same field, so one place says what you're looking at.
 
 import { CONFIG } from '../../config.js';
 import { SCOPES, guideEntries, homeSections, howFar, placeProgress } from '../../core/collection/field-guide.js';
 import { placesByContinent, regionsAt } from '../../core/world/regions.js';
 import { SearchWords, aboutSpecies, filtersFor, inOrder, searchSpecies } from '../../core/collection/search.js';
 import { contextAt } from '../../core/world/world.js';
-import { svgIcon } from '../../data/screens/icons.js';
+import { svgIcon } from '../../render/base/icon.js';
 import { REGIONS } from '../../data/world/regions.js';
 import { FILTERS, LETTERS, ORDERS, QUICK, THREATENED } from '../../data/collection/search.js';
 import { HUE_OF } from '../../data/screens/theme.js';
@@ -23,7 +18,7 @@ import { filmFrame, speciesFrame } from '../film/film.js';
 import { esc, say, sayMany } from '../base/format.js';
 import { wait } from '../base/motion.js';
 import { drawPage } from '../base/page.js';
-import { bar, foldOf, rollButton } from '../base/pieces.js';
+import { bar, foldArrow, foldOf, rollButton } from '../base/pieces.js';
 import { openPair, pairsPage } from './pairs.js';
 
 const W = WORDS.collection;
@@ -42,32 +37,25 @@ export class CollectionPage {
     this.order = 'newest';
     this.place = null; // the region to show (an id of REGIONS); null = where you are
     this.choosing = false; // the list of regions is open
-    this.ids = []; // the species on screen, in order: the species page steps through them
+    this.ids = []; // the species on screen, in order
     this.joined = null; // the pair you put together just now
     this.#build();
   }
 
-  /** Come here for a view, with these words in the search field; of the pairs, with this one open (its id). place: the region to show (null: where you are). */
-  show(view, text = '', place = null) {
-    Object.assign(this, { text, place, order: 'newest' });
-    this.#to(view);
+  /** Go to a view. text: for the search field; place: the region to show, null: where you are; pair: the id of the one to open */
+  show({ view, text = '', place = null, pair = null }) {
+    Object.assign(this, { place, order: 'newest' });
+    this.#to(view, text, pair);
   }
 
-  #to(view) {
-    Object.assign(this, { view, choosing: false });
-    if (view !== 'pairs') return;
-    const open = this.text || this.saves.pairs.ready(PAIRS, this.saves.collection)[0]?.id; // one you can put together
+  #to(view, text = '', pair = null) {
+    Object.assign(this, { view, text, choosing: false, joined: null });
+    const open = view === 'pairs' && (pair || this.saves.pairs.ready(PAIRS, this.saves.collection)[0]?.id);
     if (open) openPair(open);
-    Object.assign(this, { text: '', joined: null });
-  }
-
-  /** The word that filters on this: the one on its button. */
-  wordOf(filter, id) {
-    return this.words.list.find((w) => w.filter === filter && w.id === id).words[0];
   }
 
   /**
-   * Draw it (again): nothing happens when nothing changed.
+   * Draw it (again): only what changed.
    * @param {HTMLElement} el  what scrolls
    * @param {{ctx:object, catalog:object[], info:object, picture:Function}} d  picture: see drawPage in ui/base/page.js
    */
@@ -86,7 +74,7 @@ export class CollectionPage {
     Object.assign(this, { text: '', choosing: false, joined: null });
   }
 
-  /** What stays while you type and look around: only what's in its parts changes. */
+  /** Made once: after this only what's in its parts changes, so the search field keeps the focus. */
   #build() {
     this.page = document.createElement('div');
     this.page.className = 'collection';
@@ -114,24 +102,23 @@ export class CollectionPage {
       this.typing = setTimeout(() => this.#search(this.text), TYPING_MS);
     });
     this.input.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || !this.input.value) return; // an empty field: it closes the page
+      if (e.key !== 'Escape' || !this.input.value) return; // in an empty field it closes the page
       e.stopPropagation();
       this.#search('');
     });
     this.parts.form.addEventListener('submit', (e) => {
       e.preventDefault();
-      this.input.blur(); // the keyboard goes: you see what you found
+      this.input.blur(); // so the keyboard goes
     });
     this.sheet.addEventListener('keydown', (e) => e.stopPropagation()); // Escape closes only the sheet
     this.sheet.addEventListener('click', (e) => e.target === this.sheet && this.sheet.close()); // beside it
   }
 
-  /** Its own buttons; what's in a frame, a lost roll and a pair are for the menus. */
+  /** Its own buttons. The click goes on to the menus, for what's in a frame, a lost roll or a pair. */
   #tap(button) {
     if (!button) return;
     const { view, place, word, finish, order, species, join, act } = button.dataset;
     if (view) {
-      this.text = '';
       this.#to(view); // the region and the order stay as you chose them
       this.#search('');
     }
@@ -168,7 +155,6 @@ export class CollectionPage {
     },
   };
 
-  /** They slide into each other (css/pairs.css), and click. The menus tell the game. */
   async #join(pair) {
     const { sound } = this.saves;
     this.joined = pair;
@@ -180,7 +166,7 @@ export class CollectionPage {
     sound.rest();
   }
 
-  /** Look for something else. The list starts at its top again. */
+  /** The list starts at its top again. */
   #search(text) {
     clearTimeout(this.typing);
     this.text = text;
@@ -189,7 +175,7 @@ export class CollectionPage {
     this.el.scrollTop = Math.min(this.el.scrollTop, this.parts.head.offsetHeight);
   }
 
-  // --- drawing ------------------------------------------------------------------------------------------------
+  // --- drawing ---
 
   /** The world now at the place you're looking at: far away it's another time of day, or another season. */
   #there() {
@@ -265,21 +251,19 @@ export class CollectionPage {
     this.#press(this.parts.chips);
   }
 
-  /** A filter button: its word, and the pictogram it has elsewhere. */
   #chip(word) {
     const { filter, id } = this.words.find(word);
     const { GROUPS, BIOMES } = CONFIG;
-    const icon = { group: GROUPS, role: ROLES, biome: BIOMES, approach: APPROACHES }[filter]?.[id].icon || { season: SEASON_ICON, time: DAYLIGHT_ICON, now: { now: 'ui:stopwatch' } }[filter]?.[id];
+    const icon = { group: GROUPS, role: ROLES, biome: BIOMES, approach: APPROACHES }[filter]?.[id].icon || { season: SEASON_ICON, time: DAYLIGHT_ICON }[filter]?.[id] || FILTERS.find((f) => f.id === filter).icon;
     return `<button type="button" class="toy chip${HUE_OF[filter]?.[id] ? ` hue-${HUE_OF[filter][id]}` : ''}" data-word="${word}">${icon ? svgIcon(icon, { size: 22 }) : ''}<span>${word}</span></button>`;
   }
 
-  /** Show which buttons are in the field, and which order it is. */
   #press(el) {
     for (const b of el.querySelectorAll('[data-word]')) b.setAttribute('aria-pressed', String(this.words.isOn(this.text, b.dataset.word)));
     for (const b of el.querySelectorAll('[data-order]')) b.setAttribute('aria-pressed', String(b.dataset.order === this.order));
   }
 
-  /** All filters that make sense here, by what they're about, and the order of your film. */
+  /** All filters that make sense here, and the order of your film. */
   #drawSheet() {
     const part = (title, folded, chips) => foldOf(folded ? '' : 'open', title, `<div class="chips">${chips.join('')}</div>`);
     const orders = Object.entries(ORDERS).map(([id, label]) => `<button type="button" class="toy chip" data-order="${id}">${label}</button>`);
@@ -295,17 +279,16 @@ export class CollectionPage {
     this.#press(this.sheet);
   }
 
-  /** Where you are, and how far you are with what lives there. */
   #region(id, { met, total }) {
     const words = say(W.met, met, total);
-    return `<button type="button" class="toy tile" data-act="regions" aria-expanded="${this.choosing}" title="${W.change}"><b class="title">${esc(REGIONS[id].name)}</b>${svgIcon('ui:chevron-down', { size: 26 }).replace('<svg', '<svg class="fold-arrow"')}${bar(met / (total || 1), words)}<b>${met}/${total}</b></button>`;
+    return `<button type="button" class="toy tile" data-act="regions" aria-expanded="${this.choosing}" title="${W.change}"><b class="title">${esc(REGIONS[id].name)}</b>${foldArrow}${bar(met / (total || 1), words)}<b>${met}/${total}</b></button>`;
   }
 
-  /** Everywhere you could go, per continent, and how far you are with what lives there. */
+  /** All regions, by continent. place: the one you look at */
   #places(place) {
     const { ctx, catalog } = this.d;
     const here = (id) => (ctx.regions.some((r) => r.id === id) ? svgIcon('ui:map-pin', { size: 20, title: W.here }) : '');
-    const around = (id) => (id === ctx.regions[0].id ? ctx.regions : regionsAt(...REGIONS[id].at, REGIONS)); // yours is about where you stand
+    const around = (id) => (id === ctx.regions[0].id ? ctx.regions : regionsAt(...REGIONS[id].at, REGIONS)); // your own: from where you stand
     const row = (id) => {
       const { met, total } = placeProgress(around(id), { catalog, groups: CONFIG.GROUPS, collection: this.saves.collection });
       return `<li><button type="button" class="row" data-place="${id}" aria-current="${id === place}"><span class="row-words">${here(id)}${esc(REGIONS[id].name)}${bar(met / total, say(W.met, met, total))}</span><b>${met}/${total}</b></button></li>`;
@@ -314,7 +297,7 @@ export class CollectionPage {
     return `<div class="stack places">${placesByContinent(REGIONS).map(continent).join('')}</div>`;
   }
 
-  /** A species in the list. In the order of your film it's the look you got last, or you wouldn't recognise what's on top. */
+  /** With the newest first it shows the look you got last, or you wouldn't recognise what's on top. */
   #frame(e) {
     const { collection, lookout } = this.saves;
     const latest = this.view === 'mine' && this.order === 'newest' && collection.latestLook(e.id);

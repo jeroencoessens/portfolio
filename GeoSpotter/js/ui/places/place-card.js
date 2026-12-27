@@ -1,16 +1,10 @@
-// The place card: tap a place on the map and it opens full screen, like a Pokéstop, in the crayon of that kind of place. Its name, its disc,
-// and one line that says what to do; what kind of place it is, is folded up. Claiming is physical:
-//   • stops: swipe across the disc (any direction, a short flick is enough) and it spins and
-//     pays out, like a Pokéstop. No challenge here (owner, Dec 2026): a swipe always claims.
-//   • places to rescue at: press and hold the disc to open the gate.
-// Then the card closes by itself, and what you got flies from where the disc was (app/places/stops.js).
-// Out of reach or cooling down, the disc only wobbles and the card says why.
-// The sign at the bottom of the map still claims places in reach without opening this.
+// The place card, full screen: swipe across the disc to visit a stop, press and hold it to free an animal. Otherwise it only wobbles.
 
-import { svgIcon } from '../../data/screens/icons.js';
+import { svgIcon } from '../../render/base/icon.js';
 import { WORDS } from '../../data/screens/words.js';
 import { esc } from '../base/format.js';
-import { buzz, everyFrame, keepFinger, reduceMotion } from '../base/motion.js';
+import { buzz, everyFrame, keepFinger } from '../base/motion.js';
+import { reduceMotion } from '../../render/base/motion.js';
 import { Overlay } from '../base/overlay.js';
 import { closeButton, dots, foldOf } from '../base/pieces.js';
 import { wrapPi } from '../../core/base/geo.js';
@@ -18,10 +12,10 @@ import { wrapPi } from '../../core/base/geo.js';
 const $ = (id) => document.getElementById(id);
 
 const W = WORDS.place;
-const SWIPE_PX = 24; // a finger moving this far over the disc is a swipe: the stop spins and pays out
+const SWIPE_PX = 24; // a finger that moves this far over the disc has swiped
 const HOLD_MS = 1100;
 const DONE_MS = 800; // you see it spin, or the gate open, before the card closes
-const DO = { spin: W.doSpin, hold: W.doHold, idle: W.doNothing }; // the disc, for who can't see it
+const DO = { spin: W.doSpin, hold: W.doHold, idle: W.doNothing }; // what the disc says to a screen reader
 
 export class PlaceCard extends Overlay {
   constructor() {
@@ -40,7 +34,7 @@ export class PlaceCard extends Overlay {
     this.#installGestures();
   }
 
-  /** Without a finger: no spinning needed. */
+  /** With the keyboard one press is enough. */
   key(e) {
     if ((e.key !== 'Enter' && e.key !== ' ') || document.activeElement !== this.disc) return;
     e.preventDefault();
@@ -51,10 +45,10 @@ export class PlaceCard extends Overlay {
    * @param {{name:string, kind:string, icon:string, doneIcon?:string, hue:string, mode:'spin'|'hold'|'idle', status:string, about:string[],
    *          facts:{icon:string, text:string}[], dots:boolean[], claimedText:string, visited:number,
    *          onClaim:() => object|null, onWalk:(() => void)|null}} o
-   *   kind: above its name; doneIcon: the picture once an animal is free; hue: its crayon (data/screens/theme.js); mode: spin = a stop you can visit, hold = an animal to free,
-   *   idle = nothing to do right now; status: what to do. Folded up: about (what this place is), facts, and dots (how much of the
-   *   area you photographed). onClaim: gives what you got, or null; onWalk: there's a "Walk there" button.
-   * @returns {Promise<{x:number, y:number}>} when it closes: the middle of the disc on screen (whatever was claimed went through onClaim)
+   *   kind: above its name; doneIcon: once the animal is free; hue: its crayon; mode: spin = a stop you can visit, hold = an animal to free, idle = nothing
+   *   to do now; status: what to do, or why you can't; about, facts, dots: folded up; visited: from 1 right after a visit to 0 when it's ready again;
+   *   onClaim: gives what you got, or null; onWalk: for a "Walk there" button
+   * @returns {Promise<{x:number, y:number}>} when it closes: the middle of the disc on screen
    */
   open(o) {
     this.o = o;
@@ -90,7 +84,7 @@ export class PlaceCard extends Overlay {
     this.resolve({ x: left + width / 2, y: top + height / 2 });
   }
 
-  // --- gestures ------------------------------------------------------------------------------
+  // --- gestures ---
 
   #installGestures() {
     const d = this.disc;
@@ -108,7 +102,7 @@ export class PlaceCard extends Overlay {
     });
     d.addEventListener('pointermove', (e) => {
       if (!this.dragging || this.mode !== 'spin' || this.claimed) return;
-      // The disc follows the finger round its centre; a short swipe is enough to claim.
+      // The disc follows the finger round its centre.
       const sw = this.swipe;
       const a = angleOf(e);
       const da = wrapPi(a - sw.a);
@@ -169,7 +163,7 @@ export class PlaceCard extends Overlay {
     $('place-art').innerHTML = svgIcon(icon, { size: 120, stroke: 2.2 });
   }
 
-  // --- claiming ------------------------------------------------------------------------------
+  // --- claiming ---
 
   #claim() {
     if (this.claimed || this.mode === 'idle') return;
@@ -179,7 +173,7 @@ export class PlaceCard extends Overlay {
     if (!this.o.onClaim()) return this.close();
     const hold = this.mode === 'hold';
     buzz(hold ? [40, 40, 80] : [20, 30, 40]);
-    if (hold) this.#picture(this.o.doneIcon); // the lock is open
+    if (hold) this.#picture(this.o.doneIcon);
     if (hold || reduceMotion()) this.disc.style.transform = '';
     else this.#spinDown();
     this.el.classList.add(hold ? 'idle' : 'visited');
@@ -188,7 +182,6 @@ export class PlaceCard extends Overlay {
     this.closing = setTimeout(() => this.close(), DONE_MS);
   }
 
-  /** The disc keeps spinning down until the card closes. */
   #spinDown() {
     this.vel = Math.max(Math.abs(this.vel), 9) * Math.sign(this.vel || 1);
     this.stop = everyFrame((dt) => {

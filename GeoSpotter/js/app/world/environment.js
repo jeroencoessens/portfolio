@@ -1,5 +1,4 @@
-// The real world around the player: season, daylight, climate, region and weather
-// (core/world/world.js + Open-Meteo), and how the map and 3D scene show it.
+// The real world around you: season, daylight, climate, region and weather, and how the map shows it.
 
 import { CONFIG } from '../../config.js';
 import { paletteFor } from '../../core/world/atmosphere.js';
@@ -11,10 +10,9 @@ import { SEASON_ICON, DAYLIGHT_ICON, WEATHER_ICON } from '../../data/world/world
 import { setMapTopColor, topColors } from '../../ui/base/status-bar.js';
 import { app, game, hud, weather, world } from '../app.js';
 
-/** Map palette for here and now. Snow and frost follow the weather and temperature, not the calendar. */
 export const paletteNow = () => paletteFor(world.ctx, ATMOSPHERE);
 
-/** Map palette + 3D scene (light, rain/snow, snow caps and ice) for the current context. */
+/** Show world.ctx: the map's colours, and the light, rain and snow in the 3D layer. */
 export function applyEnvironment() {
   if (!world.ctx || !app.mapView) return;
   const P = paletteNow();
@@ -25,7 +23,6 @@ export function applyEnvironment() {
 
 const SIGNS = { season: SEASON_ICON, daylight: DAYLIGHT_ICON, weather: WEATHER_ICON };
 
-/** Context button: what you'd notice first, the weather, the dark or the season. */
 function refreshContextButton() {
   if (!world.ctx) return;
   const [what, which] = signOf(world.ctx);
@@ -33,12 +30,9 @@ function refreshContextButton() {
 }
 
 const EVERY_MS = 5000;
-const FAR_M = 2000; // a jump of this much, and the wildlife of where you were would come in first
+const FAR_M = 2000; // a jump of this much counts at once, or the wildlife of where you were would come in first
 
-/**
- * Recompute where/when we are (cheap; every few seconds, at once when you're suddenly somewhere else, or now with force).
- * Recolours the map when something changed, and feeds the spawn rules.
- */
+/** Work out where and when you are, and show it: every few seconds, at once after a jump or with force. at: null = no position yet. */
 export function refreshWorld(force = false, at = game.player.hasFix ? game.player : null) {
   if (!at) return;
   const now = Date.now();

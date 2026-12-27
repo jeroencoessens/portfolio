@@ -1,14 +1,12 @@
-/* One species' own page (ui/collection/species.js), in the crayon of what it does for nature: your photo on its film, right across the screen, the
-   frames of its looks, its name, its shot list and its types, and the rest folded up. It covers the tabs too. */
+/* A species' own page (ui/collection/species.js). It covers the tabs too. */
 
 .menu-species {
   grid-area: 1 / 1 / 3 / 2;
   z-index: 1;
   padding: 0 var(--pad) 20px;
   border: solid var(--bright);
-  border-width: var(--safe-top) 0 calc(100px + var(--safe-bottom)); /* the arrows and the X have a band of their own, so no word ends up under them */
+  border-width: var(--safe-top) 0 calc(100px + var(--safe-bottom)); /* a band for the arrows and the X, so no word ends up under them */
 }
-/* On the colour, and a little crooked: somebody put it there. */
 .species-film {
   margin: 0 calc(-1 * var(--pad)) 16px;
   padding: 16px 0 22px;
@@ -19,21 +17,21 @@
   position: relative;
 }
 .species-film .side-film {
-  --photo: min(320px, 76vw, 52dvh - 130px); /* on a low phone its name still shows */
+  --photo: min(320px, 76vw, 52dvh - 130px); /* on a low phone its name has to be on the screen too */
   display: grid;
   justify-items: center;
   width: 110%;
   margin-left: -5%;
   rotate: -2deg;
 }
-/* A frame without a photo of yours lies there by itself. */
+/* A frame without a photo of yours. */
 .species-film .slide {
   display: block;
   width: min(270px, 68vw, 52dvh - 130px);
   margin: 6px auto;
   rotate: -3deg;
 }
-/* Tap it to hold it to the light. */
+/* The button that holds it to the light. */
 .species-film .round {
   position: absolute;
   right: -10px;
@@ -60,7 +58,6 @@
 .kinds .chip {
   padding-left: 8px;
 }
-/* What there is to get of it, and how. */
 .shot-list {
   display: grid;
   gap: 8px;
@@ -84,7 +81,7 @@
   color: var(--faint);
 }
 .signs .now {
-  box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--ink); /* it's like this now */
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--ink);
 }
 /* A tablet: the film and the text next to each other. */
 @media (min-width: 700px) {

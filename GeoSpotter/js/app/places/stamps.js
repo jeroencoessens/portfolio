@@ -1,7 +1,5 @@
-// Stamps (the field passport): a stamp for every real place you claim, and one for every neighbourhood,
-// village or town where you stamp a place or photograph wildlife. The rules are in core/places/passport.js; area
-// names come from the map tiles (services/world/area-names.js), which can take a few seconds: the stamp is there
-// at once, its area follows.
+// Stamps: for every real place you claim, and for every area where you claim one or photograph something. An area's name comes from the
+// map's tiles and can take seconds: the stamp is there at once, its area follows.
 
 import { kindOf } from '../../config.js';
 import { WORDS } from '../../data/screens/words.js';
@@ -9,7 +7,7 @@ import { say } from '../../ui/base/format.js';
 import { areaNames, collection, game, hud, menus, passport } from '../app.js';
 import { later } from '../base/one-at-a-time.js';
 
-/** Stamp a place you just claimed (a symbolic scene is no real place: no stamp). True for its first stamp. */
+/** A symbolic scene is no real place: no stamp. True for a place's first one. */
 export function stampPlace(poi) {
   if (kindOf(poi).symbolic) return false;
   const first = passport.stampPlace(poi);
@@ -22,12 +20,12 @@ async function fileStamp({ id, lat, lng }) {
   if (area && passport.setArea(id, area)) announceArea(area);
 }
 
-/** Stamps whose area couldn't be named when you got them (no tiles, no network): asked again when you open your bag. */
+/** Those that couldn't be named then (no tiles, no network) are asked again. */
 export const nameStamps = () => passport.unnamed.forEach(fileStamp);
 
 /**
- * After a photo: the area documents this species (a first photo in a new area gives you its stamp).
- * @param {{look:string, at:number}|null} photo  the photo in the collection that this area belongs to
+ * This species lives in this area. A first photo in a new one gives you its stamp.
+ * @param {{look:string, at:number}|null} photo  the one in the collection that gets the area's name
  */
 export async function documentSpecies(entry, { lat, lng }, photo) {
   const area = await areaNames.areaAt(lat, lng);
@@ -36,7 +34,7 @@ export async function documentSpecies(entry, { lat, lng }, photo) {
   if (passport.document(entry.id, area, photo?.at)) announceArea(area);
 }
 
-/** The areas of a species' photos that couldn't be named when they were taken (no tiles, no network). */
+/** The areas of a species' photos that couldn't be named then. */
 export function nameAreas(entry) {
   for (const [look, { photo }] of Object.entries(collection.looks(entry.id)))
     if (!photo.area && photo.lat !== undefined) documentSpecies(entry, photo, { look, at: photo.at });
@@ -46,7 +44,6 @@ function announceArea(area) {
   later(() => hud.toast(say(WORDS.toast.stamp, area.name), { icon: 'ui:stamp', ms: 4000 }));
 }
 
-/** The nearest places without a stamp, for Bag → Stamps. */
 const unstampedNearby = () =>
   game
     .nearestOf((poi) => !poi.spawn && !kindOf(poi).symbolic && !passport.hasPlace(poi.id), 6)

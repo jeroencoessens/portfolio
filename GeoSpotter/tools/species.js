@@ -1,10 +1,5 @@
-// The library of species, for a person to check (tools/species.html): every species with its picture, where and when it lives, its two
-// types and all its texts, and the pairs with why they are one. For one region, one kind or a word at a time, with a tick and a note for each. What you write stays in this
-// browser until you copy it: one button makes a list of it, to give to whoever changes the data (js/data/wildlife/species/).
-//
-//   library()  everything there is to check, as plain data, from the game's own modules
-//   review()   draws the page from that data and nothing else: it can't use anything outside itself, because "Save as one file" writes
-//              it into a page of its own, with every picture in it
+// The library of species (tools/species.html): every species and pair with its pictures and texts, for a person to check. The ticks and notes
+// stay in this browser until you copy them.
 
 import { CONFIG } from '../js/config.js';
 import { foodLabel, groupHas } from '../js/core/wildlife/groups.js';
@@ -14,7 +9,7 @@ import { BONDS, PAIRS } from '../js/data/wildlife/pairs.js';
 import { lengthRange, weightRange } from '../js/core/wildlife/size.js';
 import { usualLook } from '../js/core/wildlife/skins.js';
 import { CATALOG, CATALOG_VERSION } from '../js/data/wildlife/catalog.js';
-import { svgIcon } from '../js/data/screens/icons.js';
+import { svgIcon } from '../js/render/base/icon.js';
 import { REGIONS } from '../js/data/world/regions.js';
 import { MEASURES, SPECIES_INFO, STATUS, THREATS } from '../js/data/wildlife/species-info.js';
 import { CRAYONS, HUE_OF } from '../js/data/screens/theme.js';
@@ -28,6 +23,7 @@ const ORDER = Object.keys(GROUPS);
 const each = (table, show) => Object.fromEntries(Object.entries(table).map(([id, x]) => [id, show(x)]));
 const all = (list, of, every) => (list.length === of ? every : list.join(', '));
 
+/** Everything there is to check, as plain data. */
 function library() {
   const named = (list) => list.map((id) => REGIONS[id].name).join(', ');
   const species = CATALOG.map((e) => {
@@ -80,7 +76,7 @@ function picture(id) {
 }
 
 /**
- * The page. Everything it needs is in what it's given.
+ * Draws the page. It can't use anything outside itself: asOneFile() writes its source into a page of its own.
  * @param {object} data  library(); with `pictures` (species id → address) when they're in the file
  * @param {(id:string) => string} [picture]  makes one, when they aren't
  */
@@ -223,12 +219,12 @@ function review(data, picture = (id) => data.pictures[id]) {
   draw();
 }
 
-// --- the page, and a copy of it as one file --------------------------------------------------------------------
+// --- the page, and a copy of it as one file ---
 
 const data = library();
 review(data, picture);
 
-/** The whole library as one file that needs nothing else: this page's style, review() and what it draws, with the pictures. */
+/** The library as one file that needs nothing else: this page's style, review(), and its data with every picture in it. */
 export async function asOneFile(told = () => {}) {
   const pictures = {};
   for (const [i, { id }] of data.species.entries()) {

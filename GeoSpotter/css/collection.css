@@ -1,7 +1,6 @@
-/* Bag → Collection (ui/collection/collection.js): the three views, the search field, the filter buttons, and the sheet with all filters. The film
-   itself: film.css. */
+/* Bag → Collection (ui/collection/collection.js). Its film: film.css. */
 
-/* The three views: each as wide as its words, so they fit on a narrow phone. */
+/* The three views: as wide as their words, or they don't fit on a narrow phone. */
 [data-part='head'] .columns {
   gap: 7px;
 }
@@ -9,7 +8,7 @@
   flex: auto;
   padding: 0 8px;
 }
-/* Where you are: a tap for the list of places. */
+/* Where you look: a tap opens the list of places. */
 .region {
   margin-top: 10px;
 }
@@ -41,7 +40,7 @@
   margin-top: 10px;
 }
 .search .field {
-  padding-right: 4px; /* the button that empties it */
+  padding-right: 4px; /* there's a button at its end */
 }
 .field input {
   flex: 1;
@@ -71,7 +70,6 @@
   min-height: 56px;
   padding: 0 14px;
 }
-/* The ones you need most, in one row: swipe along it. */
 .chip-row {
   display: flex;
   gap: 7px;
@@ -93,7 +91,6 @@
 [data-part='list'] {
   margin-top: 14px;
 }
-/* The list of places. */
 .places .row {
   width: 100%;
 }
@@ -108,7 +105,7 @@
   min-width: 12px;
 }
 .places .row > b {
-  min-width: 4.8em; /* so all bars are as long */
+  min-width: 4.8em; /* or the bars aren't all as long */
   text-align: right;
 }
 .places span > svg {
@@ -118,7 +115,7 @@
 .places [aria-current='true'] {
   font-weight: var(--w-bold);
 }
-/* All filters, over the lower part of the screen. */
+/* All filters. */
 .sheet {
   width: min(560px, 100vw);
   max-width: none;

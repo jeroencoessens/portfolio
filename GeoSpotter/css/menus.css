@@ -1,20 +1,18 @@
-/* The full-screen pages behind the profile and bag buttons (ui/screens/menus.js): a band with tabs in the page's crayon, and the page that the open
-   one is part of. */
+/* The full-screen pages behind the profile and bag buttons (ui/screens/menus.js): a band with tabs, and the page of the open one. */
 
 .overlay.menu {
-  --pad: var(--side); /* left and right of the page; film runs over it, to the edges of the screen */
+  --pad: var(--side); /* left and right of the page: what runs to the edges of the screen takes it back */
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   place-items: stretch;
   padding: 0;
   background: var(--wash);
   overflow: hidden;
-  outline: 0; /* it can have the focus, so the keys work after a tap on plain text */
+  outline: 0; /* it can have the focus, or the keys stop working after a tap on plain text */
   touch-action: pan-y; /* sideways is a swipe (ui/base/swipe.js) */
 }
 .menu.open {
   animation: slide-in 0.28s var(--spring);
 }
-/* Equal parts of the band, so they all fit on a phone. */
 .tabs {
   grid-area: 1 / 1;
   padding: calc(8px + var(--safe-top)) 8px 0;
@@ -35,7 +33,6 @@
   top: 3px;
   left: calc(50% + 6px);
 }
-/* What scrolls. The last row scrolls clear of the round X. */
 .menu-body {
   grid-area: 2 / 1;
   min-width: 0;
@@ -56,7 +53,7 @@
 .menu-next {
   right: var(--side);
 }
-/* A tablet: what you read is a column in the middle; the collection and a species' page have a use for all of it. */
+/* A tablet: what you read is a column in the middle, but the collection and a species' page (.wide) take all of it. */
 @media (min-width: 700px) {
   .menu-body:not(.wide) {
     --pad: calc(50vw - 310px);
@@ -87,7 +84,6 @@
   font-size: var(--f-text);
   font-weight: var(--w-text);
 }
-/* Nothing here yet. */
 .empty-line {
   max-width: 340px;
   margin: 12vh auto;

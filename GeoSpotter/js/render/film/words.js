@@ -1,19 +1,18 @@
-// The words on a frame, drawn once on a canvas each: the front (its name, what it does for the rest of nature, how big it gets, when
-// you can meet it, and the print on the edge of the film) and the back (the field notes: a fact, its two types, where to look, and
-// where your own photo goes).
+// The words on a frame: front() is drawn over the picture, back() has the field notes and a place for a photo.
 
-import { drawIcon } from '../../data/screens/icons.js';
+import { drawIcon } from '../base/icon.js';
+import { INKS } from '../../data/film/film.js';
 import { WORDS } from '../../data/screens/words.js';
 import { box, disc, paper } from '../base/paper.js';
 import { DISPLAY, FRAME } from './layout.js';
 
-const { W, H, PX } = FRAME;
+const { W, H, PX, WINDOW } = FRAME;
 const PRINT = WORDS.print;
 const TEXT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const MONO = '"SF Mono", Menlo, ui-monospace, monospace';
-const LINE = 2.2; // of the icons, on their grid of 24
+const LINE = 2.2; // the lines of the icons, on their grid of 24
 
-/** Words in lines that fit; at most `most` of them. In the font that's set now. */
+/** In lines that fit, in the font that's set now. */
 function lines(g, text, width, most = 9) {
   const out = [''];
   for (const word of text.split(' ')) {
@@ -40,7 +39,6 @@ export function fitted(g, text, { width, size, least, step, one = Infinity, tigh
   }
 }
 
-/** What a species does (data/wildlife/types.js): its pictogram on its crayon, as on the pages. */
 function role(g, { icon, crayon }, x, y, r) {
   disc(g, crayon.bright, x, y, r);
   drawIcon(g, icon, x - r * 0.64, y - r * 0.64, r * 1.28, crayon.on, LINE);
@@ -64,15 +62,15 @@ const diamonds = (g, x, y, r, filled, colour) => {
 };
 
 /**
- * @param {{name:string, sci:string, look?:string, rarity:number, role:{icon:string, crayon:object}, number:string, finish:{name:string},
- *          plain:boolean, facts:{icon:string, text:string}[]}} o   look: Golden, Shiny…; plain: the usual film, so it doesn't say so
+ * @param {{name:string, sci:string, look:string, rarity:number, role:{icon:string, crayon:object}, number:string, finish:{name:string},
+ *          plain:boolean, facts:{icon:string, text:string}[]}} o   look, facts: wordsOn(); plain: ordinary film, which isn't named
  */
 export const front = (o) =>
   paper(W, H, (g) => {
     // The print on the edge of the film.
     g.save();
     g.rotate(-Math.PI / 2);
-    g.fillStyle = '#ff9f3d';
+    g.fillStyle = INKS.EDGE;
     g.font = `700 2.5px ${MONO}`;
     g.letterSpacing = '0.35px';
     g.fillText(`${o.number}   ▸   ${PRINT.brand}   ▸   ${o.number}A`, -118, 10.15);
@@ -118,16 +116,16 @@ export const front = (o) =>
   }, PX);
 
 /**
- * @param {{name:string, notes:{title:string, text?:string, color?:string}[], finish:{name:string, about:string}, number:string, tint:string,
- *          photo?:CanvasImageSource}} o   notes: the first ones matter most; photo: the one you took; without it there's a place for it
+ * @param {{name:string, notes:{title:string, text:string}[], role:{crayon:object}, finish:{name:string, about:string}, number:string, tint:string,
+ *          photo?:CanvasImageSource}} o   notes: wordsOn(); photo: without one there's a place for it
  */
 export const back = (o) =>
   paper(W, H, (g) => {
-    box(g, '#171310', 0, 0, W, H);
-    box(g, '#f4eee0', 11, 3, 78, 120, 2.4);
+    box(g, INKS.FILM, 0, 0, W, H);
+    box(g, INKS.PAPER, WINDOW.x, WINDOW.y, WINDOW.w, WINDOW.h, WINDOW.r);
     g.fillStyle = o.tint;
     g.fillRect(16, 9, 9, 1.6);
-    g.fillStyle = '#2a241d';
+    g.fillStyle = INKS.TEXT;
     let y = 17.4;
     const { size, rows } = fitted(g, o.name.toUpperCase(), { width: 38, size: 7.4, least: 4, step: 0.5 });
     for (const row of rows) {
@@ -135,10 +133,9 @@ export const back = (o) =>
       y += size * 0.9;
     }
     g.font = `700 2.6px ${MONO}`;
-    g.fillStyle = '#8b7c66';
+    g.fillStyle = INKS.QUIET;
     g.fillText(`${PRINT.notes} · ${o.number}`, 16, y - 1.6);
 
-    // Your own photo, or the place for it.
     g.save();
     g.translate(71, 24);
     g.rotate(0.05);
@@ -150,11 +147,11 @@ export const back = (o) =>
       g.shadowBlur = 0;
       g.drawImage(o.photo, -12.6, -12.6, 25.2, 25.2);
     } else {
-      g.strokeStyle = '#b8a88d';
+      g.strokeStyle = INKS.EMPTY;
       g.lineWidth = 0.45;
       g.setLineDash([1.8, 1.4]);
       g.strokeRect(-14, -14, 28, 28);
-      g.fillStyle = '#9b8a6e';
+      g.fillStyle = INKS.QUIET;
       g.font = `600 3px ${TEXT}`;
       g.textAlign = 'center';
       PRINT.yours.split('\n').forEach((t, i) => g.fillText(t, 0, i * 4.2 - 0.6));
@@ -162,29 +159,28 @@ export const back = (o) =>
     }
     g.restore();
 
-    // As many notes as fit.
     g.font = `500 3.55px ${TEXT}`;
-    const notes = o.notes.filter(({ text }) => text).map((note) => ({ ...note, rows: lines(g, note.text, 68) }));
+    const notes = o.notes.map(({ title, text }, i) => ({ title, rows: lines(g, text, 68), color: i === 1 ? o.role.crayon.deep : INKS.TITLE }));
     const tall = () => notes.reduce((sum, n) => sum + n.rows.length * 4.9 + 6.6, -6.6);
     while (tall() > 57 && notes.length > 1) notes.pop();
     y = 46;
     for (const { title, color, rows: text } of notes) {
       g.font = `800 3.1px ${DISPLAY}`;
       g.letterSpacing = '0.4px';
-      g.fillStyle = color || '#b0502c';
+      g.fillStyle = color;
       g.fillText(title.toUpperCase(), 16, y);
       g.letterSpacing = '0px';
       g.font = `500 3.55px ${TEXT}`;
-      g.fillStyle = '#332c23';
+      g.fillStyle = INKS.TEXT;
       for (const row of text) g.fillText(row, 16, (y += 4.9));
       y += 6.6;
     }
 
-    g.fillStyle = '#e6dcc6';
+    g.fillStyle = INKS.LINE;
     g.fillRect(16, 106.5, 68, 0.4);
     g.font = `800 3.1px ${DISPLAY}`;
     g.letterSpacing = '0.4px';
-    g.fillStyle = '#6d5f49';
+    g.fillStyle = INKS.QUIET;
     g.fillText(o.finish.name.toUpperCase(), 16, 110.6);
     g.letterSpacing = '0px';
     g.font = `500 2.75px ${TEXT}`;

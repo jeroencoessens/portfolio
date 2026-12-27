@@ -7,14 +7,14 @@ import { CATALOG } from '../../js/data/wildlife/catalog.js';
 import { SPECIES_INFO } from '../../js/data/wildlife/species-info.js';
 import { hashString } from '../../js/core/base/hash.js';
 import { canClear, dotsOf, roamerAt, roamersFor, roamOnLand, zoneStatus } from '../../js/core/wildlife/clearing.js';
-import { comesHere, flowerPool, flowersOf, groundsAt, whoComes } from '../../js/core/wildlife/corner.js';
+import { comesHere, didCome, flowerPool, flowersOf, groundsAt, whoComes } from '../../js/core/wildlife/corner.js';
 import { foodLabel, groupGuess, groupNoun, homeOf } from '../../js/core/wildlife/groups.js';
 import { chanceNow, habitatAt } from '../../js/core/wildlife/habitat.js';
 import { poseAt, quirkAt, quirkOf } from '../../js/core/wildlife/quirks.js';
 import { shyestAt, shynessOf } from '../../js/core/wildlife/shyness.js';
 import { lengthRange, lengthText, measure, sizeClass, sizeOf, weightRange, weightText } from '../../js/core/wildlife/size.js';
 import { coatOf, isShiny, lookName, lookOdds, lookTint } from '../../js/core/wildlife/skins.js';
-import { chunkAt, chunksAround, chunkSpawns, spawnPools } from '../../js/core/wildlife/spawns.js';
+import { chunkAt, chunksAround, chunksOfStop, chunkSpawns, spawnPools } from '../../js/core/wildlife/spawns.js';
 import { bands, byMetres, digest, ENTRY, LONDON, orUnknown, regionsOf, SEED, spawnsAround, stubMap, T0 } from './kit.js';
 
 const SPRING_DAY = { season: 'spring', daylight: 'day', weather: null };
@@ -55,13 +55,15 @@ export const tables = {
     },
     rows: [[51.5313, -0.16, 1500], [-33.86, 151.2, 1500], [0.01, 0.01, 1500], [69.65, 18.96, 1500], [89, 20, 600], [0, 0, 1500]], // the last: on a corner, all four as near
   },
+  // One, two or four: in the middle of a chunk, near its edge and its corner; and up north, where a chunk is wider in degrees.
+  'spawns.chunksOfStop': { ask: (lat, lng) => chunksOfStop({ lat, lng }, CONFIG.SPAWNS), rows: [[51.5313, -0.16], [51.5303, -0.1589], [51.5320, -0.1600], [0.0001, -0.0001], [69.65, 18.96], [89, 20]] },
   'spawns.chunkSpawns': {
     ask: (lat, lng, radiusM, hours, { weather = null, visitors = CONFIG.SPAWNS.VISITOR_CHANCE, stops } = {}) =>
       digest(spawnsAround({ seed: SEED, lat, lng, radiusM, timeMs: T0 + hours * 3600e3, ctx: { ...SPRING_DAY, weather }, biomeAt: bands, stops, rules: { ...CONFIG.SPAWNS, VISITOR_CHANCE: visitors } }).map((s) => [s.instance, s.entry.id, s.biome, s.bonus, Math.round(s.expiresAt)].join('/'))),
     rows: [[51.5313, -0.16, 1200, 0], [51.5313, -0.16, 1200, 5.3], [-33.86, 151.2, 1200, 0], [0.01, 0.01, 1200, 0], [69.65, 18.96, 1200, 0], [89, 20, 400, 0],
       [51.5313, -0.16, 400, 0, { stops: [{ lat: 51.5316, lng: -0.1604 }, { lat: 51.5303, lng: -0.1589 }] }], [51.5313, -0.16, 400, 0, { weather: 'rain' }], [51.5313, -0.16, 400, 0, { visitors: 0.5 }]],
   },
-  // One chunk: how many live there, for how many the map isn't loaded, and when the first one goes.
+  // One chunk: who lives there, for how many the map isn't loaded, and when the first one goes.
   'spawns.chunk': {
     ask: (boxes, lat, lng) => {
       const [cy, cx] = chunkAt(lat, lng, CONFIG.SPAWNS).split('_').map(Number);
@@ -85,25 +87,25 @@ export const tables = {
     ],
   },
   'clearing.roamersFor': {
-    ask: (stopId, clearedAt, at, as, first) =>
-      roamersFor({ stopId, clearedAt, as: { ...as, regions: regionsOf(at) }, first: first?.map(ENTRY), catalog: CATALOG, groups: CONFIG.GROUPS, rules: { ...CONFIG.CLEAR, ...(first && CONFIG.CORNER.GUESTS) }, spawns: CONFIG.SPAWNS, worldSeed: SEED, skins: CONFIG.SKINS }).map((r) => [r.entry.id, r.biome, r.skin, r.roam]),
+    ask: (id, at, where, as, first) =>
+      roamersFor({ id, at, as: { ...as, regions: regionsOf(where) }, first: first?.map(ENTRY), catalog: CATALOG, groups: CONFIG.GROUPS, rules: { ...CONFIG.CLEAR, ...(first && CONFIG.CORNER.GUESTS) }, spawns: CONFIG.SPAWNS, worldSeed: SEED, skins: CONFIG.SKINS }).map((r) => [r.entry.id, r.biome, r.skin, r.roam]),
     rows: [
       ...['a', 'b', 'c', 'd', 'e'].map((id) => [`osm:node/${id}`, T0, LONDON, { ...SPRING_DAY, biome: 'forest' }]),
       ['osm:node/f', T0, LONDON, { ...SPRING_DAY, biome: null }], // unknown: like a park
       ['osm:node/g', T0, [-18.14, 178.44], { biome: 'water', season: 'winter', daylight: 'night' }], // nothing roams there: what lives on land nearby
-      // A wild corner: eight, one after another. First who you look out for (a flower and a snail are just there), then bees and butterflies the most.
+      // A wild corner, one after another: first who you look out for (a flower and a snail are just there), then bees and butterflies the most.
       [`corner:${T0}`, T0, LONDON, { ...SPRING_DAY, biome: 'meadow' }, []],
       [`corner:${T0 + 1}`, T0 + 1, LONDON, { ...SPRING_DAY, biome: 'park', grounds: ['park', 'water'] }, ['common-kingfisher', 'common-daisy', 'garden-snail']],
       [`corner:${T0 + 2}`, T0 + 2, [-78, 160], { biome: 'water', season: 'winter', daylight: 'night', grounds: ['mountain', 'water'] }, ['emperor-penguin']], // nobody else about
     ],
   },
   'corner.flowerPool': {
-    ask: (at, season) => flowerPool({ catalog: CATALOG, groups: CONFIG.GROUPS, regions: at ? regionsOf(at) : [], season }),
+    ask: (at, season) => flowerPool({ catalog: CATALOG, regions: at ? regionsOf(at) : [], season }),
     // In summer a water lily is in flower, and where the lotus grows it is all year: neither opens on dry land. Without a place: any.
     rows: [[LONDON, 'spring'], [LONDON, 'summer'], [LONDON, 'winter'], [[66.5, 25.73], 'summer'], [[40.71, -74.01], 'winter'], [[40.71, -74.01], 'summer'], [[1.35, 103.82], 'summer'], [null, 'summer']],
   },
   'corner.flowersOf': {
-    ask: (id, season) => flowersOf({ id, as: { ...SPRING_DAY, season, regions: regionsOf(LONDON) }, catalog: CATALOG, groups: CONFIG.GROUPS, rules: { ...CONFIG.CORNER, FLOWERS: 6 }, worldSeed: SEED, skins: CONFIG.SKINS }),
+    ask: (id, season) => flowersOf({ id, as: { ...SPRING_DAY, season, regions: regionsOf(LONDON) }, catalog: CATALOG, rules: { ...CONFIG.CORNER, FLOWERS: 6 }, worldSeed: SEED, skins: CONFIG.SKINS }),
     rows: [[`corner:${T0}`, 'spring'], [`corner:${T0 + 1}`, 'winter']],
   },
   // Open ground, water to the north, a town with a wood to the east, inside a building, and where the map isn't in yet.
@@ -124,7 +126,13 @@ export const tables = {
     ask: (ids, ...luck) => whoComes(ids.map((id, i) => ({ entry: ENTRY(id), tries: i })), { grounds: ['forest', 'water'], regions: regionsOf(LONDON), ...SPRING_DAY }, { groups: CONFIG.GROUPS, rules: CONFIG.CORNER }, () => luck.shift()),
     rows: [[[]], ...[0.49, 0.5].map((luck) => [['common-kingfisher', 'english-oak', 'european-robin'], luck, 0.99])],
   },
-  // The loop shrinks until it's on open land: a strip of water, a closed field. On a bank it lies beside the middle, and on an island that is too small for any it stands there.
+  // Two were looked out for and one comes: who is there, who still may be, and who isn't when the last one had its turn. The owl came by itself.
+  'corner.didCome': {
+    ask: (id, minutes) => didCome(id, { at: T0, comes: { 'red-fox': true, mallard: false, 'tawny-owl': false } }, [['red-fox', 0], ['garden-snail', 3], ['tawny-owl', 9]].map(([who, m]) => ({ entry: ENTRY(who), roam: { start: T0 + m * 60000 } })), T0 + minutes * 60000, CONFIG.CORNER),
+    rows: ['red-fox', 'mallard', 'tawny-owl'].flatMap((id) => [0, 5.9, 6, 9].map((minutes) => [id, minutes])),
+  },
+  // The loop shrinks until it's on open land: a strip of water, a closed field. On a bank it lies beside the middle, and on an island that's
+  // too small for any the animal stands still.
   'clearing.roamOnLand': {
     ask: (boxes, r, dir, phase = 0) => roamOnLand({ start: 0, r, phase, speed: 1, dir, far: 60 }, { lat: 51.5, lng: -0.1 }, stubMap(boxes, 'land')),
     rows: [
@@ -138,14 +146,15 @@ export const tables = {
     ],
   },
   'clearing.canClear': { ask: (visited, cleared, spawns) => canClear({ visited, cleared, spawns }), rows: [[true, false, [true, true]], [true, false, [true, false]], [false, false, [true]], [true, true, [true]], [true, false, []]] },
-  // A row of dots: none once it's cleared or when nothing lives there, and never more than nine.
+  // None once it's cleared or when nothing lives there, and never more than CLEAR.DOTS.
   'clearing.dotsOf': {
     ask: (visited, cleared, spawns) => dotsOf({ visited, cleared, spawns }, CONFIG.CLEAR),
     rows: [[true, false, [true, false]], [false, false, [false]], [true, true, [true]], [true, false, []], [true, false, Array(8).fill(false)], [false, false, Array(9).fill(true)]],
   },
   'clearing.roamerAt': {
     ask: (r, phase, speed, dir, seconds, far = 0, east = 0, north = 0) => roamerAt({ start: T0, r, phase, speed, dir, far, east, north }, { lat: 51.5, lng: -0.1 }, T0 + seconds * 1000),
-    // On its loop, walking in (at the start, on its way, nearly there, there), a mushroom that is just there, one with no room to walk, and a loop beside the middle.
+    // On its loop, walking in (at the start, on its way, nearly there, there), a mushroom that is just there, one with no room to walk, and a
+    // loop beside the middle.
     rows: [[30, 0, 0.5, 1, 0], [30, 0, 0.5, -1, 0], [30, 1, 0.8, 1, 60], [30, 1, 0.8, -1, 60], [18, 3, 1.1, -1, 600], ...[0, 10, 24, 25].map((t) => [30, 1, 0.8, 1, t, 60]), [20, 2, 0, 1, 90], [0, 2, 0, 1, 90], [10, 1, 0.8, 1, 30, 0, 11, -4]],
   },
   'skins.lookName': { ask: (look) => lookName(look, CONFIG.SKINS), rows: [['classic'], ['ember'], ['shiny']] },

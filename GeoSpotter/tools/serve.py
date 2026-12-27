@@ -1,20 +1,13 @@
 #!/usr/bin/env python3
-"""Local dev server for GeoSpotter: serves the portfolio root with caching off.
-
-`python3 -m http.server` sends no cache headers, so browsers keep old copies of
-the JavaScript modules for a while after you edit them (you test stale code).
-This one adds `Cache-Control: no-store`.
+"""Local server for GeoSpotter: the portfolio root with caching off (`python3 -m http.server` lets a browser keep old modules).
 
     python3 GeoSpotter/tools/serve.py          # from the portfolio root, port 8000
     python3 GeoSpotter/tools/serve.py 8123     # another port
 
 Then open http://localhost:8000/GeoSpotter/?sim=1&debug=1
 
-It also accepts PUT for two things, and nothing else: GeoSpotter/tools/golden/<name>.json, so
-tools/golden.html can save the expected outputs of the core rules, and
-GeoSpotter/tools/species-library.html, the library of species as one file (tools/species.js:
-an agent can't use the download button; move it out of the repository again). It only listens
-on 127.0.0.1.
+It only listens on 127.0.0.1. It accepts PUT for GeoSpotter/tools/golden/<name>.json (tools/golden.html saves those), and for
+GeoSpotter/tools/species-library.html, the library of species as one file (tools/species.js), which git ignores.
 """
 import functools
 import http.server
@@ -23,7 +16,7 @@ import pathlib
 import re
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]  # portfolio root (…/GeoSpotter/tools/serve.py)
+ROOT = pathlib.Path(__file__).resolve().parents[2]  # the portfolio root
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
 
 
@@ -56,7 +49,11 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
 
 
+class Server(http.server.ThreadingHTTPServer):
+    request_queue_size = 256  # the game asks for all its modules at once: with the usual 5, some are refused
+
+
 handler = functools.partial(NoCacheHandler, directory=str(ROOT))
-with http.server.ThreadingHTTPServer(("127.0.0.1", PORT), handler) as httpd:
+with Server(("127.0.0.1", PORT), handler) as httpd:
     print(f"Serving {ROOT} at http://localhost:{PORT}/GeoSpotter/?sim=1&debug=1 (no caching)")
     httpd.serve_forever()

@@ -1,9 +1,5 @@
-// Real location: navigator.geolocation.watchPosition + the device compass.
-//
-// Events:
-//   'fix'     {lat, lng, accuracy, heading, speed, timestamp}   raw, unfiltered
-//   'error'   {denied, message}   denied: you don't allow it, so it stopped; anything else can still recover, and it keeps trying
-//   'compass' {heading}                degrees clockwise from true/magnetic north
+// Where you really are. Events: 'fix' {lat, lng, accuracy, heading, speed, timestamp}, not filtered; 'compass' {heading}, clockwise from north;
+// 'error' {denied, message}: denied = you don't allow it, and it stopped; after anything else it goes on trying.
 
 import { Emitter } from '../../core/base/events.js';
 import { angleDelta, wrap360 } from '../../core/base/geo.js';
@@ -16,7 +12,7 @@ export class GpsProvider extends Emitter {
     this.compass = new Compass((heading) => this.emit('compass', { heading }));
   }
 
-  /** 'granted' | 'denied' | 'prompt' | 'unknown' — without triggering a prompt. */
+  /** 'granted' | 'denied' | 'prompt' | 'unknown', without asking you anything. */
   static async permissionState() {
     try {
       const status = await navigator.permissions.query({ name: 'geolocation' });
@@ -58,14 +54,10 @@ export class GpsProvider extends Emitter {
   }
 }
 
-/**
- * iOS 13+ only fires orientation events after DeviceOrientationEvent.requestPermission(),
- * which MUST be called synchronously inside a user gesture (click/tap handler).
- * Call this first thing in the "Use my location" click handler.
- */
+/** iOS only sends orientation events after this, and it has to be called in a tap, synchronously. */
 export const requestCompassPermission = () => window.DeviceOrientationEvent?.requestPermission?.().catch(() => {}); // Android and desktops don't ask
 
-/** Compass heading from device orientation, smoothed. */
+/** Which way the phone points, smoothed. */
 class Compass {
   constructor(onHeading) {
     this.onHeading = onHeading;
@@ -96,10 +88,10 @@ class Compass {
     }
     if (heading === null) return;
 
-    // Compensate for landscape orientation.
+    // The screen can be turned.
     heading = wrap360(heading + screen.orientation.angle);
 
-    // Low-pass filter on the circle, so 359° → 1° doesn't spin the long way round.
+    // Smoothed on the circle: from 359° to 1° it mustn't go the long way round.
     this.heading = this.heading === null ? heading : wrap360(this.heading + angleDelta(this.heading, heading) * 0.25);
     this.onHeading(this.heading);
   }

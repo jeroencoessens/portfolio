@@ -1,9 +1,6 @@
-// Small helpers for timed and animated UI, for fingers, and a buzz in your hand.
+// Small helpers for time, animation, fingers and vibration.
 
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-
-/** The player asked their device for less motion. */
-export const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * Every frame: step(seconds since the last one, now), until it says false.
@@ -30,14 +27,16 @@ export function replay(el, cls, group = []) {
   el.classList.add(cls);
 }
 
-/** An element keeps getting this finger's moves, also when it leaves it. */
+export const REST_MS = 80; // a finger that lay still this long before it let go has no speed
+
+/** The element keeps getting this finger's moves, also outside it. */
 export function keepFinger(el, { pointerId }) {
   try {
     el.setPointerCapture(pointerId);
   } catch {
-    /* it's gone already, or it was no real one */
+    /* it throws for a pointer that's gone, or that was never real */
   }
 }
 
-/** Haptic tick (Android; iOS Safari has no vibrate). Browsers block it until the user has tapped the page. */
+/** Vibrate. iOS Safari can't, and browsers block it until the first tap on the page. */
 export const buzz = (pattern) => navigator.userActivation?.hasBeenActive && navigator.vibrate?.(pattern);

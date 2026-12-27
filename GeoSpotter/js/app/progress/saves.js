@@ -1,38 +1,33 @@
-// What this device keeps of a player (localStorage): their seed and the game's saves. Everything that was once saved differently is brought
-// up to date here, before the game reads it.
+// What this device keeps of a player: their seed and the game's saves. Older ones are brought up to date here, before the game reads them.
 
-import { oneUseEach, renameOldIds } from '../../core/progress/old-saves.js';
+import { UPDATES } from '../../core/progress/old-saves.js';
 import { storage } from '../../services/base/storage.js';
 
-// --- the game's saves -----------------------------------------------------------------------------------
+// --- the game's saves ---
 
-// What changed in the saves (core/progress/old-saves.js), once each:
-//   v2 (build 15) one id per place and per area · v3 (build 21) meals, film by its speed, pollen that opens flowers
-// The collection brings itself up to date whenever it's loaded (build 17: a photo for every look of a species).
-const SAVES_VERSION = 3;
-const savesWere = storage.get('saves')?.data?.v || 1;
-if (savesWere < 2) {
-  const { progress, passport } = renameOldIds({ progress: storage.get('progress')?.data, passport: storage.get('passport')?.data });
-  if (progress) storage.set('progress', progress);
-  if (passport) storage.set('passport', passport);
-  storage.clear('weather:'); // the weather was kept per area, for ever
+const updated = {}; // key → its save as it was brought up to date just now
+const read = (key) => updated[key] ?? storage.get(key)?.data;
+
+const version = storage.get('saves')?.data?.v || 1;
+let kept = true; // once one can't be kept, all of it is done again at the next start
+for (const [to, keys, update] of UPDATES) {
+  if (version >= to) continue;
+  for (const [key, data] of Object.entries(update(Object.fromEntries(keys.map((key) => [key, read(key) ?? null]))))) {
+    if (!data) continue;
+    updated[key] = data;
+    kept &&= storage.set(key, data);
+  }
+  kept &&= storage.set('saves', { v: to });
 }
-if (savesWere < 3) {
-  const { inventory, collection } = oneUseEach({ inventory: storage.get('inventory')?.data, collection: storage.get('collection')?.data });
-  if (inventory) storage.set('inventory', inventory);
-  if (collection) storage.set('collection', collection);
-}
-if (savesWere < SAVES_VERSION) storage.set('saves', { v: SAVES_VERSION });
 
 let warned = false;
 
 /**
- * A {load, save} adapter for one of the core/ classes (a save file in a native app).
- * @param {string} key
- * @param {() => void} onFail  called once if the browser won't keep a save (storage full or blocked)
+ * A {load, save} adapter for one of the core/ classes.
+ * @param {() => void} onFail  once, for all saves together: the browser won't keep one (storage full or blocked)
  */
 export const savedIn = (key, onFail) => ({
-  load: () => storage.get(key)?.data,
+  load: () => read(key),
   save: (data) => {
     if (storage.set(key, data) || warned) return;
     warned = true;
@@ -41,12 +36,9 @@ export const savedIn = (key, onFail) => ({
   },
 });
 
-// --- the player ----------------------------------------------------------------------------------------
+// --- the player ---
 
-/**
- * This device's player seed: a random uint32 made once and saved. It decides shinies (core/wildlife/skins.js
- * isShiny): stable for this player and encounter, unpredictable for anyone else.
- */
+/** A random uint32, made once: it decides this player's shinies (core/wildlife/skins.js isShiny). */
 export const playerSeed = (() => {
   const have = storage.get('player')?.data?.seed;
   if (Number.isInteger(have) && have >= 0 && have <= 0xffffffff) return have;

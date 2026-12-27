@@ -1,5 +1,4 @@
-// The one action button, and taps on the map: photograph wildlife in reach, or quickly visit or free the place in reach; a tap on a
-// place opens its card, near or far. The show of what it paid isn't part of it: you can go on at once.
+// The action button, and taps on the map.
 
 import { CONFIG } from '../../config.js';
 import { WORDS } from '../../data/screens/words.js';
@@ -13,7 +12,7 @@ import { observe } from '../photo/photo.js';
 import { claimQuick, openPlace } from '../places/stops.js';
 
 /**
- * The bottom action button (or a tap on something in reach).
+ * What the action button does, or a tap on something in reach.
  * @param {string} [shown]  the id the button is about: it's redrawn a few times a second, so something else can be nearer by now
  */
 export function act(shown) {
@@ -22,19 +21,18 @@ export function act(shown) {
   return exclusive(() => (poi.spawn ? observe(poi) : claimQuick(poi)));
 }
 
-/** Tap on a place on the map (in reach or not): its card opens full screen. */
 export const tapPlace = (poi) => exclusive(() => openPlace(poi));
 
 let walking = 0;
-/** Demo mode: walk there. Not at once: it may be the first of two taps, to zoom. */
+/** Demo mode only. Not at once: it may be the first of two taps, to zoom. */
 function walkTo(lat, lng) {
   clearTimeout(walking);
   if (app.mode === 'sim') walking = setTimeout(() => app.sim.walkTo(lat, lng), CONFIG.CAMERA.TAP_ZOOM.MS);
 }
 
-/** Wildlife out of reach says how far it is, and demo mode walks there; as it does to empty ground. */
+/** Wildlife out of reach: how far it is, and demo mode walks there, as to empty ground. */
 function onTap({ x, y, lat, lng }) {
-  flight.land(); // you're on to the next thing
+  flight.land();
   const hit = app.layer.objects.pick(x, y);
   if (!hit || hit.source === 'decoy') return walkTo(lat, lng);
   if (!hit.spawn) return tapPlace(hit);

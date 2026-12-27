@@ -1,5 +1,4 @@
-/* The page after a photo (ui/photo/reveal-card.js): the frame you just took, still on its strip (.side-film in film.css), who it is, and
-   what you got. */
+/* The page after a photo (ui/photo/reveal-card.js). Its film: .side-film in film.css. */
 
 .reveal {
   position: absolute;
@@ -10,13 +9,12 @@
   background: var(--wash);
   overflow: hidden auto;
 }
-/* On the colour, a little crooked, as on its own page. */
 .reveal-film {
   padding: 16px 0 24px;
   background: var(--bright);
   overflow: hidden;
 }
-/* The film comes from where it closed round the animal (reveal-card.js), while the page comes in under it. */
+/* While reveal-card.js moves the film here from where it closed round the animal, the page comes in under it. */
 .reveal.moving,
 .reveal.moving .reveal-film {
   animation: page-in 0.3s;
@@ -45,18 +43,13 @@
   rotate: -2deg;
 }
 .reveal .side-can {
-  left: 4%; /* at the edge of the screen */
+  left: 4%; /* the edge of the screen: the film is wider */
 }
 .reveal .sticker {
   position: absolute;
   top: 20px; /* under the number of the frame */
   left: calc(50% + var(--photo) / 2 - 46px);
-  animation: stick 0.4s 0.5s var(--spring) backwards; /* when the film lies there */
-}
-@keyframes stick {
-  from {
-    scale: 0;
-  }
+  animation: stick 0.4s 0.5s var(--spring) backwards; /* when the film has arrived */
 }
 .reveal-text {
   display: grid;
@@ -65,11 +58,10 @@
   gap: 12px;
   padding: 16px var(--side) 0;
 }
-/* The pair it's half of: a button that takes you there. */
+/* The pair it's half of. */
 .reveal .row {
   font-weight: var(--w-bold);
 }
-/* A new species, and how far you are with what lives here: the bar fills up to it. */
 .reveal .bar-fill {
   animation: fill 0.8s 0.5s var(--spring) backwards;
 }
@@ -84,7 +76,7 @@
   padding: 12px var(--side) calc(20px + var(--safe-bottom));
   background: var(--wash);
 }
-/* On a small phone the animal comes before the notes: those are on its own page as well. */
+/* A small phone has no room for the notes: they're on the species' page too. */
 @media (max-height: 640px) {
   .reveal .side-film {
     --photo: min(76vw, 36dvh);

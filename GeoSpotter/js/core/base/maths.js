@@ -1,10 +1,9 @@
-// The smallest sums, shared by everything.
+// The smallest sums, and the order of text.
 
-/** Not below `lo`, not above `hi`. */
 export const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
 
 /**
- * Where x is on a row of stops [[at, value], …]: this `share` of the way from one value to the next. Before the first one, or past the last: that one.
+ * Where x is on stops [[at, value], …]: this share of the way from one value to the next. Before the first or past the last: that one.
  * @returns {{from:*, to:*, share:number}}
  */
 export function along(stops, x) {
@@ -14,5 +13,8 @@ export function along(stops, x) {
   return { from, to, share: (x - a) / (b - a) };
 }
 
-export const TAU = 2 * Math.PI; // all the way round
-export const RAD = Math.PI / 180; // from degrees to radians
+/** For sorting text: by plain code units, the same in every language. */
+export const inCodeOrder = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+export const TAU = 2 * Math.PI;
+export const RAD = Math.PI / 180; // degrees × this = radians

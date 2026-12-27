@@ -1,15 +1,13 @@
-// The full-screen pages behind the profile and bag buttons. The main view stays nearly text-free; reading happens here.
-//   • Profile (bottom-left): Me · Buddy · Walks
-//   • Bag (bottom-right): Collection (and from there each species' own page) · Items · Care · Stamps
-// A page is a function in the part of the game it's about: the saves go in, its HTML comes out. This file draws it, listens to its buttons and
-// leads from one page to the other; only the collection and a species' page keep something themselves, so those are classes.
-// The tabs are on top, with a number where something waits; swipe for the next one, or for the next species (ui/base/swipe.js). The round X at
-// the bottom goes one step back: from a species to the collection, then to the map.
+// The full-screen pages behind the profile and bag buttons, and a species' own page over them. A page is a function in its own part of the game: the
+// saves go in, its HTML comes out. Only the collection and a species' page keep something themselves, so those are classes.
 
-import { svgIcon } from '../../data/screens/icons.js';
+import { svgIcon } from '../../render/base/icon.js';
 import { HUE_OF } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
+import { FILTERS } from '../../data/collection/search.js';
 import { PAIRS } from '../../data/wildlife/pairs.js';
+import { wordOf } from '../../core/collection/search.js';
+import { waitingIn } from '../../core/progress/inventory.js';
 import { replay } from '../base/motion.js';
 import { Overlay } from '../base/overlay.js';
 import { drawPage } from '../base/page.js';
@@ -28,7 +26,7 @@ const $ = (id) => document.getElementById(id);
 const W = WORDS.menus;
 const AFTER_TAP_MS = 300; // on a phone the click comes a moment after your finger left
 
-/** The tabs of each menu: a pictogram, the page (the collection draws itself), and how many things wait there. */
+/** The tabs of each menu: a pictogram and the page (the collection draws itself). */
 const TABS = {
   profile: {
     me: { icon: 'ui:user-round', page: mePage },
@@ -36,18 +34,18 @@ const TABS = {
     walks: { icon: 'ui:footprints', page: walksPage },
   },
   bag: {
-    collection: { icon: 'ui:photos', waiting: ({ inventory, pairs, collection }) => inventory.count('roll') + pairs.ready(PAIRS, collection).length },
+    collection: { icon: 'ui:photos' },
     items: { icon: 'ui:backpack', page: itemsPage },
-    care: { icon: 'ui:hand-heart', page: carePage, waiting: ({ care }) => care.readyCount },
+    care: { icon: 'ui:hand-heart', page: carePage },
     stamps: { icon: 'ui:stamp', page: stampsPage },
   },
 };
 
 export class Menus extends Overlay {
   /**
-   * Its callbacks: context() → the world now, chooseBuddy(id), release(uid), feed(uid), lookFor(id), joinPair(id), openRolls(), holdFrames(id, look), picture(entry, look, size) →
-   * Promise<url|null>, rescuePlaces() and unstampedNearby() → the nearest places, coloured(hue): the crayon of the page that's open now
-   * (data/screens/theme.js), speciesOpened(entry), closed().
+   * Its callbacks: context() → the world now, chooseBuddy(id), release(uid), feed(uid), lookFor(id), joinPair(id), openRolls(), holdFrames(id, look),
+   * faceTo(id), picture(entry, look, size) → Promise<url|null>, rescuePlaces() and unstampedNearby() → the nearest places, coloured(hue): the crayon of
+   * the page that's open now, speciesOpened(entry), closed().
    * @param {{collection, pairs, lookout, inventory, progress, movement, care, passport, sound}} saves
    */
   constructor(saves) {
@@ -64,7 +62,7 @@ export class Menus extends Overlay {
       ${closeButton('menu-close')}
       <button class="toy round low menu-step menu-next" id="menu-next" type="button" aria-label="${W.next}" hidden>${svgIcon('ui:chevron-right')}</button>`;
     this.collection = new CollectionPage(saves);
-    // Two of each: the one you're on, and the one that comes in from the side.
+    // Two of each: the one you're on, and the one that comes in from the side. A swipe swaps them, so `body` and `page` are another element after it.
     const [body, nextBody, ...species] = this.el.querySelectorAll('.menu-body');
     Object.assign(this, { body, nextBody });
     [this.speciesPage, this.nextSpecies] = species.map((el) => new SpeciesPage(el, saves, {
@@ -98,7 +96,7 @@ export class Menus extends Overlay {
     }
   }
 
-  /** The species, once they're loaded: {catalog, byId}, and later {info} (data/wildlife/species-info.js), long before you can open a page. */
+  /** The species, once they're loaded: {catalog, byId}, and later {info} (data/wildlife/species-info.js). */
   know(species) {
     Object.assign(this.species, species);
   }
@@ -108,13 +106,13 @@ export class Menus extends Overlay {
     return this.speciesPage.el;
   }
 
-  /** What a page gets: the saves, the species, the callbacks, and the world now, which may change while it's open. */
+  /** What a page gets. ctx: the world now, which may change while it's open */
   get #all() {
     const { saves, species, handlers, picking } = this;
     return { ...saves, ...species, ...handlers, picking, ctx: handlers.context() || {}, picture: (id, look, size) => handlers.picture(species.byId.get(id), look, size) };
   }
 
-  /** Open a menu. tab: null = the one that was open last; look: for the collection, see openCollection */
+  /** Open a menu. tab: null = the one that was open last; look: for the collection, see CollectionPage.show */
   open(menu, tab = null, look = null) {
     const tabs = TABS[menu];
     this.menu = menu;
@@ -128,14 +126,12 @@ export class Menus extends Overlay {
     replay(this.el, 'open');
   }
 
-  /** One view of the collection (ui/collection/collection.js), with these words in its search field. place: a region, or where you are. */
   openCollection(view, text = '', place = null) {
-    this.open('bag', 'collection', [view, text, place]);
+    this.open('bag', 'collection', { view, text, place });
   }
 
-  /** The pairs, with this one open. */
-  openPair(id) {
-    this.openCollection('pairs', id);
+  openPair(pair) {
+    this.open('bag', 'collection', { view: 'pairs', pair });
     this.body.querySelector('[data-pair][open]')?.scrollIntoView({ block: 'center' });
   }
 
@@ -155,13 +151,12 @@ export class Menus extends Overlay {
     this.el.focus({ preventScroll: true });
   }
 
-  /** There are new frames in the collection: when you look, they're on top. */
   toNewest() {
-    this.collection.show('mine');
+    this.collection.show({ view: 'mine' });
     if (this.tab === 'collection') this.body.scrollTop = 0;
   }
 
-  /** Draw what's open again (after items change, a level up, a km walked…). */
+  /** Draw what's open again. Under a finger it waits until that's gone. */
   refresh() {
     this.late = this.touched;
     if (!this.isOpen || this.el.inert || this.touched) return;
@@ -178,8 +173,8 @@ export class Menus extends Overlay {
   #tap({ go, species, look, buddy, release, feed, lookout, join, face, act }) {
     const { handlers } = this;
     if (go) {
-      const [menu, tab, ...where] = go.split('/');
-      this.open(menu, tab, where.length ? where : null);
+      const [menu, tab, view, text] = go.split('/');
+      this.open(menu, tab, view ? { view, text } : null);
     }
     if (species) this.openSpecies(species, look);
     if (release) handlers.release(release);
@@ -209,8 +204,8 @@ export class Menus extends Overlay {
   }
 
   /**
-   * A species' own page, over whatever is open. Swiping and its arrows step through the collection's list when it's in there, otherwise
-   * through everything you know. look: the one to show first.
+   * A species' own page, over whatever is open. You step through the collection's list when it's in there, otherwise through everything you know:
+   * decided here, once. look: the one to show first
    */
   openSpecies(id, look = null) {
     const { byId, catalog } = this.species;
@@ -248,10 +243,9 @@ export class Menus extends Overlay {
   #sameRole(role) {
     const { view, place } = this.collection;
     const list = this.tab !== 'collection' ? 'mine' : view === 'pairs' ? 'region' : view;
-    this.openCollection(list, this.collection.wordOf('role', role), place);
+    this.openCollection(list, wordOf(FILTERS, 'role', role), place);
   }
 
-  /** The species on that side; after the last one the first. */
   #speciesBeside(way) {
     const { list } = this;
     if (list.length < 2) return null;
@@ -264,7 +258,6 @@ export class Menus extends Overlay {
     this.#onSpecies();
   }
 
-  /** The arrow keys do what the arrows and a swipe do. */
   key(e) {
     const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
     if (way && !e.target.closest('input')) this.swipe.go(way);
@@ -290,14 +283,12 @@ export class Menus extends Overlay {
     this.body.inert = $('menu-tabs').inert = false;
   }
 
-  /** A page goes, and its pictures with it. */
   #clear(page) {
     if (page.contains(this.collection.page)) this.collection.rest();
     page.replaceChildren();
     this.#keepFocus();
   }
 
-  /** The crayon of the page: a tab has its own, a species that of what it does for nature. */
   #colour() {
     const hue = this.page.hidden ? HUE_OF.page[this.tab] : HUE_OF.role[this.speciesPage.entry.role];
     this.el.className = `overlay menu open hue-${hue}`;
@@ -311,11 +302,11 @@ export class Menus extends Overlay {
     $('menu-close').setAttribute('aria-label', this.page.hidden ? W.close : W.back);
   }
 
-  /** A tab, at once. @param {string[]|null} [look]  the collection: its view, what's in its search field, and the region */
+  /** A tab, at once. look: see open() */
   #show(tab, look = null) {
     this.#leaveSpecies();
     this.#clear(this.body);
-    if (look) this.collection.show(...look);
+    if (look) this.collection.show(look);
     this.body.hidden = false;
     this.#onTab(tab);
     this.body.scrollTop = 0;
@@ -359,12 +350,11 @@ export class Menus extends Overlay {
     else this.collection.draw(el, all);
   }
 
-  /** The tab you're on, and the band with all of them. */
   #draw() {
-    const tabs = TABS[this.menu];
+    const waits = waitingIn(this.saves, PAIRS);
     for (const b of $('menu-tabs').children) {
       const { tab } = b.dataset;
-      const waiting = tab !== this.tab && tabs[tab].waiting?.(this.saves);
+      const waiting = tab !== this.tab && waits[tab];
       b.setAttribute('aria-selected', String(tab === this.tab));
       b.lastElementChild.hidden = !waiting;
       b.lastElementChild.textContent = waiting || '';

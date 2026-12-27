@@ -1,8 +1,7 @@
-// Bag → Stamps (the field passport): a stamp for every real place you visited or freed animals at, by neighbourhood, village or town, and
-// one for each of those where you only took photos. Folded in: the nearest places without a stamp. Rules: core/places/passport.js; glue: js/app/places/stamps.js.
+// Bag → Stamps: a stamp for every real place you visited or freed animals at, by area, and one for each area where you only took photos.
 
 import { CONFIG } from '../../config.js';
-import { svgIcon } from '../../data/screens/icons.js';
+import { svgIcon } from '../../render/base/icon.js';
 import { HUE_OF } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
 import { day, esc, sayMany } from '../base/format.js';
@@ -13,9 +12,9 @@ const W = WORDS.stamps;
 
 export function stampsPage({ passport, unstampedNearby }) {
   const { places, areas } = passport.data;
-  const nearby = unstampedNearby(); // the nearest places that have no stamp yet
+  const nearby = unstampedNearby();
   const stamp = (icon, hue, name, at) => `<li class="stamp hue-${hue || HUE_OF.page.stamps}"><span>${svgIcon(icon, { size: 44 })}</span><b class="two-lines">${esc(name)}</b>${day(at)}</li>`;
-  const ofPlace = ({ kind, name, firstAt }) => stamp(CONFIG.POI_KINDS[kind]?.icon || 'ui:map-pin', HUE_OF.kind[kind], name, firstAt); // the pin: a kind that was in the game once
+  const ofPlace = ({ kind, name, firstAt }) => stamp(CONFIG.POI_KINDS[kind]?.icon || 'ui:map-pin', HUE_OF.kind[kind], name, firstAt); // the pin: an old save may have a kind that's gone
   // Stamps grouped by area, the newest area first; stamps without an area at the end.
   const byArea = new Map();
   for (const [, s] of Object.entries(places).sort((a, b) => b[1].lastAt - a[1].lastAt)) {

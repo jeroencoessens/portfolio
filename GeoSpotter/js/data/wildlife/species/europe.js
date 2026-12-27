@@ -1,7 +1,7 @@
-// Species at home in Europe and the far north. What each field means: data/wildlife/catalog.js, which joins these files.
+// Species at home in Europe and the far north. The fields: data/wildlife/catalog.js.
 
 export const EUROPE = [
-  // ───────────────────────── Birds ─────────────────────────
+  // --- birds ---
   { id: 'european-robin', name: "European robin", sci: 'Erithacus rubecula', group: 'bird', role: 'catcher', approach: 'calm', art: 'songbird', tint: '#d9662e',
     coat: { main: '#7c6b52', light: '#e5632b', cheek: '#e5632b', dark: '#5f513d', beak: '#3b332c', leg: '#8a5a3c' },
     lives: 'europe maghreb macaronesia', away: 'lapland east-europe', biomes: 'park forest urban', time: 'day twilight', rarity: 1,
@@ -199,7 +199,7 @@ export const EUROPE = [
     lives: 'macaronesia', biomes: 'park forest urban farmland', time: 'day', rarity: 1,
     fact: "Every canary in a cage comes from this little wild bird. Here it sings free." },
 
-  // ───────────────────────── Mammals ─────────────────────────
+  // --- mammals ---
   { id: 'european-badger', name: "European badger", sci: 'Meles meles', group: 'mammal', role: 'builder', approach: 'night', art: 'badger', tint: '#6b7282',
     lives: 'europe', away: 'lapland nordic east-europe', biomes: 'forest meadow farmland park', time: 'twilight night', rarity: 3,
     fact: "Badgers live in family groups in underground tunnels called setts, used for many generations." },
@@ -303,7 +303,7 @@ export const EUROPE = [
     lives: 'arctic polar-ice', visits: { regions: 'british-isles nordic north-sea west-europe lapland iceland' }, biomes: 'beach', rarity: 4,
     fact: "It feels for shells in the dark with 400 whiskers, and sucks them empty like a vacuum cleaner." },
 
-  // ───────────────────────── Insects ─────────────────────────
+  // --- insects ---
   { id: 'peacock-butterfly', name: "Peacock butterfly", sci: 'Aglais io', group: 'insect', role: 'pollinator', approach: 'tiny', art: 'butterfly', tint: '#b3323a',
     coat: { main: '#b8342c', light: '#8fbcf0', dark: '#4a332c' },
     lives: 'europe siberia east-asia', biomes: 'park meadow forest urban', seasons: 'spring summer autumn', time: 'day', weather: 'clear', rarity: 1,
@@ -352,12 +352,12 @@ export const EUROPE = [
     lives: 'mediterranean iberia south-europe west-europe central-europe east-europe macaronesia', brought: 'nearctic', biomes: 'meadow', seasons: 'summer autumn', time: 'day', weather: 'clear', rarity: 2,
     fact: "It can look over its own shoulder. No other insect can." },
 
-  // ───────────────────────── Spiders ─────────────────────────
+  // --- spiders ---
   { id: 'garden-spider', name: "Garden spider", sci: 'Araneus diadematus', group: 'spider', role: 'catcher', approach: 'tiny', art: 'spider', tint: '#a86f36',
     lives: 'europe', brought: 'nearctic', biomes: 'park forest urban meadow', seasons: 'summer autumn', rarity: 1,
     fact: "Garden spiders spin a fresh round web almost every day, often recycling the old silk." },
 
-  // ───────────────────────── Snails & shells ─────────────────────────
+  // --- snails & shells ---
   { id: 'garden-snail', name: "Garden snail", sci: 'Cornu aspersum', group: 'mollusc', role: 'recycler', approach: 'tiny', art: 'snail', tint: '#9c7248',
     lives: 'mediterranean iberia west-europe british-isles maghreb macaronesia', brought: 'pacific-coast southern-cone cape east-australia west-australia new-zealand brazil andes southern-africa tasmania', 
     biomes: 'park urban forest meadow farmland', seasons: 'spring summer autumn', weather: 'rain', rarity: 1,
@@ -366,7 +366,7 @@ export const EUROPE = [
     lives: 'north-sea british-isles nordic west-europe iceland', brought: 'east-america', biomes: 'beach', time: 'day', rarity: 1,
     fact: "Periwinkles graze algae on rocks and shut a little trapdoor to stay wet when the tide goes out." },
 
-  // ───────────────────────── Amphibians ─────────────────────────
+  // --- amphibians ---
   { id: 'common-frog', name: "Common frog", sci: 'Rana temporaria', group: 'amphibian', role: 'catcher', approach: 'tiny', art: 'frog', tint: '#7a8634',
     lives: 'nordic lapland british-isles west-europe central-europe east-europe alps', biomes: 'wetland water park meadow forest', seasons: 'spring summer autumn', weather: 'rain', rarity: 1,
     fact: "Common frogs gather in ponds in early spring to lay big clumps of frogspawn." },
@@ -382,7 +382,7 @@ export const EUROPE = [
     lives: 'central-europe west-europe south-europe alps iberia', biomes: 'forest', seasons: 'spring summer autumn', time: 'night', weather: 'rain', rarity: 3,
     fact: "No two have the same yellow pattern. That's how researchers know who is who." },
 
-  // ───────────────────────── Reptiles ─────────────────────────
+  // --- reptiles ---
   { id: 'common-lizard', name: "Common lizard", sci: 'Zootoca vivipara', group: 'reptile', role: 'catcher', approach: 'quick', art: 'reptile', tint: '#787040',
     coat: { main: '#8f7d48', light: '#d9cc98', dark: '#54462c' },
     lives: 'lapland alps nordic british-isles west-europe central-europe east-europe siberia',
@@ -419,7 +419,7 @@ export const EUROPE = [
     lives: 'macaronesia', biomes: 'urban mountain park', seasons: 'spring summer autumn', time: 'day', weather: 'clear', rarity: 1,
     fact: "The males have bright blue spots on their cheeks, and like to show them." },
 
-  // ───────────────────────── Fish ─────────────────────────
+  // --- fish ---
   { id: 'common-roach', name: "Roach", sci: 'Rutilus rutilus', group: 'fish', role: 'catcher', approach: 'quick', art: 'fish', tint: '#5f82a8',
     coat: { main: '#8fa9bd', light: '#eef2f2', dark: '#d2603c', bar: '#8fa9bd' },
     lives: 'nordic british-isles west-europe central-europe east-europe siberia', away: 'lapland siberia', biomes: 'water', time: 'day', rarity: 2,
@@ -429,7 +429,7 @@ export const EUROPE = [
     lives: 'europe siberia', brought: 'east-australia new-zealand southern-africa tasmania', away: 'lapland siberia', biomes: 'water', time: 'day', rarity: 2,
     fact: "Perch have dark stripes down their sides and a spiky fin on their back." },
 
-  // ───────────────────────── Shore life ─────────────────────────
+  // --- shore life ---
   { id: 'common-shore-crab', name: "Common shore crab", sci: 'Carcinus maenas', group: 'shore', role: 'recycler', approach: 'tiny', art: 'crab', tint: '#5f7a4a',
     coat: { main: '#5f7a4a', light: '#c9b98a', bar: '#6f8a54' },
     lives: 'north-sea british-isles nordic west-europe iberia', brought: 'east-america pacific-coast cape east-australia tasmania', biomes: 'beach', rarity: 1,
@@ -439,7 +439,7 @@ export const EUROPE = [
     lives: 'north-sea british-isles nordic west-europe east-america iceland', biomes: 'beach', rarity: 2,
     fact: "It walks on hundreds of little feet with suckers." },
 
-  // ───────────────────────── Plants ─────────────────────────
+  // --- plants ---
   { id: 'snowdrop', name: "Snowdrop", sci: 'Galanthus nivalis', group: 'plant', role: 'blossom', approach: 'tiny', art: 'bellflower', tint: '#5a9a68',
     coat: { main: '#fbfcf8', yellow: '#8fc06a' },
     lives: 'alps west-europe central-europe south-europe east-europe', brought: 'british-isles nordic east-america', biomes: 'forest park', seasons: 'winter spring', rarity: 2,
@@ -538,7 +538,7 @@ export const EUROPE = [
     lives: 'alps', biomes: 'mountain', seasons: 'summer', time: 'day', rarity: 2,
     fact: "It needs snow in winter: under that blanket its buds don't freeze." },
 
-  // ───────────────────────── Trees ─────────────────────────
+  // --- trees ---
   { id: 'english-oak', name: "English oak", sci: 'Quercus robur', group: 'tree', role: 'feeder', approach: 'scenic', art: 'tree', tint: '#678834',
     lives: 'europe', brought: 'nearctic cape new-zealand east-australia tasmania southern-africa west-australia southern-cone patagonia', biomes: 'forest park farmland meadow', rarity: 1,
     fact: "Oaks support more kinds of wildlife than almost any other tree, from tiny insects to birds and bats." },
@@ -602,7 +602,7 @@ export const EUROPE = [
     lives: 'macaronesia', brought: 'iberia mediterranean pacific-coast', biomes: 'park urban mountain', rarity: 3,
     fact: "Its sap is dark red. Long ago people sold it as dragon's blood." },
 
-  // ───────────────────────── Fungi & lichens ─────────────────────────
+  // --- fungi & lichens ---
   { id: 'jelly-ear', name: "Jelly ear", sci: 'Auricularia auricula-judae', group: 'fungus', role: 'recycler', approach: 'tiny', art: 'bracket', tint: '#8a4a3a',
     coat: { main: '#8f4f3e', white: '#a8654f', dark: '#74392c', wood: '#8a7a66' },
     lives: 'europe', biomes: 'forest park', seasons: 'autumn winter spring', rarity: 2,

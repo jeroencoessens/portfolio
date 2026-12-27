@@ -1,14 +1,9 @@
-// Makes frames of film. A print is a few words of data (core/film/finish.js): which animal, in which look, where and when, on which
-// finish. Everything you see follows from it, so a frame can be made again at any time, on any device.
-//
-//   frame(print)  the real thing: a mesh you can tilt, develop and turn over (frame.js)
-//   still(print)  a small flat picture of it, for the pages of the collection
+// Makes frames of film from a print: the few words of data (frameOf in core/film/finish.js) that everything on a frame follows from.
 
 import { CONFIG } from '../../config.js';
 import { printColours } from '../../core/film/finish.js';
-import { foodLabel, groupHas } from '../../core/wildlife/groups.js';
-import { lengthText, measure, weightText } from '../../core/wildlife/size.js';
-import { coatOf, lookName, lookTint, usualLook } from '../../core/wildlife/skins.js';
+import { wordsOn } from '../../core/film/frame-words.js';
+import { coatOf, lookTint } from '../../core/wildlife/skins.js';
 import * as FILM from '../../data/film/film.js';
 import { SPECIES_INFO } from '../../data/wildlife/species-info.js';
 import { CRAYONS, HUE_OF } from '../../data/screens/theme.js';
@@ -23,12 +18,17 @@ import { Studio } from './studio.js';
 import { back, front } from './words.js';
 
 const { FINISHES } = CONFIG.ROLLS;
-const USUAL = usualLook(CONFIG.SKINS);
+const SAY = { print: WORDS.print, roles: ROLES, approaches: APPROACHES, daylightIcon: DAYLIGHT_ICON, whenTaken: WHEN_TAKEN };
 
 class Darkroom {
   #studio = new Studio();
 
-  /** The animal of a print and what's around it, in layers, far to near. */
+  /** false: no frames for now, try again later. */
+  get ready() {
+    return this.#studio.ready;
+  }
+
+  /** The layers of a frame: {sky, land, animal, near}, and `ink`, its darkest colour. */
   layers({ entry, look, biome, daylight, finish, seed }) {
     const c = printColours(biome, daylight, FILM);
     const pose = this.#studio.picture({
@@ -42,39 +42,22 @@ class Darkroom {
   }
 
   /**
-   * @param {{entry:object, look:string, finish:number, biome:string, daylight:string, seed:number, number:number, size?:number, build?:number, photo?:CanvasImageSource}} print
-   *   number: written on the edge of the film; size, build: of this very animal (core/wildlife/size.js); photo: the one you took, for the back
+   * @param {{entry:object, look:string, finish:number, biome:string, daylight:string, seed:number, number:number,
+   *          size?:number, build?:number, photo?:CanvasImageSource}} print
+   *   number: on the edge of the film; size, build: of this very animal, 0…1 (core/wildlife/size.js); photo: for the back
    */
   frame(print) {
-    const { entry, look, finish, daylight } = print;
-    const info = SPECIES_INFO[entry.id];
-    const { cm, g } = print.size === undefined ? {} : measure(info, print, CONFIG.SIZES);
-    const facts = [
-      cm && { icon: 'ui:ruler', text: lengthText(cm) },
-      g && { icon: 'ui:weight', text: weightText(g) },
-      entry.time.length < 3 && { icon: DAYLIGHT_ICON[daylight], text: WHEN_TAKEN[daylight] },
-    ].filter(Boolean);
-    const role = ROLES[entry.role];
-    const crayon = CRAYONS[HUE_OF.role[entry.role]];
-    const approach = APPROACHES[entry.approach];
-    const notes = [
-      { title: WORDS.print.did, text: info.facts[0] },
-      { title: role.label, text: role.does, color: crayon.deep },
-      { title: approach.mode, text: approach.tip },
-      { title: groupHas(CONFIG.GROUPS, entry, 'farmed') ? WORDS.print.farmed : WORDS.print.where, text: info.spot },
-      { title: foodLabel(CONFIG.GROUPS, entry), text: info.food },
-    ];
-    const words = { name: entry.name, sci: entry.sci, number: String(print.number), finish: FINISHES[finish] };
-    return this.#develop(print, {
-      words: front({ ...words, rarity: entry.rarity, role: { icon: role.icon, crayon }, plain: !finish, facts, look: look === USUAL ? '' : lookName(look, CONFIG.SKINS) }),
-      back: () => back({ ...words, tint: lookTint(entry.tint, look, CONFIG.SKINS), notes, photo: print.photo }),
-    });
+    const { entry, look, finish } = print;
+    const role = { icon: ROLES[entry.role].icon, crayon: CRAYONS[HUE_OF.role[entry.role]] };
+    const words = {
+      ...wordsOn(print, SPECIES_INFO[entry.id], CONFIG, SAY),
+      name: entry.name, sci: entry.sci, rarity: entry.rarity, role, number: String(print.number), finish: FINISHES[finish], plain: !finish,
+      tint: lookTint(entry.tint, look, CONFIG.SKINS),
+    };
+    return this.#develop(print, { words: front(words), back: () => back({ ...words, photo: print.photo }) });
   }
 
-  /**
-   * A print as a flat picture. Without its words, because a page writes those over it (ui/film/film.js): sharper, and readable aloud.
-   * @param {{wide:number, page:string, words?:boolean}} o  wide: in pixels; page: the colour you see through its holes
-   */
+  /** A flat picture of a frame. wide: in pixels; page: the colour behind its holes; words: false when a page writes them over it */
   still(print, { wide, page, words = false }) {
     const frame = words ? this.frame(print) : this.#develop(print);
     const high = Math.round((wide * FRAME.H) / FRAME.W);
@@ -90,5 +73,5 @@ class Darkroom {
 }
 
 let room = null;
-/** The one darkroom of the page, made when it's first needed: it has a WebGL context of its own. */
+/** The only one: it has a WebGL context of its own. */
 export const darkroom = () => (room ??= new Darkroom());

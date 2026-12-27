@@ -1,7 +1,7 @@
-// More about the species at home in Europe and the far north. What each field means: data/wildlife/species-info.js, which joins these files.
+// More about the species at home in Europe and the far north. The fields: data/wildlife/species-info.js.
 
 export const EUROPE_INFO = {
-  // ───────────────────────── Birds ─────────────────────────
+  // --- birds ---
   'european-robin': { size: ['length', 12.5, 14], weight: [14, 21], family: 'Muscicapidae', status: 'LC',
     life: "Often only 1 or 2 years, a few pass 10", food: "Insects, worms, spiders and berries",
     spot: "Low in hedges, or close to someone who is digging: robins wait for the worms.",
@@ -213,7 +213,7 @@ export const EUROPE_INFO = {
     facts: ["It's greener than you'd think. The bright yellow came later, from people.",
       "The islands are named after dogs, and the bird after the islands."] },
 
-  // ───────────────────────── Mammals ─────────────────────────
+  // --- mammals ---
   'european-badger': { size: ['body', 60, 90], weight: [7000, 17000], family: 'Mustelidae', status: 'LC',
     life: "Up to about 14 years", food: "Worms above all, beetles, fruit, nuts and bulbs",
     spot: "Sit downwind of a sett at dusk and keep quiet. Fresh heaps of earth mean someone is home.",
@@ -343,7 +343,7 @@ export const EUROPE_INFO = {
     facts: ["It pulls itself onto the ice with its tusks. Its Latin name means: tooth-walking sea horse.",
       "In warm sun it turns pink."] },
 
-  // ───────────────────────── Insects ─────────────────────────
+  // --- insects ---
   'peacock-butterfly': { size: ['wingspan', 5, 6.5], family: 'Nymphalidae', status: 'LC',
     life: "Almost a year, half of it asleep", food: "Nectar. The caterpillars eat nettles",
     spot: "On buddleia and thistles in summer, and out on the first warm days of March.",
@@ -403,14 +403,14 @@ export const EUROPE_INFO = {
     facts: ["It has only one ear, in the middle of its chest.",
       "Wherever you look from, a dark dot in its eye looks back at you."] },
 
-  // ───────────────────────── Spiders ─────────────────────────
+  // --- spiders ---
   'garden-spider': { size: ['body', 0.6, 1.8], family: 'Araneidae',
     life: "One or two years", food: "Flies, wasps and other insects from its web",
     spot: "On a dewy morning in September, when every web is full of drops.",
     facts: ["The white cross on its back is made of tiny crystals that shine through the skin.",
       "Young spiders travel by balloon: they let out a thread and the wind carries them off."] },
 
-  // ───────────────────────── Snails & shells ─────────────────────────
+  // --- snails & shells ---
   'garden-snail': { size: ['shell', 2.5, 4], weight: [7, 15], family: 'Helicidae',
     life: "A few years, some reach 10", food: "Leaves, algae and rotting plants",
     spot: "After rain or in the evening, on walls and under plant pots.",
@@ -422,7 +422,7 @@ export const EUROPE_INFO = {
     facts: ["Each kind of periwinkle keeps to its own height on the shore.",
       "Its eggs float in the sea, and the young drift for weeks before they settle."] },
 
-  // ───────────────────────── Amphibians ─────────────────────────
+  // --- amphibians ---
   'common-frog': { size: ['body', 6, 9], weight: [14, 35], family: 'Ranidae', status: 'LC',
     life: "About 5 to 10 years", food: "Slugs, snails, worms and insects",
     spot: "At ponds in spring. The rest of the year in damp grass, often far from water.",
@@ -444,7 +444,7 @@ export const EUROPE_INFO = {
     facts: ["People believed it was born in fire: it crawled out when they burned logs.",
       "The yellow means: I taste horrible. Look, don't touch."] },
 
-  // ───────────────────────── Reptiles ─────────────────────────
+  // --- reptiles ---
   'common-lizard': { size: ['length', 10, 18], weight: [2, 6], family: 'Lacertidae', status: 'LC',
     life: "About 5 or 6 years", food: "Spiders, flies and other small insects",
     spot: "On sunny mornings, on logs and boardwalks where it warms up.",
@@ -482,7 +482,7 @@ export const EUROPE_INFO = {
     spot: "On a sunny wall, near the bushes. If you sit still it comes to have a look.",
     facts: ["It eats so much fruit that it plants bushes all over its island."] },
 
-  // ───────────────────────── Fish ─────────────────────────
+  // --- fish ---
   'common-roach': { size: ['length', 12, 35], weight: [50, 600], family: 'Leuciscidae', status: 'LC',
     life: "About 10 to 15 years", food: "Insects, snails, seeds and water plants",
     spot: "From a low bridge with the sun behind you: a silver shoal that turns all together.",
@@ -494,7 +494,7 @@ export const EUROPE_INFO = {
     facts: ["Its eggs hang in long, lacy ribbons between the water plants.",
       "Young perch hunt together and drive little fish into a corner."] },
 
-  // ───────────────────────── Shore life ─────────────────────────
+  // --- shore life ---
   'common-shore-crab': { size: ['shell', 4, 9], family: 'Carcinidae',
     life: "3 to 5 years", food: "Mussels, worms and leftovers",
     spot: "Under seaweed and stones at low tide. Put the stone back.",
@@ -506,7 +506,7 @@ export const EUROPE_INFO = {
     facts: ["At the tip of each arm sits an eye. It sees just enough to find its way home.",
       "It has no brain and no blood, and still knows where it wants to go."] },
 
-  // ───────────────────────── Plants ─────────────────────────
+  // --- plants ---
   'snowdrop': { size: ['height', 7, 15], family: 'Amaryllidaceae', status: 'NT',
     life: "The bulb comes back year after year", food: "The first bees of the year",
     spot: "January and February, in parks, old gardens and damp woods.",
@@ -618,7 +618,7 @@ export const EUROPE_INFO = {
     spot: "On mountain slopes in July, whole hillsides of pink.",
     facts: ["It isn't a rose at all, but a cousin of heather."] },
 
-  // ───────────────────────── Trees ─────────────────────────
+  // --- trees ---
   'english-oak': { size: ['height', 1500, 3500], family: 'Fagaceae', status: 'LC',
     life: "Hundreds of years, some pass 1,000", food: "Jays, squirrels, deer and hundreds of kinds of insects",
     spot: "Wavy leaves with hardly any stalk, and acorns on long ones.",
@@ -698,7 +698,7 @@ export const EUROPE_INFO = {
     spot: "On a dry slope or in an old garden, like an umbrella turned inside out.",
     facts: ["It has no year rings. People guess its age from its branches: they only split after it has flowered."] },
 
-  // ───────────────────────── Fungi & lichens ─────────────────────────
+  // --- fungi & lichens ---
   'jelly-ear': { size: ['cap', 3, 8], family: 'Auriculariaceae',
     life: "Weeks to months, drying out and swelling again", food: "Old and dead branches of elder",
     spot: "All year on elder branches, best after rain.",

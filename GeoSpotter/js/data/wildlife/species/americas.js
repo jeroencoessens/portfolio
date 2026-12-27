@@ -1,7 +1,7 @@
-// Species at home in North, Central and South America. What each field means: data/wildlife/catalog.js, which joins these files.
+// Species at home in North, Central and South America. The fields: data/wildlife/catalog.js.
 
 export const AMERICAS = [
-  // ───────────────────────── Birds ─────────────────────────
+  // --- birds ---
   { id: 'american-robin', name: "American robin", sci: 'Turdus migratorius', group: 'bird', role: 'catcher', approach: 'calm', art: 'songbird', tint: '#c4602a',
     coat: { main: '#6b6660', light: '#cf5a26', head: '#2f2d2e', dark: '#55504b', beak: '#e8b93c', leg: '#5a4a40' },
     lives: 'nearctic mesoamerica', winters: 'caribbean', away: 'north-woods', visits: { regions: 'british-isles west-europe', seasons: 'autumn winter' },
@@ -301,7 +301,7 @@ export const AMERICAS = [
     lives: 'north-woods rockies', biomes: 'forest', time: 'day', rarity: 1,
     fact: "All summer it hides food behind bark, one sticky bite at a time. In winter it knows where." },
 
-  // ───────────────────────── Mammals ─────────────────────────
+  // --- mammals ---
   { id: 'eastern-grey-squirrel', name: "Eastern grey squirrel", sci: 'Sciurus carolinensis', group: 'mammal', role: 'sower', approach: 'calm', art: 'squirrel', tint: '#74737f',
     coat: { main: '#8b8a8c', light: '#f3f0ea', dark: '#b9b7b4' },
     lives: 'east-america north-woods deep-south', brought: 'british-isles pacific-coast cape', biomes: 'park urban forest', time: 'day', rarity: 1,
@@ -481,7 +481,7 @@ export const AMERICAS = [
     lives: 'north-woods rockies west-america', biomes: 'forest', time: 'twilight night', rarity: 2,
     fact: "It has about 30,000 quills, but it can't shoot them. They only say: not so close, please." },
 
-  // ───────────────────────── Insects ─────────────────────────
+  // --- insects ---
   { id: 'monarch-butterfly', name: "Monarch butterfly", sci: 'Danaus plexippus', group: 'insect', role: 'pollinator', approach: 'tiny', art: 'butterfly', tint: '#cf6a18',
     coat: { main: '#ee7f1e', light: '#ffffff', dark: '#201c1c' },
     lives: 'nearctic mesoamerica caribbean andes macaronesia', brought: 'east-australia new-zealand hawaii west-australia tasmania south-seas', visits: { regions: 'british-isles iberia', seasons: 'autumn' },
@@ -519,19 +519,19 @@ export const AMERICAS = [
     lives: 'mesoamerica amazonia brazil', biomes: 'forest park', time: 'twilight', rarity: 2,
     fact: "Under its wings are two owl's eyes. A lizard thinks twice." },
 
-  // ───────────────────────── Spiders ─────────────────────────
+  // --- spiders ---
   { id: 'pink-toed-tarantula', name: "Pinktoe tarantula", sci: 'Avicularia avicularia', group: 'spider', role: 'catcher', approach: 'night', art: 'spider', tint: '#b86a7a',
     coat: { main: '#33292c', dark: '#e08a9a' },
     lives: 'amazonia caribbean brazil', biomes: 'forest urban', time: 'night', rarity: 3,
     fact: "It wears pink socks." },
 
-  // ───────────────────────── Snails & shells ─────────────────────────
+  // --- snails & shells ---
   { id: 'queen-conch', name: "Queen conch", sci: 'Aliger gigas', group: 'mollusc', role: 'nibbler', approach: 'calm', art: 'shell', tint: '#d9808a',
     coat: { main: '#e8b8a0', light: '#f2a0a4', dark: '#a87a5a' },
     lives: 'caribbean deep-south', biomes: 'beach', rarity: 3,
     fact: "It jumps instead of crawling: it pushes off with one foot." },
 
-  // ───────────────────────── Amphibians ─────────────────────────
+  // --- amphibians ---
   { id: 'cane-toad', name: "Cane toad", sci: 'Rhinella marina', group: 'amphibian', role: 'catcher', approach: 'night', art: 'frog', tint: '#8f7448',
     coat: { main: '#a3865a', light: '#ded0a8' },
     lives: 'amazonia mesoamerica andes', brought: 'east-australia tropical-north hawaii caribbean deep-south malay-islands new-guinea south-seas',
@@ -559,7 +559,7 @@ export const AMERICAS = [
     lives: 'caribbean', brought: 'deep-south', biomes: 'park urban wetland', time: 'night', weather: 'rain', rarity: 1,
     fact: "It's the biggest tree frog of the Caribbean. It holds on to the window with its toes." },
 
-  // ───────────────────────── Reptiles ─────────────────────────
+  // --- reptiles ---
   { id: 'green-iguana', name: "Green iguana", sci: 'Iguana iguana', group: 'reptile', role: 'nibbler', approach: 'calm', art: 'reptile', tint: '#5a9438',
     coat: { main: '#5fa83e', light: '#a8cf7a', head: '#79b862', dark: '#3f7a34' },
     lives: 'mesoamerica amazonia caribbean', brought: 'deep-south', biomes: 'park forest water urban', time: 'day', rarity: 2,
@@ -626,7 +626,7 @@ export const AMERICAS = [
     lives: 'galapagos', biomes: 'beach meadow urban', time: 'day', weather: 'clear', rarity: 1,
     fact: "On every island they do their push-ups in a different rhythm." },
 
-  // ───────────────────────── Fish ─────────────────────────
+  // --- fish ---
   { id: 'guppy', name: "Guppy", sci: 'Poecilia reticulata', group: 'fish', role: 'catcher', approach: 'calm', art: 'fish', tint: '#c9742e',
     coat: { main: '#8a9a9a', light: '#f0e2b0', bar: '#e8702c' },
     lives: 'amazonia caribbean', brought: 'mesoamerica brazil india indochina malay-islands hawaii east-australia afrotropic andes southern-cone new-guinea south-seas indian-ocean madagascar', 
@@ -641,7 +641,7 @@ export const AMERICAS = [
     lives: 'amazonia brazil southern-cone', biomes: 'water wetland', time: 'day', rarity: 2,
     fact: "It's more afraid than fierce: it swims in a group because it's scared of dolphins and caimans." },
 
-  // ───────────────────────── Shore life ─────────────────────────
+  // --- shore life ---
   { id: 'atlantic-ghost-crab', name: "Atlantic ghost crab", sci: 'Ocypode quadrata', group: 'shore', role: 'recycler', approach: 'quick', art: 'crab', tint: '#a59a74',
     coat: { main: '#efe6cf', light: '#f7f2e2', bar: '#d9ccaa' },
     lives: 'deep-south east-america caribbean mesoamerica brazil', away: 'north-woods', biomes: 'beach', time: 'twilight night', rarity: 2,
@@ -655,7 +655,7 @@ export const AMERICAS = [
     lives: 'galapagos mesoamerica caribbean brazil andes', biomes: 'beach', time: 'day', rarity: 1,
     fact: "It skips over the water from rock to rock, so fast that it seems to dance." },
 
-  // ───────────────────────── Plants ─────────────────────────
+  // --- plants ---
   { id: 'bougainvillea', name: "Bougainvillea", sci: 'Bougainvillea glabra', group: 'plant', role: 'blossom', approach: 'scenic', art: 'shrub', tint: '#b8347e',
     coat: { main: '#cf3f92', dark: '#5a8a44', yellow: '#f7e7a0' },
     lives: 'brazil', brought: 'mediterranean iberia maghreb afrotropic india indochina malay-islands mesoamerica caribbean east-australia west-australia andes hawaii pacific-coast deep-south amazonia south-seas new-guinea madagascar japan macaronesia indian-ocean', 
@@ -726,7 +726,7 @@ export const AMERICAS = [
     lives: 'north-woods east-america', biomes: 'forest', seasons: 'spring', rarity: 2,
     fact: "Every seed has a tasty bit on the outside. Ants carry it home for that, and so they plant the next one." },
 
-  // ───────────────────────── Trees ─────────────────────────
+  // --- trees ---
   { id: 'sugar-maple', name: "Sugar maple", sci: 'Acer saccharum', group: 'tree', role: 'feeder', approach: 'scenic', art: 'tree', tint: '#c94c24',
     lives: 'east-america north-woods', biomes: 'forest park', rarity: 1,
     fact: "Sugar maples glow orange and red in autumn, and their sweet spring sap is made into maple syrup." },
@@ -808,7 +808,7 @@ export const AMERICAS = [
     lives: 'north-woods east-america', brought: 'central-europe', biomes: 'forest mountain park', rarity: 1,
     fact: "Its needles grow in bundles of five: one for each letter of the word white." },
 
-  // ───────────────────────── Fungi & lichens ─────────────────────────
+  // --- fungi & lichens ---
   { id: 'indigo-milk-cap', name: "Indigo milk cap", sci: 'Lactarius indigo', group: 'fungus', role: 'recycler', approach: 'calm', art: 'mushroom', tint: '#3f62b0',
     coat: { main: '#4a72c8', cream: '#7a94cf', white: '#4a6abf' },
     lives: 'east-america mesoamerica deep-south', biomes: 'forest', seasons: 'summer autumn', rarity: 4,

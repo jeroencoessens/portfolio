@@ -8,7 +8,7 @@ import { mergePlaces, withoutFarmSheds } from '../../js/core/places/places.js';
 import { generateScenes, sceneSpot } from '../../js/core/places/scenes.js';
 import { bands, byMetres, CAMDEN, digest, orUnknown, SEED, stubMap, T0, VIC } from './kit.js';
 
-/** A few points on a circle, starting in the north: enough to see that all sides are looked at. */
+/** The middles of the sides and the corners of a square around a point, starting in the north. */
 const allRound = (metres) => [[metres, 0], [metres, metres], [0, metres], [-metres, metres], [-metres, 0], [-metres, -metres], [0, -metres], [metres, -metres]];
 
 const place = (id, [lat, lng], name, kind, more) => ({ id, lat, lng, name, kind, ...more });
@@ -35,6 +35,7 @@ export const tables = {
     rows: [
       ...[59, 61].map((metres) => [[place('osm:node/1', [51.4999999, -0.1000001], 'Kew', 'green')], allRound(metres / Math.SQRT2).map((at, i) => place(`tiles:${i}`, byMetres(51.4999999, -0.1000001, at), 'KEW', 'wild'))]),
       ...[59, 61].map((metres) => [[place('osm:node/1', [51.5, -0.1], 'Kew', 'green')], [[metres, 0], [0, metres], [-metres, 0], [0, -metres]].map((at, i) => place(`tiles:${i}`, byMetres(51.5, -0.1, at), 'KEW', 'wild'))]),
+      ...[59, 61].map((metres) => [[place('osm:node/1', [69.65, 18.96], 'Prestvannet', 'water')], allRound(metres / Math.SQRT2).map((at, i) => place(`tiles:${i}`, byMetres(69.65, 18.96, at), 'Prestvannet', 'wild'))]), // far north a degree of longitude is short
       ...[14.8, 15.2].map((metres) => [[place('osm:node/1', [51.5, -0.1], 'Tap', 'fountain')], [[metres, 0], [0, metres], [-metres, 0], [0, -metres]].map((at, i) => place(`tiles:${i}`, byMetres(51.5, -0.1, at), 'Well', 'fountain'))]),
       [[place('osm:node/1', [51.5, -0.1], '', 'green')], [place('osm:node/2', [51.5002, -0.1], '', 'wild')]], // no name isn't the same name
       [[place('osm:node/1', [51.5, -0.1], 'Kew', 'green')], [place('osm:node/2', [51.6, -0.1], 'Lake', 'water')], [place('osm:node/2', [51.7, -0.1], 'Pond', 'water')]], // the same id, elsewhere
@@ -59,7 +60,7 @@ export const tables = {
     rows: [[[], 11473, -22], [[[null, 51, -1, 52, 1]], 11473, -22], [[['urban', 51, -1, 52, -0.1], ['water', 51, -0.1, 52, 1]], 11474, -23], [[], -7541, 27955], [[['urban', 51.5346, -0.1567, 51.5349, -0.1563], ['water', 51, -1, 52, 1]], 11473, -22]], // the last: only a seventh try would be on land
   },
   'scenes.knownSpot': {
-    // Looked up now, with map data only west of a meridian, and again some hours later with all of it: what was remembered each time, and that it changes nothing.
+    // Now, with map data only west of a meridian, and some hours later with all of it: what was remembered each time, and that it changes nothing.
     ask: (meridian, hours) => {
       const spots = new Map();
       const at = (h, biomeAt, known) => generateScenes({ seed: SEED, lat: 51.5313, lng: -0.16, timeMs: T0 + h * 3600e3, biomeAt, rules: CONFIG.SCENES, spots: known });

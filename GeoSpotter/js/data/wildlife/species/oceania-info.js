@@ -1,7 +1,7 @@
-// More about the species at home in Australia, New Zealand, New Guinea and the Pacific islands. What each field means: data/wildlife/species-info.js, which joins these files.
+// More about the species at home in Australia, New Zealand, New Guinea and the Pacific islands. The fields: data/wildlife/species-info.js.
 
 export const OCEANIA_INFO = {
-  // ───────────────────────── Birds ─────────────────────────
+  // --- birds ---
   'rainbow-lorikeet': { size: ['length', 25, 30], weight: [75, 157], family: 'Psittaculidae', status: 'LC',
     life: "Often 10 years or more", food: "Nectar, pollen and fruit",
     spot: "Screeching in flowering gum trees, always in pairs or flocks.",
@@ -83,7 +83,7 @@ export const OCEANIA_INFO = {
   'australian-brushturkey': { size: ['length', 60, 75], weight: [1700, 2900], family: 'Megapodiidae', status: 'LC',
     life: "15 to 20 years", food: "Insects, seeds and fallen fruit",
     spot: "In parks in Brisbane, raking your garden into a heap.",
-    facts: ["He uses his beak as a thermometer, and keeps the heap at 33 degrees.",
+    facts: ["He uses his beak as a thermometer, and keeps his heap of leaves at 33 degrees.",
       "Chicks dig their way out, and can run and fly within hours. They never meet their parents."] },
   'silver-gull': { size: ['length', 38, 43], weight: [265, 315], family: 'Laridae', status: 'LC',
     life: "Up to 25 years", food: "Fish, insects and chips",
@@ -193,7 +193,7 @@ export const OCEANIA_INFO = {
     facts: ["They take turns in the middle, where it's warm.",
       "It dives deeper than any other bird: more than 500 metres."] },
 
-  // ───────────────────────── Mammals ─────────────────────────
+  // --- mammals ---
   'common-brushtail-possum': { size: ['body', 35, 55], weight: [1200, 4500], family: 'Phalangeridae', status: 'LC',
     life: "Up to about 13 years", food: "Leaves, flowers and fruit",
     spot: "After dark in parks and on roofs: two shining eyes and a bushy tail.",
@@ -277,7 +277,7 @@ export const OCEANIA_INFO = {
     spot: "Over Suva at sunset. By day in a big tree, wrapped in its wings.",
     facts: ["Without it many trees on the islands would have nobody to carry their seeds."] },
 
-  // ───────────────────────── Insects ─────────────────────────
+  // --- insects ---
   'ulysses-butterfly': { size: ['wingspan', 10, 14], family: 'Papilionidae',
     life: "A few weeks as a butterfly", food: "Nectar, from pink flowers above all",
     spot: "In the rainforest near Cairns, a blue flash that comes and goes.",
@@ -295,7 +295,7 @@ export const OCEANIA_INFO = {
     spot: "High over the rainforest in one small part of New Guinea.",
     facts: ["Its caterpillars eat only one kind of vine, and live only where that grows."] },
 
-  // ───────────────────────── Spiders ─────────────────────────
+  // --- spiders ---
   'redback-spider': { size: ['body', 0.4, 1], family: 'Theridiidae',
     life: "2 or 3 years for her, half a year for him", food: "Ants, beetles and other small animals",
     spot: "Under garden chairs and in sheds. Look, never touch: her bite hurts.",
@@ -305,7 +305,7 @@ export const OCEANIA_INFO = {
     spot: "On dry leaves in spring, with a magnifying glass and a lot of patience.",
     facts: ["He's as big as a grain of rice."] },
 
-  // ───────────────────────── Amphibians ─────────────────────────
+  // --- amphibians ---
   'green-tree-frog': { size: ['length', 7, 11], weight: [30, 70], family: 'Hylidae', status: 'LC',
     life: "10 years, in a terrarium more than 20", food: "Insects and spiders",
     spot: "In the toilet or the letter box of a house in Queensland. Really.",
@@ -320,7 +320,7 @@ export const OCEANIA_INFO = {
     spot: "By a pond in a garden in Perth, on a warm evening.",
     facts: ["It changes colour with the weather: brown when it's cold, bright green with gold in the sun."] },
 
-  // ───────────────────────── Reptiles ─────────────────────────
+  // --- reptiles ---
   'saltwater-crocodile': { size: ['length', 300, 600], weight: [200000, 1000000], family: 'Crocodylidae', status: 'LC',
     life: "70 years or more", food: "Fish, birds and whatever comes to drink",
     spot: "From a big boat with a guide, never from the bank. Where there's a sign, stay away from the water.",
@@ -361,14 +361,14 @@ export const OCEANIA_INFO = {
     spot: "High in a tree in the forest of Fiji.",
     facts: ["It turns from green to nearly black when it's angry."] },
 
-  // ───────────────────────── Shore life ─────────────────────────
+  // --- shore life ---
   'coconut-crab': { size: ['body', 20, 40], weight: [1000, 4000], family: 'Coenobitidae', status: 'VU',
     life: "50 years or more", food: "Fruit, nuts and what the sea leaves",
     spot: "On a tropical island at night, on the trunk of a palm.",
     facts: ["As a baby it carries a shell on its back, like its family, the hermit crabs.",
       "It drowns if it stays in the water."] },
 
-  // ───────────────────────── Plants ─────────────────────────
+  // --- plants ---
   'sturts-desert-pea': { size: ['flower', 7, 9], family: 'Fabaceae',
     life: "One or two years", food: "Honeyeaters",
     spot: "On red sand after rain, along the road like a red carpet.",
@@ -411,7 +411,7 @@ export const OCEANIA_INFO = {
     spot: "North of Perth in August and September, after a wet winter.",
     facts: ["Its petals feel like paper, and a dried bunch stays pretty for years."] },
 
-  // ───────────────────────── Trees ─────────────────────────
+  // --- trees ---
   'river-red-gum': { size: ['height', 1500, 4000], family: 'Myrtaceae', status: 'NT',
     life: "Hundreds of years", food: "Cockatoos, koalas and bees",
     spot: "Along rivers, with smooth bark in white, grey and pink.",
@@ -443,7 +443,7 @@ export const OCEANIA_INFO = {
     spot: "Next to a house on almost every island in the Pacific.",
     facts: ["The mutiny on the Bounty happened with a thousand little breadfruit trees on board."] },
 
-  // ───────────────────────── Fungi & lichens ─────────────────────────
+  // --- fungi & lichens ---
   'ghost-fungus': { size: ['cap', 5, 30], family: 'Omphalotaceae',
     life: "A few weeks", food: "Dead and dying trees",
     spot: "In a dark forest in autumn. Switch off your lamp and wait ten minutes.",

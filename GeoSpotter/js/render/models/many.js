@@ -1,19 +1,15 @@
-// Many things in a few draw calls. Both classes work the same way: begin(), add() everything that should
-// be there, end(). What isn't added again is gone.
-//   ManyModels  copies of models (far animals and places, gems): one draw call per kind of model
-//   ManyMarks   flat marks on the ground and light beams: one draw call for all of them
+// Many things in few draw calls: ManyModels has one for each geometry, ManyMarks one for all marks. Both work the same way:
+// begin(), add() everything that should be there, end(). What isn't added again is gone.
 
 import * as THREE from 'three';
 import { manyMaterial } from './toon.js';
 
-/** Room for n things: the next power of two, so growing is rare. */
 const roomFor = (n) => 2 ** Math.ceil(Math.log2(Math.max(16, n)));
 
 export class ManyModels {
-  /** @param {THREE.Object3D} parent */
   constructor(parent) {
     this.parent = parent;
-    this.sets = new Map(); // geometry → {mesh, n, matrix, color, phase}
+    this.sets = new Map(); // geometry → {mesh, room, n, matrix, color, phase}
   }
 
   begin() {
@@ -21,11 +17,10 @@ export class ManyModels {
   }
 
   /**
-   * One copy of a model.
-   * @param {THREE.BufferGeometry} geometry  farGeometry(…) in render/models/model-kit.js
-   * @param {number} yaw    radians
-   * @param {THREE.Color} color  the model's own colour
-   * @param {number} phase  where in its idle movement it is (radians)
+   * @param {THREE.BufferGeometry} geometry  from farGeometry() (model-kit.js)
+   * @param {number} yaw  radians
+   * @param {THREE.Color} color
+   * @param {number} phase  shifts its idle movement, so copies don't move in step
    */
   add(geometry, x, y, z, yaw, scale, color, phase = 0) {
     let set = this.sets.get(geometry);
@@ -61,16 +56,15 @@ export class ManyModels {
     }
   }
 
-  /** A mesh with room for more copies; the ones added so far move over. */
   #grow(geometry, old) {
     const room = roomFor((old?.n || 0) + 1);
-    const own = new THREE.BufferGeometry(); // shares the model's data, with its own `phase` per copy
+    const own = new THREE.BufferGeometry(); // shares the model's attributes, and has a `phase` for each copy
     for (const [name, a] of Object.entries(geometry.attributes)) own.setAttribute(name, a);
     own.setIndex(geometry.index);
     own.setAttribute('phase', new THREE.InstancedBufferAttribute(new Float32Array(room), 1));
     const mesh = new THREE.InstancedMesh(own, manyMaterial, room);
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(room * 3), 3);
-    mesh.frustumCulled = false; // the copies stand all around the player
+    mesh.frustumCulled = false; // the copies stand all around you
     for (const a of [mesh.instanceMatrix, mesh.instanceColor, own.attributes.phase]) a.setUsage(THREE.DynamicDrawUsage);
     mesh.instanceMatrix.array.fill(0);
     const set = { mesh, room, n: old?.n || 0, matrix: mesh.instanceMatrix.array, color: mesh.instanceColor.array, phase: own.attributes.phase.array };
@@ -89,8 +83,7 @@ const STRIDE = 9; // x y z size · r g b alpha · shape
 
 export class ManyMarks {
   /**
-   * @param {THREE.Object3D} parent
-   * @param {THREE.BufferGeometry} geometry  drawn once per mark, scaled by its size
+   * @param {THREE.BufferGeometry} geometry  of one mark
    * @param {THREE.ShaderMaterial} material  reads the attributes `at` (x y z size), `tone` (colour and alpha) and `shape`
    */
   constructor(parent, geometry, material, { layer = 0, order = 0 } = {}) {
@@ -110,7 +103,6 @@ export class ManyMarks {
     this.n = 0;
   }
 
-  /** @param {number} shape  what the material makes of it (render/map/decals.js) */
   add(x, y, z, size, color, alpha, shape = 0) {
     if (this.n === this.room) this.#room(this.room * 2);
     const d = this.data.array;

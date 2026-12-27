@@ -1,20 +1,18 @@
-// Factory farms near the player, from the packed list of verified sites (CONFIG.FARMS). Pure; port 1:1.
-//
-// The list groups farms by whole degree, "lat_lng" (rounded down), as flat triplets
-// [lat, lng, type, lat, lng, type, …]: the rest of the degree in 1/10 000 (about 10 m) and the farm's
-// type (a key of FARMS.TYPES). A farm's id is its position, so it stays the same when the list is rebuilt.
+// Factory farms near you, from the packed list (CONFIG.FARMS.DATA_URL): for each whole degree, "lat_lng" (rounded down), flat triplets
+// [lat, lng, type, …] of the rest of the degree in 1/10 000 and a key of FARMS.TYPES.
 
 import { haversineM } from '../base/geo.js';
+import { cosLat, M_PER_DEG_LAT } from '../world/grid.js';
 
 const SCALE = 10000;
 
 /**
  * @param {Record<string, (number|string)[]>} cells
- * @returns {{id:string, lat:number, lng:number, type:string}[]} the farms within `radiusM`, in list order
+ * @returns {{id:string, lat:number, lng:number, type:string}[]}  id: where it is, so it stays the same when the list is made again
  */
 export function farmsAround(cells, lat, lng, radiusM) {
-  const dLat = radiusM / 111320;
-  const dLng = dLat / Math.max(0.05, Math.cos((lat * Math.PI) / 180));
+  const dLat = radiusM / M_PER_DEG_LAT;
+  const dLng = dLat / cosLat(lat);
   const out = [];
   for (let cy = Math.floor(lat - dLat); cy <= Math.floor(lat + dLat); cy++) {
     for (let cx = Math.floor(lng - dLng); cx <= Math.floor(lng + dLng); cx++) {

@@ -1,7 +1,7 @@
-// More about the species at home in Africa and the Middle East. What each field means: data/wildlife/species-info.js, which joins these files.
+// More about the species at home in Africa and the Middle East. The fields: data/wildlife/species-info.js.
 
 export const AFRICA_INFO = {
-  // ───────────────────────── Birds ─────────────────────────
+  // --- birds ---
   'hadeda-ibis': { size: ['length', 65, 76], weight: [1000, 1500], family: 'Threskiornithidae', status: 'LC',
     food: "Worms, insects and snails",
     spot: "You hear them first: a few loud shouts over the rooftops at dawn.",
@@ -137,7 +137,7 @@ export const AFRICA_INFO = {
     spot: "In the forests in the southwest of Mauritius, quietly eating leaves.",
     facts: ["It lives where the dodo lived, and is a cousin of it."] },
 
-  // ───────────────────────── Mammals ─────────────────────────
+  // --- mammals ---
   'rock-hyrax': { size: ['body', 40, 50], weight: [1800, 5000], family: 'Procaviidae', status: 'LC',
     life: "Up to about 12 years", food: "Grass, leaves and bark",
     spot: "On sunny rocks in the morning, lying together in a heap.",
@@ -293,7 +293,7 @@ export const AFRICA_INFO = {
     spot: "In the forest of Kirindy in the dry season, with a guide.",
     facts: ["It climbs down a tree head first, by turning its back feet around."] },
 
-  // ───────────────────────── Insects ─────────────────────────
+  // --- insects ---
   'desert-locust': { size: ['body', 4.5, 7.5], family: 'Acrididae',
     life: "3 to 6 months", food: "Leaves",
     spot: "In dry grass after rain. Usually alone, green or brown, and shy.",
@@ -329,13 +329,13 @@ export const AFRICA_INFO = {
     spot: "In the rainforest of Madagascar near a lamp, if you're very lucky.",
     facts: ["It spins a silver cocoon with little holes, so the rain can run out."] },
 
-  // ───────────────────────── Snails & shells ─────────────────────────
+  // --- snails & shells ---
   'giant-african-snail': { size: ['shell', 8, 20], weight: [60, 250], family: 'Achatinidae',
     life: "5 or 6 years, a few 10", food: "Leaves, fruit and fallen flowers",
     spot: "In gardens after a warm evening shower. Look, don't touch.",
     facts: ["When it's too dry it closes its door with a lid of slime and sleeps until the rain."] },
 
-  // ───────────────────────── Amphibians ─────────────────────────
+  // --- amphibians ---
   'african-bullfrog': { size: ['length', 11, 24], weight: [400, 1500], family: 'Pyxicephalidae', status: 'LC',
     life: "Up to 20 years, in a terrarium 45", food: "Insects, mice and other frogs",
     spot: "In a rain puddle in the savanna, once a year, after the first big storm.",
@@ -345,7 +345,7 @@ export const AFRICA_INFO = {
     spot: "In a ditch in the village of Maroantsetra after rain.",
     facts: ["If a snake bites it, it gives off glue, and the snake lets go."] },
 
-  // ───────────────────────── Reptiles ─────────────────────────
+  // --- reptiles ---
   'red-headed-rock-agama': { size: ['length', 13, 30], family: 'Agamidae', status: 'LC',
     food: "Ants, beetles and grasshoppers",
     spot: "On warm walls and rocks in the middle of the day, nodding its head.",
@@ -388,13 +388,13 @@ export const AFRICA_INFO = {
     spot: "In the shade at noon. When it stands tall with its neck out, it's asking a bird to pick off its ticks.",
     facts: ["One of them, Jonathan, hatched around 1832: before there were light bulbs."] },
 
-  // ───────────────────────── Fish ─────────────────────────
+  // --- fish ---
   'mudskipper': { size: ['length', 8, 16], family: 'Oxudercidae', status: 'LC',
     life: "About 5 years", food: "Small crabs and insects",
     spot: "On the mud between the mangroves at low tide.",
     facts: ["It keeps a sip of water in its cheeks, to breathe with on land."] },
 
-  // ───────────────────────── Plants ─────────────────────────
+  // --- plants ---
   'garden-tulip': { size: ['height', 20, 60], family: 'Liliaceae',
     life: "The bulb comes back for years", food: "A bed for bees: they sleep in it on cold nights",
     spot: "In parks and gardens in April and May.",
@@ -408,7 +408,7 @@ export const AFRICA_INFO = {
   'papyrus': { size: ['height', 200, 500], family: 'Cyperaceae', status: 'LC',
     life: "Its roots go on for years", food: "Birds and hippos hide in it",
     spot: "Along lakes and slow rivers, a green mop on a long stem.",
-    facts: ["They built boats from it too."] },
+    facts: ["The Egyptians even built boats from it."] },
   'bitter-aloe': { size: ['height', 200, 300], family: 'Asphodelaceae', status: 'LC',
     life: "Up to 150 years", food: "Sunbirds, bees and baboons like its nectar",
     spot: "On dry hills in the Eastern Cape in winter, like candlesticks.",
@@ -418,7 +418,7 @@ export const AFRICA_INFO = {
     spot: "On a tree in the warm forest near the sea.",
     facts: ["It smells sweetest after dark, for a visitor that flies at night."] },
 
-  // ───────────────────────── Trees ─────────────────────────
+  // --- trees ---
   'baobab': { size: ['height', 600, 2500], family: 'Malvaceae',
     life: "Many centuries. The oldest known reached about 2,450 years", food: "Fruit bats, baboons and elephants",
     spot: "A fat trunk on the savanna, bare for much of the year.",

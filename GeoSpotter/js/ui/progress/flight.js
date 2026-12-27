@@ -1,14 +1,11 @@
-// What you just earned flies to where it's kept: XP as green sparks into the ring around your profile, pollen as yellow motes into the
-// ring around the flower, film and meals into the bag, and the photo you took along with them. Beside the button a number counts
-// up as it lands. It's only a show: all of it is yours before it starts, nothing waits for it, and land() (your next tap) lets
-// everything arrive at once.
-//
-// Everything that flies is drawn on one canvas over the map, so fifty sparks cost no more than one.
+// What you just earned flies to where it's kept, all on one canvas over the map. It's only a show: all of it is yours before it starts.
 
-import { drawIcon, svgIcon } from '../../data/screens/icons.js';
+import { drawIcon, svgIcon } from '../../render/base/icon.js';
+import { dotsPerPx } from '../../render/base/pixels.js';
 import { COLORS, CRAYONS } from '../../data/screens/theme.js';
 import { disc, paper } from '../../render/base/paper.js';
-import { reduceMotion, replay } from '../base/motion.js';
+import { replay } from '../base/motion.js';
+import { reduceMotion } from '../../render/base/motion.js';
 
 const $ = (id) => document.getElementById(id);
 const BUTTON = { profile: 'btn-profile', bag: 'btn-bag', corner: 'btn-corner' };
@@ -20,7 +17,7 @@ const HOME_S = 0.6; // …and is drawn in
 const HURRY = 10; // this many times as fast once you do something else
 const READ_MS = 1200; // the numbers stay this long after the last one landed
 const MOTES = { from: 7, to: 20, full: 150 }; // how many sparks or motes: more for more XP or pollen, up to this much
-const ICONS = 4; // of one thing at most: three rolls of film are three little rolls
+const ICONS = 4; // of one thing at most
 const SIZE = { spark: 17, mote: 19, icon: 40 }; // px
 const TRAIL = 5; // where it just was, fainter and fainter
 const SPRITE = 96; // px of the drawing they're made from
@@ -29,7 +26,6 @@ const easeOut = (k) => 1 - (1 - k) ** 3;
 const easeIn = (k) => k * k * (1.4 * k + 0.6) * 0.5;
 const between = ([a, b]) => a + Math.random() * (b - a);
 
-/** The middle of a button on screen. */
 function middleOf(id) {
   const r = $(id).getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
@@ -37,14 +33,13 @@ function middleOf(id) {
 
 const sprites = new Map();
 
-/** What one of them looks like, drawn once: a spark (a green star with four points), a yellow mote of pollen, or an icon on a dark disc. */
+/** What one of them looks like, drawn once. kind: a key of DRAW */
 function spriteOf(kind, icon = '') {
   const key = kind + icon;
   if (!sprites.has(key)) sprites.set(key, paper(SPRITE, SPRITE, (g) => DRAW[kind](g, SPRITE / 2, icon)));
   return sprites.get(key);
 }
 
-/** A colour with a rim, so it shows on grass as well as on snow. */
 function rimmed(g, colour, rim) {
   g.lineJoin = 'round';
   g.lineWidth = 11;
@@ -92,12 +87,11 @@ export class RewardFlight {
       })
     );
     this.layer.append(this.canvas, ...Object.values(this.gains));
-    this.flying = []; // {sprite, size, path, delay, hang, trail, landed()}
-    this.shows = new Set(); // what hasn't landed yet: {left, finish()}
+    this.flying = []; // {sprite, size, start, top, to, bend, t, hang, trail, show, landed()}; t: seconds, below 0 it hasn't left yet
+    this.shows = new Set(); // what hasn't landed yet: {left, landed(), finish()}
     this.speed = 1;
   }
 
-  /** Is something still in the air? */
   get busy() {
     return this.shows.size > 0;
   }
@@ -162,7 +156,7 @@ export class RewardFlight {
   }
 
   /**
-   * The other way: motes of pollen leave the flower, one for each point.
+   * Motes of pollen leave the flower, one for each point.
    * @param {{x:number, y:number}[]} points  on screen
    */
   scatter(points) {
@@ -177,7 +171,7 @@ export class RewardFlight {
     });
   }
 
-  /** You're doing something else: let everything arrive now. */
+  /** Let everything arrive now. */
   land() {
     if (this.busy) this.speed = HURRY;
     this.print?.updatePlaybackRate(HURRY);
@@ -207,7 +201,7 @@ export class RewardFlight {
     return done;
   }
 
-  // --- the numbers beside the buttons ---------------------------------------------------------------------
+  // --- the numbers beside the buttons ---
 
   /** A line with an icon and a number that counts up: returns what to call with how much of it is in (0…1). */
   #gain({ icon, count, target }) {
@@ -245,9 +239,8 @@ export class RewardFlight {
     }, READ_MS);
   }
 
-  // --- what flies -------------------------------------------------------------------------------------------
+  // --- what flies ---
 
-  /** The photo you took shrinks into the bag. */
   #sendPrint({ src, rect }, show, arrive) {
     const img = Object.assign(new Image(), { src, alt: '', className: 'flight-print' });
     Object.assign(img.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
@@ -279,7 +272,7 @@ export class RewardFlight {
     const dt = Math.min(0.05, (now - this.last) / 1000) * this.speed;
     this.last = now;
     const g = canvas.getContext('2d');
-    const dpr = Math.min(2, devicePixelRatio);
+    const dpr = dotsPerPx();
     const [w, h] = [innerWidth, innerHeight];
     if (canvas.width !== w * dpr || canvas.height !== h * dpr) Object.assign(canvas, { width: w * dpr, height: h * dpr });
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -311,7 +304,7 @@ export class RewardFlight {
     if (!this.frame) g.clearRect(0, 0, w, h);
   };
 
-  /** Where it is now, and how big (k): out in a burst, a moment afloat, then in a bend to its button. */
+  /** Where it is now, and how big (k). */
   #place(p, to) {
     const { start, top } = p;
     if (p.t < OUT_S) {

@@ -1,7 +1,7 @@
-// Species at home in Australia, New Zealand, New Guinea and the Pacific islands. What each field means: data/wildlife/catalog.js, which joins these files.
+// Species at home in Australia, New Zealand, New Guinea and the Pacific islands. The fields: data/wildlife/catalog.js.
 
 export const OCEANIA = [
-  // ───────────────────────── Birds ─────────────────────────
+  // --- birds ---
   { id: 'rainbow-lorikeet', name: "Rainbow lorikeet", sci: 'Trichoglossus moluccanus', group: 'bird', role: 'pollinator', approach: 'quick', art: 'parrot', tint: '#2f80c4',
     coat: { main: '#3fae49', light: '#f0632a', head: '#2f62c8', dark: '#2f9443', beak: '#e8452e', leg: '#7d8578' },
     lives: 'east-australia tropical-north', brought: 'west-australia new-zealand tasmania', biomes: 'urban park forest', time: 'day', rarity: 1,
@@ -172,7 +172,7 @@ export const OCEANIA = [
     visits: { regions: 'west-australia new-zealand tasmania' }, biomes: 'beach', rarity: 4,
     fact: "Dads stand together for two months in the dark at minus fifty, each with an egg on his feet." },
 
-  // ───────────────────────── Mammals ─────────────────────────
+  // --- mammals ---
   { id: 'common-brushtail-possum', name: "Common brushtail possum", sci: 'Trichosurus vulpecula', group: 'mammal', role: 'nibbler', approach: 'night', art: 'squirrel', tint: '#747080',
     coat: { main: '#8a8788', light: '#ece3d3', dark: '#2b292c' },
     lives: 'east-australia tasmania west-australia', brought: 'new-zealand', biomes: 'urban park forest', time: 'twilight night', rarity: 1,
@@ -246,7 +246,7 @@ export const OCEANIA = [
     lives: 'south-seas', biomes: 'forest park urban', time: 'twilight night', rarity: 1,
     fact: "On many islands it's the only mammal that got there by itself." },
 
-  // ───────────────────────── Insects ─────────────────────────
+  // --- insects ---
   { id: 'ulysses-butterfly', name: "Ulysses butterfly", sci: 'Papilio ulysses', group: 'insect', role: 'pollinator', approach: 'quick', art: 'butterfly', tint: '#1f6fd0',
     coat: { main: '#2a8cf0', light: '#15161a', dark: '#101116' },
     lives: 'tropical-north new-guinea', biomes: 'forest park', time: 'day', weather: 'clear', rarity: 3,
@@ -264,7 +264,7 @@ export const OCEANIA = [
     lives: 'new-guinea', biomes: 'forest', time: 'day', rarity: 4,
     fact: "It's the biggest butterfly in the world. She is as wide as a big school ruler is long." },
 
-  // ───────────────────────── Spiders ─────────────────────────
+  // --- spiders ---
   { id: 'redback-spider', name: "Redback spider", sci: 'Latrodectus hasselti', group: 'spider', role: 'hunter', approach: 'wary', art: 'spider', tint: '#c22a2a',
     coat: { main: '#1f1c1e', dark: '#d2262a' },
     lives: 'east-australia west-australia', brought: 'new-zealand japan tasmania', biomes: 'urban', time: 'night', rarity: 2,
@@ -274,7 +274,7 @@ export const OCEANIA = [
     lives: 'east-australia west-australia tasmania', biomes: 'meadow forest', seasons: 'spring', time: 'day', weather: 'clear', rarity: 4,
     fact: "He lifts a rainbow fan, waves two legs and dances for her." },
 
-  // ───────────────────────── Amphibians ─────────────────────────
+  // --- amphibians ---
   { id: 'green-tree-frog', name: "Australian green tree frog", sci: 'Ranoidea caerulea', group: 'amphibian', role: 'catcher', approach: 'night', art: 'frog', tint: '#4f9a4a',
     coat: { main: '#6fbf5a', light: '#eef2d8' },
     lives: 'tropical-north east-australia new-guinea', biomes: 'park urban wetland forest', time: 'night', weather: 'rain', rarity: 2,
@@ -288,7 +288,7 @@ export const OCEANIA = [
     lives: 'west-australia', biomes: 'wetland water park urban', time: 'twilight night', weather: 'rain', rarity: 1,
     fact: "Listen in spring: it sounds just like a motorbike that changes gear." },
 
-  // ───────────────────────── Reptiles ─────────────────────────
+  // --- reptiles ---
   { id: 'saltwater-crocodile', name: "Saltwater crocodile", sci: 'Crocodylus porosus', group: 'reptile', role: 'hunter', approach: 'wary', art: 'crocodile', tint: '#6f7350',
     coat: { main: '#73755a', light: '#cfc8a2', dark: '#4f513a' },
     lives: 'tropical-north borneo new-guinea malay-islands india', biomes: 'wetland water beach', rarity: 4,
@@ -326,13 +326,13 @@ export const OCEANIA = [
     lives: 'south-seas', biomes: 'forest', time: 'day', rarity: 4,
     fact: "All its family lives in America, 8,000 kilometres away. Probably it once floated here on a tree." },
 
-  // ───────────────────────── Shore life ─────────────────────────
+  // --- shore life ---
   { id: 'coconut-crab', name: "Coconut crab", sci: 'Birgus latro', group: 'shore', role: 'recycler', approach: 'wary', art: 'crab', tint: '#4a5a8a',
     coat: { main: '#4a5284', light: '#7a7aa0', bar: '#5f5a8a' },
     lives: 'south-seas malay-islands indian-ocean', biomes: 'beach forest', time: 'night', rarity: 4,
     fact: "It's the biggest animal on land without bones, and it opens coconuts by hand." },
 
-  // ───────────────────────── Plants ─────────────────────────
+  // --- plants ---
   { id: 'sturts-desert-pea', name: "Sturt's desert pea", sci: 'Swainsona formosa', group: 'plant', role: 'blossom', approach: 'calm', art: 'orchid', tint: '#c8242a',
     coat: { main: '#d9242a', light: '#c01c22', crest: '#1c1c20' },
     lives: 'outback west-australia', biomes: 'meadow', time: 'day', weather: 'rain', rarity: 3,
@@ -374,7 +374,7 @@ export const OCEANIA = [
     lives: 'west-australia outback', biomes: 'meadow', seasons: 'spring', time: 'day', weather: 'rain', rarity: 2,
     fact: "After a good rain it covers the ground to the horizon, pink and white." },
 
-  // ───────────────────────── Trees ─────────────────────────
+  // --- trees ---
   { id: 'river-red-gum', name: "River red gum", sci: 'Eucalyptus camaldulensis', group: 'tree', role: 'builder', approach: 'scenic', art: 'tree', tint: '#62897b',
     coat: { main: '#7f9670', wood: '#d3bfa6' },
     lives: 'east-australia west-australia outback', brought: 'mediterranean iberia pacific-coast maghreb southern-africa india andes southern-cone brazil east-africa madagascar china middle-east cape macaronesia tasmania', 
@@ -405,7 +405,7 @@ export const OCEANIA = [
     lives: 'south-seas new-guinea', brought: 'caribbean hawaii malay-islands india indian-ocean', biomes: 'park urban forest', rarity: 1,
     fact: "The first people of the Pacific took it along in their canoes, from island to island." },
 
-  // ───────────────────────── Fungi & lichens ─────────────────────────
+  // --- fungi & lichens ---
   { id: 'ghost-fungus', name: "Ghost fungus", sci: 'Omphalotus nidiformis', group: 'fungus', role: 'recycler', approach: 'night', art: 'bracket', tint: '#7f9a8a',
     coat: { main: '#e9e2cf', white: '#d6f0d0', dark: '#c9bfa8' },
     lives: 'east-australia tasmania west-australia', biomes: 'forest park', seasons: 'autumn winter', time: 'night', weather: 'rain', rarity: 3,

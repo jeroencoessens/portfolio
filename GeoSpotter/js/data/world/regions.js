@@ -1,24 +1,16 @@
-// Where on Earth things live: the regions a species can be at home in (`lives`, `winters`, `brought` and `visits` in
-// data/wildlife/catalog.js), as rough outlines drawn by hand. They follow countries and climate together: Lapland, the Nordic countries,
-// Europe. What a place has is decided by all the regions it's in, the nearest ring first (core/world/regions.js). Both apps use it
-// (exported to the Unity app), so constants only.
-//
-// A region: { name, ring, apart, parts, at, shapes }
+// The regions a species can be at home in (data/wildlife/catalog.js), as rough outlines: they only have to be right about where people walk. A place is in
+// several at once (core/world/regions.js). They have to stay in the order of their rings: the nearest first. A region: { name, ring, apart, parts, at, shapes }
 //   ring    1 a landscape with its own climate · 2 a country, or a few · 3 a continent · 4 half the world, and everywhere ('*')
-//   apart   an island or the polar ice: what lives on the continent around it isn't there, unless it names this region too
-//   parts   the parts of the world it lies in, the one it belongs to most first: that decides which lost rolls its species are on (at the
-//           end of the table: they're regions too, and core/world/regions.js draws their borders)
-//   at      a town in it, [latitude, longitude], that isn't in a smaller region too: where the collection shows it from, and where the
-//           debug panel takes you
-//   shapes  outlines, as [latitude, longitude] corners; they may run out to sea
-// In order of their rings: whoever asks gets the nearest first. An outline only has to be right about where people walk, so a border
-// is as straight as it can be. Which cities are in which region is written down in tools/golden/world.js.
+//   apart   an island or the polar ice: the rings around it don't count there, only '*'
+//   parts   the parts of the world it lies in (the last ones of the table), the one it belongs to most first: that's whose lost rolls its species are on
+//   at      a town in it that isn't in a smaller region too, [latitude, longitude]
+//   shapes  outlines of [latitude, longitude] corners; they may run out to sea
 
 /** An outline with straight sides: south, west, north, east. */
 const box = (s, w, n, e) => [[s, w], [n, w], [n, e], [s, e]];
 
 export const REGIONS = {
-  // ───────────────────────── Ring 1: a landscape with its own climate ─────────────────────────
+  // --- ring 1: a landscape with its own climate ---
   lapland: { name: 'Lapland', ring: 1, parts: ['palearctic'], at: [66.5, 25.73], shapes: [
     [[65.3, 13], [68.5, 13], [70.1, 18], [71.5, 25], [71, 31.3], [69.4, 31.1], [67, 30.2], [65.3, 29.8]]] },
   arctic: { name: 'The Arctic', ring: 1, parts: ['nearctic', 'palearctic'], at: [64.5, -165.41], shapes: [
@@ -70,7 +62,7 @@ export const REGIONS = {
     [[-20, 119], [-19, 130], [-20, 140], [-26, 145.5], [-31.5, 146], [-33.5, 141], [-30.5, 136], [-30, 122]]] },
   tasmania: { name: 'Tasmania', ring: 1, apart: true, parts: ['australasian'], at: [-42.88, 147.33], shapes: [box(-44, 144, -39.4, 149)] },
 
-  // ───────────────────────── Ring 2: a country, or a few ─────────────────────────
+  // --- ring 2: a country, or a few ---
   nordic: { name: 'The Nordic countries', ring: 2, parts: ['palearctic'], at: [60.17, 24.94], shapes: [
     [[54.5, 7.8], [57.5, 6], [62, 3.5], [71.5, 20], [71.6, 31.2], [69.4, 31.1], [69, 28.8], [66.8, 29.8], [64.5, 30.1], [62.9, 31.7], [60.5, 27.8], [59.9, 25.5], [59.6, 20.5], [57.8, 19.9], [55, 16], [54.5, 12.5], [54.8, 9.5]]] },
   iceland: { name: 'Iceland & the Faroes', ring: 2, apart: true, parts: ['palearctic'], at: [64.15, -21.94], shapes: [box(63, -25, 67, -13), box(61.3, -7.8, 62.5, -6.1)] },
@@ -140,8 +132,8 @@ export const REGIONS = {
   hawaii: { name: 'Hawaii', ring: 2, parts: ['australasian'], at: [21.31, -157.86], shapes: [box(18.5, -160.6, 22.6, -154.6)] },
   'south-seas': { name: 'Fiji & the South Seas', ring: 2, parts: ['australasian'], at: [-18.14, 178.44], shapes: [box(-30, 155, 20, 180), box(-30, -180, 10, -130), box(1, 131, 20, 155)] },
 
-  // ───────────────────────── Ring 3: a continent ─────────────────────────
-  // Outside Europe and Asia that's the part of the world itself (below).
+  // --- ring 3: a continent ---
+  // Outside Europe and Asia that's the part of the world itself, below.
   europe: { name: 'Europe', ring: 3, parts: ['palearctic'], at: [48.86, 2.35], shapes: [
     [[72, -10], [82, -10], [82, 68], [68, 68], [60, 60], [51.5, 59], [51, 55], [48, 47], [43, 47.5], [41.8, 47], [41.3, 41.5], [41.9, 35], [41.3, 30.2], [40.75, 29.2], [40.5, 27.5], [39.9, 26], [36, 28.4], [34.6, 27], [34.6, 23], [36.2, 19], [35.6, 14.9], [35.4, 12.3], [37, 11.6], [38.3, 8.3], [38.2, 3], [36.6, -1], [36.1, -3], [35.93, -5.5], [36.2, -9.5], [36, -32], [59, -32], [59, -25], [67.5, -25], [67.5, -10]]] },
   'near-east': { name: 'North Africa & the Middle East', ring: 3, parts: ['palearctic'], at: [33.89, 35.5], shapes: [
@@ -149,9 +141,8 @@ export const REGIONS = {
   'east-asia': { name: 'East Asia', ring: 3, parts: ['palearctic', 'indomalayan'], at: [37.57, 126.98], shapes: [
     [[42.5, 100], [42.5, 110], [46.5, 120], [50, 120], [53.5, 121], [53, 126], [48, 131], [48.3, 135], [45, 133.5], [45.7, 139], [45.7, 147], [42, 147], [35, 142], [30, 132], [24, 126], [21.5, 121.5], [18, 112], [18, 108], [21.6, 108], [23, 105.5], [22.5, 101], [26, 98.5], [28.5, 97], [28, 86], [30.5, 80], [35, 79], [36, 95]]] },
 
-  // ───────────────────────── The parts of the world, and everywhere ─────────────────────────
-  // Wallace's regions, each with a border core/world/regions.js draws (realmAt). A photo remembers which one it was taken in, and lost
-  // rolls come from one of the others.
+  // --- the parts of the world, and everywhere ---
+  // Wallace's regions: realmAt in core/world/regions.js draws their borders.
   nearctic: { name: 'North America', ring: 3 },
   neotropic: { name: 'Central & South America', ring: 3 },
   afrotropic: { name: 'Africa south of the Sahara', ring: 3 },

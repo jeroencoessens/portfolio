@@ -1,6 +1,4 @@
-// Weather in front of the lens in the photo scene: rain streaks or snowflakes that travel with the camera, and a
-// storm's lightning (`flash`, which the viewfinder turns into light). Fog and haze are the scene's own fog.
-// The Unity app's PhotoWeather.
+// Weather in front of the lens in the photo scene: rain or snow that travels with the camera, and a storm's lightning (`flash`). Fog is the scene's own.
 
 import * as THREE from 'three';
 import { clamp } from '../../core/base/maths.js';
@@ -11,7 +9,7 @@ import { repeat, seeded, smooth } from '../base/noise.js';
 const DROPS = 600;
 const BOX = { w: 16, h: 14, near: 1.2, far: 22 }; // reference metres in front of the camera
 
-/** The drops: upright quads in the camera's own space (−z forward), spread wider with distance, like the view. */
+/** Upright quads in the camera's own space (−z forward), spread wider with distance, like the view. */
 function dropGeometry(width, minLen, maxLen) {
   const rnd = seeded(77);
   const pos = new Float32Array(DROPS * 12);
@@ -66,7 +64,7 @@ export class LensWeather {
     scene.add(this.fall);
     this.t = 0;
     this.y = 0;
-    this.flash = 0; // a storm's lightning right now, 0…1
+    this.flash = 0; // lightning right now, 0…1
   }
 
   /** @param {object} s  the style (core/world/atmosphere.js backdropFor)  @param {number} scale  reference metres → scene metres */

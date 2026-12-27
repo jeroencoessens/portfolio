@@ -1,5 +1,5 @@
-// What a finger does on the photo screen: a tap takes the photo, and so does a circle, the moment it closes. Nothing else: to walk round the animal or come
-// closer there are wheels (dial.js), so a line is always a drawing. While one finger draws, others don't count: one turns a wheel, or it's the side of your hand. One that only rests there makes way.
+// What a finger does on the photo screen: a tap takes the photo, and so does a circle, the moment it closes. While one finger draws, others don't
+// count: one turns a wheel, or it's the side of your hand. One that only rests there makes way.
 
 import { CONFIG } from '../../config.js';
 import { Stroke } from '../../core/photo/circle.js';
@@ -23,7 +23,6 @@ export function photoGestures(el, on) {
     const all = e.getCoalescedEvents?.() || [];
     for (const { clientX, clientY } of all.length ? all : [e]) line.stroke.add(clientX / side, clientY / side);
   };
-  /** It's gone, and it was nothing. */
   const drop = () => {
     if (line?.tap) on.release();
     else if (line) on.line(null);

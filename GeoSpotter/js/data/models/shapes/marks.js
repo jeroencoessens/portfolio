@@ -1,5 +1,4 @@
-// The shapes of what's over or beside a thing on the map: what you can do there, your buddy's nose, a signpost, and you (how a model is
-// described: data/models/models.js).
+// The shapes of you, a signpost, and what's over a thing on the map (how a model is written down: data/models/models.js).
 
 import { round, UP } from './kit.js';
 
@@ -11,8 +10,7 @@ const signArm = (y, turn, m) => {
   ];
 };
 export const MARKS = {
-  /** You (in PLAYER.bodyColor): a body, a head, a cap whose visor points where you face, a backpack, and an arrow on the
-   *  ground. It bobs while you walk (render/map/player-marker.js); the arrow doesn't. */
+  /** You. The visor of the cap and the arrow point where you face. */
   explorer: {
     h: 4.6, motion: 'bob', parts: [
       { g: ['cylinder', 0.85, 0.85, 1.5, 12], m: 'main', p: [0, 1.7, 0] },
@@ -27,13 +25,13 @@ export const MARKS = {
   },
   /** A species you haven't met. */
   gem: { h: 0.5, parts: [{ g: ['octa', 0.22], m: 'gold', float: true, spin: true }] },
-  /** You look out for this one (in COLORS.SOUGHT): a pin that points at it. */
+  /** You look out for this one. */
   pin: { h: 1.4, parts: [{ g: ['cone', 0.42, 0.9, 10], m: 'main', r: [3.1416, 0, 0], p: [0, 0.45, 0] }, { g: ['sphere', 0.46, 12, 9], m: 'main', p: [0, 0.98, 0] }] },
-  /** In reach: tap me. */
+  /** In reach. */
   chevron: { h: 1, parts: [{ g: ['cone', 0.55, 1, 4], m: 'gold', r: [3.1416, 0.7854, 0] }] },
   /** Your buddy senses it. */
   spark: { h: 0.5, parts: [{ g: ['octa', 0.28], m: 'spark' }] },
-  /** Another km walked: a wooden post with two arms, pointing along the trail. */
+  /** Another km walked. */
   signpost: {
     h: 4.6, parts: [
       { g: ['cylinder', 0.2, 0.26, 4.6, 7], m: 'wood', p: [0, 2.3, 0] },

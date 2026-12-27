@@ -1,5 +1,4 @@
-// The flowers of your wild corner (app/wildlife/corner.js says which and where): they open one after another, from the middle out, sway for a while,
-// and close again. All of one kind are one draw call (render/models/many.js).
+// The flowers of your wild corner: they open one after another, from the middle out, and close together. All of one kind are one draw call.
 
 import * as THREE from 'three';
 import { CONFIG } from '../../config.js';
@@ -9,9 +8,9 @@ import { creatureRecipe, farGeometry } from '../models/model-kit.js';
 const OPEN_S = 0.55; // one flower…
 const WAVE_S = 1.7; // …and from the first to the last
 const CLOSE_S = 0.5;
-const HEIGHTS_EVERY_S = 0.5; // terrain tiles stream in, so the ground is measured again now and then
+const HEIGHTS_EVERY_S = 0.5; // terrain tiles stream in, so the ground is measured again and again
 
-/** Out of the ground, a little too far, and back: 0…1. */
+/** How much of its size it has at k (0…1 of its time): it grows a little too far, and back to 1. */
 const spring = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2);
 
 export class Blooms {
@@ -20,7 +19,7 @@ export class Blooms {
     this.layer = layer;
     this.scale = CONFIG.RENDER.WORLD_SCALE * CONFIG.SPAWNS.SCALE * CONFIG.CORNER.SCALE;
     this.many = new ManyModels(layer.scene);
-    this.all = new Map(); // id → {flowers, age, closing}
+    this.all = new Map(); // id → {flowers, age, closing: seconds left, or null while it's open}
     this.timer = 0;
   }
 
@@ -37,7 +36,7 @@ export class Blooms {
     this.replace();
   }
 
-  /** Their spots in the scene (its origin may have moved) and the ground there. */
+  /** Where they stand in the scene: its origin moves, and terrain tiles come in. */
   replace() {
     for (const { flowers } of this.all.values()) for (const f of flowers) Object.assign(f, this.layer.toLocal(f.lat, f.lng), { y: this.layer.elevationAt(f.lat, f.lng) });
   }
@@ -70,7 +69,7 @@ export class Blooms {
     this.drawn = this.all.size > 0;
   }
 
-  /** They're opening: worth a smooth frame rate. */
+  /** They open or close: worth a smooth frame rate. */
   get busy() {
     return [...this.all.values()].some((b) => b.closing !== null || b.age < WAVE_S + OPEN_S);
   }

@@ -1,4 +1,4 @@
-// You on the map: the avatar (MARKS.explorer in data/models/models.js), the range you can reach, and how sure the GPS is.
+// You on the map: the avatar, how far you can reach, and how sure the GPS is.
 
 import * as THREE from 'three';
 import { CONFIG } from '../../config.js';
@@ -24,8 +24,8 @@ export class PlayerMarker {
 
   /**
    * @param {{x:number, y:number, z:number}} at  scene metres
-   * @param {number|null} headingDeg  clockwise from north
-   * @param {number} accuracyM  0 hides the accuracy disc
+   * @param {number|null} headingDeg  clockwise from north; null: as it was
+   * @param {number} accuracyM  0 hides its disc
    */
   place(at, headingDeg, moving, accuracyM) {
     this.root.position.set(at.x, at.y, at.z);
@@ -38,7 +38,7 @@ export class PlayerMarker {
     const { x, y, z } = this.root.position;
     const k = this.baseScale * zoom;
     this.root.scale.setScalar(k);
-    this.body.position.y = this.moving ? Math.abs(Math.sin(t * 9)) * 0.35 : this.body.position.y * 0.85; // it bobs while you walk
+    this.body.position.y = this.moving ? Math.abs(Math.sin(t * 9)) * 0.35 : this.body.position.y * 0.85;
     if (this.accuracyM) decals.add(x, y, z, this.accuracyM, this.colors.accuracy, 0.12, DISC);
     decals.add(x, y, z, this.rangeM, this.colors.range, 0.12, DISC);
     decals.add(x, y, z, this.rangeM, this.colors.range, 0.75, 1 - RANGE_LINE_M / this.rangeM);

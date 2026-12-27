@@ -1,7 +1,7 @@
 # GeoSpotter, part by part
 
 *What the game does in both apps, where its code is, and how to add to it. What's **in** the game (species, places, items, rewards) is in [CONTENT.md](CONTENT.md), which is made
-from the data; every species with its picture is in `tools/species.html`. State: the web at build 28, the app at build 24, 26 Dec 2026.*
+from the data; every species with its picture is in `tools/species.html`.*
 
 [How it's laid out](#how-its-laid-out) · [What still differs](#what-still-differs) · [Base](#base) · [World](#world) · [Map](#map) · [Wildlife](#wildlife) · [Places](#places) · [Photo](#photo) ·
 [Care](#care) · [Walking](#walking) · [Film](#film) · [Progress](#progress) · [Collection](#collection) · [Models](#models) · [Screens](#screens) · [Debug](#debug) · [Not built yet](#not-built-yet)
@@ -30,29 +30,7 @@ you forgot; the same with `--save` once only the differences you meant are left;
 
 ## What still differs
 
-**What builds 25 to 28 gave the web, the app gets when the owner is happy with it** ("Focus on the web for now to allow for faster prototyping and iterating"):
-
-| What | Comes along by itself (`Tools/sync-web.sh`) | To be written in C# |
-|---|---|---|
-| **The calm colours** | screens, map, places, models, photo scene | words on a dark crayon are cream: `on` in the crayons, in the theme and in the emblem on film; the app's icon |
-| **The photo game** (26: its ring took the place of 25's; 27: the circle you draw) | its golden questions, numbers, words and hints, four icons (the circle, the beat, the hand, the scent) | the rules of `core/photo/` again (`circle.js` is new), and how shy an animal is; the ring in the colour of your chance, the band to scale, the line you draw and the hand that shows how; the photo that develops in steps; the world out of focus behind it; the scent; the sounds. From 28: drawing and tapping only on the picture, the two wheels with their lamps (`ui/photo/dial.js`), the heart and the spark on the line, one bar with the names at the top |
-| **Quirks** | what each shape does (`data/models/quirks.js`), the golden questions of `core/wildlife/quirks.js` | playing them on a model: on the map, the buddy, in the photo |
-| **Rare first** | how far apart the lights are, the words | the gold lights and the diamonds on the map's sign and the photo screen; *Rare!* with its notes; the card after a photo in its new order; your finest finds on your profile |
-| **The shot list** | its golden questions, its words | `shots` and `complete` in the collection, one step finer film for a full one; the row of pictograms on a species' page and on the card |
-| **Pairs** | the 82 pairs and what each bond stands for (`data/wildlife/pairs.js`), what they pay, their words, the golden questions of `core/collection/pairs.js` | `Pairs` and what's saved of it; the third view of the collection, opening one and putting it together; the line for a pair on a species' page and on the card after a photo |
-| **Looking out for a species** | how many, the light's colour, the words, the golden questions of `core/collection/lookout.js` | `Lookout` and what's saved of it; the blue ring, pin and light on the map, the buttons that point the way, turning the map there; the button on a species' page |
-| **A wild corner** (it took the place of the flowers that opened by themselves) | its numbers and words, the golden questions of `core/wildlife/corner.js` and `clearing.js` | the flower button with the ring of pollen, its card, guests that walk in one by one; the step in the saves that lets go of the old flowers |
-| **What walking and stops give** | film and pollen from your buddy and from stops in nature, six numbers on your own page | a buddy that senses the other half of its pair; places in Care and Stamps you tap to be turned towards |
-| **Warm places** | palms only where they grow, no snow caps, bare trees or winter in the tropics (`data/photo/surroundings.js`, golden questions) | nothing, once the rules of `core/world/` are ported again |
-| **What's wrong and what helps** | `data/wildlife/threats.js`, with the species' info | a line for each in the field notes |
-| **Newest first** | its golden questions | `lastAt` and `latestLook` in the collection; the frame that shows the look you took last |
-| **The film in the camera** | its colour (`HUE_OF.film`) | the canister as the button, the strip that closes round the animal, the canister beside the photo |
-| **Swiping** in the menus | — | `ui/base/swipe.js`: tabs and species |
-| **Sound off and on** on your own page | its words | the switch |
-| **Lost rolls** that don't wait | their words | how a strip runs and develops (`render/film/strip.js`) |
-| **The golden flower** on new finds | its words (`rolls.sticker`) | a line for its shape in `Tools/export-web-data.mjs` (`STICKER` in `theme.js`); drawing it on film and on a page |
-
-**Everything else a player can do on the web can be done in the app,** with the same rules, the same species in the same places and the same words. What isn't the same:
+**What a player can do on the web can be done in the app,** with the same rules, the same species in the same places and the same words. What isn't the same:
 
 | | Web | App | Why, or what to do |
 |---|---|---|---|
@@ -64,8 +42,6 @@ you forgot; the same with `--save` once only the differences you meant are left;
 | **Debug panel** | also hills, public transport and turning with the phone, which the app's map doesn't have | also calls any animal to you, and says which look the next one has | on a computer the web has its console for that |
 | **Keys** | also in the menus and while opening a roll | WASD, Q and E, + and −, Escape | a phone has none |
 | **Buildings** | flat, see-through | low blocks | on purpose: they give the app's map its depth |
-| **The sky in a photo** | drawn again in 28: a smooth glow with a fine grain, clouds with an edge | the first version, whose glow can show coloured stripes | port `render/photo/sky.js` with the photo game |
-| **Upright only** | asks for it; a phone on its side gets a card (iPhones don't let a web page decide) | turns along | *Default Orientation* in the project's player settings, with the photo game |
 | **Haze** | on the map | also on what stands on it | on purpose: MapLibre's fog doesn't reach our models |
 | **Models of their own** | — | five species wear one from an animal pack | only where it shows the right animal in the right colours; see the app's `Docs/ASSETS.md` |
 | **The intro** | every time | until the GPS has found you once | an app doesn't ask twice |
@@ -77,7 +53,7 @@ you forgot; the same with `--save` once only the differences you meant are left;
 What every other part uses: events, seeded luck (`hash`), distances (`geo`), mixing colours, days and weeks; fetching with a time limit and storage; the pieces screens are made of (`ui/base/pieces.js`, `css/pieces.css`);
 one show at a time (`app/base/one-at-a-time.js`), and what you switched on or off. In the app also JavaScript's way of rounding and printing numbers (`Js`), and the base classes `Feature` (App) and `ScreenView` (UI).
 
-- Everything is kept on the device. An old save is brought up to date ([Progress](#progress)).
+- Everything is kept on the device.
 
 ## World
 
@@ -165,25 +141,25 @@ field. Count `CATALOG_VERSION` on. One that isn't doing well also goes in `data/
 *Rescued animals, until they can go.* Read [world.md](../.claude/rules/world.md) and [progress.md](../.claude/rules/progress.md).
 
 - Press and hold to free an animal at a captive place, a farm (from 250 m away) or a symbolic scene. The same animal waits there for everybody. One a day at every sanctuary; sometimes one in a cleared area.
-- Three care slots, more with levels and the 25 km goal; eight patients at most, then a sanctuary takes over.
-- They heal while you walk (2, 5 or 10 km), and a meal helps a patient along: half a km each. Only in care, because a wild animal finds its own food. Then wild ones go back to the wild and farm animals to a sanctuary. You see them leave. Where animals wait near you: tap a place, and the map turns there.
+- Six of them at a time. With six in your care, a sanctuary takes the next one in, and you get a little XP for it.
+- They all heal while you walk (2, 5 or 10 km), and a meal is as good as a km. Meals come only from places where animals are helped, and are only for who's in care: a wild animal finds its own food. Then wild ones go back to the wild and farm animals to a sanctuary. You see them leave, and it pays XP and pollen. Where animals wait near you: tap a place, and the map turns there.
 - Bear witness at slaughterhouses, hunting stands, fish farms and farm sheds.
 
 **The numbers:** `config/care.js`. **Who waits where:** `animals` and `wildlife` of a kind of place (`config/places.js`), and the lists of shapes above them.
 
 ## Walking
 
-*Every metre counts, and somebody walks with you.* Read [progress.md](../.claude/rules/progress.md); the design is in [MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md).
+*Every metre counts, and somebody walks with you.* Read [progress.md](../.claude/rules/progress.md).
 
 - Walking and running count, biking half, faster nothing; only while the game is open.
-- A signpost every km, with a small reward (every 5th a lost roll). Weekly goals of 5, 25 and 50 km; a calendar without a streak; badges for distance and biomes.
-- A buddy from your collection walks beside you: hearts per km, four bond levels, gifts of film and pollen, a sense for its own kind and for the other half of its pair, calmer animals, moods.
+- A signpost every km with film (every 5th a lost roll). Weekly goals of 5, 25 and 50 km, for film and lost rolls; a calendar without a streak; badges for distance and biomes.
+- A buddy from your collection walks beside you. It gets a heart per 1, 2, 3 or 5 km, by how rare it is, twice as fast in its favourite biome. Four bond levels: gifts of film and pollen, a sense for its own kind and for the other half of its pair, calmer animals of its kind, and at last every animal calmer.
 
 **To add a goal, a badge, what a signpost gives, a perk of a buddy:** `config/walking.js`.
 
 ## Film
 
-*What pictures look like, and lost rolls.* Read [film-and-collection.md](../.claude/rules/film-and-collection.md); the design and the research are in [FILM-PACKS.md](FILM-PACKS.md).
+*What pictures look like, and lost rolls.* Read [film-and-collection.md](../.claude/rules/film-and-collection.md).
 
 - Every picture is a frame of film, made on the phone from a few words of data. Five finishes show how rare it is; a Perfect shot gets a better one. Hold it to the light, tilt it, turn it over and read its back.
 - **Lost rolls:** found every 5 km, at the weekly goals, with every second level, and at the first captive place you free each day; one to start with. Choose where it was lost, tear the pouch, pull out five frames; each is
@@ -196,8 +172,8 @@ field. Count `CATALOG_VERSION` on. One that isn't doing well also goes in `data/
 
 *What you carry, XP, levels, and what's saved.* Read [progress.md](../.claude/rules/progress.md).
 
-- One use for everything: film for photos, scents to put an animal at ease, meals for who's in care, lost rolls to open, pollen for a wild corner. Each has a limit.
-- XP is a ring round your profile, pollen one round the flower button. Every level gives film and meals, every 2nd a lost roll, every 5th a care slot; faster film at stops from level 3 and 6. Your profile shows what's next.
+- One use for everything: film for photos, scents to put an animal at ease, meals for who's in care, lost rolls to open, pollen for a wild corner. The bag says what each is for and where it comes from, and has a limit for each; a gift always fits. Who finds how much of what: `tools/economy.js`, and [GAME-STATE.md](GAME-STATE.md#2-the-economy).
+- XP is a ring round your profile, pollen one round the flower button. Every level gives film, every 2nd a lost roll; faster film from level 3 and 6. Your profile shows what's next.
 - What you earn flies to where it's kept, and the ring there fills. It's yours before it flies: tap anything and the show is over.
 - An old save is brought up to date; the app also keeps the version before it.
 
@@ -223,7 +199,7 @@ field. Count `CATALOG_VERSION` on. One that isn't doing well also goes in `data/
 
 *The shapes everything is made of.* Read [species.md](../.claude/rules/species.md).
 
-- 128 shapes of animals, plants and mushrooms, besides those of places, you, the signpost and the marks: recipes of simple parts that both apps build, painted in the colours of each species.
+- 127 shapes of animals, plants and mushrooms, besides those of places, you, the signpost and the marks: recipes of simple parts that both apps build, painted in the colours of each species.
 - Close by with moving parts; further away as copies, drawn together.
 
 **To add a shape:** a recipe in `data/models/shapes/`, an icon with the same name (`art:` in `data/screens/icons.js`), and for an animal its quirk (`data/models/quirks.js`). It's a closed list, one per kind of animal: first try a part with `only: true` on a shape
@@ -234,7 +210,7 @@ that's there. Look at it in `tools/models.html`.
 *The pages, the map's buttons, and one style.* Read [screens.md](../.claude/rules/screens.md) and [UI.md](UI.md), which has every screen's one job.
 
 - Hardly any text on the map: season and weather, what you look out for, profile, bag, the flower button, and one sign only when something is in reach.
-- **Upright screens,** from the smallest phone (320 wide) to a tablet. A phone on its side is asked to turn; a computer shows the same pages in the middle.
+- **Upright screens,** from the smallest phone (320 wide) to a tablet. On the web a phone on its side is asked to turn; the app doesn't turn along. A computer shows the same pages in the middle.
 - Full-screen menus: the bag (Collection, Items, Care, Stamps) and your profile (Me, Buddy, Walks). Swipe from tab to tab, and from species to species. One close button, always at the same place.
 - "Now": the season, light and weather, what they mean, who's out, and the credits. Intro, loading card (7 s at most), a clear message when location is off or a part of the game didn't load (it tries again by itself first).
 - One message at a time: big moments get a card, small ones a line. Short buzzes at the big ones (web, Android).
@@ -253,18 +229,11 @@ that's there. Look at it in `tools/models.html`.
 
 ## Not built yet
 
-| Idea | Where it's worked out |
-|---|---|
-| Walks with the app closed (HealthKit, then Health Connect) | [MOVEMENT-REWARDS.md](MOVEMENT-REWARDS.md), [UNITY.md](UNITY.md) |
-| A garden or a home | [ROOST.md](ROOST.md) |
-| Native or brought here, sounds, tracks and signs | [DECISIONS.md](DECISIONS.md) |
-| Watching without taking a photo; an exhibition of your favourites | [DECISIONS.md](DECISIONS.md) |
-| Lost rolls with a story (five frames that belong together, *They came back*); stories for your buddy and your patients; who's at risk around you | [CONSERVATION.md](CONSERVATION.md) |
-| Seasonal expeditions | [ROOST.md](ROOST.md) |
-| Camera gear | [ROOST.md](ROOST.md) |
-| Giving a print to a friend, then swapping | [FILM-PACKS.md](FILM-PACKS.md) |
-| Comparing your collection of a region with somebody else's | [PROJECT.md](PROJECT.md#7-the-plan) |
-| Lost rolls from smaller regions (Madagascar, the Galápagos) | [FILM-PACKS.md](FILM-PACKS.md) |
-| Regions of their own for northern China (one with the warm south now, so Beijing has tropical butterflies) and for Antarctica (it counts as the continent it lies under) | `data/world/regions.js` |
+What was thought through is in [IDEAS.md](IDEAS.md): walks with the app closed, lost rolls with a story, stories of your patients and your buddy, seasonal expeditions, camera gear, giving a print to a friend and swapping, a garden or a home. Besides:
+
+- comparing your collection of a region with somebody else's ([PROJECT.md](PROJECT.md#7-the-plan));
+- native or brought here, sounds, tracks and signs; watching without taking a photo; an exhibition of your favourites;
+- lost rolls from smaller regions (Madagascar, the Galápagos);
+- regions of their own for northern China (one with the warm south now, so Beijing has tropical butterflies) and for Antarctica (it counts as the continent it lies under): `data/world/regions.js`.
 
 In which order, and why: [PROJECT.md](PROJECT.md#7-the-plan).

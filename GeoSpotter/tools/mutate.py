@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Would anyone notice? Changes the rules in js/core one little thing at a time (a number, a < or +, a whole statement) and
-runs the golden outputs again: whatever stays the same is a change nobody would notice, here or in the Unity app.
+"""Changes the rules in js/core one little thing at a time (a number, a < or +, a whole statement), runs the golden outputs again, and
+prints every change that makes no difference to them. It works on copies: nothing here changes.
 
-    python3 GeoSpotter/tools/mutate.py photo          only the rules of the photo game (any part of the game, or a piece of a file's path)
+    python3 GeoSpotter/tools/mutate.py photo          only the files with this in their path
     python3 GeoSpotter/tools/mutate.py                every rule: a few minutes
 
-Many of the changes it prints are harmless (`<` for `<=` between two distances, a start value that's overwritten). For the
-others, add a row or a step to tools/golden/<part>.js. It works on copies; nothing here changes."""
+Many of those are harmless (`<` for `<=` between two distances, a start value that's overwritten). For the others, add a row or a
+step to tools/golden/<part>.js."""
 
 import os
 import pathlib

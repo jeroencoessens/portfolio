@@ -1,11 +1,12 @@
 // The collection: pairs of species, and the ones you keep a look out for.
 
-// Two species that belong together (data/wildlife/pairs.js, core/collection/pairs.js). There are about twenty where you live and you put each together
-// once, so it pays like a good walk: XP by the rarest of the two, and enough pollen for a wild corner, to look for the next one.
+// What a pair pays, once.
 export const PAIRS = {
-  XP: { 1: 250, 2: 400, 3: 600, 4: 1000 },
-  GIFT: { pollen: 1000, roll: 1 },
+  XP: { 1: 250, 2: 400, 3: 600, 4: 1000 }, // by the rarest of the two
+  GIFT: { pollen: 1000, roll: 1 }, // the pollen is one wild corner (CORNER.POLLEN): to look for the next one
 };
 
-// So many species at a time (core/collection/lookout.js). Few enough to know them by heart, and to fit over the map.
-export const LOOKOUT = { MOST: 3 };
+export const LOOKOUT = {
+  MOST: 3, // so many species at a time: their buttons have to fit over the map
+  REGIONS: 3, // of one you don't know yet: so many of the regions it lives in are named
+};

@@ -1,14 +1,14 @@
-// The lost rolls, each in the foil pouch that keeps film dark and dry. Swipe to look at them; tear one open along its line, and
-// the tear follows your finger. The pouch shows the place the roll was lost, never what's on it.
+// The lost rolls, each in a foil pouch that shows where it was lost. Swipe to look at them; tear one open along its line.
 
 import * as THREE from 'three';
 import { clamp } from '../../core/base/maths.js';
+import { MIRROR } from '../../data/film/film.js';
 import { WORDS } from '../../data/screens/words.js';
+import { reduceMotion } from '../base/motion.js';
 import { paper } from '../base/paper.js';
 import { NOISE } from './frame.js';
 import { FRAME } from './layout.js';
 import { spring, still } from './spring.js';
-import { calm } from './stage.js';
 import { fitted } from './words.js';
 
 const W = 0.98;
@@ -17,7 +17,7 @@ const PX = 560; // pixels per unit
 const LINE = 0.865; // where it tears (share of the height, from below)
 const APART = 1.06; // from one pouch to the next…
 const SEEN = 2.6; // …of which you see this many to each side
-const BIG = 0.92; // on a phone the ones beside it peek in, so you see there are more
+const BIG = 0.92; // its largest scale: on a phone the ones beside it still peek in
 
 const VERTEX = /* glsl */ `
 varying vec2 vUv;
@@ -43,7 +43,7 @@ uniform vec2 tilt;
 uniform float torn, dir, gone, dim, glint;
 uniform bool strip;
 ${NOISE}
-/** How high the foil is: puffed up by the canister in it, wrinkled at its sealed edges. */
+// How high the foil is: puffed up in the middle, wrinkled at its sealed edges.
 float puff(vec2 p) {
   vec2 q = p * 2.0 - 1.0;
   float body = pow(max(0.0, 1.0 - q.x * q.x), 0.6) * pow(max(0.0, 1.0 - pow(abs(q.y), 3.0)), 0.7);
@@ -59,12 +59,12 @@ void main() {
   vec2 e = vec2(0.006, 0.0);
   vec2 n = vec2(puff(vUv + e.xy) - puff(vUv - e.xy), puff(vUv + e.yx) - puff(vUv - e.yx)) / 0.012;
   float light = clamp(0.92 - dot(n, vec2(0.16 + tilt.x * 0.2, -0.13 + tilt.y * 0.2)), 0.35, 1.5);
-  float shine = exp(-pow(n.x * 0.55 + n.y * 0.35 + 0.35 + tilt.x * 1.4 - tilt.y * 0.7, 2.0) * 7.0);
-  float shine2 = exp(-pow(n.x * 0.5 - n.y * 0.4 - 0.75 + tilt.x * 1.1, 2.0) * 16.0);
+  float shine = exp(-sq(n.x * 0.55 + n.y * 0.35 + 0.35 + tilt.x * 1.4 - tilt.y * 0.7) * 7.0);
+  float shine2 = exp(-sq(n.x * 0.5 - n.y * 0.4 - 0.75 + tilt.x * 1.1) * 16.0);
   c = c * light + (vec3(1.0, 0.98, 0.94) * shine * 0.34 + vec3(0.8, 0.9, 1.0) * shine2 * 0.2);
-  float seal = smoothstep(0.93, 0.945, vUv.y) + smoothstep(0.058, 0.045, vUv.y);
+  float seal = smoothstep(0.93, 0.945, vUv.y) + 1.0 - smoothstep(0.045, 0.058, vUv.y);
   c *= 1.0 - seal * 0.24 * (0.5 + 0.5 * sin(vUv.y * 1400.0));
-  c += exp(-pow((vUv.x - glint) * 7.0, 2.0)) * smoothstep(0.05, 0.0, abs(vUv.y - line)); // “here”
+  c += exp(-sq((vUv.x - glint) * 7.0)) * (1.0 - smoothstep(0.0, 0.05, abs(vUv.y - line)));
   bool open = dir > 0.0 ? vUv.x < torn : vUv.x > 1.0 - torn;
   if (open && abs(vUv.y - line) < 0.009) c = vec3(0.93, 0.94, 0.96); // the torn edge: bare foil
   float alpha = smoothstep(0.0, 0.006, side) * (strip ? 1.0 - gone * gone : 1.0);
@@ -72,11 +72,11 @@ void main() {
   gl_FragColor = vec4(c * dim, alpha);
 }`;
 
-/** The picture on a pouch: the place, and somebody's shadow. */
+/** The picture on a pouch. Its animal is only a dark shape. */
 function art(place, darkroom) {
   const w = Math.round(W * PX);
   const h = Math.round(H * PX);
-  const l = darkroom.layers({ entry: place.entry, biome: place.biome, daylight: place.daylight, finish: 4, seed: 4 });
+  const l = darkroom.layers({ entry: place.entry, biome: place.biome, daylight: place.daylight, finish: MIRROR, seed: 4 });
   const shadow = l.animal.getContext('2d');
   shadow.globalCompositeOperation = 'source-in';
   shadow.fillStyle = l.ink;
@@ -89,7 +89,7 @@ function art(place, darkroom) {
     g.drawImage(l.sky, 0, 0, l.sky.width, 40, 0, 0, w, h * 0.12);
     for (const c of [l.sky, l.land, l.animal, l.near]) lay(c);
 
-    for (const colour of [l.ink, '#000000']) { // so its name can be read, whatever the colours of the place
+    for (const colour of [l.ink, '#000000']) { // darker behind its name
       const fade = g.createLinearGradient(0, h * 0.56, 0, h * 0.84);
       fade.addColorStop(0, `${colour}00`);
       fade.addColorStop(1, colour === l.ink ? `${colour}f2` : `${colour}66`);
@@ -104,7 +104,6 @@ function art(place, darkroom) {
     g.letterSpacing = '3px';
     g.fillText(WORDS.print.pouch, w / 2, h * 0.925);
 
-    // Where to tear.
     const y = h * (1 - LINE);
     g.fillStyle = l.ink;
     g.fillRect(0, 0, w, y);
@@ -125,12 +124,12 @@ function art(place, darkroom) {
 export class Pouches {
   /**
    * @param {{stage:object, darkroom:object, sound:object, places:object[], on:{look:Function, open:Function, refuse:Function}}} o
-   *   places: CONFIG.ROLLS.PLACES, each with its `entry` (the animal on the pouch) · on.look(place): this one is in front ·
+   *   places: of CONFIG.ROLLS.PLACES, each with its `entry` (the animal on the pouch) · on.look(place): this one is in front ·
    *   open(place): it's torn open · refuse(): you tried, but it's locked
    */
   constructor({ stage, darkroom, sound, places, on }) {
     Object.assign(this, { stage, sound, places, on });
-    this.locked = false; // you have no roll: you can look, not open
+    this.locked = false; // true when you have no roll: you can look, not open
     this.group = new THREE.Group();
     this.sheet = new THREE.PlaneGeometry(W, H, 40, 48);
     this.row = still();
@@ -157,7 +156,7 @@ export class Pouches {
     this.stage.dirty = true;
   }
 
-  /** As big as fits between these heights, and in the middle of them. */
+  /** As big as fits between these heights. */
   fit({ top, bottom }) {
     this.group.position.y = (top + bottom) / 2;
     this.group.scale.setScalar(Math.min(BIG, (top - bottom) / H));
@@ -184,9 +183,9 @@ export class Pouches {
     this.group.add(b.bag);
   }
 
-  // --- what the finger does ------------------------------------------------------------------------------------------------
+  // --- the finger ---
 
-  /** A point on the screen (pixels), measured on the pouch in front. */
+  /** A point on the screen (pixels) in units of the pouch in front, from its middle. */
   #at(x, y) {
     const p = this.stage.at(x, y);
     const { position, scale } = this.group;
@@ -196,7 +195,6 @@ export class Pouches {
   down(x, y) {
     const p = this.#at(x, y);
     this.held = true;
-    this.speed = 0;
     const line = H * (LINE - 0.5);
     const close = Math.abs(p.y - line) < 0.24 && Math.abs(p.x) < W / 2 + 0.12;
     this.grip = !this.opening && !this.locked && (close || this.torn) ? { x: p.x } : null;
@@ -217,12 +215,11 @@ export class Pouches {
       return;
     }
     this.row.x -= dx / this.stage.px / APART;
-    this.speed += (-dx / this.stage.px / APART / Math.max(dt, 0.004) - this.speed) * 0.4;
     this.tilt.x.to = clamp(this.tilt.x.to + dx / 160, -0.8, 0.8);
   }
 
-  /** rested: the finger lay still before it let go. */
-  up(rested) {
+  /** vx: how fast the finger went when it let go (px/s). */
+  up(vx) {
     if (!this.held) return;
     this.held = false;
     this.tilt.x.to = this.tilt.y.to = 0;
@@ -231,12 +228,10 @@ export class Pouches {
       this.grip = null;
       return;
     }
-    if (rested) this.speed = 0;
-    this.row.v = this.speed;
-    this.choose(Math.round(this.row.x + clamp(this.speed * 0.18, -1, 1)));
+    this.row.v = -vx / this.stage.px / APART;
+    this.choose(Math.round(this.row.x + clamp(this.row.v * 0.18, -1, 1)));
   }
 
-  /** A tap on the one in front tears it (for who can't swipe); on another one brings it to the front. */
   tap(x) {
     if (this.opening) return;
     const step = Math.round(this.#at(x, 0).x / APART);
@@ -249,7 +244,7 @@ export class Pouches {
     this.on.look(this.places[this.row.to]);
   }
 
-  /** Tears by itself. */
+  /** It tears by itself. */
   tear() {
     if (this.locked) return this.on.refuse();
     this.auto = true;
@@ -269,12 +264,12 @@ export class Pouches {
     this.on.open(this.places[this.current]);
   }
 
-  // --- every frame of the screen -------------------------------------------------------------------------------------------
+  // --- every animation frame ---
 
   update(dt) {
     if (!this.group.visible) return false;
-    // One at a time, the nearest first.
-    const missing = this.bags.map((b, i) => ({ b, d: Math.abs(i - this.row.x) })).filter(({ b, d }) => !b.bag && d < SEEN).sort((a, b) => a.d - b.d)[0];
+    // One per animation frame, the nearest first.
+    const missing = this.darkroom.ready && this.bags.map((b, i) => ({ b, d: Math.abs(i - this.row.x) })).filter(({ b, d }) => !b.bag && d < SEEN).sort((a, b) => a.d - b.d)[0];
     if (missing) this.#make(missing.b);
     let moved = !!missing || this.held;
     if (!this.held) moved = spring(this.row, dt, 11, 0.9) || moved;
@@ -296,8 +291,8 @@ export class Pouches {
       if (this.fall.x < -this.stage.h) this.group.visible = false;
       moved = true;
     }
-    // Nobody touched it for a while: a light runs along the line, a few times.
-    this.idle = this.held || this.torn || this.locked || calm.matches ? 0 : this.idle + dt;
+    // Untouched for a while: a light runs along the line a few times.
+    this.idle = this.held || this.torn || this.locked || reduceMotion() ? 0 : this.idle + dt;
     const glint = this.idle > 2.2 && this.idle < 15 ? ((this.idle - 2.2) % 3.4) * 1.5 - 0.3 : -1;
     moved = moved || (glint > -0.5 && glint < 1.6);
     this.bags.forEach(({ bag }, i) => {

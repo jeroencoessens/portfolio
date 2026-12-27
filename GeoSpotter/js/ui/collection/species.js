@@ -1,13 +1,9 @@
-// One species' own page, over everything else. In front: your photo of each of its looks on film (tap it to hold it to the light), its name, how rare
-// it is, and its shot list (tap one: how you get it). Folded up, what helps you to find the next one, and what you did together. Last, for who's
-// curious: field notes, with everything there is to know about it.
-//
-// What you've only seen on a lost roll shows that frame. What you don't know keeps its name to itself: only its shape, how rare it is, its
-// types, and where and when to look.
+// One species' own page: its photos on film, its shot list, and folded up what there is to read. One you've only seen on a lost roll shows that
+// frame; one you don't know keeps its name to itself.
 
 import { CONFIG } from '../../config.js';
 import { bondLevel } from '../../core/walking/movement.js';
-import { cameraOf, exposureText } from '../../core/photo/exposure.js';
+import { cameraOf, exposureWords } from '../../core/photo/exposure.js';
 import { shotList } from '../../core/photo/hints.js';
 import { frameNumbers, rescuedFrom } from '../../core/collection/field-guide.js';
 import { pairList, pairsOf } from '../../core/collection/pairs.js';
@@ -18,7 +14,7 @@ import { lengthRange, lengthText, measure, sizeClass, weightRange, weightText } 
 import { SHINY, allLooks, lookName, lookOdds, lookTint, usualLook } from '../../core/wildlife/skins.js';
 import { seasonsHere } from '../../core/world/regions.js';
 import { SEASONS, seasonThere } from '../../core/world/world.js';
-import { svgIcon } from '../../data/screens/icons.js';
+import { svgIcon } from '../../render/base/icon.js';
 import { THREATENED } from '../../data/collection/search.js';
 import { HUE_OF } from '../../data/screens/theme.js';
 import { PAIRS } from '../../data/wildlife/pairs.js';
@@ -46,7 +42,8 @@ export class SpeciesPage {
   /**
    * @param {HTMLElement} el
    * @param {{collection, pairs, lookout, passport, movement, care}} saves
-   * @param {{hold:(id:string, look:string|null)=>void, role:(role:string)=>void, buddy:(id:string)=>void, lookFor:(id:string)=>void, pair:(id:string)=>void}} on
+   * @param {{hold:(id:string, look:string|null)=>void, role:(role:string)=>void, buddy:(id:string)=>void, lookFor:(id:string)=>void,
+   *          pair:(id:string)=>void}} on
    *   hold its film to the light; who else has this role; walk with it; look out for it, or stop doing so; go to a pair it's in
    */
   constructor(el, { collection, pairs, lookout, passport, movement, care }, on) {
@@ -85,7 +82,7 @@ export class SpeciesPage {
   #tap(button) {
     if (!button) return;
     const { look, shot, role, lookout, pair, act } = button.dataset;
-    const again = look === this.look && !this.collection.looksOf(this.entry.id).includes(look); // one you haven't met: back to what you have
+    const again = look === this.look && !this.collection.looksOf(this.entry.id).includes(look); // tapped again, and you don't have it: back to your best
     if (look) this.#choose(again ? this.#best : look);
     if (shot) {
       this.shot = shot === this.shot ? null : shot;
@@ -105,9 +102,9 @@ export class SpeciesPage {
     replay(this.el.querySelector('.species-film > *'), 'from-right');
   }
 
-  // --- what you see ---------------------------------------------------------------------------------------
+  // --- what you see ---
 
-  /** The finish of a look's frame. have: core/collection/collection.js picturesOf */
+  /** have: see Collection.picturesOf */
   #finish = (look, have) => frameOf(this.entry, look || usualLook(SKINS), have, { rules: ROLLS, groups: GROUPS }).finish;
 
   #html() {
@@ -126,7 +123,7 @@ export class SpeciesPage {
         cls: l === look ? 'current' : '',
       })
     );
-    const { ready, half, made, here, far } = pairList(pairsOf(PAIRS, e.id), { saved: pairs, collection, byId: this.d.byId, regions: ctx.regions, groups: GROUPS }); // as on their own page
+    const { ready, half, made, here, far } = pairList(pairsOf(PAIRS, e.id), { saved: pairs, collection, byId: this.d.byId, regions: ctx.regions, groups: GROUPS });
     const status = known && THREATENED.includes(info?.status) && this.d.info.STATUS[info.status];
     const now = chanceNow(e, ctx, GROUPS) === 'now' ? tag(W.outNow) : '';
     const buddy = this.record && canBeBuddy(GROUPS, e) && (this.movement.data.buddyId === e.id ? 'is' : 'can');
@@ -175,9 +172,8 @@ export class SpeciesPage {
     return say(look === SHINY ? W.oddsShiny : W.odds, lookOdds(look, SKINS));
   }
 
-  // --- what there's to read ---------------------------------------------------------------------------------
+  // --- what there's to read ---
 
-  /** What there is to get of it, and how: that depends on how it wants to be photographed. */
   #shots() {
     const { entry: e, collection, shot } = this;
     const [list, have] = [shotList(e, CONFIG), collection.shotsOf(e.id)];
@@ -190,7 +186,6 @@ export class SpeciesPage {
     </div>`;
   }
 
-  /** A fact, what it does, how big it gets, what it eats, how long it lives, how it's doing (if that isn't well: why, and what helps), and more facts. */
   #notes() {
     const { entry: e, info: i, d } = this;
     const { MEASURES, STATUS, THREATS } = d.info;
@@ -210,7 +205,6 @@ export class SpeciesPage {
       ${i.facts.map((f) => `<p>${esc(f)}</p>`).join('')}`;
   }
 
-  /** Whether you could meet it right now, where it lives, and when it's about. */
   #where() {
     const { entry: e, farmed, known, info } = this;
     const { ctx } = this.d;
@@ -233,7 +227,6 @@ export class SpeciesPage {
       ${signs(Object.entries(DAYLIGHT_NAMES).map(([t, label]) => [DAYLIGHT_ICON[t], label, HUE_OF.daylight[t], e.time.includes(t), t === ctx.daylight]))}`;
   }
 
-  /** How well you did it, and where and when; in what weather, how big the animal was, and what the camera did. */
   #photo(look, have) {
     const { entry, info, d } = this;
     const { photo: p } = have;
@@ -255,7 +248,7 @@ export class SpeciesPage {
       p.shy && ['ui:heart', WORDS.photo.shy[p.shy - 1]],
       buddy && ['ui:paw-print', esc(buddy.name)],
       ['ui:film', [ITEMS[p.film]?.label, ROLLS.FINISHES[this.#finish(look, have)].name].filter(Boolean).join(' · ')],
-      camera && ['ui:camera', `${exposureText(camera)}<br>${APPROACHES[entry.approach].why}`],
+      camera && ['ui:camera', `${exposureWords(camera).join(' · ')}<br>${APPROACHES[entry.approach].why}`],
     ]);
   }
 
@@ -272,7 +265,7 @@ export class SpeciesPage {
       r.count > 0 && ['ui:photos', say(W.looks, Object.keys(collection.looks(e.id)).length, allLooks(SKINS).length)],
       info && r.smallest !== undefined && r.count > 1 && ['ui:ruler', say(W.sizes, size(r.smallest), size(r.largest))],
       inCare > 0 && ['ui:hand-heart', say(W.caring, inCare)],
-      r.released > 0 && ['art:sprout', sayMany(farmed ? W.rehomed : W.released, r.released)],
+      r.released > 0 && ['ui:sprout', sayMany(farmed ? W.rehomed : W.released, r.released)],
       bond && ['ui:heart', `${bond.hearts} ♥ · ${say(W.bond, bondLevel(bond.hearts, CONFIG.MOVEMENT.BUDDY.LEVELS))}`],
       areas.length > 0 && ['ui:map-pin', esc(say(W.seenIn, listOf(areas.map((a) => a.name), W.and)))],
     ]);

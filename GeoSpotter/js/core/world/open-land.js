@@ -1,9 +1,5 @@
-// Where things may stand: on open land, so never in water or on closed ground (a prison, a barracks, a
-// railway…; CONFIG.OPEN_LAND says which). Pure; port 1:1. Wildlife and scenes ask the biome for this
-// (core/wildlife/spawns.js, core/places/scenes.js); places and roaming animals ask here.
-//
-// The ground at a point comes from the map's tiles at a fixed zoom (core/world/tile-biomes.js), the same for everyone:
-// 'land' | 'water' | 'closed', or undefined while the map data isn't loaded yet.
+// Where things may stand: on open land, never in water or on closed ground.
+// The ground at a point: 'land' | 'water' | 'closed', or undefined while the map isn't loaded there.
 
 import { TAU } from '../base/maths.js';
 import { metersPerDegree } from '../base/geo.js';
@@ -11,12 +7,8 @@ import { metersPerDegree } from '../base/geo.js';
 const DIRECTIONS = 16;
 
 /**
- * Where a place goes: {lat, lng}, null when it can't be shown, or undefined while the map data can't tell yet.
- *   • on land: where it is
- *   • in water (the middle of a lake, a fountain's basin): the nearest bank, within BANK_SEARCH_M: with the most room
- *     behind it first (BANK_ROOM_M), so not on an islet you can't get to
- *   • on closed ground: nowhere, unless it's `open` to everyone anyway (a shop next to an embassy)
- * @param {{lat:number, lng:number}} at
+ * Where a place goes: {lat, lng}, null = nowhere, undefined = can't tell yet. In water: the nearest bank within BANK_SEARCH_M, those with the most room
+ * behind them (BANK_ROOM_M) first, so not an islet. On closed ground: nowhere, unless it's `open` to everyone.
  * @param {(lat:number, lng:number) => 'land'|'water'|'closed'|undefined} groundAt
  * @param {object} rules  CONFIG.OPEN_LAND
  */

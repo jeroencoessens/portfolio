@@ -1,9 +1,8 @@
-// Falling weather on the map: rain streaks (heavier in a storm) and drifting snowflakes, in a box that
-// follows you (data/world/atmosphere.js FALLING). The GPU moves them, so they cost one draw call and no work per
-// frame. Fog, grey skies and wet or snowy ground come from the map's palette.
+// Falling rain and snow on the map, in a box that follows you (data/world/atmosphere.js FALLING). The GPU moves it: one draw call, no work per frame.
 
 import * as THREE from 'three';
 import { ATMOSPHERE } from '../../data/world/atmosphere.js';
+import { dotsPerPx } from '../base/pixels.js';
 
 const { WIDE, HIGH: H, COLOR, RAIN, SNOW } = ATMOSPHERE.FALLING;
 const R = WIDE / 2;
@@ -20,7 +19,7 @@ export class WeatherFX {
     this.time = { value: 0 };
   }
 
-  /** 'rain' | 'storm' | 'snow' | anything else (= nothing falling). */
+  /** 'rain' | 'storm' | 'snow'; anything else: nothing falls. */
   set(weather) {
     const kind = weather === 'snow' || RAIN[weather] ? weather : null;
     if (kind === this.kind) return;
@@ -89,13 +88,10 @@ void main() {
 void main() {
   gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0 - smoothstep(0.4, 1.0, length(gl_PointCoord - 0.5) * 2.0));
 }`;
-    return new THREE.Points(geo, this.#material(vertex, fragment, { uSize: { value: SNOW.SIZE * Math.min(window.devicePixelRatio || 1, 2) } }));
+    return new THREE.Points(geo, this.#material(vertex, fragment, { uSize: { value: SNOW.SIZE * dotsPerPx() } }));
   }
 
-  /**
-   * @param {THREE.Vector3} center  where you are in the scene
-   * @param {boolean} visible  hidden when zoomed far out (the box would look like a small cloud)
-   */
+  /** @param {THREE.Vector3} center  where you are in the scene */
   update(dt, center, visible) {
     if (!this.obj) return;
     this.time.value += dt;

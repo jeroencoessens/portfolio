@@ -1,7 +1,5 @@
-// The map's tiles around you, for the seeded world: what the ground is, which biome it has and which of our places are there
-// (core/world/tile-biomes.js says it for one tile). Tiles of the fixed zoom BIOME_ZOOM, not what's on the screen: two players must
-// get the same answers. MapLibre loads the same addresses, so they usually come straight from the browser's cache.
-// Event: 'tile' (one more is in).
+// The map's tiles around you, for the seeded world: what the ground is, its biome, and our places on it (core/world/tile-biomes.js).
+// Always of BIOME_ZOOM, never what's on the screen: two players must get the same answers. Event: 'tile', one more is in.
 
 import { Emitter } from '../../core/base/events.js';
 import { haversineM } from '../../core/base/geo.js';
@@ -10,8 +8,8 @@ import { inTiles, tileXY, tilesAway, tilesWithin } from '../../core/world/tile-m
 import { breathe } from '../base/pace.js';
 import { fetchTile } from './vector-tiles.js';
 
-const AT_ONCE = 4; // tiles on their way at the same time: the nearest are in first, and a slow connection isn't flooded
-const KEEP_TILES = 0.6; // a tile stays until it's this much further away (in tiles) than what's needed: walking to and fro loads nothing again
+const AT_ONCE = 4; // tiles on their way at the same time: the nearest are in first
+const KEEP_TILES = 0.6; // one stays until it's this much further away than what's needed: walking to and fro loads nothing again
 const RETRY_MS = 30000;
 
 export class BiomeMap extends Emitter {
@@ -21,11 +19,11 @@ export class BiomeMap extends Emitter {
     this.tileJsonUrl = tileJsonUrl;
     this.rules = rules;
     this.tiles = new Map(); // "x/y" → {x, y, loading, tile: TileBiomes|null}; neither = it failed, and is tried again later
-    this.wanted = []; // the ones around you as asked for last, nearest first: {key, x, y}[]
+    this.wanted = []; // the ones around you, nearest first: {key, x, y}[]
     this.fetching = 0;
   }
 
-  /** Make sure the tiles that touch a circle are loaded (fire and forget), and forget those far outside it. */
+  /** Load the tiles that touch a circle, without waiting for them, and forget those far outside it. */
   ensureAround(lat, lng, radiusM) {
     this.wanted = tilesWithin(lat, lng, radiusM, BIOME_ZOOM).map(({ x, y }) => ({ key: `${x}/${y}`, x, y }));
     const from = tileXY(lat, lng, BIOME_ZOOM);

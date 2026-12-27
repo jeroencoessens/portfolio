@@ -1,15 +1,8 @@
-/* The pieces every screen is made of, for BOTH apps. The web uses this file as it is; the app's UI/Pieces.uss is made from it
-   (tools/uss.js, by the app's Tools/sync-web.sh). So another look for a button is one change here. Colours, sizes, corners: js/data/screens/theme.js.
+/* The pieces every screen is made of, for BOTH apps: tools/uss.js makes the app's UI/Pieces.uss from this file. So it only has what Unity knows too:
+   classes, rows and columns, plain colours; no gradients, shadows or sums, no elements by name. tools/check.py says so when it doesn't.
+   To see every piece: tools/style.html. Words on a crayon's bright tone are --on: ink on a light one, paper on a dark one. */
 
-   It keeps to what both know: classes, boxes in a row or a column, plain colours. No gradients, shadows or sums, no elements by name.
-   tools/check.py says so when the app can't do something. What only one screen has is in that screen's own sheet. To see every piece, and
-   to try other colours and corners: tools/style.html.
-
-   TOYS OF PAINTED WOOD. What you can press is thick: it has a base, a darker edge at its bottom, and it goes down when you press it (then the edge is at
-   its top). What's chosen stays down, in the bright colour. What lies flat is there to read, and what's hollow you fill.
-   Words on a crayon's bright tone are --on: ink on a light one, paper on a dark one. */
-
-/* ---------- words ---------- */
+/* --- words --- */
 .small {
   font-size: var(--f-small);
 }
@@ -35,14 +28,14 @@
   color: var(--quiet);
 }
 
-/* ---------- what you can press ---------- */
+/* --- what you can press --- */
 .toy {
   border: var(--stroke) solid var(--tint);
   border-bottom-width: var(--base);
   background: var(--paper);
   color: var(--ink);
 }
-/* Over the map or a photo, which can be as light as snow: a darker edge. */
+/* Over the map or a photo, which can be as light as snow. */
 .over .toy {
   border-color: var(--edge);
 }
@@ -63,7 +56,6 @@
 .toy:disabled {
   opacity: 0.4;
 }
-/* Its shapes. A button says what it does… */
 .btn {
   display: flex;
   align-items: center;
@@ -76,7 +68,6 @@
   font-weight: var(--w-bold);
   line-height: 1.1;
 }
-/* …next to something else it's less high, in the size of the text… */
 .btn.low {
   min-height: 48px;
   padding: 2px 18px;
@@ -85,7 +76,6 @@
 .wide {
   width: 100%;
 }
-/* …and a round one goes somewhere. */
 .round {
   display: flex;
   flex: none;
@@ -99,7 +89,6 @@
   width: 52px;
   height: 56px;
 }
-/* One of a few, or of many: a page of two, a filter. */
 .chip {
   display: flex;
   flex: none;
@@ -116,12 +105,12 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-/* A whole card to press. */
+/* A card you can press. */
 .tile {
   padding: 12px 16px;
   border-radius: var(--tile);
 }
-/* What's hollow you fill: something to type, or to choose. Its edge is at the top. */
+/* Something to type, or to choose. */
 .field {
   flex: 1;
   display: flex;
@@ -141,14 +130,13 @@
   border-color: var(--edge);
 }
 
-/* ---------- what you read ---------- */
+/* --- what you read --- */
 .card {
   padding: 18px;
   border-radius: var(--card);
   background: var(--paper);
   color: var(--ink);
 }
-/* What isn't needed to play is one tap away: a card with only its name, until you press it. Open, it lies flat. */
 .fold {
   border: var(--stroke) solid var(--tint);
   border-bottom-width: var(--base);
@@ -186,7 +174,7 @@
   gap: 14px;
   padding: 6px 0;
 }
-/* A pictogram with its number: what you'd get, or what you got. */
+/* A pictogram with its number. */
 .gifts {
   display: flex;
   flex-wrap: wrap;
@@ -199,7 +187,7 @@
   align-items: center;
   gap: 5px;
 }
-/* A line of a list, in a card. */
+/* A line of a list. */
 .row {
   display: flex;
   align-items: center;
@@ -211,12 +199,11 @@
   flex: 1;
   text-align: left;
 }
-/* One you can press. */
 .tile.row {
   width: 100%;
   padding: 8px 14px;
 }
-/* The pebble under a pictogram: no two corners are the same. Without a crayon of its own it has that of the page. */
+/* What's under a pictogram. */
 .pebble {
   display: flex;
   flex: none;
@@ -243,7 +230,7 @@
   gap: 8px;
   white-space: nowrap;
 }
-/* A word that says how something is. Never something to press. */
+/* A word that says how something is. */
 .tag {
   display: flex;
   flex: none;
@@ -268,7 +255,7 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-/* So many things wait there. */
+/* How many things wait there. */
 .count {
   min-width: 26px;
   height: 26px;
@@ -281,7 +268,7 @@
   line-height: 26px;
   text-align: center;
 }
-/* An animal's own picture, on its own colour, as a print with a white edge. */
+/* An animal's picture. */
 .portrait {
   display: flex;
   flex: none;
@@ -294,8 +281,7 @@
   overflow: hidden;
 }
 
-/* ---------- how far something is ---------- */
-/* A hollow bar that fills up… */
+/* --- how far something is --- */
 .bar {
   display: flex;
   height: 18px;
@@ -311,7 +297,7 @@
   border-bottom-width: var(--base);
   background: var(--bright);
 }
-/* …or how many of a few. */
+/* How many of a few. */
 .dots {
   display: flex;
   gap: 4px;
@@ -326,8 +312,8 @@
   background: var(--edge);
 }
 
-/* ---------- a page and its tabs ---------- */
-/* Under each other, always the same distance apart: every page is one. */
+/* --- a page and its tabs --- */
+/* Under each other. */
 .stack {
   display: flex;
   flex-direction: column;
@@ -374,7 +360,7 @@
   color: var(--ink);
 }
 
-/* ---------- over the map or a photo ---------- */
+/* --- over the map or a photo --- */
 .label {
   display: flex;
   align-items: center;

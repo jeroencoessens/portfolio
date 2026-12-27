@@ -1,5 +1,4 @@
-// The debug panel's knobs, its live read-outs, and (with ?debug=1) window.geospotter for poking
-// around in the browser console. Nothing here is needed to play.
+// The debug panel: its knobs, its read-outs, and (with ?debug=1) window.geospotter for the browser's console. Nothing here is needed to play.
 
 import { CONFIG } from '../../config.js';
 import { speedBand } from '../../core/walking/distance.js';
@@ -33,14 +32,14 @@ import { playerSeed } from '../progress/saves.js';
 import { openRolls } from '../film/rolls.js';
 import { addSamplePhotos } from './sample-photos.js';
 
-/** A control that changes a saved setting (app/progress/saves.js), and what that does right away. */
+/** A knob that changes a saved setting, and what that does right away. */
 const setting = (name, apply) => (v) => {
   settings[name] = v;
   saveSettings();
   apply?.(v);
 };
 
-/** Enough pollen for a wild corner, and one opens here. */
+/** A wild corner here, with the pollen it takes. */
 function corner() {
   inventory.add({ pollen: Math.max(0, CONFIG.CORNER.POLLEN - inventory.count('pollen')) });
   return grow();
@@ -57,7 +56,7 @@ export function wireDebug() {
       if (app.layer) app.layer.player.rangeM = r;
     },
     knowM: (m) => {
-      CONFIG.RENDER.KNOW_M = m;
+      view.knowM = m;
       view.recognised.clear();
       refreshRenderSet(true);
       refreshVisualStates();
@@ -138,7 +137,6 @@ export function wireDebug() {
   if (params.has('debug')) exposeConsoleHelpers();
 }
 
-/** The header of a copied log: build, device, screen, home-screen app or not, status bar colours, data sources. */
 function deviceInfo() {
   const top = topColors();
   return {
@@ -160,10 +158,10 @@ export function toggleDebug() {
 
 const km = (m) => `${(m / 1000).toFixed(2)} km`;
 
-/** What the panel's read-outs say (data-f in ui/debug/template.js); asked a few times a second while it's open. */
+/** The panel's read-outs, by data-f (ui/debug/template.js). */
 export function readings() {
   const p = game.player;
-  const around = {}; // things around you, by source
+  const around = {};
   for (const { source } of game.pois.values()) around[source] = (around[source] || 0) + 1;
   const n = (source) => around[source] || 0;
   const { full, model, low } = app.layer?.objects.counts ?? { full: 0, model: 0, low: 0 };
@@ -172,18 +170,18 @@ export function readings() {
   const mps = speedNow();
   const fast = fastHint();
   const buddy = buddyEntry();
-  const { patients, slots, released } = care.data;
+  const [nearest] = game.nearestOf(() => true, 1);
   return {
     pos: p.hasFix ? `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}` : 'no fix',
     acc: app.mode === 'sim' ? 'simulated' : Number.isFinite(app.rawAccuracyM) ? `±${app.rawAccuracyM.toFixed(0)} m raw · ±${filter.accuracyM.toFixed(1)} m filtered` : '—',
     heading: p.hasFix ? `${view.heading.toFixed(0)}° (${view.headingSource})` : '—',
     speed: `${mps.toFixed(1)} m/s`,
-    nearest: game.nearest ? `${game.nearest.name} — ${game.nearestDistanceM.toFixed(1)} m` : '—',
+    nearest: nearest ? `${nearest.poi.name} — ${nearest.distanceM.toFixed(1)} m` : '—',
     inrange: game.nearIds.size,
     pois: `${n('overpass')} OSM · ${n('wikipedia')} wiki · ${n('tiles')} tiles`,
     rescues: `${n('scene')} symbolic · ${n('atlas')} farms (of ${farms.count || 'none loaded'})`,
     source: placesState(),
-    points: `${progress.total} (${progress.stats.visited} visits · ${progress.stats.acted} liberated/witnessed)`,
+    xp: `${progress.total} (${progress.stats.visited} visits · ${progress.stats.acted} liberated/witnessed)`,
     fps: Math.round(view.fps),
     drawn: `${full + model + low} within ${settings.drawRadiusM} m (${full} full · ${model} simple models · ${low} low-res · max ${settings.maxDrawn}${sources.decoys.length ? ` · ${sources.decoys.length} decoys` : ''})`,
     gpu: gpu ? `${gpu.calls} draw calls · ${(gpu.triangles / 1000).toFixed(0)}k triangles (3D layer)` : '—',
@@ -196,13 +194,13 @@ export function readings() {
     band: `${speedBand(mps, CONFIG.MOVEMENT.BANDS)} at ${mps.toFixed(1)} m/s${fast ? ` · pill: ${fast}` : ''}`,
     walked: `${km(movement.todayM())} today · ${km(movement.weekM())} this week · ${km(movement.data.totalM)} total`,
     buddy: buddy ? `${buddy.name} · ${movement.buddyBond?.hearts || 0} ♥ · level ${movement.buddyLevel} · ${buddyMood()}` : 'none (Profile › Buddy)',
-    care: `${patients.length} patients (${care.readyCount} ready) · ${slots.length} slots · ${released} released`,
+    care: `${care.data.patients.length} patients (${care.readyCount} ready) · ${progress.stats.released} released`,
   };
 }
 
 const placesState = () => `${poiService.state || 'ready'} · ${poiService.cells.size} areas${poiService.lastError ? ` · ⚠ ${poiService.lastError}` : ''}`;
 
-/** window.geospotter (only with ?debug=1). docs/TESTING.md lists what's in here. */
+/** docs/TESTING.md lists these. */
 function exposeConsoleHelpers() {
   window.geospotter = {
     CONFIG,
@@ -218,9 +216,8 @@ function exposeConsoleHelpers() {
     passport,
     world,
     photoGame,
-    /** This device's player seed (decides shinies, core/wildlife/skins.js). */
     playerSeed,
-    /** Force the next encounter's look: forceLook({shiny: true}) or forceLook({skin: 'ember'}). */
+    /** The look of the next animal you photograph: forceLook({shiny: true}), forceLook({skin: 'ember'}). */
     forceLook: (look) => (lookOverride.next = look),
     get map() {
       return app.mapView?.map;
@@ -229,31 +226,28 @@ function exposeConsoleHelpers() {
       return app.layer;
     },
     act,
-    /** Open a place's card (as if tapped on the map). */
+    /** As if you tapped it on the map. */
     openPlace: (id) => game.pois.get(id) && tapPlace(game.pois.get(id)),
     checkClears,
     zoneStatus,
-    /** Select something in reach (as if tapped), e.g. before act(). */
     select,
     teleport: (lat, lng) => goTo({ lat, lng, name: `${lat}, ${lng}` }),
-    /** Movement: walk(metres, {favourite}), buddy(speciesId), rescue(source), release(uid). */
+    /** walk(metres, {favourite}), buddy(speciesId), rescue(source), release(uid) */
     walk: creditTest,
     buddy: chooseBuddy,
     rescue: (source = 'test') => showRescue(rescue(source)),
     release,
-    /** What flies to the bag (ui/progress/flight.js), and a wild corner here and now. */
     flight,
     corner,
-    /** Bag → Collection: a species' own page, and photos to fill it with. */
     openSpecies: (id) => {
       openBag();
       menus.openSpecies(id);
     },
     addSamplePhotos,
-    /** Lost rolls of film: open the view; rollView.stage.run(seconds) plays on without frames. */
+    /** rollView.stage.run(seconds) plays on without frames. */
     openRolls,
     rollView,
-    /** Any species on film, to see how the light moves over it: holdFilm('red-fox', 'shiny') or holdFilm('red-fox', 'classic', 3). */
+    /** Any species on film: holdFilm('red-fox', 'shiny'), holdFilm('red-fox', 'classic', 3). */
     holdFilm(id, look = 'classic', finish) {
       const print = frameOf(app.byId.get(id), look, {}, { rules: CONFIG.ROLLS, groups: CONFIG.GROUPS });
       rollView.hold([{ ...print, finish: finish ?? print.finish, number: 1, note: print.entry.name }]);

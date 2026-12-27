@@ -3,11 +3,14 @@
 import { CONFIG } from '../../js/config.js';
 import { isStill } from '../../js/core/wildlife/groups.js';
 import { Stroke, fitCircle } from '../../js/core/photo/circle.js';
-import { cameraOf, exposureOf, exposureText } from '../../js/core/photo/exposure.js';
+import { cameraOf, exposureOf, exposureWords } from '../../js/core/photo/exposure.js';
 import { explains, firstHint, shotList, whatHelps } from '../../js/core/photo/hints.js';
 import { PhotoSession } from '../../js/core/photo/photo-session.js';
+import { sceneOf } from '../../js/core/photo/photo-scene.js';
 import { beatOf, bonusesFor, chanceOf, develop, goodLight, nervousnessStep, orbitMoving, photoRewards, ringAt, shotOf, windowOf } from '../../js/core/photo/photo.js';
 import { RAD } from '../../js/core/base/maths.js';
+import { ATMOSPHERE } from '../../js/data/world/atmosphere.js';
+import { REGIONS } from '../../js/data/world/regions.js';
 import { ENTRY, luck } from './kit.js';
 
 const film = (id) => CONFIG.ITEMS[id].film;
@@ -18,8 +21,8 @@ const SHOT = { rarity: 2, shy: 3, plant: false, nervous: 0.15, calm: 1, daylight
 const MET = { plant: false, sunny: true, photos: 20, approach: 'wary', newApproach: false, scents: 0, scented: 1, drawn: 9, shown: false, chance: 0.7 };
 
 /**
- * Where a finger goes that draws round the middle of a phone's screen: n steps from the top, over so many degrees (negative: to the left). round: the size
- * of it at each angle, in parts of the screen's narrow side
+ * Where a finger goes that draws round the middle of a phone's screen: n steps from the top, over so many degrees (negative: to the left).
+ * round: (angle, share of the way) → how far from the middle, in parts of the screen's narrow side
  */
 const drawn = (n, degrees, round) =>
   Array.from({ length: n + 1 }, (_, i) => {
@@ -69,12 +72,22 @@ export const tables = {
     ask: (approach, nervous, zoom, moving, scented) => nervousnessStep(nervous, { zoom, moving, approach, scented }, 0.5, CONFIG.SNAP),
     rows: Object.keys(CONFIG.SNAP.APPROACH).flatMap((a) => [[a, 0.1, 1, 0], [a, 0.1, 0.35, 1.5], [a, 0.5, 0.8, 0.3], [a, 0.5, 0.2, 0], [a, 0.01, 0.2, 0], [a, 0.99, 1, 1]].map((row) => [...row, false])).concat([['wary', 0.1, 1, 0, true], ['wary', 0.1, 0.35, 1.5, true]]),
   },
+  // A portrait (nobody took a photo), a photo of before its view was kept, and one with it.
+  'photoScene.sceneOf': {
+    ask: (id, look, photo) => sceneOf(ENTRY(id), look, photo, CONFIG, { ATMOSPHERE, REGIONS }),
+    rows: [
+      ...[['red-fox', 'classic'], ['toco-toucan', 'shiny'], ['tawny-owl', 'dusky'], ['laying-hen', 'classic']],
+      ['red-fox', 'classic', { biome: 'forest', season: 'winter', daylight: 'night', weather: 'snow', bonuses: ['moment'] }],
+      ['mallard', 'golden', { biome: 'water', season: 'spring', daylight: 'twilight', weather: null, bonuses: ['hand', 'light'], view: { facing: 350, yaw: 12, zoom: 0.8, seed: 77, zone: 'temperate', ground: 'frost', sun: { azimuth: 200, altitude: -3 } } }],
+    ],
+  },
   'photo.goodLight': { ask: (sunAltitude, sunBehindDeg) => goodLight({ sunAltitude, sunBehindDeg }, CONFIG.SNAP), rows: [[-4, 0], [-3.9, 0], [40, 59.9], [40, 60], [40, 180]] },
   'photo.photoRewards': {
-    ask: (rarity, shy, first, tier, bonuses, id) => photoRewards({ rarity, shy, first, tier, bonuses, film: id }, CONFIG),
+    ask: (rarity, shy, first, tier, bonuses, id, more) => photoRewards({ rarity, shy, first, tier, bonuses, film: id, ...more }, CONFIG),
     rows: [
       ...[1, 2, 3, 4].flatMap((rarity) => [[rarity, 1, true, 'clear', [], 'film800'], [rarity, 1, false, 'sharp', ['light'], 'film'], [rarity, 5, false, 'perfect', ['ease', 'moment', 'closeup', 'light', 'hand', 'beat'], 'film3200']]),
       ...[1, 2, 3, 4, 5].map((shy) => [1, shy, false, 'clear', [], 'film']),
+      ...['clear', 'sharp', 'perfect'].map((tier) => [2, 1, false, tier, [], 'film', { plant: true }]), [2, 1, true, 'perfect', [], 'film', { plant: true, guest: true }], [3, 4, false, 'perfect', ['ease'], 'film', { guest: true }],
     ],
   },
   // The more photos you've taken, the fewer hints. By day and at night (no sun: no good light), of an animal and of a plant.
@@ -111,7 +124,7 @@ export const tables = {
   'exposure.exposureOf': {
     ask: (approach, zoom, daylight, weather, iso) => {
       const e = exposureOf({ approach, zoom, daylight, weather, iso }, CONFIG.SNAP);
-      return [e, exposureText(e)];
+      return [e, exposureWords(e)];
     },
     rows: [
       ...Object.keys(CONFIG.SNAP.APPROACH).flatMap((approach) => [[approach, 0, 'day', 'clear', 200], [approach, 0.73, 'day', 'clear', 200]]),
@@ -125,8 +138,8 @@ export const tables = {
     rows: [
       ['red-fox', { film: 'film800', daylight: 'twilight', weather: 'rain', view: { zoom: 0.5 } }],
       ['red-fox', { film: 'film', daylight: 'day', view: { zoom: 0.5 } }],
-      ['red-fox', { film: 'film', daylight: 'day' }], // from before the view was kept…
-      ['red-fox', { daylight: 'day', view: { zoom: 0.5 } }], ['red-fox', { film: 'film', view: { zoom: 0.5 } }], // …or the film, or the time of day
+      ['red-fox', { film: 'film', daylight: 'day' }], // without how it was taken…
+      ['red-fox', { daylight: 'day', view: { zoom: 0.5 } }], ['red-fox', { film: 'film', view: { zoom: 0.5 } }], // …without the film, and without the time of day
     ],
   },
 };
@@ -150,7 +163,7 @@ export const stories = [ // steps of an eighth of a second and such, so their su
     of: 'PhotoSession',
     steps: [
       ['new', 'red-fox', {}, [0.5]],
-      ['beat'], ['ready'], ['hold'], ['update', 0.125], ['ring'], ['release'], ['update', 0.125], ['ring'], ['zoomBy', 0.3], ['closeup'], ['zoomBy', 0.05], ['closeup'], ['zoomBy', 9], ['zoom'], ['zoomBy', -9], ['zoom'], ['zoomBy', 0.5], ['zoomBy', 0.5],
+      ['beat'], ['ready'], ['hold'], ['update', 0.125], ['ring'], ['release'], ['update', 0.125], ['ring'], ['zoomBy', 0.3], ['zoom'], ['zoomBy', 0.05], ['zoom'], ['zoomBy', 9], ['zoom'], ['zoomBy', -9], ['zoom'], ['zoomBy', 0.5], ['zoomBy', 0.5],
       ['orbitBy', 10], ['orbitBy', -10], ['update', 0], ['moving'], ['update', 0.125], ['orbitSpeed'], ['moving'], ['nervous'], ['update', 0.125], ['moving'], ['nervous'], ['ease'],
       ['snap', 'film', false], ['misses'], ['nervous'], ['ease'], ['ready'], ['hold'], ['hold', true], ['release'], { do: ['update', 0.125], times: 3 }, ['ready'], ['ring'], ['update', 0.125], ['ready'], ['ring'],
       ['zoomBy', -1], { do: ['update', 0.125], times: 13 }, ['moment'], ['posing'], ['update', 0.125], ['moment'], ['posing'], { do: ['update', 0.125], times: 12 }, ['moment'], ['posing'], ['update', 0.125], ['moment'], ['hold'], ['release'], ['update', 0.125], ['hold'], ['release'], ['nextMoment'],
@@ -238,7 +251,7 @@ export const stories = [ // steps of an eighth of a second and such, so their su
     of: 'PhotoSession',
     steps: [
       ['new', 'english-oak', {}, [0.999]],
-      ['ring'], ['distance'], ['snap', 'film', true], ['settle'], ['zoomBy', 1], ['closeup'], ['orbitBy', 200], { do: ['update', 0.125], times: 24 }, ['nervous'], ['ease'], ['moment'], ['chance', 'film', false], ['ring'], ['snap', 'film', false], ['misses'],
+      ['ring'], ['distance'], ['snap', 'film', true], ['settle'], ['zoomBy', 1], ['zoom'], ['orbitBy', 200], { do: ['update', 0.125], times: 24 }, ['nervous'], ['ease'], ['moment'], ['chance', 'film', false], ['ring'], ['snap', 'film', false], ['misses'],
       ['settle'], { do: ['update', 0.125], times: 8 }, ['ring'], ['snap', 'film', true, 0.75],
     ],
   },

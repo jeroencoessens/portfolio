@@ -1,10 +1,9 @@
-// css/pieces.css as a style sheet for the app. Unity's UI Toolkit reads USS: a small part of CSS, some of it under names of its own. The
-// app's Tools/sync-web.sh writes UI/Pieces.uss with this, and tools/check.js runs it too, so you hear it here when pieces.css asks for
-// something the app can't do.
+// css/pieces.css as a style sheet for the app: Unity's USS, a small part of CSS with some names of its own. The app's Tools/sync-web.sh writes
+// Pieces.uss with this, and tools/check.js runs it to hear what the app can't do.
 //
 // What's different there:
-//   gap      isn't known. Whatever comes after something else has the class `beside` (UI/Pieces.cs), and that has the room; where things go
-//            on to a next line everything has it, at its right and below it.
+//   gap      isn't known. Whatever comes after something else has the class `beside` (the app's Pieces.cs adds it), and that has the room;
+//            where things go on to a next line everything has it, at its right and below it.
 //   states   are classes: .pressed, .focused (somebody types in it), .selected (chosen), .open.
 //   display  everything is a flex box already, and a column unless it says so.
 //   corners  a browser makes both ends round when a corner is too large (--pill), Unity an ellipse of the whole thing. So what's round at
@@ -87,7 +86,7 @@ function rule(selector, body, wrong, pills) {
 export function piecesUss(css) {
   const wrong = [];
   const pills = new Set();
-  const bare = css.replace(/\{[^}]*\}/g, (body) => body.replace(COMMENT, '')); // what's said inside a rule is about the web's
+  const bare = css.replace(/\{[^}]*\}/g, (body) => body.replace(COMMENT, '')); // a comment inside a rule is about the web
   const [, ...parts] = bare.split(COMMENT).filter((part) => part.trim()); // the first one is about the file
   const uss = parts.map((part) => {
     if (part.startsWith('/*')) return part;

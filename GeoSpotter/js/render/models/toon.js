@@ -1,15 +1,12 @@
-// The cel-shaded look every model shares: light in three flat steps, cheap on phones.
-//   toon(color)          one colour per material (the avatar, the photo scene's scenery)
-//   paintMaterial()      a whole model in one mesh: every vertex carries its own paint (render/models/model-kit.js),
-//                        mixed with the material's colour where the model takes on its owner's colour
-//   manyMaterial         the same for many copies in one draw call: the colour comes with each copy, and
-//                        the copies move a little on the GPU, so far models cost no work per frame
+// The cel-shaded look of every model: light in flat steps. toon() has one colour, paintMaterial() a paint for each vertex,
+// manyMaterial is that for many copies, which move on the GPU.
 
 import * as THREE from 'three';
 import { ATMOSPHERE } from '../../data/world/atmosphere.js';
 
 const gradientMap = (() => {
-  const tex = new THREE.DataTexture(new Uint8Array(ATMOSPHERE.LIGHT.STEPS), 3, 1, THREE.RedFormat);
+  const { STEPS } = ATMOSPHERE.LIGHT;
+  const tex = new THREE.DataTexture(new Uint8Array(STEPS), STEPS.length, 1, THREE.RedFormat);
   tex.minFilter = THREE.NearestFilter;
   tex.magFilter = THREE.NearestFilter;
   tex.needsUpdate = true;
@@ -18,7 +15,7 @@ const gradientMap = (() => {
 
 export const toon = (color, extra = {}) => new THREE.MeshToonMaterial({ color, gradientMap, ...extra });
 
-/** paint = the vertex's own colour, and in a how much of the material's colour goes in; glow = light it gives off. `after`: GLSL that follows. */
+/** paint: the vertex's own colour, and in a how much of the material's colour goes in; glow: light it gives off. after: GLSL that follows */
 function painted(shader, after = '') {
   shader.vertexShader = `attribute vec4 paint;\nattribute vec3 glow;\nvarying vec4 vPaint;\nvarying vec3 vGlow;\n${shader.vertexShader}`.replace(
     '#include <begin_vertex>',
@@ -30,7 +27,7 @@ function painted(shader, after = '') {
   );
 }
 
-/** For one model: `color` is its own colour, `emissive` lights up the parts that take it, `shade` hides all that (a colour, and in w how much). */
+/** color: the model's own; emissive: light from the parts in that colour; shade: hides all colours (a colour, and in w how much) */
 export function paintMaterial() {
   const m = toon('#ffffff');
   m.shade = { value: new THREE.Vector4() };
@@ -45,7 +42,10 @@ export function paintMaterial() {
 /** Seconds, for everything drawn with manyMaterial. */
 export const manyTime = { value: 0 };
 
-/** How a vertex of a far model moves (attribute `move`): the same idle movements as render/models/model.js. */
+/** What floats does that about this high, in its own metres. */
+export const HOVER_M = 2.6;
+
+/** The attribute `move`, for moveIt() below. Its movements have to be those of animate() in model.js. */
 export const MOVES = { still: 0, hop: 1, bob: 2, idle: 3, float: 4, jump: 5, sway: 6, crawl: 7, floats: 8, spins: 9, floatspins: 10 };
 
 const MOVE_GLSL = /* glsl */ `
@@ -86,7 +86,7 @@ void moveIt(inout vec3 p, inout vec3 n) {
     p.xz = vec2(c * p.x + s * p.z, c * p.z - s * p.x);
     n.xz = vec2(c * n.x + s * n.z, c * n.z - s * n.x);
   }
-  if (m == 4) p += vec3(sin(t * 0.7 + phase) * 1.1, 2.6 + sin(t * 1.9 + phase) * 0.45, cos(t * 0.9 + phase) * 0.9);
+  if (m == 4) p += vec3(sin(t * 0.7 + phase) * 1.1, ${HOVER_M} + sin(t * 1.9 + phase) * 0.45, cos(t * 0.9 + phase) * 0.9);
 }
 `;
 

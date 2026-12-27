@@ -1,14 +1,11 @@
-// Pure geodesy helpers. No DOM, no rendering — safe to port to any engine.
+// Distances, directions and angles on Earth, and smoothing.
 
-const EARTH_RADIUS_M = 6371008.8; // mean Earth radius (IUGG)
+const EARTH_RADIUS_M = 6371008.8; // the mean one (IUGG)
 
 const toRad = (deg) => (deg * Math.PI) / 180;
 const toDeg = (rad) => (rad * 180) / Math.PI;
 
-/**
- * Great-circle distance in metres between two lat/lng points (haversine formula).
- * Accurate to ~0.3% (sphere vs. ellipsoid), which is far below GPS error.
- */
+/** Metres between two points, over a sphere. */
 export function haversineM(lat1, lng1, lat2, lng2) {
   const dLat = toRad(lat2 - lat1);
   const dLng = toRad(lng2 - lng1);
@@ -18,7 +15,7 @@ export function haversineM(lat1, lng1, lat2, lng2) {
   return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-/** Initial bearing from point 1 to point 2, degrees clockwise from north (0–360). */
+/** From point 1 to point 2, in degrees clockwise from north: [0, 360). */
 export function bearingDeg(lat1, lng1, lat2, lng2) {
   const φ1 = toRad(lat1);
   const φ2 = toRad(lat2);
@@ -28,7 +25,7 @@ export function bearingDeg(lat1, lng1, lat2, lng2) {
   return (toDeg(Math.atan2(y, x)) + 360) % 360;
 }
 
-/** Point reached by moving `distanceM` metres from a start point along `bearing` degrees. */
+/** The point so many metres from this one, in a direction in degrees clockwise from north. */
 export function destinationPoint(lat, lng, bearing, distanceM) {
   const δ = distanceM / EARTH_RADIUS_M;
   const θ = toRad(bearing);
@@ -40,13 +37,13 @@ export function destinationPoint(lat, lng, bearing, distanceM) {
   return { lat: toDeg(φ2), lng: ((toDeg(λ2) + 540) % 360) - 180 };
 }
 
-/** Metres per degree of latitude / longitude at a given latitude (small-distance approximation). */
+/** Metres in a degree of latitude and of longitude at this latitude. For small distances. */
 export function metersPerDegree(lat) {
   const mPerDegLat = (Math.PI / 180) * EARTH_RADIUS_M;
   return { lat: mPerDegLat, lng: mPerDegLat * Math.cos(toRad(lat)) };
 }
 
-/** Bounding box {south, west, north, east} of a circle (good enough away from the poles). */
+/** The box round a circle. Not near the poles. */
 export function bboxAround(lat, lng, radiusM) {
   const m = metersPerDegree(lat);
   const dLat = radiusM / m.lat;
@@ -54,13 +51,13 @@ export function bboxAround(lat, lng, radiusM) {
   return { south: lat - dLat, west: lng - dLng, north: lat + dLat, east: lng + dLng };
 }
 
-/** Normalise an angle to [0, 360). */
+/** Degrees, to [0, 360). */
 export const wrap360 = (deg) => ((deg % 360) + 360) % 360;
 
-/** Wrap an angle in radians to (−π, π]. */
+/** Radians, to −π…π. */
 export const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** Smallest signed difference b - a in degrees, in (-180, 180]. */
+/** From a to b the short way, in degrees: (−180, 180]. */
 export function angleDelta(a, b) {
   let d = wrap360(b) - wrap360(a);
   if (d > 180) d -= 360;
@@ -68,15 +65,13 @@ export function angleDelta(a, b) {
   return d;
 }
 
-/** Frame-rate independent exponential smoothing factor (0..1) for a given sharpness (1/s). */
+/** The share of the way to go this frame: the same speed at any frame rate. sharpness: per second. */
 export const smoothingFactor = (sharpness, dtSeconds) => 1 - Math.exp(-sharpness * dtSeconds);
 
 /**
- * Critically damped spring toward a moving target (the same maths as Unity's
- * Mathf.SmoothDamp, Game Programming Gems 4 §1.10). Unlike exponential smoothing,
- * velocity stays continuous when the target jumps, so a GPS correction turns
- * into a gentle curve instead of a dash.
- * @returns {[number, number]} [new value, new velocity]
+ * A spring towards a target that moves: when the target jumps, the speed doesn't. The sums of Unity's Mathf.SmoothDamp, without its limits on speed
+ * and overshooting.
+ * @returns {[number, number]} value, velocity
  */
 export function smoothDamp(current, target, velocity, smoothTimeS, dtSeconds) {
   const omega = 2 / Math.max(1e-4, smoothTimeS);

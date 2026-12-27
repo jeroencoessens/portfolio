@@ -7,7 +7,11 @@ import { SPECIES_INFO } from '../../js/data/wildlife/species-info.js';
 import { groupHas } from '../../js/core/wildlife/groups.js';
 import { allLooks } from '../../js/core/wildlife/skins.js';
 import * as FILM from '../../js/data/film/film.js';
+import { APPROACHES, ROLES } from '../../js/data/wildlife/types.js';
+import { WORDS } from '../../js/data/screens/words.js';
+import { DAYLIGHT_ICON, WHEN_TAKEN } from '../../js/data/world/world-labels.js';
 import { bestFinish, finishOf, frameOf, printColours } from '../../js/core/film/finish.js';
+import { wordsOn } from '../../js/core/film/frame-words.js';
 import { clueOf, placesFor, poolOf, rollOdds, rollSeed, sparePollen, whatsOnIt } from '../../js/core/film/rolls.js';
 import { digest, ENTRY, IN, T0 } from './kit.js';
 
@@ -43,6 +47,10 @@ export const tables = {
   'finish.frameOf': {
     ask: (id, look, have) => frameOf(ENTRY(id), look, have, { rules: CONFIG.ROLLS, groups: CONFIG.GROUPS }),
     rows: [{ photo: PHOTO, perfect: true }, { photo: PHOTO, found: FOUND }, { found: FOUND }].map((have) => ['european-robin', 'dusky', have]).concat([['bengal-tiger', 'classic', { photo: { at: T0 } }], ['laying-hen', 'classic', {}]]),
+  },
+  'frameWords.wordsOn': {
+    ask: (id, look, daylight, size, build) => wordsOn({ entry: ENTRY(id), look, daylight, size, build }, SPECIES_INFO[id], CONFIG, { print: WORDS.print, roles: ROLES, approaches: APPROACHES, daylightIcon: DAYLIGHT_ICON, whenTaken: WHEN_TAKEN }),
+    rows: [['european-robin', 'classic', 'day', 0.4, 0.6], ['european-robin', 'golden', 'twilight'], ['tawny-owl', 'shiny', 'night', 1, 1], ['laying-hen', 'classic', 'day', 0, 0], ['english-oak', 'classic', 'day', 0.5, 0.5]],
   },
   'rolls.rollOdds': { ask: (where, known) => rollOdds({ ...ON_A_ROLL, place: lostIn(where), regions: IN.palearctic, known: known ? ALL_LOOKS : {} }, 200), rows: [['indomalayan', false], ['night', false], ['australasian', true]] },
   'rolls.sparePollen': { ask: (frames) => sparePollen(frames.map(([id, news]) => ({ entry: ENTRY(id), news })), CONFIG.SNAP.POLLEN), rows: [[[]], [[['european-robin', 'spare'], ['bengal-tiger', 'spare'], ['red-fox', 'new']]]] },

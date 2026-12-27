@@ -1,13 +1,13 @@
-// The sticker on a frame that's new to you, on the light table: a golden flower with a word on it. On a page: sticker() in ui/film/film.js.
+// The sticker on a frame that's new to you: a golden flower with a word on it.
 
 import * as THREE from 'three';
 import { COLORS, FONT, STICKER, WEIGHTS } from '../../data/screens/theme.js';
 import { paper } from '../base/paper.js';
 
 const GRID = 28; // the flower's own 24, and room for its side and its shadow
-const PX = 9; // per unit of it
+const PX = 9; // pixels per unit of it
 const WIDE = 0.4; // when a frame is 1 wide
-const made = {}; // one drawing for each word
+const made = {}; // word → its texture
 
 const draw = (word) => (g) => {
   const flower = new Path2D(STICKER);
@@ -23,7 +23,6 @@ const draw = (word) => (g) => {
   g.fillText(word, 12, 12.4, 18);
 };
 
-/** Lies on a frame's top right corner. */
 export function sticker(word) {
   made[word] ??= new THREE.CanvasTexture(paper(GRID, GRID, draw(word), PX));
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(WIDE, WIDE), new THREE.MeshBasicMaterial({ map: made[word], transparent: true, depthTest: false }));

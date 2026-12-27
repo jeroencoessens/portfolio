@@ -1,14 +1,11 @@
-// Film: how your collection is shown (the collection, a species' looks, the buddy picker). Every column is a strip of film with
-// its frames on top of each other: the animal on its backdrop, on the finish that goes with how rare it is (core/film/finish.js),
-// with its name written over it. What you don't know yet is a frame that isn't developed: only a shape shows. Your own photos are on film on its side, with the camera's settings on its edge.
-// Style: css/film.css. The pictures: app/collection/album.js; the same frames, to tilt and turn over: ui/film/roll-view.js.
+// Film: a species as a frame (filmFrame), and a photo of yours on film on its side (sideFilm).
 
 import { CONFIG } from '../../config.js';
-import { cameraOf, exposureText } from '../../core/photo/exposure.js';
+import { cameraOf, exposureWords } from '../../core/photo/exposure.js';
 import { frameOf } from '../../core/film/finish.js';
 import { groupHas } from '../../core/wildlife/groups.js';
 import { SHINY, usualLook } from '../../core/wildlife/skins.js';
-import { svgIcon } from '../../data/screens/icons.js';
+import { svgIcon } from '../../render/base/icon.js';
 import { COLORS, HUE_OF, STICKER } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
 import { esc } from '../base/format.js';
@@ -21,11 +18,11 @@ const { ITEMS, ROLLS, SNAP } = CONFIG;
  * @param {object} o
  * @param {string} o.data  what a tap is about, as an attribute: 'data-species="red-fox"'
  * @param {string} o.icon  its shape: for an undeveloped frame, and until the picture is there
- * @param {string} o.name  written at the bottom of the picture
+ * @param {string} o.name
  * @param {string} [o.sub]  more under the name (HTML)
  * @param {string|null} [o.picture]  'species/look' ('species/' = you know it, but have no picture of it); null = undeveloped
- * @param {number} [o.finish]  index of CONFIG.ROLLS.FINISHES: from the second on, light slides over it while you scroll
- * @param {number} [o.rarity]  1–4: as many of its four diamonds are filled
+ * @param {number} [o.finish]  index of CONFIG.ROLLS.FINISHES
+ * @param {number} [o.rarity]  1–4; 0: not shown
  * @param {string} [o.tint]  its colour until the picture is there
  * @param {string[]} [o.marks]  small icons on the picture (HTML)
  * @param {string} [o.cls]  'current' = the one you're looking at
@@ -48,11 +45,10 @@ export function filmFrame({ data, icon, name, sub = '', picture = null, finish =
 export const framePicture = ({ icon, picture, finish, size = 'frame' }) =>
   `<span class="frame-picture"${picture === null ? '' : ` data-picture="${esc(picture)}" data-size="${size}" data-finish="${finish}"`}>${svgIcon(icon, { size: size === 'frame' ? 42 : 96, stroke: 1.6 })}</span>`;
 
-/** How rare a species is, as on the frames themselves (render/film/words.js): four diamonds. */
+/** Four diamonds, as on the film itself (render/film/words.js). */
 export const rarityMark = (rarity, cls = '') =>
   `<svg class="rarity ${cls}" viewBox="0 0 38 12" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<path d="M${5 + i * 9.4} 1.5l3.6 4.5-3.6 4.5-3.6-4.5z"${i < rarity ? ' fill="currentColor"' : ' opacity=".6"'}/>`).join('')}</svg>`;
 
-/** How rare it is, in a word: gold when that's something to be happy about. */
 export const rarityTag = (rarity) => `<span class="tag ${rarity >= CONFIG.RARE_FROM ? 'hue-gold' : 'low'}">${rarityMark(rarity)}${CONFIG.RARITY[rarity]}</span>`;
 
 /**
@@ -70,7 +66,7 @@ export const shotSigns = ({ list, have, fresh = [] }, attributes) =>
     })
     .join('')}</ul>`;
 
-/** The frame that stands for a species you know: {picture, finish} for filmFrame. look: of this look; without it, of its best photo. */
+/** The frame that stands for a species you know: {picture, finish} for filmFrame. look: of this look; without it, of its best picture. */
 export function coverFrame(collection, entry, look = collection.cover(entry.id)?.look) {
   const { GROUPS, SKINS } = CONFIG;
   const { finish } = frameOf(entry, look || usualLook(SKINS), look ? collection.picturesOf(entry.id, look) : {}, { rules: ROLLS, groups: GROUPS });
@@ -97,21 +93,19 @@ export function speciesFrame(e, collection, { look, sought, finer = 0 } = {}) {
   return { ...frame, data: frame.data + (look ? ` data-look="${look}"` : ''), name: e.name, tint: e.tint, picture, finish: Math.min(finish + finer, ROLLS.FINISHES.length - 1), marks };
 }
 
-/** The picture that stands for a species: your best photo of it, or its portrait when you only know it from care. */
+/** The data-picture of a species: its best one, or its portrait ('species/') when you only know it from care. */
 export const coverPicture = (collection, id) => `${id}/${collection.cover(id)?.look || ''}`;
 
-/** The colour of a kind of film, as a class: of its canister, and of what's printed on its edge. */
 export const filmHue = (id) => (HUE_OF.film[id] ? `hue-${HUE_OF.film[id]}` : '');
 
-/** The canister a strip comes out of, at its left: for in a .side-film. */
+/** The canister a strip comes out of, for in a .side-film. */
 export const canister = (id) => (ITEMS[id] ? `<span class="side-can ${filmHue(id)}" aria-hidden="true"><b>${esc(ITEMS[id].label)}</b></span>` : '');
 
-/** On what's new to you. (On the light table: render/film/sticker.js.) */
+/** The golden flower on what's new to you. */
 export const sticker = (word) => `<b class="sticker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STICKER}"/></svg><span>${word}</span></b>`;
 
 /**
- * A photo of yours on film on its side, for in a .side-film. On its edges what a camera prints there: the film and the number of the frame,
- * and the lens, how far it was open and for how long, one by one (what doesn't fit is left off).
+ * A photo of yours on film on its side, for in a .side-film. On its edges: the film and the number of the frame, and what the lens did.
  * @param {object} photo  as the collection keeps it
  * @param {number} number  core/collection/field-guide.js frameNumbers
  * @param {{look?:string, img?:string, short?:boolean}} [o]
@@ -119,7 +113,7 @@ export const sticker = (word) => `<b class="sticker"><svg viewBox="0 0 24 24" ar
  */
 export function sideFilm(entry, photo, number, { look = '', img = '', short = false } = {}) {
   const camera = !short && cameraOf(entry, photo, CONFIG);
-  const lens = camera ? exposureText(camera).split(' · ').slice(0, 3) : []; // the speed of the film is on the other edge
+  const lens = camera ? exposureWords(camera).slice(0, 3) : []; // not how fast the film is: that's on the other edge
   const edge = `film-edge ${filmHue(photo.film)}`;
   return `
     <span class="${edge}"><b>${esc(ITEMS[photo.film]?.label || '')}</b><b>▸ ${number}</b></span>
