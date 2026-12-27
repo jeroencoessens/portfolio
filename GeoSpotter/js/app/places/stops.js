@@ -1,7 +1,7 @@
 // Claiming a place: at once with the sign on the map, or on its card, where you spin the disc or press and hold.
 // All it gives is paid and saved at once; then comes the show, which nothing waits for.
 
-import { CONFIG, kindOf } from '../../config.js';
+import { CONFIG, kindOf, madeUp } from '../../config.js';
 import { takeDrops } from '../../core/places/places.js';
 import { rollDrops } from '../../core/progress/inventory.js';
 import { dotsOf } from '../../core/wildlife/clearing.js';
@@ -76,10 +76,10 @@ export async function openPlace(poi) {
     hue,
     icon: state === 'done' ? k.act.icon : k.icon,
     doneIcon: k.act?.icon,
-    kind: k.symbolic ? CONFIG.SCENES.LABEL : k.label,
+    kind: madeUp(poi)?.LABEL ?? k.label,
     mode: canAct ? (state === 'open' ? 'hold' : 'spin') : 'idle',
     status: statusOf(poi, state, inReach),
-    about: [state === 'open' && k.act.open, k.symbolic && CONFIG.SCENES.NOTE].filter(Boolean),
+    about: [state === 'open' && k.act.open, madeUp(poi)?.NOTE].filter(Boolean),
     facts: factsOf(poi, zone, dots),
     dots,
     claimedText: k.act?.claimed || W.visited,

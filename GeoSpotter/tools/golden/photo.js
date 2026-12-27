@@ -53,7 +53,7 @@ export const tables = {
     ask: (more, id) => chanceOf({ ...SHOT, ...more, film: film(id) }, CONFIG.SNAP),
     rows: [
       ...[1, 2, 3, 4].flatMap((rarity) => [1, 5].map((shy) => [{ rarity, shy }, 'film'])),
-      ...[{ nervous: 0 }, { nervous: 1 }, { calm: 1.25 }, { light: true }, { moment: true }, { scented: true }, { sure: 0.5 }, { sure: 2.2 }, { plant: true, nervous: 1 }].map((more) => [more, 'film']),
+      ...[{ nervous: 0 }, { nervous: 1 }, { calm: 1.25 }, { light: true }, { moment: true }, { scented: true }, { sure: 0.5 }, { sure: 2.2 }, { tries: 1 }, { tries: 4 }, { plant: true, nervous: 1 }].map((more) => [more, 'film']),
       ...['day', 'twilight', 'night'].flatMap((daylight) => ['film', 'film800', 'film3200'].map((id) => [{ daylight }, id])),
       [{ rarity: 4, shy: 5, nervous: 0.05, light: true, moment: true, scented: true, sure: 4.5 }, 'film3200'],
     ],
@@ -232,6 +232,14 @@ export const stories = [ // steps of an eighth of a second and such, so their su
     title: 'The same fox: by night, and with a buddy that calms it',
     of: 'PhotoSession',
     steps: [{}, { daylight: 'night' }, { calm: 1.25 }].flatMap((more) => [['new', 'red-fox', { shy: 3, ...more }, [0.5]], ['chance', 'film', false], ['chance', 'film3200', false], ['chance', 'film', true, { moment: true, sure: 1.5 }]]),
+  },
+  {
+    title: 'A shy fox you tried twice before: every film that comes to nothing makes the next one surer',
+    of: 'PhotoSession',
+    steps: [
+      ['new', 'red-fox', { shy: 5, tries: 2 }, [0.99, 0.99, 0]], ['chance', 'film', false], ['snap', 'film', false], ['tries'], ['chance', 'film', false], // a miss…
+      { do: ['update', 0.125], times: 10 }, ['snap', 'film', false, 0.6], ['tries'], ['settle'], ['chance', 'film', false], ['snap', 'film', false, 0.6], ['tries'], ['snap', 'film', false, 0.95], ['tries'], // …it moves, twice, and then it's sharp
+    ],
   },
   {
     title: 'A robin, and a deer: how close is too close',

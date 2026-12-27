@@ -1,5 +1,5 @@
 // Seeded wildlife: the same seed, catalogue, map data and clock give the same on every device. Each cell of the grid has one spawn point, if its biome
-// allows it, with something else in every time slot. Salts here: 0–6, 41 and 42.
+// allows it, with something else in every time slot. Salts here: 0–6, 41 and 42, and 43–48 for where else in its cell it can be.
 
 import { hash32, pickWeighted, unit } from '../base/hash.js';
 import { clamp } from '../base/maths.js';
@@ -16,6 +16,20 @@ function spawnPoint(seed, iy, ix, cellM) {
     roll: unit(hash32(seed, iy, ix, 0)), // against the density of its biome
     phase: unit(hash32(seed, iy, ix, 3)), // when its time slots start
   };
+}
+
+/**
+ * Where in its cell something lives: at its spawn point p, or, when that's in a building, in water or on closed ground, at another spot of the cell.
+ * @returns {{lat:number, lng:number, biome:string}|null|undefined}  null: nowhere, undefined: not loaded yet
+ */
+function homeIn(seed, iy, ix, p, biomeAt, { CELL_M, TRIES, BANK }) {
+  const luck = (salt) => unit(hash32(seed, iy, ix, salt));
+  for (let c = 0; c < TRIES; c++) {
+    const { lat, lng } = c ? spotIn(iy, ix, CELL_M, luck(41 + 2 * c), luck(42 + 2 * c)) : p;
+    const biome = habitatAt(seed, iy, ix, { lat, lng }, biomeAt, BANK);
+    if (biome !== null) return biome && { lat, lng, biome };
+  }
+  return null;
 }
 
 /** The cells, as "iy_ix", with their spawn point within radiusM of a stop. */
@@ -92,13 +106,14 @@ const highestDensity = (rules, ctx, nearStop) =>
  */
 function spawnAt(iy, ix, p, { seed, timeMs, ctx, biomeAt, rules, skins, habitats, nearStop, poolFor }) {
   const cell = `${iy}_${ix}`;
-  let biome = habitats.get(cell);
-  if (biome === undefined) {
-    biome = habitatAt(seed, iy, ix, p, biomeAt, rules.BANK);
-    if (biome === undefined) return undefined;
-    habitats.set(cell, biome);
+  let home = habitats.get(cell);
+  if (home === undefined) {
+    home = homeIn(seed, iy, ix, p, biomeAt, rules);
+    if (home === undefined) return undefined;
+    habitats.set(cell, home);
   }
-  if (biome === null) return null;
+  if (home === null) return null;
+  const { lat, lng, biome } = home;
   const busy = nearStop.has(cell);
   const density = Math.max(rules.DENSITY[biome], busy ? rules.NEAR_STOP.DENSITY : 0);
   const bonus = p.roll >= density; // only there because of the weather: without it the rest stays the same
@@ -115,7 +130,7 @@ function spawnAt(iy, ix, p, { seed, timeMs, ctx, biomeAt, rules, skins, habitats
   const entry = pickWeighted(pool.items, pool.weights, unit(hash32(seed, iy, ix, slot, rare ? 42 : bonus ? 6 : 5)));
   if (!entry) return { spawn: null, until };
   const instance = `${cell}:${slot}`; // another slot is another encounter
-  return { until, spawn: { cell, instance, lat: p.lat, lng: p.lng, biome, entry, bonus, expiresAt: until, ...(skins && { skin: skinOf(seed, instance, skins) }) } };
+  return { until, spawn: { cell, instance, lat, lng, biome, entry, bonus, expiresAt: until, ...(skins && { skin: skinOf(seed, instance, skins) }) } };
 }
 
 // --- in chunks: fixed blocks of CHUNK_CELLS × CHUNK_CELLS cells ---
@@ -167,7 +182,7 @@ export function chunksAround(lat, lng, radiusM, rules) {
  * @param {object} o.rules  CONFIG.SPAWNS
  * @param {{lat:number, lng:number}[]} [o.stops]  at least those within NEAR_STOP.RADIUS_M of the chunk
  * @param {object} [o.skins]  CONFIG.SKINS
- * @param {Map<string, string|null>} [o.habitats]  habitatAt() by cell, kept between runs
+ * @param {Map<string, object|null>} [o.habitats]  homeIn() by cell, kept between runs
  * @returns {{spawns:object[], pending:number, until:number}}  pending: cells that aren't loaded yet; until: when the first of its time slots ends
  */
 export function chunkSpawns({ cy, cx }, { seed, timeMs, ctx, poolsAt, biomeAt, rules, stops = [], skins = null, habitats = new Map() }) {

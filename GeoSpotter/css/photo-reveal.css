@@ -4,13 +4,13 @@
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template: minmax(40dvh, auto) 1fr auto / minmax(0, 1fr); /* notes that are open cover some of the photo, never most of it */
+  grid-template: max-content 1fr auto / minmax(0, 1fr);
   border-top: var(--safe-top) solid var(--bright);
   background: var(--wash);
   overflow: hidden auto;
 }
 .reveal-film {
-  padding: 16px 0 24px;
+  padding: 12px 0 16px;
   background: var(--bright);
   overflow: hidden;
 }
@@ -34,7 +34,7 @@
   animation: slide-in 0.45s 0.06s var(--spring) backwards;
 }
 .reveal .side-film {
-  --photo: min(320px, 76vw, 42dvh);
+  --photo: min(320px, 66vw, 28dvh); /* what's worth knowing has to be on the screen too */
   display: grid;
   justify-items: center;
   align-content: start;
@@ -76,13 +76,16 @@
   padding: 12px var(--side) calc(20px + var(--safe-bottom));
   background: var(--wash);
 }
-/* A small phone has no room for the notes: they're on the species' page too. */
-@media (max-height: 640px) {
-  .reveal .side-film {
-    --photo: min(76vw, 36dvh);
-  }
-  .reveal .fold {
-    display: none;
+.reveal-foot .gifts {
+  justify-content: center;
+  margin-bottom: 10px;
+}
+/* A phone that isn't that high, or one with the browser's bars. */
+@media (max-height: 740px) {
+  .reveal .wonder {
+    gap: 8px;
+    padding: 12px 14px;
+    font-size: var(--f-text);
   }
 }
 /* A tablet: a page in the middle. */

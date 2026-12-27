@@ -16,6 +16,7 @@ paths:
 
 - **Proximity:** haversine distance; enter at `PROXIMITY.RADIUS_M` (100, owner), exit `HYSTERESIS_M` further. A kind can have its own reach (`reachM`: farms 250). Game logic uses the *filtered* fix, never the display prediction.
 - **One place = one id** (`core/places/places.js`), whichever source it was read from: `osm:way/123`. The map tiles' feature id is the OSM id × 10 + 1 (node) / 2 (way) / 3 (relation). The id decides whether you've been there, its stamp and which animal waits. Merging: the most trusted source first; same id, same name within 60 m or same kind within 15 m = the same place.
+- **Film boxes** (`core/world/boxes.js`, `BOXES`) are stops of our own, so nobody depends on what the map or a public server has: at most one per 250 m, beside a path or a street, never a motorway (read from the tiles' `transportation`), none within `FREE_M` of a place the tiles have. Only the tiles decide, so one stays when Overpass adds a real place beside it: the same for everyone, and permanent. They say *Only in this game* (`madeUp`), and give no stamp. `BoxFinder` keeps every box in one tile, so its neighbours never make it twice.
 - **Stops** need an explicit **Visit**, then rest (`VISIT_COOLDOWN_MS`); they never pay on arrival. What each gives: `POI_KINDS[k].drops`, and `daily` for the first of a kind each day (a zoo has dozens of cages). Stops in nature also give pollen.
 - **Bad places** have one action, once (`act` holds its texts and icon). Never branch on a display label.
 - **Who can be met now, and why not:** `chanceNow` in `core/wildlife/habitat.js` (`now`, `time`, `season`, `visits`, `region`, `rescue`). Ask that everywhere: a species' page, half a pair, a wild corner.
@@ -26,7 +27,7 @@ paths:
 
 - **Nothing stands in water or on closed ground** (`core/world/open-land.js`, `OPEN_LAND`). `BiomeMap.groundAt` says land, water or closed; closed = polygons (`CLOSED_LAND`, airfields, swimming pools), circles round what the tiles only have as a point (`CLOSED_AROUND_M`) and strips along motorways and railways (`CLOSED_BESIDE_M`; not trams).
 - **Places** go through `openSpot` (`SpawnService.onOpenLand`): in water → the nearest bank with room behind it; closed → not shown, except the `ALWAYS_OPEN` kinds. `undefined` = the tile isn't loaded: left out until it is.
-- **Wildlife:** `habitatAt` in `core/wildlife/habitat.js`: a point in water, on closed ground or on an islet has nothing; a point on the bank is a `water` spot for `BANK.SHARE` of them, so ducks and fish are where you can get to. **Scenes** use the biome (closed = null). **Roamers**, also on their way in: `roamOnLand`; where there's no room they stand.
+- **Wildlife** looks for open ground at `SPAWNS.TRIES` spots of its cell (`homeIn` in `spawns.js`), so a street full of houses isn't empty. `habitatAt` in `core/wildlife/habitat.js` judges each: a point in water, on closed ground or on an islet has nothing; a point on the bank is a `water` spot for `BANK.SHARE` of them, so ducks and fish are where you can get to. **Scenes** use the biome (closed = null). **Roamers**, also on their way in: `roamOnLand`; where there's no room they stand.
 - Anything new on the map goes through one of these.
 
 ## Rescue
@@ -40,7 +41,7 @@ paths:
 ## The seeded world
 
 - **Deterministic:** same seed + catalogue version + map data + clock = the same spawns, scenes and patients on every device. No `Math.random()` in `core/wildlife/spawns.js`, `scenes.js`, `clearing.js`, `rescue.js` (for a place). Changing `WORLD_SEED` reshuffles everything: only on purpose.
-- **Salts** (`core/base/hash.js`; the result depends on how many values go in): spawns 0–6, skin 7, shiny 8, scenes 9 (phase), 10 + c and 20 + c (candidate c), 30 (kind), banks 31, size 32–34, build 35, how shy 36, rolls 40, rare visitors 41 and 42. Rescue uses `hash32(hashString(placeId), 7)`.
+- **Salts** (`core/base/hash.js`; the result depends on how many values go in): spawns 0–6, skin 7, shiny 8, scenes 9 (phase), 10 + c and 20 + c (candidate c), 30 (kind), banks 31, size 32–34, build 35, how shy 36, rolls 40, rare visitors 41 and 42, where else in its cell something lives 43–48, film boxes 50 (is there one), 51 and 52 (what it's nearest to), 53 (which side of the way). Rescue uses `hash32(hashString(placeId), 7)`.
 - **Catalogue ids are permanent**; sort by id (plain code-unit order) before picking. Adding species changes the seeded picks where they fit.
 - **Who can come up** (`spawnPools`): the species at home in the regions of a chunk's middle ([species.md](species.md)), weighed by ring and rarity; plants together get `STILL.SHARE` of the picks; one spot in a hundred draws from the rare visitors. **`EMPTY_WEIGHT`** keeps rare-only pools mostly empty. **Weather** only *adds* spawns. **Near a stop** it's busier.
 - **Biomes, closed ground and the map's places come from the z14 tiles at a fixed zoom** (`BiomeMap`), never from `queryRenderedFeatures` or Overpass: those differ per phone. `null` = no wildlife (buildings, zoos, closed ground); `undefined` = tile not loaded yet.

@@ -7,9 +7,15 @@
   border: solid var(--bright);
   border-width: var(--safe-top) 0 calc(100px + var(--safe-bottom)); /* a band for the arrows and the X, so no word ends up under them */
 }
+/* The film, or the stand it turns on. */
 .species-film {
+  --photo: min(260px, 66vw, 52dvh - 150px); /* on a low phone its name has to be on the screen too */
+  position: relative;
+  display: grid;
+  grid-template: 100% / 100%;
+  align-items: center;
+  height: calc(var(--photo) + 100px); /* the same for all of them, so nothing jumps */
   margin: 0 calc(-1 * var(--pad)) 16px;
-  padding: 16px 0 22px;
   overflow: hidden;
   background: var(--bright);
 }
@@ -17,7 +23,6 @@
   position: relative;
 }
 .species-film .side-film {
-  --photo: min(320px, 76vw, 52dvh - 130px); /* on a low phone its name has to be on the screen too */
   display: grid;
   justify-items: center;
   width: 110%;
@@ -27,11 +32,11 @@
 /* A frame without a photo of yours. */
 .species-film .slide {
   display: block;
-  width: min(270px, 68vw, 52dvh - 130px);
-  margin: 6px auto;
+  width: calc(var(--photo) * 0.86);
+  margin: 0 auto;
   rotate: -3deg;
 }
-/* The button that holds it to the light. */
+/* What holds it to the light, and what shows it in 3D. */
 .species-film .round {
   position: absolute;
   right: -10px;
@@ -42,39 +47,43 @@
   right: calc(50% - var(--photo) / 2 - 16px);
   bottom: 22px;
 }
-.species h2 {
-  margin-top: 12px;
+.species-film > .other {
+  position: absolute;
+  right: auto;
+  bottom: 28px;
+  left: calc(50% - var(--photo) / 2 - 24px);
+  rotate: none;
+  font-size: var(--f-text);
 }
-.species h2 + p {
-  margin-top: 2px;
+.stand-place,
+.stand {
+  display: block;
+  height: 100%;
+  margin: 0 auto;
 }
-.kinds {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  margin: 12px 0;
+.stand {
+  cursor: grab;
+  touch-action: pan-y;
 }
-.kinds .chip {
-  padding-left: 8px;
+.stand:active {
+  cursor: grabbing;
+}
+.stand canvas {
+  display: block;
+  height: 100%;
 }
 .shot-list {
-  display: grid;
-  gap: 8px;
-  margin: 10px 0 14px;
-}
-.shot-list > p:first-child {
   display: flex;
   justify-content: space-between;
 }
-.species > div > * + .stack {
-  margin-top: 14px;
+.card > .shots {
+  margin: 8px 0;
 }
 .species .signs {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding-top: 12px;
+  padding: 8px 0 4px;
 }
 .signs .off {
   background: var(--wash);
@@ -93,10 +102,8 @@
     padding-top: 16px;
   }
   .species-film {
+    --photo: min(300px, 60dvh);
     margin: 0 0 14px;
     border-radius: var(--card);
-  }
-  .species-film .side-film {
-    --photo: min(300px, 60dvh);
   }
 }

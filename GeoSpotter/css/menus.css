@@ -84,6 +84,12 @@
   font-size: var(--f-text);
   font-weight: var(--w-text);
 }
+.menu h3 > .gift {
+  align-self: center;
+  color: var(--ink);
+  font-size: inherit;
+  font-weight: inherit;
+}
 .empty-line {
   max-width: 340px;
   margin: 12vh auto;

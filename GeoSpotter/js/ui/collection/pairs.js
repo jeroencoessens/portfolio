@@ -48,7 +48,7 @@ function inside(pair, d, joined) {
   const missing = byId.get(missingOf(pair, collection)[0]);
   return {
     none: () => '',
-    half: () => `<p><b>${esc(chanceText(missing, ctx))}</b><br>${esc(homeText(missing, ctx, collection.knows(missing.id)))}</p>${lookButton(missing, { lookout, ctx })}`,
+    half: () => `<p><b>${esc(chanceText(missing, ctx))}</b><br>${esc(homeText(missing, ctx))}</p>${lookButton(missing, { lookout, ctx })}`,
     ready: () => `${pay}<button type="button" class="toy btn go wide" data-join="${pair.id}">${W.join}</button>`,
     made: () => `${joined ? pay : ''}<p>${esc(pair.why)}</p><p><b>${name}.</b> ${text}</p>`,
   }[pairs.stateOf(pair, collection)]();
@@ -68,7 +68,7 @@ export function pairsPage(d, joined) {
   const part = (title, some) => (some.length ? `<section>${title && `<h3>${title}<span>${some.length}</span></h3>`}<div class="pair-list">${some.map(row).join('')}</div></section>` : '');
   const bonds = Object.values(BONDS).map(({ name, icon, hue, text }) => `<li class="row">${pebble(icon, { hue })}<span class="row-words"><b>${name}</b><br>${text}</span></li>`);
   return `
-    <p>${W.what}</p>
+    ${list.done ? '' : `<p>${W.what}</p>`}
     ${howFarLine(W.here, list.done, list.total, say(W.done, list.done, list.total))}
     ${part('', PAIRS.filter((p) => p.id === joined || list.ready.includes(p)))}
     ${part(W.half, list.half)}

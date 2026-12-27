@@ -1,16 +1,15 @@
-// The page after a photo: the frame you just took, still on its strip, what it pays, and one thing you're getting further with.
+// The page after a photo: the frame you just took, still on its strip, something worth knowing about who's on it, what it pays, and one thing you're
+// getting further with.
 
-import { CONFIG } from '../../config.js';
-import { cameraOf, exposureWords } from '../../core/photo/exposure.js';
 import { svgIcon } from '../../render/base/icon.js';
 import { HUE_OF } from '../../data/screens/theme.js';
-import { APPROACHES } from '../../data/wildlife/types.js';
 import { WORDS } from '../../data/screens/words.js';
 import { REGIONS } from '../../data/world/regions.js';
-import { canister, rarityTag, shotSigns, shotWords, sideFilm, sticker } from '../film/film.js';
+import { homeText } from '../collection/finding.js';
+import { canister, rarityTag, shotSigns, sideFilm, sticker } from '../film/film.js';
 import { esc, say } from '../base/format.js';
 import { reduceMotion } from '../../render/base/motion.js';
-import { foldOf, gains, howFarLine, pebble, tag } from '../base/pieces.js';
+import { gains, howFarLine, pebble, tag, wonder } from '../base/pieces.js';
 
 const W = WORDS.after;
 const MOVE = { duration: 520, easing: 'cubic-bezier(0.3, 0.9, 0.3, 1)' };
@@ -40,6 +39,8 @@ export class RevealCard {
    * @param {object} o.entry
    * @param {object} o.shot  the photo as the collection keeps it: {tier, bonuses, film, daylight, weather, view} (core/collection/collection.js)
    * @param {{first:boolean, newLook:boolean, kept:boolean}} o.news  what's new about it (Collection.observe)
+   * @param {string} o.fact  something worth knowing about it
+   * @param {object[]} o.regions  of the place you're at (core/world/regions.js)
    * @param {number} o.number  of its frame
    * @param {{shiny:boolean, name:string}} o.look  its name '' for the usual one
    * @param {boolean} o.sought  you were looking out for it
@@ -50,10 +51,9 @@ export class RevealCard {
    * @param {HTMLElement} strip  the strip it's on now, over the scene: that becomes the one on the page, and moves to its place there
    * @returns {Promise}  it lies there
    */
-  async show({ entry, shot, news, number, look, sought, pair, shots, region, rewards }, strip) {
+  async show({ entry, shot, news, fact, regions, number, look, sought, pair, shots, region, rewards }, strip) {
     const isNew = news.first || news.newLook;
     const which = isNew && (look.shiny ? W.shiny : look.name || (news.first ? '' : W.newLook));
-    const camera = cameraOf(entry, shot, CONFIG);
     const toPair = pair && `<button type="button" class="toy tile row" id="reveal-pair">${pebble('ui:pair', { hue: pair.ready ? 'gold' : '' })}<span class="row-words">${esc(pair.title)}<small>${pair.ready ? W.pairReady : W.pair}</small></span>${svgIcon('ui:chevron-right')}</button>`;
     this.el.style.setProperty('--own', entry.tint);
     this.el.className = `reveal hue-${HUE_OF.role[entry.role]}`;
@@ -62,12 +62,11 @@ export class RevealCard {
       <div class="reveal-text">
         <div class="tags">${rarityTag(entry.rarity)}${which ? tag(esc(which), 'gold') : ''}${sought ? tag(W.sought, 'river', 'ui:binoculars') : ''}</div>
         <h2 class="big">${esc(entry.name)}</h2>
-        ${gains(rewards)}
+        ${wonder(fact, { where: homeText(entry, { regions }) })}
         ${toPair || (region ? howFarLine(esc(REGIONS[region.id].name), region.met, region.total, say(WORDS.collection.met, region.met, region.total)) : shotSigns(shots))}
         ${news.kept ? '' : `<p class="quiet">${W.best}</p>`}
-        ${foldOf('', `<span>${WORDS.species.notes}</span>`, `<p>${esc(entry.fact)}</p><p>${shotWords(shot)}.${camera ? ` ${exposureWords(camera).join(' · ')}` : ''}</p><p>${APPROACHES[entry.approach].why}</p>`)}
       </div>
-      <div class="reveal-foot"><button class="toy btn go wide" id="reveal-done" type="button">${W.keep}</button></div>`;
+      <div class="reveal-foot">${gains(rewards)}<button class="toy btn go wide" id="reveal-done" type="button">${W.keep}</button></div>`;
     this.el.hidden = false;
     this.el.scrollTop = 0;
     this.el.querySelector('#reveal-done').focus({ preventScroll: true });

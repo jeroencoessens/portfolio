@@ -15,8 +15,8 @@ GeoSpotter is a game you play outside: **Pokémon GO meets a field guide**, on t
 
 - **You** walk to a park and photograph a robin. It goes into your collection, as a frame of film. You free animals from places that use them, they heal while you walk, and then you let them go.
 - **Two apps, one world.** The **web version** is live and leads: every idea and rule starts there. The **Unity app** (iPhone first) follows the same rules. It exists because only an app can count your walks with the phone in your pocket.
-- **Status:** both can be played from start to end, and both are at build 29. The app has only run on a Mac and in the iPhone simulator so far. What changed in each build: [HISTORY.md](HISTORY.md).
-- **Next:** play it on a phone, and put the app on an iPhone. Then more animals of the night and more pairs outside Europe, lost rolls with a story, comparing collections, and walks that count while the app is closed.
+- **Status:** both can be played from start to end. The web is at build 30, the app at 29. The app has only run on a Mac and in the iPhone simulator so far. What changed in each build: [HISTORY.md](HISTORY.md).
+- **Next:** play it on a phone; once it's settled, bring build 30 to the app and put that on an iPhone. Then more animals of the night and more pairs outside Europe, lost rolls with a story, comparing collections, and walks that count while the app is closed.
 
 ## 2. The vision
 
@@ -29,10 +29,10 @@ GeoSpotter is a game you play outside: **Pokémon GO meets a field guide**, on t
 | **The content is outside** | Real parks, water, seasons, weather and daylight decide who's there. Nothing stands where you can't or shouldn't go |
 | **One world for everyone** | A seed decides, not a server. The heron at the pond is there for everybody, with the same size and colours |
 | **Your own photos are the heart** | The collection keeps what *you* met apart from what you've only *seen* on a lost roll |
-| **The animals come first; learning is for who's curious** | Cute, quirky animals, rare finds and getting further are what a screen shows. Facts are folded up, never pushed, and reading them pays nothing. What you learn pays off by itself: a better photo, a rarer find ([UI.md](UI.md#what-comes-first)) |
+| **The animal comes first, and right after it something wonderful about it** | Cute, quirky animals, rare finds and getting further are what a screen shows, with one good fact and where it lives under the name. It's told, never taught: no quiz, no pop-up, and reading pays nothing. What you learn pays off by itself: a better photo, a rarer find ([UI.md](UI.md#what-comes-first)) |
 | **Reward walking, never punish rest** | No streak to lose, no energy, no timers, no sad buddy |
 | **Honest** | No real businesses, brands or monuments; the exception is fully vegan places. Symbolic scenes say what they are. Farms only when verified, never with a name |
-| **Calm and cosy** | Every screen has one job and few words. One message at a time. No leaderboards, no shop |
+| **Calm and cosy** | Every screen has one job and few words. One message at a time. No leaderboards. A small shop takes pollen, never money |
 | **People choose, not an AI** | What appears comes from lists we made, the real surroundings and the seed. AI helps to draft (code, facts, designs), never while you play |
 
 **It isn't** a hunt, a quiz, an app that recognises animals through the camera, or a map that points at people.
@@ -44,8 +44,8 @@ GeoSpotter is a game you play outside: **Pokémon GO meets a field guide**, on t
 ```
  WALK ──► something in reach ──┬─► photograph it ──► a frame of film, a page per species ──► a buddy to walk with
   ▲       (dark until then)    │                ├──► half a pair ─► look out for the other half ─► the map shows where
-  │                            │                └──► pollen ─► a wild corner, where you want it ─► who you look out for comes first
-  │                            ├─► visit a stop ───► film for photos, pollen
+  │                            │                └──► pollen ─► film and meals, or a wild corner ─► who you look out for comes first
+  │                            ├─► visit a stop ───► film for photos, pollen (a park, or a film box in your street)
   │                            └─► free an animal ─► meals; it heals while you walk ─► back to the wild, or to a sanctuary
   └── every km: a signpost with film (every 5th: a lost roll), hearts for your buddy, the week's goal ◄──────┘
 ```
@@ -57,7 +57,8 @@ GeoSpotter is a game you play outside: **Pokémon GO meets a field guide**, on t
 | Types | ten roles in nature and six ways to photograph; every species has one of each |
 | To collect | six looks of every wild species: 4,368 photos |
 | Pairs | 82, of 147 species. In Europe you can finish 15 to 23 of them, in North America 6 to 13, elsewhere 1 to 10 |
-| Places | 20 kinds: 7 kinds of stops, 10 symbolic scenes, captive places, places to bear witness at, 18,294 verified farms |
+| Places | 21 kinds: 7 kinds of real stops and film boxes of our own, 10 symbolic scenes, captive places, places to bear witness at, 18,294 verified farms |
+| How far to a stop | some 100 m in a city, a suburb and a village alike, 130 to 240 m in the fields |
 | Around you at any moment | about 2,000 things within 2.4 km |
 | To walk for | a signpost every km, three weekly goals, lost rolls of film, badges, a buddy with four bond levels, up to six animals in your care |
 | On lost rolls | five frames each, from six places. For a player in Amsterdam they show about 530 species that don't live there |
@@ -68,14 +69,15 @@ Part by part, with its code and how to add to it: [FEATURES.md](FEATURES.md). Ev
 
 ## 4. Where it stands
 
-Everything in section 3 works in both apps. What differs:
+Everything in section 3 works in both apps, but for what build 30 brought. What differs:
 
 | | Web | App |
 |---|---|---|
+| Film boxes, the shop, *Surer now!*, a species in 3D and its page with tabs | yes | not yet (build 30) |
 | Hills | yes | not yet |
 | Short buzzes · less motion | not on iPhones · yes | not yet: both need a small native plugin |
 | Counting walks while closed | can't | not yet: the reason for the app |
-| **Played on a real phone** | by the owner, up to build 27 | only in the iPhone simulator |
+| **Played on a real phone** | by the owner | only in the iPhone simulator |
 
 What the app does next: `Docs/ROADMAP.md` in its repository. What still has to be judged on a phone: [AGENTS.md](../AGENTS.md#open-threads).
 
@@ -135,7 +137,7 @@ No keys and no accounts anywhere; both apps ask the same services, except where 
 | Service | For | Terms | When it fails | When we'd earn money |
 |---|---|---|---|---|
 | **OpenFreeMap** | the map, and with it land, water, stops and names | no limits; commercial use allowed | no new areas: **everything depends on it** | fine; or host a copy |
-| **OpenStreetMap via Overpass** (two public servers) | names and details of places, vegan places | shared, often slow | fewer places | get our own extract |
+| **OpenStreetMap via Overpass** (two public servers) | names and details of places, vegan places | shared, often slow | fewer real places; film boxes are there anyway | get our own extract |
 | **Mapterhorn** (web only) | hills | free, commercial use allowed | flat land | fine |
 | **Open-Meteo** | weather | free for **non-commercial** use, 10,000 calls a day | no weather: the season decides how it looks | **needs their paid plan**, or another source |
 | **Wikipedia** | nature places while Overpass is slow | credit needed | fewer places | fine, with credit |
@@ -227,7 +229,7 @@ In this order, with the reason. S, M, L = how big it is.
 | # | What | Why |
 |---|---|---|
 | 8 | **An export of a save**, to a file and into the app | A lost phone is a lost collection, and a web player could move to the app |
-| 9 | **Stories, for who wants them:** of your patient, of your buddy's year; what an animal sounds like, its tracks | Folded up, like everything there is to read |
+| 9 | **Stories, for who wants them:** of your patient, of your buddy's year; what an animal sounds like, its tracks | Under a tab, like whatever there's more to read |
 | 10 | **Something for tomorrow:** guests of the season as rare finds, expeditions | Reasons to come back that never punish |
 | 11 | **Giving a print to a friend**, first by link; swapping only with accounts | Social without a server first |
 | 12 | **A release** | See below |
@@ -257,7 +259,7 @@ What's worked out of these is in [IDEAS.md](IDEAS.md).
 | 7 | **Biking counts half** | Keep it | plan 6 |
 | 8 | **Accounts and saves in the cloud** | Not before 1.0. Exporting a save to a file first (plan 8) | plan 11 |
 | 9 | **Notifications** | Not in 1.0. Then only "your patient is ready" and the weekly goal, off until you turn them on | – |
-| 10 | **Money** | None now, no shop. If ever: a price or a gift, never anything random | – |
+| 10 | **Money** | None now: the shop takes pollen only. If ever: a price or a gift, never anything random | – |
 | 11 | **More night animals and pairs, or story rolls first?** | Night animals and pairs. Story rolls lean on facts that somebody checked | plan 4 |
 
 ## 9. Risks
@@ -279,16 +281,21 @@ What's worked out of these is in [IDEAS.md](IDEAS.md).
 
 | Word | Means |
 |---|---|
-| **stop** | a real place you visit for film: a park, pond, wood, sanctuary, vegan café, drinking fountain |
+| **stop** | a place you visit for film: a park, pond, wood, sanctuary, vegan café, drinking fountain, or a film box |
+| **film box** | a stop of our own beside a path or a street, wherever the map has none. Only in this game |
+| **shop** | three buttons on top of *Items*: film and meals for pollen. Never for money, and never a lost roll |
 | **symbolic scene** | a made-up spot that stands for a kind of harm (a snare, a ghost net, a livestock truck); never about what's really there |
 | **patient · meal** | an animal you freed, healing while you walk · what helps it along: as good as walking a km |
 | **role · approach** | the two types of a species: what it does for nature · how to photograph it with respect, as a mode of a camera |
 | **shy** | how hard an animal is to get sharp, in five steps from bold to very shy: our word for a level. Part of the world, the same for everybody |
 | **sharp · it moved** | how a photo came out · the smear you get when the animal didn't hold still |
+| **surer now** | after a film that came to nothing: your next photo of that species is likelier to be sharp, until you have one |
 | **circle** | what you draw round an animal instead of tapping, graded in percents next to a perfect one: the rounder, the surer |
 | **shot list** | the bonuses there are to get of a species, as pictograms you fill. All of them make its film finer |
 | **quirk** | the little thing a kind of animal does: an owl tilts its head, a robin hops. In a **moment** you can photograph it |
-| **field notes** | what there is to read about a species, folded up |
+| **fact** | the one thing worth telling about an animal, large under its name: after a photo, and on its page. Every species has two or three |
+| **field notes** | the last card under *Facts* on a species' page: its size, food and family, how it's doing and what helps |
+| **stand** | where a species you photographed yourself stands in 3D on its page, to turn round |
 | **scent** | what a plant leaves on you when you take a Great or Perfect photo of it. Used once, it puts one animal at ease |
 | **at ease** | its heart stayed green the whole time: a photo the animal didn't mind |
 | **wild corner** | flowers you let grow where you stand, for 1,000 pollen. For half an hour animals walk in, the ones you look out for first. No food and no calls: they come because it's a good place |

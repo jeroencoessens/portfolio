@@ -20,7 +20,7 @@ const MAX_REMEMBERED = 60000; // spots; after a long walk it starts over
 
 export class SpawnService extends Emitter {
   /** @param {object} o  rules: CONFIG.SPAWNS; stopKinds: a Set with the kinds of places that draw animals. The species: setCatalog() */
-  constructor({ tileJsonUrl, rules, regions, groups, scenes, openLand, classes, skins, stopKinds }) {
+  constructor({ tileJsonUrl, rules, regions, groups, scenes, boxes, openLand, classes, skins, stopKinds }) {
     super();
     this.rules = rules;
     this.regions = regions;
@@ -31,7 +31,7 @@ export class SpawnService extends Emitter {
     this.seed = hashString(rules.WORLD_SEED);
     this.catalog = [];
     this.openLand = openLand;
-    this.biomes = new BiomeMap({ tileJsonUrl, openLand, classes });
+    this.biomes = new BiomeMap({ tileJsonUrl, openLand, classes, boxes: { ...boxes, seed: this.seed } });
     this.biomes.on('tile', () => (this.newMap = true));
     /** @type {Map<string, {key, cy, cx, d, spawns: object[], pending: number, until: number, ctxKey: string, stops: string, made: boolean, old: boolean}>} */
     this.chunks = new Map(); // pending = how many of its points wait for map data; old = the stops around it turned out to be others
@@ -45,7 +45,7 @@ export class SpawnService extends Emitter {
     this.tellAfterMs = Infinity; // since toldAt; Infinity = nothing to tell
     this.ctxKey = '';
     this.poolsAt = null;
-    this.habitats = new Map(); // looked up once: cell → what lives at its spawn point (core/wildlife/habitat.js)…
+    this.habitats = new Map(); // looked up once: cell → where in it something lives, and its biome (core/wildlife/spawns.js homeIn)…
     this.spots = new Map(); // …place id → {lat, lng, spot}: where it goes (core/world/open-land.js openSpot)…
     this.sceneSpots = new Map(); // …a cell's key → where its scene is (core/places/scenes.js knownSpot)
   }

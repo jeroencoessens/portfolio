@@ -128,3 +128,10 @@ Older entries describe things that may have changed since. How it is now: [AGENT
    - What stands around an animal in a photo has the right colours at dusk, and far hills lean back. Guests of a wild corner walk round you, not through you.
    - *Photograph* fits in its button on narrow phones, and every clue on a lost roll makes sense by itself.
    - Old saves are tidied up once. Comments and documents only say what's true now. `tools/economy.js` counts the economy.
+30. **Build 30: stops for everyone, a shop, and facts first (28 Dec 2026):** the web only.
+   - Film boxes: stops of our own along paths and streets, everywhere, also when no map server answers.
+   - More wildlife in dense cities: an animal whose spot is built over finds open ground close by.
+   - A shop in Items: pollen buys film and meals. A plant pays two and a half times as much pollen. What doesn't fit in your bag becomes pollen.
+   - Every film that comes to nothing makes your next photo of that species surer.
+   - Species you photographed yourself can be seen in 3D, on their page: turn them round, tap them.
+   - After a photo and on a species' page a fact and where it lives come right after the name. The page has three tabs: Facts, Photos, You two.

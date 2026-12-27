@@ -62,6 +62,7 @@ export const spawnService = new SpawnService({
   regions: REGIONS,
   groups: CONFIG.GROUPS,
   scenes: CONFIG.SCENES,
+  boxes: CONFIG.BOXES,
   openLand: CONFIG.OPEN_LAND,
   classes: CONFIG.MAP_CLASSES,
   skins: CONFIG.SKINS,

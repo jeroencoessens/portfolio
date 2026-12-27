@@ -1,7 +1,8 @@
 // What one map tile says about the ground: can something stand at a point, which biome is it, and which of our places are there?
 // It takes a tile as @mapbox/vector-tile decodes it, always of this one zoom: the seeded world depends on the answers.
 
-import { clamp } from '../base/maths.js';
+import { alongLine } from '../base/maths.js';
+import { BoxFinder, isOpenWay } from './boxes.js';
 import { biomeOf, placeOfTile, tilePlaceId } from './map-classes.js';
 import { pixelsPerMetre, tilePixelToLatLng, tileXY } from './tile-math.js';
 
@@ -97,9 +98,8 @@ class Strips {
 
   has(px, py) {
     return this.cells.at(px, py).some(({ a, b, width }) => {
-      const [dx, dy] = [b.x - a.x, b.y - a.y];
-      const along = clamp(((px - a.x) * dx + (py - a.y) * dy) / (dx * dx + dy * dy || 1));
-      return (px - a.x - along * dx) ** 2 + (py - a.y - along * dy) ** 2 <= width * width;
+      const t = alongLine(a, b, px, py);
+      return (px - a.x - t * (b.x - a.x)) ** 2 + (py - a.y - t * (b.y - a.y)) ** 2 <= width * width;
     });
   }
 }
@@ -114,9 +114,9 @@ function* each(layer, type, then) {
 }
 
 export class TileBiomes {
-  /** @param {{openLand:object, classes:object}} rules  CONFIG.OPEN_LAND and CONFIG.MAP_CLASSES */
-  constructor(x, y, { openLand, classes }) {
-    Object.assign(this, { x, y, openLand, classes });
+  /** @param {{openLand:object, classes:object, boxes:object}} rules  CONFIG.OPEN_LAND, CONFIG.MAP_CLASSES and CONFIG.BOXES with its `seed` */
+  constructor(x, y, { openLand, classes, boxes }) {
+    Object.assign(this, { x, y, openLand, classes, boxes });
     this.places = []; // {id, kind, name, source, lat, lng}
   }
 
@@ -142,9 +142,11 @@ export class TileBiomes {
     this.buildings = yield* polygons(layers.building, any);
 
     this.strips = new Strips(extent);
+    const finder = new BoxFinder({ z: BIOME_ZOOM, x, y, extent }, this.boxes);
     yield* each(layers.transportation, LINE, (f, is) => {
       const width = openLand.CLOSED_BESIDE_M[is.subclass] || openLand.CLOSED_BESIDE_M[is.class];
       if (width && is.brunnel !== 'tunnel') for (const line of f.loadGeometry()) this.strips.add(line, width * metre);
+      if (isOpenWay(is, this.boxes)) for (const line of f.loadGeometry()) finder.addWay(line, is);
     });
 
     this.sites = []; // closed, but only a point. Tiles repeat points up to a quarter tile over their edge, so no circle stops there
@@ -158,6 +160,7 @@ export class TileBiomes {
       const { lat, lng } = tilePixelToLatLng(BIOME_ZOOM, x, y, at.x, at.y, extent);
       this.places.push({ id: tilePlaceId(f.id, place.kind, lat, lng), ...place, source: 'tiles', lat, lng });
     });
+    this.places.push(...finder.found((lat, lng) => this.biomeAt(lat, lng), this.places));
   }
 
   #pixel(lat, lng) {

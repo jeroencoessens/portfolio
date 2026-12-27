@@ -176,7 +176,7 @@ A pair pays ${byRarity(CONFIG.PAIRS.XP)} XP (by the rarest of the two) and ${ite
 - **Looks:** ${SKINS.LIST.map((s) => `${s.label} (1 in ${lookOdds(s.id, SKINS)})`).join(', ')}, and a shiny only you can see (1 in ${lookOdds('shiny', SKINS)}).
 - **Sizes:** ${SIZES.CLASSES.map((c) => c.label).join(', ')}, seeded per encounter, between the smallest and the largest a grown one gets.
 - **Shots:** ${Object.values(SNAP.TIERS).map((t) => `${t.label} (${t.xp} XP)`).join(', ')}. **Bonuses:** ${Object.values(SNAP.BONUSES).map((b) => `${b.label} (${b.xp} XP)`).join(', ')}.
-- **A photo pays** ${byRarity(CONFIG.SPAWNS.XP)} XP by rarity, ${CONFIG.SPAWNS.FIRST_XP} × that for a new species, and ${byRarity(SNAP.POLLEN)} pollen, more for a better shot.
+- **A photo pays** ${byRarity(CONFIG.SPAWNS.XP)} XP by rarity, ${CONFIG.SPAWNS.FIRST_XP} × that for a new species, and ${byRarity(SNAP.POLLEN)} pollen, more for a better shot and ${SNAP.PLANT.POLLEN} × that for a plant.
 
 ## Places
 
@@ -184,7 +184,10 @@ ${places()}
 
 ## Items
 
-${table(['Item', 'At the start', 'At most', 'From level', 'What for', 'Where from'], Object.values(ITEMS).map((i) => [i.label, i.start, i.max, i.minLevel || 1, i.about, i.from]))}
+${table(
+  ['Item', 'At the start', 'At most', 'From level', 'In the shop', 'One that doesn’t fit', 'What for', 'Where from'],
+  Object.values(ITEMS).map((i) => [i.label, i.start, i.max, i.minLevel || 1, i.price ? `${i.price.count} for ${i.price.pollen} pollen` : '–', i.spare ? `${i.spare} pollen` : '–', i.about, i.from])
+)}
 
 ## Rewards for walking and caring
 

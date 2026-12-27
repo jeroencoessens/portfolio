@@ -36,13 +36,14 @@ export function shotOf(d, w, { plant = false, circle = null }, { TIERS, RING: { 
 
 /**
  * How likely it is that the photo is sharp, 0…1. Without `sure`: the colour of the ring, before you take it.
- * shy: 1–5; nervous: 0…1; calm: calmFactor() of core/walking/buddy.js; film: ITEMS[id].film; light: goodLight(); sure: shotOf()
+ * shy: 1–5; nervous: 0…1; calm: calmFactor() of core/walking/buddy.js; film: ITEMS[id].film; light: goodLight(); tries: how many films came to nothing
+ * since your last sharp photo of its species; sure: shotOf()
  */
-export function chanceOf({ rarity, shy, plant, nervous, calm, daylight, film, light, moment, scented, sure = 1 }, { CHANCE: C }) {
+export function chanceOf({ rarity, shy, plant, nervous, calm, daylight, film, light, moment, scented, tries = 0, sure = 1 }, { CHANCE: C }) {
   if (plant) return 1;
   const mood = C.MOOD[0] + (C.MOOD[1] - C.MOOD[0]) * nervous;
   const dark = 1 - (1 - C.DARK[daylight]) * film.dark;
-  const times = mood * dark * calm * film.sure * (light ? C.LIGHT : 1) * (moment ? C.MOMENT : 1) * (scented ? C.SCENT : 1) * sure;
+  const times = mood * dark * calm * film.sure * (light ? C.LIGHT : 1) * (moment ? C.MOMENT : 1) * (scented ? C.SCENT : 1) * C.AGAIN ** tries * sure;
   return 1 - (1 - C.START[rarity] / (1 + C.SHY * (shy - 1))) ** times;
 }
 
@@ -82,13 +83,13 @@ export function nervousnessStep(nervous, { zoom, moving = 0, approach, scented =
 
 /**
  * What a photo pays: XP, and what goes in your bag.
- * @param {object} shot  first: your first of the species; plant: it leaves its scent on you; guest: of your wild corner; film: its id
+ * @param {object} shot  first: your first of the species; plant: more pollen, and it leaves its scent on you; guest: of your wild corner; film: its id
  * @returns {{xp:number, items:{pollen:number, scent:number}}}
  */
 export function photoRewards({ rarity, shy, first, plant = false, guest = false, tier, bonuses, film }, { SNAP, SPAWNS, SHYNESS, ITEMS }) {
   const T = SNAP.TIERS[tier];
   const times = SHYNESS.PAY[shy - 1] * ITEMS[film].film.pay;
   const xp = SPAWNS.XP[rarity] * (first ? SPAWNS.FIRST_XP : 1) + T.xp + bonuses.reduce((n, b) => n + SNAP.BONUSES[b].xp, 0);
-  const pollen = guest ? 0 : SNAP.POLLEN[rarity] * (T.pollen + bonuses.reduce((n, b) => n + SNAP.BONUSES[b].pollen, 0));
+  const pollen = guest ? 0 : SNAP.POLLEN[rarity] * (T.pollen + bonuses.reduce((n, b) => n + SNAP.BONUSES[b].pollen, 0)) * (plant ? SNAP.PLANT.POLLEN : 1);
   return { xp: Math.round(xp * times), items: { pollen: Math.round(pollen * times), scent: plant ? SNAP.PLANT.SCENT[tier] : 0 } };
 }

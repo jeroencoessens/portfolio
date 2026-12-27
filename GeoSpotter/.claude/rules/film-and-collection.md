@@ -33,6 +33,8 @@ paths:
 - **The cover** of a species is its best photo, the newest of equals; without a photo, the finest frame you found. **Frame numbers** are the order in which you first met or saw the species, and never change.
 - **It shows frames, not photos:** the portrait on the film it earned. Your photo is large on the species page and on the back of its frame.
 - **The shot list** (`shotsOf`): every bonus you ever got of a species, kept as `shots` with its record.
+- **A species' page** (`ui/collection/species.js`): its picture, its name, then *Facts*, *Photos* and *You two*. The tab stays on the next species; one you open from somewhere else starts with *Facts* (owner: they matter most). What threatens a species is in the last card of *Facts* and nowhere else (owner).
+- **In 3D** (`ui/collection/stand.js`, `render/models/turntable.js`): only a species you photographed yourself, or a farm animal you freed (`outside`): seen on a roll or met in care isn't enough, and the page says how to get it. A look you don't have is only a dark shape. A finger turns it, a flick spins it, a tap makes it do its quirk.
 - **Three views:** *Pairs*, and two lists (`SCOPES`): `mine` (all you know, the last one you photographed or found first (owner), also when it wasn't new; its frame then shows that look: `latestLook`) and `region` (all that lives at a place and farm animals, known or not: the locals, the country, the continent, brought, passing by). Groups always in the order of `GROUPS`, in each common ones first.
 - **Your finest finds** on your profile (`finestFinds`): the finest film first, then the rarest, then the newest.
 - **Search** (`core/collection/search.js`, `data/collection/search.js`): what's typed is the only state; a filter button, or a role you tap, writes or removes its word in the field. Words of one filter = or, of two = and; `& |` and `, : ;` say it yourself, `!` = not, and begins something of its own (`birds !rare`). A word may mean one thing only (`check.py`). Half a word counts as the first word it can become, when no name has it. Alone, a filter's word means only that, unless nobody is like that: then it's a name (`golden` finds the golden eagle). A filter that would leave nothing isn't shown.
@@ -58,7 +60,7 @@ paths:
 
 ## Drawing film
 
-- **Four WebGL contexts at most:** the map, the photo game, the darkroom's `Studio` (one, kept), and the `Stage` while a roll or a frame is open. Browsers only allow a handful, so `close()` gives the stage's back (`forceContextLoss`). Never make a renderer per frame.
+- **Four WebGL contexts at most:** the map, the photo game, the `Studio` (one, kept: the darkroom's, and it draws a species in 3D), and the `Stage` while a roll or a frame is open. Browsers only allow a handful, so `close()` gives the stage's back (`forceContextLoss`). Never make a renderer per frame.
 - **One shader per frame** does all five finishes (`frame.js`); its colours are in `data/film/film.js`. Its noise takes `i = floor(p + 0.0001), f = p - i`, never `fract(p)`: on the border of two cells they can round differently, which draws hairlines. No `pow` of what can be negative and no `smoothstep` with its edges the wrong way round: both are undefined, so they go wrong on some phones only.
 - **Two frames of a strip overlap by a hair,** or light shines through where they meet.
 - **`Stage` measures in frames:** one is 1 wide, (0, 0) is the middle of the screen. A mover's `update(seconds)` returns whether something moved; nothing true = nothing drawn. After changing something from outside, set `stage.dirty`.

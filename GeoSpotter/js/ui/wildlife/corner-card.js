@@ -19,7 +19,7 @@ function wordFor({ entry, seasons, chance, not, state }) {
 }
 
 export class CornerCard extends Overlay {
-  /** Its callbacks: grow(), showOut() → the species you could look out for, openSpecies(id). */
+  /** Its callbacks: grow(), showOut() → the species you could look out for, openSpecies(id), shop(). */
   constructor() {
     super('cornerpop');
     this.el.setAttribute('aria-label', W.title);
@@ -55,7 +55,8 @@ export class CornerCard extends Overlay {
       <p>${open ? sayMany(W.open, minutesLeft) : W.what}</p>
       ${sought.length ? `<ul>${sought.map(row).join('')}</ul>` : open ? '' : `<p>${W.nobody}</p><button type="button" class="toy btn wide" data-act="showOut">${svgIcon('ui:binoculars')}${W.who}</button>`}
       ${open ? '' : pollen < needs ? `<div>${bar(pollen / needs, '', 'gold')}<p>${say(W.of, pollen, needs)}</p></div>`
-        : `${onLand ? '' : `<p>${W.closed}</p>`}<button type="button" class="toy btn go wide" data-act="grow"${onLand ? '' : ' disabled'}>${svgIcon('art:flower')}${W.grow}</button>`}`;
+        : `${onLand ? '' : `<p>${W.closed}</p>`}<button type="button" class="toy btn go wide" data-act="grow"${onLand ? '' : ' disabled'}>${svgIcon('art:flower')}${W.grow}</button>`}
+      ${open || pollen < CONFIG.ITEMS.film.price.pollen ? '' : `<button type="button" class="toy btn low wide" data-act="shop">${svgIcon('ui:film')}${W.shop}</button>`}`;
     if (html !== this.html) this.el.firstElementChild.innerHTML = this.html = html;
   }
 }

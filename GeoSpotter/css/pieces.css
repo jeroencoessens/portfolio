@@ -167,6 +167,37 @@
 .fold[open] .fold-arrow {
   rotate: 180deg;
 }
+/* Something worth knowing, in large words. A button (.toy) shows the next one. */
+.wonder {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--tile);
+  background: var(--bright);
+  color: var(--on);
+  font-size: var(--f-title);
+  line-height: 1.25;
+}
+.toy.wonder {
+  width: 100%;
+  border-color: var(--edge);
+  background: var(--bright);
+  color: var(--on);
+}
+.wonder .fact {
+  gap: 8px;
+  padding: 0;
+  font-size: var(--f-text);
+}
+.wonder .dot {
+  flex: none;
+  width: 10px;
+  background: var(--edge);
+}
+.wonder .dot.on {
+  background: var(--on);
+}
 /* A line with a pictogram instead of a label. */
 .fact {
   display: flex;

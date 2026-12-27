@@ -14,3 +14,6 @@ export const CONFIG = { ...map, ...world, ...wildlife, ...places, ...photo, ...f
 
 /** What kind of place this is: its icon, what you do there, who waits. Not for wildlife. */
 export const kindOf = (place) => CONFIG.POI_KINDS[place.kind];
+
+/** What a place that's only in the game says about itself, {LABEL, NOTE}; null for a real one. Only those give a stamp. */
+export const madeUp = (place) => (kindOf(place).symbolic ? CONFIG.SCENES : place.kind === 'box' ? CONFIG.BOXES : null);

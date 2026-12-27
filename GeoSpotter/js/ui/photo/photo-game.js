@@ -22,6 +22,7 @@ import { RevealCard } from './reveal-card.js';
 import { Tips } from './tips.js';
 
 const { GROUPS, ITEMS, RARE_FROM, RARITY, SNAP } = CONFIG;
+const PLAIN = 'film'; // what the canister sells you when you're out of film
 const W = WORDS.photo;
 const SHUTTER_MS = 40; // it closes before the photo is made: one with a circle takes a moment
 const GRADE_MS = 520; // you see how round your circle was, before the film comes…
@@ -125,14 +126,15 @@ export class PhotoGame extends Overlay {
   /**
    * Resolves {result: 'observed', tier, bonuses, circle, photo, film, yaw, zoom} (then call reveal()) or {result: 'left'}.
    *   circle: how round, in percents (null: a tap); photo: {print, thumb} as data URLs, or null; film: the kind it's on; yaw, zoom: where you stood
-   * @param {{entry:object, known:boolean, shy:number, calm:number, yawDeg:number, seed:number, photos:number, drawn:number, best:number, scented:number,
-   *          newApproach:boolean, tint:string, shiny:boolean, env:object, onScent:() => void}} o
+   * @param {{entry:object, known:boolean, shy:number, calm:number, tries:number, yawDeg:number, seed:number, photos:number, drawn:number, best:number,
+   *          scented:number, newApproach:boolean, tint:string, shiny:boolean, env:object, onScent:() => void, onTry:() => void}} o
    *   shy: 1–5 (core/wildlife/shyness.js); calm: how much your buddy calms it (core/walking/buddy.js; 1: not at all); yawDeg: where you look on the map
+   *   tries: how many films came to nothing since your last sharp photo of its species; onTry: another one did
    *   photos: how many you took; drawn: of them with a circle; best: your roundest, in percents; scented: how many scents you used
    *   newApproach: no photo yet of a species with this approach; onScent: you use one
    *   tint, shiny: its look (core/wildlife/skins.js); env: the world around it (core/photo/photo-scene.js sceneWorld)
    */
-  async open({ entry, known, shy, calm, yawDeg, seed, photos, drawn, best, scented, newApproach, tint, shiny, env, onScent }) {
+  async open({ entry, known, shy, calm, tries, yawDeg, seed, photos, drawn, best, scented, newApproach, tint, shiny, env, onScent, onTry }) {
     const opening = ++this.opening;
     this.sound.wake(); // you just tapped it on the map
     await this.viewfinder();
@@ -140,8 +142,8 @@ export class PhotoGame extends Overlay {
     const plant = isStill(GROUPS, entry);
     const { rarity, approach } = entry;
     const { daylight, biome } = env;
-    this.session = new PhotoSession({ rarity, approach, plant, shy, calm, daylight, rules: SNAP });
-    Object.assign(this, { entry, biome, best, onScent, sunny: env.sunUp, sunAltitude: env.sun.altitude }); // sunny: the light can be good at all
+    this.session = new PhotoSession({ rarity, approach, plant, shy, calm, daylight, tries, rules: SNAP });
+    Object.assign(this, { entry, biome, best, onScent, onTry, sunny: env.sunUp, sunAltitude: env.sun.altitude }); // sunny: the light can be good at all
     this.stroke = null; // the line a finger draws (gestures.js)…
     this.still = false; // …and while it's graded, the world stands still
     this.phase = 'aim';
@@ -327,8 +329,17 @@ export class PhotoGame extends Overlay {
     this.#drawBag();
   }
 
+  /** The canister: the next kind, or, when you're out of all of them, more of the plain one for pollen. */
   #changeFilm() {
     if (this.phase !== 'aim') return;
+    if (!this.#filmsLeft.length) {
+      if (!this.bag.buy(PLAIN)) return;
+      this.filmId = PLAIN;
+      this.el.classList.remove('no-film');
+      this.tips.hide();
+      this.#drawBag();
+      return replay(this.dom.film, 'load', FILM_MOVES);
+    }
     this.#nextFilm();
     this.#drawBag();
     replay(this.dom.film, 'load', FILM_MOVES);
@@ -347,10 +358,12 @@ export class PhotoGame extends Overlay {
     const have = this.#filmsLeft;
     const n = this.bag.count(this.filmId);
     const next = have.length > 1 && have[(have.indexOf(this.filmId) + 1) % have.length];
+    const sold = !have.length && this.bag.offer(PLAIN);
     film.className = `film-pick ${n ? filmHue(this.filmId) : 'out'}`;
-    film.innerHTML = `${next ? `<i class="can ${filmHue(next)}"></i>` : ''}<span class="can"><b>${ITEMS[this.filmId].film.iso}</b></span><span class="leader">${n}</span>`;
-    film.setAttribute('aria-label', `${W.film}: ${ITEMS[this.filmId].label}, ${n}`);
-    film.disabled = !next;
+    film.innerHTML = `${next ? `<i class="can ${filmHue(next)}"></i>` : ''}<span class="can"><b>${ITEMS[this.filmId].film.iso}</b></span><span class="leader">${sold ? `+${sold.count}` : n}</span>
+      ${sold ? `<b class="tag hue-gold">${svgIcon(ITEMS.pollen.icon, { size: 16 })}${sold.pollen}</b>` : ''}`;
+    film.setAttribute('aria-label', sold ? say(WORDS.items.offer, sold.count, ITEMS[PLAIN].label, sold.pollen) : `${W.film}: ${ITEMS[this.filmId].label}, ${n}`);
+    film.disabled = sold ? !!sold.not : !next;
   }
 
   // --- the shot ---
@@ -366,11 +379,12 @@ export class PhotoGame extends Overlay {
       this.#line(null);
       s.release();
       this.el.classList.add('no-film');
-      this.tips.say(W.out, { stay: true });
+      this.tips.say(this.dom.film.disabled ? W.out : W.swap, { stay: true });
       return replay(this.dom.film, 'shake', FILM_MOVES);
     }
     const taken = { film: this.filmId, yaw: this.yaw, zoom: s.zoom, circle: circle && Math.round(circle * 100) };
     const shot = s.snap(seen, this.#aim, circle);
+    if (!shot.sharp) this.onTry();
     this.teaches = false;
     this.#drawBag();
     replay(this.dom.film, 'bump', FILM_MOVES);
@@ -420,6 +434,7 @@ export class PhotoGame extends Overlay {
     s.settle();
     this.#unwind();
     this.#reload();
+    this.#pop(W.surer, 'leaf');
     this.phase = 'aim';
   }
 

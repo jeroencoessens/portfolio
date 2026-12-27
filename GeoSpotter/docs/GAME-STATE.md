@@ -9,41 +9,58 @@ Everything here was checked on a computer with simulated input, or counted with 
 1. **Start:** *Use my location*, a short loading card, and the map: tilted, coloured by biome, season, weather and time of day, with a light over every place where an animal waits.
 2. **What's around:** animals and plants in natural areas and around stops, the ones further away than 100 m as dark shapes. Something rare has a slim gold light, what you look out for a blue one.
 3. **In reach (100 m; farms 250 m)** a thing turns gold, and one sign at the bottom says what it is and what you can do: photograph, visit, free, bear witness.
-4. **A photo:** the ring lands on its line and you tap, or you draw a circle round the animal. It develops: sharp, or it moved. Then who it is, how rare, what you got, and one thing you're getting further with.
+4. **A photo:** the ring lands on its line and you tap, or you draw a circle round the animal. It develops: sharp, or it moved, and then the next one is surer. Then who it is, how rare, a fact and where it lives, what you got, and one thing you're getting further with.
 5. **What you earn** flies to where it's kept. Bigger moments (a level, a rescue, a goodbye, a weekly goal, a bond level) get one card each, when all is quiet.
 6. **While you walk:** hearts for your buddy, animals in your care that recover, every km a signpost with film, every fifth a lost roll.
-7. **When you've enough pollen:** a wild corner, where and when you want it.
-8. **At home:** open lost rolls, put pairs together, look through your film, choose who to look out for.
+7. **With pollen:** film or a meal when you've run out, or a wild corner, where and when you want it.
+8. **At home:** open lost rolls, put pairs together, look through your film, turn an animal round in 3D, choose who to look out for.
 
 ## 2. The economy
 
-Everything you carry has **one use**. The bag says what for and where from.
+Everything you carry has **one use, and pollen buys the others**. The bag says what for and where from.
 
 | What | Comes from | Is for |
 |---|---|---|
-| **Film 200** | 15 at the start; stops, signposts, levels, weekly goals, clearing, your buddy | a photo each; pays a fifth more |
-| **Film 800** (level 3) · **3200** (level 6) | stops, signposts, weekly goals, clearing. Before you have the level it's plain film | a photo that's surer (1.5 and 2.2 times); of the dark, 800 feels half and 3200 nothing |
+| **Film 200** | 15 at the start; stops, signposts, levels, weekly goals, clearing, your buddy; 5 for 200 pollen | a photo each; pays a fifth more |
+| **Film 800** (level 3) · **3200** (level 6) | stops, signposts, weekly goals, clearing; 5 of 800 for 400 pollen. Before you have the level it's plain film | a photo that's surer (1.5 and 2.2 times); of the dark, 800 feels half and 3200 nothing |
 | **Scents** | a Great (1) or Perfect (2) photo of a plant | putting one wild animal at ease |
-| **Meals** | places where animals are helped: captive places, farms, scenes, sanctuaries, vegan places | an animal in your care: as good as walking a km |
-| **Pollen** | photos, letting animals go, your buddy, stops in nature, clearing; a pair gives enough for one corner | a **wild corner**: 1,000 let it grow |
+| **Meals** | places where animals are helped: captive places, farms, scenes, sanctuaries, vegan places; now and then a film box; one for 150 pollen | an animal in your care: as good as walking a km |
+| **Pollen** | photos, most of all of plants (2.5 times), letting animals go, your buddy, stops in nature, clearing, what doesn't fit in your bag; a pair gives enough for one corner | **film and meals** in the shop, or a **wild corner**: 1,000 let it grow |
 | **Lost rolls** | 1 at the start; every 5th signpost, weekly goals, every 2nd level, the first captive place each day, each pair | opening them: five frames from far away |
 | **XP** | everything you do; about 85 % comes from photos | levels: film, a lost roll every 2nd one, and the two faster films |
 | **Hearts** | walking with your buddy: one per 1, 2, 3 or 5 km by its rarity, twice as fast in its favourite biome | its four levels: gifts, a sense for its kind, calmer animals |
 
-**Counted over twelve weeks** for five kinds of players, with the game's own rules (`tools/economy.js`; what they do in a day is made up). Per week, on average; *used / went into the bag / didn't fit*:
+**Counted over twelve weeks** for six kinds of players, with the game's own rules (`tools/economy.js`; what they do in a day is made up). Per week, on average; *used / went into the bag / didn't fit, and became pollen*:
 
 | | Film | Meals | Scents | Wild corners | Lost rolls | Animals freed | Level after 1, 4, 12 weeks |
 |---|---|---|---|---|---|---|---|
-| **Village:** 8 km, 2 stops, 30 photos | 45 / 48 / 3 | 4 / 4 / 0 | 7 / 9 / 3 | 3 | 4 | 3 | 6, 14, 23 |
-| **Countryside:** 15 km, 4 stops, 40 photos | 66 / 69 / 13 | 6 / 6 / 0 | 10 / 13 / 5 | 4 | 6 | 4 | 8, 17, 29 |
-| **Now and then:** 5 km, 8 stops, 15 photos | 21 / 30 / 28 | 6 / 7 / 0 | 3 / 5 / 2 | 2 | 3 | 2 | 5, 10, 17 |
-| **Regular, in town:** 15 km, 25 stops, 40 photos | 69 / 73 / 65 | 14 / 16 / 0 | 9 / 11 / 7 | 5 | 6 | 6 | 9, 19, 31 |
-| **Keen:** 40 km, 60 stops, 110 photos | 205 / 212 / 117 | 29 / 31 / 10 | 33 / 35 / 15 | 16 | 14 | 18 | 16, 31, 54 |
+| **Remote:** 5 km, 1 stop, 30 photos | 52 / 42 / 0, and 9 bought | 0 / 1 / 0 | 8 / 10 / 6 | 3 | 3 | – | 5, 14, 23 |
+| **Village:** 8 km, 8 stops, 30 photos | 54 / 57 / 12 | 4 / 6 / 0 | 8 / 11 / 9 | 4 | 4 | 2 | 7, 13, 24 |
+| **Countryside:** 15 km, 10 stops, 40 photos | 77 / 81 / 12 | 13 / 13 / 0 | 12 / 14 / 5 | 6 | 6 | 5 | 8, 18, 32 |
+| **Now and then:** 5 km, 10 stops, 15 photos | 21 / 30 / 32 | 5 / 6 / 0 | 2 / 5 / 3 | 3 | 3 | 2 | 5, 10, 17 |
+| **Regular, in town:** 15 km, 25 stops, 40 photos | 82 / 86 / 50 | 16 / 17 / 0 | 12 / 15 / 8 | 7 | 6 | 7 | 9, 20, 33 |
+| **Keen:** 40 km, 60 stops, 110 photos | 231 / 236 / 83 | 28 / 31 / 15 | 38 / 40 / 13 | 21 | 14 | 17 | 17, 33, 56 |
 
-- **Nobody runs out of film,** also with few stops around: walking gives it. In a town about half of what stops offer doesn't fit any more.
-- **Everybody has room in their care,** and almost every meal is used; only the keen one finds a quarter more than fits.
+- **Nobody is ever without film.** Only who has hardly a stop around needs the shop for it: a fifth of their film comes from there. For everybody else it's a choice, now and then.
+- **A regular player gets 7,500 pollen a week:** half of it from photos, 15 % from their buddy, 15 % from letting animals go, 8 % for what didn't fit, the rest from stops in nature and clearing. That's seven wild corners, or 185 films.
+- **In a town more than a third of the film you find doesn't fit any more,** and becomes pollen: 10 for a film, while a new one costs 40. So walking from stop to stop makes nobody rich.
+- **Everybody has room in their care,** and almost every meal is used; only the keen one finds a third too many.
 - **Lost rolls are plenty:** a regular player opens about 75 in twelve weeks, and has new species on them for more than a year.
 - Not counted: what pairs and spare frames pay.
+
+### Is there anything where you are?
+
+Counted with the map's own tiles, as if Overpass and Wikipedia didn't answer: 25 spots, 250 m apart, in and around each place, on a winter's day.
+
+| | How far to a stop (the median) | Stops within 1 km | Animals and plants in reach (the average) |
+|---|---|---|---|
+| **The middle of a city** (Madrid, Barcelona, Paris, London, New York, Tokyo) | 84 to 116 m | 46 to 117 | 4 to 7 |
+| **A neighbourhood, a suburb** (Brooklyn, Neukölln, Mumbai, Croydon, Alcorcón, Naperville) | 77 to 119 m | 47 to 63 | 4 to 7 |
+| **A village** (Herselt, Chinchón, Ledbury) | 87 to 142 m | 40 to 56 | 6 to 7 |
+| **Fields, far from a town** (Picardy, La Mancha, Iowa, Mazovia, Lapland) | 133 to 244 m | 13 to 24 | 5 to 9 |
+
+- **There's nearly always something in reach:** by day 0 to 15 % of the spots in a city have nothing within 100 m, at night 3 to 32 %. That last one is Tokyo: it lacks night animals of the city, not a rule.
+- **In a suburb or a village most of these stops are film boxes.** What Overpass knows comes on top.
 
 ## 3. Gaps and risks
 
@@ -52,12 +69,13 @@ Everything you carry has **one use**. The bag says what for and where from.
 3. **Reach is 100 m** (Pokémon GO: 80 m for stops since 2021, 40 m before 2020): the world feels generous, but many things are always in reach, so gold loses meaning and you hardly need to walk.
 4. **Is it right?** 739 species, their homes and their facts were drafted with an AI. Something that doesn't live where you are is worse than something that's missing.
 5. **Too much of the same, at night.** Counted over the world in every season: by day the commonest animal is 16 % of the ones you meet, out of 19 species; at twilight 30 % of 9; at night 42 to 47 % of 6. Letting closeness count for less brings it down to 35 % only, and then the share of your own country's goes from 76 to 61 %: not worth it. What the night needs is more night animals.
-6. **Learnability of the photo game:** do people get that the ring's *colour* is about the animal and its *place* about their timing? Do they draw circles after the hand has shown it once, do they find the scent, the other films and the wheels' lamps? Counted: a beginner needs 1.7 films for a photo, a regular player 1.4, a good one just over 1.
+6. **Learnability of the photo game:** do people get that the ring's *colour* is about the animal and its *place* about their timing? Do they draw circles after the hand has shown it once, do they find the scent, the other films and the wheels' lamps? Counted, for one sharp photo of an animal: a beginner needs 1.6 films for a common one and 3.4 for a very rare one, a good player 1.0 and 1.6. With five plain taps at a rare one on film 200, 98 out of 100 have it.
 7. **Interruptions:** cards for rescues, weekly goals, bond levels and levels can follow each other after a burst of walking.
 8. **Is a pair a treasure hunt or a list?** In Europe you can finish 15 to 23, in North America 6 to 13, elsewhere 1 to 10.
 9. **Lost rolls:** a find, or a wage?
-10. **Public Overpass servers fail often;** the map's own tiles and Wikipedia fill in.
-11. **One device:** no accounts, so progress is lost with the browser's data, or with the app.
+10. **Film boxes:** are they a stop like any other, or filler? Do people still walk to a park when there's a box in their street?
+11. **Public Overpass servers fail often;** the map's own tiles, film boxes and Wikipedia fill in.
+12. **One device:** no accounts, so progress is lost with the browser's data, or with the app.
 
 ## 4. How to investigate and improve the experience
 
@@ -120,8 +138,9 @@ Score each finding 1–5 on each axis and work top-down. Prefer changes that rem
 | The colour of the ring is understood without a word | "why is this one red, and what can you do about it?" after ten photos | The tip about red earlier or more often |
 | Drawing a circle is worth it, and feels good | share of photos with a circle after a week, and their grades | A milder grade (`CIRCLE.SLOPE`), other steps in `CIRCLE.SURE` |
 | A light over something rare makes you walk there | how many of those lights people go to | Fewer or more of them (`RARE_SPACING_M`), only for what you don't have yet |
-| What there's to read is found by who wants it, and bothers nobody | who opens *Field notes*, and whether anybody says they were being taught | Another word on the fold |
-| You see where pollen goes, and choose the moment for a wild corner | "what's the flower for?" after half an hour; where and when people let one grow | Another price (`CORNER.POLLEN`), a word on the first one |
+| A fact after every photo is something to look forward to, not a lesson | ask an hour later what they remember; does anybody tell one to somebody else, or say they were being taught? | A shorter fact, only for a new species, or one tap further |
+| You know what pollen is for, and choose between film and a wild corner | "what's the flower for?" after half an hour; what people buy, and where they let a corner grow | Other prices (`ITEMS[id].price`, `CORNER.POLLEN`), a word on the first one |
+| A miss doesn't hurt, because the next one is surer | how often people try again after one, and whether they noticed the ring turn greener | A higher `CHANCE.AGAIN`, another word than *Surer now!* |
 | The wheels are found, and turned for their lamps | share of photos with the sun behind you or close by; do people try to drag the picture first | Larger wheels, a hand on them once |
 | Half a pair makes you go and look | how many pairs people finish, and how long that takes; do they press *Look out for it* | Clearer riddles, more pairs where there are few, a surer corner (`CORNER.CHANCE`) |
 | Nobody feels that a corner lures animals | "why do they come?" | Another word than *corner*, another line on its card |
@@ -134,7 +153,8 @@ Score each finding 1–5 on each axis and work top-down. Prefer changes that rem
 | **Map** | Can you tell, without reading, what's in reach, what's done, and where to go next? Are beams and gold distinguishable for colour-blind players (motion, shape)? Thumb reach of the bottom buttons on large phones? |
 | **Place card** | Is the spin obvious without the text? Does a flick claim reliably? Is it clear how far something out of reach is? |
 | **Photo game** | Is the ring readable on bright and dark scenes? Is the shot you get the one you saw? Are the controls under your thumbs and out of the way of your drawing? Is waiting for a photo to develop exciting, or just waiting? |
-| **After a photo** | Is the photo the hero? Do people notice what's new on the shot list, and does it change what they try next? |
+| **After a photo** | Is the photo the hero? Does anybody read the fact, and out loud? Do people notice what's new on the shot list, and does it change what they try next? |
+| **A species** | Do they find the tabs, and *3D*? Do they turn the animal, and find out that it does something when you tap it? |
 | **Profile, bag** | Can you reach the tabs with one hand? Do people find out that they can swipe? Do empty states say what to do next and where? |
 | **Pairs** | Is it clear what a half is, and what to do about it? Is putting them together a moment? Does anybody read why? |
 | **Wild corner** | Do people see what it costs and who may come, before they press? Do they stay to wait? |

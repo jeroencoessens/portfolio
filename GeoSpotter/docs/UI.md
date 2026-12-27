@@ -52,16 +52,17 @@ So a rounder card, another green or a thicker button is one change, for both. A 
 
 ## What comes first
 
-The game is about collecting cute, quirky animals, finding something rare and getting further (owner). Facts are for who's curious, and never pushed: that comes off as condescending. So everything on a screen has one of three places:
+The game is about collecting cute, quirky animals, finding something rare and getting further, and about what's wonderful about each of them (owner). So everything on a screen has one of four places:
 
 | | What it is | How it looks | For example |
 |---|---|---|---|
 | **1. The animal** | who is it, how rare is it, is it new? | first and largest: its picture, then the four diamonds and its name | *Rare!* as the photo screen opens, the gold light on the map, the golden flower, your finest finds on *Me* |
-| **2. What's next** | what you can do now, what you're getting further with, what gets you more | thick, or a pictogram, a number or a bar; a word or two | **Keep it**, the shot list, the pair it makes, how much you've met of what lives around you |
-| **3. For who's curious** | facts, how it's doing, how the photo was taken | folded up, last, and quiet | *Field notes*, *This photo* |
+| **2. The best thing to know about it** | one fact, and where it lives | large, on the crayon of the page, right under the name | "Foxes hunt by ear: they hear a mouse under the snow, leap up high and dive in nose first", on the card after a photo and on its page |
+| **3. What's next** | what you can do now, what you're getting further with, what gets you more | thick, or a pictogram, a number or a bar; a word or two | **Keep it**, the shot list, the pair it makes, how much you've met of what lives around you |
+| **4. The rest** | sizes and food, how it's doing, how the photo was taken, what you did together | under a tab, or folded up | the last card of *Facts*, *Photos*, *You two* |
 
-- **The third never comes by itself:** no pop-up, no quiz, nothing you get for reading, no "did you know?". On a small phone it's what goes first.
-- **It moves up when you can do something with it, and only then:** how to come near one that minds you (the first time you meet such an animal), what would have helped (after a smear), where and when to look (on the page of one you don't have yet). That's how you learn: it gets you a better photo or a rarer find.
+- **One fact at a time,** and another one the next time you meet that animal. Who wants more taps it. It's told for the fun of it: no pop-up, no quiz, nothing you get for reading, no "did you know?".
+- **The rest moves up when you can do something with it, and only then:** how to come near one that minds you (the first time you meet such an animal), what would have helped (after a smear), where and when to look (on the page of one you don't have yet). That's how you learn: it gets you a better photo or a rarer find.
 - **The answer to a riddle isn't a lesson:** why two species are a pair comes in full the moment you put them together. You looked for it, so it's a find.
 - **It never says what you should do.** What isn't going well comes with what helps, as something that's true, not as a task.
 
@@ -69,9 +70,9 @@ The game is about collecting cute, quirky animals, finding something rare and ge
 
 1. **Every screen has one job.** What it's about is the largest thing on it. If you can't name the job in half a sentence, it's two screens.
 2. **One gold button at most:** what you came for. Everything else you can press is cream. In *Care* that's every animal that's ready to go: each has its own.
-3. **For everything on a screen: keep, icon, fold, move or cut.** *Keep* it when you decide something with it here and now. Make it an *icon* when you've seen it often. *Fold* it when some people want to know: facts, how a photo was taken,
+3. **For everything on a screen: keep, icon, fold, move or cut.** *Keep* it when you decide something with it here and now. Make it an *icon* when you've seen it often. *Fold* it, or give it a tab, when some people want to know: how a photo was taken,
    what a place is. *Move* it when there's a better moment or place. *Cut* it when nobody would miss it.
-4. **A fold says what's in it in two or three words,** and stays open where you left it open, also on the next species.
+4. **A fold says what's in it in two or three words, a tab in one or two.** Both stay as you left them, also on the next species.
 5. **A budget of words** for the first screen of a page, on a phone of 390 × 844 (below). Names on film aren't counted: they're part of a picture.
 6. **A bar is progress,** everywhere; round the profile and the flower button it's bent into a ring. Full means something happens.
 7. **A number has its icon, never its unit in words:** a star and `+80`, not "80 XP earned".
@@ -92,24 +93,24 @@ The game is about collecting cute, quirky animals, finding something rare and ge
 |---|---|---|---|---|
 | **First screen** | start | the name, one line, **Use my location**, and a way in without it | how it works (four pictures with a line each), your privacy, who made the map | |
 | **The map** | go and look | who's in reach and what to do, as one sign; what you look out for, with how far it is; your level, the flower with your pollen, your bag | everything | |
-| **A wild corner** (the flower) | let it grow here? | what it is in two lines, who of the ones you look out for will come, **Let it grow** or how much pollen is missing; once it's open: who came, and how long it lasts | who lives here | |
+| **A wild corner** (the flower) | let it grow here? | what it is in two lines, who of the ones you look out for will come, **Let it grow** or how much pollen is missing; once it's open: who came, and how long it lasts | who lives here; the shop | |
 | **Now** (top left) | what's special now | season, time, weather, one sentence, **See 53 species** (what's out now) | who made the map | |
 | **Photo game** | the moment | the ring that lands on its line, in the colour of your chance, with its heart on that line; one small bar with its name, how rare and how shy it is; two wheels with a lamp each; your film and your scents | another film: tap the canister; drawing a circle: a hand shows it until you've done it once; hints only in your first photos | |
-| **After a photo** | savour it | the photo on film, beside the canister it came from; how rare, who it is, what you got, and one thing you're getting further with (the pair it makes, your region, or its shot list), **Keep it** | field notes: a fact, and how you took it | |
+| **After a photo** | savour it | the photo on film, beside the canister it came from; how rare, who it is, a fact and where it lives, and one thing you're getting further with (the pair it makes, your region, or its shot list); at the bottom what you got, and **Keep it** | how you took it: on its page | |
 | **A place** | visit or free | its name, the disc, what to do or how long to wait | about this place | |
 | **Profile · Me** | how far am I? | your level, what the next one brings, your twelve finest finds, six numbers: species met, pairs, at ease, your best circle, set free, stamps; in a corner the sound, on or off | the page of each number | 40 |
 | **Profile · Buddy** | who walks with me? | its picture, its hearts, how far to the next | what your bond brings; another buddy; its page | 25 |
 | **Profile · Walks** | this week | how far, three goals with their gifts, the next lost roll | the month, badges, what counts | 30 |
 | **Bag · Collection** | find, and look back | the search field, the filters, your film | a species, all filters, another region | 30 |
 | **Bag · Pairs** (a view of the collection) | who's the other half? | how it works in one line, how many you have of those around here; a riddle for each pair, the ready ones first | where and when to look, **Look out for it**; what a pair pays, **Put them together**; why they're a pair; the six bonds | 75 |
-| **Bag · Items** | what can I do with it? | **Open your lost rolls**, and how much of everything | what each thing is for, and where it comes from | 35 |
-| **Bag · Care** | who needs me? | every patient with a bar, and one button each: **Feed**, or **Let it go**; how many more you have room for | where others wait for you | 40 |
+| **Bag · Items** | what do I have, and what can I get? | **Open your lost rolls**, the shop with your pollen and three things to buy, and how much of everything | what each thing is for, and where it comes from | 35 |
+| **Bag · Care** | who needs me? | every patient with a bar, and one button each: **Feed**, or **Let it go**; how many more you have room for; a meal from the shop when you have none | where others wait for you | 40 |
 | **Bag · Stamps** | where have I been? | your stamps by area | the nearest places without one | 60 |
-| **A species** | who is it, and what's left to get of it? | your photo, its looks, how rare it is, its name, its shot list, what it does, *Look out for it*, *Walk with it*, its pairs | where and when, this photo, the two of you, field notes | 45 |
+| **A species** | who is it, and what's wonderful about it? | your photo, or itself in 3D to turn around; how rare it is, its name; *Facts*: a fact (tap for the next), where and when, *Look out for it*, its pairs, what it does, its size, food and family | *Photos*: its looks, its shot list, how to photograph it, this photo; *You two*: *Walk with it*, what you did together | 60 |
 | **A lost roll** | who's on it? | the frame | what can be on it (the odds) | |
 
 - **Me:** its first numbers fit above the round X, also on a phone with a notch.
-- **A species** says what's left to get of it before it says anything about it: six pictograms, and one line about the one you tap. One you don't know keeps its name to itself.
+- **A species** has 60 because a fact is the largest thing under its name. One you don't know keeps its name and its facts to itself, and says where and when to look; one you only saw on a lost roll says how to get it in 3D.
 - **Pairs** may have 75: six or seven riddles fit on a screen, and a riddle is made of words. **The stamps** are mostly names: that's what they're for.
 
 ## Finding something in the collection
@@ -151,6 +152,7 @@ As in Pokémon GO's storage: type a name, or words that mean something, or press
 | `.chip` · `.tile` | one of a few, or a filter (`aria-pressed`: it's down) · a card you can press |
 | `.field` | hollow: something to type or to choose |
 | `.card` · `.fold` · `.row` · `.fact` | to read · folded up · a line of a list · a line with a pictogram |
+| `.wonder` (`.toy .wonder`) | something worth knowing, large · a button that shows the next one |
 | `.pebble` (`.low`, `.own`) · `.kind` · `.tag` (`.low`) · `.count` | a pictogram on a crayon (or an animal's own colour) · that with its word · how something is (quietly) · so many wait there |
 | `.portrait` · `.gifts` | an animal's picture · pictograms with their numbers |
 | `.bar` · `.dots` | how far · how many of a few |

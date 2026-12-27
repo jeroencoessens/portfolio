@@ -546,6 +546,12 @@
   left: 10px;
   top: -5px;
 }
+/* You're out of film: what more of it costs. */
+.film-pick .tag {
+  position: absolute;
+  left: 34px;
+  bottom: -2px;
+}
 /* The only film you have. */
 .film-pick:disabled {
   opacity: 1;

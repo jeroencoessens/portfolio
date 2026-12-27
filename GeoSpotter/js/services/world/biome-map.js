@@ -13,7 +13,7 @@ const KEEP_TILES = 0.6; // one stays until it's this much further away than what
 const RETRY_MS = 30000;
 
 export class BiomeMap extends Emitter {
-  /** @param {{tileJsonUrl:string, openLand:object, classes:object}} o  CONFIG.OPEN_LAND and CONFIG.MAP_CLASSES */
+  /** @param {{tileJsonUrl:string, openLand:object, classes:object, boxes:object}} o  the rules of a tile (core/world/tile-biomes.js) */
   constructor({ tileJsonUrl, ...rules }) {
     super();
     this.tileJsonUrl = tileJsonUrl;

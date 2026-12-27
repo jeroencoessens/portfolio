@@ -14,14 +14,14 @@ import { paper } from '../base/paper.js';
 import { backdrop } from './backdrop.js';
 import { Frame, copyOf } from './frame.js';
 import { FRAME } from './layout.js';
-import { Studio } from './studio.js';
+import { studio } from './studio.js';
 import { back, front } from './words.js';
 
 const { FINISHES } = CONFIG.ROLLS;
 const SAY = { print: WORDS.print, roles: ROLES, approaches: APPROACHES, daylightIcon: DAYLIGHT_ICON, whenTaken: WHEN_TAKEN };
 
 class Darkroom {
-  #studio = new Studio();
+  #studio = studio();
 
   /** false: no frames for now, try again later. */
   get ready() {
@@ -73,5 +73,5 @@ class Darkroom {
 }
 
 let room = null;
-/** The only one: it has a WebGL context of its own. */
+/** The only one. */
 export const darkroom = () => (room ??= new Darkroom());

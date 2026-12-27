@@ -30,7 +30,7 @@ you forgot; the same with `--save` once only the differences you meant are left;
 
 ## What still differs
 
-**What a player can do on the web can be done in the app,** with the same rules, the same species in the same places and the same words. What isn't the same:
+**The app is at build 29, the web at build 30:** film boxes, the shop, *Surer now!*, a species in 3D and its page with tabs aren't in the app yet. Apart from those, what a player can do on the web can be done in the app, with the same rules, the same species in the same places and the same words. What isn't the same:
 
 | | Web | App | Why, or what to do |
 |---|---|---|---|
@@ -88,7 +88,7 @@ one show at a time (`app/base/one-at-a-time.js`), and what you switched on or of
 *Which animals and plants live around you.* Read [world.md](../.claude/rules/world.md) and, for a species, [species.md](../.claude/rules/species.md).
 
 - 739 species where they'd live: by region, biome, season, time of day and weather. The nearer a species' home, the more often you meet it; now and then a rare visitor; winter guests, and who leaves in winter.
-- The same ones for everybody, without a server; new ones every half hour. Busier around stops; water birds and fish on the bank; never in water or on closed ground.
+- The same ones for everybody, without a server; new ones every half hour. Busier around stops; water birds and fish on the bank; never in water or on closed ground. In a street full of houses they're where there's room.
 - Every species in its own colours, five colour skins, a size and build of its own; rarely a shiny one, for you alone.
 - Two types for each, in a colour and an icon you know anywhere: what it does for the rest of nature (ten **roles**) and how to photograph it with respect (six **approaches**).
 - **How shy each one is,** from bold to very shy: used to people in a town, not in a forest, and the shyest only once you've some experience. The same for everybody.
@@ -107,14 +107,15 @@ field. Count `CATALOG_VERSION` on. One that isn't doing well also goes in `data/
 
 *Stops to visit, places to free animals from, and stamps.* Read [world.md](../.claude/rules/world.md).
 
-- Seven kinds of stops: parks, forests, water, wild places, sanctuaries, drinking water, fully vegan food. From OpenStreetMap, the map's own tiles, and Wikipedia while OpenStreetMap is slow; one place is one place.
+- Seven kinds of real stops: parks, forests, water, wild places, sanctuaries, drinking water, fully vegan food. From OpenStreetMap, the map's own tiles, and Wikipedia while OpenStreetMap is slow; one place is one place.
+- **Film boxes,** the eighth, are our own: beside a path or a street, one in every 250 m where the map has nothing of its own, so there's a stop within a few minutes' walk nearly everywhere. The same ones for everybody, always at the same spot, and they say they're only in this game.
 - Tap one: its card opens full screen. Swipe across the disc to visit, or use the quick button. Film, pollen, meals and XP; then it rests for 10 minutes, and fades back. Out of reach: how far it is.
 - Real places that harm animals: captive places, factory farms (verified ones only), places to bear witness at. By what they are, never by a company's name.
 - Symbolic scenes: about three within 500 m of you, new ones every three hours, always labelled as symbols.
-- A stamp for every real place you claim, by neighbourhood, village or town, and one for each of those where you only took photos. Places near you that still need one (tap it, and the map turns there); what's resting.
+- A stamp for every real place you claim (not for a film box), by neighbourhood, village or town, and one for each of those where you only took photos. Places near you that still need one (tap it, and the map turns there); what's resting.
 
 **To add a kind of place:** a row in `POI_KINDS` (`config/places.js`: its words, colour, pay and model) and the features of the map it is (`MAP_CLASSES.TAGS`, `config/world.js`). **A symbolic scene:** a row there with
-`symbolic({…})`, and where it fits in `SCENES.KINDS`. Both need a model (`data/models/shapes/places.js`), an icon and a crayon (`HUE_OF.kind`, `data/screens/theme.js`).
+`symbolic({…})`, and where it fits in `SCENES.KINDS`. Both need a model (`data/models/shapes/places.js`), an icon and a crayon (`HUE_OF.kind`, `data/screens/theme.js`). **How many film boxes there are, and beside which ways:** `BOXES`, there too (the rule: `core/world/boxes.js`).
 
 ## Photo
 
@@ -124,14 +125,14 @@ field. Count `CATALOG_VERSION` on. One that isn't doing well also goes in `data/
 - **The whole picture is for your finger:** tap, or draw. Two **wheels** at the bottom do the rest: one walks you round the animal, one brings you closer, and each has a lamp that lights up when that's worth a bonus (the sun behind you, a close-up). Little else is on screen: one bar with who it is, its heart on the line.
 - **When to tap:** a ring closes in on a line around the animal, at a steady beat. On the line it's Perfect, close to it Great, in the rest of the band Good, past that nothing. The band is drawn to scale, and what you see when your finger comes down is what counts.
 - **Will it be sharp?** The ring's colour says how likely: green, gold, orange, red. A rare or a shy animal starts red, and everything that's good photography makes it greener at once. Then the photo develops, step by step: sharp, or it turns out that the animal moved, and a tip says what would have helped.
-- **What helps:** a calm heart (it gets nervous when you come close or move fast) · faster film · the sun behind you · a pose it strikes · a scent · a good circle.
+- **What helps:** a calm heart (it gets nervous when you come close or move fast) · faster film · the sun behind you · a pose it strikes · a scent · a good circle · and every try: a film that came to nothing makes the next one of that species surer, until you have it.
 - **Draw a circle round it** instead of tapping: it's graded against a perfect one, in percents, as you close it. The rounder, the surer, and it's never a miss; an okay one beats a Great tap even when its timing is off, a really bad one is worse than any tap that lands, and closing it as the ring lands makes it surer still.
   A hand shows how, until you've done it once. With a good circle the world behind the animal is out of focus on the photo.
 - **Scents:** a plant you photograph leaves some on you. Use one, and the animal smells the place, not you.
-- **Bonuses** to discover: **At ease** (it never minded you), a Moment (its quirk), a Close-up, Good light, a Circle, On the beat. One hint at a time. Together they're the **shot list** of every species: all of them, and its film gets finer. Plants, trees and mushrooms are studied: calm, they hold still, nothing to lose.
+- **Bonuses** to discover: **At ease** (it never minded you), a Moment (its quirk), a Close-up, Good light, a Circle, On the beat. One hint at a time. Together they're the **shot list** of every species: all of them, and its film gets finer. Plants, trees and mushrooms are studied: calm, they hold still, nothing to lose, and they give the most pollen.
 - **Film** of three speeds, each with a canister of its own colour: 200 pays the most, 800 and 3200 are surer, most of all in the dark. The one in the camera is the button for another; a strip of it closes round the animal as you take the photo.
 - A rare one opens with *Rare!* and a few notes, a shiny one with more.
-- A card with your photo on that film, how rare it is, its name, what it paid, and one thing you're getting further with: the pair it makes (tap it), how much you've met of what lives around you, or its shot list. Folded up, for who's curious: a fact, and how you took it.
+- A card with your photo on that film, how rare it is, its name, a fact (another one each time you meet it) and where it lives, and one thing you're getting further with: the pair it makes (tap it), how much you've met of what lives around you, or its shot list. What it paid stands beside *Keep it*.
 
 **To change how sure a photo is, what a shot needs or pays, a bonus, when a hint comes:** `SNAP` in `config/photo.js`; **how many are shy, and where:** `SHYNESS` in `config/wildlife.js`. **What stands around the animal:** `data/photo/surroundings.js` says which things in which biome,
 `render/photo/scenery-kinds.js` and the app's `PhotoSceneryKinds` draw each.
@@ -142,7 +143,7 @@ field. Count `CATALOG_VERSION` on. One that isn't doing well also goes in `data/
 
 - Press and hold to free an animal at a captive place, a farm (from 250 m away) or a symbolic scene. The same animal waits there for everybody. One a day at every sanctuary; sometimes one in a cleared area.
 - Six of them at a time. With six in your care, a sanctuary takes the next one in, and you get a little XP for it.
-- They all heal while you walk (2, 5 or 10 km), and a meal is as good as a km. Meals come only from places where animals are helped, and are only for who's in care: a wild animal finds its own food. Then wild ones go back to the wild and farm animals to a sanctuary. You see them leave, and it pays XP and pollen. Where animals wait near you: tap a place, and the map turns there.
+- They all heal while you walk (2, 5 or 10 km), and a meal is as good as a km. Meals come from places where animals are helped, from film boxes and from the shop, and are only for who's in care: a wild animal finds its own food. Then wild ones go back to the wild and farm animals to a sanctuary. You see them leave, and it pays XP and pollen. Where animals wait near you: tap a place, and the map turns there.
 - Bear witness at slaughterhouses, hunting stands, fish farms and farm sheds.
 
 **The numbers:** `config/care.js`. **Who waits where:** `animals` and `wildlife` of a kind of place (`config/places.js`), and the lists of shapes above them.
@@ -172,12 +173,13 @@ field. Count `CATALOG_VERSION` on. One that isn't doing well also goes in `data/
 
 *What you carry, XP, levels, and what's saved.* Read [progress.md](../.claude/rules/progress.md).
 
-- One use for everything: film for photos, scents to put an animal at ease, meals for who's in care, lost rolls to open, pollen for a wild corner. The bag says what each is for and where it comes from, and has a limit for each; a gift always fits. Who finds how much of what: `tools/economy.js`, and [GAME-STATE.md](GAME-STATE.md#2-the-economy).
+- One use for everything: film for photos, scents to put an animal at ease, meals for who's in care, lost rolls to open; pollen buys film and meals, or a wild corner. The bag says what each is for and where it comes from, and has a limit for each: what doesn't fit becomes pollen, and a gift always fits.
+- **The shop** in *Items*: 5 films for 200 pollen, 5 of film 800 for 400, a meal for 150, each with one tap. It's also where you find out that you've run out: in the camera, in *Care*, on the flower's card. For pollen only, and never a lost roll. Who finds how much of what: `tools/economy.js`, and [GAME-STATE.md](GAME-STATE.md#2-the-economy).
 - XP is a ring round your profile, pollen one round the flower button. Every level gives film, every 2nd a lost roll; faster film from level 3 and 6. Your profile shows what's next.
 - What you earn flies to where it's kept, and the ring there fills. It's yours before it flies: tap anything and the show is over.
 - An old save is brought up to date; the app also keeps the version before it.
 
-**To add an item:** `ITEMS` in `config/progress.js`, and where it comes from: `drops` of a place, `LEVEL_GIFTS`, `MARKER_DROPS`. One use, or it's one too many. **To change what's saved:** a step in
+**To add an item:** `ITEMS` in `config/progress.js` (with a `price` it's in the shop; `spare` is the pollen for one that doesn't fit), and where it comes from: `drops` of a place, `LEVEL_GIFTS`, `MARKER_DROPS`. One use, or it's one too many. **To change what's saved:** a step in
 `core/progress/old-saves.js` and in the app's `OldSaves`.
 
 ## Collection
@@ -189,10 +191,11 @@ field. Count `CATALOG_VERSION` on. One that isn't doing well also goes in `data/
   together, and you read why. A pair pays once: 250 to 1,000 XP by its rarest half, a lost roll, and enough pollen for a wild corner. Both frames get finer.
 - **Search** by name or by words that mean something, put together with signs, as in Pokémon GO: `birds & rare`, `!common`. It suggests words while you type. **Filters** at a tap; one writes its word in the search field, and one that would
   leave nothing isn't there.
-- A page per species: your best photo of each of six looks, how rare it is, its name, its **shot list** (tap a pictogram for how), its two types. Folded up: where and when, this photo, the two of you, and the **field notes**: facts, and of one that isn't doing well what's wrong and what helps.
+- **A page per species:** your photo, how rare it is and its name, then three tabs. **Facts:** something worth knowing, large (tap it for the next), where and when to find it, its pairs, what it does for nature, its size, food and family, and of one that isn't doing well what's wrong and what helps. **Photos:** your best one of each of six looks, its **shot list** (tap a pictogram for how), how to photograph it, and how you took this one. **You two:** walk with it, and what you did together.
+- **In 3D:** a species you photographed yourself, or a farm animal you freed, stands on its page to be turned round with a finger, in the look you chose. Tap it, and it does its quirk.
 - Your twelve finest finds on your profile. Your own photos are kept, and made again when one is missing.
 
-**To add a pair:** a row in `data/wildlife/pairs.js` (both ids, the bond, a riddle, why), one with its source in [PAIRS.md](PAIRS.md), and look at it in `tools/species.html`. **What one pays:** `PAIRS` in `config/collection.js`.
+**The little stage an animal stands on in 3D, how fast it turns, when it moves:** `data/models/stand.js` (`render/models/turntable.js` draws it, `ui/collection/stand.js` is what your finger does). **To add a pair:** a row in `data/wildlife/pairs.js` (both ids, the bond, a riddle, why), one with its source in [PAIRS.md](PAIRS.md), and look at it in `tools/species.html`. **What one pays:** `PAIRS` in `config/collection.js`.
 **To add a word to search for, or a filter:** a row in `FILTERS` (`data/collection/search.js`), and what it asks in `core/collection/search.js`.
 
 ## Models

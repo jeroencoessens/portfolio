@@ -12,19 +12,20 @@ paths:
 
 ## What you carry (`ITEMS`, `LEVEL_GIFTS`)
 
-**One use for each** (owner). A new thing to carry replaces one of these, or it's one too many.
+**One use for each, and pollen buys the others** (owner). A new thing to carry replaces one of these, or it's one too many.
 
 | | For | From |
 |---|---|---|
-| **Film 200** | one per photo; pays a fifth more | every stop, signposts, a new level, your buddy, 5 km in a week, clearing |
-| **Film 800, 3200** | one per photo; surer, and they see in the dark (from level 3 and 6 on) | signposts, parks and forests (800), wild places and sanctuaries, 25 and 50 km in a week, clearing |
+| **Film 200** | one per photo; pays a fifth more | every stop, signposts, a new level, your buddy, 5 km in a week, clearing, the shop |
+| **Film 800, 3200** | one per photo; surer, and they see in the dark (from level 3 and 6 on) | signposts, parks and forests (800), wild places and sanctuaries, 25 and 50 km in a week, clearing; 800 also in the shop |
 | **Scents** | put one animal at ease, in the photo game | a Great (1) or a Perfect (2) photo of a plant |
-| **Meals** | as good as 1 km, for one animal in your care, **never for a wild one** | places where you free an animal, sanctuaries, vegan places |
-| **Pollen** | 1,000 let a wild corner grow | photos (not of a corner's guests), stops in nature, clearing, letting an animal go, your buddy, spare frames; a pair gives 1,000 |
+| **Meals** | as good as 1 km, for one animal in your care, **never for a wild one** | places where you free an animal, sanctuaries, vegan places, film boxes, the shop |
+| **Pollen** | film and meals from the shop, or 1,000 for a wild corner | photos (of a plant 2.5 times as much, of a corner's guests none), stops in nature, clearing, letting an animal go, your buddy, spare frames, what doesn't fit in your bag; a pair gives 1,000 |
 | **Lost rolls** | five photos from far away | every 5th signpost, weekly goals, every 2nd level, pairs, the first captive place of a day |
 | **XP** | levels: which film you can use, how shy the animals are that you meet | everything you do |
 
-- **One function pays:** `pay(items, { gift })` in `app/progress/rewards.js`. Film above your level becomes film 200 (`usableAt`). What doesn't fit in the bag is lost, except a gift: what has a card of its own (a level, a weekly goal, a pair).
+- **One function pays:** `pay(items, { gift })` in `app/progress/rewards.js`. Film above your level becomes film 200 (`usableAt`). What doesn't fit in the bag becomes pollen (`ITEMS[id].spare`); a gift always fits: what has a card of its own (a level, a weekly goal, a pair).
+- **The shop** (`Inventory.offer`, `buy`; `ui/progress/shop.js`) takes pollen, never money, and has no lost rolls (owner). It's on top of *Items*, and wherever you find out that you're out of something: the camera, *Photograph* without film, *Care* without meals, the flower's card. A spare one pays far less than a new one costs, so going round in circles gains nothing.
 - **The Items page says where each comes from** (`ITEMS[id].from`): keep that true. How much there is of everything is in [GAME-STATE.md](../../docs/GAME-STATE.md#2-the-economy): when you change what something pays or costs, count again with `tools/economy.js`.
 - **A level** gives film 200, and every 2nd a lost roll (`levelGift`). Level L takes 100 · L · (L − 1) XP in all (`xpForLevel`).
 - **The number on the bag** (`app/screens/hud.js`) is what waits for you in it: animals that can go, pairs that are ready, rolls. It opens on Care when an animal can go.

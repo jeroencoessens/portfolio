@@ -20,7 +20,7 @@ import { consoleLog } from '../js/services/debug/console-log.js';
 
 const PATIENCE_MS = 5000; // for the next picture of a page
 /** How many words may be on the screen when a page opens, without the names on film. For 390 × 844: a wider screen may have more. */
-const MOST_WORDS = { me: 40, buddy: 25, walks: 30, items: 35, care: 40, stamps: 60, collection: 30, pairs: 75, species: 45 };
+const MOST_WORDS = { me: 40, buddy: 25, walks: 30, items: 35, care: 40, stamps: 60, collection: 30, pairs: 75, species: 60 };
 const SIGN_EDGE = 8; // px that stay free on the right of the big button
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const onScreen = (el, page) => {
@@ -225,8 +225,17 @@ export async function checkPages() {
     const where = `${entry.id} (${kind})`;
     menus.openSpecies(entry.id);
     await check(where, menus.page, true, MOST_WORDS.species);
-    for (const fold of menus.page.querySelectorAll('details')) fold.open = true;
-    await check(`${where}, unfolded`, menus.page);
+    for (const tab of all(menus.page, '[data-tab]', 'tab').toReversed()) {
+      tap(menus.page, `[data-tab="${tab}"]`);
+      await check(`${where}, ${tab}`, menus.page);
+    }
+    if (menus.page.querySelector('[data-act="solid"]')) {
+      tap(menus.page, '[data-act="solid"]');
+      await check(`${where}, in 3D`, menus.page);
+      if (!menus.page.querySelector('.stand canvas')) found.push(`${where}: it isn't there in 3D`);
+      tap(menus.page, '[data-act="solid"]');
+    }
+    menus.page.querySelector('[data-tab="photos"]')?.click();
     for (const look of all(menus.page, '[data-look]', 'look')) {
       tap(menus.page, `[data-look="${look}"]`);
       await check(`${where}, its look ${look}`, menus.page, false);
@@ -238,8 +247,6 @@ export async function checkPages() {
     const { entry: next } = menus.speciesPage;
     for (const way of [-1, 1]) await swipe(menus.page, way);
     if (menus.speciesPage.entry !== next) found.push(`a swipe on from ${next.id} and back: it's ${menus.speciesPage.entry.id}`);
-    for (const fold of menus.page.querySelectorAll('details')) fold.open = false; // the game remembers what you had open
-    await pause(20);
   }
   menus.close();
 

@@ -5,6 +5,7 @@
 // [x, y, x, y…] in pixels of the tile. The first one of a layer that holds a point counts.
 
 import { CONFIG } from '../../js/config.js';
+import { hashString } from '../../js/core/base/hash.js';
 import { BIOME_ZOOM, TileBiomes } from '../../js/core/world/tile-biomes.js';
 import { tilePixelToLatLng } from '../../js/core/world/tile-math.js';
 
@@ -69,6 +70,15 @@ const LAYERS = {
     [LINE, { class: 'primary' }, [[2496, 2048, 2496, 2560]]],
     [LINE, { class: 'motorway' }, [[2600, 3500, 3300, 3150, 4040, 2600]]], // slanted, across the marsh
     [POLYGON, { class: 'motorway' }, [block(5, 4)]], // a square full of asphalt isn't a line
+    // Beside these a film box can stand: a street along the houses, a path from the park through the wood and the pond…
+    [LINE, { class: 'minor' }, [[40, 3700, 2200, 3700, 2200, 4060]]],
+    [LINE, { class: 'path', subclass: 'footway' }, [[3700, 600, 3840, 1500, 3840, 2040], [0, 2700, 1700, 2900]]],
+    // …and beside these it can't, though they're nearer: private, in the air, a driveway, a corridor, a ditch full of cars.
+    [LINE, { class: 'service', access: 'no' }, [[0, 3600, 4096, 3600]]],
+    [LINE, { class: 'path', brunnel: 'bridge' }, [[0, 3500, 4096, 3500]]],
+    [LINE, { class: 'service', service: 'driveway' }, [[2500, 3584, 2500, 4096]]],
+    [LINE, { class: 'path', indoor: 1 }, [[2900, 3584, 2900, 4096]]],
+    [LINE, { class: 'motorway' }, [[3400, 3990, 4090, 3990]]],
   ],
   poi: [
     // Closed, with a circle around it.
@@ -111,7 +121,7 @@ const LETTERS = {
 };
 
 export function tile() {
-  const tile = new TileBiomes(X, Y, { openLand: CONFIG.OPEN_LAND, classes: CONFIG.MAP_CLASSES });
+  const tile = new TileBiomes(X, Y, { openLand: CONFIG.OPEN_LAND, classes: CONFIG.MAP_CLASSES, boxes: { ...CONFIG.BOXES, seed: hashString(CONFIG.SPAWNS.WORLD_SEED) } });
   const steps = [...tile.read({ layers: Object.fromEntries(Object.entries(LAYERS).map(([name, features]) => [name, layer(features)])) })].length;
   /** What's at the middle of every square of STEP pixels, a letter for each: one string per row. */
   const map = (letters, ask) =>

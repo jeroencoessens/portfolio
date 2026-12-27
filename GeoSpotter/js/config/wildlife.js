@@ -35,6 +35,7 @@ export const SPAWNS = {
   RADIUS_M: 2000, // generate spawns this far around the player
   CHUNK_CELLS: 8, // they're made in blocks of 8 × 8 cells (280 m), a few at a time (chunkSpawns)
   SLOT_MIN: 30, // each spawn point has something else every 30 minutes (staggered per point)
+  TRIES: 4, // spots in its cell it can be at, up to 4: the first on open ground. So a street full of houses isn't empty
   ACTIVE_CHANCE: 0.85, // share of spawn points occupied in a given slot
   // Chance that a cell's point has something, by the biome under it. About 250 per km² in parks, 80 in central London, where many points fall on buildings.
   DENSITY: { forest: 0.45, wetland: 0.5, water: 0.5, meadow: 0.4, park: 0.38, beach: 0.32, mountain: 0.3, farmland: 0.18, urban: 0.16 },
@@ -110,7 +111,7 @@ export const CLEAR = {
 
 // A wild corner (core/wildlife/corner.js): you let it grow where you stand, one at a time.
 export const CORNER = {
-  POLLEN: 1000, // some 17 photos
+  POLLEN: 1000, // some 10 photos
   FLOWERS: 46, // how many open…
   RADIUS_M: [5, 36], // …this far around where you stood…
   SCALE: 0.72, // …this much smaller than one you can photograph

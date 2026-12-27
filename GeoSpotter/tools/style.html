@@ -53,7 +53,7 @@
   import { boxOf, contrast } from '../js/data/screens/crayons.js';
   import { COLORS, GROUND, HUES, HUE_OF, SHAPES, TONES, TYPE } from '../js/data/screens/theme.js';
   import { svgIcon } from '../js/render/base/icon.js';
-  import { bar, dots, facts, fold, kind, pebble, tag } from '../js/ui/base/pieces.js';
+  import { bar, dots, facts, fold, kind, pebble, tag, wonder } from '../js/ui/base/pieces.js';
   import { themeCss } from './theme.js';
 
   const $ = (id) => document.getElementById(id);
@@ -87,6 +87,7 @@
         ${piece('.columns · .toy .chip · [aria-pressed]', `<div class="columns">${button('chip', 'Chosen', null, 'aria-pressed="true"')}${button('chip', 'Not chosen', null, 'aria-pressed="false"')}</div><div class="chips">${button('chip', 'Birds', 'art:songbird', 'aria-pressed="true"')}${button('chip', 'Mammals', 'ui:paw-print')}${button('chip', 'Insects', 'art:butterfly')}${button('chip', 'Plants', 'art:flower')}</div>`)}
         ${piece('.fold · .fold-head · .fold-inside · .fact', `${fold('one', 'Folded up', '<p>Nothing to see here.</p>')}<details class="fold" open><summary class="fold-head"><span>Unfolded</span>${svgIcon('ui:chevron-down', { size: 26 }).replace('<svg', '<svg class="fold-arrow"')}</summary><div class="fold-inside">${facts([['ui:ruler', '60 cm to 90 cm'], ['ui:footprints', 'Walks 10 km a night'], ['ui:hourglass', 'Lives 3 to 4 years']])}</div></details>`)}
         ${piece('.card · .huge · .bar · .gifts · .gift', `<div class="card stack"><div class="line"><b class="huge">12</b><span class="title">of 20</span></div>${bar(0.6, 'Six out of ten')}<div class="line"><span>8 to go</span><span class="gifts">${gift('ui:film', 10)}${gift('ui:meal', 3)}${gift('ui:canister', 1)}</span></div>${dots([true, true, false, false, false])}</div>`)}
+        ${piece('.wonder · .toy .wonder', `${wonder('Something worth knowing, in large words.', { where: 'At home in Europe' })}${wonder('Tap it, and it tells you another one.', { attributes: 'data-act="fact"', of: 3 })}`)}
         ${piece('.row · .portrait · .row-words', `<div class="card"><div class="row"><span class="portrait" style="background:#b5552d">${svgIcon('art:fox', { size: 44 })}</span><span class="row-words"><b>Red fox</b><br><span class="small quiet">5 km to walk</span></span>${button('btn low', 'Feed')}</div></div>`)}
         ${piece('.toy .tile', `<div class="columns">${button('tile', '<b class="big">447</b><br>photos')}${button('tile', '<b class="big">122</b><br>at ease')}</div>`)}
         ${piece('.field', `<div class="line"><label class="field">${svgIcon('ui:search')}<input type="search" aria-label="Something to type" placeholder="Something to type"></label></div>`)}

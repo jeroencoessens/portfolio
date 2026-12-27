@@ -43,7 +43,7 @@ const TABS = {
 
 export class Menus extends Overlay {
   /**
-   * Its callbacks: context() → the world now, chooseBuddy(id), release(uid), feed(uid), lookFor(id), joinPair(id), openRolls(), holdFrames(id, look),
+   * Its callbacks: context() → the world now, chooseBuddy(id), release(uid), feed(uid), buy(id), lookFor(id), joinPair(id), openRolls(), holdFrames(id, look),
    * faceTo(id), picture(entry, look, size) → Promise<url|null>, rescuePlaces() and unstampedNearby() → the nearest places, coloured(hue): the crayon of
    * the page that's open now, speciesOpened(entry), closed().
    * @param {{collection, pairs, lookout, inventory, progress, movement, care, passport, sound}} saves
@@ -170,7 +170,7 @@ export class Menus extends Overlay {
   }
 
   /** What the buttons on the pages do. The collection has some of its own. */
-  #tap({ go, species, look, buddy, release, feed, lookout, join, face, act }) {
+  #tap({ go, species, look, buddy, release, feed, buy, lookout, join, face, act }) {
     const { handlers } = this;
     if (go) {
       const [menu, tab, view, text] = go.split('/');
@@ -179,6 +179,7 @@ export class Menus extends Overlay {
     if (species) this.openSpecies(species, look);
     if (release) handlers.release(release);
     if (feed) handlers.feed(feed);
+    if (buy) handlers.buy(buy);
     if (lookout) handlers.lookFor(lookout);
     if (join) handlers.joinPair(join);
     if (face) {
@@ -220,6 +221,7 @@ export class Menus extends Overlay {
     }
     this.body.inert = $('menu-tabs').inert = true; // they're still there, under this page
     this.#clear(this.page);
+    this.speciesPage.start();
     this.#drawSpecies(this.speciesPage, entry, look);
     this.page.hidden = false;
     this.page.scrollTop = 0;

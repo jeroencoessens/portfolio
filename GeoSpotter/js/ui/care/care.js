@@ -9,10 +9,11 @@ import { coverPicture } from '../film/film.js';
 import { esc, km, say } from '../base/format.js';
 import { bar, fold, gifts } from '../base/pieces.js';
 import { nearestList } from '../places/nearest.js';
+import { offerButton } from '../progress/shop.js';
 
 const W = WORDS.care;
 
-export function carePage({ care, collection, inventory, byId, rescuePlaces }) {
+export function carePage({ care, collection, inventory, progress, byId, rescuePlaces }) {
   const meals = inventory.count('meal');
 
   const patient = (p) => {
@@ -38,7 +39,7 @@ export function carePage({ care, collection, inventory, byId, rescuePlaces }) {
     ${
       patients.length
         ? `<ul class="stack">${patients.map(patient).join('')}</ul>
-          <div class="lead-line">${care.room ? say(W.room, care.room) : W.full}${gifts({ meal: meals })}</div>`
+          <div class="lead-line">${care.room ? say(W.room, care.room) : W.full}${meals ? gifts({ meal: meals }) : offerButton('meal', { inventory, progress })}</div>`
         : `<p class="empty-line">${W.empty}</p>`
     }
     ${places.length ? fold('need', W.need, nearestList(places)) : ''}`;

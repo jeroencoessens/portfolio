@@ -211,7 +211,8 @@
      "species": {
       "mallard": {"count":1,"firstAt":1796644800000,"lastAt":1796644800000,"shots":[]},
       "red-fox": {"atEase":2,"complete":true,"count":6,"firstAt":1796644800000,"lastAt":1796644800003,"shots":["ease","moment","light","hand","closeup","beat"]}
-     }
+     },
+     "tries": {}
     },
     "steps": [
      ["new",[],null],
@@ -325,7 +326,8 @@
      "species": {
       "laying-hen": {"count":0,"firstAt":1796644800000,"lastAt":1796644800000,"released":2},
       "toco-toucan": {"count":1,"firstAt":1796644800004,"largest":0.5,"lastAt":1796644800004,"shots":[],"smallest":0.5}
-     }
+     },
+     "tries": {}
     },
     "steps": [
      ["new",[],null],
@@ -830,7 +832,8 @@
       }
      },
      "rolls": 15,
-     "species": {"sulphur-crested-cockatoo":{"count":1,"firstAt":1796644800000,"lastAt":1796644800000,"shots":[]}}
+     "species": {"sulphur-crested-cockatoo":{"count":1,"firstAt":1796644800000,"lastAt":1796644800000,"shots":[]}},
+     "tries": {}
     },
     "steps": [
      ["new",[],null],
@@ -905,13 +908,21 @@
     "save": null,
     "saved": {
      "found": {},
-     "instances": {"1_1:1":1796644800000,"1_2:1":1796644800002,"1_3:1":1796644800003,"1_4:1":1796644800004,"1_5:1":1796644800005,"1_6:1":1796644800006},
+     "instances": {
+      "1_1:1": 1796644800000,
+      "1_2:1": 1796644800002,
+      "1_3:1": 1796644800003,
+      "1_4:1": 1796644800004,
+      "1_5:1": 1796644800005,
+      "1_6:1": 1796644800006,
+      "1_7:1": 1796644800009
+     },
      "looks": {
       "red-fox": {
        "golden": {
-        "count": 5,
+        "count": 6,
         "firstAt": 1796644800000,
-        "lastAt": 1796644800005,
+        "lastAt": 1796644800009,
         "perfect": true,
         "photo": {
          "area": {"city":"London","kind":"suburb","name":"Camden"},
@@ -944,7 +955,8 @@
       }
      },
      "rolls": 0,
-     "species": {"red-fox":{"count":6,"firstAt":1796644800000,"largest":0.9,"lastAt":1796644800006,"shots":["light","moment","closeup"],"smallest":0.2}}
+     "species": {"red-fox":{"count":7,"firstAt":1796644800000,"largest":0.9,"lastAt":1796644800009,"shots":["light","moment","closeup"],"smallest":0.2}},
+     "tries": {"mallard":1}
     },
     "steps": [
      ["new",[],null],
@@ -1113,6 +1125,32 @@
      ],
      ["setArea",["red-fox","golden",1796644800005,{"id":"town:Vic","kind":"town","name":"Vic"},1796644800009],false],
      ["setArea",["red-fox","shiny",1796644800006,{"id":"town:Vic","kind":"town","name":"Vic"},1796644800009],true,{"events":[["changed"]],"saves":1}],
+     ["triesOf",["red-fox"],0],
+     ["tried",["red-fox",1796644800009],null,{"saves":1}],
+     ["tried",["red-fox",1796644800009],null,{"saves":1}],
+     ["tried",["mallard",1796644800009],null,{"saves":1}],
+     ["triesOf",["red-fox"],2],
+     [
+      "observe",
+      [
+       "red-fox",
+       {"biome":"park","instance":"1_7:1","skin":"golden"},
+       {"daylight":"day","realm":"palearctic","season":"winter","tempC":3.5,"weather":null,"zone":"temperate"},
+       {"bonuses":[],"tier":"clear"},
+       1796644800009
+      ],
+      {
+       "first": false,
+       "fresh": [],
+       "kept": false,
+       "look": "golden",
+       "newLook": false,
+       "record": {"count":7,"firstAt":1796644800000,"largest":0.9,"lastAt":1796644800009,"shots":["light","moment","closeup"],"smallest":0.2}
+      },
+      {"events":[["changed"]],"saves":1}
+     ],
+     ["triesOf",["red-fox"],0],
+     ["triesOf",["mallard"],1],
      ["collectedAtCellSince",["1_1",1796644800000],true],
      ["collectedAtCellSince",["1_1",1796644800001],false],
      ["collectedAtCellSince",["1",1796644800000],false],
@@ -1287,7 +1325,8 @@
       "rock-pigeon": {"count":1,"firstAt":1796645580000,"lastAt":1796645580000,"shots":[]},
       "snowy-owl": {"count":1,"firstAt":1796645280000,"lastAt":1796645280000,"shots":[]},
       "tawny-owl": {"count":1,"firstAt":1796645520000,"lastAt":1796645520000,"shots":[]}
-     }
+     },
+     "tries": {}
     },
     "steps": [
      ["new",[],null],
@@ -2475,7 +2514,7 @@
    "What the save of the collection forgets": {
     "of": "Collection",
     "save": null,
-    "saved": {"found":{},"instances":{},"looks":{},"rolls":0,"species":{}},
+    "saved": {"found":{},"instances":{},"looks":{},"rolls":0,"species":{},"tries":{}},
     "steps": [
      ["new",[],null],
      [
@@ -2571,6 +2610,15 @@
     [[["summer","autumn"],"summer"],"autumn"],
     [[["winter"],"winter"],"winter"],
     [[["autumn","winter"],"spring"],"autumn"]
+   ],
+   "fieldGuide.nthFact": [
+    [["red-fox",0],"Foxes sleep curled up with their bushy tail, called a brush, wrapped around them like a warm scarf."],
+    [["red-fox",1],"Foxes hunt by ear: they hear a mouse under the snow, leap up high and dive in nose first."],
+    [["red-fox",2],"Their pupils are upright slits, like a cat's."],
+    [["red-fox",3],"Foxes sleep curled up with their bushy tail, called a brush, wrapped around them like a warm scarf."],
+    [["red-fox",7],"Foxes hunt by ear: they hear a mouse under the snow, leap up high and dive in nose first."],
+    [["red-fox",5,false],"Foxes sleep curled up with their bushy tail, called a brush, wrapped around them like a warm scarf."],
+    [["pig",1],"Pigs are clean. With enough room, they keep their toilet far from their bed."]
    ],
    "fieldGuide.rescuedFrom": [
     [["laying-hen"],["farm","shed","truck"]],

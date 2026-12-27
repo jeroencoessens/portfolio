@@ -9,7 +9,7 @@ import { FILTERS, LETTERS, THREATENED } from '../../js/data/collection/search.js
 import { groupHas } from '../../js/core/wildlife/groups.js';
 import { rollSeed, sparePollen, whatsOnIt } from '../../js/core/film/rolls.js';
 import { Collection, shotScore, viewOf } from '../../js/core/collection/collection.js';
-import { canMeet, frameNumbers, guideEntries, homeSections, howFar, finestFinds, nextSeason, placeProgress, rescuedFrom } from '../../js/core/collection/field-guide.js';
+import { canMeet, frameNumbers, guideEntries, homeSections, howFar, finestFinds, nextSeason, nthFact, placeProgress, rescuedFrom } from '../../js/core/collection/field-guide.js';
 import { Lookout, nearestOf } from '../../js/core/collection/lookout.js';
 import { missingOf, pairList, Pairs, pairsOf, pairXp } from '../../js/core/collection/pairs.js';
 import { aboutSpecies, filtersFor, inOrder, searchSpecies, SearchWords, wordOf } from '../../js/core/collection/search.js';
@@ -80,6 +80,10 @@ export const tables = {
     rows: [[[]], [['red-fox']], [['red-fox', 'mallard'], ['mallard', 80], ['red-fox', 900.5], ['mallard', 79.9], ['tui', 1], ['mallard', 79.9]], [['tui', 'red-fox'], ['red-fox', 0]]],
   },
   'fieldGuide.canMeet': { ask: (id) => Object.keys(IN).filter((realm) => canMeet(ENTRY(id), IN[realm], CONFIG.GROUPS)), rows: ABOUT },
+  'fieldGuide.nthFact': {
+    ask: (id, nth, loaded = true) => nthFact(ENTRY(id), loaded ? SPECIES_INFO[id] : undefined, nth),
+    rows: [['red-fox', 0], ['red-fox', 1], ['red-fox', 2], ['red-fox', 3], ['red-fox', 7], ['red-fox', 5, false], ['pig', 1]],
+  },
   'fieldGuide.nextSeason': { ask: nextSeason, rows: [[['spring', 'summer'], 'winter'], [['spring', 'summer'], 'summer'], [['summer', 'autumn'], 'summer'], [['winter'], 'winter'], [['autumn', 'winter'], 'spring']] },
   'fieldGuide.rescuedFrom': { ask: (id) => rescuedFrom(ENTRY(id), CONFIG.POI_KINDS, CONFIG.FARMS.TYPES), rows: CATALOG.filter((e) => groupHas(CONFIG.GROUPS, e, 'farmed')).map((e) => [e.id]) },
 };
@@ -137,6 +141,8 @@ export const stories = [
       ['cover', 'red-fox'], ['looksOf', 'red-fox'], ['picturesOf', 'red-fox', 'golden'], ['totals'], ['firstAt', 'red-fox'],
       ['setArea', 'red-fox', 'golden', T0 + 4, CAMDEN, T0 + 8], ['setArea', 'red-fox', 'golden', T0 + 5, null, T0 + 8], ['setArea', 'mallard', 'golden', T0 + 5, VIC, T0 + 8],
       ['setArea', 'red-fox', 'golden', T0 + 5, CAMDEN, T0 + 8], ['setArea', 'red-fox', 'golden', T0 + 5, VIC, T0 + 9], ['setArea', 'red-fox', 'shiny', T0 + 6, VIC, T0 + 9],
+      ['triesOf', 'red-fox'], ['tried', 'red-fox', T0 + 9], ['tried', 'red-fox', T0 + 9], ['tried', 'mallard', T0 + 9], ['triesOf', 'red-fox'], // films that came to nothing…
+      ['observe', 'red-fox', { instance: '1_7:1', biome: 'park', skin: 'golden' }, WORLD, { tier: 'clear', bonuses: [] }, T0 + 9], ['triesOf', 'red-fox'], ['triesOf', 'mallard'], // …until it's sharp
       ['collectedAtCellSince', '1_1', T0], ['collectedAtCellSince', '1_1', T0 + 1], ['collectedAtCellSince', '1', T0], ['isCollected', '1_1:1'], ['isCollected', '1_1:2'],
     ],
   },

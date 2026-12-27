@@ -15,7 +15,7 @@ No service needs a key or an account, and there's no server of our own. The trap
 - **The map is [OpenFreeMap](https://openfreemap.org) in our own style.** No key, no limits, commercial use allowed, but without any guarantee (Nov 2026). The same tiles say what the land is, which ground is closed, which places there are and what an area is called, so everything depends on it. Spare: host an extract ourselves (Protomaps PMTiles on GitHub Pages: it answers range requests; 1 GB a site, about 100 GB a month). Turned down: MapTiler (5,000 sessions a month) and Stadia (200,000 credits a month), free for non-commercial use only; `tile.openstreetmap.org`, which only has pictures and forbids loading ahead around a player.
 - **Places come from OpenStreetMap, through Overpass.** Its tags are the best there are for this kind of game, though some areas are mapped better than others. Guideline: 10,000 requests and 1 GB a day, two at a time per address (Nov 2026). The licence (ODbL) asks for a credit. A game that shows the data is a *produced work*, so it needn't be shared under the same licence *(our reading; there's no ruling about games)*.
 - **Which servers:** `overpass-api.de` stays out, because its policy discourages apps that only use OpenStreetMap's data. The two we ask, private.coffee and VK Maps, welcome any project (OSM wiki, Dec 2026).
-- **Overpass only adds, it never decides.** Public servers are slow (on one test day a simple question took 27 to 38 seconds) and often down, and two phones get different answers. So what lives somewhere, what's closed and where it's busy comes from the map's tiles. Places have two spares: the tiles' own list (at once, with fewer details) and Wikipedia.
+- **Overpass only adds, it never decides.** Public servers are slow (on one test day a simple question took 27 to 38 seconds) and often down, and two phones get different answers. So what lives somewhere, what's closed and where it's busy comes from the map's tiles. Places have two spares: the tiles' own list (at once, with fewer details) and Wikipedia. Film boxes ([6](#6-places)) need none of them.
 - **Wikipedia only while Overpass is slow.** No key, 0.3 to 0.8 seconds, 200 requests a minute for a browser (Nov 2026), but it only has what's notable. We use titles and positions; its texts are CC BY-SA.
 - **Places are kept by cells of a fixed grid,** so a street you know costs no request. At most 1 km around you: larger questions time out.
 - **Hills from [Mapterhorn](https://mapterhorn.com):** free, no key, no limit for now, commercial use allowed (Nov 2026).
@@ -81,6 +81,7 @@ The rules and the salts are in [world.md](../.claude/rules/world.md).
 - **A seed decides what's where, not a server:** the same animals for everyone, at no cost. Whoever changes the seed, the catalogue or the map changes the world, as with Pokémon GO's spawns when OpenStreetMap changes.
 - **The land is read from the map's tiles, in the browser.** A grid of the whole world made beforehand is the way to grow, but it needs a build step.
 - **Weather only adds animals,** so a phone without it still sees the same base.
+- **An animal looks for room at four spots of its cell.** In a city centre most spots are in a building, and with one spot a cell 13 to 43 % of the places there had nothing in reach. More animals per cell would have filled the parks instead.
 - **Busy near stops, and in towns too** (owner: as in Pokémon GO).
 - **An area is cleared within 50 m of a stop:** about four animals, so it takes minutes in the largest park, and we needn't know where a park ends.
 - **Five colours for every species, for everyone; a shiny for you alone.** More to collect without more art, and two friends see the same fox. A shiny follows from your own seed, so nobody can predict it or pass on a spot where one is.
@@ -125,6 +126,10 @@ How to add one: [species.md](../.claude/rules/species.md).
 ## 6. Places
 
 - **Only nature and animals** (owner): no businesses, brands, buildings or monuments. **Fully vegan places are the one exception** (owner), with their names: it does them good. `diet:vegan=yes` only means there's something vegan on the menu, which let in coffee chains, and an organic shop can sell meat.
+- **Film boxes are our own** (owner: a stop near everyone). What the map names is thin outside a city centre: with the tiles alone the nearest stop was 250 to 530 m away in a village, and in the fields there was none.
+  - A faster database of places wouldn't help there, because there's nothing to find; and each of them wants a key, an account or a build step ([1](#1-map-data)). The tiles we load anyway know every path and street, so our own stops stand beside those: at once, for nothing, the same for everyone.
+  - One per 250 m is a few minutes' walk. Within 120 m of a place on the map there is none, and it gives less than a park (no pollen, no fast film, no stamp): a park stays the better reason to walk.
+  - It says it's only in this game, because nothing is there. It isn't a letter box, a shop or anything else that could be somebody's.
 - **Kinds of harm without a real place are symbolic scenes** (owner). Real shops (butchers, fast food, fur, pets) were turned down: pointing at one is a legal and a moral risk. A scene works everywhere, is the same for everyone and needs no data. It's honest as long as it says that it's a symbol, and looks like a prop, not like the house next to it.
 - **About three scenes within 500 m, and new ones every three hours** (owner: places to free animals from were too rare).
 - **Factory farms: only the verified ones of the owner's Animal Farming Atlas** (owner). 18,294, known from official registers, permits, farm-transparency lists or a look at the satellite picture. What the Atlas's own model guessed stays out: pointing at an innocent farmer would be wrong. They're in a few countries only, so they're an extra.
@@ -142,7 +147,7 @@ How to add one: [species.md](../.claude/rules/species.md).
 
 - **Free it, let it get better, let it go:** our answer to the eggs of other games. You help an animal instead of hatching a prize.
 - **Six places, and everybody in them gets better as you walk.** There were three, with foster places as a gift of levels: those piled up unused. When it's full a sanctuary takes the next one, so a rescue is never refused and never for nothing.
-- **A meal is as good as 1 km, and comes only from places where animals are helped,** so one is worth something when you find it. Meals are for patients, never for wild animals: nobody should feed those for a photo.
+- **A meal is as good as 1 km, and comes from places where animals are helped,** so one is worth something when you find it. Who has none near them finds one in a film box now and then, or buys it. Meals are for patients, never for wild animals: nobody should feed those for a photo.
 - **Farm animals go to a sanctuary:** a hen can't live in a forest. They never turn up in the wild.
 - **The first captive place of a day gives a lost roll:** film instead of cages, that's how you see animals from the other side of the world. Once a day, because a zoo has dozens of enclosures on the map.
 
@@ -154,6 +159,8 @@ The rules: [photo-game.md](../.claude/rules/photo-game.md).
 
 - **One ring, two questions** (owner: rarer and stronger should be redder). When you tap decides the shot, its colour says how likely the photo is sharp. In Pokémon GO it's the same: the size of the ring is about your throw, its colour about the Pokémon. The sum is theirs too: each thing always helps, most where it's hardest, and nothing makes it certain ([GamePress](https://pogo.gamepress.gg/node/14516), [Pokémon GO Hub](https://pokemongohub.net/post/guide/go-hub-guide-to-mastering-the-art-of-catching-pokemon/), read as summaries, Dec 2026).
 - **Sharp or blurred, not caught or lost.** Rare and shy animals don't hold still: that's what a photographer worries about. *It moved!* happens to everybody and says what would have helped. A word like *startled* says you scared it.
+- **Every film that came to nothing makes the next one surer** (owner), for that species, until you have it. With luck alone somebody misses a rare animal eight times in a row, and film is what they walked for. Five plain taps at a rare, curious one on film 200: 98 of 100 people have it, and 78 without this rule. It also holds when you come back another day, so it's never better to give up.
+  Turned down: your film back after a miss (then a shot costs nothing, and a good one is worth nothing), and a certain photo after so many tries (then you count instead of looking).
 - **The ring closes in at one pace and lands on the line** (owner). One that breathes is slowest just where you have to act, and a line halfway makes you guess.
 - **What you see is what counts:** a tap is judged when your finger touches the screen, not when it lifts, some 100 ms later.
 - **Or you draw a circle, as good as it's round and never a miss** (owner). It's what a curveball is for a throw: harder, surer, your own choice. Who can't time can draw. A bad one is worse than any tap that lands, an okay one better than a Great tap, even off the beat (owner). Turned down: a lens ring on the screen to turn by hand, one more thing to look at all the time for something you do now and then.
@@ -175,7 +182,7 @@ The rules: [photo-game.md](../.claude/rules/photo-game.md).
 - **Nothing feeds, baits, calls or flashes.** Feeding a wild animal for a photo is what a photographer shouldn't do. Nature photographers agree on it: no bait, no playback of calls ([Audubon](https://www.audubon.org/get-outside/audubons-guide-ethical-bird-photography), [National Wildlife Federation](https://nwf.org/Magazines/National-Wildlife/2016/JuneJuly/PhotoZone/Photography-Ethics), [Expert Photography](https://expertphotography.com/wildlife-photography-ethics)).
 - **A scent instead** (owner: rather smells, no feeding). It changes you, not the animal, and gives plants a use. **That it helps to hide your smell is a game idea:** no source was found, so never tell it as a fact. What is known: blue tits on Corsica line their nests with lavender, mint and yarrow ([University of Bergen](https://www.uib.no/en/node/59056), [the study](https://bio.uib.no/te/papers/Mennerat_2008_Blue_tits_respond.pdf)).
 - **The animal stays where it is** (owner). One that turns along with the camera or sprints out of the picture doesn't look wild.
-- **Plants are studied, not stalked** (owner): they don't flee, and that's what you should feel.
+- **Plants are studied, not stalked** (owner): they don't flee, and that's what you should feel. There's less to do, so they pay in something else (owner): two and a half times the pollen, which is what a plant has, and pollen buys film. A field without an animal is a good place to fill up.
 
 **The camera**
 
@@ -227,6 +234,8 @@ How it works: [film-and-collection.md](../.claude/rules/film-and-collection.md).
 - **One photo per look** (owner: no duplicates). Size isn't a look: no two animals would be the same.
 - **Newest first goes by your last photo,** also of a species you had (owner).
 - **What you don't know has no name:** the hint makes you look, the name is the reward.
+- **A species' page has three tabs** (owner: the facts up, the rest away): what's wonderful about it, what there's left to get of it, and what you two did. As ten things to unfold under each other, nobody would find the good ones.
+- **In 3D only who you photographed outside** (owner), and the farm animals you freed, which are nowhere to photograph. It's what you get for going there: a lost roll shows you an animal, it doesn't bring it to you. It takes the place of the photo at a tap, so a page still has one picture, and it wears the look you chose: one you don't have is a dark shape, to wish for.
 - **Search as in Pokémon GO** (owner), with [its signs](https://scopelyexplore.helpshift.com/hc/faq/1126-searching-filtering-your-pokemon-inventory/). The buttons write their word in the field: one state instead of two, and you learn the words. A view for every question would never end, so what's out now is a filter. Saved searches: first see whether people search.
 - **Pictures are in IndexedDB, and can be taken again from the save:** localStorage holds 5 MB, a look takes about 50 KB, and a browser may throw IndexedDB away.
 
@@ -247,7 +256,7 @@ How it works: [film-and-collection.md](../.claude/rules/film-and-collection.md).
 
 - **A good place grows, nothing is lured.** Flowers open and animals come, or don't, as in a corner of a park nobody mows. Turned down: food, a scent, a call (that is luring), and a lure on a stop for everyone (needs a server).
 - **You choose where and when** (owner). Flowers that open by themselves do so wherever you happen to be.
-- **1,000 pollen is some seventeen photos,** and other things bring it too: about five corners a week for who plays most days. Often enough to plan with, seldom enough to choose the place.
+- **1,000 pollen is some ten photos,** and other things bring it too: about seven corners a week for who plays most days, or fewer and more film. Often enough to plan with, seldom enough to choose the place.
 - **Eight guests, one every three minutes:** a reason to stay. All at once you'd photograph them and leave.
 - **A rare one isn't certain, but likelier each time.** With certainty rare isn't rare; with luck alone somebody loses five times in a row. Now the fifth is sure at the latest.
 - **Only who could be there,** and the card says what's wrong before you pay: you learn where it lives by choosing a better spot.
@@ -257,10 +266,13 @@ How it works: [film-and-collection.md](../.claude/rules/film-and-collection.md).
 
 What each thing is for: [progress.md](../.claude/rules/progress.md).
 
-- **One use for each thing** (owner). Berries, seeds and pollen as money went: nobody understood them, or they were a button in a menu.
-- **Nobody runs out of film, and nothing you find is worthless.** That's what the numbers are set for, counted for five kinds of players with `tools/economy.js` ([what it says](GAME-STATE.md#2-the-economy)). That's why
+- **One use for each thing, and pollen buys the others** (owner). Berries and seeds went: nobody understood them.
+- **Pollen is the money, not something new** (the owner left that open). A coin of its own for plants would be one more number to explain, and one more thing to run out of. Pollen you have most of where flowers are and stops aren't, so that's where it helps.
+- **A small shop: three things, one tap each.** It's in *Items*, and in the place where you find out you're out of something. A new film costs four times what a spare one gives back, so going round in circles gains nothing. Film 3200 and scents are to be found, not bought: a wild place and a good photo of a plant should stay worth it.
+- **What doesn't fit becomes pollen.** In a town more than a third of the film you find is too much. Lost, it made a visit feel like nothing.
+- **Nobody runs out of film, and nothing you find is worthless.** That's what the numbers are set for, counted for six kinds of players with `tools/economy.js` ([what it says](GAME-STATE.md#2-the-economy)). That's why
   - signposts give film: who lives in the countryside, with few stops, ran out of it;
-  - a meal counts for 1 km, and comes only from places where animals are helped;
+  - a meal counts for 1 km, and doesn't come from every stop;
   - your buddy's last level calms every animal, not only its own kind;
   - a gift (a level, a weekly goal, a pair) always fits, also in a full bag.
 - **Rolls aren't for sale, not for pollen either** (owner). When they were, more than half came from pollen, and a higher price would only have been a longer wait for the same button.
@@ -291,7 +303,7 @@ What each thing is for: [progress.md](../.claude/rules/progress.md).
 
 ## 14. Learning
 
-- **It's for who's curious, and never pushed** (owner). [UI.md](UI.md#what-comes-first) has the rules. Research points the same way (read as summaries, Dec 2026):
+- **One good fact, large, right after the name** (owner): you've just met an animal, so that's when you want to know something about it. One at a time, another one at the next meeting. **It's told, never taught** (owner: being lectured is condescending): no quiz, no pay, no pop-up, and the rest is under a tab. [UI.md](UI.md#what-comes-first) has the rules. What research says (read as summaries, Dec 2026):
   - Knowing more hardly makes people do more: among 6,357 zoo visitors in 19 countries, what they understood of nature explained 0.6 % of what they knew they could do for it ([record](https://archive.informalscience.org/probing-link-between-biodiversity-related-knowledge-and-self-reported-proconservation-behavior), [the zoo that did it](https://www.chesterzoo.org/news/investigating-self-reported-proconservation-behaviour-in-a-global-study-of-zoo-visitors/)).
   - A warning works better together with what you can do about it (248 samples, 27,372 people: [abstract](https://pubmed.ncbi.nlm.nih.gov/26501228/)). So what goes wrong is never there without what helps, in the same line.
   - Whether hope or fear works better isn't settled ([article](https://www.nespthreatenedspecies.edu.au/media/onlnwc1j/6-3-neither-hope-nor-fear-empirical-evidence-should-drive-biodiversity-conservation-strategies.pdf), [newer work](https://pmc.ncbi.nlm.nih.gov/articles/PMC9103192)). We keep it hopeful and concrete.

@@ -335,6 +335,27 @@
      ["nextMoment",[],4.4]
     ]
    },
+   "A shy fox you tried twice before: every film that comes to nothing makes the next one surer": {
+    "of": "PhotoSession",
+    "save": null,
+    "saved": null,
+    "steps": [
+     ["new",["red-fox",{"shy":5,"tries":2},[0.99,0.99,0]],null],
+     ["chance",["film",false],0.469249368],
+     ["snap",["film",false],{"bonuses":[],"late":false,"tier":null}],
+     ["tries",[],3],
+     ["chance",["film",false],0.574105891],
+     ["update",[0.125],false,{"times":10}],
+     ["snap",["film",false,0.6],{"bonuses":["ease","beat"],"sharp":false,"steps":0,"tier":"clear"}],
+     ["tries",[],4],
+     ["settle",[],null],
+     ["chance",["film",false],0.733885943],
+     ["snap",["film",false,0.6],{"bonuses":["ease","beat"],"sharp":false,"steps":0,"tier":"clear"}],
+     ["tries",[],5],
+     ["snap",["film",false,0.95],{"bonuses":["ease","hand","beat"],"sharp":true,"steps":1,"tier":"perfect"}],
+     ["tries",[],5]
+    ]
+   },
    "An oak: nothing to be nervous about": {
     "of": "PhotoSession",
     "save": null,
@@ -1292,6 +1313,8 @@
     [[{"scented":true},"film"],0.452491163],
     [[{"sure":0.5},"film"],0.181917609],
     [[{"sure":2.2},"film"],0.586660418],
+    [[{"tries":1},"film"],0.452491163],
+    [[{"tries":4},"film"],0.869060682],
     [[{"nervous":1,"plant":true},"film"],1],
     [[{"daylight":"day"},"film"],0.330741202],
     [[{"daylight":"day"},"film800"],0.452491163],
@@ -1376,9 +1399,9 @@
     [[1,3,false,"clear",[],"film"],{"items":{"pollen":38,"scent":0},"xp":23}],
     [[1,4,false,"clear",[],"film"],{"items":{"pollen":45,"scent":0},"xp":27}],
     [[1,5,false,"clear",[],"film"],{"items":{"pollen":54,"scent":0},"xp":32}],
-    [[2,1,false,"clear",[],"film",{"plant":true}],{"items":{"pollen":60,"scent":0},"xp":30}],
-    [[2,1,false,"sharp",[],"film",{"plant":true}],{"items":{"pollen":78,"scent":1},"xp":48}],
-    [[2,1,false,"perfect",[],"film",{"plant":true}],{"items":{"pollen":102,"scent":2},"xp":84}],
+    [[2,1,false,"clear",[],"film",{"plant":true}],{"items":{"pollen":150,"scent":0},"xp":30}],
+    [[2,1,false,"sharp",[],"film",{"plant":true}],{"items":{"pollen":195,"scent":1},"xp":48}],
+    [[2,1,false,"perfect",[],"film",{"plant":true}],{"items":{"pollen":255,"scent":2},"xp":84}],
     [[2,1,true,"perfect",[],"film",{"guest":true,"plant":true}],{"items":{"pollen":0,"scent":2},"xp":108}],
     [[3,4,false,"perfect",["ease"],"film",{"guest":true}],{"items":{"pollen":0,"scent":0},"xp":216}]
    ],

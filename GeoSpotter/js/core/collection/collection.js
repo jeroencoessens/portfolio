@@ -51,6 +51,7 @@ const blank = () => ({
   //   looks: look → {at, place, finish, biome, daylight, size, build, seed}, the finest frame of it
   found: {},
   rolls: 0, // opened so far
+  tries: {}, // species id → how many films came to nothing since your last sharp photo of it
 });
 
 export class Collection extends Emitter {
@@ -124,6 +125,16 @@ export class Collection extends Emitter {
     return known({ photo, perfect, complete: photo && this.record(speciesId)?.complete, found: this.foundOf(speciesId)?.looks[look] });
   }
 
+  triesOf(speciesId) {
+    return this.data.tries[speciesId] || 0;
+  }
+
+  /** A film came to nothing: you missed, or it moved. */
+  tried(speciesId, now = Date.now()) {
+    this.data.tries[speciesId] = this.triesOf(speciesId) + 1;
+    this.#save(now);
+  }
+
   shotsOf(speciesId) {
     return this.record(speciesId)?.shots || [];
   }
@@ -168,6 +179,7 @@ export class Collection extends Emitter {
   observe(entry, spawn, ctx, shot, now = Date.now()) {
     if (this.isCollected(spawn.instance)) return null;
     this.data.instances[spawn.instance] = now;
+    delete this.data.tries[entry.id];
 
     const before = this.data.species[entry.id];
     const record = { firstAt: now, ...before, count: (before?.count || 0) + 1, lastAt: now };

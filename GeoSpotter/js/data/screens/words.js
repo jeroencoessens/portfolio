@@ -71,7 +71,7 @@ export const WORDS = {
     stamp: 'New stamp: {0}',
     cleared: 'All photographed: more animals are coming!',
     slowDown: 'Slow down to take a photo',
-    noFilm: 'No film left. Visit a park or another stop.',
+    noFilm: 'No film left. Swap pollen for some, or visit a stop.',
     noCamera: 'The camera didn’t open. Try again.',
     careFull: 'Your care is full. This one waits until you have room.',
     ready: '{0} is better: it can go home!',
@@ -92,6 +92,7 @@ export const WORDS = {
     of: '{0} of {1} pollen. Every photo brings more.',
     closed: 'Not on this ground: walk on to open land.',
     grow: 'Let it grow',
+    shop: 'Swap it for film',
     // will it come…
     sure: 'Will come',
     likely: 'Likely comes',
@@ -155,6 +156,7 @@ export const WORDS = {
     rings: 'Tap anywhere when the ring lands on the line',
     wait: 'Take your time: wait until the ring lands on the line.',
     out: 'No film left. Visit a park or another stop.',
+    swap: 'No film left. Tap the canister: pollen gets you more.',
     early: 'Too soon',
     late: 'Too late',
     best: 'Your best!', // circle
@@ -166,6 +168,7 @@ export const WORDS = {
     red: 'The redder the ring, the less it holds still. The greener, the surer.',
     // it moved: what would have helped (core/photo/hints.js whatHelps)
     moved: 'It moved!',
+    surer: 'Surer now!', // every film that came to nothing makes the next one surer
     helps: {
       space: 'Too close, or too fast. Give it some space.',
       film: 'Faster film would have frozen it.',
@@ -180,7 +183,7 @@ export const WORDS = {
     smellOf: 'You smell of {0} now.',
     smells: { forest: 'pine', park: 'cut grass', meadow: 'wild flowers', wetland: 'water mint', water: 'wet reeds', beach: 'salt and sea holly', farmland: 'clover', mountain: 'thyme', urban: 'lavender' },
   },
-  after: { keep: 'Keep it', isNew: 'New', newLook: 'New look', shiny: 'Shiny', yours: 'Your photo: {0}', best: 'You had a better one: that stays in your collection.', sought: 'You looked out for it', pair: 'Half of a pair', pairReady: 'That makes a pair!' },
+  after: { keep: 'Keep it', isNew: 'New', newLook: 'New look', shiny: 'Shiny', yours: 'Your photo: {0}', best: 'You had a better one: that stays in your collection.', sought: 'Found!', pair: 'Half of a pair', pairReady: 'That makes a pair!' },
 
   // --- lost rolls of film ---
   rolls: {
@@ -274,7 +277,13 @@ export const WORDS = {
   },
   species: {
     unknown: 'Unknown {0}',
+    tabs: { facts: 'Facts', photos: 'Photos', you: 'You two' },
     light: 'Hold its film to the light',
+    // on film, or itself
+    threeD: '3D',
+    solid: 'See it in 3D',
+    onFilm: 'See it on film',
+    turn: 'Turn it around',
     walk: 'Walk with it',
     isBuddy: 'Your buddy',
     lookOut: 'Look out for it',
@@ -282,15 +291,10 @@ export const WORDS = {
     shots: 'Shot list',
     shotsTo: 'All of these, and its film gets finer.',
     shotsDone: 'You have them all: its film is finer for good.',
-    where: 'Where and when',
-    photo: 'This photo',
-    you: 'The two of you',
-    notes: 'Field notes',
-    outNow: 'Out now',
     // under a picture you didn't take
-    fromRoll: 'From a lost roll. Now meet one yourself!',
-    inCare: 'You met it in care. Now find one outside.',
-    rescued: 'You rescued it.',
+    fromRoll: 'From a lost roll. Meet one yourself, and you can turn it around here!',
+    inCare: 'You met it in care. Find one outside, and you can turn it around here!',
+    foundLook: 'This look is from a lost roll.',
     odds: '1 in {0} looks like this.',
     oddsShiny: '1 in {0} is shiny, and only you can see it.',
     // where and when
@@ -300,7 +304,7 @@ export const WORDS = {
     visits: 'A rare visitor here, in {0}',
     far: 'Lives far from here',
     rescue: 'Rescue one: it gets better as you walk, and moves to a sanctuary.',
-    home: 'At home in {0}',
+    homes: { lives: 'At home in {0}', winters: 'Here for the winter, from {0}', brought: 'People brought it here from {0}', visits: 'A rare visitor here, from {0}' },
     world: 'At home all over the world',
     everywhere: 'every part of the world',
     winters: 'Spends the winter in {0}',
@@ -333,7 +337,7 @@ export const WORDS = {
     none: 'Photograph an animal first. Plants, fungi and fish stay where they are.',
   },
   walks: { week: 'this week', today: '{0} today', roll: 'Lost roll in {0}', how: 'What counts', counts: 'Your walk counts while the game is open. By bike half of it, in a car nothing.', badges: 'Badges', total: '{0} in all' },
-  items: { level: 'From level {0}', nextRoll: 'The next one in {0}.', of: '{0} of {1}' },
+  items: { shop: 'Shop', offer: '{0} × {1} for {2} pollen', noRoom: 'Full', level: 'From level {0}', nextRoll: 'The next one in {0}.', of: '{0} of {1}' },
   care: { room: 'Room for {0} more', full: 'No room for more now', toWalk: '{0} to walk', feed: 'Feed', meal: 'Give a meal: {0} less to walk', ready: 'Better!', letGo: 'Let it go', home: 'Bring it home', need: 'They need you', empty: 'Nobody in your care now. Follow a beam of light on the map: an animal waits there.' },
   stamps: { places: ['{0} place', '{0} places'], areas: ['in {0} area', 'in {0} areas'], elsewhere: 'Elsewhere', photos: 'Where you took photos', near: 'Not yet, near you', empty: 'Every place you visit gives you its stamp.' },
 };

@@ -2,7 +2,7 @@
 
 Repository `geospotter_unity`, project `GeoSpotter-Unity-v1`. The app plays the same world with the same rules as this web version, which stays the reference. This page says how the two stay the same, and what only a native app can do. The vision, the plan and the open decisions are the same for both: [PROJECT.md](PROJECT.md). Where each part of the game is, and what still differs: [FEATURES.md](FEATURES.md). How the app itself is built is in its own `Docs/` (start with `Docs/AGENTS.md`).
 
-**Both are at build 29.** How the next build gets to the app: [below](#5-bringing-a-build-to-the-app).
+**The web is at build 30, the app at 29.** How a build gets to the app: [below](#5-bringing-a-build-to-the-app).
 
 ## 1. One set of rules
 

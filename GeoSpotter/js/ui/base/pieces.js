@@ -76,6 +76,12 @@ export const howFarLine = (title, done, total, label) => `<div class="how-far"><
 /** A dot for each of a few, filled when it's done. @param {boolean[]} done */
 export const dots = (done = []) => (done.length ? `<span class="dots" aria-hidden="true">${done.map((on) => `<i class="dot${on ? ' on' : ''}"></i>`).join('')}</span>` : '');
 
+/** Something worth knowing, in large words. where: a line with a pin under it; attributes, of, at: a button for the next one, of so many, and which one it is */
+export const wonder = (text, { where, attributes, of = 1, at = 0 } = {}) =>
+  attributes && of > 1
+    ? `<button type="button" class="toy wonder" ${attributes}><span>${esc(text)}</span>${dots(Array.from({ length: of }, (_, i) => i === at))}</button>`
+    : `<div class="wonder"><p>${esc(text)}</p>${where ? `<p class="fact">${svgIcon('ui:map-pin')}<span>${esc(where)}</span></p>` : ''}</div>`;
+
 /** Facts, one to a line: [icon, text (HTML)] each; what's empty is left out. */
 export const facts = (list) =>
   `<ul>${list

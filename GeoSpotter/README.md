@@ -66,7 +66,7 @@ Commit and push `GeoSpotter/` **and** `data/geospotter-farms/` (the farms file);
 
 ### A. On your computer (10 minutes)
 
-Open the demo URL above. Make the window tall and narrow, like a phone (or use the browser's phone view, 390 × 844). The debug panel's header should say **build 29**.
+Open the demo URL above. Make the window tall and narrow, like a phone (or use the browser's phone view, 390 × 844). The debug panel's header should say **build 30**.
 
 1. **The map.** Scroll out and in: trees, animals and places stand all the way to the horizon. Click the ground: you walk there. Click, click again and hold, slide down and up: the camera comes closer and goes away. The lake in Regent's Park is empty; ducks stand on its banks.
 2. **Who's that?** Animals further away than 100 m are dark shapes; walk towards one and it shows itself. A slim gold light stands over something rare, the wide lights over places where an animal waits.
@@ -74,11 +74,12 @@ Open the demo URL above. Make the window tall and narrow, like a phone (or use t
    - **Tap** when the ring lands on the line. The photo develops in steps: sharp, or *It moved!* with a tip.
    - **Colour:** turn the right-hand wheel fast to come closer: its heart fills up and the ring goes towards red. Click the canister for film 800 and 3200, or the round button on the right for a scent: greener. Turn the left-hand wheel to its gold: its lamp lights up (the sun is behind you).
    - **Draw a circle** round the animal with the mouse button down: a good one, a potato, one that closes as the ring lands, half of one, and a straight line (nothing happens, no film used).
-   - Afterwards the card says how rare it is, who it is, what you got and what's next. Try a plant too: always sharp, and a Great or Perfect one gives a scent.
-4. **What you earn.** Click a stop and swipe across its disc: what you get flies to the bag and the profile. Click something else while it flies: it lands at once and your click counts.
+   - **Miss a few times:** after each miss or smear the ring is greener, and it says *Surer now!*
+   - Afterwards the card says how rare it is, who it is, a fact and where it lives, what you got and what's next. Photograph the same species again: another fact. Try a plant too: always sharp, a lot of pollen, and a Great or Perfect one gives a scent.
+4. **Stops, and what you earn.** Click a stop and swipe across its disc: what you get flies to the bag and the profile. Click something else while it flies: it lands at once and your click counts. **Film boxes** (small, plum) stand along the streets, also far from any park: put `lat=52.0370&lng=-2.4240` in the URL (Ledbury, a small town in England).
 5. **Rescue and care.** Click a light beam with a symbolic scene: **Walk there**, then press and hold its disc. **Bag → Care:** it says how many more you have room for (six in all). **Feed** the animal, **Debug → Walks, buddy & care → +1 km walked** a few times, and **Let it go**. A farm: **Debug → Go to → Umbria · two factory farms**; a captive place: the zoo next to the park.
-6. **Items.** **Bag → Items:** each says what it's for and where it comes from.
-7. **The collection.** **Debug → Tools → Add 60 test photos** (**Reset collection** takes them out again, with your own). Type `fox`, `birds & rare`, `birds !swan`; click the filters; look at **Around here**. Open a species: its looks, its shot list, what's folded up. Drag the page sideways for the next one. **Hold to the light** tilts its frame, a click turns it over.
+6. **Items and the shop.** **Bag → Items:** 200 pollen become 5 films at a tap, 400 become 5 of film 800, 150 a meal (after **Fill the bag** there's only room once you've used some); below it, what each thing is for and where it comes from. In a photo with a kind of film you've run out of, its grey canister sells you some.
+7. **The collection.** **Debug → Tools → Add 60 test photos** (**Reset collection** takes them out again, with your own). Type `fox`, `birds & rare`, `birds !swan`; click the filters; look at **Around here**. Open a species: a fact (click it for the next), then the tabs *Photos* and *You two*. Press **3D**: drag the animal round, give it a push, click it. Drag the page sideways for the next one. **Hold to the light** tilts its frame, a click turns it over.
 8. **Pairs.** **Bag → Collection → Pairs**. Open one that's ready and **Put them together**. Open one under **Find the other half**, press **Look out for it**, and close the menu: a button at the top left points to one if it's around, under a blue light.
 9. **A wild corner.** Click the flower above the bag: what it costs, and who of the ones you look out for would come. **Let it grow**: an animal walks in at once and every three minutes.
 10. **A lost roll.** The gold button on top of the collection, with the sound on. Tear along the dotted line and pull the film up. Press **Show all** halfway: on the light table all five are developed, and only new ones have a golden flower.
@@ -101,14 +102,15 @@ Open the demo URL above. Make the window tall and narrow, like a phone (or use t
 5. **One finger:** tap, tap again and hold, slide your thumb. Swipe from tab to tab and from species to species. Does it go where you meant?
 6. **Is it smooth?** Walk a few hundred metres, then pan and zoom in a busy park. Note the FPS in the debug panel, and whether the phone gets hot. If it stutters: lower **Max drawn** or **Draw radius** and tell which value felt fine.
 7. **Really local?** Who stands there that you'd never see on that walk, and who is missing?
-8. **Photos:** is a tap on the beat satisfying? Do you do something about a red ring? Are the wheels where your thumbs are? Is the grade of a circle fair?
-9. **Do you have what you need?** Does film ever run out, or pile up? Are there meals when an animal needs one, and film at the signposts?
-10. **Pairs, looking out, a wild corner:** does half a pair make you go and look? Do you choose a place for a corner, and wait to see who comes?
-11. **Rescue places:** is there nearly always a beam in view? Do the symbolic scenes read as symbols, not as an accusation of the shop next to them?
-12. **A real walk** of a kilometre: signpost, hearts, an animal recovering, stamps with the right neighbourhood names. Can you get everywhere things stand?
-13. **A lost roll:** does the tear follow your finger, is the pace right, does the light move when you lean the phone? After a week: is a roll a find, or a wage?
-14. **A day later:** are the pictures in your collection still there at once?
-15. Anything odd: **Debug → Log → Copy log** (its header also says how iOS treats a coloured bar behind the clock). Movement feels off: **Debug → Tools → Export GPS log**.
+8. **Photos:** is a tap on the beat satisfying? Do you do something about a red ring? Are the wheels where your thumbs are? Is the grade of a circle fair? Does *Surer now!* make you try once more?
+9. **Do you have what you need?** Is there a stop within a few minutes' walk wherever you are, and is it one too many anywhere? Does film ever run out, or pile up? What do you buy with your pollen, or do you save it?
+10. **Facts and 3D:** do you read the fact after a photo, or tap it away? Does the animal turn with your finger, without the page swiping along?
+11. **Pairs, looking out, a wild corner:** does half a pair make you go and look? Do you choose a place for a corner, and wait to see who comes?
+12. **Rescue places:** is there nearly always a beam in view? Do the symbolic scenes read as symbols, not as an accusation of the shop next to them?
+13. **A real walk** of a kilometre: signpost, hearts, an animal recovering, stamps with the right neighbourhood names. Can you get everywhere things stand?
+14. **A lost roll:** does the tear follow your finger, is the pace right, does the light move when you lean the phone? After a week: is a roll a find, or a wage?
+15. **A day later:** are the pictures in your collection still there at once?
+16. Anything odd: **Debug → Log → Copy log** (its header also says how iOS treats a coloured bar behind the clock). Movement feels off: **Debug → Tools → Export GPS log**.
 
 ---
 

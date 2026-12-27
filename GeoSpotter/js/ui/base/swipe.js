@@ -3,7 +3,7 @@
 import { REST_MS, keepFinger } from './motion.js';
 import { reduceMotion } from '../../render/base/motion.js';
 
-const KEEPS = '.swipe, input, dialog'; // what keeps its own sideways movement
+const KEEPS = '.swipe, .turns, input, dialog'; // what keeps its own sideways movement
 const START_PX = 10; // this far, and more sideways than up or down: a swipe
 const FAR = 0.3; // of the width: let go here and it goes on…
 const FAST = 0.4; // …or with this speed, in px per ms

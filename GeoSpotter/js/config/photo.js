@@ -17,6 +17,7 @@ export const SNAP = {
     LIGHT: 1.15, // the sun is behind you
     MOMENT: 1.3, // it strikes a pose
     SCENT: 1.5, // you smell of the place
+    AGAIN: 1.5, // for every film that came to nothing since your last sharp photo of its species
     // The ring's colour (it leaves out how well you time it): the crayon at each of these chances, mixed in between.
     HUES: [[0.12, 'auburn'], [0.35, 'amber'], [0.57, 'gold'], [0.74, 'moss'], [0.9, 'leaf']],
     STEPS: 3, // the photo develops in so many steps before you know…
@@ -122,6 +123,7 @@ export const SNAP = {
     SWING: 0.55, // …this far (× the size of the line)
     WINDOW: 0.2, // focus window (wider than for animals)
     BONUSES: ['light', 'hand', 'beat'],
+    POLLEN: 2.5, // so many times as much as an animal's: plants pay for your film
     SCENT: { clear: 0, sharp: 1, perfect: 2 }, // how much of its smell it leaves on you
     TIP: 'Plants hold still: tap anywhere when the corners are on the line.',
   },

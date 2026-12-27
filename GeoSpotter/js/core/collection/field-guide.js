@@ -63,6 +63,10 @@ export const finestFinds = (collection, catalog, rules, most) =>
 
 export const placeProgress = (regions, { catalog, groups, collection }) => howFar(catalog.filter((e) => canMeet(e, regions, groups)), collection);
 
+/** What there is to tell about a species. info: of data/wildlife/species-info.js, undefined while that isn't loaded; nth: another one each time */
+export const factsOf = ({ fact }, info) => [fact, ...(info?.facts || [])];
+export const nthFact = (entry, info, nth) => factsOf(entry, info)[nth % factsOf(entry, info).length];
+
 /** The first of `seasons` after this one; this one when there's no other. */
 export function nextSeason(seasons, season) {
   const from = SEASONS.indexOf(season);

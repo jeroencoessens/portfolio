@@ -18,6 +18,7 @@ paths:
 - **The picture is for tapping and drawing, nothing else** (owner). One finger draws, others may turn a wheel meanwhile. A line, a scribble, too small, too wide or not far enough round counts for nothing and uses nothing; a hint then says what to do.
 - **Two wheels** (`ui/photo/dial.js`) above your thumbs: one walks you round the animal, one brings you closer. Each has a stretch of gold and a lamp that lights up when it's worth a bonus: the sun behind you, close enough. No gold where there's none to get (by night, a plant). The arrow keys and a mouse's wheel do the same.
 - **The chance** = 1 − (1 − start) ^ (everything that helps, multiplied), so each thing always helps and nothing makes it certain. Start: how rare (`CHANCE.START`) and how shy. What helps: a calm heart, faster film, daylight, the sun behind you, a pose, a scent, your buddy's bond, and the shot itself. One film a shot, whatever comes of it.
+- **Every film that came to nothing makes the next one surer** (owner; `CHANCE.AGAIN`): a miss or a smear counts for its whole species, also when you come back later, until you have a sharp one (`collection.tries`). *Surer now!* says so, and the ring is greener at once.
 - **How shy it is** (`core/wildlife/shyness.js`): seeded per animal and by biome; the shyer ones come from level 3, 5 and 7 on. It pays more.
 - **The ring closes in at one steady pace** (owner), again and again: the animal's heartbeat, faster for a rare or nervous one, never changing within a beat. **What you see is what counts:** a finger stops the ring (`hold`), lifting it takes the shot, drawing lets it go (`release`). After a miss it stands still for `MISS_COOLDOWN_MS`. The band round the line is drawn to scale from the rule's own numbers (`windowOf`, `PARTS`).
 - **A moment is its quirk** (`data/models/quirks.js`): an owl tilts its head, a duck shakes. It's in the photo, and the ring doesn't jump with it (`animal.leap`).
@@ -30,9 +31,10 @@ paths:
 - **The animal stays put** (owner): it keeps the heading it opened with, and never runs off. A blurred photo is *It moved!*: film used, nothing recorded, try again.
 - **It develops in steps** (`develop`), also when it's lost, or at once when it was as good as certain. A tap goes on. Sounds follow what happened, and never tell you when to act.
 - **Plants, trees and fungi are studied** (`SNAP.PLANT`): any tap is at least Good and always sharp; no colour, no nerves, no moments. Four corners instead of a ring.
-- **Pay** (`photoRewards`): XP by rarity (twice for your first photo of a species), the shot and the bonuses; pollen by rarity times the shot and the bonuses; both times how shy it was and the film.
+- **Pay** (`photoRewards`): XP by rarity (twice for your first photo of a species), the shot and the bonuses; pollen by rarity times the shot and the bonuses, and for a plant times `PLANT.POLLEN`, because there's less to do; both times how shy it was and the film.
 - **On the screen, and no more** (owner): one small bar with its name, how rare and how shy it is; the ring with its heart *on* the line; one hint at a time; two wheels; your film, the X, your scents. Something rare or shiny opens with that word and a few notes. After a dozen photos there are only hints about what you never did.
-- **After a photo, in this order:** the photo, how rare, the name, what you got, one thing you're getting further with (its pair, else your region, else its shot list), **Keep it**. *Field notes* stay folded.
+- **After a photo, in this order** (owner: facts first): the photo, how rare, the name, a fact and where it lives (another fact each time you meet it: `nthFact`), one thing you're getting further with (its pair, else your region, else its shot list). What you got and **Keep it** stay in sight at the bottom.
+- **Without film** the grey canister sells you some, and so does *Photograph* on the map.
 - **Looks:** five seeded skins, the same for everyone at a spot, and a **shiny** only you see (`playerSeed`, made once per device, never from the world). `skinTint` is exact integer maths. **Size and build** (`core/wildlife/size.js`) are seeded too. None of it pays XP.
 
 ## The scene

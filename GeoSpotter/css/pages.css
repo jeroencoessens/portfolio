@@ -151,7 +151,15 @@
   color: var(--faint);
 }
 
-/* --- Items --- */
+/* --- Items: the shop, and what you carry --- */
+.offer {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.offer b {
+  margin: 0;
+}
 .item .fold-head {
   gap: 14px;
   min-height: 60px;

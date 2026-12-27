@@ -4,7 +4,7 @@
 
 *What the game does now is in [FEATURES.md](FEATURES.md), what comes next and in which order in [PROJECT.md](PROJECT.md#7-the-plan), why things are as they are in [DECISIONS.md](DECISIONS.md).*
 
-Nothing here is decided, unless it says (owner). Whatever you build keeps to what never changes: one use for each thing you carry, one job for each screen, nothing that expires, no streaks, no shop, and never telling people what to do. A new system feeds the loop or takes the place of another. *(unverified)* = it couldn't be confirmed. *(summary)* = read in a search result only. S, M, L = how big it is.
+Nothing here is decided, unless it says (owner). Whatever you build keeps to what never changes: one use for each thing you carry, one job for each screen, nothing that expires, no streaks, nothing for money, and never telling people what to do. A new system feeds the loop or takes the place of another. *(unverified)* = it couldn't be confirmed. *(summary)* = read in a search result only. S, M, L = how big it is.
 
 ## 1. Walks while the app is closed (L, app only)
 
@@ -68,7 +68,7 @@ It travels at the real speed of its species and arrives in real time: the heart 
 
 ## 3. Stories, for who wants them
 
-Folded up like everything there is to read, and every sentence needs a source and a person who checked it. The tone: two sentences on a screen, words a child of ten knows, no guilt, no gore, no real cases, no culprits. To notice whether they work, ask five to ten players before and after two weeks: name five wild animals from around here, what threatens one of them, what can you do?
+Under a tab like whatever there's more to read, and every sentence needs a source and a person who checked it. The tone: two sentences on a screen, words a child of ten knows, no guilt, no gore, no real cases, no culprits. To notice whether they work, ask five to ten players before and after two weeks: name five wild animals from around here, what threatens one of them, what can you do?
 
 ### Lost rolls with a story (S to M, mostly writing)
 One lost roll in so many has five frames that belong together, with a sentence on each as it comes out. On the light table you read it back. The pouch, the film and the table are there. It suits who collects: people like the cards of LIFE TCG for animals they had never heard of, facts that stick, and a rare card that's rare for a reason. With another card game, Phylo, players remembered more about ecology.
@@ -131,7 +131,7 @@ A garden that grows over days, a den where your patients rest, or a house built 
 | **Notes that open one by one** | what there is to read is never locked. The shot list came in their place |
 | **Quizzes, a counter of what's dying out, real cases of real animals** | nothing to pass or fail, no guilt, no gore |
 | **A button to donate** | money, and Apple's rules. A link at most |
-| **Paid random boxes** (Roost sells packs of birds for $0.99 to $9.99) | no shop, and anything random for money is a loot box |
+| **Paid random boxes** (Roost sells packs of birds for $0.99 to $9.99) | nothing here costs money, and anything random for money is a loot box |
 | **Streaks that reset, energy that refills** (Roost: one training per six hours) | they punish rest and pause the fun. Walking is our energy |
 | **Leaderboards, weekly contests** | they don't suit a calm game, and without a server nobody can check them |
 | **Pictures made by AI** | what people criticise most about Roost |

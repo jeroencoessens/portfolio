@@ -94,6 +94,7 @@ export async function grow() {
 cornerCard.on({
   grow,
   showOut: () => menus.openCollection('region', 'now'),
+  shop: () => menus.open('bag', 'items'),
   openSpecies: (id) => {
     menus.openCollection('region');
     menus.openSpecies(id);

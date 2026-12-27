@@ -44,7 +44,7 @@ export const HUE_OF = {
   kind: {
     captivity: 'auburn', exploitation: 'auburn', farm: 'auburn',
     snare: 'amber', birdtrap: 'amber', ghostnet: 'amber', shed: 'amber', truck: 'amber', pettrade: 'amber', fastfood: 'amber', fishcounter: 'amber', fur: 'amber', lab: 'amber',
-    sanctuary: 'blossom', vegan: 'moss', forest: 'leaf', green: 'leaf', water: 'river', wild: 'gold', fountain: 'lake',
+    sanctuary: 'blossom', vegan: 'moss', forest: 'leaf', green: 'leaf', water: 'river', wild: 'gold', fountain: 'lake', box: 'bramble',
   },
   film: { film: 'amber', film800: 'river', film3200: 'heather' }, // the label of a canister: for the day, for shade, for the night
   fast: { run: 'leaf', bike: 'river', vehicle: 'heather' }, // too fast for wildlife, and what still counts

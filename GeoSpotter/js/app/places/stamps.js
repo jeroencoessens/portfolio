@@ -1,15 +1,15 @@
 // Stamps: for every real place you claim, and for every area where you claim one or photograph something. An area's name comes from the
 // map's tiles and can take seconds: the stamp is there at once, its area follows.
 
-import { kindOf } from '../../config.js';
+import { madeUp } from '../../config.js';
 import { WORDS } from '../../data/screens/words.js';
 import { say } from '../../ui/base/format.js';
 import { areaNames, collection, game, hud, menus, passport } from '../app.js';
 import { later } from '../base/one-at-a-time.js';
 
-/** A symbolic scene is no real place: no stamp. True for a place's first one. */
+/** True for a place's first stamp. */
 export function stampPlace(poi) {
-  if (kindOf(poi).symbolic) return false;
+  if (madeUp(poi)) return false;
   const first = passport.stampPlace(poi);
   fileStamp(poi);
   return first;
@@ -46,7 +46,7 @@ function announceArea(area) {
 
 const unstampedNearby = () =>
   game
-    .nearestOf((poi) => !poi.spawn && !kindOf(poi).symbolic && !passport.hasPlace(poi.id), 6)
+    .nearestOf((poi) => !poi.spawn && !madeUp(poi) && !passport.hasPlace(poi.id), 6)
     .map(({ poi: { id, name, kind }, distanceM }) => ({ id, name, kind, distanceM }));
 
 menus.on({ unstampedNearby });

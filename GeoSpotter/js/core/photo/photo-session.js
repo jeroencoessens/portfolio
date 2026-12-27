@@ -6,9 +6,9 @@ import { smoothingFactor } from '../base/geo.js';
 import { atEase, beatOf, bonusesFor, chanceOf, develop, nervousnessStep, orbitMoving, ringAt, shotOf, windowOf } from './photo.js';
 
 export class PhotoSession {
-  /** shy: 1–5 (core/wildlife/shyness.js); calm: calmFactor() of core/walking/buddy.js; rules: CONFIG.SNAP */
-  constructor({ rarity, approach, plant, shy = 1, calm = 1, daylight = 'day', rules, rand = Math.random }) {
-    Object.assign(this, { rarity, approach, plant, shy, calm, daylight, rand });
+  /** shy: 1–5 (core/wildlife/shyness.js); calm: calmFactor() of core/walking/buddy.js; tries: see chanceOf(), and from here on it counts; rules: CONFIG.SNAP */
+  constructor({ rarity, approach, plant, shy = 1, calm = 1, daylight = 'day', tries = 0, rules, rand = Math.random }) {
+    Object.assign(this, { rarity, approach, plant, shy, calm, daylight, tries, rand });
     this.R = rules;
     this.window = windowOf(rarity, plant, rules);
     this.t = 0; // seconds since it opened
@@ -69,8 +69,8 @@ export class PhotoSession {
    * film: ITEMS[id].film; light: goodLight(); sure: shotOf()
    */
   chance({ film, light }, { moment = this.moment, sure } = {}) {
-    const { rarity, shy, plant, nervous, calm, daylight, scented } = this;
-    return chanceOf({ rarity, shy, plant, nervous, calm, daylight, scented, film, light, moment, sure }, this.R);
+    const { rarity, shy, plant, nervous, calm, daylight, scented, tries } = this;
+    return chanceOf({ rarity, shy, plant, nervous, calm, daylight, scented, tries, film, light, moment, sure }, this.R);
   }
 
   #feel(nervous) {
@@ -146,7 +146,12 @@ export class PhotoSession {
   snap({ d, moment }, { film, light }, circle = null) {
     const { plant, ease, zoom } = this;
     const { tier, beat, sure } = shotOf(d, this.window, { plant, circle }, this.R);
-    if (tier) return { tier, bonuses: bonusesFor({ ease, moment, zoom, light, circle, beat }, plant, this.R), ...develop(this.rand(), this.chance({ film, light }, { moment, sure }), this.R) };
+    if (tier) {
+      const photo = develop(this.rand(), this.chance({ film, light }, { moment, sure }), this.R);
+      if (!photo.sharp) this.tries++;
+      return { tier, bonuses: bonusesFor({ ease, moment, zoom, light, circle, beat }, plant, this.R), ...photo };
+    }
+    this.tries++;
     this.misses++;
     this.readyAt = this.stillUntil = this.t + this.R.RING.MISS_COOLDOWN_MS / 1000;
     this.#feel(this.nervous + this.R.NERVOUS.MISS);

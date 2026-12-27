@@ -1,9 +1,11 @@
-// How much of everything five kinds of players find and use in 12 weeks, counted with the game's own rules. Run it when you change what something pays or
+// How much of everything six kinds of players find and use in 12 weeks, counted with the game's own rules. Run it when you change what something pays or
 // costs, and bring the table in docs/GAME-STATE.md up to date:
 //
 //   cd GeoSpotter && /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -m tools/economy.js [-- regular]
 //
 // With a player's name: also where everything comes from. Not counted: what pairs and spare frames of lost rolls pay.
+// Who plays here buys a meal a day for who needs one, and film when there's too little for the animals of a wild corner (FILM_KEPT); the rest of their pollen is
+// for those corners.
 
 const { CONFIG: C } = await import('../js/config.js');
 const { CATALOG } = await import('../js/data/wildlife/catalog.js');
@@ -23,13 +25,15 @@ const { pickWeighted } = await import('../js/core/base/hash.js');
 
 const { print } = globalThis; // JavaScriptCore's own
 
-// Who plays, in a week: km, days out, stops visited, photos taken, animals freed, areas cleared; circles: share of the photos drawn.
+// Who plays, in a week: km, days out, stops visited (boxes: share of them that are film boxes), photos taken, animals freed, areas cleared; circles: share of
+// the photos drawn.
 const PLAYERS = {
-  village: { km: 8, days: 4, stops: 2, photos: 30, rescues: 2, clears: 0, circles: 0.3 },
-  country: { km: 15, days: 5, stops: 4, photos: 40, rescues: 4, clears: 0.2, circles: 0.6 },
-  casual: { km: 5, days: 3, stops: 8, photos: 15, rescues: 2, clears: 0.3, circles: 0.3 },
-  regular: { km: 15, days: 5, stops: 25, photos: 40, rescues: 6, clears: 1.5, circles: 0.6 },
-  keen: { km: 40, days: 7, stops: 60, photos: 110, rescues: 16, clears: 4, circles: 0.8 },
+  remote: { km: 5, days: 4, stops: 1, boxes: 1, photos: 30, rescues: 0, clears: 0, circles: 0.3 },
+  village: { km: 8, days: 4, stops: 8, boxes: 0.8, photos: 30, rescues: 2, clears: 0, circles: 0.3 },
+  country: { km: 15, days: 5, stops: 10, boxes: 0.8, photos: 40, rescues: 4, clears: 0.2, circles: 0.6 },
+  casual: { km: 5, days: 3, stops: 10, boxes: 0.4, photos: 15, rescues: 2, clears: 0.3, circles: 0.3 },
+  regular: { km: 15, days: 5, stops: 25, boxes: 0.4, photos: 40, rescues: 6, clears: 1.5, circles: 0.6 },
+  keen: { km: 40, days: 7, stops: 60, boxes: 0.4, photos: 110, rescues: 16, clears: 4, circles: 0.8 },
 };
 const STOPS = { green: 40, water: 14, forest: 10, wild: 6, vegan: 8, fountain: 14, sanctuary: 2, exploitation: 6 }; // how common they are
 const RESCUES = { captivity: 2, farm: 2, truck: 10, snare: 6 };
@@ -37,6 +41,7 @@ const BIOMES = { park: 60, urban: 24, forest: 8, water: 8 };
 const LIGHT = { day: 70, twilight: 18, night: 12 };
 const SEASON = 'spring';
 const REGIONS_HERE = regionsAt(51.53, -0.16, REGIONS); // London
+const FILM_KEPT = 8;
 
 let state = 1;
 const rand = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -77,12 +82,22 @@ function play(player, weeks) {
   const pay = (items, from, gift = false) => {
     const usable = usableAt(progress.level, items, C.ITEMS);
     const got = bag.add(usable, gift);
+    const spare = (got.pollen || 0) - (usable.pollen || 0);
+    if (spare) count((week.from.pollen ??= {}), 'what didn’t fit', spare);
     for (const [id, n] of Object.entries(usable)) {
       if (!n) continue;
-      count(week.in, id, got[id] || 0);
-      count(week.lost, id, n - (got[id] || 0));
+      count(week.in, id, id === 'pollen' ? n : got[id] || 0);
+      if (id !== 'pollen') count(week.lost, id, n - (got[id] || 0));
       count((week.from[id] ??= {}), from, n);
     }
+  };
+  const buy = (id) => {
+    const { count: n, pollen } = C.ITEMS[id].price;
+    if (!bag.buy(id, progress.level)) return false;
+    count(week.bought, id, n);
+    count((week.from[id] ??= {}), 'shop', n);
+    count(week.used, 'pollen', pollen);
+    return true;
   };
   const use = (id, n = 1) => bag.use(id, n) && count(week.used, id, n);
   progress.on('level', ({ level }) => pay(levelGift(level, C.LEVEL_GIFTS), 'levels', true));
@@ -106,8 +121,8 @@ function play(player, weeks) {
     const { rarity } = entry;
     const shy = plant ? 1 : shynessOf('economy', `${rand()}`, { biome, level: progress.level }, C.SHYNESS);
     let scented = false;
-    for (let tries = 0; tries < 6; tries++) {
-      const it = { rarity, shy, plant, nervous: between(0.05, 0.5), calm: 1, daylight, light: rand() < 0.4, moment: rand() < 0.35 };
+    for (let tries = 0; tries < 9; tries++) {
+      const it = { rarity, shy, plant, nervous: between(0.05, 0.5), calm: 1, daylight, light: rand() < 0.4, moment: rand() < 0.35, tries };
       const chance = (id, sure = 1) => chanceOf({ ...it, scented, film: C.ITEMS[id].film, sure }, C.SNAP);
       if (!plant && !tries && chance('film') < 0.5) scented = !!use('scent');
       // The slowest film that's sure enough, or what's left.
@@ -144,6 +159,7 @@ function play(player, weeks) {
   };
   const atHome = () => {
     while (use('roll'));
+    if (!bag.count('meal') && care.data.patients.some((p) => !isWell(p))) buy('meal');
     for (let go = true; go; ) {
       go = false;
       for (const { uid, speciesId } of care.data.patients.filter(isWell)) {
@@ -158,12 +174,12 @@ function play(player, weeks) {
 
   const rows = [];
   for (let w = 1; w <= weeks; w++) {
-    week = { in: {}, lost: {}, from: {}, used: {}, photos: 0, withoutFilm: 0, corners: 0, admitted: 0, turnedAway: 0 };
+    week = { in: {}, lost: {}, bought: {}, from: {}, used: {}, photos: 0, withoutFilm: 0, corners: 0, admitted: 0, turnedAway: 0 };
     for (let day = 0; day < player.days; day++) {
       now += (7 / player.days) * 864e5;
       const today = [
         ...Array(Math.round((player.km / player.days) * 10)).fill(() => movement.credit(100, { band: 'walk', biome: rand() < 0.4 ? 'park' : 'urban', buddy: { rarity: 1, favourite: 'park' } }, new Date(now))),
-        ...Array(some(player.stops / player.days)).fill(() => goTo(oneOf(STOPS))),
+        ...Array(some(player.stops / player.days)).fill(() => goTo(rand() < player.boxes ? 'box' : oneOf(STOPS))),
         ...Array(some(player.photos / player.days)).fill(() => photograph()),
         ...Array(some(player.rescues / player.days)).fill(() => goTo(oneOf(RESCUES))),
         ...Array(some(player.clears / player.days)).fill(clearArea),
@@ -171,7 +187,8 @@ function play(player, weeks) {
       for (const [, what] of today) {
         now += 60e3;
         what();
-        if (!use('pollen', C.CORNER.POLLEN)) continue;
+        while (bag.filmTotal < FILM_KEPT && buy('film'));
+        if (bag.filmTotal < FILM_KEPT || !use('pollen', C.CORNER.POLLEN)) continue;
         week.corners++;
         for (let i = 0; i < Math.min(5, player.photos / 8); i++) photograph({ guest: true });
       }
@@ -183,7 +200,7 @@ function play(player, weeks) {
 }
 
 const FILMS = Object.keys(C.ITEMS).filter((id) => C.ITEMS[id].film);
-const COLUMNS = ['film: found', 'too many', 'used', 'out of it', 'meals: found', 'too many', 'used', 'scents: found', 'too many', 'used', 'corners', 'rolls', 'taken in', 'no room', 'level 1', '4', '12 weeks', 'hearts'];
+const COLUMNS = ['film: found', 'too many', 'bought', 'used', 'out of it', 'meals: found', 'too many', 'bought', 'used', 'scents: found', 'too many', 'used', 'pollen', 'corners', 'rolls', 'taken in', 'no room', 'level 1', '4', '12 weeks', 'hearts'];
 const [only] = globalThis.arguments ?? [];
 print(`A week, on average\n${''.padEnd(9)}${COLUMNS.map((c) => c.padStart(Math.max(9, c.length + 1))).join('')}`);
 for (const [name, player] of Object.entries(PLAYERS)) {
@@ -192,8 +209,8 @@ for (const [name, player] of Object.entries(PLAYERS)) {
   const mean = (of) => rows.reduce((n, row) => n + of(row), 0) / rows.length;
   const items = (ids, what) => what.map((k) => mean((row) => ids.reduce((n, id) => n + (row[k][id] || 0), 0)));
   const cells = [
-    ...items(FILMS, ['in', 'lost', 'used']), mean((r) => r.withoutFilm), ...items(['meal'], ['in', 'lost', 'used']), ...items(['scent'], ['in', 'lost', 'used']),
-    mean((r) => r.corners), ...items(['roll'], ['used']), mean((r) => r.admitted), mean((r) => r.turnedAway), rows[0].level, rows[3].level, rows[11].level, rows[11].hearts,
+    ...items(FILMS, ['in', 'lost', 'bought', 'used']), mean((r) => r.withoutFilm), ...items(['meal'], ['in', 'lost', 'bought', 'used']), ...items(['scent'], ['in', 'lost', 'used']),
+    ...items(['pollen'], ['in']), mean((r) => r.corners), ...items(['roll'], ['used']), mean((r) => r.admitted), mean((r) => r.turnedAway), rows[0].level, rows[3].level, rows[11].level, rows[11].hearts,
   ];
   print(name.padEnd(9) + cells.map((n, i) => String(Number(n.toFixed(n < 10 ? 1 : 0))).padStart(Math.max(9, COLUMNS[i].length + 1))).join(''));
   if (!only) continue;

@@ -31,11 +31,11 @@ export function chanceText(entry, ctx) {
   }[chanceNow(entry, ctx, CONFIG.GROUPS)];
 }
 
-/** Where it's at home, the region you share with it first. */
-export function homeText(entry, { regions }, known) {
+/** Where it's at home, the region you share with it first, and what it does here if that's somewhere else. */
+export function homeText(entry, { regions }) {
   if (entry.lives.includes('*')) return W.world;
-  const own = homeHere(entry, regions)?.region;
-  return say(W.home, regionList([...entry.lives].sort((a, b) => (b === own) - (a === own)), known ? Infinity : CONFIG.LOOKOUT.REGIONS));
+  const { how, region } = homeHere(entry, regions) || {};
+  return say(W.homes[how] || W.homes.lives, regionList([...entry.lives].sort((a, b) => (b === region) - (a === region)), CONFIG.LOOKOUT.REGIONS));
 }
 
 /** The button to look out for it, or to stop. '' when it can't be met here, unless you look out for it already. */

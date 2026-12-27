@@ -24,7 +24,7 @@ A browser location game (Pokémon GO meets a field guide) with a **pro-animal, n
 - **Photograph wildlife that really lives where you are** (739 species in 60 regions; seeded, the same for everyone), and fill the **collection**: your best photo of every look of every species, as film. **The best photo is the one the animal didn't mind.** You never feed, bait, call, catch or touch a wild animal.
 - **Find pairs** of species that belong together, **look out for** a species, and let **a wild corner** grow for your pollen.
 - **Open lost rolls of film** (found on walks): five species from another part of the world. You've *seen* those, not *met* them.
-- **Visit stops** (parks, forests, water, wild places, sanctuaries, vegan food, drinking water) for film.
+- **Visit stops** for film: parks, forests, water, wild places, sanctuaries, vegan food, drinking water, and **film boxes** of our own wherever the map has none. **Pollen** (a photo of a plant gives the most) buys more film and meals.
 - **Rescue animals** at zoos and other captive places, factory farms, symbolic scenes and sanctuaries. They recover while you walk; then wild animals go back to the wild and farm animals to a sanctuary.
 - **Walk:** a buddy from your collection, a signpost every km, weekly goals, a calendar, badges, stamps per place and area.
 
@@ -44,7 +44,7 @@ It lives in the owner's portfolio repository as `GeoSpotter/`, hosted on GitHub 
 
 ## Two apps, one set of rules
 
-This web version is the **reference**; the **Unity app** (repository `geospotter_unity`) follows it. A rule or design direction changes here first: the number in `js/config/`, the rule in `js/core/` with its golden answer, and the rule file that describes it. Then `Tools/sync-web.sh` in the Unity project copies the config, everything in `js/data/`, the golden outputs and the farms file, and the C# port has to match the golden outputs. Native-only things (HealthKit, notifications) stay in the app. **Both are at build 29.** What differs is in docs/FEATURES.md; how a build gets there in docs/UNITY.md.
+This web version is the **reference**; the **Unity app** (repository `geospotter_unity`) follows it. A rule or design direction changes here first: the number in `js/config/`, the rule in `js/core/` with its golden answer, and the rule file that describes it. Then `Tools/sync-web.sh` in the Unity project copies the config, everything in `js/data/`, the golden outputs and the farms file, and the C# port has to match the golden outputs. Native-only things (HealthKit, notifications) stay in the app. **The web is at build 30, the app at 29.** What differs is in docs/FEATURES.md; how a build gets there in docs/UNITY.md.
 
 - **Only drawing and the network are written twice.** A colour, a word, a number, a shape, a query, "which of these is a park": data in `js/data/` or `js/config/`, or a rule in `core/`. Never in `render/`, `ui/` or `services/`, where the app would need its own copy.
 - **Golden outputs** (`tools/golden/<part>.json`) are the contract. The questions are in `<part>.js` next to it: a row for a rule, a step in a story for an object that lives through things. The app asks the same questions by the same names, so a new one needs no C# there.
@@ -54,13 +54,14 @@ This web version is the **reference**; the **Unity app** (repository `geospotter
 
 ```
 GpsProvider/SimProvider ─fix─► PositionFilter ─► GameState ─events─► map objects (3D), HUD
-  places: Overpass → Wikipedia · map tiles' poi layer · verified farms ─► mergePlaces ─► onOpenLand ─┬─► GameState
+  places: Overpass → Wikipedia · map tiles: poi layer, film boxes along the ways · verified farms ─► mergePlaces ─► onOpenLand ─┬─► GameState
                                                                           symbolic scenes, wildlife ─┘
   world.js context (season, daylight, zone, regions) + weather ─┐   (─► core/world/atmosphere.js: how it looks)
   BiomeMap (decoded z14 tiles: biome, ground, places) ─► SpawnService ─► core/wildlife/spawns.js, core/places/scenes.js (seeded) ─┘
   how shy (core/wildlife/shyness.js) ─► photo game (core/photo/photo-session.js) ─► Collection (+ app/collection/album.js: its pictures) ─► field guide ─► collection and species pages
   distance walked, a level, a captive place, a pair ─► a lost roll ─► core/film/rolls.js ─► Collection (seen, not met) ─► ui/film/ plays it
-  photos, stops ─► pollen ─► core/wildlife/corner.js ─► a wild corner: flowers, and animals that walk in
+  photos, stops ─► pollen ─┬─► the shop (core/progress/inventory.js): film, meals
+                           └─► core/wildlife/corner.js ─► a wild corner: flowers, and animals that walk in
   what you met ─► core/collection/pairs.js ─► half a pair ─► core/collection/lookout.js ─► lit up on the map, first in a corner
   whatever you earn ─► yours at once ─► ui/progress/flight.js shows where it goes
   claims + photos ─► Passport ◄─ AreaNames (tile labels)
@@ -101,9 +102,10 @@ Claude Code loads these by itself when a file they're about is opened. With any 
 - **The same world for everyone:** the same seed, catalogue, map data and clock give the same spawns, scenes and patients on every device. No `Math.random()` in the seeded files.
 - **Respect is the message:** nothing to feed, bait, call or startle a wild animal with (a wild corner is a good place that grows, not a lure), no gore, and nothing that pays more for coming closer than the animal likes.
 - **Nothing stands in water or on closed ground**, symbolic scenes always say they are one, and only verified farms are shown.
-- **The animals first, then what's next; what there is to learn is for who's curious** (owner): folded up, last, never by itself, nothing for reading it. It moves up only when you can do something with it now (docs/UI.md, "What comes first").
-- **Never for sale, never expiring, no streaks:** lost rolls, rewards, a day without playing.
-- **One use for each thing you carry, one job for each screen, as little text as possible on the map.** A new one replaces one of these, or it's one too many. Nobody should run out of film, or keep finding what they can't use: `tools/economy.js` counts it.
+- **The animal first, then one good fact about it, then what's next** (owner; docs/UI.md, "What comes first"). The fact is large and short. Everything else there is to read is under a tab; no quiz, no pop-up, and reading pays nothing.
+- **Nothing for money, nothing that expires, no streaks.** The shop takes pollen only, and never sells lost rolls (owner).
+- **One use for each thing you carry, and pollen buys the others; one job for each screen, as little text as possible on the map.** A new one replaces one of these, or it's one too many. Nobody should run out of film, or keep finding what they can't use: `tools/economy.js` counts it.
+- **Playable everywhere** (owner): a stop and an animal within a few minutes' walk, in the middle of a city and in a village alike. That never hangs on a public server.
 - **One style** (docs/UI.md): toys. What you press is thick and round, in the calm colours of a walk: every page has its own, one gold button for what you can do now; the rest folded up. Its colours, sizes and pieces are in two files, for both apps.
 - **Upright, on phones and tablets** (owner): 320 to 820 wide. Desktop has to be playable, no more.
 - **Smooth, never harsh:** never the whole circle in one frame, never replace what didn't change; nothing you earned holds you up.
@@ -116,7 +118,7 @@ After touching a page or film, also the page check in the browser. How to open t
 
 ## Open threads
 
-- **On a phone, not judged yet:** the wheels under a thumb, the sky in a photo, whether half a pair makes you go and look, what a wild corner is worth, and the economy: is there film where you walk, are there meals when an animal needs one? Also: the frame rate and battery on a long walk, every screen in the sun, whether iOS keeps the collection's pictures, the light on film when you lean the phone, the sounds. The app has never been on a real phone.
+- **On a phone, not judged yet:** the wheels under a thumb, the sky in a photo, whether half a pair makes you go and look, what a wild corner is worth, whether film boxes are too many or too few, whether *Surer now!* takes the sting out of a miss, and the economy: do you ever need the shop? Also: how a species in 3D turns under a finger, the frame rate and battery on a long walk, every screen in the sun, whether iOS keeps the collection's pictures, the light on film when you lean the phone, the sounds. The app has never been on a real phone.
 - **Species and pairs are drafts,** made with an AI: where all 739 live, their facts, types and pictures, and why the 82 pairs are one. A person has to check them in `tools/species.html` (a tick or a note each, one button copies the notes); the notes come back to you.
 - **At night almost half of the animals you meet are one species** (docs/GAME-STATE.md), and outside Europe there are few pairs: both need more content, not another rule.
 - **100 m reach:** is everything always "in reach"?

@@ -140,4 +140,13 @@ export const stories = [
       ['use', 'film3200'], ['use', 'film'], ['use', 'film', 60], ['use', 'film', 59], ['use', 'pollen', 5], ['reset'],
     ],
   },
+  {
+    title: 'The shop: too low a level, no room, too little pollen, and what is never for sale',
+    of: 'Inventory',
+    save: { counts: { film: 53, meal: 30, pollen: 700 } },
+    steps: [
+      ...['film', 'film800', 'film3200', 'meal', 'roll', 'pollen'].map((id) => ['offer', id, 2]), ['offer', 'film'],
+      ['buy', 'film', 2], ['buy', 'film', 2], ['buy', 'film800', 2], ['buy', 'film800', 3], ['buy', 'film800', 3], ['buy', 'roll', 9], ['buy', 'meal', 3], ['use', 'meal'], ['buy', 'meal', 3], ['count', 'pollen'],
+    ],
+  },
 ];

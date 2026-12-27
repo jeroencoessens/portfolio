@@ -3,7 +3,7 @@
 
 import { CONFIG } from '../../config.js';
 import { viewOf } from '../../core/collection/collection.js';
-import { frameNumbers, placeProgress } from '../../core/collection/field-guide.js';
+import { frameNumbers, nthFact, placeProgress } from '../../core/collection/field-guide.js';
 import { hashString } from '../../core/base/hash.js';
 import { shotList } from '../../core/photo/hints.js';
 import { photoRewards } from '../../core/photo/photo.js';
@@ -90,6 +90,8 @@ function keepPhoto(poi, look, shy, scene, { tier, bonuses, circle, photo, film, 
     entry,
     shot: { ...shot, daylight: ctx.daylight, weather: ctx.weather },
     news: kept,
+    fact: nthFact(entry, app.info.SPECIES_INFO?.[entry.id], record.count - 1), // another one each time you meet it
+    regions: ctx.regions,
     number: frameNumbers(collection)[entry.id],
     look,
     sought,
@@ -107,7 +109,10 @@ function keepPhoto(poi, look, shy, scene, { tier, bonuses, circle, photo, film, 
 
 export async function observe(poi) {
   if (tooFast()) return hud.toast(WORDS.toast.slowDown, { icon: 'ui:footprints', warn: true });
-  if (!inventory.filmTotal) return hud.toast(WORDS.toast.noFilm, { icon: 'ui:film', warn: true });
+  if (!inventory.filmTotal) {
+    menus.open('bag', 'items');
+    return hud.toast(WORDS.toast.noFilm, { icon: 'ui:film', warn: true });
+  }
   const { entry, known, biome, instance } = poi.spawn;
   const shy = isStill(CONFIG.GROUPS, entry) ? 1 : shynessOf(spawnService.seed, instance, { biome, level: progress.level }, CONFIG.SHYNESS);
   const look = seenAs(poi.spawn);
@@ -131,6 +136,8 @@ export async function observe(poi) {
       best: progress.stats.bestCircle,
       scented: progress.stats.scented,
       onScent: () => progress.scented(),
+      tries: collection.triesOf(entry.id),
+      onTry: () => collection.tried(entry.id),
       newApproach: !knowsApproach(entry.approach),
       tint: look.coat,
       shiny: look.shiny,

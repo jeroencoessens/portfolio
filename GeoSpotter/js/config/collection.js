@@ -8,5 +8,5 @@ export const PAIRS = {
 
 export const LOOKOUT = {
   MOST: 3, // so many species at a time: their buttons have to fit over the map
-  REGIONS: 3, // of one you don't know yet: so many of the regions it lives in are named
+  REGIONS: 3, // so many of the regions it lives in are named; all of them are in its field notes
 };

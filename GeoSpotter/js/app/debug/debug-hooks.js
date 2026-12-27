@@ -104,7 +104,8 @@ export function wireDebug() {
       openRolls();
     },
     fillBag: () => {
-      inventory.add({ film: 60, film800: 40, film3200: 30, scent: 10, meal: 10, pollen: Math.max(0, CONFIG.CORNER.POLLEN - 60 - inventory.count('pollen')) });
+      const all = Object.keys(CONFIG.ITEMS).filter((id) => CONFIG.ITEMS[id].spare); // what can be full
+      inventory.add({ ...Object.fromEntries(all.map((id) => [id, inventory.room(id)])), pollen: Math.max(0, CONFIG.CORNER.POLLEN - 60 - inventory.count('pollen')) });
       hud.toast('Film, scents, meals, and nearly enough pollen.');
     },
     corner,

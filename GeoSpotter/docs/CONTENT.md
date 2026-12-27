@@ -12,7 +12,7 @@ entry in `js/data/wildlife/species/`. What the game *does* with it all is in [FE
 - **By part of the world:** North America 169 · Central & South America 158 · Africa south of the Sahara 130 · South & Southeast Asia 156 · Australia & the Pacific 133 · Europe & North Asia 303. 9 of them live everywhere.
 - **By biome:** 312 forest, 331 park, 259 meadow, 142 wetland, 99 water, 116 beach, 176 farmland, 119 mountain, 274 urban. **By time:** 618 day, 339 twilight, 307 night. **More of them in** rain 25, sun 38, snow 0.
 - **What the pages tell:** two or three facts, the size, the family and how to find it for all 739; what it eats for 739, how long it lives for 728, how it's doing for 601, its weight for 512.
-- **20 kinds of places:** 7 stops, 3 real places that harm animals, 10 symbolic scenes. **7 items.**
+- **21 kinds of places:** 8 stops, 3 real places that harm animals, 10 symbolic scenes. **7 items.**
 
 ## Species by group
 
@@ -142,7 +142,7 @@ A pair pays 250 / 400 / 600 / 1000 XP (by the rarest of the two) and 1000 pollen
 - **Looks:** Classic (1 in 2), Golden (1 in 5), Dusky (1 in 5), Ember (1 in 20), Frost (1 in 20), and a shiny only you can see (1 in 256).
 - **Sizes:** Tiny, Small, Average, Large, Giant, seeded per encounter, between the smallest and the largest a grown one gets.
 - **Shots:** Good shot (5 XP), Great shot (20 XP), Perfect shot (50 XP). **Bonuses:** At ease (30 XP), Moment (25 XP), Close-up (15 XP), Good light (15 XP), Circle (20 XP), On the beat (15 XP).
-- **A photo pays** 10 / 20 / 40 / 80 XP by rarity, 2 × that for a new species, and 25 / 50 / 100 / 200 pollen, more for a better shot.
+- **A photo pays** 10 / 20 / 40 / 80 XP by rarity, 2 × that for a new species, and 25 / 50 / 100 / 200 pollen, more for a better shot and 2.5 × that for a plant.
 
 ## Places
 
@@ -157,6 +157,7 @@ A pair pays 250 / 400 / 600 / 1000 XP (by the rarest of the two) and 1000 pollen
 | Water (`water`) | Visit | 20 | 1–3 film 200, 20–60 pollen | 100 m | – |
 | Wild place (`wild`) | Visit | 30 | 3–5 film 200, 0–2 film 800, 0–1 film 3200, 20–60 pollen | 100 m | – |
 | Drinking water (`fountain`) | Visit | 5 | 1–2 film 200 | 100 m | – |
+| Film box (`box`) | Visit | 10 | 1–3 film 200, 0–1 meals | 100 m | – |
 
 **Real places that harm animals:** once each.
 
@@ -193,15 +194,15 @@ A pair pays 250 / 400 / 600 / 1000 XP (by the rarest of the two) and 1000 pollen
 
 ## Items
 
-| Item | At the start | At most | From level | What for | Where from |
-|---|---|---|---|---|---|
-| Film 200 | 15 | 60 | 1 | One for each photo. The finest grain, so it pays the most: for daylight and a green ring. | From every stop, signposts, new levels and your buddy. |
-| Film 800 | 0 | 40 | 3 | Fast: makes every ring greener. | From signposts, parks and forests, and 25 km in a week. |
-| Film 3200 | 0 | 30 | 6 | The fastest: for the shy, the rare and the dark. | From wild places, sanctuaries, and 50 km in a week. |
-| Scents | 0 | 30 | 1 | Tap the leaf while you photograph an animal: it smells the place, not you, and calms down. | From a great photo of a plant: it leaves its smell on you. |
-| Meals | 0 | 30 | 1 | For the animals in your care: as good as walking 1 km for them. | From places where you free an animal, sanctuaries and vegan places. |
-| Lost rolls | 1 | 99 | 1 | Five photos from far away. | From every fifth signpost, weekly goals, every second level, pairs, and the first captive place you open each day. |
-| Pollen | 0 | 999999 | 1 | With enough of it you can let a wild corner grow: the flower on the map. | It sticks to you with every photo and in every green place, as it does to a bee. |
+| Item | At the start | At most | From level | In the shop | One that doesn’t fit | What for | Where from |
+|---|---|---|---|---|---|---|---|
+| Film 200 | 15 | 60 | 1 | 5 for 200 pollen | 10 pollen | One for each photo. The finest grain, so it pays the most: for daylight and a green ring. | From every stop, signposts, new levels, your buddy and the shop. |
+| Film 800 | 0 | 40 | 3 | 5 for 400 pollen | 20 pollen | Fast: makes every ring greener. | From signposts, parks and forests, 25 km in a week, and the shop. |
+| Film 3200 | 0 | 30 | 6 | – | 40 pollen | The fastest: for the shy, the rare and the dark. | From wild places, sanctuaries, and 50 km in a week. |
+| Scents | 0 | 30 | 1 | – | 10 pollen | Tap the leaf while you photograph an animal: it smells the place, not you, and calms down. | From a great photo of a plant: it leaves its smell on you. |
+| Meals | 0 | 30 | 1 | 1 for 150 pollen | 30 pollen | For the animals in your care: as good as walking 1 km for them. | From places where you free an animal, film boxes, sanctuaries, vegan places and the shop. |
+| Lost rolls | 1 | 99 | 1 | – | – | Five photos from far away. | From every fifth signpost, weekly goals, every second level, pairs, and the first captive place you open each day. |
+| Pollen | 0 | 999999 | 1 | – | – | Swap it for film and meals here, or save up for a wild corner: the flower on the map. | It sticks to you with every photo, most of all of a plant, and in every green place. What doesn’t fit in your bag becomes pollen too. |
 
 ## Rewards for walking and caring
 

@@ -97,6 +97,7 @@ export const POI_KINDS = {
   water: { label: 'Water', icon: 'ui:waves', alignment: 'good', stop: true, nature: true, xp: 20, drops: { film: [1, 3], pollen: [20, 60] }, color: '#5a93b5', asset: 'pond', scale: 1 }, // springs, waterfalls, named ponds and lakes
   wild: { label: 'Wild place', icon: 'ui:mountain', alignment: 'good', stop: true, nature: true, xp: 30, drops: { film: [3, 5], film800: [0, 2], film3200: [0, 1], pollen: [20, 60] }, color: '#b08d57', asset: 'peak', scale: 1 }, // peaks, caves, beaches, cliffs, notable trees, viewpoints
   fountain: { label: 'Drinking water', icon: 'ui:droplets', alignment: 'neutral', stop: true, xp: 5, drops: { film: [1, 2] }, color: '#74b0b8', asset: 'fountain', scale: 0.8 },
+  box: { label: 'Film box', icon: 'ui:canister', alignment: 'neutral', stop: true, xp: 10, drops: { film: [1, 3], meal: [0, 1] }, color: '#b0708c', asset: 'filmbox', scale: 0.9 }, // our own (BOXES)
 };
 
 export const GAME = {
@@ -121,6 +122,19 @@ export const SCENES = {
     shore: { ghostnet: 4, birdtrap: 1 },
     town: { truck: 3, fastfood: 3, pettrade: 2, fishcounter: 2, fur: 2, lab: 1 },
   },
+};
+
+// Film boxes (core/world/boxes.js): stops of our own beside paths and streets, seeded, wherever the map has no place. So nobody depends on what
+// happens to be on the map near them.
+export const BOXES = {
+  LABEL: 'Only in this game',
+  NOTE: 'Walkers leave film in these for each other.',
+  NAME: 'Film box',
+  CELL_M: 250, // at most one per cell
+  SHARE: { urban: 1, park: 1, farmland: 0.8, meadow: 0.8, beach: 0.6, forest: 0.6, wetland: 0.6, mountain: 0.6 }, // how many of the cells with a way have one: fewer in the wild
+  FREE_M: 120, // none this close to a place on the map
+  // The kinds of way they stand beside (OpenMapTiles transportation classes), and how many metres from its middle. No others: no motorway, no railway.
+  BESIDE_M: { path: 3, track: 4, service: 5, minor: 6, tertiary: 8, secondary: 10, primary: 11 },
 };
 
 // Factory farms (core/places/farms.js): only the verified sites of the Animal Farming Atlas, as a position and a type (tools/build_geospotter_farms.py in

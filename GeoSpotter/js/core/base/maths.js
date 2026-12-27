@@ -16,5 +16,11 @@ export function along(stops, x) {
 /** For sorting text: by plain code units, the same in every language. */
 export const inCodeOrder = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
+/** Which point of the line from a to b is the nearest to (x, y): 0 = a … 1 = b. */
+export function alongLine(a, b, x, y) {
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  return clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1));
+}
+
 export const TAU = 2 * Math.PI;
 export const RAD = Math.PI / 180; // degrees × this = radians

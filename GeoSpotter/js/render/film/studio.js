@@ -1,4 +1,4 @@
-// Takes the picture of the animal on a frame: its 3D model in studio light, on a transparent background.
+// Takes the picture of the animal on a frame: its 3D model in studio light, on a transparent background. It also draws the one on the stand.
 
 import * as THREE from 'three';
 import { RAD } from '../../core/base/maths.js';
@@ -10,7 +10,7 @@ import { FRAME, PITCH } from './layout.js';
 const { FOV, CAMERA_UP, WIDE, KEY, FILL, RIMS, COVERED, AS_WHITE } = STUDIO;
 
 /** still() and picture() both return its one canvas: copy it, the next picture is drawn over it. */
-export class Studio {
+class Studio {
   constructor() {
     const w = FRAME.W * FRAME.PX;
     const h = FRAME.H * FRAME.PX;
@@ -35,6 +35,22 @@ export class Studio {
   /** The browser may take the graphics card back for a while: then a picture would come out empty. */
   get ready() {
     return !this.renderer.getContext().isContextLost();
+  }
+
+  /** Somebody else's animal in this light, copied to their canvas. light: see #shine */
+  show(group, camera, g, light) {
+    if (!this.ready) return;
+    const { renderer, scene } = this;
+    const { width, height } = g.canvas;
+    const { domElement: all } = renderer;
+    this.#shine(light);
+    scene.add(group);
+    renderer.setViewport(0, 0, width, height);
+    renderer.render(scene, camera);
+    renderer.setViewport(0, 0, all.width, all.height);
+    scene.remove(group);
+    g.clearRect(0, 0, width, height);
+    g.drawImage(all, 0, all.height - height, width, height, 0, 0, width, height);
   }
 
   still(frame) {
@@ -62,10 +78,7 @@ export class Studio {
     model.root.rotation.set(pose.tilt * RAD, Math.PI + (left ? -1 : 1) * pose.turn * RAD, 0, 'XYZ');
     scene.add(model.root);
 
-    this.fill.color.set(night ? FILL.SKY_AT_NIGHT : FILL.SKY);
-    this.fill.groundColor.set(ground);
-    for (const r of this.rims) r.color.set(sun);
-    this.#shine(night);
+    this.#shine({ night, sun, ground });
 
     // First from far, then closer until it fits: only the picture tells how big it really is.
     const box = new THREE.Box3().setFromObject(model.root);
@@ -84,7 +97,7 @@ export class Studio {
       if (i === 2) break;
       if (!i && seen.white > STUDIO.WHITE) {
         white = true;
-        this.#shine(night, STUDIO.SOFTER);
+        this.#shine({ night, sun, ground, strong: STUDIO.SOFTER });
       }
       const unit = (2 * far * Math.tan((FOV / 2) * RAD)) / FRAME.H; // metres per frame unit, at the animal
       at.x += ((seen.x0 + seen.x1) / 2 - FRAME.W / 2) * unit;
@@ -98,10 +111,16 @@ export class Studio {
     return { canvas: renderer.domElement, foot: pose.foot ?? seen.y1, wide: seen.x1 - seen.x0, flies: !!pose.flies, white };
   }
 
-  #shine(night, strong = 1) {
+  /** sun, ground: the colours around it */
+  #shine({ night = false, sun, ground, strong = 1 }) {
     this.key.intensity = (night ? KEY.AT_NIGHT : KEY.STRENGTH) * strong;
     this.fill.intensity = FILL.STRENGTH * strong;
-    for (const r of this.rims) r.intensity = RIMS.STRENGTH * strong;
+    this.fill.color.set(night ? FILL.SKY_AT_NIGHT : FILL.SKY);
+    this.fill.groundColor.set(ground);
+    for (const r of this.rims) {
+      r.intensity = RIMS.STRENGTH * strong;
+      r.color.set(sun);
+    }
   }
 
   /** The part of the picture the animal covers, in frame units; white: the share of it that's as good as white. */
@@ -130,3 +149,7 @@ export class Studio {
     return { ...seen, white: white / Math.max(1, all) };
   }
 }
+
+let only = null;
+/** The only one: it has a WebGL context of its own. */
+export const studio = () => (only ??= new Studio());

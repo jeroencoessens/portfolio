@@ -33,7 +33,7 @@
    "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu",
    "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu",
    "uuuuuuuuuuuu    uuuuuuuuuuuuuuuu",
-   "uuuuuuuuuuuu    uuuuuuuuuuuuuuuu"
+   "uuuuuuuuuuuu    uuuuuuuuuu      "
   ],
   "extent": 4096,
   "ground": [
@@ -68,7 +68,7 @@
    "................................",
    "................................",
    "............####................",
-   "............####................"
+   "............####..........######"
   ],
   "layers": {
    "aeroway": [[3,{"class":"runway"},[[0,2048,512,2048,512,2560,0,2560]]],[2,{"class":"taxiway"},[[512,2300,1024,2300]]]],
@@ -145,7 +145,14 @@
     [2,{"brunnel":"bridge","class":"rail","subclass":"subway"},[[2368,2048,2368,2560]]],
     [2,{"class":"primary"},[[2496,2048,2496,2560]]],
     [2,{"class":"motorway"},[[2600,3500,3300,3150,4040,2600]]],
-    [3,{"class":"motorway"},[[2560,2048,3072,2048,3072,2560,2560,2560]]]
+    [3,{"class":"motorway"},[[2560,2048,3072,2048,3072,2560,2560,2560]]],
+    [2,{"class":"minor"},[[40,3700,2200,3700,2200,4060]]],
+    [2,{"class":"path","subclass":"footway"},[[3700,600,3840,1500,3840,2040],[0,2700,1700,2900]]],
+    [2,{"access":"no","class":"service"},[[0,3600,4096,3600]]],
+    [2,{"brunnel":"bridge","class":"path"},[[0,3500,4096,3500]]],
+    [2,{"class":"service","service":"driveway"},[[2500,3584,2500,4096]]],
+    [2,{"class":"path","indoor":1},[[2900,3584,2900,4096]]],
+    [2,{"class":"motorway"},[[3400,3990,4090,3990]]]
    ],
    "water": [
     [3,{"class":"lake"},[[0,1536,1024,1536,1024,2048,0,2048],[256,1664,256,1920,640,1920,640,1664]]],
@@ -254,7 +261,11 @@
    {"id":"tile:fountain:51.52374,-0.17203","kind":"fountain","lat":51.523737827,"lng":-0.172026157,"name":"Drinking water","source":"tiles"},
    {"id":"osm:node/123456793","kind":"water","lat":51.523737827,"lng":-0.170953274,"name":"Kríni","source":"tiles"},
    {"id":"osm:node/123456794","kind":"wild","lat":51.523737827,"lng":-0.16988039,"name":"Cave","source":"tiles"},
-   {"id":"osm:node/123456795","kind":"green","lat":51.523737827,"lng":-0.168807507,"name":"Picnic spot","source":"tiles"}
+   {"id":"osm:node/123456795","kind":"green","lat":51.523737827,"lng":-0.168807507,"name":"Picnic spot","source":"tiles"},
+   {"id":"box:22942_-46","kind":"box","lat":51.523791732,"lng":-0.16397953,"name":"Film box","source":"seed"},
+   {"id":"box:22943_-48","kind":"box","lat":51.526700239,"lng":-0.171026512,"name":"Film box","source":"seed"},
+   {"id":"box:22943_-47","kind":"box","lat":51.526483349,"lng":-0.167321788,"name":"Film box","source":"seed"},
+   {"id":"box:22946_-44","kind":"box","lat":51.532871163,"lng":-0.155585902,"name":"Film box","source":"seed"}
   ],
   "step": 128,
   "x": 8184,

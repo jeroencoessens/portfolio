@@ -100,6 +100,20 @@ export const PLACES = {
       { g: ['sphere', 1, 12, 8], m: 'main', s: [1.25, 0.22, 0.65], r: [0, 0, -0.45], p: [1.05, 4.7, 0], pair: true, spin: true },
     ],
   },
+  // a little cupboard on a post, with canisters of film behind its glass
+  filmbox: {
+    h: 5.6, parts: [
+      { g: ['cylinder', 0.26, 0.32, 2.4, 7], m: 'wood', p: [0, 1.2, 0] },
+      { g: ['box', 2.5, 2, 1.7], m: 'main', p: [0, 3.3, 0] },
+      { g: ['box', 2, 1.5, 0.1], m: 'cream', p: [0, 3.3, -0.86] },
+      { g: ['prism', [[-1.65, 0], [1.65, 0], [0, 1.15]], 2.3], m: 'door', p: [0, 4.3, -1.15] },
+      { g: ['prism', [[-1.7, 0.08], [1.7, 0.08], [0, 1.4]], 2.4], m: 'snow', p: [0, 4.35, -1.2], when: 'snow' },
+      ...[[-0.6, 'yellow'], [0, 'comb'], [0.6, 'main']].flatMap(([x, m]) => [
+        { g: ['cylinder', 0.23, 0.23, 0.8, 10], m, p: [x, 3.15, -0.95] },
+        { g: ['cylinder', 0.09, 0.09, 1.04, 6], m: 'ink', p: [x, 3.17, -0.95] },
+      ]),
+    ],
+  },
   heart: { h: 7.6, parts: [pedestal, { g: ['heart', 1.4], m: 'main', p: [0, 5.5, 0], float: true, spin: true }] },
   cage: {
     h: 6.5, parts: [

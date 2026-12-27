@@ -1,4 +1,4 @@
-// What you carry: how many of each of CONFIG.ITEMS, up to its `max`. Event: 'changed'.
+// What you carry: how many of each of CONFIG.ITEMS, up to its `max`, and what the shop gives you for pollen. Event: 'changed'.
 
 import { Emitter } from '../base/events.js';
 
@@ -27,15 +27,18 @@ export class Inventory extends Emitter {
     return Math.max(0, this.defs[id].max - this.count(id));
   }
 
-  /** Add as many as fit; a gift always does. Returns what was added: {film: 3}. */
+  /** Add as many as fit, and pollen for the rest (`spare`); a gift always fits. Returns what was added: {film: 3, pollen: 20}. */
   add(items, gift = false) {
     const added = {};
+    const put = (id, n) => {
+      if (n <= 0) return;
+      this.counts[id] += n;
+      added[id] = (added[id] || 0) + n;
+    };
     for (const [id, n] of Object.entries(items)) {
-      const k = gift ? n : Math.min(n, this.room(id));
-      if (k > 0) {
-        this.counts[id] += k;
-        added[id] = k;
-      }
+      const fits = gift ? n : Math.min(n, this.room(id));
+      put(id, fits);
+      put('pollen', (n - fits) * (this.defs[id].spare || 0));
     }
     if (Object.keys(added).length) this.#changed();
     return added;
@@ -45,6 +48,27 @@ export class Inventory extends Emitter {
   use(id, n = 1) {
     if (this.count(id) < n) return false;
     this.counts[id] -= n;
+    this.#changed();
+    return true;
+  }
+
+  /**
+   * What the shop asks for it: {count, pollen, not}; null: it's not for sale. level: yours, for what has a `minLevel`
+   *   not: what keeps you from it: 'level', 'room' (for all of them) or 'pollen'; null: nothing
+   */
+  offer(id, level = 1) {
+    const { price, minLevel = 0 } = this.defs[id];
+    if (!price) return null;
+    const not = minLevel > level ? 'level' : this.room(id) < price.count ? 'room' : this.count('pollen') < price.pollen ? 'pollen' : null;
+    return { ...price, not };
+  }
+
+  /** false: you can't. */
+  buy(id, level) {
+    const offer = this.offer(id, level);
+    if (!offer || offer.not) return false;
+    this.counts.pollen -= offer.pollen;
+    this.counts[id] += offer.count;
     this.#changed();
     return true;
   }
