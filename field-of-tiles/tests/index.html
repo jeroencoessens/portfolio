@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Field of Tiles tests</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1l13 7.5v15L16 31 3 23.5v-15z' fill='%234d5f2f'/%3E%3Cpath d='M16 26V14' stroke='%23b9e07a' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M16 18C15 12 11 9 6 10c1 5 4 8 10 8zM16 15c1-6 5-9 10-8-1 5-4 8-10 8z' fill='%23b9e07a'/%3E%3C/svg%3E">
+<style>
+  body { margin: 0 auto; max-width: 760px; padding: 24px; background: #23261f; color: #f7f4e9; font: 16px/1.5 system-ui, sans-serif; }
+  ul { list-style: none; padding: 0; }
+  li { padding: 6px 0; border-top: 1px solid #474c3d; }
+  .fail { color: #ff9d97; }
+  pre { white-space: pre-wrap; margin: 4px 0 0; }
+</style>
+</head>
+<body>
+<h1>Tests</h1>
+<p id="result" role="status">Running…</p>
+<ul id="list"></ul>
+<script type="module">
+  import { runAll } from './suite.js';
+  // The same checks as "tools/node.sh tests/run.mjs", for when Node is not installed.
+  setTimeout(() => {
+    const results = runAll();
+    const list = document.getElementById('list');
+    for (const { name, error, ms } of results) {
+      const li = document.createElement('li');
+      li.textContent = `${error ? 'FAILED' : 'Passed'}: ${name} (${Math.round(ms)} ms)`;
+      if (error) {
+        li.className = 'fail';
+        li.append(Object.assign(document.createElement('pre'), { textContent: error }));
+      }
+      list.append(li);
+    }
+    document.getElementById('result').textContent = `${results.filter((r) => !r.error).length} of ${results.length} passed`;
+  });
+</script>
+</body>
+</html>

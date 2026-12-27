@@ -1,0 +1,396 @@
+/** Starts the game and connects the rules (js/sim), the world (js/view) and the interface (js/ui). */
+import { Hexasphere } from './sim/hexasphere.js';
+import { generateWorld } from './sim/worldgen.js';
+import { Game } from './sim/game.js';
+import { Walker } from './sim/walker.js';
+import { SaveStore } from './sim/save.js';
+import { STATE } from './sim/states.js';
+import { OUR_CHANGES, applyChanges, differences, economy, getChanges } from './config/economy.js';
+import { WorldView } from './view/scene.js';
+import { Pace } from './view/pace.js';
+import { Hud } from './ui/hud.js';
+import { Labels } from './ui/labels.js';
+import { Hints } from './ui/hints.js';
+import { Panels } from './ui/panels.js';
+import { Start } from './ui/start.js';
+import { Sound } from './ui/sound.js';
+import { Input } from './ui/input.js';
+import { readLink } from './ui/share.js';
+import { h } from './ui/dom.js';
+
+const AUTOSAVE = 10; // seconds
+const TAP_REACH = 6; // steps away from the player that can still be tapped
+const DEMO_SEED = 4; // the planet behind the title screen when there is no save yet
+const TURNING = -0.05; // the globe on the title screen, in radians per second
+
+async function loadEarth() {
+  const image = new Image();
+  // Not image.decode(): that waits forever while the page is in a background tab.
+  await new Promise((done, fail) => {
+    image.onload = done;
+    image.onerror = () => fail(new Error('assets/earth.jpg is missing'));
+    image.src = 'assets/earth.jpg';
+  });
+  const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+  const g = canvas.getContext('2d', { willReadFrequently: true });
+  g.drawImage(image, 0, 0);
+  return g.getImageData(0, 0, canvas.width, canvas.height);
+}
+
+class App {
+  constructor(root, canvas, earth) {
+    this.root = root;
+    this.store = new SaveStore();
+    this.settings = this.store.settings();
+    /** Inside another page, or opened as a file, a link would not lead others back here. */
+    this.embedded = window.top !== window.self || location.protocol === 'file:';
+    this.fromLink = readLink(location.hash);
+    const own = this.settings.economy;
+    applyChanges(this.fromLink?.changes ?? own ?? OUR_CHANGES);
+    this.keepEconomy();
+    // Opening someone's link must not cost you your own numbers.
+    if (own && JSON.stringify(own) !== JSON.stringify(this.settings.economy)) this.settings.ownEconomy = own;
+
+    this.playing = false;
+    this.speed = 1;
+    this.slot = 0;
+    this.view = new WorldView(canvas, earth);
+    this.sound = new Sound();
+    this.panels = new Panels(this);
+    this.hud = new Hud(this);
+    this.labels = new Labels(this);
+    this.hints = new Hints(this);
+    this.back = h('button.btn.light.backto', { type: 'button', hidden: true, onclick: () => this.globe(false) }, 'Back to Wolfer');
+    root.append(this.labels.el, this.hud.el, this.hints.fact, this.back);
+    this.input = new Input(this, canvas);
+    this.start = new Start(this);
+    /** Only used with automatic graphics. */
+    this.pace = new Pace([
+      { apply: () => this.view.setQuality('low'), undo: () => this.view.setQuality('high') },
+      { apply: () => this.view.setShadows(false), undo: () => this.view.setShadows(this.settings.shadows) },
+    ]);
+    this.applySettings();
+    root.addEventListener('click', (e) => e.target.closest('button') && this.sound.tap());
+    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('hashchange', () => readLink(location.hash) && location.reload());
+    for (const [target, type] of [[document, 'visibilitychange'], [window, 'pagehide']]) target.addEventListener(type, () => this.save());
+    this.view.resize(window.innerWidth, window.innerHeight);
+    // A reload carries on where you were: handy while you edit the numbers.
+    const slot = this.fromLink ? null : this.store.playing;
+    this.store.playing = null; // so a save that does not open can never lock you out
+    if (slot === null || !this.resume(slot)) this.toMenu();
+    Object.assign(this.view.rig.coveredNow, this.view.rig.covered); // start in place, without sliding
+  }
+
+  // ── Planets and saves ─────────────────────────────────────────────────
+
+  loadPlanet({ divisions, seed, thresholds = economy.world }) {
+    if (this.sphere?.divisions !== divisions) this.sphere = new Hexasphere(divisions);
+    this.world = generateWorld(this.sphere, seed, thresholds);
+    this.view.setWorld(this.sphere, this.world);
+    this.#play(new Game({ sphere: this.sphere, world: this.world, econ: economy }));
+  }
+
+  /** Show a game. It only runs while `playing` is true. */
+  #play(game, saved) {
+    this.game = game;
+    if (saved) game.load(saved);
+    this.walker = new Walker(game, saved ? game.here : game.tutorial.home);
+    if (saved?.walker) this.walker.load(saved.walker);
+    this.view.attach(game);
+    this.markTimer = 0;
+  }
+
+  #enter() {
+    const { game } = this;
+    this.start.hide();
+    this.panels.close({ keepFocus: true });
+    for (const part of [this.hud, this.labels, this.hints, this.sound]) part.attach(game);
+    this.playing = true;
+    this.speed = 1;
+    this.sinceSave = 0;
+    this.globe(false);
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  }
+
+  begin(slot, planet) {
+    this.loadPlanet(planet);
+    this.slot = slot;
+    this.#enter();
+    this.save();
+  }
+
+  /** @returns {boolean} false when there is nothing to resume */
+  resume(slot) {
+    const save = this.store.read(slot);
+    if (!save?.data) return false;
+    const { divisions, seed, thresholds } = save.data;
+    this.loadPlanet({ divisions, seed, thresholds });
+    this.#play(new Game({ sphere: this.sphere, world: this.world, econ: economy }), save.data);
+    this.slot = slot;
+    this.#enter();
+    return true;
+  }
+
+  save() {
+    if (!this.playing) return;
+    this.sinceSave = 0;
+    this.game.walker = this.walker;
+    this.store.write(this.slot, this.game);
+    this.store.playing = this.slot;
+  }
+
+  toMenu() {
+    this.save();
+    this.playing = false;
+    this.store.playing = null;
+    this.panels.close({ keepFocus: true });
+    this.hints.closeReveal();
+    const saves = [0, 1, 2].map((i) => this.store.read(i)).filter((s) => s?.data).sort((a, b) => b.savedAt - a.savedAt);
+    if (saves.length) {
+      const { data } = saves[0];
+      this.loadPlanet(data);
+      this.#play(new Game({ sphere: this.sphere, world: this.world, econ: economy }), data);
+    } else this.loadPlanet({ divisions: 90, seed: DEMO_SEED });
+    this.view.rig.globe = true;
+    this.compare(false);
+    this.start.show();
+  }
+
+  // ── Settings ──────────────────────────────────────────────────────────
+
+  saveSettings() {
+    this.store.saveSettings(this.settings);
+  }
+  applySettings() {
+    this.sound.on = this.settings.sound;
+    this.view.setShadows(this.settings.shadows);
+    this.view.setQuality(this.settings.quality === 'low' ? 'low' : 'high');
+    this.pace.restart();
+    this.saveSettings();
+  }
+  /** Remember the numbers in use. The standard ones are not stored, so an edit of economy.js reaches everyone. */
+  keepEconomy() {
+    const changes = getChanges();
+    this.settings.economy = differences(changes) ? changes : null;
+    this.saveSettings();
+  }
+  /** Stop using the numbers of a link, or your own. */
+  useEconomy(changes = OUR_CHANGES) {
+    applyChanges(changes);
+    delete this.settings.ownEconomy;
+    this.fromLink = null;
+    this.keepEconomy();
+  }
+
+  // ── Actions ───────────────────────────────────────────────────────────
+
+  act(id) {
+    const { game, walker } = this;
+    if (!this.playing) return;
+    if (id === 'photo') game.wildlife.photograph();
+    else if (id === 'guardian') game.guardians.claim(game.guardians.readyAt(walker.tile));
+    else if (id === 'liberate') this.liberate('now');
+    else this.panels.open(id); // build, board
+  }
+  liberate(how) {
+    this.game.liberate(this.game.readyNear(), how);
+  }
+  autoWalk() {
+    if (this.walker.auto) this.walker.auto = false;
+    else this.walker.startAuto();
+  }
+  fly() {
+    if (!this.game.vehicles.has('plane')) return;
+    this.walker.flying = !this.walker.flying;
+    this.walker.auto = false;
+  }
+
+  /** @param {boolean} on @param {{quiet?:boolean}} o quiet = without opening the data panel */
+  globe(on = !this.view.rig.globe, { quiet = false } = {}) {
+    const { rig } = this.view;
+    rig.globe = on;
+    if (!on) {
+      this.compare(false);
+      this.hints.closeReveal();
+      if (this.panels.name === 'data') this.panels.close();
+    } else if (!quiet && this.panels.name !== 'data') this.panels.open('data');
+  }
+  /** Show all farmland as one block. It covers about as much as North and South America. */
+  compare(on) {
+    const { rig } = this.view;
+    this.view.compareWanted = on ? 1 : 0;
+    if (on) rig.face(8, -84);
+    else if (this.playing) rig.face(...this.sphere.latLon(this.walker.tile));
+    rig.idleSpin = on || this.playing ? 0 : TURNING;
+  }
+  zoom(factor) {
+    const { rig } = this.view;
+    if (!this.playing) return;
+    const before = rig.globe;
+    rig.zoom(factor);
+    if (rig.globe !== before) this.globe(rig.globe, { quiet: true });
+  }
+
+  /** A tap on the world: animals first, then the tile itself. */
+  tap(x, y) {
+    const { game, view, walker } = this;
+    if (!this.playing || view.rig.globe) return;
+    const tile = view.pick(x, y);
+    if (tile < 0) return;
+    const { sphere } = game;
+    const steps = Math.round(sphere.angleBetween(tile, walker.tile) / sphere.spacing);
+    const { subject } = game.wildlife;
+    if (subject && (tile === subject.tile || sphere.neighboursOf(subject.tile).includes(tile))) return this.act('photo');
+    if (steps > TAP_REACH || walker.flying) return;
+    const guardian = game.guardians.readyAt(tile);
+    if (guardian && tile === guardian.tile) game.guardians.claim(guardian);
+    else if (game.state[tile] === STATE.READY) game.liberate([tile]);
+    else if (game.state[tile] === STATE.FARMED) game.work(tile);
+  }
+
+  /** @returns {boolean} true when the key did something */
+  key(code) {
+    if (code === 'Escape') {
+      if (this.panels.name) this.panels.close();
+      else if (this.view.rig.globe && this.playing) this.globe(false);
+      else if (this.playing) this.panels.open('settings');
+      return true;
+    }
+    if (!this.playing) return false;
+    const main = this.hud.current?.find((b) => b.id !== 'photo' && !b.disabled) ?? this.hud.current?.[0];
+    const run = {
+      KeyE: () => main && this.act(main.id), Space: () => main && this.act(main.id), Enter: () => main && this.act(main.id),
+      KeyB: () => (this.#has('build') ? this.act('build') : this.hints.wildLand(true)), KeyT: () => this.#has('board') && this.act('board'), KeyP: () => this.act('photo'),
+      KeyQ: () => this.autoWalk(), KeyF: () => this.fly(), KeyM: () => this.globe(), KeyL: () => this.panels.toggle('lab'),
+      KeyC: () => this.panels.toggle('codex'), KeyR: () => this.panels.toggle('rescued'), KeyH: () => this.panels.toggle('shop'),
+      Equal: () => this.zoom(0.8), Minus: () => this.zoom(1.25),
+    }[code];
+    run?.();
+    return Boolean(run);
+  }
+  #has(id) {
+    return this.hud.current?.some((b) => b.id === id);
+  }
+
+  async copy(text, control) {
+    const label = control.querySelector('span');
+    const before = label.dataset.text ?? label.textContent;
+    label.dataset.text = before;
+    try {
+      await navigator.clipboard.writeText(text);
+      label.textContent = 'Copied';
+    } catch {
+      // Clipboard blocked: show the text so it can be copied by hand.
+      const area = h('textarea', { rows: 4, readonly: true, 'aria-label': 'Copy this text' });
+      area.value = text;
+      control.closest('.row, .inside')?.after(area);
+      area.select();
+      label.textContent = 'Press Ctrl or ⌘ + C';
+    }
+    setTimeout(() => { label.textContent = before; }, 2500);
+  }
+
+  // ── Test tools ────────────────────────────────────────────────────────
+
+  travel(region) {
+    const { game } = this;
+    const from = game.sphere.tileAtLatLon(region.lat, region.lon);
+    this.walker.place(game.nearest(from, (t) => game.isOpen(t), 60) ?? from);
+    this.walker.flying = false;
+  }
+  finishFarms() {
+    const { game } = this;
+    for (const t of [this.walker.tile, ...game.sphere.within(this.walker.tile, 12)]) {
+      for (let i = 0; i < 200 && game.canChange(t); i++) game.work(t);
+    }
+  }
+
+  // ── Every frame ───────────────────────────────────────────────────────
+
+  resize() {
+    this.view.resize(window.innerWidth, window.innerHeight);
+    this.layout();
+  }
+
+  /** Keep the player, or the globe, in the part of the screen that nothing covers. */
+  layout() {
+    const wide = window.innerWidth >= 720, low = window.innerHeight <= 520; // the same sizes as in style.css
+    const covered = { left: 0, right: 0, bottom: 0 };
+    const panel = this.panels.el, card = this.hints.reveal, menu = this.start.el;
+    if (panel && wide) covered.right = panel.offsetWidth + 12;
+    this.root.style.setProperty('--covered', `${covered.right}px`); // moves the goal, the card and the buttons aside
+    if (card) card.hidden = Boolean(panel) && (low || !wide); // a small screen shows one of the two
+    if (panel && !wide) covered.bottom = panel.offsetHeight * 0.92;
+    else if (card && wide && low) covered.left = card.offsetLeft + card.offsetWidth;
+    else if (card) covered.bottom = card.offsetHeight * 0.9;
+    else if (menu.isConnected && wide) covered.left = menu.offsetLeft + menu.offsetWidth;
+    else if (menu.isConnected) covered.bottom = window.innerHeight * 0.5;
+    Object.assign(this.view.rig.covered, covered);
+    const free = window.innerWidth - covered.right;
+    const { classList } = this.hud.el;
+    classList.toggle('open', Boolean(panel));
+    classList.toggle('tight', free < 900);
+    classList.toggle('cramped', wide && free < 480);
+  }
+
+  /** Tiles the ground markers point at. */
+  #signs(dt) {
+    const { game, walker } = this;
+    const goal = game.tutorial.goal();
+    if (goal) return { goal: goal.target, target: goal.target };
+    this.markTimer -= dt;
+    if (this.markTimer <= 0) {
+      this.markTimer = 0.4;
+      const near = (test, steps) => game.nearest(walker.tile, test, steps);
+      this.target = near((t) => game.state[t] === STATE.READY, 5) ?? near((t) => game.canChange(t), 12) ?? -1;
+    }
+    return { target: walker.flying ? -1 : this.target };
+  }
+
+  frame(dt) {
+    const { game, walker, view } = this;
+    const paused = !this.playing || this.panels.name === 'settings';
+    if (!paused) {
+      this.input.update(dt);
+      const want = view.rig.globe ? { x: 0, y: 0 } : this.input.read();
+      for (let i = 0; i < this.speed; i++) {
+        walker.update(dt, want);
+        game.update(dt, { tile: walker.tile, touching: walker.touching(), flying: walker.flying, autoWalking: walker.auto && walker.moving });
+      }
+      this.sinceSave += dt;
+      if (this.sinceSave > AUTOSAVE) this.save();
+    }
+    view.update(dt, walker, this.playing ? this.#signs(dt) : {});
+    const { globe } = view.rig;
+    this.hud.el.classList.toggle('away', !this.playing);
+    this.hud.el.classList.toggle('globe', globe);
+    this.labels.el.hidden = !this.playing;
+    this.back.hidden = !this.playing || !globe || Boolean(this.hints.reveal);
+    if (!this.playing) return;
+    this.hud.update(dt);
+    this.labels.update(dt);
+    this.panels.update(dt);
+    this.hints.update(dt);
+  }
+}
+
+const root = document.getElementById('ui');
+try {
+  const app = new App(root, document.getElementById('world'), await loadEarth());
+  document.getElementById('boot')?.remove();
+  window.fieldOfTiles = app; // handy in the browser console
+  let last = performance.now();
+  const loop = (now) => {
+    requestAnimationFrame(loop);
+    const ms = now - last;
+    last = now;
+    if (app.settings.quality === 'auto' && !document.hidden) app.pace.add(ms);
+    app.frame(Math.min(0.05, Math.max(0, ms / 1000)));
+  };
+  requestAnimationFrame(loop);
+} catch (error) {
+  console.error(error);
+  const boot = document.getElementById('boot');
+  if (boot) boot.textContent = 'The planet could not be drawn. This game needs WebGL 2 and an internet connection for three.js.';
+}

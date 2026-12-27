@@ -1,0 +1,178 @@
+/**
+ * Teaching without stopping the game:
+ * - what each tutorial step taught, as a short note
+ * - one hint the first time a new situation comes up
+ * - a question card ("Why is so much of this planet red?") the player may open
+ * - the reveal at the end of the tutorial
+ */
+import { h, rich, button } from './dom.js';
+import { icon } from './icons.js';
+import { HINTS } from '../config/content.js';
+import { fill } from '../config/economy.js';
+import { FACTS, SOURCES } from '../config/facts.js';
+
+const PAUSE = 7; // seconds between two hints
+const FACT_SECONDS = 18;
+
+export class Hints {
+  constructor(app) {
+    this.app = app;
+    this.queue = [];
+    this.offered = new Set();
+    this.wait = 0;
+    this.factLeft = 0;
+    this.factText = h('span');
+    this.fact = h('button.fact', { type: 'button', hidden: true, onclick: () => this.#openFact() }, h('i', {}, icon('question')), this.factText);
+    this.reveal = null;
+  }
+
+  attach(game) {
+    this.game = game;
+    this.queue = [];
+    this.wait = 0;
+    this.walked = 0;
+    this.still = 0; // seconds without moving
+    this.next = null;
+    this.revealIn = 0;
+    this.closeReveal();
+    this.fact.hidden = true;
+    const on = (type, fn) => game.on(type, (e) => this.game === game && fn(e));
+
+    on('tutorial', ({ text, done, skipped }) => {
+      if (text) this.app.hud.note(text, { seconds: 6 });
+      if (!done) return;
+      if (skipped) this.offer('start', 3);
+      else this.revealIn = 2.6; // first enjoy the moment
+    });
+    on('blocked', ({ hub }) => {
+      this.hint(hub ? 'hub' : 'noReach');
+      if (hub) this.offer('hub', 4);
+    });
+    on('worked', () => game.workingOn().length > 1 && this.hint('between'));
+    on('ready', () => this.offer('gather', 2));
+    on('freed', () => {
+      this.offer('freed', 3);
+      if (Object.values(game.rescued).reduce((a, b) => a + b, 0) >= 12) this.offer('animals', 5);
+    });
+    on('built', ({ type }) => this.offer(type, 3));
+    on('mission', ({ change }) => change === 'start' && this.hint('mission'));
+    on('subject', () => this.hint('subject', true));
+    on('species', ({ species }) => {
+      this.app.hud.note(rich(`New species spotted: <b>${species.name}</b>`), { icon: 'codex', seconds: 6 });
+      this.hint('species');
+      this.offer('species', 6);
+    });
+    on('photo', ({ species, isNew, flash }) => {
+      if (flash) this.app.hud.note(rich(isNew ? `<b>${species.name}</b> added to your codex` : `Another lovely picture: <b>${species.name}</b>`), { icon: 'photo' });
+      if (isNew) this.offer('photo', 5);
+    });
+    on('guardian', ({ guardian, change }) => this.app.hud.note(rich(change === 'ready' ? `<b>${guardian.name}</b> has a gift for you` : `You received a <b>${guardian.reward}</b>`), { icon: 'gift', seconds: 8 }));
+    on('promoted', () => this.app.hud.note(rich('Your Partner is now an <b>Advisor</b> and can change industrial hubs'), { seconds: 8 }));
+  }
+
+  // ── Hints: once each ──────────────────────────────────────────────────
+
+  hint(id, urgent = false) {
+    const { settings } = this.app;
+    if (!this.game?.tutorial.done || settings.hints.includes(id) || this.queue.includes(id)) return;
+    if (urgent) {
+      this.queue.unshift(id);
+      this.wait = Math.min(this.wait, 0.5);
+    } else this.queue.push(id);
+  }
+
+  /** Someone waits for a build button on land that is still wild. */
+  wildLand(urgent = false) {
+    const { game } = this;
+    const { tile } = this.app.walker;
+    if (game.isOpen(tile) && !game.isSite(tile)) this.hint('wild', urgent);
+  }
+
+  // ── Facts: only when the player is curious ────────────────────────────
+
+  /** Offer the fact that belongs to a moment, `delay` seconds from now. */
+  offer(when, delay = 0) {
+    const fact = FACTS.find((f) => f.when === when);
+    if (!fact || !this.game?.tutorial.done || this.offered.has(fact.id) || this.app.settings.facts.includes(fact.id)) return;
+    this.next = this.next && this.next.delay < delay ? this.next : { fact, delay };
+  }
+
+  #openFact() {
+    this.fact.hidden = true;
+    this.app.panels.open('data', this.current.id);
+  }
+
+  // ── The reveal ────────────────────────────────────────────────────────
+
+  #showReveal() {
+    const { app } = this;
+    app.panels.close();
+    app.globe(true, { quiet: true });
+    let block = false;
+    const compare = button('Show it as one block', { onclick: (e) => {
+      block = !block;
+      app.compare(block);
+      e.currentTarget.lastChild.textContent = block ? 'Show where it is' : 'Show it as one block';
+    } });
+    this.reveal = h('div.card.reveal', { role: 'dialog', 'aria-label': 'The whole planet' },
+      h('h2', {}, 'You freed your first tile. This is what is left.'),
+      h('p', {}, 'Every red tile is land we use for farmed animals: 38 million km², about as large as North and South America together. How would you use it?'),
+      h('p.soft.small', {}, 'Source: ', h('a', { href: SOURCES.land.url, target: '_blank', rel: 'noopener' }, 'Our World in Data')),
+      h('div.row', {}, button('Keep playing', { tone: 'go', icon: 'play', onclick: () => app.globe(false) }), compare));
+    app.root.append(this.reveal);
+    app.layout();
+    this.reveal.querySelector('.go').focus({ preventScroll: true });
+  }
+
+  closeReveal() {
+    if (!this.reveal) return;
+    this.reveal.remove();
+    this.reveal = null;
+    this.app.layout();
+  }
+
+  // ── Every frame ───────────────────────────────────────────────────────
+
+  update(dt) {
+    const { app, game } = this;
+    if (!game) return;
+    this.wait -= dt;
+    if (this.revealIn > 0 && (this.revealIn -= dt) <= 0) this.#showReveal();
+    this.#notice(dt);
+    if (this.wait <= 0 && this.queue.length && !this.reveal) {
+      const id = this.queue.shift();
+      app.settings.hints.push(id);
+      app.saveSettings();
+      app.hud.note(rich(fill(HINTS[id])), { tip: true, seconds: 14 });
+      this.wait = PAUSE;
+    }
+    const quiet = !app.view.rig.globe && !app.panels.name;
+    if (this.next && quiet) {
+      this.next.delay -= dt;
+      if (this.next.delay <= 0 && this.fact.hidden) {
+        this.current = this.next.fact;
+        this.next = null;
+        this.offered.add(this.current.id);
+        this.factText.textContent = this.current.title;
+        this.fact.hidden = false;
+        this.factLeft = FACT_SECONDS;
+      }
+    }
+    if (!this.fact.hidden && (!quiet || (this.factLeft -= dt) <= 0)) this.fact.hidden = true;
+  }
+
+  /** Situations that are not events. */
+  #notice(dt) {
+    const { game } = this;
+    const { walker } = this.app;
+    this.still = walker.moving || walker.flying ? 0 : this.still + dt;
+    if (this.still > 2.5) this.wildLand();
+    if (!game.tutorial.done || walker.tile === this.lastTile) return;
+    this.lastTile = walker.tile;
+    this.walked++;
+    if (walker.onWater && !walker.flying && !game.vehicles.has('boat')) this.hint('water');
+    if (game.guardians.list.some((g) => !g.claimed && game.sphere.angleBetween(g.tile, walker.tile) < game.sphere.spacing * 6)) this.hint('guardian');
+    if (this.walked > 25 && game.resources.PITY >= 10 && !walker.auto) this.hint('autoWalk');
+    if (game.isOpen(walker.tile) && !game.reach[walker.tile] && game.buildOptions(walker.tile).some((o) => o.affordable)) this.hint('outside');
+  }
+}

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Field of Tiles: model gallery</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1l13 7.5v15L16 31 3 23.5v-15z' fill='%234d5f2f'/%3E%3Cpath d='M16 26V14' stroke='%23b9e07a' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M16 18C15 12 11 9 6 10c1 5 4 8 10 8zM16 15c1-6 5-9 10-8-1 5-4 8-10 8z' fill='%23b9e07a'/%3E%3C/svg%3E">
+<style>
+  body { margin: 0; padding: 20px; background: #4d5f2f; color: #f4f1e6; font: 700 14px/1.4 Lato, system-ui, sans-serif; }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 28px 0 10px; } p { margin: 0; opacity: .85; font-weight: 400; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+  figure { margin: 0; padding: 6px; background: #5f7339; border-radius: 10px; text-align: center; }
+  img { width: 100%; display: block; } figcaption { font-size: 12px; overflow-wrap: anywhere; }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdnjs.cloudflare.com/ajax/libs/three.js/0.180.0/three.module.min.js"}}</script>
+</head>
+<body>
+<h1>Model gallery</h1>
+<p>Everything here is built in code. Edit <code>js/view/models.js</code> or <code>js/view/animals.js</code> and refresh.</p>
+<main></main>
+<script type="module">
+import { portrait } from './js/view/portraits.js';
+import { MODELS } from './js/view/models.js';
+import { SPECIES } from './js/view/animals.js';
+import { REGIONS, FILLER_SPECIES, RESCUED } from './js/config/content.js';
+
+const main = document.querySelector('main');
+const missing = [];
+function section(title, kind, items) {
+  const h = document.createElement('h2');
+  h.textContent = title;
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+  for (const { id, name } of items) {
+    const figure = document.createElement('figure');
+    const caption = document.createElement('figcaption');
+    caption.textContent = name;
+    try {
+      const image = new Image();
+      image.src = portrait(kind, id);
+      image.alt = name;
+      figure.append(image);
+    } catch (error) {
+      missing.push(`${id}: ${error.message}`);
+    }
+    figure.append(caption);
+    grid.append(figure);
+  }
+  main.append(h, grid);
+}
+section('Buildings and nature', 'building', Object.keys(MODELS).map((id) => ({ id, name: id })));
+for (const region of REGIONS.filter((r) => r.land)) section(region.name, 'animal', region.species);
+section('Everywhere', 'animal', [...FILLER_SPECIES, { id: 'tortoise', name: 'Tortoise' }, ...RESCUED.map((id) => ({ id, name: id }))]);
+const used = new Set([...REGIONS.flatMap((r) => r.species), ...FILLER_SPECIES].map((s) => s.id));
+document.title += missing.length ? ` (${missing.length} missing)` : '';
+window.gallery = { missing, unused: Object.keys(SPECIES).filter((id) => !used.has(id)) };
+</script>
+</body>
+</html>

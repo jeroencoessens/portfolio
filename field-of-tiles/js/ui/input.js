@@ -1,0 +1,130 @@
+/** Mouse, touch and keyboard. Dragging anywhere is a joystick, a tap acts on a tile. */
+import { h } from './dom.js';
+
+const STICK = 56; // pixels to full tilt
+const TAP = 9; // pixels a finger may move during a tap
+const MOVES = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+
+export class Input {
+  constructor(app, canvas) {
+    this.app = app;
+    this.keys = new Set();
+    this.pointers = new Map();
+    this.vector = null; // { x, y, boost, slow } while the joystick is used
+    this.knob = h('i');
+    this.stick = h('div.stick', { hidden: true }, this.knob);
+    app.root.append(this.stick);
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (document.activeElement !== document.body) document.activeElement?.blur?.();
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        /* synthetic events have no pointer to capture */
+      }
+      this.pointers.set(e.pointerId, { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, at: e.timeStamp, turn: e.button === 2, moved: false });
+      if (this.pointers.size === 2) {
+        this.pinch = this.#spread();
+        this.#release();
+      }
+    });
+    canvas.addEventListener('pointermove', (e) => this.#move(e));
+    const end = (e) => {
+      const p = this.pointers.get(e.pointerId);
+      this.pointers.delete(e.pointerId);
+      if (!p) return;
+      if (e.type === 'pointerup' && !p.moved && !p.pinched && !p.turn && e.timeStamp - p.at < 500) app.tap(p.x, p.y);
+      this.#release();
+    };
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      app.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 20 : 1))) * (e.ctrlKey ? 0.012 : 0.0028)));
+    }, { passive: false });
+
+    window.addEventListener('keydown', (e) => {
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'checkbox' && e.target.type !== 'range') {
+        if (e.code === 'Escape') e.target.blur();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.code in MOVES || e.code.startsWith('Shift')) {
+        if (e.code.startsWith('Arrow') && e.target.closest?.('.sheet, .start')) return; // arrows scroll the panel
+        this.keys.add(e.code);
+        if (e.code.startsWith('Arrow')) e.preventDefault();
+        return;
+      }
+      if (e.code === 'KeyZ' || e.code === 'KeyX') this.keys.add(e.code);
+      if (e.repeat) return;
+      // Space and Enter belong to a focused button first.
+      if ((e.code === 'Space' || e.code === 'Enter') && e.target.closest?.('button, a, summary, input')) return;
+      if (app.key(e.code)) e.preventDefault();
+    });
+    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('blur', () => {
+      this.keys.clear();
+      this.pointers.clear();
+      this.#release();
+    });
+  }
+
+  #spread() {
+    const [a, b] = [...this.pointers.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  #release() {
+    this.vector = null;
+    this.stick.hidden = true;
+  }
+
+  #move(e) {
+    const p = this.pointers.get(e.pointerId);
+    if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX;
+    p.y = e.clientY;
+    if (this.pointers.size >= 2) {
+      for (const q of this.pointers.values()) q.pinched = true;
+      const now = this.#spread();
+      if (this.pinch > 0 && now > 0) this.app.zoom(this.pinch / now);
+      this.pinch = now;
+      return;
+    }
+    const x = p.x - p.x0, y = p.y - p.y0, far = Math.hypot(x, y);
+    if (!p.moved && far < TAP) return;
+    p.moved = true;
+    if (p.pinched) return;
+    if (this.app.view.rig.globe) this.app.view.rig.drag(dx, dy);
+    else if (p.turn) this.app.walker?.turn(dx * 0.006);
+    else if (this.app.playing) {
+      const tilt = far / STICK;
+      this.vector = { x: x / far, y: -y / far, boost: tilt > 1.75, slow: tilt < 0.55 };
+      this.stick.hidden = false;
+      this.stick.classList.toggle('fast', this.vector.boost);
+      this.stick.style.left = `${p.x0}px`;
+      this.stick.style.top = `${p.y0}px`;
+      const k = Math.min(1, tilt) * STICK / far;
+      this.knob.style.transform = `translate(${x * k}px, ${y * k}px)`;
+    }
+  }
+
+  /** What the player wants right now. */
+  read() {
+    if (this.vector) return this.vector;
+    let x = 0, y = 0;
+    for (const k of this.keys) {
+      x += MOVES[k]?.[0] ?? 0;
+      y += MOVES[k]?.[1] ?? 0;
+    }
+    const size = Math.hypot(x, y) || 1;
+    return { x: x / size, y: y / size, boost: this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'), slow: false };
+  }
+
+  update(dt) {
+    const turn = (this.keys.has('KeyX') ? 1 : 0) - (this.keys.has('KeyZ') ? 1 : 0);
+    if (turn) this.app.walker?.turn(turn * dt * 1.8);
+  }
+}
