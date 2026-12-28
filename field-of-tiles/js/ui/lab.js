@@ -205,13 +205,13 @@ export function lab(app) {
   changed();
   return {
     title: 'Economy lab',
-    about: 'Every change works at once, also in the game behind this panel.',
+    about: 'Changes work at once, also in your game.',
     wide: true,
     body: [
       verdict, // stays in view while you move sliders
       h('div.box', {}, segment(METRICS, metric, (id) => { metric = id; draw(); }), plot, legend,
         segment([10, 20, 40, 60].map((n) => ({ id: n, name: `${n} min` })), minutes, (n) => { minutes = n; recompute(); }),
-        h('p.small.soft', {}, 'Played by an automatic player from the start of a game, averaged over three runs. Use it to compare numbers, not to predict real players.')),
+        h('p.small.soft', {}, `The average of ${SEEDS.length} automatic games. Good for comparing, not for predicting real players.`)),
       h('details', {}, h('summary', {}, 'Milestones and values'), h('div.inside', {}, table)),
       h('div.box', {}, h('div.row', {}, presets.map((p) => button(p.name, { onclick: () => {
         load(p.changes);

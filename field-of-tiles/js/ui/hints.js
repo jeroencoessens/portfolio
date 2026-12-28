@@ -1,18 +1,17 @@
 /**
  * Teaching without stopping the game:
  * - what each tutorial step taught, as a short note
- * - one hint the first time a new situation comes up
- * - a question card ("Why is so much of this planet red?") the player may open
+ * - one hint the first time a new situation comes up: a title, and a pop-up for who wants to read more. The help menu keeps them.
+ * - a button with a question ("Why is so much of this planet red?") the player may open
  * - the reveal at the end of the tutorial
  */
 import { h, rich, button } from './dom.js';
 import { icon } from './icons.js';
 import { HINTS } from '../config/content.js';
-import { fill } from '../config/economy.js';
 import { FACTS, SOURCES } from '../config/facts.js';
 
-const PAUSE = 7; // seconds between two hints
-const FACT_SECONDS = 18;
+const PAUSE = 8; // seconds between two hints
+const FACT_SECONDS = 30;
 
 export class Hints {
   constructor(app) {
@@ -22,7 +21,9 @@ export class Hints {
     this.wait = 0;
     this.factLeft = 0;
     this.factText = h('span');
-    this.fact = h('button.fact', { type: 'button', hidden: true, onclick: () => this.#openFact() }, h('i', {}, icon('question')), this.factText);
+    this.factButton = h('button', { type: 'button', onclick: () => this.#openFact() }, icon('info'), this.factText);
+    this.fact = h('div.fact', { hidden: true }, this.factButton);
+    app.hud.corner.append(this.fact);
     this.reveal = null;
   }
 
@@ -41,8 +42,11 @@ export class Hints {
     on('tutorial', ({ text, done, skipped }) => {
       if (text) this.app.hud.note(text, { seconds: 6 });
       if (!done) return;
-      if (skipped) this.offer('start', 3);
-      else this.revealIn = 2.6; // first enjoy the moment
+      if (skipped) {
+        this.app.hud.note('The rules are in Help', { icon: 'help', seconds: 6 });
+        this.app.hud.pointToHelp();
+        this.offer('start', 3);
+      } else this.revealIn = 2.3; // first enjoy the moment
     });
     on('blocked', ({ hub }) => {
       this.hint(hub ? 'hub' : 'noReach');
@@ -58,16 +62,16 @@ export class Hints {
     on('mission', ({ change }) => change === 'start' && this.hint('mission'));
     on('subject', () => this.hint('subject', true));
     on('species', ({ species }) => {
-      this.app.hud.note(rich(`New species spotted: <b>${species.name}</b>`), { icon: 'codex', seconds: 6 });
+      this.app.hud.note(rich(`Spotted: <b>${species.name}</b>`), { icon: 'codex', seconds: 6 });
       this.hint('species');
       this.offer('species', 6);
     });
     on('photo', ({ species, isNew, flash }) => {
-      if (flash) this.app.hud.note(rich(isNew ? `<b>${species.name}</b> added to your codex` : `Another lovely picture: <b>${species.name}</b>`), { icon: 'photo' });
+      if (flash) this.app.hud.note(rich(isNew ? `New in your codex: <b>${species.name}</b>` : `Lovely picture: <b>${species.name}</b>`), { icon: 'photo' });
       if (isNew) this.offer('photo', 5);
     });
     on('guardian', ({ guardian, change }) => this.app.hud.note(rich(change === 'ready' ? `<b>${guardian.name}</b> has a gift for you` : `You received a <b>${guardian.reward}</b>`), { icon: 'gift', seconds: 8 }));
-    on('promoted', () => this.app.hud.note(rich('Your Partner is now an <b>Advisor</b> and can change industrial hubs'), { seconds: 8 }));
+    on('promoted', () => this.app.hud.note(rich('Your Partner is now an <b>Advisor</b>'), { seconds: 8 }));
   }
 
   // ── Hints: once each ──────────────────────────────────────────────────
@@ -78,7 +82,20 @@ export class Hints {
     if (urgent) {
       this.queue.unshift(id);
       this.wait = Math.min(this.wait, 0.5);
+      if (this.tip?.isConnected) this.#missed(this.tipId);
+      this.tip?.remove();
     } else this.queue.push(id);
+  }
+
+  /** Nobody opened it, so the help menu shows it first and its button counts it. */
+  #missed(id) {
+    const { settings, hud } = this.app;
+    settings.unread = [...settings.unread.filter((other) => other !== id), id];
+    if (!settings.hints.includes('help')) {
+      settings.hints.push('help'); // say it once
+      hud.note('Find your hints again in Help', { icon: 'help' });
+    }
+    this.app.saveSettings();
   }
 
   /** Someone waits for a build button on land that is still wild. */
@@ -98,8 +115,11 @@ export class Hints {
   }
 
   #openFact() {
+    const { app, current } = this;
     this.fact.hidden = true;
-    this.app.panels.open('data', this.current.id);
+    app.settings.facts.push(current.id);
+    app.saveSettings();
+    app.panels.open('info', { ...current, fact: current.id });
   }
 
   // ── The reveal ────────────────────────────────────────────────────────
@@ -107,6 +127,7 @@ export class Hints {
   #showReveal() {
     const { app } = this;
     app.panels.close();
+    app.hud.notes.replaceChildren();
     app.globe(true, { quiet: true });
     let block = false;
     const compare = button('Show it as one block', { onclick: (e) => {
@@ -115,8 +136,8 @@ export class Hints {
       e.currentTarget.lastChild.textContent = block ? 'Show where it is' : 'Show it as one block';
     } });
     this.reveal = h('div.card.reveal', { role: 'dialog', 'aria-label': 'The whole planet' },
-      h('h2', {}, 'You freed your first tile. This is what is left.'),
-      h('p', {}, 'Every red tile is land we use for farmed animals: 38 million km², about as large as North and South America together. How would you use it?'),
+      h('h2', {}, 'This is what is left'),
+      h('p', {}, 'Red is land we use for farmed animals: 38 million km², about as large as North and South America together.'),
       h('p.soft.small', {}, 'Source: ', h('a', { href: SOURCES.land.url, target: '_blank', rel: 'noopener' }, 'Our World in Data')),
       h('div.row', {}, button('Keep playing', { tone: 'go', icon: 'play', onclick: () => app.globe(false) }), compare));
     app.root.append(this.reveal);
@@ -136,24 +157,25 @@ export class Hints {
   update(dt) {
     const { app, game } = this;
     if (!game) return;
-    this.wait -= dt;
+    const hinting = this.tip?.isConnected;
+    if (!hinting) this.wait -= dt;
     if (this.revealIn > 0 && (this.revealIn -= dt) <= 0) this.#showReveal();
     this.#notice(dt);
-    if (this.wait <= 0 && this.queue.length && !this.reveal) {
-      const id = this.queue.shift();
+    const quiet = !app.view.rig.globe && !app.panels.name;
+    if (this.wait <= 0 && this.queue.length && quiet && !hinting) {
+      const id = this.tipId = this.queue.shift();
       app.settings.hints.push(id);
       app.saveSettings();
-      app.hud.note(rich(fill(HINTS[id])), { tip: true, seconds: 14 });
+      this.tip = app.hud.tip(HINTS[id].title, () => app.panels.open('info', HINTS[id]), () => this.#missed(id));
       this.wait = PAUSE;
     }
-    const quiet = !app.view.rig.globe && !app.panels.name;
     if (this.next && quiet) {
       this.next.delay -= dt;
       if (this.next.delay <= 0 && this.fact.hidden) {
         this.current = this.next.fact;
         this.next = null;
         this.offered.add(this.current.id);
-        this.factText.textContent = this.current.title;
+        this.factText.textContent = this.factButton.title = this.current.title;
         this.fact.hidden = false;
         this.factLeft = FACT_SECONDS;
       }

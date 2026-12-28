@@ -32,7 +32,7 @@ js/sim/      hexasphere, worldgen, rng, game (the rules), missions, wildlife, gu
              tutorial, walker, save, bot (the automatic player behind the forecast)
 js/view/     scene, planet, ground, props, models, shapes, animals, creatures, player,
              markers, particles, sky, camera, portraits, materials, place, pace
-js/ui/       hud, labels, hints, panels, lab, chart, landbar, start, input, sound,
+js/ui/       hud, labels, hints, help, panels, lab, chart, landbar, start, input, sound,
              situation, share, icons, dom
 js/main.js   connects the three
 tests/       rules and parity tests, plus a script that plays the real page
@@ -53,7 +53,8 @@ gallery.html every model on one page
 | `AnimalPhotoManager`, `Habitat/*` | `sim/wildlife.js` | 77 species in 12 land regions, same rarity weights. Two small regions are topped up with city wildlife, so the codex has 79 entries. |
 | `GuardianControls`, `WalkingAgent` | `sim/guardians.js` | Free a guardian's area to unlock the boat, bus or plane. |
 | `SaveLoad`, `PlayerData` | `sim/save.js` | 3 slots in browser storage, versioned. Saves can be copied as text to another device. |
-| `TutorialSteps`, onboarding world | `sim/tutorial.js`, `ui/hints.js` | **Redesigned**, see section 5. |
+| `TutorialSteps`, onboarding world | `sim/tutorial.js`, `ui/hints.js`, `ui/help.js` | **Redesigned**, see section 5. |
+| `TouchInputController.QuickZoom` | `view/camera.js`, `view/markers.js` | When a Partner grows, the camera pulls back, the new land lights up, and the camera returns to where it was. It stays put while a menu is open and when the device asks for less motion. |
 | `UnityGmail`, `IAP/` | Not ported | The mail script contains a personal address, and the purchases were simulated. The shop keeps its resource trades and the donation link. |
 | Third-party `A_*` packs | Not ported | Replaced by our own primitives, so the build does not redistribute paid assets. |
 
@@ -87,7 +88,9 @@ The web version teaches the core loop **in the real world, by doing it**, in fiv
 
 Then the camera pulls back to show the whole planet in red: *this is what is left*. That is the point of the game, so it is where the tutorial ends.
 
-Everything else (hubs, pity, missions, wildlife, guardians, auto-walk, water, far-away Partners) gets one short hint the first time the player meets it. Next to that, a small question card may appear, such as "What do we get back for it?". It opens the data panel only if the player is curious.
+Everything else (hubs, pity, missions, wildlife, guardians, auto-walk, water, far-away Partners) gets one hint the first time the player meets it. Only its title appears, for six seconds, and "More" opens the explanation. After that the hint moves to the Help button, which counts the ones nobody opened. The Help menu keeps them all, next to a summary of the five steps, the resources and the controls.
+
+A small button in the bottom left corner sometimes offers background information, such as "What do we get back for it?". The answer opens only if the player is curious.
 
 ## 6. Deliberate changes
 
@@ -118,4 +121,4 @@ Where it makes sense, each one has a number or switch in `config/economy.js`.
 - `tests/suite.js` compares the rules with the Unity numbers and with reference output of .NET's random generator. It runs in Node and in the browser.
 - After the build, the rules were compared with the Unity code once more, separately from the first reading. The base numbers matched. The touch distances, the rule for where you can build and a few timings did not, and were corrected. What still differs is in section 6.
 - `tests/play.js` plays the real page through its own buttons. The tutorial was completed this way on three planet sizes.
-- Layouts were checked at 375 × 812, 812 × 375, 700 × 900, 768 × 1024 and 1024 × 768 pixels in an emulated viewport. It has not been tried on a real phone yet.
+- Layouts were checked at 13 sizes from 320 × 568 to 1920 × 1080 pixels, upright and sideways, in an emulated viewport. Real phones were not part of these checks.

@@ -61,28 +61,33 @@ export const PLANET_SIZES = [
   { divisions: 120, name: 'Large', tiles: 144002 },
 ];
 
-/** The five tutorial goals. {n} is filled in by the game. <b> marks the word to remember. */
+/** The five tutorial goals. {n} is filled in by the game. <b> marks the word to remember. All of them fit on one line of a phone. */
 export const TUTORIAL = {
-  partner: { go: 'Walk to the <b>glowing tile</b>', act: 'Build your first <b>Partner</b> here', done: 'Partners give you influence. The tiles around it now listen to you.' },
-  gather: { go: 'Stand on a <b>red tile</b> to gather support', act: 'Stay here while residents <b>sign up</b>', done: 'Purple means the residents are ready for change.' },
-  liberate: { go: 'Go back to the <b>purple tile</b>', act: 'The residents are ready. <b>Liberate</b> this tile!', done: 'The animals are free, and so is the land.' },
-  grow: { go: 'Walk to the <b>freed tile</b>', act: 'Give the land back: grow a <b>Forest</b>', need: 'Gather <b>{n} more signups</b> on a red tile', done: 'A Forest earns signups for you every {income.interval} seconds.' },
-  invest: { go: 'Bring signups to your <b>Partner</b>', act: 'Stay close while you <b>invest signups</b>', need: 'Gather <b>{n} more signups</b> on a red tile', done: 'Your influence reaches further now.' },
+  partner: { go: 'Walk to the <b>glowing tile</b>', act: 'Build your first <b>Partner</b>', done: 'Tiles nearby now listen to you',
+    title: 'Found a Partner', text: 'The red tiles around it start to listen to you. That is your <b>influence</b>.' },
+  gather: { go: 'Stand on a <b>red tile</b>', act: 'Stay while residents <b>sign up</b>', done: 'Purple means ready for change',
+    title: 'Stand on red tiles', text: 'Residents sign up, until the tile turns <b>purple</b>.' },
+  liberate: { go: 'Go back to the <b>purple tile</b>', act: '<b>Liberate</b> this tile!', done: 'The animals and the land are free',
+    title: 'Liberate purple tiles', text: 'This frees the animals and the land. It costs {liberation.pityCost} <b>pity</b> per tile.' },
+  grow: { go: 'Walk to the <b>freed tile</b>', act: 'Now grow a <b>Forest</b> here', need: 'Gather <b>{n} more signups</b>', done: 'It earns signups every {income.interval} seconds',
+    title: 'Build on freed land', text: 'Most buildings earn something every {income.interval} seconds. They also attract <b>wildlife</b>.' },
+  invest: { go: 'Bring signups to your <b>Partner</b>', act: 'Stay here to <b>invest signups</b>', need: 'Gather <b>{n} more signups</b>', done: 'Your influence reaches further now',
+    title: 'Bring signups to your Partner', text: 'With every level your influence reaches further.' },
 };
 
-/** Shown once each, the first time the situation comes up. */
+/** Shown once each, the first time the situation comes up: only the title, the text opens in a pop-up. The help menu keeps them all. */
 export const HINTS = {
-  noReach: 'Your influence does not reach this tile yet. Standing here earns <b>pity</b>, which pays for auto-walk and for your next Partner.',
-  hub: 'Dark red tiles are <b>industrial hubs</b>. Only an <b>Advisor</b> can change them. Finish a Partner\'s mission to promote it.',
-  mission: 'Partners give <b>missions</b>. Finish this one and the Partner becomes an <b>Advisor</b>.',
-  subject: 'Wildlife! <b>Photograph</b> it to add it to your collection.',
-  species: 'A new species was spotted here. Build nearby and it may come out for a <b>photo</b>.',
-  water: 'Without a boat upgrade you can only paddle. A <b>guardian</b> in Spain may help with that.',
-  guardian: 'A <b>guardian</b> watches this area. Free every farm around it to earn a vehicle.',
-  autoWalk: 'Tired of walking? <b>Auto-walk</b> finds the next red tile for you and costs {pity.autoWalkPerSecond} pity per second.',
-  outside: 'Out here you can found a <b>new Partner</b>. That is how you reach other parts of the planet.',
-  between: 'Stand <b>where red tiles meet</b> to win over several farms at once.',
-  wild: 'This land is still wild, so nature can keep it. You build on <b>land you have freed</b>: look for the sprouts.',
+  noReach: { title: 'Standing here earns pity', text: 'Your influence does not reach this tile yet. Until it does, you earn <b>pity</b> here. It pays for freeing tiles, for auto-walk and for new Partners.' },
+  hub: { title: 'This is an industrial hub', text: 'Only an <b>Advisor</b> can change these dark red tiles. Finish a Partner\'s mission to promote it.' },
+  mission: { title: 'Your first mission', text: 'Finish it and your Partner becomes an <b>Advisor</b>, who can change industrial hubs.' },
+  subject: { title: 'Wildlife! Take its picture', text: '<b>Photograph</b> it before the time is up, and it joins your animal codex.' },
+  species: { title: 'How to get its picture', text: 'Build something near the place where it was spotted. Then it may come out for a <b>photo</b>.' },
+  water: { title: 'You can only paddle here', text: 'With a <b>boat</b> you cross oceans fast. A guardian in Spain has one for you.' },
+  guardian: { title: 'A guardian is near', text: 'Free every farm around the <b>guardian</b> and you get a vehicle.' },
+  autoWalk: { title: 'Tired of walking?', text: '<b>Auto-walk</b> takes you to the next red tile. It costs {pity.autoWalkPerSecond} pity per second.' },
+  outside: { title: 'Found a Partner here', text: 'A <b>new Partner</b> spreads your influence to another part of the planet.' },
+  between: { title: 'Try standing between farms', text: 'Where red tiles meet, you win over <b>several farms at once</b>.' },
+  wild: { title: 'Nature keeps this tile', text: 'You build on <b>land you have freed</b>. Look for the sprouts.' },
 };
 
 const c = (id, name) => ({ id, name, rarity: 'common' });

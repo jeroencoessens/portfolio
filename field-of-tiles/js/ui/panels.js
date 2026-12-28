@@ -1,9 +1,11 @@
 /** The sheet at the side (or at the bottom on phones) and everything that can be shown in it. */
-import { h, button, amount, full, short, plural, clock, setText } from './dom.js';
+import { h, rich, button, amount, full, short, plural, clock, setText, enable } from './dom.js';
 import { icon } from './icons.js';
 import { landBar } from './landbar.js';
 import { lab } from './lab.js';
+import { help } from './help.js';
 import { portrait, closeStudio } from '../view/portraits.js';
+import { fill } from '../config/economy.js';
 import { ACTIONS, BUILDINGS, BUILD_ORDER, DONATE_URL, LETTER, RESCUED, RESCUED_NAMES, RESOURCES, TRADES, VEHICLES } from '../config/content.js';
 import { FACTS, SOURCES, TOTAL_FARM_CO2E, TOTAL_FARM_KM2 } from '../config/facts.js';
 
@@ -24,16 +26,17 @@ export class Panels {
     this.close({ keepFocus: true });
     if (!before) this.returnTo = document.activeElement;
     const { app } = this;
-    const content = { build, board, data, shop, codex, rescued, settings, lab }[name](app, arg);
+    const content = { build, board, data, shop, codex, rescued, settings, lab, help, info }[name](app, arg);
     this.name = name;
     this.content = content;
     const title = h('h2', { tabindex: '-1' }, content.title);
-    this.el = h(`section.sheet${content.wide ? '.wide' : ''}`, { 'aria-label': content.title },
+    this.el = h(`section.sheet${content.wide ? '.wide' : content.brief ? '.brief' : ''}`, { 'aria-label': content.title },
       h('header', {}, title, h('button.btn', { type: 'button', 'aria-label': 'Close', onclick: () => this.close() }, icon('close')), content.about && h('p', {}, content.about)),
       h('div.scroll', {}, content.body));
     app.root.append(this.el);
     title.focus({ preventScroll: true });
     app.layout();
+    new ResizeObserver(() => app.layout()).observe(this.el); // on a phone it grows with what you unfold
     content.opened?.(this.el);
     if (name === 'data' && !app.view.rig.globe && arg === undefined) app.globe(true);
   }
@@ -54,14 +57,14 @@ export class Panels {
   }
 }
 
-/** "+4 signups every 20 s" */
+/** "+4 signups per 20 s" */
 function effectOf(type, econ) {
   if (type === 'PARTNER') return ['Levels up with signups'];
   if (type === 'ADVISOR') return ['Levels up with votes'];
   const source = econ.income[type];
-  if (!source) return ['No income, cheap for build missions'];
+  if (!source) return ['Cheap, no income'];
   const { interval } = econ.income;
-  return [amount(source.resource, Math.floor(source.perSecond * interval + 1e-9), { sign: true }), `every ${interval} s`];
+  return [amount(source.resource, Math.floor(source.perSecond * interval + 1e-9), { sign: true }), `per ${interval} s`];
 }
 
 // ── Build menu ────────────────────────────────────────────────────────────
@@ -85,7 +88,7 @@ function build(app) {
     for (const { b, o } of buttons) {
       const option = now.find((n) => n.type === o.type && n.resource === o.resource);
       if (!option) continue;
-      b.disabled = !option.affordable;
+      enable(b, option.affordable);
       setText(b.lastChild, option.affordable ? 'Build' : `${short(option.price - game.resources[o.resource])} more`);
     }
   };
@@ -103,11 +106,10 @@ function build(app) {
     ? [card('PARTNER'), h('h3', {}, 'Found it with'), h('div.row', {}, options.map((o) => { const b = priceButton(o); b.style.cssText = 'flex:1 1 40%;flex-direction:column;gap:3px;min-height:60px'; return b; }))]
     : options.map((o) => card(o.type, priceButton(o)));
   const discount = options[0]?.discount;
-  if (discount) body.unshift(h('p.note', {}, `Liberated discount: −${Math.round(discount * 100)}%`));
   refresh();
   return {
     title: 'Let’s build',
-    about: outside ? 'This land is outside your influence. A new Partner changes that.' : 'Choose a structure for the tile you stand on.',
+    about: outside ? 'Your influence does not reach this land yet.' : discount ? `${Math.round(discount * 100)}% off, because you freed this tile.` : 'For the tile you stand on.',
     body,
     closed: closeStudio,
     update() {
@@ -121,7 +123,7 @@ function build(app) {
 
 function board(app) {
   const { game } = app;
-  const { activismVotes, activismCredits, pityCost } = game.econ.liberation;
+  const { activismVotes, activismCredits } = game.econ.liberation;
   const done = [];
   const cards = ACTIONS.map((action) => {
     const b = button('I did this', { tone: 'gold', onclick: () => {
@@ -136,7 +138,7 @@ function board(app) {
   });
   return {
     title: 'Take action',
-    about: `Liberating costs ${pityCost} pity per tile. Do something in real life instead and earn a bigger reward per tile.`,
+    about: 'Do something in real life and earn more.',
     body: [
       h('div.row', {}, amount('VOTES', activismVotes, { sign: true }), amount('CREDITS', activismCredits, { sign: true }), h('span.soft.small', {}, 'per tile')),
       ...cards,
@@ -144,7 +146,7 @@ function board(app) {
     ],
     update() {
       const ready = game.readyNear().length > 0;
-      for (const b of done) if (b.disabled === ready) b.disabled = !ready;
+      for (const b of done) enable(b, ready);
     },
   };
 }
@@ -167,8 +169,8 @@ function data(app, factId) {
     app.saveSettings();
   } }, h('summary', {}, f.title), h('div.inside', {}, h('p', {}, f.text), h('p.small.soft', {}, 'Source: ', link(f.source, SOURCES[f.source].by)))));
   return {
-    title: 'Usage of habitable land',
-    about: 'The planet shows it in true proportion: every red tile is land used for farmed animals.',
+    title: 'Habitable land',
+    about: 'Red is for farmed animals, in true proportion.',
     body: [
       landBar(),
       h('label.check', {}, h('span', {}, 'Show all of it together'), compare),
@@ -176,7 +178,7 @@ function data(app, factId) {
         h('h3', { style: { margin: '0' } }, 'Your planet'),
         h('p', {}, `One tile is about ${full(Math.round(perTile / 100) * 100)} km². You freed ${plural(game.freed, 'tile')} of ${full(game.totalFarms)}.`),
         game.freed > 0 && h('p', {}, `That stands for ${full(Math.round((share * TOTAL_FARM_KM2) / 1000) * 1000)} km² and about ${full(Math.round((share * TOTAL_FARM_CO2E) / 1e5) / 10)} million tonnes of CO₂e a year.`),
-        h('p.small.soft', {}, 'The emissions figure is our own estimate. It follows from the shares published by ', link('emissions', 'Our World in Data'), ': 7.2 billion tonnes CO₂e a year for all livestock.')),
+        game.freed > 0 && h('p.small.soft', {}, 'The emissions are our own estimate, from the shares published by ', link('emissions', 'Our World in Data'), ': 7.2 billion tonnes CO₂e a year for all livestock.')),
       h('h3', {}, 'Questions people ask'),
       ...facts,
       h('h3', {}, 'Sources'),
@@ -187,6 +189,20 @@ function data(app, factId) {
       if (factId) el.querySelector(`[data-fact="${factId}"]`)?.scrollIntoView({ block: 'center' });
     },
     closed: () => app.compare(false),
+  };
+}
+
+// ── A small pop-up: the rest of a hint, or the answer to a question ───────
+
+function info(app, { title, text, source, fact }) {
+  return {
+    title,
+    brief: true,
+    body: [
+      h('p', {}, rich(fill(text))),
+      source && h('p.small.soft', {}, 'Source: ', link(source, SOURCES[source].by)),
+      h('div.row', {}, fact ? button('More questions', { onclick: () => app.panels.open('data', fact) }) : button('All hints', { onclick: () => app.panels.open('help', 'hints') })),
+    ],
   };
 }
 
@@ -201,11 +217,11 @@ function shop(app) {
       h('div.row', {}, Object.keys(t.give).length ? [...list(t.give), h('span.soft', {}, 'for')] : null, list(t.get))) };
   });
   const vehicles = game.guardians.list.map((g) => h('div.box', {}, h('div.row', {}, icon(g.reward), h('b', {}, VEHICLES[g.reward].name), h('span.soft.small', {}, game.vehicles.has(g.reward) ? 'Yours' : '')),
-    h('p.small.soft', {}, game.vehicles.has(g.reward) ? VEHICLES[g.reward].about : `${g.name}: free ${plural(g.left, 'more farm')} around this guardian to receive it.`)));
+    h('p.small.soft', {}, game.vehicles.has(g.reward) ? VEHICLES[g.reward].about : `Free ${plural(g.left, 'more farm')} around the ${g.name}.`)));
   const update = () => {
     for (const { id, b } of trades) {
       const can = game.canTrade(id);
-      b.disabled = !can;
+      enable(b, can);
       setText(b.lastChild, can ? 'Trade' : game.econ.trades[id].daily ? 'Tomorrow' : 'Not enough');
     }
   };
@@ -242,7 +258,7 @@ function codex(app) {
   ]);
   return {
     title: 'Animal codex',
-    about: 'Free tiles to spot animals, then build nearby to lure them out for a photo. More influence in a region brings rarer species.',
+    about: 'Free tiles to spot animals, build to photograph them.',
     body: [h('p', {}, `${totals.photographed} of ${totals.species} photographed, ${totals.spotted} spotted`), ...sections],
     closed: closeStudio,
     /** Pictures are made a few per frame, so opening stays instant. */
@@ -258,7 +274,7 @@ function rescued(app) {
   const fact = FACTS.find((f) => f.when === 'animals');
   return {
     title: 'Rescued animals',
-    about: `Every freed farm releases ${plural(animals, 'animal')}, an industrial hub ${hubAnimals}.`,
+    about: `A farm frees ${plural(animals, 'animal')}, an industrial hub ${hubAnimals}.`,
     body: [
       ...RESCUED.map((id) => h('div.rescue', {}, h('img', { src: portrait('animal', id), alt: '' }), h('div', {}, h('strong', {}, full(game.rescued[id])), h('p.soft', {}, RESCUED_NAMES[id])))),
       h('div.box', {}, h('b', {}, fact.title), h('p', {}, fact.text), h('p.small.soft', {}, 'Source: ', link(fact.source, SOURCES[fact.source].by))),
@@ -268,11 +284,6 @@ function rescued(app) {
 }
 
 // ── Pause and settings ────────────────────────────────────────────────────
-
-const CONTROLS = [
-  ['Move', 'Drag anywhere, or W A S D'], ['Sprint', 'Drag further, or hold Shift'], ['Main action', 'E or Space'], ['Build', 'B'], ['Photograph', 'P'],
-  ['Zoom', 'Scroll or pinch'], ['Turn the camera', 'Right mouse button, or Z and X'], ['Auto-walk', 'Q'], ['Globe', 'M'], ['Economy lab', 'L'],
-];
 
 function settings(app) {
   const { settings: s } = app;
@@ -292,21 +303,15 @@ function settings(app) {
     title: 'Paused',
     about: `You played ${clock(app.game.playTime)} on this planet.`,
     body: [
-      h('div.row', {}, button('Continue', { tone: 'go', icon: 'play', onclick: () => app.panels.close() }), button('Main menu', { onclick: () => app.toMenu() })),
-      app.store.temporary && h('p.note.tip', {}, 'This browser does not keep saves. Copy your save below before you leave.'),
+      h('div.row', {}, button('Continue', { tone: 'go', icon: 'play', onclick: () => app.panels.close() }), button('Help', { onclick: () => app.panels.open('help') }), button('Main menu', { onclick: () => app.toMenu() })),
+      app.store.temporary && h('p.box.warn', {}, 'This browser does not keep saves. Copy your save below before you leave.'),
       h('div.box', {}, toggle('sound', 'Sound'), toggle('shadows', 'Shadows'), h('div.row.between', {}, 'Graphics', quality)),
-      h('details', {}, h('summary', {}, 'Controls'), h('div.inside', {}, h('table', {}, CONTROLS.map(([a, b]) => h('tr', {}, h('td', {}, a), h('td', {}, b)))))),
       h('details', {}, h('summary', {}, 'Move your save to another device'), h('div.inside', {},
         button('Copy this save', { icon: 'copy', onclick: (e) => app.copy(app.store.exportText(app.slot) ?? '', e.currentTarget) }), code,
         button('Load pasted save', { onclick: () => {
           if (app.store.importText(app.slot, code.value.trim())) app.resume(app.slot);
           else setText(result, 'That text is not a save of this game.');
         } }), result)),
-      button('Show all hints again', { tone: 'quiet', onclick: (e) => {
-        s.hints = [];
-        app.saveSettings();
-        e.currentTarget.disabled = true;
-      } }),
     ],
   };
 }

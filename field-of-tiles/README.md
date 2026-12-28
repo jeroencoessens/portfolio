@@ -87,7 +87,12 @@ tools/node.sh tools/compare.mjs
 
 **An animal**: add it to a region in `js/config/content.js`, for example `u('otter', 'Eurasian Otter')`, where `c`, `u` and `r` mean common, uncommon and rare. Then describe it in `js/view/animals.js`: `otter: rodent({ color: '#7a5a40', len: 1.0, leg: 0.15, tail: ['long', 0.6] })`.
 
-**Texts, facts and colours**: tutorial and hints are in `content.js`, figures and sources in `facts.js`, colours and light in `look.js`.
+**Texts, facts and colours**: tutorial and hints are in `content.js`, figures and sources in `facts.js`, colours and light in `look.js`. The Help menu shows the same tutorial and hints, so there is only one place to edit.
+
+**Something on screen**: keep the middle free, because that is where players drag and tap. Resources and menus are at the top, buttons at the bottom, and one short message at a time appears below the resources (`note` and `tip` in `js/ui/hud.js`). Longer text belongs in a menu. Two rules keep the menus scrolling smoothly:
+
+- Only the layer `.pad` listens to the mouse wheel and to touch, and it ends where a menu begins. A listener on the whole window makes the browser wait for the game at every step.
+- While a menu is open, nothing moves underneath it. The resources only change their number.
 
 Open http://localhost:8080/gallery.html to see every model on one page.
 
@@ -103,6 +108,7 @@ Open http://localhost:8080/gallery.html to see every model on one page.
 | Turn the camera | Right mouse button, Z and X | |
 | Build, photograph, auto-walk, globe | B, P, Q, M | Buttons |
 | Economy Lab | L | Flask button |
+| Help: how to play, and every hint | ? | The ? button |
 
 ## Tests
 

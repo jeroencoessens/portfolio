@@ -63,7 +63,7 @@ function statusLine(game, walker, goal) {
     const total = game.levelCost(partner.reach);
     const empty = game.resources[partner.resource] < 1;
     return {
-      id: `invest${partner.tile}`, text: empty ? 'Bring more support to grow' : `Growing to level ${partner.reach + 1}`,
+      id: `invest${partner.tile}`, partner: partner.tile, text: empty ? 'Bring more support to grow' : `Growing to level ${partner.reach + 1}`,
       value: total - partner.left, total, gain: { type: partner.resource, n: -partner.left },
     };
   }

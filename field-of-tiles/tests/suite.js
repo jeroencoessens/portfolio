@@ -569,8 +569,16 @@ export const tests = [
     const e = econ();
     e.income.interval = 45;
     ok(fill(TUTORIAL.grow.done, e).includes('every 45 seconds'), 'tutorial text');
-    const texts = [...Object.values(HINTS), ...Object.values(TUTORIAL).flatMap((t) => Object.values(t))];
+    const texts = [HINTS, TUTORIAL].flatMap((group) => Object.values(group).flatMap((t) => Object.values(t)));
     for (const t of texts) equal(fill(t, e).match(/\{(?!n\})[^}]*\}/g), null, t);
+  }],
+
+  ['Hints and tutorial steps are short on screen and explained in the help menu', () => {
+    for (const [id, { title, text }] of Object.entries(HINTS)) ok(title.length <= 26 && text, `hint ${id} fits on one line of a phone and has a text`);
+    for (const [id, step] of Object.entries(TUTORIAL)) {
+      ok(step.title && step.text, `step ${id} is in the help menu`);
+      for (const part of ['go', 'act', 'need', 'done']) ok(fill(step[part] ?? '').replace(/<.*?>/g, '').length <= 36, `${id}.${part} is one line`);
+    }
   }],
 
   ['Links carry an economy and a planet', () => {

@@ -14,11 +14,15 @@ export class Input {
     this.knob = h('i');
     this.stick = h('div.stick', { hidden: true }, this.knob);
     app.root.append(this.stick);
+    /** Lies over the planet and catches drags, taps and the wheel. */
+    const pad = this.pad = h('div.pad');
+    canvas.after(pad);
 
-    canvas.addEventListener('pointerdown', (e) => {
+    pad.addEventListener('pointerdown', (e) => {
       if (document.activeElement !== document.body) document.activeElement?.blur?.();
+      if (app.panels.content?.brief) app.panels.close({ keepFocus: true }); // playing on closes a pop-up
       try {
-        canvas.setPointerCapture(e.pointerId);
+        pad.setPointerCapture(e.pointerId);
       } catch {
         /* synthetic events have no pointer to capture */
       }
@@ -28,7 +32,7 @@ export class Input {
         this.#release();
       }
     });
-    canvas.addEventListener('pointermove', (e) => this.#move(e));
+    pad.addEventListener('pointermove', (e) => this.#move(e));
     const end = (e) => {
       const p = this.pointers.get(e.pointerId);
       this.pointers.delete(e.pointerId);
@@ -36,10 +40,10 @@ export class Input {
       if (e.type === 'pointerup' && !p.moved && !p.pinched && !p.turn && e.timeStamp - p.at < 500) app.tap(p.x, p.y);
       this.#release();
     };
-    canvas.addEventListener('pointerup', end);
-    canvas.addEventListener('pointercancel', end);
-    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-    canvas.addEventListener('wheel', (e) => {
+    pad.addEventListener('pointerup', end);
+    pad.addEventListener('pointercancel', end);
+    pad.addEventListener('contextmenu', (e) => e.preventDefault());
+    pad.addEventListener('wheel', (e) => {
       e.preventDefault();
       app.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 20 : 1))) * (e.ctrlKey ? 0.012 : 0.0028)));
     }, { passive: false });
@@ -60,7 +64,7 @@ export class Input {
       if (e.repeat) return;
       // Space and Enter belong to a focused button first.
       if ((e.code === 'Space' || e.code === 'Enter') && e.target.closest?.('button, a, summary, input')) return;
-      if (app.key(e.code)) e.preventDefault();
+      if (app.key(e.key === '?' ? 'Help' : e.code)) e.preventDefault(); // this sign is in another place on every keyboard
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => {
@@ -68,6 +72,16 @@ export class Input {
       this.pointers.clear();
       this.#release();
     });
+  }
+
+  /**
+   * Keep the pad out from under a menu. A browser scrolls a menu by itself, but
+   * with a wheel or touch listener underneath it asks the game first, at every
+   * step. Then all the game does in between shows up as a stutter.
+   */
+  keepClear({ right = 0, bottom = 0 }) {
+    this.pad.style.right = `${right}px`;
+    this.pad.style.bottom = `${bottom}px`;
   }
 
   #spread() {

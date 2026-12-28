@@ -16,8 +16,11 @@ import { Start } from './ui/start.js';
 import { Sound } from './ui/sound.js';
 import { Input } from './ui/input.js';
 import { readLink } from './ui/share.js';
-import { h } from './ui/dom.js';
+import { h, show } from './ui/dom.js';
 
+/** Phones, with the same queries as in style.css. Upright, a menu comes from below instead of at the side. */
+const UPRIGHT = matchMedia('(max-width: 719px) and (orientation: portrait)');
+const LOW = matchMedia('(max-height: 520px) and (orientation: landscape)');
 const AUTOSAVE = 10; // seconds
 const TAP_REACH = 6; // steps away from the player that can still be tapped
 const DEMO_SEED = 4; // the planet behind the title screen when there is no save yet
@@ -61,7 +64,7 @@ class App {
     this.labels = new Labels(this);
     this.hints = new Hints(this);
     this.back = h('button.btn.light.backto', { type: 'button', hidden: true, onclick: () => this.globe(false) }, 'Back to Wolfer');
-    root.append(this.labels.el, this.hud.el, this.hints.fact, this.back);
+    root.append(this.labels.el, this.hud.el, this.back);
     this.input = new Input(this, canvas);
     this.start = new Start(this);
     /** Only used with automatic graphics. */
@@ -106,6 +109,7 @@ class App {
     this.start.hide();
     this.panels.close({ keepFocus: true });
     for (const part of [this.hud, this.labels, this.hints, this.sound]) part.attach(game);
+    game.on('levelup', ({ partner, quiet }) => !quiet && this.game === game && this.#showReach(partner));
     this.playing = true;
     this.speed = 1;
     this.sinceSave = 0;
@@ -232,6 +236,14 @@ class App {
     if (rig.globe !== before) this.globe(rig.globe, { quiet: true });
   }
 
+  /** A Partner grew: step back for a moment, to see how far your influence reaches now. */
+  #showReach({ reach }) {
+    if (this.panels.name) return;
+    const { spacing, radius } = this.sphere;
+    const stay = Math.min(1.5, 0.5 + 0.25 * reach); // as in Unity
+    this.view.rig.lookAround((reach + 0.5) * spacing * radius, Math.max(stay, this.hints.revealIn));
+  }
+
   /** A tap on the world: animals first, then the tile itself. */
   tap(x, y) {
     const { game, view, walker } = this;
@@ -263,7 +275,7 @@ class App {
       KeyE: () => main && this.act(main.id), Space: () => main && this.act(main.id), Enter: () => main && this.act(main.id),
       KeyB: () => (this.#has('build') ? this.act('build') : this.hints.wildLand(true)), KeyT: () => this.#has('board') && this.act('board'), KeyP: () => this.act('photo'),
       KeyQ: () => this.autoWalk(), KeyF: () => this.fly(), KeyM: () => this.globe(), KeyL: () => this.panels.toggle('lab'),
-      KeyC: () => this.panels.toggle('codex'), KeyR: () => this.panels.toggle('rescued'), KeyH: () => this.panels.toggle('shop'),
+      KeyC: () => this.panels.toggle('codex'), KeyR: () => this.panels.toggle('rescued'), KeyH: () => this.panels.toggle('shop'), Help: () => this.panels.toggle('help'),
       Equal: () => this.zoom(0.8), Minus: () => this.zoom(1.25),
     }[code];
     run?.();
@@ -315,10 +327,11 @@ class App {
 
   /** Keep the player, or the globe, in the part of the screen that nothing covers. */
   layout() {
-    const wide = window.innerWidth >= 720, low = window.innerHeight <= 520; // the same sizes as in style.css
+    const wide = !UPRIGHT.matches, low = LOW.matches;
     const covered = { left: 0, right: 0, bottom: 0 };
     const panel = this.panels.el, card = this.hints.reveal, menu = this.start.el;
-    if (panel && wide) covered.right = panel.offsetWidth + 12;
+    const beside = this.panels.content?.brief && window.innerWidth >= 1200; // a small pop-up fits next to everything else
+    if (panel && wide && !beside) covered.right = panel.offsetWidth + 12;
     this.root.style.setProperty('--covered', `${covered.right}px`); // moves the goal, the card and the buttons aside
     if (card) card.hidden = Boolean(panel) && (low || !wide); // a small screen shows one of the two
     if (panel && !wide) covered.bottom = panel.offsetHeight * 0.92;
@@ -327,11 +340,14 @@ class App {
     else if (menu.isConnected && wide) covered.left = menu.offsetLeft + menu.offsetWidth;
     else if (menu.isConnected) covered.bottom = window.innerHeight * 0.5;
     Object.assign(this.view.rig.covered, covered);
+    this.input.keepClear(!panel ? {} : wide ? { right: covered.right } : { bottom: panel.offsetHeight });
     const free = window.innerWidth - covered.right;
+    this.cramped = Boolean(panel) && (!wide || free < 480); // a menu leaves little of the world
+    this.wide = wide;
     const { classList } = this.hud.el;
     classList.toggle('open', Boolean(panel));
     classList.toggle('tight', free < 900);
-    classList.toggle('cramped', wide && free < 480);
+    classList.toggle('cramped', this.cramped);
   }
 
   /** Tiles the ground markers point at. */
@@ -361,12 +377,13 @@ class App {
       this.sinceSave += dt;
       if (this.sinceSave > AUTOSAVE) this.save();
     }
+    if (this.panels.name) view.rig.shake = 0; // the world keeps still behind a menu
     view.update(dt, walker, this.playing ? this.#signs(dt) : {});
     const { globe } = view.rig;
     this.hud.el.classList.toggle('away', !this.playing);
     this.hud.el.classList.toggle('globe', globe);
-    this.labels.el.hidden = !this.playing;
-    this.back.hidden = !this.playing || !globe || Boolean(this.hints.reveal);
+    show(this.labels.el, this.playing);
+    show(this.back, this.playing && globe && !this.hints.reveal);
     if (!this.playing) return;
     this.hud.update(dt);
     this.labels.update(dt);

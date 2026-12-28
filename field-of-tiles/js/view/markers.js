@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 
 const LIFT = 0.035; // just above the ground, so it never flickers
+const GLOW = 1.7; // seconds
 const flat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
 
 /** Strips along tile sides. `parts` is a list of [tile, side]. */
@@ -29,6 +30,9 @@ export class Markers {
     this.goal = this.#mesh(flat('#ffe14a', 0.9));
     this.edge = this.#mesh(flat('#ffd23a', 0.75));
     this.edge.renderOrder = 1;
+    this.glow = this.#mesh(flat('#ffd23a', 0));
+    this.glow.renderOrder = 1;
+    this.glowUntil = 0;
     this.beam = new THREE.Mesh(
       new THREE.CylinderGeometry(1.5, 1.5, 9, 24, 1, true).translate(0, 4.5, 0),
       new THREE.ShaderMaterial({
@@ -87,6 +91,14 @@ export class Markers {
     this.edge.geometry = strips(sphere, parts, 0.93, 0.985);
   }
 
+  /** Newly reached tiles light up for a moment. */
+  light(tiles, time) {
+    const { sphere } = this.game;
+    this.glow.geometry.dispose();
+    this.glow.geometry = strips(sphere, tiles.flatMap((t) => Array.from({ length: sphere.sides(t) }, (_, k) => [t, k])), 0, 0.97);
+    this.glowUntil = time + GLOW;
+  }
+
   /** Call when a partner reaches further. */
   reachChanged() {
     this.edgeDirty = true;
@@ -102,6 +114,9 @@ export class Markers {
     this.#ring(this.here, 'here', here, 0.94, 0.985);
     this.#ring(this.goal, 'goal', goal, 0.86, 0.98);
     this.goal.material.opacity = 0.65 + Math.sin(time * 5) * 0.3;
+    const left = this.glowUntil - time;
+    this.glow.visible = left > 0;
+    this.glow.material.opacity = 0.7 * Math.min(1, (GLOW - left) / 0.2, left / 1.1);
     this.beam.visible = goal >= 0;
     if (goal >= 0) {
       this.place.matrix(goal, {}, this.beam.matrix);

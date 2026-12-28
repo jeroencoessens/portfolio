@@ -159,11 +159,17 @@ export class WorldView {
       player.celebrate();
     });
     on('reach', ({ partner, tiles }) => {
-      for (const t of tiles) ground.paint(t);
-      this.repaint = true;
-      markers.reachChanged();
+      // When a Partner grows, the camera steps back first (#showReach in main.js). Then the new land lights up.
+      const grew = partner.reach > game.econ.partner.startReach;
+      const wait = grew ? 0.5 : 0;
+      this.after(wait, () => {
+        for (const t of tiles) ground.paint(t);
+        this.repaint = true;
+        markers.reachChanged();
+        if (grew) markers.light(tiles, this.time);
+      });
       for (const t of tiles.slice(0, 140)) {
-        this.after((this.sphere.angleBetween(partner.tile, t) / this.sphere.spacing) * 0.12, () => particles.burst(spot(t, 0.1), { count: 3, colors: ['#ffd23a', '#fff0a0'], size: 0.26, up: 2, out: 0.4, spread: 1.2, life: 0.8 }));
+        this.after(wait + (this.sphere.angleBetween(partner.tile, t) / this.sphere.spacing) * 0.12, () => particles.burst(spot(t, 0.1), { count: 3, colors: ['#ffd23a', '#fff0a0'], size: 0.26, up: 2, out: 0.4, spread: 1.2, life: 0.8 }));
       }
     });
     on('invest', ({ partner }) => {

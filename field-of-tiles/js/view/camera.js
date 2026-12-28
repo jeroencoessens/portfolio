@@ -8,6 +8,7 @@ const CLOSEST = 7;
 const FURTHEST = 75;
 const DEFAULT_DISTANCE = 13.6; // the Unity offset (0, 11.34, -6.16) plus a little air
 const MOST_NORTH = 1.35; // radians, the globe view stays off the poles
+const LOOK = { out: 0.7, back: 0.55 }; // seconds, see lookAround()
 
 /** Some people get sick from camera movement. Then the view jumps instead of gliding. */
 const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -25,8 +26,13 @@ function northAt(direction) {
 export class CameraRig {
   constructor() {
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.5, 6000);
-    this.distance = DEFAULT_DISTANCE;
+    /** The height the player chose, and where the camera is on its way there. */
     this.wanted = DEFAULT_DISTANCE;
+    this.own = DEFAULT_DISTANCE;
+    /** A short look at the land around. `part` runs from 0 to 1 and back. */
+    this.look = { part: 0, stay: 0, radius: 0 };
+    /** All of it together: how far the camera is now. */
+    this.distance = DEFAULT_DISTANCE;
     /** 0 = with the player, 1 = globe. `globe` is where it is heading. */
     this.blend = 1;
     this.globe = true;
@@ -45,6 +51,7 @@ export class CameraRig {
 
   /** @param {number} factor above 1 zooms out, below 1 zooms in */
   zoom(factor) {
+    this.look.stay = 0;
     if (this.globe) {
       if (factor < 1) this.globe = false;
       return;
@@ -54,6 +61,28 @@ export class CameraRig {
       this.wanted = FURTHEST * 0.55; // coming back lands at a comfortable height
       this.globe = true;
     }
+  }
+
+  /**
+   * Zoom out for a moment to show the land around the player, then return to the height the player chose.
+   * @param {number} radius of that land, in world units
+   * @param {number} stay seconds to wait up there
+   */
+  lookAround(radius, stay) {
+    if (!calm?.matches && !this.globe) Object.assign(this.look, { radius, stay });
+  }
+
+  #lookAround(dt, width) {
+    const { look, own } = this;
+    if (this.globe) {
+      if (this.blend === 1) look.part = look.stay = 0; // until then the globe view carries on from up here
+    } else if (look.stay > 0) {
+      look.part = Math.min(1, look.part + dt / LOOK.out);
+      if (look.part === 1) look.stay -= dt;
+    } else look.part = Math.max(0, look.part - dt / LOOK.back);
+    // The land fills two thirds of the view. That is about as far as Unity goes: 2 times at level 2, 3 times at level 3.
+    const far = clamp(look.radius / (0.65 * width), own * 1.6, Math.max(own, FURTHEST));
+    this.distance = own * (far / own) ** smooth(look.part);
   }
 
   /** Turn the globe with a finger or the mouse. */
@@ -109,7 +138,9 @@ export class CameraRig {
     const forward = new THREE.Vector3(...player.forward);
 
     this.#turnGlobe(dt, up);
-    this.distance += (this.wanted - this.distance) * (1 - Math.exp(-dt * 9));
+    const tanNear = clamp(0.66 / aspect, 0.56, 1.25);
+    this.own += (this.wanted - this.own) * (1 - Math.exp(-dt * 9));
+    this.#lookAround(dt, tanNear * Math.min(1, aspect));
     this.blend = clamp(this.blend + (this.globe ? dt : -dt) / (calm?.matches ? 0.01 : 1.5), 0, 1);
     const e = smooth(this.blend);
 
@@ -122,7 +153,6 @@ export class CameraRig {
     const near = focus.clone()
       .addScaledVector(up, Math.sin(pitch) * this.distance)
       .addScaledVector(forward, -Math.cos(pitch) * this.distance);
-    const tanNear = clamp(0.66 / aspect, 0.56, 1.25);
 
     // Far: the whole globe, as large as fits in the part that is not covered.
     const far = new THREE.Vector3(Math.sin(this.lon) * Math.cos(this.lat), Math.sin(this.lat), Math.cos(this.lon) * Math.cos(this.lat));

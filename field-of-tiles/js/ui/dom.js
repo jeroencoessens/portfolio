@@ -52,3 +52,13 @@ export function setText(el, text) {
 export function show(el, visible) {
   if (el.hidden === visible) el.hidden = !visible;
 }
+export function enable(el, on) {
+  if (el.disabled === on) el.disabled = !on;
+}
+
+const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+/** Play a short movement. It can start again at once, without the browser having to lay out the page in between. */
+export function animate(el, frames, duration, then) {
+  if (calm?.matches) then?.();
+  else el.animate(frames, { duration }).onfinish = then;
+}
