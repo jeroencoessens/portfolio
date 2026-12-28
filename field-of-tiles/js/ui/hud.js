@@ -6,6 +6,8 @@ import { RESOURCES, GUARDIANS } from '../config/content.js';
 import { TOTAL_FARM_KM2 } from '../config/facts.js';
 
 const SHOWN_AT_START = ['SIGNUPS', 'PITY'];
+/** Changes that show next to the amount. The others already fly in from the world. */
+const COUNTED = ['income', 'mission', 'levelup', 'tutorial', 'trade', 'build', 'away', 'goal', 'visit', 'answer', 'meal'];
 const NEAR = 12; // steps
 const BOUNCE = [{ transform: 'none' }, { transform: 'scale(1.22)', offset: 0.4 }, { transform: 'none' }];
 const FLASH = [{ opacity: 0 }, { opacity: 0.95, offset: 0.25 }, { opacity: 0 }];
@@ -28,6 +30,8 @@ export class Hud {
     this.freedTiles = h('b');
     this.freedArea = h('span');
     this.freed = h('button.freed', { type: 'button', onclick: () => app.globe(true) }, icon('leaf'), this.freedTiles, this.freedArea);
+    this.todayCount = h('span.count');
+    this.today = h('button.today', { type: 'button', title: 'Today (N)', 'aria-label': 'Today', onclick: open('today') }, icon('today'), h('span', {}, 'Today'), this.todayCount);
     this.rescuedCount = h('span.count');
     this.unread = h('span.count');
     const item = (name, label, key, extra) => h(`button.${name}`, { type: 'button', title: key ? `${label} (${key})` : label, 'aria-label': label, onclick: name === 'globe' ? () => app.globe() : open(name) }, icon(name), extra);
@@ -57,7 +61,7 @@ export class Hud {
     this.corner = h('div.corner', {}, this.walk, this.plane); // hints.js adds the question button
     this.flash = h('div.flash');
 
-    const stats = this.stats = h('div.stats', {}, chips, this.ring, this.freed);
+    const stats = this.stats = h('div.stats', {}, chips, this.ring, this.freed, this.today);
     const middle = this.middle = h('div.middle', {}, this.goal, this.mission, this.notes);
     // The goal and the messages start below these, however many lines they need.
     new ResizeObserver(() => middle.style.setProperty('--stats', `${stats.offsetHeight}px`)).observe(stats);
@@ -89,7 +93,7 @@ export class Hud {
       if (this.game !== game || (this.app.panels.name && e.reason !== 'trade')) return;
       const c = this.chips[e.type];
       if (e.amount > 0) animate(c.sign, BOUNCE, 220);
-      if (['income', 'mission', 'levelup', 'tutorial', 'trade', 'build'].includes(e.reason)) c.pending += e.amount;
+      if (COUNTED.includes(e.reason)) c.pending += e.amount;
     });
     game.on('photo', ({ flash }) => {
       if (flash && this.game === game) animate(this.flash, FLASH, 450);
@@ -161,6 +165,10 @@ export class Hud {
       show(c.el, SHOWN_AT_START.includes(type) || Boolean(c.seen));
     }
     show(this.freed, game.freed > 0);
+    show(this.today, game.days.count > 0);
+    const { waiting } = game.days;
+    setText(this.todayCount, String(waiting));
+    show(this.todayCount, waiting > 0);
     show(this.walk, !learning);
     this.canAuto = game.resources.PITY >= 1 && !walker.flying && game.nearest(walker.tile, (t) => game.canChange(t), NEAR) !== undefined;
     show(this.plane, game.vehicles.has(GUARDIANS.find((g) => g.reward === 'plane')?.reward));
@@ -193,21 +201,22 @@ export class Hud {
       }
     }
 
-    const rates = Object.entries(game.incomeRates());
-    show(this.ring, rates.length > 0);
-    if (rates.length) {
-      const { interval, perPartner } = game.econ.income;
+    const earns = Object.keys(game.incomeRates()).length > 0;
+    show(this.ring, earns);
+    if (earns) {
+      const { interval } = game.econ.income;
       const left = Math.max(0, interval - game.incomeTimer);
       setText(this.ringText, String(Math.ceil(left)));
       const done = Math.round((100 * game.incomeTimer) / interval);
       if (done !== this.ringDone) this.ring.querySelector('circle + circle').setAttribute('stroke-dasharray', `${this.ringDone = done} 100`);
-      const title = `Income every ${interval} seconds: ${rates.map(([type, rate]) => `+${Math.floor(rate * interval + 1e-9) + perPartner * game.partners.size} ${RESOURCES[type].name.toLowerCase()}`).join(', ')}`;
+      const title = `Income every ${interval} seconds: ${Object.entries(game.payout()).map(([type, n]) => `+${n} ${RESOURCES[type].name.toLowerCase()}`).join(', ')}`;
       if (this.ring.title !== title) this.ring.title = title;
     }
 
     this.#showGoal(game.tutorial.goal());
     this.#showMission(game.missions.active);
-    this.#showActions(situation(game, app.walker));
+    const { buttons, status } = situation(game, app.walker);
+    this.#showActions({ buttons: app.panels.name === 'talk' ? buttons.filter((b) => b.id !== 'talk') : buttons, status });
     setText(this.walkText, app.walker.auto ? 'Stop' : `${short(Math.max(0, game.resources.PITY))} s`);
     this.walk.classList.toggle('on', app.walker.auto);
     enable(this.walk, app.walker.auto || this.canAuto);

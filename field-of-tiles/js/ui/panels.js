@@ -1,12 +1,15 @@
 /** The sheet at the side (or at the bottom on phones) and everything that can be shown in it. */
-import { h, rich, button, amount, full, short, plural, clock, setText, enable } from './dom.js';
+import { h, rich, button, amount, full, short, plural, clock, duration, moment, setText, enable, forgets } from './dom.js';
 import { icon } from './icons.js';
 import { landBar } from './landbar.js';
 import { lab } from './lab.js';
 import { help } from './help.js';
+import { today, friend, friendRows } from './today.js';
+import { talk, people } from './talk.js';
+import { link, sourceLine } from './source.js';
 import { portrait, closeStudio } from '../view/portraits.js';
 import { fill } from '../config/economy.js';
-import { ACTIONS, BUILDINGS, BUILD_ORDER, DONATE_URL, LETTER, RESCUED, RESCUED_NAMES, RESOURCES, TRADES, VEHICLES } from '../config/content.js';
+import { ACTIONS, BUILDINGS, BUILD_ORDER, DONATE_URL, LETTER, RESCUED, RESCUED_NAMES, RESOURCES, TRADES, VEHICLES, WILD } from '../config/content.js';
 import { FACTS, SOURCES, TOTAL_FARM_CO2E, TOTAL_FARM_KM2 } from '../config/facts.js';
 
 export class Panels {
@@ -26,7 +29,7 @@ export class Panels {
     this.close({ keepFocus: true });
     if (!before) this.returnTo = document.activeElement;
     const { app } = this;
-    const content = { build, board, data, shop, codex, rescued, settings, lab, help, info }[name](app, arg);
+    const content = { build, board, data, shop, today, friend, talk, people, codex, rescued, settings, lab, help, info }[name](app, arg);
     this.name = name;
     this.content = content;
     const title = h('h2', { tabindex: '-1' }, content.title);
@@ -78,8 +81,8 @@ function build(app) {
     if (!game.build(tile, o.type, o.resource)) return;
     app.panels.close();
   };
-  const priceButton = (o) => {
-    const b = h('button.btn', { type: 'button', 'aria-label': `Build ${BUILDINGS[o.type].name} for ${o.price} ${RESOURCES[o.resource].name}`, onclick: () => choose(o) }, amount(o.resource, o.price), h('small'));
+  const priceButton = (o, ...lines) => {
+    const b = h('button.btn', { type: 'button', 'aria-label': `Build ${BUILDINGS[o.type].name} for ${o.price} ${RESOURCES[o.resource].name}`, onclick: () => choose(o) }, lines, amount(o.resource, o.price), h('small'));
     buttons.push({ b, o });
     return b;
   };
@@ -89,10 +92,24 @@ function build(app) {
       const option = now.find((n) => n.type === o.type && n.resource === o.resource);
       if (!option) continue;
       enable(b, option.affordable);
-      setText(b.lastChild, option.affordable ? 'Build' : `${short(option.price - game.resources[o.resource])} more`);
+      setText(b.lastChild, option.affordable ? 'Build' : option.room ? `${short(option.price - game.resources[o.resource])} more` : 'No room');
     }
+    if (!wildState) return;
+    const { places, limit, room } = game.wild;
+    const next = Math.min(...[...places.values()].map((p) => game.wild.left(p)));
+    setText(wildState, `${places.size} of ${limit} growing${room ? '' : next > 0 ? `. Room in ${duration(next)}` : '. Take a photo first'}`);
   };
   const options = game.buildOptions(tile).sort((a, b) => BUILD_ORDER.indexOf(a.type) - BUILD_ORDER.indexOf(b.type));
+  const wilds = options.filter((o) => o.type in WILD);
+  const wildState = wilds.length ? h('span') : null;
+  /** The wild places share one card: you choose how much time nature gets. */
+  const wildCard = () => {
+    const [dark, light] = BUILDINGS.WOODLAND.palette;
+    return h('article.build.wild', { style: { '--dark': dark, '--light': light } },
+      h('img', { src: portrait('building', 'WOODLAND'), alt: '' }),
+      h('div', {}, h('h3', {}, 'Wild place'), h('p', {}, 'Nature takes over, also while you are away. Then an animal moves in.'), h('p.effect', {}, wildState)),
+      h('div.choices', {}, wilds.map((o) => priceButton(o, h('b', {}, BUILDINGS[o.type].name), h('span', {}, icon('clock'), duration(game.wild.total({ type: o.type, quick: game.wild.isQuick(o.type) }))), h('em', {}, WILD[o.type])))));
+  };
   const card = (type, action, price = null) => {
     const { name, about, palette: [dark, light] } = BUILDINGS[type];
     const chance = Math.round(game.wildlife.chance(type) * 100);
@@ -104,7 +121,7 @@ function build(app) {
   };
   const body = outside
     ? [card('PARTNER'), h('h3', {}, 'Found it with'), h('div.row', {}, options.map((o) => { const b = priceButton(o); b.style.cssText = 'flex:1 1 40%;flex-direction:column;gap:3px;min-height:60px'; return b; }))]
-    : options.map((o) => card(o.type, priceButton(o)));
+    : [wilds.length > 0 && wildCard(), ...options.filter((o) => !(o.type in WILD)).map((o) => card(o.type, priceButton(o)))];
   const discount = options[0]?.discount;
   refresh();
   return {
@@ -153,8 +170,6 @@ function board(app) {
 
 // ── Data and sources ──────────────────────────────────────────────────────
 
-const link = (id, text) => h('a', { href: SOURCES[id].url, target: '_blank', rel: 'noopener' }, text ?? SOURCES[id].title);
-
 function data(app, factId) {
   const { game, view } = app;
   const share = game.freed / Math.max(1, game.totalFarms);
@@ -163,11 +178,12 @@ function data(app, factId) {
     app.globe(true, { quiet: true });
     app.compare(e.target.checked);
   } });
+  const sources = (list) => h('ul.sources', {}, list.map((s) => h('li', {}, h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.title), h('p.soft', {}, `${s.by}. ${s.note}`))));
   const facts = FACTS.map((f) => h('details', { open: f.id === factId, 'data-fact': f.id, ontoggle: (e) => {
     if (!e.target.open || app.settings.facts.includes(f.id)) return;
     app.settings.facts.push(f.id);
     app.saveSettings();
-  } }, h('summary', {}, f.title), h('div.inside', {}, h('p', {}, f.text), h('p.small.soft', {}, 'Source: ', link(f.source, SOURCES[f.source].by)))));
+  } }, h('summary', {}, f.title), h('div.inside', {}, h('p', {}, f.text), sourceLine(f.source))));
   return {
     title: 'Habitable land',
     about: 'Red is for farmed animals, in true proportion.',
@@ -182,7 +198,8 @@ function data(app, factId) {
       h('h3', {}, 'Questions people ask'),
       ...facts,
       h('h3', {}, 'Sources'),
-      h('ul.sources', {}, Object.values(SOURCES).map((s) => h('li', {}, h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.title), h('p.soft', {}, `${s.by}. ${s.note}`)))),
+      sources(Object.values(SOURCES).filter((s) => !s.about)),
+      ...[['animals', 'Studies behind the animal stories'], ['farmers', 'Behind the stories of the farmers']].map(([about, title]) => h('details', {}, h('summary', {}, title), h('div.inside', {}, sources(Object.values(SOURCES).filter((s) => s.about === about))))),
       h('p.small.soft', {}, 'Our World in Data publishes under the CC BY licence. Figures checked in December 2026.'),
     ],
     opened(el) {
@@ -200,7 +217,7 @@ function info(app, { title, text, source, fact }) {
     brief: true,
     body: [
       h('p', {}, rich(fill(text))),
-      source && h('p.small.soft', {}, 'Source: ', link(source, SOURCES[source].by)),
+      source && sourceLine(source),
       h('div.row', {}, fact ? button('More questions', { onclick: () => app.panels.open('data', fact) }) : button('All hints', { onclick: () => app.panels.open('help', 'hints') })),
     ],
   };
@@ -258,7 +275,7 @@ function codex(app) {
   ]);
   return {
     title: 'Animal codex',
-    about: 'Free tiles to spot animals, build to photograph them.',
+    about: 'Free tiles to spot animals. Build near them, or let a tile grow wild, to photograph them.',
     body: [h('p', {}, `${totals.photographed} of ${totals.species} photographed, ${totals.spotted} spotted`), ...sections],
     closed: closeStudio,
     /** Pictures are made a few per frame, so opening stays instant. */
@@ -276,8 +293,9 @@ function rescued(app) {
     title: 'Rescued animals',
     about: `A farm frees ${plural(animals, 'animal')}, an industrial hub ${hubAnimals}.`,
     body: [
+      app.game.days.count > 0 && h('div.stack', {}, h('section', {}, h('h3', {}, 'Your friends'), friendRows(app, 'rescued'))),
       ...RESCUED.map((id) => h('div.rescue', {}, h('img', { src: portrait('animal', id), alt: '' }), h('div', {}, h('strong', {}, full(game.rescued[id])), h('p.soft', {}, RESCUED_NAMES[id])))),
-      h('div.box', {}, h('b', {}, fact.title), h('p', {}, fact.text), h('p.small.soft', {}, 'Source: ', link(fact.source, SOURCES[fact.source].by))),
+      h('div.box', {}, h('b', {}, fact.title), h('p', {}, fact.text), sourceLine(fact.source)),
     ],
     closed: closeStudio,
   };
@@ -299,13 +317,19 @@ function settings(app) {
   const code = h('textarea', { rows: 3, placeholder: 'Paste a save here', 'aria-label': 'Save text' });
   const result = h('p.small.soft', { role: 'status' });
   app.save();
+  const { wild, clock: time } = app.game;
+  const next = [...wild.places.values()].filter((p) => !p.guest).sort((a, b) => wild.left(a) - wild.left(b))[0];
+  const later = next ? `Your ${BUILDINGS[next.type].name.toLowerCase()} has grown ${moment(time.now() + wild.left(next) * 1000, time.now())}. An animal moves in and waits for you.`
+    : wild.places.size ? 'An animal waits for its photo.' : 'Leave a tile to nature. It grows while you are away, and an animal will be waiting.';
   return {
     title: 'Paused',
     about: `You played ${clock(app.game.playTime)} on this planet.`,
     body: [
       h('div.row', {}, button('Continue', { tone: 'go', icon: 'play', onclick: () => app.panels.close() }), button('Help', { onclick: () => app.panels.open('help') }), button('Main menu', { onclick: () => app.toMenu() })),
-      app.store.temporary && h('p.box.warn', {}, 'This browser does not keep saves. Copy your save below before you leave.'),
-      h('div.box', {}, toggle('sound', 'Sound'), toggle('shadows', 'Shadows'), h('div.row.between', {}, 'Graphics', quality)),
+      app.game.tutorial.done && h('div.box', {}, h('b', {}, 'Before you go'), h('p', {}, later)),
+      app.store.temporary ? h('p.box.warn', {}, 'This browser does not keep saves. Copy your save below before you leave.')
+        : forgets() && h('p.box', {}, 'After a week without a visit, this browser deletes your planet. Add the game to your home screen and move your save there.'),
+      h('div.box', {}, toggle('sound', 'Sound'), toggle('greet', 'Show Today when I come back'), toggle('shadows', 'Shadows'), h('div.row.between', {}, 'Graphics', quality)),
       h('details', {}, h('summary', {}, 'Move your save to another device'), h('div.inside', {},
         button('Copy this save', { icon: 'copy', onclick: (e) => app.copy(app.store.exportText(app.slot) ?? '', e.currentTarget) }), code,
         button('Load pasted save', { onclick: () => {

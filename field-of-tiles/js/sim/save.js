@@ -81,7 +81,7 @@ export class SaveStore {
   }
 
   settings() {
-    const defaults = { sound: true, shadows: true, quality: 'auto', hints: [], unread: [], facts: [], economy: null };
+    const defaults = { sound: true, shadows: true, greet: true, quality: 'auto', hints: [], unread: [], facts: [], economy: null };
     try {
       return { ...defaults, ...JSON.parse(this.storage.getItem(`${PREFIX}settings`) ?? '{}') };
     } catch {

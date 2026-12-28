@@ -1,13 +1,17 @@
-/** Animals and guardians that move on their own. Only looks: the rules live in js/sim. */
+/** Animals, guardians and farmers that move on their own. Only looks: the rules live in js/sim. */
 import * as THREE from 'three';
 import { solid } from './materials.js';
 import { animalGeometry } from './animals.js';
 import { PlayerModel } from './player.js';
-
+import { Person } from './people.js';
+import { hash01 } from '../sim/rng.js';
 
 const RUN_SPEED = 4.5, RUN_SECONDS = 3; // freed animals, as in Unity
 const NEAR = 5; // steps around the player in which residents are shown
 const MAX_RESIDENTS = 14;
+const PEOPLE = 90; // from here you see guardians and farmers
+const SIZE = new THREE.Vector3();
+const TALL = new THREE.Vector3(1.12, 1.12, 1.12); // people are a bit larger than life, like Wolfer
 const JUMPERS = {
   boat: { jumper: '#0f9f88', cuffs: '#0b7867', diamonds: '#8fe0d0' },
   bus: { jumper: '#ee8a2a', cuffs: '#c46a14', diamonds: '#ffd08f' },
@@ -47,13 +51,27 @@ class Creature {
   }
 }
 
+/** Where a farmer stands: in front of the farm, at the edge of the tile. */
+export const doorstep = (place, tile, height = 0) => new THREE.Vector3().setFromMatrixPosition(place.matrix(tile, { x: 0.6, y: height, z: 1.55, spin: Math.floor(hash01(tile, 6) * 6) * (Math.PI / 3) }));
+
+/** The axes of someone at a point of the planet who looks at the player. */
+function facing(at, player) {
+  const up = at.clone().normalize();
+  const front = player.clone().sub(at);
+  front.addScaledVector(up, -front.dot(up)).normalize();
+  if (!Number.isFinite(front.x) || front.lengthSq() < 0.5) front.set(up.y, up.z, up.x).cross(up).normalize();
+  return new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(up, front), up, front).scale(TALL).setPosition(at);
+}
+
 export class Creatures {
   constructor(scene) {
     this.scene = scene;
     this.runners = [];
     this.residents = new Map(); // key -> creature
     this.subject = null;
+    this.guests = new Map(); // tile -> the animal that moved in there
     this.guardians = [];
+    this.farmers = new Map(); // who -> { at, size, person }, the person only while you are near
   }
 
   attach(game, place) {
@@ -71,12 +89,15 @@ export class Creatures {
   }
 
   clear() {
-    for (const c of [...this.runners, ...this.residents.values(), this.subject]) if (c) this.scene.remove(c.mesh);
+    for (const c of [...this.runners, ...this.residents.values(), ...this.guests.values(), this.subject]) if (c) this.scene.remove(c.mesh);
     for (const g of this.guardians) this.scene.remove(g.model.object);
+    for (const f of this.farmers.values()) this.#hide(f);
     this.runners = [];
     this.residents.clear();
+    this.guests.clear();
     this.subject = null;
     this.guardians = [];
+    this.farmers.clear();
   }
 
   /** Freed farm animals run off in all directions. */
@@ -97,12 +118,75 @@ export class Creatures {
   /** An animal that waits for its photo, or null. */
   setSubject(subject) {
     if (this.subject) this.scene.remove(this.subject.mesh);
-    this.subject = null;
-    if (!subject) return;
-    const c = new Creature(this.scene, subject.species.id, 1.25);
-    const at = this.place.position(subject.tile);
+    this.subject = subject && this.#poser(subject.tile, subject.species.id);
+  }
+
+  #poser(tile, id) {
+    const c = new Creature(this.scene, id, 1.25);
+    const at = this.place.position(tile);
     c.stand(at, new THREE.Vector3(at.y, at.z, at.x));
-    this.subject = c;
+    return c;
+  }
+
+  /** Animals that moved into the wild places around the player. */
+  #settle(tile) {
+    const { sphere, wild: { places } } = this.game;
+    for (const [t, c] of this.guests) {
+      if (places.get(t)?.guest) continue;
+      this.scene.remove(c.mesh);
+      this.guests.delete(t);
+    }
+    for (const { tile: t, guest } of places.values()) {
+      if (!guest || this.guests.has(t) || sphere.angleBetween(tile, t) > sphere.spacing * 25) continue;
+      this.guests.set(t, this.#poser(t, guest.id));
+    }
+  }
+
+  #hide(farmer) {
+    if (!farmer.person) return;
+    this.scene.remove(farmer.person.object);
+    farmer.person.dispose();
+    farmer.person = null;
+  }
+
+  /** Farmers close to you. Who wants to talk, waves. */
+  #meet(dt, player, visible) {
+    const { people } = this.game.talks;
+    for (const who of people) if (!this.farmers.has(who)) this.farmers.set(who, { at: doorstep(this.place, who.tile), size: 0, person: null });
+    for (const [who, f] of this.farmers) {
+      const stays = people.includes(who);
+      f.size = stays ? Math.min(1, f.size + dt * 4) : f.size - dt * 4;
+      if (f.size <= 0 && !stays) {
+        this.#hide(f);
+        this.farmers.delete(who);
+        continue;
+      }
+      if (!visible || f.at.distanceTo(player) > PEOPLE) {
+        this.#hide(f);
+        continue;
+      }
+      if (!f.person) {
+        f.person = new Person(who.look);
+        f.person.object.matrixAutoUpdate = false;
+        this.scene.add(f.person.object);
+      }
+      f.person.object.matrix.copy(facing(f.at, player)).scale(SIZE.setScalar(Math.max(0.01, f.size)));
+      f.person.object.matrixWorldNeedsUpdate = true;
+      f.person.update(dt, !who.done);
+    }
+  }
+  cheer(who) {
+    this.farmers.get(who)?.person?.celebrate();
+  }
+
+  /** Someone waiting for a photo hops with joy and looks at you. */
+  #pose(c, dt, player, speed, height) {
+    const { radius } = this;
+    c.scale = Math.min(1, c.scale + dt * 2.5);
+    c.hop += dt;
+    const look = player.clone().sub(c.up.clone().multiplyScalar(radius));
+    if (look.lengthSq() > 1) c.stand(c.up.clone(), c.front.clone().lerp(look.normalize(), 1 - Math.exp(-dt * 3)));
+    c.draw(radius, Math.abs(Math.sin(c.hop * Math.PI * speed)) * height, 1);
   }
 
   /** Where the photo subject stands, for the label and for tapping. */
@@ -178,29 +262,26 @@ export class Creatures {
       c.mesh.visible = visible;
     }
     if (this.subject) {
-      const c = this.subject;
-      c.scale = Math.min(1, c.scale + dt * 2.5);
-      c.hop += dt;
-      const look = player.clone().sub(c.up.clone().multiplyScalar(radius));
-      if (look.lengthSq() > 1) c.stand(c.up.clone(), c.front.clone().lerp(look.normalize(), 1 - Math.exp(-dt * 3)));
-      c.draw(radius, Math.abs(Math.sin(c.hop * Math.PI * 1.2)) * 0.25, 1); // Unity: 0.25 high at 1.2 per second
+      this.#pose(this.subject, dt, player, 1.2, 0.25); // Unity: 0.25 high at 1.2 per second
+      this.subject.mesh.visible = visible;
+    }
+    this.#settle(tile);
+    for (const c of this.guests.values()) {
+      this.#pose(c, dt, player, 0.7, 0.12); // calmer: it lives here
       c.mesh.visible = visible;
     }
     for (const g of this.guardians) {
       const { object } = g.model;
       const at = this.place.position(g.guardian.tile);
-      const near = visible && at.distanceTo(player) < 90;
+      const near = visible && at.distanceTo(player) < PEOPLE;
       object.visible = near;
       if (!near) continue;
-      const up = at.clone().normalize();
-      const front = player.clone().sub(at);
-      front.addScaledVector(up, -front.dot(up)).normalize();
-      if (!Number.isFinite(front.x) || front.lengthSq() < 0.5) front.set(up.y, up.z, up.x).cross(up).normalize();
       const ready = !g.guardian.claimed && !g.guardian.left;
       if (ready && Math.random() < dt * 0.6) g.model.celebrate();
-      object.matrix.makeBasis(new THREE.Vector3().crossVectors(up, front), up, front).scale(new THREE.Vector3(1.12, 1.12, 1.12)).setPosition(at);
+      object.matrix.copy(facing(at, player));
       object.matrixWorldNeedsUpdate = true;
       g.model.update(dt, g.body);
     }
+    this.#meet(dt, player, visible);
   }
 }

@@ -149,7 +149,7 @@ export class Walker {
 
   // ── Auto-walk ─────────────────────────────────────────────────────────
 
-  /** @returns {boolean} false when there is no pity or nothing to walk to */
+  /** @returns {boolean} false when there is no insight or nothing to walk to */
   startAuto() {
     this.goal = this.#nextGoal();
     this.auto = this.goal >= 0 && this.game.resources.PITY >= 1;

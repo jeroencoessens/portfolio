@@ -69,6 +69,7 @@ def main():
 
     css = CSS_URL.sub(lambda m: f"url({data_url(os.path.normpath(os.path.join('css', m.group(1))))})", read("css/style.css"))
     html = html.replace(found.group(0), f'<script type="importmap">{json.dumps(imports)}</script>')
+    html = re.sub(r'<link rel="(?:apple-touch-icon|manifest)"[^>]*>\n', "", html)  # one file cannot go on a home screen
     html = replace_once(html, '<link rel="stylesheet" href="css/style.css">', f"<style>\n{css}</style>")
     html, found = re.subn(rf'<script type="module" src="{ENTRY}"([^>]*)></script>', lambda m: f"<script type=\"module\"{m.group(1)}>import 'game/{ENTRY}';</script>", html)
     if found != 1:

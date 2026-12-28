@@ -101,6 +101,7 @@ export class WorldView {
     this.lastTile = -1;
     this.stepped = 0;
     this.smokeTimer = 0;
+    this.growTimer = 0;
     this.chimneys = [];
   }
 
@@ -118,7 +119,7 @@ export class WorldView {
 
     on('resource', ({ type, amount, tile, reason }) => {
       // Gathered resources fly to the player.
-      if (tile < 0 || amount <= 0 || !['gather', 'pity', 'peace', 'liberate', 'action'].includes(reason)) return;
+      if (tile < 0 || amount <= 0 || !['gather', 'pity', 'peace', 'liberate', 'action', 'wild', 'talk'].includes(reason)) return;
       const n = Math.min(4, 1 + Math.floor(Math.log2(amount)));
       for (let i = 0; i < n; i++) {
         const from = spot(tile, 0.3).add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(1.4));
@@ -193,10 +194,18 @@ export class WorldView {
       particles.burst(spot(partner.tile, 2.4), { count: 40, colors: ['#8f64d8', '#ffd23a', '#ffffff'], size: 0.34, up: 5, out: 3.6, gravity: 5, life: 1.3, shape: SHAPE.STAR });
     });
     on('subject', ({ subject }) => creatures.setSubject(subject));
-    on('photo', () => {
-      const p = creatures.subjectPosition(0.8);
+    on('photo', ({ tile, wild }) => {
+      const p = wild ? spot(tile, 0.8) : creatures.subjectPosition(0.8);
       if (p) particles.burst(p, { count: 20, colors: ['#ffffff', '#ffe58a', '#9fd8ff'], size: 0.32, up: 2.6, out: 2.4, gravity: 2, life: 0.9, shape: SHAPE.STAR });
-      creatures.setSubject(null);
+      if (!wild) creatures.setSubject(null);
+    });
+    on('grown', ({ tile }) => {
+      props.touch(tile);
+      particles.burst(spot(tile, 0.6), { count: 34, colors: ['#8fe35a', '#d6f58a', '#ffffff'], size: 0.32, up: 3, out: 2.6, gravity: 2, spread: 1.3, life: 1.3, shape: SHAPE.STAR });
+    });
+    on('talked', ({ who }) => {
+      creatures.cheer(who);
+      particles.burst(spot(who.tile, 2.4), { count: 16, colors: ['#ff6b8a', '#ff9db0', '#ffd23a'], size: 0.42, up: 2.6, out: 1.8, spread: 0.9, life: 1.6, shape: SHAPE.HEART });
     });
     on('guardian', ({ guardian }) => particles.burst(spot(guardian.tile, 2), { count: 50, colors: CONFETTI, size: 0.3, up: 6, out: 4, gravity: 6, life: 1.6, shape: SHAPE.STAR }));
   }
@@ -270,6 +279,11 @@ export class WorldView {
       const far = THREE.MathUtils.clamp((this.rig.distance - 12) / 50, 0, 1);
       const tall = this.width < this.height ? 2 : 0; // portrait screens see further ahead
       const steps = Math.round((this.quality === 'high' ? 13 + tall : 10) + far * (this.quality === 'high' ? 6 : 5));
+      this.growTimer -= dt;
+      if (this.growTimer < 0) {
+        this.growTimer = 1;
+        for (const t of this.game.wild.places.keys()) this.props.touch(t);
+      }
       this.props.show(close);
       if (close) this.props.update(dt, walker.tile, steps);
       this.creatures.update(dt, { tile: walker.tile, player: this.at, visible: close });

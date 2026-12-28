@@ -5,18 +5,19 @@
  * Each item: [path, label, min, max, step, help]. Typing a value outside the
  * slider range is allowed.
  */
-import { UNITY_ECONOMY } from './economy.js';
-import { BUILDINGS, BUILD_ORDER, RESOURCES } from './content.js';
+import { OUR_CHANGES, UNITY_ECONOMY } from './economy.js';
+import { BUILDINGS, BUILD_ORDER, RESOURCES, WILD } from './content.js';
 
 const { build, income, wildlife } = UNITY_ECONOMY;
 const currency = (type) => RESOURCES[build.inside[type].resource].name.toLowerCase();
+const Insight = RESOURCES.PITY.name, insight = Insight.toLowerCase();
 
 export const TUNABLES = [
   {
     id: 'farm', title: 'Winning over farms', about: 'The core action: standing on a red tile.',
     items: [
       ['farm.hits', 'Steps per farm', 1, 20, 1, 'How many steps it takes before a tile turns purple.'],
-      ['farm.hitInterval', 'Seconds per step', 0.05, 2, 0.05, 'Also the pace at which pity comes in.'],
+      ['farm.hitInterval', 'Seconds per step', 0.05, 2, 0.05, `Also the pace at which ${insight} comes in.`],
       ['farm.signupsPerHit', 'Signups per step', 0, 20, 1, 'Before signup power is added.'],
       ['farm.signupsWhenReady', 'Signups on the last step', 0, 50, 1, 'Replaces the normal reward on the last step.'],
       ['farm.maxFirstHitBonus', 'Speed bonus from power', 0, 10, 1, 'Signup power skips up to this many steps on a fresh farm.'],
@@ -32,7 +33,7 @@ export const TUNABLES = [
       ['partner.baseCost', 'Cost of the first level', 5, 200, 5, ''],
       ['partner.growth', 'Cost multiplier per level', 1, 4, 0.05, '2 means every level costs twice as much.'],
       ['partner.freeLevels', 'Levels before the multiplier starts', 0, 6, 1, 'With 2, the costs are 25, 25, 50, 100, 200.'],
-      ['partner.maxCost', 'Highest level cost', 100, 20000, 100, ''],
+      ['partner.maxCost', 'Highest level cost', 100, 100000, 100, 'Once levels stop getting dearer, another level is always the best buy.'],
       ['partner.powerPerLevel', 'Power per level', 0, 10, 1, 'Added to every signup, or every vote for Advisors, that you earn.'],
       ['partner.startReach', 'Reach of a new Partner', 1, 6, 1, 'In tiles.'],
       ['partner.transferInterval', 'Seconds between handovers', 0.01, 0.5, 0.01, 'How fast support flows into a Partner.'],
@@ -69,8 +70,8 @@ export const TUNABLES = [
   {
     id: 'liberation', title: 'Liberating', about: 'The moment a purple tile turns green.',
     items: [
-      ['liberation.pityCost', 'Pity per tile', 0, 100, 1, 'For liberating right away.'],
-      ['liberation.allowDebt', 'Allow negative pity', 0, 1, 1, 'As in Unity. Turn off to make pity a real limit.'],
+      ['liberation.pityCost', `${Insight} per tile`, 0, 100, 1, 'For liberating right away.'],
+      ['liberation.allowDebt', `Allow negative ${insight}`, 0, 1, 1, `As in Unity. Off makes ${insight} a real limit.`],
       ['liberation.votes', 'Votes per farm', 0, 50, 1, 'Before vote power is added.'],
       ['liberation.hubVotes', 'Votes per hub', 0, 100, 1, ''],
       ['liberation.activismVotes', 'Votes for a real-world action', 0, 500, 5, 'Per tile.'],
@@ -80,9 +81,9 @@ export const TUNABLES = [
     ],
   },
   {
-    id: 'pity', title: 'Pity and auto-walk', about: '',
+    id: 'pity', title: `${Insight} and auto-walk`, about: '',
     items: [
-      ['pity.perTick', 'Pity per step', 0, 20, 1, 'On farms outside your reach and on peaceful tiles.'],
+      ['pity.perTick', `${Insight} per step`, 0, 20, 1, 'On farms outside your reach and on peaceful tiles.'],
       ['pity.autoWalkPerSecond', 'Auto-walk cost per second', 0, 10, 1, ''],
     ],
   },
@@ -93,7 +94,7 @@ export const TUNABLES = [
       ['missions.liberate', 'Tiles to clear', 1, 50, 1, ''],
       ['missions.buildChance', 'Chance of a build mission', 0, 1, 0.05, ''],
       ['missions.votes', 'Reward in votes', 0, 500, 5, ''],
-      ['missions.pityBonus', 'Reward in pity', 0, 100, 5, ''],
+      ['missions.pityBonus', `Reward in ${insight}`, 0, 100, 5, ''],
       ['missions.startDelay', 'Seconds before a mission starts', 0, 10, 0.5, 'After the level-up.'],
       ['missions.rewardDelay', 'Seconds until the reward', 0, 5, 0.25, 'After finishing one.'],
       ['missions.nextDelay', 'Seconds until the next mission', 0, 30, 0.5, 'After finishing one.'],
@@ -111,6 +112,48 @@ export const TUNABLES = [
       ['trades.CRATE.give.CREDITS', 'Crate: pay credits', 1, 100, 1, ''],
       ['trades.CRATE.get.SIGNUPS', 'Crate: get signups', 0, 100000, 500, ''],
       ['trades.CRATE.get.VOTES', 'Crate: get votes', 0, 50000, 250, ''],
+    ],
+  },
+  {
+    id: 'wild', title: 'Wild places', about: 'Freed land left to nature. It grows in real time, also while the game is closed. Not in Unity.',
+    items: [
+      ['wild.places', 'Growing at the same time', 0, 10, 1, ''],
+      ['wild.thirdPlaceDay', 'One more from day', 1, 30, 1, 'Counts the days a player came by.'],
+      ['wild.fourthPlaceDay', 'And another from day', 1, 30, 1, ''],
+      ['wild.firstMinutes', 'The very first meadow: minutes', 0, 60, 1, 'Quick, to show how it works.'],
+      ...Object.keys(WILD).flatMap((t) => [
+        [`wild.${t}.hours`, `${BUILDINGS[t].name}: hours to grow`, 0, 72, 0.25, ''],
+        [`wild.${t}.steps`, `${BUILDINGS[t].name}: reward in farm steps`, 0, 500, 5, 'Worth as many signups as this many steps on a farm, so it grows with signup power.'],
+        [`wild.${t}.pity`, `${BUILDINGS[t].name}: reward in ${insight}`, 0, 500, 5, ''],
+      ]),
+    ],
+  },
+  {
+    id: 'daily', title: 'Coming back', about: 'What came in while you were away, and the small things of a day. Not in Unity.',
+    items: [
+      ['away.hours', 'Hours that earn while closed', 0, 48, 1, 'After that it stops.'],
+      ['away.share', 'Part of the normal income', 0, 0.5, 0.01, '0.02 means 2%. It adds up: 8 hours are 1,440 payouts.'],
+      ['daily.startHour', 'A new day starts at', 0, 12, 1, 'Hour of the night, so a late evening is still today.'],
+      ['daily.secondFriendDay', 'Second friend arrives on day', 1, 30, 1, ''],
+      ['daily.thirdFriendDay', 'Third friend arrives on day', 1, 30, 1, ''],
+      ['daily.visitPity', `Visiting a friend: ${insight}`, 0, 500, 5, ''],
+      ['daily.questionPity', `Answering the question: ${insight}`, 0, 500, 5, 'The same for every answer.'],
+      ['daily.mealCredits', 'Plant-based meal: credits', 0, 10, 1, ''],
+      ['daily.freeGoal', 'Goal: tiles to free', 1, 200, 1, ''],
+      ['daily.buildGoal', 'Goal: buildings', 1, 50, 1, ''],
+      ['daily.growGoal', 'Goal: Partner levels', 1, 20, 1, ''],
+      ['daily.photoGoal', 'Goal: photos', 1, 20, 1, ''],
+      ['daily.goalSteps', 'Reward per goal in farm steps', 0, 500, 5, ''],
+      ['daily.goalPity', `Reward per goal in ${insight}`, 0, 500, 5, ''],
+    ],
+  },
+  {
+    id: 'talks', title: 'Talking with farmers', about: 'Sixteen have a story and become a Partner. Others come up to you now and then. The forecast plays without them. Not in Unity.',
+    items: [
+      ['talks.pity', `Right words at once: ${insight}`, 0, 500, 5, ''],
+      ['talks.pityLater', `After another try: ${insight}`, 0, 500, 5, ''],
+      ['talks.every', 'Farms to free until the next talk', 1, 200, 1, 'Then a farmer in your reach comes up to you.'],
+      ['talks.around', 'Farms around that listen too', 0, 4, 1, 'In steps. 1 means the farm and its six neighbours.'],
     ],
   },
   {
@@ -137,8 +180,8 @@ export const TUNABLES = [
   {
     id: 'tutorial', title: 'Start and tutorial', about: 'Applies to a new game.',
     items: [
-      ['tutorial.startPity', 'Pity at the start', 0, 200, 5, ''],
-      ['tutorial.partnerCost', 'First Partner: price in pity', 0, 100, 1, ''],
+      ['tutorial.startPity', `${Insight} at the start`, 0, 200, 5, ''],
+      ['tutorial.partnerCost', `First Partner: price in ${insight}`, 0, 100, 1, ''],
       ['tutorial.forestCost', 'First Forest: price in signups', 0, 200, 5, ''],
       ['tutorial.liberateReward', 'Signups for the first liberation', 0, 200, 5, ''],
       ['tutorial.forestReward', 'Signups for the first Forest', 0, 200, 5, ''],
@@ -155,10 +198,11 @@ export const TUNABLES = [
   },
 ];
 
-/** Starting points for experiments. Each one only lists what differs from Unity. */
+/** Starting points for experiments. The first is the standard. Each one only lists what differs from Unity. */
 export const PRESETS = [
+  { name: 'Full game', about: `The standard, for playing over weeks: levels keep getting dearer and ${insight} is a real limit.`, changes: OUR_CHANGES },
   { name: 'Unity', about: 'The numbers of the shipped Unity game.', changes: {} },
   { name: 'Quick demo', about: 'For showing the whole loop in ten minutes.', changes: { 'farm.hits': 3, 'farm.hitInterval': 0.35, 'partner.baseCost': 15, 'partner.levelDelay': 1.5, 'income.interval': 10, 'build.inside.ADVISOR.cost': 300, 'build.inside.PARTNER.cost': 150, 'missions.build': 2, 'missions.liberate': 3, 'movement.sprint': 8.5, 'movement.farSprint': 13 } },
   { name: 'Builder', about: 'Less standing around, more passive income.', changes: { 'farm.hits': 5, 'farm.signupsPerHit': 0, 'income.interval': 15, 'income.FOREST.perSecond': 0.5, 'income.SANCTUARY.perSecond': 2, 'income.RESERVE.perSecond': 0.5, 'income.TOWNSHIP.perSecond': 0.3, 'build.inside.FOREST.growth': 0.06 } },
-  { name: 'Long haul', about: 'Pity becomes a real limit and growth costs more. About half as fast.', changes: { 'farm.hits': 10, 'partner.growth': 2.3, 'partner.freeLevels': 1, 'build.inside.FOREST.growth': 0.15, 'liberation.pityCost': 10, 'liberation.allowDebt': false } },
+  { name: 'Long haul', about: `Growth costs more, and so does freeing a tile. Also with ${insight} as a real limit.`, changes: { 'farm.hits': 10, 'partner.growth': 2.3, 'partner.freeLevels': 1, 'build.inside.FOREST.growth': 0.15, 'liberation.pityCost': 10, 'liberation.allowDebt': false } },
 ];

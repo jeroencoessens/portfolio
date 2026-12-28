@@ -1,11 +1,13 @@
-/** Pictures of animals and buildings for the menus, made from the same models as in the world. */
+/** Pictures of animals, buildings and people for the menus, made from the same models as in the world. */
 import * as THREE from 'three';
 import { solid, instanced, uniforms, Batch } from './materials.js';
 import { animalGeometry } from './animals.js';
 import { MODELS } from './models.js';
+import { Person } from './people.js';
 import { LIGHT } from '../config/look.js';
 
 const SIZE = 192;
+const HEAD = new THREE.Box3(new THREE.Vector3(-0.56, 1.02, -0.45), new THREE.Vector3(0.56, 2.42, 0.45)); // of a person: head and shoulders
 const cache = new Map();
 let studio;
 
@@ -23,26 +25,30 @@ function open() {
 }
 
 /**
- * @param {'animal'|'building'} kind
- * @param {string} id
+ * @param {'animal'|'building'|'person'} kind
+ * @param {string|object} id for a person: how they look, see people.js
  * @returns {string} a data URL, made once and then reused
  */
 export function portrait(kind, id) {
-  const key = `${kind}:${id}`;
+  const key = `${kind}:${kind === 'person' ? JSON.stringify(id) : id}`;
   if (cache.has(key)) return cache.get(key);
   const { renderer, scene, camera } = open();
-  let object;
+  let object, box, person;
   if (kind === 'animal') object = new THREE.Mesh(animalGeometry(id), solid);
-  else {
+  else if (kind === 'person') {
+    person = new Person(id);
+    ({ object } = person);
+    box = HEAD;
+  } else {
     const batch = new Batch(MODELS[id]().build(), 1);
     batch.add({}, new THREE.Matrix4(), [99, 0.8, 1, 1]);
     object = batch.mesh;
   }
-  const box = new THREE.Box3().setFromBufferAttribute(object.geometry.attributes.position);
+  box ??= new THREE.Box3().setFromBufferAttribute(object.geometry.attributes.position);
   const centre = box.getCenter(new THREE.Vector3());
   const radius = box.getSize(new THREE.Vector3()).length() / 2;
-  const angle = kind === 'animal' ? 0.95 : 0.55;
-  const direction = new THREE.Vector3(Math.sin(angle), kind === 'animal' ? 0.32 : 0.75, Math.cos(angle)).normalize();
+  const [angle, height] = { animal: [0.95, 0.32], building: [0.55, 0.75], person: [0.38, 0.06] }[kind];
+  const direction = new THREE.Vector3(Math.sin(angle), height, Math.cos(angle)).normalize();
   camera.position.copy(centre).addScaledVector(direction, (radius / Math.sin(THREE.MathUtils.degToRad(12))) * 0.86);
   camera.lookAt(centre);
   const player = uniforms.player.value.clone();
@@ -50,6 +56,7 @@ export function portrait(kind, id) {
   scene.add(object);
   renderer.render(scene, camera);
   scene.remove(object);
+  person?.dispose();
   uniforms.player.value.copy(player);
   const url = renderer.domElement.toDataURL('image/png');
   cache.set(key, url);

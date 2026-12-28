@@ -4,19 +4,22 @@ import { generateWorld } from './sim/worldgen.js';
 import { Game } from './sim/game.js';
 import { Walker } from './sim/walker.js';
 import { SaveStore } from './sim/save.js';
+import { Clock } from './sim/clock.js';
 import { STATE } from './sim/states.js';
 import { OUR_CHANGES, applyChanges, differences, economy, getChanges } from './config/economy.js';
 import { WorldView } from './view/scene.js';
+import { doorstep } from './view/creatures.js';
 import { Pace } from './view/pace.js';
 import { Hud } from './ui/hud.js';
 import { Labels } from './ui/labels.js';
+import { Pins } from './ui/pins.js';
 import { Hints } from './ui/hints.js';
 import { Panels } from './ui/panels.js';
 import { Start } from './ui/start.js';
 import { Sound } from './ui/sound.js';
 import { Input } from './ui/input.js';
 import { readLink } from './ui/share.js';
-import { h, show } from './ui/dom.js';
+import { amount, h, show } from './ui/dom.js';
 
 /** Phones, with the same queries as in style.css. Upright, a menu comes from below instead of at the side. */
 const UPRIGHT = matchMedia('(max-width: 719px) and (orientation: portrait)');
@@ -25,6 +28,9 @@ const AUTOSAVE = 10; // seconds
 const TAP_REACH = 6; // steps away from the player that can still be tapped
 const DEMO_SEED = 4; // the planet behind the title screen when there is no save yet
 const TURNING = -0.05; // the globe on the title screen, in radians per second
+const WALK = 30, VISIT = 12; // steps: up to here an arrow shows the way to one of your places, or to somebody. Further away you fly there
+const FLIGHT = 2.4; // seconds
+const LONG = 30 * 60; // seconds away after which you first see what happened
 
 async function loadEarth() {
   const image = new Image();
@@ -62,9 +68,10 @@ class App {
     this.panels = new Panels(this);
     this.hud = new Hud(this);
     this.labels = new Labels(this);
+    this.pins = new Pins(this);
     this.hints = new Hints(this);
     this.back = h('button.btn.light.backto', { type: 'button', hidden: true, onclick: () => this.globe(false) }, 'Back to Wolfer');
-    root.append(this.labels.el, this.hud.el, this.back);
+    root.append(this.labels.el, this.pins.el, this.hud.el, this.back);
     this.input = new Input(this, canvas);
     this.start = new Start(this);
     /** Only used with automatic graphics. */
@@ -91,7 +98,10 @@ class App {
     if (this.sphere?.divisions !== divisions) this.sphere = new Hexasphere(divisions);
     this.world = generateWorld(this.sphere, seed, thresholds);
     this.view.setWorld(this.sphere, this.world);
-    this.#play(new Game({ sphere: this.sphere, world: this.world, econ: economy }));
+    this.#play(this.#newGame());
+  }
+  #newGame() {
+    return new Game({ sphere: this.sphere, world: this.world, econ: economy, clock: new Clock() });
   }
 
   /** Show a game. It only runs while `playing` is true. */
@@ -102,14 +112,17 @@ class App {
     if (saved?.walker) this.walker.load(saved.walker);
     this.view.attach(game);
     this.markTimer = 0;
+    this.guide = -1; // a tile the arrow leads to
+    this.trip = null; // { tile, left } while flying there
   }
 
   #enter() {
     const { game } = this;
     this.start.hide();
     this.panels.close({ keepFocus: true });
-    for (const part of [this.hud, this.labels, this.hints, this.sound]) part.attach(game);
+    for (const part of [this.hud, this.labels, this.pins, this.hints, this.sound]) part.attach(game);
     game.on('levelup', ({ partner, quiet }) => !quiet && this.game === game && this.#showReach(partner));
+    game.on('today', (e) => this.game === game && this.#greet(e));
     this.playing = true;
     this.speed = 1;
     this.sinceSave = 0;
@@ -130,7 +143,7 @@ class App {
     if (!save?.data) return false;
     const { divisions, seed, thresholds } = save.data;
     this.loadPlanet({ divisions, seed, thresholds });
-    this.#play(new Game({ sphere: this.sphere, world: this.world, econ: economy }), save.data);
+    this.#play(this.#newGame(), save.data);
     this.slot = slot;
     this.#enter();
     return true;
@@ -154,7 +167,7 @@ class App {
     if (saves.length) {
       const { data } = saves[0];
       this.loadPlanet(data);
-      this.#play(new Game({ sphere: this.sphere, world: this.world, econ: economy }), data);
+      this.#play(this.#newGame(), data);
     } else this.loadPlanet({ divisions: 90, seed: DEMO_SEED });
     this.view.rig.globe = true;
     this.compare(false);
@@ -193,12 +206,56 @@ class App {
     const { game, walker } = this;
     if (!this.playing) return;
     if (id === 'photo') game.wildlife.photograph();
+    else if (id === 'meet') this.meet(game.wild.waiting(walker.tile)?.tile);
+    else if (id === 'talk') this.talk(game.talks.near(walker.tile));
     else if (id === 'guardian') game.guardians.claim(game.guardians.readyAt(walker.tile));
     else if (id === 'liberate') this.liberate('now');
     else this.panels.open(id); // build, board
   }
   liberate(how) {
-    this.game.liberate(this.game.readyNear(), how);
+    const { game } = this;
+    game.liberate(how === 'now' ? game.payable() : game.readyNear(), how);
+  }
+  /** Photograph the animal in a wild place. */
+  meet(tile) {
+    if (this.game.wild.photograph(tile) && this.guide === tile) this.guide = -1;
+  }
+  /** Talk with a farmer, or show the way first. Who you met before tells it again. */
+  talk(who) {
+    const { sphere, walker } = this;
+    if (!who) return;
+    if (walker.flying || sphere.angleBetween(walker.tile, who.tile) > sphere.spacing * (TAP_REACH + 0.5)) {
+      this.guide = who.tile;
+      return;
+    }
+    walker.auto = false;
+    this.hud.notes.querySelector('.note:not(.tip)')?.remove(); // it said who wants to talk
+    this.panels.open('talk', { id: who.id });
+  }
+  visit(tile) {
+    this.goTo(tile, VISIT);
+  }
+  /** Show the way to a tile, or fly there when it is far. */
+  goTo(tile, walk = WALK) {
+    const { sphere, walker, view: { rig } } = this;
+    this.panels.close({ keepFocus: true });
+    this.globe(false);
+    walker.flying = walker.auto = false;
+    if (sphere.angleBetween(walker.tile, tile) < sphere.spacing * walk) {
+      this.guide = tile;
+      return;
+    }
+    rig.globe = true;
+    rig.face(...sphere.latLon(tile));
+    this.trip = { tile, left: FLIGHT };
+  }
+  #travel(dt) {
+    if (!this.trip || (this.trip.left -= dt) > 0) return;
+    const { game, walker, trip: { tile } } = this;
+    this.trip = null;
+    walker.place(game.nearest(tile, (t) => t !== tile && game.isOpen(t), 4) ?? tile);
+    this.guide = tile; // the last steps
+    this.globe(false);
   }
   autoWalk() {
     if (this.walker.auto) this.walker.auto = false;
@@ -236,6 +293,16 @@ class App {
     if (rig.globe !== before) this.globe(rig.globe, { quiet: true });
   }
 
+  /** Back after a while, or on a new day: see what happened. A short break only gets a message. */
+  #greet({ isNew, seconds, gain }) {
+    const { panels, hints, view, game } = this;
+    const free = !panels.name && !hints.reveal && !view.rig.globe;
+    if (free && this.settings.greet && (seconds >= LONG || (isNew && game.days.count > 1))) {
+      this.hud.notes.replaceChildren(); // the menu tells it all
+      panels.open('today');
+    } else if (Object.keys(gain).length) this.hud.note(['While you were away ', ...Object.entries(gain).map(([type, n]) => amount(type, n, { sign: true }))], { icon: 'today', seconds: 6 });
+  }
+
   /** A Partner grew: step back for a moment, to see how far your influence reaches now. */
   #showReach({ reach }) {
     if (this.panels.name) return;
@@ -248,6 +315,8 @@ class App {
   tap(x, y) {
     const { game, view, walker } = this;
     if (!this.playing || view.rig.globe) return;
+    const person = walker.flying ? null : this.#personAt(x, y);
+    if (person) return this.talk(person);
     const tile = view.pick(x, y);
     if (tile < 0) return;
     const { sphere } = game;
@@ -255,10 +324,23 @@ class App {
     const { subject } = game.wildlife;
     if (subject && (tile === subject.tile || sphere.neighboursOf(subject.tile).includes(tile))) return this.act('photo');
     if (steps > TAP_REACH || walker.flying) return;
+    if (game.wild.places.get(tile)?.guest) return this.meet(tile);
+    const who = game.talks.people.find((p) => p.tile === tile);
+    if (who) return this.talk(who);
     const guardian = game.guardians.readyAt(tile);
     if (guardian && tile === guardian.tile) game.guardians.claim(guardian);
     else if (game.state[tile] === STATE.READY) game.liberate([tile]);
     else if (game.state[tile] === STATE.FARMED) game.work(tile);
+  }
+
+  /** The farmer you tap on. They are taller than their tile, so this looks at the screen instead of the ground. */
+  #personAt(x, y) {
+    const { game, view, sphere, walker } = this;
+    return game.talks.people.find(({ tile }) => {
+      if (sphere.angleBetween(tile, walker.tile) > sphere.spacing * (TAP_REACH + 0.5)) return false;
+      const [feet, head] = [0, 2.7].map((height) => view.project(doorstep(view.place, tile, height)));
+      return feet.visible && Math.hypot(x - (feet.x + head.x) / 2, y - (feet.y + head.y) / 2) < Math.hypot(feet.x - head.x, feet.y - head.y) * 0.6;
+    });
   }
 
   /** @returns {boolean} true when the key did something */
@@ -269,11 +351,12 @@ class App {
       else if (this.playing) this.panels.open('settings');
       return true;
     }
+    const { game } = this;
     if (!this.playing) return false;
-    const main = this.hud.current?.find((b) => b.id !== 'photo' && !b.disabled) ?? this.hud.current?.[0];
+    const main = this.hud.current?.find((b) => b.key !== 'P' && b.key !== 'G' && !b.disabled) ?? this.hud.current?.[0];
     const run = {
       KeyE: () => main && this.act(main.id), Space: () => main && this.act(main.id), Enter: () => main && this.act(main.id),
-      KeyB: () => (this.#has('build') ? this.act('build') : this.hints.wildLand(true)), KeyT: () => this.#has('board') && this.act('board'), KeyP: () => this.act('photo'),
+      KeyB: () => (this.#has('build') ? this.act('build') : this.hints.wildLand(true)), KeyT: () => this.#has('board') && this.act('board'), KeyG: () => this.#has('talk') && this.act('talk'), KeyP: () => this.act(this.#has('meet') ? 'meet' : 'photo'), KeyN: () => game.days.count && this.panels.toggle('today'),
       KeyQ: () => this.autoWalk(), KeyF: () => this.fly(), KeyM: () => this.globe(), KeyL: () => this.panels.toggle('lab'),
       KeyC: () => this.panels.toggle('codex'), KeyR: () => this.panels.toggle('rescued'), KeyH: () => this.panels.toggle('shop'), Help: () => this.panels.toggle('help'),
       Equal: () => this.zoom(0.8), Minus: () => this.zoom(1.25),
@@ -311,6 +394,11 @@ class App {
     this.walker.place(game.nearest(from, (t) => game.isOpen(t), 60) ?? from);
     this.walker.flying = false;
   }
+  /** As if you closed the game for a while. */
+  skip(hours) {
+    this.game.clock.skip(hours);
+    this.panels.close({ keepFocus: true });
+  }
   finishFarms() {
     const { game } = this;
     for (const t of [this.walker.tile, ...game.sphere.within(this.walker.tile, 12)]) {
@@ -330,7 +418,7 @@ class App {
     const wide = !UPRIGHT.matches, low = LOW.matches;
     const covered = { left: 0, right: 0, bottom: 0 };
     const panel = this.panels.el, card = this.hints.reveal, menu = this.start.el;
-    const beside = this.panels.content?.brief && window.innerWidth >= 1200; // a small pop-up fits next to everything else
+    const beside = this.panels.content?.brief && this.panels.name !== 'talk' && window.innerWidth >= 1200; // a small pop-up fits next to everything else, but you want to see who you talk with
     if (panel && wide && !beside) covered.right = panel.offsetWidth + 12;
     this.root.style.setProperty('--covered', `${covered.right}px`); // moves the goal, the card and the buttons aside
     if (card) card.hidden = Boolean(panel) && (low || !wide); // a small screen shows one of the two
@@ -355,6 +443,10 @@ class App {
     const { game, walker } = this;
     const goal = game.tutorial.goal();
     if (goal) return { goal: goal.target, target: goal.target };
+    if (this.guide >= 0) {
+      if (game.sphere.angleBetween(walker.tile, this.guide) > game.sphere.spacing * 1.5) return { goal: this.guide, target: this.guide };
+      this.guide = -1;
+    }
     this.markTimer -= dt;
     if (this.markTimer <= 0) {
       this.markTimer = 0.4;
@@ -374,6 +466,8 @@ class App {
         walker.update(dt, want);
         game.update(dt, { tile: walker.tile, touching: walker.touching(), flying: walker.flying, autoWalking: walker.auto && walker.moving });
       }
+      game.clock.ahead += (this.speed - 1) * dt * 1000; // nature keeps up with the test tool
+      this.#travel(dt);
       this.sinceSave += dt;
       if (this.sinceSave > AUTOSAVE) this.save();
     }
@@ -383,7 +477,8 @@ class App {
     this.hud.el.classList.toggle('away', !this.playing);
     this.hud.el.classList.toggle('globe', globe);
     show(this.labels.el, this.playing);
-    show(this.back, this.playing && globe && !this.hints.reveal);
+    show(this.back, this.playing && globe && !this.hints.reveal && !this.trip);
+    this.pins.update();
     if (!this.playing) return;
     this.hud.update(dt);
     this.labels.update(dt);

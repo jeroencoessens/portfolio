@@ -106,8 +106,8 @@ export class Bot {
     }
   }
 
-  /** Stand on a peaceful tile, or on a farm that does not listen yet, until there is enough pity. */
-  #earnPity(amount) {
+  /** Stand on a peaceful tile, or on a farm that does not listen yet, until there is enough insight. */
+  #earnInsight(amount) {
     const { game } = this;
     if (!(game.econ.pity.perTick > 0)) return false;
     const place = game.nearest(this.tile, (t) => (game.state[t] === STATE.BUILT ? !game.partners.has(t) : game.state[t] === STATE.FARMED && !game.canChange(t)), 40);
@@ -129,13 +129,13 @@ export class Bot {
         if (!game.readyNear().length) this.go(next);
         this.wait(REACTION);
         const ready = game.readyNear();
-        while (ready.length > 1 && !game.canLiberate(ready)) ready.pop(); // as many as the pity allows
+        while (ready.length > 1 && !game.canLiberate(ready)) ready.pop(); // as many as the insight allows
         game.liberate(ready);
         return;
       }
-      // Without debt, pity has to be earned first. Get enough for a few tiles at once.
+      // Without debt, insight has to be earned first. Get enough for a few tiles at once.
       const tiles = [here, ...sphere.within(here, 6)].filter((t) => game.state[t] === STATE.READY).length;
-      if (this.#earnPity(econ.liberation.pityCost * Math.min(5, tiles))) return;
+      if (this.#earnInsight(econ.liberation.pityCost * Math.min(5, tiles))) return;
     }
 
     // Grow a partner when it can be paid in one visit.
@@ -173,7 +173,7 @@ export class Bot {
       return;
     }
 
-    // Nothing left in reach: found a partner further out, or earn the pity for it.
+    // Nothing left in reach: found a partner further out, or earn the insight for it.
     const outside = game.nearest(here, (t) => game.isOpen(t) && !game.reach[t] && sphere.neighboursOf(t).some((m) => game.state[m] === STATE.FARMED), 40);
     if (outside !== undefined) {
       const option = game.buildOptions(outside).filter((o) => o.affordable).sort((a, b) => (a.resource === 'PITY' ? -1 : 1))[0];
@@ -185,8 +185,8 @@ export class Bot {
         return;
       }
     }
-    const pityFarm = game.nearest(here, (t) => game.state[t] === STATE.FARMED && !game.canChange(t), 40);
-    if (pityFarm !== undefined) this.go(pityFarm);
+    const deafFarm = game.nearest(here, (t) => game.state[t] === STATE.FARMED && !game.canChange(t), 40);
+    if (deafFarm !== undefined) this.go(deafFarm);
     this.wait(5);
   }
 

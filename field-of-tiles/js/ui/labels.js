@@ -1,13 +1,15 @@
 /** Labels and floating numbers that stick to places in the world. */
 import * as THREE from 'three';
-import { h, amount, setText, show, short, plural } from './dom.js';
+import { h, amount, setText, show, short, plural, duration } from './dom.js';
 import { icon } from './icons.js';
+import { doorstep } from '../view/creatures.js';
 
 const FAR = 20; // steps
+const NEAR = 6; // from here you see who lives in a wild place
 const MAX_PARTNERS = 8;
 const MAX_FLOATS = 26;
 const PHONE = { menu: 362, edge: 66 }; // upright, the menu is a column on the right
-const FLOATING = ['gather', 'pity', 'peace', 'liberate', 'action', 'levelup'];
+const FLOATING = ['gather', 'pity', 'peace', 'liberate', 'action', 'levelup', 'wild'];
 
 export class Labels {
   constructor(app) {
@@ -18,6 +20,7 @@ export class Labels {
     this.timer = 0;
     this.list = [];
     this.top = 0; // labels stay below the resources, the mission and a message
+    this.buttons = [];
   }
 
   attach(game) {
@@ -54,6 +57,13 @@ export class Labels {
     const steps = (t) => sphere.angleBetween(here, t) / sphere.spacing;
     const list = []; // the most important first, see #put
     if (game.wildlife.subject) list.push({ key: `s${game.wildlife.subject.tile}`, tile: game.wildlife.subject.tile, height: 2.6, subject: game.wildlife.subject });
+    const beside = app.hud.current?.some((b) => b.id === 'talk') && game.talks.near(here); // the button is enough
+    if (app.panels.name !== 'talk') for (const who of game.talks.people) if (!who.done && who !== beside && steps(who.tile) < FAR) list.push({ key: who.id, tile: who.tile, height: 3.3, who });
+    for (const p of game.wild.places.values()) {
+      if (p.tile === here && !p.guest) continue; // the status line tells you
+      const near = steps(p.tile) < NEAR;
+      if (near || (p.guest && steps(p.tile) < FAR)) list.push({ key: `w${p.tile}${p.guest ? near : ''}`, tile: p.tile, height: p.guest ? 4 : 2.2, place: p, near });
+    }
     if (game.tutorial.done || game.tutorial.current === 'invest') {
       for (const p of [...game.partners.values()].filter((q) => steps(q.tile) < FAR).sort((a, b) => steps(a.tile) - steps(b.tile)).slice(0, MAX_PARTNERS)) {
         list.push({ key: `p${p.tile}`, tile: p.tile, height: p.advisor ? 3.6 : 3, partner: p });
@@ -75,7 +85,13 @@ export class Labels {
       const text = h('em');
       return { el: h('div.label', {}, h('div.plate.two', {}, h('b', {}, item.guardian.name), text)), text };
     }
-    return { el: h('div.label', {}, h('button', { type: 'button', tabindex: '-1', onclick: () => this.app.act('photo') }, icon('photo'), item.subject.species.name)) };
+    if (item.place && !item.place.guest) {
+      const text = h('span');
+      return { el: h('div.label', {}, h('div.plate', {}, icon('clock'), text)), text };
+    }
+    if (item.who) return { el: h('div.label', {}, h('button', { type: 'button', tabindex: '-1', onclick: () => this.app.talk(item.who) }, icon('talk'), `${item.who.name} wants to talk`)) };
+    const act = () => (item.place ? this.app.meet(item.tile) : this.app.act('photo'));
+    return { el: h('div.label', {}, h('button', { type: 'button', tabindex: '-1', onclick: act }, icon('photo'), item.subject?.species.name ?? (item.near ? item.place.guest.name : 'Someone moved in'))) };
   }
 
   update(dt) {
@@ -88,6 +104,7 @@ export class Labels {
       this.timer = 0.2;
       this.#choose();
       this.top = app.hud.edge + 8;
+      this.buttons = [...app.hud.actions.children, app.hud.corner].map((b) => b.getBoundingClientRect()); // labels make room for these
       for (const l of this.labels.values()) [l.width, l.height] = [l.el.offsetWidth, l.el.offsetHeight];
     }
     const wanted = new Set(), taken = [];
@@ -98,7 +115,7 @@ export class Labels {
         let l = this.labels.get(item.key);
         if (!l) {
           l = this.#make(item);
-          l.point = view.place.position(item.tile, item.height);
+          l.point = item.who ? doorstep(view.place, item.tile, item.height) : view.place.position(item.tile, item.height);
           this.labels.set(item.key, l);
           this.el.append(l.el);
           this.timer = 0; // measure it in the next frame, so it stays on screen
@@ -112,7 +129,8 @@ export class Labels {
           }
           setText(l.cost.querySelector('b'), short(p.left));
           show(l.mark, !p.hadMission && game.tutorial.done);
-        } else if (item.guardian) setText(l.text, item.guardian.left ? `${plural(item.guardian.left, 'farm')} left` : 'has a gift for you');
+        } else if (item.place && !item.place.guest) setText(l.text, duration(game.wild.left(item.place)));
+        else if (item.guardian) setText(l.text, item.guardian.left ? `${plural(item.guardian.left, 'farm')} left` : 'has a gift for you');
         this.#put(l, 1, taken);
       }
     }
@@ -149,7 +167,8 @@ export class Labels {
       const half = width / 2 + 8;
       x = Math.max(half, Math.min(view.width - view.rig.covered.right - (besideMenu ? PHONE.edge : 0) - half, x));
       const gap = label.visible ? 0 : 12; // a hidden one needs some room to come back, so it never flickers
-      visible = !taken.some((o) => Math.abs(o.x - x) < (o.width + width) / 2 + gap && y - height < o.y + gap && o.y - o.height < y + gap);
+      visible = !taken.some((o) => Math.abs(o.x - x) < (o.width + width) / 2 + gap && y - height < o.y + gap && o.y - o.height < y + gap)
+        && !this.buttons.some((b) => b.left - gap < x + width / 2 && x - width / 2 < b.right + gap && b.top - gap < y && y - height < b.bottom + gap);
       if (visible) taken.push({ x, y, width, height });
     }
     if (label.visible !== visible) {

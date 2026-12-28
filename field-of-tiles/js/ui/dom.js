@@ -38,6 +38,21 @@ export function short(n) {
 }
 export const full = (n) => Math.round(n).toLocaleString('en-US');
 export const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+/** "40 s", "12 min", "3 h 5 min", "20 h", "3 days" */
+export function duration(seconds) {
+  if (seconds < 60) return `${Math.ceil(seconds)} s`;
+  const minutes = Math.ceil(seconds / 60);
+  const hours = Math.floor(minutes / 60), rest = hours < 10 && minutes % 60;
+  if (hours >= 48) return `${Math.floor(hours / 24)} days`;
+  return [hours && `${hours} h`, rest && `${rest} min`].filter(Boolean).join(' ');
+}
+/** "today at 18:40" */
+export function moment(time, now) {
+  const day = (t) => new Date(t).toDateString();
+  const date = new Date(time);
+  const name = day(time) === day(now) ? 'today' : day(time) === day(now + 864e5) ? 'tomorrow' : `on ${date.toLocaleDateString('en', { weekday: 'long' })}`;
+  return `${name} at ${date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+}
 export const plural = (n, one, many = `${one}s`) => `${full(n)} ${n === 1 ? one : many}`;
 
 /** Icon with an amount, used for prices and rewards. */
@@ -55,6 +70,9 @@ export function show(el, visible) {
 export function enable(el, on) {
   if (el.disabled === on) el.disabled = !on;
 }
+
+/** On an iPhone or iPad, but not started from the home screen. Browsers there delete a save after a week without a visit. */
+export const forgets = () => globalThis.navigator?.standalone === false;
 
 const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 /** Play a short movement. It can start again at once, without the browser having to lay out the page in between. */

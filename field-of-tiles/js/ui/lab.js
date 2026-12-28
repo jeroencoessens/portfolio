@@ -6,11 +6,11 @@ import { h, button, amount, clock, full, setText } from './dom.js';
 import { lineChart } from './chart.js';
 import { makeLink, readChanges } from './share.js';
 import { forecast } from '../sim/bot.js';
-import { STANDARD, UNITY_ECONOMY, applyChanges, economy, getChanges, getPath, setPath } from '../config/economy.js';
+import { UNITY_ECONOMY, applyChanges, differences, economy, getChanges, getPath, setPath, standardEconomy } from '../config/economy.js';
 import { PRESETS, TUNABLES } from '../config/tunables.js';
 import { REGIONS, RESOURCES } from '../config/content.js';
 
-const YOURS = '#d28e05', UNITY = '#338ced'; // checked for colour blindness on this background
+const YOURS = '#d28e05', STANDARD = '#338ced'; // checked for colour blindness on this background
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8]; // every forecast is the average of eight playthroughs ...
 const NOISE = 5; // ... which still differ by a few percent by chance
 const METRICS = [
@@ -20,10 +20,10 @@ const MILESTONES = ['First Advisor', 'First hub freed', '10 tiles freed', '25 ti
 
 let minutes = 20;
 let metric = 'freed';
-const unityRuns = new Map(); // minutes + planet -> forecast, it never changes
+const standardRuns = new Map(); // minutes + planet -> forecast, it never changes
 
 export function lab(app) {
-  const chart = lineChart({ label: 'Forecast: progress over time with your numbers and with the Unity numbers. Use the arrow keys to read values.', x: (v) => `${Math.round(v / 60)} min`, y: (v) => full(v) });
+  const chart = lineChart({ label: 'Forecast: progress over time with your numbers and with the standard numbers. Use the arrow keys to read values.', x: (v) => `${Math.round(v / 60)} min`, y: (v) => full(v) });
   const legend = h('ul.legend');
   const table = h('table');
   const verdict = h('p.verdict', { role: 'status' });
@@ -34,20 +34,20 @@ export function lab(app) {
 
   function draw() {
     if (!result) return;
-    const { yours, unity } = result;
+    const { yours, standard } = result;
     const line = (run, name, color) => ({ name, color, points: run.samples.map((p) => ({ x: p.time, y: p[metric] })) });
-    const changed = yours !== unity;
-    chart.draw(changed ? [line(yours, 'Your numbers', YOURS), line(unity, 'Unity', UNITY)] : [line(unity, 'Unity', UNITY)]);
-    legend.replaceChildren(...(changed ? [['Your numbers', YOURS], ['Unity', UNITY]] : []).map(([name, color]) => h('li', {}, h('i.line', { style: { background: color } }), name)));
-    const [a, b] = [yours.samples.at(-1).freed, unity.samples.at(-1).freed];
+    const changed = yours !== standard;
+    chart.draw(changed ? [line(yours, 'Your numbers', YOURS), line(standard, 'Standard', STANDARD)] : [line(standard, 'Standard', STANDARD)]);
+    legend.replaceChildren(...(changed ? [['Your numbers', YOURS], ['Standard', STANDARD]] : []).map(([name, color]) => h('li', {}, h('i.line', { style: { background: color } }), name)));
+    const [a, b] = [yours.samples.at(-1).freed, standard.samples.at(-1).freed];
     const percent = Math.round((100 * a) / Math.max(1, b)) - 100;
-    setText(verdict, !changed ? `Unity’s numbers: ${full(b)} tiles freed in ${minutes} minutes`
-      : `Yours: ${full(a)} tiles in ${minutes} minutes, Unity: ${full(b)}. ${Math.abs(percent) < NOISE ? 'About the same pace' : `${Math.abs(percent)}% ${percent > 0 ? 'faster' : 'slower'}`}`);
+    setText(verdict, !changed ? `The standard: ${full(b)} tiles freed in ${minutes} minutes`
+      : `Yours: ${full(a)} tiles in ${minutes} minutes, standard: ${full(b)}. ${Math.abs(percent) < NOISE ? 'About the same pace' : `${Math.abs(percent)}% ${percent > 0 ? 'faster' : 'slower'}`}`);
     const when = (run, name) => (run.milestones[name] === undefined ? '–' : clock(run.milestones[name]));
-    table.replaceChildren(h('tr', {}, h('th', {}, 'Reached after'), h('th', {}, 'Yours'), h('th', {}, 'Unity')),
-      ...MILESTONES.filter((m) => m in yours.milestones || m in unity.milestones).map((m) => h('tr', {}, h('td', {}, m), h('td', {}, when(yours, m)), h('td', {}, when(unity, m)))),
+    table.replaceChildren(h('tr', {}, h('th', {}, 'Reached after'), h('th', {}, 'Yours'), h('th', {}, 'Standard')),
+      ...MILESTONES.filter((m) => m in yours.milestones || m in standard.milestones).map((m) => h('tr', {}, h('td', {}, m), h('td', {}, when(yours, m)), h('td', {}, when(standard, m)))),
       h('tr', {}, h('th', {}, `After ${minutes} min`), h('th', {}, ''), h('th', {}, '')),
-      ...METRICS.map(({ id, name }) => h('tr', {}, h('td', {}, name), h('td', {}, full(yours.samples.at(-1)[id])), h('td', {}, full(unity.samples.at(-1)[id])))));
+      ...METRICS.map(({ id, name }) => h('tr', {}, h('td', {}, name), h('td', {}, full(yours.samples.at(-1)[id])), h('td', {}, full(standard.samples.at(-1)[id])))));
   }
 
   /** Average of a few runs, one per turn of the event loop so the game keeps moving. */
@@ -69,15 +69,15 @@ export function lab(app) {
     const mine = ++job;
     plot.classList.add('busy');
     const key = `${minutes}:${app.sphere.divisions}:${app.world.seed}`;
-    if (!unityRuns.has(key)) {
-      const base = await run(UNITY_ECONOMY, mine);
+    if (!standardRuns.has(key)) {
+      const base = await run(standardEconomy, mine);
       if (!base) return;
-      unityRuns.set(key, base);
+      standardRuns.set(key, base);
     }
-    const unity = unityRuns.get(key);
-    const yours = Object.keys(getChanges()).length ? await run(structuredClone(economy), mine) : unity;
+    const standard = standardRuns.get(key);
+    const yours = differences(getChanges()) ? await run(structuredClone(economy), mine) : standard;
     if (!yours || mine !== job) return;
-    result = { yours, unity };
+    result = { yours, standard };
     plot.classList.remove('busy');
     draw();
   }
@@ -101,11 +101,12 @@ export function lab(app) {
   const badges = new Map();
 
   function row([path, label, min, max, step, help]) {
-    const original = getPath(UNITY_ECONOMY, path);
+    const original = getPath(standardEconomy, path), unity = getPath(UNITY_ECONOMY, path);
     const id = `tune-${path.replaceAll('.', '-')}`;
     const isSwitch = typeof original === 'boolean';
-    const was = h('div.was', { hidden: true }, h('span', {}, `Unity: ${isSwitch ? (original ? 'on' : 'off') : original.toLocaleString(undefined, { maximumFractionDigits: 4 })}`), button('Undo', { onclick: () => set(original) }));
-    const text = h('label', { for: id }, label, help && h('small', {}, help));
+    const print = (value) => (isSwitch ? (value ? 'on' : 'off') : value.toLocaleString(undefined, { maximumFractionDigits: 4 }));
+    const was = h('div.was', { hidden: true }, h('span', {}, `Standard: ${print(original)}`), button('Undo', { onclick: () => set(original) }));
+    const text = h('label', { for: id }, label, h('small', {}, [help, unity !== original && `Unity: ${print(unity)}.`].filter(Boolean).join(' ')));
     let number, slider;
     const set = (value, from) => {
       setPath(economy, path, value);
@@ -147,18 +148,15 @@ export function lab(app) {
   });
   const summary = h('p.small.soft', { role: 'status' });
   const presetAbout = h('p.small.soft', {}, 'Pick a starting point, then change what you like.');
-  const ours = { name: 'Standard', about: 'What every new player gets, from js/config/economy.js.', changes: STANDARD };
-  const presets = Object.keys(STANDARD).length ? [ours, ...PRESETS] : PRESETS;
 
   function changed() {
-    const changes = getChanges();
-    const count = Object.keys(changes).length;
+    const count = differences(getChanges());
     for (const { badge, paths } of badges.values()) {
-      const n = paths.filter((p) => p in changes).length;
+      const n = paths.filter((p) => getPath(economy, p) !== getPath(standardEconomy, p)).length;
       badge.hidden = !n;
       setText(badge, `${n} changed`);
     }
-    setText(summary, count ? `${count} ${count === 1 ? 'number differs' : 'numbers differ'} from Unity.` : 'All numbers are the Unity values.');
+    setText(summary, count ? `${count} ${count === 1 ? 'number differs' : 'numbers differ'} from the standard.` : 'These are the standard numbers.');
     app.keepEconomy();
     later();
   }
@@ -198,6 +196,8 @@ export function lab(app) {
     h('div.row', {}, give),
     h('p.small.soft', {}, 'Speed of time'),
     segment([1, 2, 5, 10].map((n) => ({ id: n, name: `${n}×` })), app.speed, (n) => { app.speed = n; }),
+    h('p.small.soft', {}, 'Skip time, as if you closed the game'),
+    h('div.row', {}, [[1, '1 hour'], [4, '4 hours'], [24, '1 day']].map(([hours, name]) => button(name, { icon: 'clock', onclick: () => app.skip(hours) }))),
     h('div.row', {}, places,
       button('All vehicles', { onclick: () => ['boat', 'bus', 'plane'].forEach((v) => app.game.vehicles.add(v)) }),
       button('Finish farms in reach', { onclick: () => app.finishFarms() }))));
@@ -213,7 +213,7 @@ export function lab(app) {
         segment([10, 20, 40, 60].map((n) => ({ id: n, name: `${n} min` })), minutes, (n) => { minutes = n; recompute(); }),
         h('p.small.soft', {}, `The average of ${SEEDS.length} automatic games. Good for comparing, not for predicting real players.`)),
       h('details', {}, h('summary', {}, 'Milestones and values'), h('div.inside', {}, table)),
-      h('div.box', {}, h('div.row', {}, presets.map((p) => button(p.name, { onclick: () => {
+      h('div.box', {}, h('div.row', {}, PRESETS.map((p) => button(p.name, { onclick: () => {
         load(p.changes);
         setText(presetAbout, p.about);
       } }))), presetAbout, summary),

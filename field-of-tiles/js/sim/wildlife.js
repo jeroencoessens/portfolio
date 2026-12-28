@@ -3,7 +3,7 @@
  * that region; building can bring one out for a photo. More partner levels in a
  * region make rare species likelier.
  */
-import { REGIONS, FILLER_SPECIES, MIN_SPECIES } from '../config/content.js';
+import { REGIONS, FILLER_SPECIES, MIN_SPECIES, WILD } from '../config/content.js';
 import { latLonToUnit } from './hexasphere.js';
 import { KIND } from './worldgen.js';
 
@@ -78,6 +78,7 @@ export class Wildlife {
 
   onBuilt(tile, type) {
     this.photograph(false); // a new build settles the previous photo
+    if (type in WILD) return; // someone moves in later, see wild.js
     const area = this.regionOf(tile);
     if (!area.region.land || this.game.random() > this.chance(type)) return;
     const known = area.species.filter((s) => area.spotted.has(s.id));

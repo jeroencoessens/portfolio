@@ -1,0 +1,15 @@
+{
+  "name": "Field of Tiles",
+  "short_name": "Field of Tiles",
+  "description": "Walk around a hexagon planet, free farmed land and decide what grows there instead.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1a36",
+  "theme_color": "#0b1a36",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/icon-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

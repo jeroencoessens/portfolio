@@ -13,14 +13,14 @@ import { PRESETS } from '../js/config/tunables.js';
 
 const SETS = [
   ['Unity as shipped', {}],
-  ['No pity debt', { 'liberation.allowDebt': false }],
-  ['No pity debt, and 10 pity per tile', { 'liberation.allowDebt': false, 'liberation.pityCost': 10 }],
-  ['10 pity per tile, debt allowed', { 'liberation.pityCost': 10 }],
+  ['No insight debt', { 'liberation.allowDebt': false }],
+  ['No insight debt, and 10 insight per tile', { 'liberation.allowDebt': false, 'liberation.pityCost': 10 }],
+  ['10 insight per tile, debt allowed', { 'liberation.pityCost': 10 }],
   ['No signup power from Partner levels', { 'partner.powerPerLevel': 0 }],
   ['Only one farm at a time (touch distance 1.08)', { 'farm.contact': 1.08 }],
   ['10 steps per farm instead of 7', { 'farm.hits': 10 }],
   ['Each Partner level 1.6× as expensive, instead of 2×', { 'partner.growth': 1.6 }],
-  ...PRESETS.slice(1).map((p) => [`Preset: ${p.name}`, p.changes]),
+  ...PRESETS.filter((p) => p.name !== 'Unity').map((p) => [`Preset: ${p.name}`, p.changes]),
 ];
 const PLANETS = [4, 7, 11, 23];
 const PLAYERS = [1, 2, 3];

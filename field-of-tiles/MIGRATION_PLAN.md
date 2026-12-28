@@ -26,17 +26,22 @@ Source: `MyVeganWorld/` in the separate VeganWorld project (Unity 6000.5, URP, m
 js/config/   economy.js    every number that shapes pacing (start here)
              tunables.js   how the Economy Lab presents them, and the presets
              content.js    buildings, regions, species, all texts of the tutorial and hints
-             facts.js      land-use figures and their sources
+             facts.js      figures, facts and their sources
+             daily.js      friends and their stories, questions, goals of the day
+             farmers.js    who you can talk with, and what is said
              look.js       colours and light
-js/sim/      hexasphere, worldgen, rng, game (the rules), missions, wildlife, guardians,
-             tutorial, walker, save, bot (the automatic player behind the forecast)
-js/view/     scene, planet, ground, props, models, shapes, animals, creatures, player,
-             markers, particles, sky, camera, portraits, materials, place, pace
-js/ui/       hud, labels, hints, help, panels, lab, chart, landbar, start, input, sound,
-             situation, share, icons, dom
+js/sim/      hexasphere, worldgen, rng, states, game (the rules), missions, wildlife, guardians,
+             tutorial, walker, save, bot (the automatic player behind the forecast),
+             clock, wild, days (everything that goes on while the game is closed),
+             talks (talking with farmers)
+js/view/     scene, planet, ground, props, models, shapes, animals, people, creatures,
+             player, markers, particles, sky, camera, portraits, materials, place, pace
+js/ui/       hud, labels, pins, hints, help, panels, today, talk, source, lab, chart,
+             landbar, start, input, sound, situation, share, icons, dom
 js/main.js   connects the three
 tests/       rules and parity tests, plus a script that plays the real page
-tools/       local server, single-file export, comparison of economies, mask baking, test runner
+tools/       local server, single-file export, comparison of economies, simulation of
+             several days, mask baking, test runner
 gallery.html every model on one page
 ```
 
@@ -60,7 +65,7 @@ gallery.html every model on one page
 
 ## 4. The economy as shipped in Unity
 
-These are the values serialized in `EarthScene.unity` and the prefabs. They differ from the defaults in the scripts, and they are what a player actually gets.
+These are the values serialized in `EarthScene.unity` and the prefabs. They differ from the defaults in the scripts, and they are what a player of the Unity game actually gets. In the lab they are the preset Unity. What Unity calls pity is called insight here, see section 6.
 
 - **Farm tile**: 7 steps to win over, one every 0.5 s while standing on it. 1 signup per step, 5 on the last one. Industrial hubs give 5 and 25, and need an Advisor.
 - **No influence**: standing on a red tile gives 1 pity every 0.5 s instead. So does a peaceful tile, such as crops or a forest.
@@ -88,7 +93,7 @@ The web version teaches the core loop **in the real world, by doing it**, in fiv
 
 Then the camera pulls back to show the whole planet in red: *this is what is left*. That is the point of the game, so it is where the tutorial ends.
 
-Everything else (hubs, pity, missions, wildlife, guardians, auto-walk, water, far-away Partners) gets one hint the first time the player meets it. Only its title appears, for six seconds, and "More" opens the explanation. After that the hint moves to the Help button, which counts the ones nobody opened. The Help menu keeps them all, next to a summary of the five steps, the resources and the controls.
+Everything else (hubs, insight, talks, missions, wildlife, wild places, guardians, auto-walk, water, far-away Partners) gets one hint the first time the player meets it. Only its title appears, for six seconds, and "More" opens the explanation. After that the hint moves to the Help button, which counts the ones nobody opened. The Help menu keeps them all, next to a summary of the five steps, the resources and the controls.
 
 A small button in the bottom left corner sometimes offers background information, such as "What do we get back for it?". The answer opens only if the player is curious.
 
@@ -107,7 +112,7 @@ Where it makes sense, each one has a number or switch in `config/economy.js`.
 9. **CO₂ became CO₂e.** The 7.2 billion tonnes are CO₂ equivalents and our own calculation from published shares. The game says so.
 10. **The globe view keeps north up.**
 11. **Ocean layer left out.** It is switched off in the shipped scene.
-12. **Debt is still allowed.** As in Unity, liberating can push pity below zero. `liberation.allowDebt` turns that off, and the README explains why you may want to.
+12. **No more debt, and no cheap levels at the end.** In Unity, liberating can push pity below zero, and a Partner level never costs more than 6,400. Both take the choice out of the game after a while, as the README shows. `OUR_CHANGES` holds our numbers, the preset Unity has the old ones.
 13. **A sprout marks freed land.** That is where you can build, and in Unity it is hard to tell apart from wild land. `build.onlyFreed` opens up wild land too.
 14. **Income starts with your first building.** Unity pays nothing until its tutorial is over. Here the tutorial is part of the real game.
 15. **The daily sample is daily.** The Unity shop calls it that, but gives it as often as you ask.
@@ -115,10 +120,36 @@ Where it makes sense, each one has a number or switch in `config/economy.js`.
 17. **Tapping works up to six tiles away**, also during the tutorial. In Unity it works at any distance, but only after the tutorial.
 18. **Guardians stand on land without a farm.** They move to the nearest free tile when needed.
 19. **Two save problems are gone.** In Unity, buildings far away earn nothing after loading until you come near, and an unfinished mission is replaced by a new random one.
+20. **Pity became insight.** You also get it at crops, at a forest and from a talk, and there nobody deserves pity. It is what you learn from people, animals and places. In the code and in saves it is still `PITY`, so older planets keep working.
 
-## 7. How it was checked
+## 7. Added after the move: people, and reasons to come back
+
+The Unity game had no people to talk with, and one reason to come back: a free gift once a day. These parts are new, and a player who ignores them can still do everything else.
+
+| Part | Files | What it adds |
+|---|---|---|
+| Talking with farmers | `config/farmers.js`, `sim/talks.js`, `ui/talk.js`, `ui/pins.js`, `view/people.js` | Sixteen farmers with a story, at least one in every land region. The right question frees the farm and makes a Partner, anywhere on the planet. Others come up to you now and then. |
+| Wild places | `sim/wild.js`, `sim/clock.js` | Freed land that grows in real time. The longer it takes, the rarer the animal that moves in. |
+| Hours away | `sim/days.js` | Buildings earn a little while the game is closed. |
+| Friends | `config/daily.js`, `ui/today.js` | Three animals from the freed farms. Each visit tells the next part of a story, followed by a fact with its source. |
+| Goals and a question | `config/daily.js`, `ui/today.js` | Three small goals a day, and a question to guess at before the answer opens. |
+
+The rules behind them, worth keeping when you add something:
+
+1. **Waiting ends in something that stays**: an animal in the codex, a place that is healed, a part of a story.
+2. **Missing a day costs nothing.** Days are counted, never streaks. An animal waits as long as you need.
+3. **The longest wait is 20 hours, not 24**, so nobody has to come back later every day.
+4. **Hours away earn very little.** Eight hours are 1,440 payouts, so even 2% is worth almost ten minutes of normal income.
+5. **The stories are made up, the facts are not.** They are shown apart, and every fact has a source.
+6. **Time follows the clock of the device.** Whoever changes it only skips their own waiting, because nothing is shared between players.
+7. **Nobody is the enemy.** Every farmer has a good reason to go on. The answer that helps is about that reason, never about winning an argument.
+8. **A talk never fails.** The other answers show what matters to this person, and then you try again.
+9. **The whole planet takes part.** A part of the world may have more stories than another, but none has nothing, and none is closed.
+
+## 8. How it was checked
 
 - `tests/suite.js` compares the rules with the Unity numbers and with reference output of .NET's random generator. It runs in Node and in the browser.
 - After the build, the rules were compared with the Unity code once more, separately from the first reading. The base numbers matched. The touch distances, the rule for where you can build and a few timings did not, and were corrected. What still differs is in section 6.
-- `tests/play.js` plays the real page through its own buttons. The tutorial was completed this way on three planet sizes.
-- Layouts were checked at 13 sizes from 320 × 568 to 1920 × 1080 pixels, upright and sideways, in an emulated viewport. Real phones were not part of these checks.
+- `tests/play.js` plays the real page through its own buttons, talks included. The tutorial was completed this way on three planet sizes.
+- Layouts were checked at 14 sizes from 320 × 568 to 2560 × 1440 pixels, upright and sideways, in an emulated viewport.
+- The first minutes, the Today menu, a talk and the version on the home screen were also tried in Safari in the iPhone simulator (iOS 27). A real phone was not part of these checks.

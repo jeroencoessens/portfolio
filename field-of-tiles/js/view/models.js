@@ -62,6 +62,9 @@ function hall(s, advisor) {
   return s;
 }
 
+/** Spots around the middle of a tile, evenly spread and slowly further out. */
+const spiral = (i, from, step) => [Math.sin(i * 2.4) * (from + i * step), Math.cos(i * 2.4) * (from + i * step)];
+
 /** For models that stand on many tiles at once. */
 const simple = () => Object.assign(new Shape(), { simple: true });
 
@@ -170,6 +173,50 @@ export const MODELS = {
       s.next([0.95, 0, z]).tube(0.24, 0.24, 0.8, '#dfe5e6', { at: [0.95, 0.06, z], sides: 12 }).tube(0.25, 0.25, 0.13, ['#8dc63f', '#f0a13a', '#d98a86'][i], { at: [0.95, 0.42, z], sides: 12 }).ball(0.24, '#c4cccd', { at: [0.95, 0.86, z], size: [1, 0.45, 1] });
     }
     for (const x of [-0.3, 0.35, 1.0]) s.next([x, 0, 1.15]).box(0.05, 0.24, 0.05, '#8c9698', { at: [x, 0.05, 1.15] }).box(0.56, 0.04, 0.48, '#2f4f8a', { at: [x, 0.28, 1.15], turn: [0.5, 0, 0] });
+    return s;
+  },
+
+  // Wild places. The pieces come up one by one while they grow. The middle stays free for the animal that moves in.
+  MEADOW() {
+    const s = new Shape();
+    const colors = ['#f6e27a', '#e98fbd', '#f4f1e8', '#f2a04a', '#b79be8'];
+    for (let i = 0; i < 20; i++) {
+      const [x, z] = spiral(i, 0.75, 0.053);
+      s.next([x, 0, z], true).spikes(x, z, 0.42 + (i % 3) * 0.07, i % 2 ? '#a9c25a' : '#8fb04c', 4, i);
+      for (const [dx, dz, tall] of [[0.16, 0.1, 0.42], [-0.14, 0.17, 0.34]]) {
+        s.cone(0.03, tall, '#7f9c48', { at: [x + dx, 0, z + dz], sides: 4, sway: 0.4 }).ball(0.085, colors[(i + (dx > 0 ? 0 : 2)) % 5], { at: [x + dx, tall, z + dz], detail: 0, sway: 0.4 });
+      }
+    }
+    return s;
+  },
+  THICKET() {
+    const s = new Shape();
+    const greens = ['#7f9c3f', '#96ad47', '#6d8f42'];
+    for (let i = 0; i < 15; i++) {
+      const [x, z] = spiral(i, 0.95, 0.055);
+      s.next([x, 0, z], true);
+      if (i % 3 === 1) s.spikes(x, z, 0.55, '#a9b94c', 5, i);
+      else if (i === 6 || i === 12) s.tree(x, z, 1.15, '#8fa845');
+      else {
+        const r = 0.32 + (i % 4) * 0.05;
+        s.bush(x, z, r, greens[i % 3]);
+        for (const a of [0.4, 1.7, 3.1, 4.6]) s.ball(0.055, i % 2 ? '#c93a4b' : '#4a4a8c', { at: [x + Math.sin(a) * r * 0.85, r * 0.85, z + Math.cos(a) * r * 0.85], detail: 0 });
+      }
+    }
+    return s;
+  },
+  WOODLAND() {
+    const s = new Shape();
+    const greens = ['#6f9440', '#83a546', '#5f8a45', '#95ab4c'];
+    for (let i = 0; i < 8; i++) {
+      const [x, z] = spiral(i, 0.9, 0.09);
+      s.next([x, 0, z], true);
+      if (i % 2) s.bush(x, z, 0.24, '#7f9c3f');
+      else s.spikes(x, z, 0.42, '#8fae48', 5, i);
+    }
+    s.next([-0.75, 0, 0.75]).limb([-1.05, 0.12, 0.55], [-0.45, 0.12, 0.95], 0.13, 0.11, '#7a5a42').ball(0.09, '#d9563f', { at: [-0.72, 0.28, 0.76], size: [1, 0.6, 1] });
+    const trees = [[1.3, 0.2, 2.1], [-1.3, -0.25, 2.3], [0.3, -1.35, 2.4], [-0.5, 1.4, 1.75], [0.95, 1.05, 1.9], [-0.95, -1.15, 2.0], [1.15, -0.95, 2.2]];
+    trees.forEach(([x, z, h], i) => (i === 2 || i === 5 ? s.next([x, 0, z], true).fir(x, z, h * 0.95, '#48724a') : s.next([x, 0, z], true).tree(x, z, h, greens[i % 4])));
     return s;
   },
 

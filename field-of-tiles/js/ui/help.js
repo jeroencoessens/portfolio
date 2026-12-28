@@ -9,8 +9,8 @@ import { TILES } from '../config/look.js';
 const COLOURS = { partner: TILES.partner, gather: TILES.farm, liberate: TILES.ready, grow: BUILDINGS.FOREST.palette[1], invest: '#ffd23a' };
 
 const CONTROLS = [
-  ['Move', 'Drag anywhere, or W A S D'], ['Sprint', 'Drag further, or hold Shift'], ['Main action', 'E or Space'], ['Build', 'B'], ['Photograph', 'P'],
-  ['Zoom', 'Scroll or pinch'], ['Turn the camera', 'Right mouse button, or Z and X'], ['Auto-walk', 'Q'], ['Globe', 'M'], ['Economy lab', 'L'], ['Help', '?'],
+  ['Move', 'Drag anywhere, or W A S D'], ['Sprint', 'Drag further, or hold Shift'], ['Main action', 'E or Space'], ['Build', 'B'], ['Talk', 'G'], ['Photograph', 'P'],
+  ['Zoom', 'Scroll or pinch'], ['Turn the camera', 'Right mouse button, or Z and X'], ['Auto-walk', 'Q'], ['Today', 'N'], ['Globe', 'M'], ['Economy lab', 'L'], ['Help', '?'],
 ];
 
 /** @param {'hints'} [part] scroll to the list of hints */

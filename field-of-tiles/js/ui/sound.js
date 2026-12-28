@@ -30,7 +30,11 @@ export class Sound {
     on('photo', ({ flash }) => flash && [0, 0.09].forEach((t) => this.noise(0.04, 3800, 0.3, t)));
     on('subject', () => this.chord([5, 7, 5], 0.09, 0.12));
     on('mission', ({ change }) => change === 'rewarded' ? this.chord([0, 2, 4, 5, 7, 9], 0.08, 0.18) : change === 'start' && this.chord([4, 2], 0.12, 0.12));
+    on('grown', () => this.chord([4, 6, 8], 0.14, 0.12));
+    on('goal', () => this.chord([2, 4, 7], 0.08, 0.16, 0.2));
     on('guardian', () => this.chord([0, 4, 5, 9], 0.12, 0.2));
+    on('visitor', () => this.chord([4, 2, 4], 0.13, 0.1));
+    on('talked', () => this.chord([2, 4, 5, 7, 9], 0.11, 0.16));
   }
 
   once(key, gap, play) {

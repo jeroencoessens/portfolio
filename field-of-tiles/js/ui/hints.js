@@ -7,11 +7,14 @@
  */
 import { h, rich, button } from './dom.js';
 import { icon } from './icons.js';
-import { HINTS } from '../config/content.js';
+import { BUILDINGS, HINTS } from '../config/content.js';
+import { goalText } from '../config/daily.js';
 import { FACTS, SOURCES } from '../config/facts.js';
 
 const PAUSE = 8; // seconds between two hints
 const FACT_SECONDS = 30;
+const TODAY = 360; // seconds you played before the hint about the daily things
+const CLOSE = 6; // steps
 
 export class Hints {
   constructor(app) {
@@ -35,6 +38,7 @@ export class Hints {
     this.still = 0; // seconds without moving
     this.next = null;
     this.revealIn = 0;
+    this.inviteIn = game.tutorial.done && !game.talks.count ? 4 : 0; // seconds until somebody wants to talk
     this.closeReveal();
     this.fact.hidden = true;
     const on = (type, fn) => game.on(type, (e) => this.game === game && fn(e));
@@ -46,7 +50,11 @@ export class Hints {
         this.app.hud.note('The rules are in Help', { icon: 'help', seconds: 6 });
         this.app.hud.pointToHelp();
         this.offer('start', 3);
-      } else this.revealIn = 2.3; // first enjoy the moment
+        this.inviteIn = 7;
+      } else {
+        this.revealIn = 2.3; // first enjoy the moment
+        this.inviteIn = 3;
+      }
     });
     on('blocked', ({ hub }) => {
       this.hint(hub ? 'hub' : 'noReach');
@@ -66,11 +74,24 @@ export class Hints {
       this.hint('species');
       this.offer('species', 6);
     });
-    on('photo', ({ species, isNew, flash }) => {
+    on('photo', ({ species, isNew, flash, wild }) => {
       if (flash) this.app.hud.note(rich(isNew ? `New in your codex: <b>${species.name}</b>` : `Lovely picture: <b>${species.name}</b>`), { icon: 'photo' });
-      if (isNew) this.offer('photo', 5);
+      if (wild) this.offer('grown', 5);
+      else if (isNew) this.offer('photo', 5);
     });
     on('guardian', ({ guardian, change }) => this.app.hud.note(rich(change === 'ready' ? `<b>${guardian.name}</b> has a gift for you` : `You received a <b>${guardian.reward}</b>`), { icon: 'gift', seconds: 8 }));
+    on('grown', ({ type }) => {
+      if (this.app.panels.name === 'today') return; // it shows there
+      this.app.hud.note(rich(`An animal moved into your <b>${BUILDINGS[type].name.toLowerCase()}</b>`), { icon: 'leaf', seconds: 7 });
+      this.hint('grown');
+    });
+    on('short', () => this.hint('short', true));
+    on('visitor', ({ who }) => this.#invite(who));
+    on('gone', ({ who }) => {
+      if (this.app.guide === who.tile) this.app.guide = -1;
+    });
+    on('talked', () => this.offer('talked', 5));
+    on('goal', ({ goal }) => this.app.hud.note(rich(`Goal of today: <b>${goalText(goal)}</b>`)));
     on('promoted', () => this.app.hud.note(rich('Your Partner is now an <b>Advisor</b>'), { seconds: 8 }));
   }
 
@@ -103,6 +124,19 @@ export class Hints {
     const { game } = this;
     const { tile } = this.app.walker;
     if (game.isOpen(tile) && !game.isSite(tile)) this.hint('wild', urgent);
+  }
+
+  /** Somebody wants to talk: say who, and show the way when it is close. */
+  #invite(who) {
+    const { app, game } = this;
+    if (!who || app.walker.flying) return;
+    const { sphere } = game;
+    const close = sphere.angleBetween(app.walker.tile, who.tile) < sphere.spacing * CLOSE * 3;
+    app.hud.note(rich(`<b>${who.name}</b> wants to talk. ${close ? 'Follow the arrow' : 'See Today'}`), { icon: 'talk', seconds: 8 });
+    if (!close) return;
+    this.queue = this.queue.filter((id) => id !== 'talk'); // that hint would say the same
+    if (!app.settings.hints.includes('talk')) app.settings.hints.push('talk');
+    if (!app.walker.auto) app.guide = who.tile;
   }
 
   // ── Facts: only when the player is curious ────────────────────────────
@@ -159,9 +193,10 @@ export class Hints {
     if (!game) return;
     const hinting = this.tip?.isConnected;
     if (!hinting) this.wait -= dt;
-    if (this.revealIn > 0 && (this.revealIn -= dt) <= 0) this.#showReveal();
+    if (this.revealIn > 0 && (this.revealIn = Math.max(0, this.revealIn - dt)) === 0) this.#showReveal();
     this.#notice(dt);
     const quiet = !app.view.rig.globe && !app.panels.name;
+    if (this.inviteIn > 0 && quiet && !this.revealIn && (this.inviteIn -= dt) <= 0) this.#invite(game.talks.next());
     if (this.wait <= 0 && this.queue.length && quiet && !hinting) {
       const id = this.tipId = this.queue.shift();
       app.settings.hints.push(id);
@@ -189,11 +224,17 @@ export class Hints {
     const { walker } = this.app;
     this.still = walker.moving || walker.flying ? 0 : this.still + dt;
     if (this.still > 2.5) this.wildLand();
+    if (this.still > 1 && game.readyNear().length && !game.canLiberate(game.payable())) this.hint('short', true);
     if (!game.tutorial.done || walker.tile === this.lastTile) return;
     this.lastTile = walker.tile;
     this.walked++;
     if (walker.onWater && !walker.flying && !game.vehicles.has('boat')) this.hint('water');
-    if (game.guardians.list.some((g) => !g.claimed && game.sphere.angleBetween(g.tile, walker.tile) < game.sphere.spacing * 6)) this.hint('guardian');
+    const near = (tile) => game.sphere.angleBetween(tile, walker.tile) < game.sphere.spacing * CLOSE;
+    if (game.guardians.list.some((g) => !g.claimed && near(g.tile))) this.hint('guardian');
+    if (!(this.inviteIn > 0) && game.talks.people.some((who) => !who.done && near(who.tile))) this.hint('talk');
+    const { wild, days, playTime } = game;
+    if (game.freed > 2 && !wild.grown && !wild.places.size && game.reach[walker.tile] && game.isSite(walker.tile)) this.hint('leave');
+    if (days.count && playTime > TODAY) this.hint('today');
     if (this.walked > 25 && game.resources.PITY >= 10 && !walker.auto) this.hint('autoWalk');
     if (game.isOpen(walker.tile) && !game.reach[walker.tile] && game.buildOptions(walker.tile).some((o) => o.affordable)) this.hint('outside');
   }

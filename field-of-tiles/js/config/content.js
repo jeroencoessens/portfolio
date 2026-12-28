@@ -6,11 +6,15 @@
 export const GAME_TITLE = 'Field of Tiles';
 export const GAME_QUESTION = 'How would you use the land on Earth?';
 
+/** What you learn from people, animals and places. Unity called it pity. Another word? Change it here, the rest follows. */
+const INSIGHT = 'Insight';
+const insight = INSIGHT.toLowerCase();
+
 export const RESOURCES = {
   SIGNUPS: { name: 'Signups', color: '#2f80ed', about: 'Support from residents. Spend them on buildings and on growing your Partners.' },
   VOTES: { name: 'Votes', color: '#e8500b', about: 'Political support. Found Partners anywhere and grow your Advisors.' },
   CREDITS: { name: 'Mission credits', color: '#7d55c0', about: 'Earned with real-world actions. Trade them in the shop.' },
-  PITY: { name: 'Pity', color: '#57490f', about: 'Compassion for animals you cannot help yet. Powers auto-walk and quick liberation.' },
+  PITY: { name: INSIGHT, color: '#57490f', about: 'What you learn from people, animals and places. Frees tiles, founds Partners and powers auto-walk.' },
 };
 
 /** Palettes are [dark, light] and come from the Unity build menu. */
@@ -23,13 +27,19 @@ export const BUILDINGS = {
   TOWNSHIP: { name: 'Township', palette: ['#3f5763', '#82bcd9'], about: 'Room for a community that lives with the land.' },
   CROPS: { name: 'Crops', palette: ['#50685b', '#8dc1a6'], about: 'Food grown for people instead of animals.' },
   NEW_TECH: { name: 'New Tech', palette: ['#63453f', '#d99082'], about: 'A food lab: plant-based and cultivated protein.' },
+  MEADOW: { name: 'Meadow', palette: ['#2f5550', '#8ad6b6'], about: 'Grass and flowers.' },
+  THICKET: { name: 'Thicket', palette: ['#2f5550', '#8ad6b6'], about: 'Shrubs and berries.' },
+  WOODLAND: { name: 'Woodland', palette: ['#2f5550', '#8ad6b6'], about: 'Young trees, close together.' },
 };
+
+/** Freed land you leave to nature, from quick to slow, and the animals that move in. */
+export const WILD = { MEADOW: 'common', THICKET: 'uncommon', WOODLAND: 'rare' };
 
 /** Buildings you walk around instead of through: distance from the middle of the tile, in world units. */
 export const SOLID = { hub: 1.55, PARTNER: 1.5, ADVISOR: 1.5, NEW_TECH: 1.5, TOWNSHIP: 1.6 };
 
 /** Order in the build menu. */
-export const BUILD_ORDER = ['FOREST', 'CROPS', 'TOWNSHIP', 'SANCTUARY', 'RESERVE', 'NEW_TECH', 'PARTNER', 'ADVISOR'];
+export const BUILD_ORDER = ['MEADOW', 'THICKET', 'WOODLAND', 'FOREST', 'CROPS', 'TOWNSHIP', 'SANCTUARY', 'RESERVE', 'NEW_TECH', 'PARTNER', 'ADVISOR'];
 
 export const TRADES = {
   SAMPLE: { name: 'Resource sample', note: 'Free once a day' },
@@ -68,7 +78,7 @@ export const TUTORIAL = {
   gather: { go: 'Stand on a <b>red tile</b>', act: 'Stay while residents <b>sign up</b>', done: 'Purple means ready for change',
     title: 'Stand on red tiles', text: 'Residents sign up, until the tile turns <b>purple</b>.' },
   liberate: { go: 'Go back to the <b>purple tile</b>', act: '<b>Liberate</b> this tile!', done: 'The animals and the land are free',
-    title: 'Liberate purple tiles', text: 'This frees the animals and the land. It costs {liberation.pityCost} <b>pity</b> per tile.' },
+    title: 'Liberate purple tiles', text: `This frees the animals and the land. It costs {liberation.pityCost} <b>${insight}</b> per tile.` },
   grow: { go: 'Walk to the <b>freed tile</b>', act: 'Now grow a <b>Forest</b> here', need: 'Gather <b>{n} more signups</b>', done: 'It earns signups every {income.interval} seconds',
     title: 'Build on freed land', text: 'Most buildings earn something every {income.interval} seconds. They also attract <b>wildlife</b>.' },
   invest: { go: 'Bring signups to your <b>Partner</b>', act: 'Stay here to <b>invest signups</b>', need: 'Gather <b>{n} more signups</b>', done: 'Your influence reaches further now',
@@ -77,16 +87,21 @@ export const TUTORIAL = {
 
 /** Shown once each, the first time the situation comes up: only the title, the text opens in a pop-up. The help menu keeps them all. */
 export const HINTS = {
-  noReach: { title: 'Standing here earns pity', text: 'Your influence does not reach this tile yet. Until it does, you earn <b>pity</b> here. It pays for freeing tiles, for auto-walk and for new Partners.' },
+  noReach: { title: `You earn ${insight} here`, text: `Your influence does not reach this tile yet. Until it does, you learn how things are here. That <b>${insight}</b> pays for freeing tiles, for auto-walk and for new Partners.` },
+  short: { title: `Freeing takes ${insight}`, text: `Every tile costs {liberation.pityCost} <b>${insight}</b>. You get it at peaceful places such as a forest, at farms that do not listen yet, from talks with farmers, and from your friends in Today.` },
+  talk: { title: 'Someone wants to talk', text: 'Few farmers chose it to be like this. <b>Ask what matters to them</b>, and listen. The right words free the farm at once. There are no wrong ones: you can always try again.' },
   hub: { title: 'This is an industrial hub', text: 'Only an <b>Advisor</b> can change these dark red tiles. Finish a Partner\'s mission to promote it.' },
   mission: { title: 'Your first mission', text: 'Finish it and your Partner becomes an <b>Advisor</b>, who can change industrial hubs.' },
   subject: { title: 'Wildlife! Take its picture', text: '<b>Photograph</b> it before the time is up, and it joins your animal codex.' },
   species: { title: 'How to get its picture', text: 'Build something near the place where it was spotted. Then it may come out for a <b>photo</b>.' },
   water: { title: 'You can only paddle here', text: 'With a <b>boat</b> you cross oceans fast. A guardian in Spain has one for you.' },
   guardian: { title: 'A guardian is near', text: 'Free every farm around the <b>guardian</b> and you get a vehicle.' },
-  autoWalk: { title: 'Tired of walking?', text: '<b>Auto-walk</b> takes you to the next red tile. It costs {pity.autoWalkPerSecond} pity per second.' },
+  autoWalk: { title: 'Tired of walking?', text: `<b>Auto-walk</b> takes you to the next red tile. It costs {pity.autoWalkPerSecond} ${insight} per second.` },
   outside: { title: 'Found a Partner here', text: 'A <b>new Partner</b> spreads your influence to another part of the planet.' },
   between: { title: 'Try standing between farms', text: 'Where red tiles meet, you win over <b>several farms at once</b>.' },
+  leave: { title: 'Let nature take over', text: 'Open the build menu on a freed tile and choose a <b>wild place</b>. It keeps growing while the game is closed. Then an animal moves in.' },
+  grown: { title: 'Someone waits for you', text: 'An animal lives in your wild place now. It waits as long as you need. Go there and <b>photograph</b> it for your codex.' },
+  today: { title: 'Something new every day', text: '<b>Today</b>, next to your resources, shows what grows, who you can visit and three small goals. You never lose anything by skipping a day.' },
   wild: { title: 'Nature keeps this tile', text: 'You build on <b>land you have freed</b>. Look for the sprouts.' },
 };
 

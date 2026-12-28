@@ -1,5 +1,5 @@
 /** Title screen with three save slots. The planet behind it is the real one, including your progress. */
-import { h, button, clock, plural } from './dom.js';
+import { h, button, clock, plural, forgets } from './dom.js';
 import { icon } from './icons.js';
 import { SLOTS } from '../sim/save.js';
 import { seedFromText } from '../sim/rng.js';
@@ -44,6 +44,7 @@ export class Start {
       (count > 0 || ownEconomy) && h('div.card', { style: { padding: '12px 14px' } }, h('p.small', {}, `${app.fromLink ? 'This link carries' : 'You are playing with'} ${count ? plural(count, 'changed number') : 'the standard numbers'}.`),
         h('div.row', {}, ownEconomy && use('Back to my own numbers', ownEconomy), count > 0 && use('Use the standard numbers'))),
       h('label.check', {}, h('span', {}, 'Show all farmland together'), together),
+      forgets() && !slots.some((s) => s.querySelector('.bin')) && h('p.small.soft', {}, 'This browser forgets a planet after a week without a visit. On your home screen it stays.'),
       h('p.small.soft', {}, 'Red is land used for farmed animals. Source: ', h('a', { href: SOURCES.land.url, target: '_blank', rel: 'noopener' }, 'Our World in Data')),
     ].filter(Boolean));
   }

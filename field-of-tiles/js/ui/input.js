@@ -37,7 +37,10 @@ export class Input {
       const p = this.pointers.get(e.pointerId);
       this.pointers.delete(e.pointerId);
       if (!p) return;
-      if (e.type === 'pointerup' && !p.moved && !p.pinched && !p.turn && e.timeStamp - p.at < 500) app.tap(p.x, p.y);
+      if (e.type === 'pointerup' && !p.moved && !p.pinched && !p.turn && e.timeStamp - p.at < 500) {
+        this.#once();
+        app.tap(p.x, p.y);
+      }
       this.#release();
     };
     pad.addEventListener('pointerup', end);
@@ -87,6 +90,20 @@ export class Input {
   #spread() {
     const [a, b] = [...this.pointers.values()];
     return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  /**
+   * A tap on the planet can open a menu right under your finger. The browser then
+   * gives the click of that same tap to the menu, and it would press a button there.
+   */
+  #once() {
+    const stop = (e) => {
+      if (e.target === this.pad) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener('click', stop, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener('click', stop, true), 350);
   }
 
   #release() {

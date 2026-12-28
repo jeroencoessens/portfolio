@@ -70,7 +70,8 @@ export class Props {
       const type = game.typeAt(t);
       const model = MODELS[type] ? type : 'PARTNER';
       const big = game.partners.has(t);
-      return [[model, [this.#batch(model).pieces + 1, 1, 1, 1], { spin: big ? 0 : spin + SIXTH / 2, scale: big ? 1.12 : 1 }]];
+      const grown = Math.max(0.12, game.wild.progress(t)); // wild places take their time, everything else stands at once
+      return [[model, [(this.#batch(model).pieces + 1) * grown, 1, 1, 1], { spin: big ? 0 : spin + SIXTH / 2, scale: big ? 1.12 : 1 }]];
     }
     // Wild land: a little life here and there, matching the colour of the ground.
     const { earth } = this.ground;

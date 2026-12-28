@@ -1,6 +1,6 @@
 /**
- * Plays the real page through its own controls: joystick, action buttons and
- * build menu. Handy after a change. Start a planet, then run this in the
+ * Plays the real page through its own controls: joystick, action buttons, build
+ * menu and talks. Handy after a change. Start a planet, then run this in the
  * browser console:
  *
  *   const { play } = await import('./tests/play.js'); play(3)
@@ -37,11 +37,22 @@ function build() {
   run(0.3);
 }
 
+/** Try the answers from top to bottom, like someone who does not know yet. */
+function talk() {
+  const { panels } = app;
+  const answer = panels.el.querySelector('.answers .btn');
+  if (answer) answer.click();
+  else panels.close();
+  run(0.3);
+}
+
 /** Where to go next outside the tutorial. */
 function nextTarget() {
   const { game, walker } = app;
   const { sphere, resources } = game;
   const here = walker.tile;
+  const { visitor } = game.talks;
+  if (visitor && !visitor.done) return visitor.tile;
   const partner = [...game.partners.values()]
     .filter((p) => resources[p.resource] >= p.left && sphere.angleBetween(here, p.tile) < sphere.spacing * 25)
     .sort((a, b) => a.left - b.left)[0];
@@ -58,7 +69,7 @@ function nextTarget() {
 export function play(minutes, until = () => false) {
   const { game } = app;
   const events = {};
-  for (const type of ['built', 'freed', 'levelup', 'promoted', 'mission', 'species', 'photo', 'guardian', 'ready', 'blocked']) {
+  for (const type of ['built', 'freed', 'levelup', 'promoted', 'mission', 'species', 'photo', 'guardian', 'ready', 'blocked', 'visitor', 'talked']) {
     game.on(type, (e) => {
       const name = [type, e.change, e.type].filter(Boolean).join(' ');
       events[name] = (events[name] ?? 0) + 1;
@@ -70,10 +81,15 @@ export function play(minutes, until = () => false) {
       build();
       continue;
     }
+    if (app.panels.name === 'talk') {
+      talk();
+      continue;
+    }
     const goal = game.tutorial.goal();
     const can = (id) => app.hud.current?.some((b) => b.id === id && !b.disabled);
     if (can('photo')) app.act('photo');
     if (can('guardian')) app.act('guardian');
+    if (can('talk')) app.act('talk');
     if (can('liberate')) app.act('liberate');
     const wants = goal
       ? goal.button === 'build'

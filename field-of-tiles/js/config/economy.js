@@ -3,18 +3,22 @@
  *
  * Try numbers live in the game with the Economy Lab (the flask button, or press
  * L). To make them the standard for everyone, press "Copy JSON" there and paste
- * the result here, after the equals sign. For example:
+ * the result here, after the equals sign. It lists what differs from Unity.
  *
- *   export const OUR_CHANGES = { "farm.hits": 5, "liberation.allowDebt": false };
+ * This is the preset "Full game", for playing over weeks:
  */
-export const OUR_CHANGES = {};
+export const OUR_CHANGES = {
+  'partner.maxCost': 100000, // levels keep getting dearer, otherwise another level is soon always the best buy
+  'liberation.allowDebt': false, // you earn insight before you spend it
+};
 
 /**
  * The values shipped in the Unity scene and prefabs (not the script defaults).
- * The lab and the tests compare with these, so leave the existing numbers alone
+ * The preset "Unity" and the tests use these, so leave the existing numbers alone
  * and use OUR_CHANGES. New buildings do go in here.
  *
- * Resources: SIGNUPS, VOTES, CREDITS (mission credits), PITY.
+ * Resources: SIGNUPS, VOTES, CREDITS (mission credits), PITY. On screen the last
+ * one is called Insight, see content.js. Its id stays, so saves and links keep working.
  */
 export const UNITY_ECONOMY = {
   /** Share of land types. Based on data, so change with care. Needs a new planet. */
@@ -37,7 +41,7 @@ export const UNITY_ECONOMY = {
   /** Industrial farms. They need an Advisor in reach. */
   hub: { signupsPerHit: 5, signupsWhenReady: 25 },
 
-  /** Pity: earned where you cannot help yet, spent on auto-walk and quick liberation. */
+  /** Insight: earned where you cannot help yet, spent on auto-walk and on freeing tiles. */
   pity: {
     perTick: 1, // every farm.hitInterval, on farms outside your reach and on peaceful tiles
     autoWalkPerSecond: 1,
@@ -51,7 +55,7 @@ export const UNITY_ECONOMY = {
     activismCredits: 1,
     animals: 2, // rescued per tile
     hubAnimals: 6,
-    allowDebt: true, // Unity lets pity go below zero here
+    allowDebt: true, // Unity lets it go below zero here
   },
 
   /** Partners turn signups or votes into reach. */
@@ -91,6 +95,10 @@ export const UNITY_ECONOMY = {
       RESERVE: { resource: 'SIGNUPS', cost: 200, growth: 0.1 },
       SANCTUARY: { resource: 'SIGNUPS', cost: 200, growth: 0.1 },
       TOWNSHIP: { resource: 'SIGNUPS', cost: 100, growth: 0.1 },
+      // Our own, see `wild` below.
+      MEADOW: { resource: 'SIGNUPS', cost: 25, growth: 0 },
+      THICKET: { resource: 'SIGNUPS', cost: 75, growth: 0 },
+      WOODLAND: { resource: 'SIGNUPS', cost: 200, growth: 0 },
     },
     /** Outside your reach you can only found a new Partner. */
     outside: {
@@ -134,6 +142,50 @@ export const UNITY_ECONOMY = {
   },
 
   guardians: { radius: 4 },
+
+  // From here on it is our own: reasons to come back. Unity has nothing like it.
+  // A reward in steps is worth as much as that many steps on a farm, so it grows with your power.
+
+  /** Freed land you leave to nature. It grows in real time, also while the game is closed. Then an animal moves in. */
+  wild: {
+    places: 2, // growing at the same time ...
+    thirdPlaceDay: 3, // ... and one more from the third day you come by
+    fourthPlaceDay: 7,
+    firstMinutes: 2, // the very first meadow is quick, to show how it works
+    MEADOW: { hours: 0.25, steps: 5, pity: 10 },
+    THICKET: { hours: 4, steps: 20, pity: 30 },
+    WOODLAND: { hours: 20, steps: 60, pity: 100 }, // 20 and not 24, so you never have to come back later every day
+  },
+
+  /** What buildings earn while the game is closed. */
+  away: {
+    hours: 8, // at most this long
+    share: 0.02, // of their normal income. A small part is a lot: a day away is long compared with a session
+  },
+
+  /** Once a day. Skipping a day costs nothing. */
+  daily: {
+    startHour: 4, // a new day starts at this hour of the night
+    secondFriendDay: 2,
+    thirdFriendDay: 4,
+    visitPity: 50,
+    questionPity: 25,
+    mealCredits: 1,
+    freeGoal: 10, // tiles
+    buildGoal: 3,
+    growGoal: 1, // levels
+    photoGoal: 1,
+    goalSteps: 10, // reward per goal
+    goalPity: 25,
+  },
+
+  /** Talking with farmers, see farmers.js. Sixteen have a story and become a Partner. Others come up to you now and then. */
+  talks: {
+    pity: 40, // the right words at once ...
+    pityLater: 20, // ... or after another try
+    every: 15, // farms you free until the next farmer nearby wants to talk
+    around: 1, // steps: the farms that listen along with that farmer
+  },
 
   /** Prices and gifts during the five tutorial steps. */
   tutorial: {
@@ -203,8 +255,9 @@ function resetEconomy(target = economy) {
 const unknown = applyChanges(OUR_CHANGES);
 if (unknown.length) console.warn('OUR_CHANGES in js/config/economy.js has entries that do not exist:', unknown);
 
-/** What every new player starts with: the entries of OUR_CHANGES that differ from Unity. */
+/** What every new player starts with: the entries of OUR_CHANGES that differ from Unity, and all numbers together. */
 export const STANDARD = getChanges();
+export const standardEconomy = structuredClone(economy);
 
 /** In how many places do these changes differ from the standard numbers? */
 export function differences(changes) {
