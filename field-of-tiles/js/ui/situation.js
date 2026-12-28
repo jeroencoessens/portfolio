@@ -40,9 +40,9 @@ export function situation(game, walker) {
     buttons.push({ id: 'build', label: 'Build', icon: 'build', tone: 'go', key: ready.length || guardian ? 'B' : 'E', pulse: goal?.button === 'build' });
   }
   const hurry = buttons.some((b) => b.id === 'photo'); // an animal that is about to leave goes first
-  if (!walker.flying && !hurry && game.talks.near(here)) {
-    buttons.unshift({ id: 'talk', label: 'Talk', icon: 'talk', tone: 'light', key: buttons.some((b) => b.key === 'E') ? 'G' : 'E', pulse: true });
-  }
+  const who = walker.flying || hurry ? null : game.talks.near(here);
+  if (who?.done) buttons.push({ id: 'talk', label: 'Talk again', icon: 'talk', tone: 'light', key: 'G' });
+  else if (who) buttons.unshift({ id: 'talk', label: 'Talk', icon: 'talk', tone: 'light', key: buttons.some((b) => b.key === 'E') ? 'G' : 'E', pulse: true });
   return { buttons, status: statusLine(game, walker, goal) };
 }
 

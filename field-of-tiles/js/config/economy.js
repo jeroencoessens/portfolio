@@ -1,9 +1,9 @@
 /**
  * THE ECONOMY. Every number that shapes pacing lives here.
  *
- * Try numbers live in the game with the Economy Lab (the flask button, or press
- * L). To make them the standard for everyone, press "Copy JSON" there and paste
- * the result here, after the equals sign. It lists what differs from Unity.
+ * Try numbers live in the game with the Economy Lab (in the settings, or press L).
+ * To make them the standard for everyone, press "Copy JSON" there and paste the
+ * result here, after the equals sign. It lists what differs from Unity.
  *
  * This is the preset "Full game", for playing over weeks:
  */

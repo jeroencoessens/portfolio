@@ -46,6 +46,10 @@ export class Sound {
   tap() {
     this.tone(660, { time: 0.05, gain: 0.08 });
   }
+  flight() {
+    this.noise(1.6, 900, 0.08);
+    this.tone(196, { to: 392, time: 1.4, gain: 0.05 });
+  }
 
   tone(from, { to = from, time = 0.15, type = 'sine', gain = 0.15, delay = 0 } = {}) {
     const c = this.context;

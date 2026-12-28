@@ -19,6 +19,7 @@ function rotate(v, k, angle) {
   return [v[0] * c + x[0] * s + k[0] * d, v[1] * c + x[1] * s + k[1] * d, v[2] * c + x[2] * s + k[2] * d];
 }
 
+const PAST = 0.5; // radians between where you look and where the camera looks, see meet()
 /** How quickly the player reaches the requested speed, in seconds. */
 const EASE = 0.08;
 
@@ -48,6 +49,18 @@ export class Walker {
     this.mode = 'idle';
     this.walked = 0;
     this.goal = -1;
+  }
+
+  /** Turn to a point of the planet. The camera stays where it is. @param {number[]} point */
+  lookAt(point) {
+    const to = flatten(point, this.up);
+    this.facing = Math.atan2(dot(to, this.right), dot(to, this.forward));
+  }
+  /** The same, and the camera looks past your shoulder, so you are both in the picture. */
+  meet(point) {
+    this.yaw = 0;
+    this.lookAt(point);
+    this.turn(this.facing - PAST);
   }
 
   get forward() {

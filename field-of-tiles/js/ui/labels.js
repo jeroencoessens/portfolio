@@ -8,7 +8,7 @@ const FAR = 20; // steps
 const NEAR = 6; // from here you see who lives in a wild place
 const MAX_PARTNERS = 8;
 const MAX_FLOATS = 26;
-const PHONE = { menu: 362, edge: 66 }; // upright, the menu is a column on the right
+const PHONE = { menu: 313, edge: 66 }; // upright, the menu is a column on the right
 const FLOATING = ['gather', 'pity', 'peace', 'liberate', 'action', 'levelup', 'wild'];
 
 export class Labels {
@@ -58,7 +58,8 @@ export class Labels {
     const list = []; // the most important first, see #put
     if (game.wildlife.subject) list.push({ key: `s${game.wildlife.subject.tile}`, tile: game.wildlife.subject.tile, height: 2.6, subject: game.wildlife.subject });
     const beside = app.hud.current?.some((b) => b.id === 'talk') && game.talks.near(here); // the button is enough
-    if (app.panels.name !== 'talk') for (const who of game.talks.people) if (!who.done && who !== beside && steps(who.tile) < FAR) list.push({ key: who.id, tile: who.tile, height: 3.3, who });
+    const people = app.panels.name === 'talk' ? [] : game.talks.people.filter((who) => who !== beside && steps(who.tile) < FAR);
+    for (const who of people) if (!who.done) list.push({ key: who.id, tile: who.tile, height: 3.3, who });
     for (const p of game.wild.places.values()) {
       if (p.tile === here && !p.guest) continue; // the status line tells you
       const near = steps(p.tile) < NEAR;
@@ -71,6 +72,7 @@ export class Labels {
     }
     if (game.tutorial.done) for (const g of game.guardians.list) if (!g.claimed && steps(g.tile) < FAR) list.push({ key: `g${g.id}`, tile: g.tile, height: 3.5, guardian: g });
     for (const c of game.atlas.cities) if (steps(c.tile) < FAR && game.atlas.at(c.tile)) list.push({ key: c.name, tile: c.tile, height: 4.2, city: c });
+    for (const who of people) if (who.done && app.canTalk(who)) list.push({ key: `${who.id} again`, tile: who.tile, height: 3.1, who });
     this.list = list;
   }
 
@@ -91,7 +93,7 @@ export class Labels {
       return { el: h('div.label', {}, h('div.plate', {}, icon('clock'), text)), text };
     }
     if (item.city) return { el: h('div.label', {}, h('div.plate.name', {}, item.city.name)) };
-    if (item.who) return { el: h('div.label', {}, h('button', { type: 'button', tabindex: '-1', onclick: () => this.app.talk(item.who) }, icon('talk'), `${item.who.name} wants to talk`)) };
+    if (item.who) return { el: h('div.label', {}, h('button', { type: 'button', tabindex: '-1', onclick: () => this.app.talk(item.who) }, icon('talk'), item.who.done ? item.who.name : `${item.who.name} wants to talk`)) };
     const act = () => (item.place ? this.app.meet(item.tile) : this.app.act('photo'));
     return { el: h('div.label', {}, h('button', { type: 'button', tabindex: '-1', onclick: act }, icon('photo'), item.subject?.species.name ?? (item.near ? item.place.guest.name : 'Someone moved in'))) };
   }
@@ -106,7 +108,7 @@ export class Labels {
       this.timer = 0.2;
       this.#choose();
       this.top = app.hud.edge + 8;
-      this.buttons = [...app.hud.actions.children, app.hud.corner].map((b) => b.getBoundingClientRect()); // labels make room for these
+      this.buttons = [...app.hud.actions.children, ...app.hud.corner.children, app.hud.side].map((b) => b.getBoundingClientRect()); // labels make room for these
       for (const l of this.labels.values()) [l.width, l.height] = [l.el.offsetWidth, l.el.offsetHeight];
     }
     const wanted = new Set(), taken = [];

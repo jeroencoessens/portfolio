@@ -34,11 +34,12 @@ js/sim/      hexasphere, worldgen, rng, states, game (the rules), missions, wild
              tutorial, walker, save, bot (the automatic player behind the forecast),
              clock, wild, days (everything that goes on while the game is closed),
              atlas (cities, regions, where you are), talks (talking with farmers),
-             lessons (what regions teach each other)
+             lessons (what regions teach each other), impact (what freed tiles stand for)
 js/view/     scene, planet, ground, props, models, shapes, animals, people, creatures,
              player, vehicles, markers, particles, sky, camera, portraits, materials, place, pace
-js/ui/       hud, labels, pins, hints, help, panels, today, talk, travel, source, lab,
-             chart, landbar, start, input, sound, situation, share, icons, dom
+js/ui/       hud, labels, pins, hints, help, panels, today, talk, travel, trip (the card for
+             every flight), data, source, lab, chart, landbar, start, input, sound,
+             situation, share, pictures, icons, dom
 js/main.js   connects the three
 tests/       rules and parity tests, plus a script that plays the real page
 tools/       local server, single-file export, comparison of economies, simulation of
@@ -130,8 +131,9 @@ The Unity game had no people to talk with, and one reason to come back: a free g
 
 | Part | Files | What it adds |
 |---|---|---|
-| Talking with farmers | `config/farmers.js`, `sim/talks.js`, `ui/talk.js`, `ui/pins.js`, `view/people.js` | Sixteen farmers with a story, at least one in every land region. The right question frees the farm and makes a Partner, anywhere on the planet. Others come up to you now and then. |
-| Going anywhere | `sim/atlas.js`, `ui/travel.js`, `ui/pins.js`, `ui/start.js`, `view/vehicles.js` | You choose where to begin, and fly to farmers, 51 big cities, guardians and your own Partners for free. |
+| Talking with farmers | `config/farmers.js`, `sim/talks.js`, `ui/talk.js`, `ui/pins.js`, `view/people.js` | Sixteen farmers with a story, at least one in every land region. The right question frees the farm and makes a Partner, anywhere on the planet. Others come up to you now and then. You can read every talk again. |
+| Going anywhere | `sim/atlas.js`, `ui/travel.js`, `ui/trip.js`, `ui/pins.js`, `ui/start.js`, `view/vehicles.js` | You choose where to begin, and fly to farmers, 51 big cities, guardians and your own Partners for free. One menu lists them all, and every flight asks first. |
+| What freed land means | `sim/impact.js`, `config/facts.js`, `ui/data.js` | The Data menu turns your freed tiles into land, animals and greenhouse gas on the real Earth, with the sum and its sources. |
 | Lessons | `sim/lessons.js`, `ui/talk.js` | Every region has something that already works. Talk with a farmer there, and it works on the whole planet. |
 | Wild places | `sim/wild.js`, `sim/clock.js` | Freed land that grows in real time. The longer it takes, the rarer the animal that moves in. |
 | Hours away | `sim/days.js` | Buildings earn a little while the game is closed. |
@@ -151,6 +153,8 @@ The rules behind them, worth keeping when you add something:
 9. **The whole planet takes part.** A part of the world may have more stories than another, but none has nothing, and none is closed.
 10. **Every region teaches the others.** You come to help and you leave with something you learned. No region is only a problem that others solve.
 11. **Travelling is never needed.** The lessons help a little, so whoever stays in one place does not fall behind.
+12. **Nothing moves you without asking.** Every way to travel goes through the same card, which says where you go and stays until you are there.
+13. **What somebody told you stays.** A talk can be stopped, continued and read again.
 
 ## 8. How it was checked
 

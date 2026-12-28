@@ -8,7 +8,7 @@ import { makeLink, readChanges } from './share.js';
 import { forecast } from '../sim/bot.js';
 import { UNITY_ECONOMY, applyChanges, differences, economy, getChanges, getPath, setPath, standardEconomy } from '../config/economy.js';
 import { PRESETS, TUNABLES } from '../config/tunables.js';
-import { LESSONS, REGIONS, RESOURCES } from '../config/content.js';
+import { LESSONS, RESOURCES } from '../config/content.js';
 
 const YOURS = '#d28e05', STANDARD = '#338ced'; // checked for colour blindness on this background
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8]; // every forecast is the average of eight playthroughs ...
@@ -188,17 +188,13 @@ export function lab(app) {
   // ── Cheats ──────────────────────────────────────────────────────────────
 
   const give = Object.entries({ SIGNUPS: 1000, VOTES: 500, CREDITS: 5, PITY: 100 }).map(([type, n]) => h('button.btn', { type: 'button', 'aria-label': `Add ${n} ${RESOURCES[type].name}`, onclick: () => app.game.give(type, n, -1, 'trade') }, amount(type, n, { sign: true })));
-  const places = h('select', { 'aria-label': 'Travel to', onchange: (e) => {
-    if (e.target.value) app.travel(REGIONS.find((r) => r.id === e.target.value));
-    e.target.value = '';
-  } }, h('option', { value: '' }, 'Travel to…'), REGIONS.filter((r) => r.land).map((r) => h('option', { value: r.id }, r.name)));
   const cheats = h('details', {}, h('summary', {}, 'Test tools'), h('div.inside', {},
     h('div.row', {}, give),
     h('p.small.soft', {}, 'Speed of time'),
     segment([1, 2, 5, 10].map((n) => ({ id: n, name: `${n}×` })), app.speed, (n) => { app.speed = n; }),
     h('p.small.soft', {}, 'Skip time, as if you closed the game'),
     h('div.row', {}, [[1, '1 hour'], [4, '4 hours'], [24, '1 day']].map(([hours, name]) => button(name, { icon: 'clock', onclick: () => app.skip(hours) }))),
-    h('div.row', {}, places,
+    h('div.row', {},
       button('All vehicles', { onclick: () => app.game.guardians.load(app.game.guardians.list.map((g) => g.id), app.game.guardians.looks) }),
       button('All lessons', { onclick: () => Object.keys(LESSONS).forEach((region) => app.game.lessons.learn(region)) }),
       button('Finish farms in reach', { onclick: () => app.finishFarms() }))));
@@ -206,6 +202,7 @@ export function lab(app) {
   changed();
   return {
     title: 'Economy lab',
+    back: () => app.panels.open('settings'),
     about: 'Changes work at once, also in your game.',
     wide: true,
     body: [

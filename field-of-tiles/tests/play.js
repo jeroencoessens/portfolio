@@ -89,7 +89,7 @@ export function play(minutes, until = () => false) {
     const can = (id) => app.hud.current?.some((b) => b.id === id && !b.disabled);
     if (can('photo')) app.act('photo');
     if (can('guardian')) app.act('guardian');
-    if (can('talk')) app.act('talk');
+    if (can('talk') && !game.talks.near(app.walker.tile)?.done) app.act('talk'); // you can always talk again
     if (can('liberate')) app.act('liberate');
     const wants = goal
       ? goal.button === 'build'

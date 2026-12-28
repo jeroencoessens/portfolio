@@ -1,6 +1,6 @@
 /** Animals, guardians and farmers that move on their own. Only looks: the rules live in js/sim. */
 import * as THREE from 'three';
-import { solid } from './materials.js';
+import { solid, uniforms } from './materials.js';
 import { animalGeometry } from './animals.js';
 import { PlayerModel } from './player.js';
 import { Person } from './people.js';
@@ -17,6 +17,25 @@ const JUMPERS = {
   bus: { jumper: '#ee8a2a', cuffs: '#c46a14', diamonds: '#ffd08f' },
   plane: { jumper: '#cf3f3a', cuffs: '#9f2a27', diamonds: '#ffb0a8' },
 };
+
+/** The glowing circle on the ground around people. In gold, with a wave that runs outward, it says: come and talk. */
+const CIRCLE = new THREE.CircleGeometry(2.1, 48).rotateX(-Math.PI / 2).translate(0, 0.07, 0);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const glow = (color, calls) => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, uniforms: { time: calm ? { value: 0 } : uniforms.time, color: { value: new THREE.Color(color) }, calls: { value: calls } },
+  vertexShader: `varying vec2 at; void main() { at = position.xz / 2.1; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`,
+  fragmentShader: `
+    uniform float time; uniform vec3 color; uniform float calls; varying vec2 at;
+    void main() {
+      float d = length( at );
+      float ring = smoothstep( 0.11, 0.04, abs( d - 0.6 ) );
+      float halo = smoothstep( 1.0, 0.5, d ) * ( 0.42 + 0.14 * calls * sin( time * 3.2 ) );
+      float run = fract( time * 0.55 );
+      float wave = smoothstep( 0.09, 0.0, abs( d - mix( 0.6, 0.93, run ) ) ) * ( 1.0 - run ) * calls;
+      gl_FragColor = vec4( color, min( 1.0, ring * mix( 0.6, 1.0, calls ) + halo + wave ) );
+    }`,
+});
+const WANTS_TO_TALK = glow('#ffd000', 1), KNOWN = glow('#7ee06a', 0);
 
 /** Something standing at a point of the planet, looking in a direction. */
 class Creature {
@@ -71,7 +90,7 @@ export class Creatures {
     this.subject = null;
     this.guests = new Map(); // tile -> the animal that moved in there
     this.guardians = [];
-    this.farmers = new Map(); // who -> { at, size, person }, the person only while you are near
+    this.farmers = new Map(); // who -> { at, size, person, circle }, the last two only while you are near
   }
 
   attach(game, place) {
@@ -139,7 +158,7 @@ export class Creatures {
 
   #hide(farmer) {
     if (!farmer.person) return;
-    this.scene.remove(farmer.person.object);
+    this.scene.remove(farmer.person.object, farmer.circle);
     farmer.person.dispose();
     farmer.person = null;
   }
@@ -162,11 +181,16 @@ export class Creatures {
       }
       if (!f.person) {
         f.person = new Person(who.look);
-        f.person.object.matrixAutoUpdate = false;
-        this.scene.add(f.person.object);
+        f.circle = new THREE.Mesh(CIRCLE);
+        for (const o of [f.person.object, f.circle]) {
+          o.matrixAutoUpdate = false;
+          this.scene.add(o);
+        }
       }
+      f.circle.material = who.done ? KNOWN : WANTS_TO_TALK;
       f.person.object.matrix.copy(facing(f.at, player)).scale(SIZE.setScalar(Math.max(0.01, f.size)));
-      f.person.object.matrixWorldNeedsUpdate = true;
+      f.circle.matrix.copy(f.person.object.matrix);
+      f.person.object.matrixWorldNeedsUpdate = f.circle.matrixWorldNeedsUpdate = true;
       f.person.update(dt, !who.done);
     }
   }

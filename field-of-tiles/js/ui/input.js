@@ -14,8 +14,8 @@ export class Input {
     this.knob = h('i');
     this.stick = h('div.stick', { hidden: true }, this.knob);
     app.root.append(this.stick);
-    /** Lies over the planet and catches drags, taps and the wheel. */
-    const pad = this.pad = h('div.pad');
+    /** Lies over the planet and catches drags, taps and the wheel. The names and faces on the globe are in it, so you can also drag and zoom there. */
+    const pad = this.pad = h('div.pad', {}, app.pins.el);
     canvas.after(pad);
 
     pad.addEventListener('pointerdown', (e) => {
@@ -26,7 +26,7 @@ export class Input {
       } catch {
         /* synthetic events have no pointer to capture */
       }
-      this.pointers.set(e.pointerId, { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, at: e.timeStamp, turn: e.button === 2, moved: false });
+      this.pointers.set(e.pointerId, { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, at: e.timeStamp, on: e.target.closest('button'), turn: e.button === 2, moved: false });
       if (this.pointers.size === 2) {
         this.pinch = this.#spread();
         this.#release();
@@ -38,8 +38,9 @@ export class Input {
       this.pointers.delete(e.pointerId);
       if (!p) return;
       if (e.type === 'pointerup' && !p.moved && !p.pinched && !p.turn && e.timeStamp - p.at < 500) {
+        if (p.on?.isConnected) p.on.click();
         this.#once();
-        app.tap(p.x, p.y);
+        if (!p.on) app.tap(p.x, p.y);
       }
       this.#release();
     };
@@ -48,7 +49,7 @@ export class Input {
     pad.addEventListener('contextmenu', (e) => e.preventDefault());
     pad.addEventListener('wheel', (e) => {
       e.preventDefault();
-      app.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 20 : 1))) * (e.ctrlKey ? 0.012 : 0.0028)));
+      app.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 20 : 1))) * (e.ctrlKey ? 0.012 : 0.0028)), e.clientX, e.clientY);
     }, { passive: false });
 
     window.addEventListener('keydown', (e) => {
@@ -95,6 +96,7 @@ export class Input {
   /**
    * A tap on the planet can open a menu right under your finger. The browser then
    * gives the click of that same tap to the menu, and it would press a button there.
+   * A name on the globe got its click already.
    */
   #once() {
     const stop = (e) => {
@@ -120,7 +122,8 @@ export class Input {
     if (this.pointers.size >= 2) {
       for (const q of this.pointers.values()) q.pinched = true;
       const now = this.#spread();
-      if (this.pinch > 0 && now > 0) this.app.zoom(this.pinch / now);
+      const [a, b] = [...this.pointers.values()];
+      if (this.pinch > 0 && now > 0) this.app.zoom(this.pinch / now, (a.x + b.x) / 2, (a.y + b.y) / 2);
       this.pinch = now;
       return;
     }

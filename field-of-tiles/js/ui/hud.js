@@ -1,9 +1,8 @@
-/** Everything that is always on screen: resources, menu, goal, mission, status, buttons. */
-import { h, rich, amount, short, full, plural, setText, show, enable, animate, button } from './dom.js';
+/** Everything that is always on screen: resources and mission, menu, goal, status, buttons. */
+import { h, rich, amount, short, setText, show, enable, animate, button } from './dom.js';
 import { icon } from './icons.js';
 import { situation } from './situation.js';
 import { RESOURCES } from '../config/content.js';
-import { TOTAL_FARM_KM2 } from '../config/facts.js';
 
 const SHOWN_AT_START = ['SIGNUPS', 'PITY'];
 /** Changes that show next to the amount. The others already fly in from the world. */
@@ -27,19 +26,17 @@ export class Hud {
     this.ringText = h('span');
     this.ring = h('div.ring', {}, this.ringText);
     this.ring.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.500"/><circle cx="16" cy="16" r="13.500" pathLength="100" stroke-dasharray="0 100"/></svg>');
-    this.freedTiles = h('b');
-    this.freedArea = h('span');
-    this.freed = h('button.freed', { type: 'button', onclick: () => app.globe(true) }, icon('leaf'), this.freedTiles, this.freedArea);
     this.todayCount = h('span.count');
     this.today = h('button.today', { type: 'button', title: 'Today (N)', 'aria-label': 'Today', onclick: open('today') }, icon('today'), h('span', {}, 'Today'), this.todayCount);
     this.rescuedCount = h('span.count');
     this.unread = h('span.count');
+    this.waiting = h('span.count', {}, '1'); // somebody came up to you
     const item = (name, label, key, extra) => h(`button.${name}`, { type: 'button', title: key ? `${label} (${key})` : label, 'aria-label': label, onclick: name === 'globe' ? () => app.globe() : open(name) }, icon(name), extra);
     this.menu = h('nav.menu', { 'aria-label': 'Menus' },
-      item('globe', 'Globe and land use data', 'M'), item('codex', 'Animal codex', 'C'), item('rescued', 'Rescued animals', 'R', this.rescuedCount),
-      item('shop', 'Shop and vehicles', 'H'), item('lab', 'Economy lab', 'L'), this.help = item('help', 'Help', '?', this.unread), item('settings', 'Pause and settings', 'Esc'));
+      item('globe', 'The globe and your impact', 'M'), this.travel = item('travel', 'People and places', 'V', this.waiting), item('animals', 'Animals', 'R', this.rescuedCount),
+      item('shop', 'Shop and vehicles', 'H'), this.help = item('help', 'Help', '?', this.unread), item('settings', 'Settings and pause', 'Esc'));
 
-    // Goal of the tutorial, or the running mission
+    // Goal of the tutorial
     this.goalText = h('p', { role: 'status' });
     this.dots = h('div.dots', { 'aria-hidden': 'true' });
     this.goal = h('div.goal', {}, this.goalText, button('Skip', { tone: 'quiet', title: 'Skip the tutorial', onclick: () => app.game.tutorial.skip() }), this.dots);
@@ -56,22 +53,23 @@ export class Hud {
     this.actions = h('div.actions');
 
     this.walkText = h('small');
-    this.walk = h('button', { type: 'button', title: 'Walk to the next red tile (Q)', onclick: () => app.autoWalk() }, icon('walk'), h('span', {}, 'Auto-walk', this.walkText));
-    this.plane = h('button', { type: 'button', title: 'Take off or land (F)', onclick: () => app.fly() }, icon('plane'), h('span', {}, 'Fly'));
-    this.corner = h('div.corner', {}, this.walk, this.plane); // hints.js adds the question button
+    this.walk = h('button.walk', { type: 'button', title: 'Walk to the next red tile (Q)', onclick: () => app.autoWalk() }, icon('walk'), h('span', {}, 'Auto-walk', this.walkText));
+    this.plane = h('button.plane', { type: 'button', title: 'Take off or land (F)', onclick: () => app.fly() }, icon('plane'), h('span', {}, 'Fly'));
+    this.corner = h('div.corner', {}, this.plane, this.walk, this.today);
+    this.side = h('div.side'); // hints.js puts the question button here
     this.flash = h('div.flash');
 
-    const stats = this.stats = h('div.stats', {}, chips, this.ring, this.freed, this.today);
-    const middle = this.middle = h('div.middle', {}, this.goal, this.mission, this.notes);
+    const stats = this.stats = h('div.stats', {}, chips, this.ring, this.mission);
+    const middle = this.middle = h('div.middle', {}, this.goal, this.notes);
     // The goal and the messages start below these, however many lines they need.
     new ResizeObserver(() => middle.style.setProperty('--stats', `${stats.offsetHeight}px`)).observe(stats);
     this.el = h('div.hud', {},
       h('div.top', {}, stats, this.menu),
       middle,
-      h('div.bottom', {}, this.corner, h('div.centre', {}, this.status, this.actions)), this.flash);
+      h('div.bottom', {}, this.side, h('div.centre', {}, this.status, this.actions), this.corner), this.flash);
   }
 
-  /** Where the resources, the goal or mission and a message end, in pixels from the top. */
+  /** Where the resources, the goal and a message end, in pixels from the top. */
   get edge() {
     return Math.max(this.stats.getBoundingClientRect().bottom, this.middle.getBoundingClientRect().bottom);
   }
@@ -101,9 +99,10 @@ export class Hud {
     this.refresh();
   }
 
-  /** A short message under the goal. */
-  note(content, { seconds = 5, icon: name = 'check' } = {}) {
-    this.#say(h('div.note', {}, icon(name), h('span', {}, content)), seconds, 'append');
+  /** A short message under the goal, if you like with a button. @param {{seconds?:number, icon?:string, action?:{label:string, go:() => void}}} o */
+  note(content, { seconds = 5, icon: name = 'check', action } = {}) {
+    const el = h('div.note', {}, icon(name), h('span', {}, content), action && h('button', { type: 'button', onclick: () => { el.remove(); action.go(); } }, action.label));
+    this.#say(el, seconds, 'append');
   }
 
   /** Only the title of a hint, so the world stays in view. `read` shows the rest, `missed` is called when nobody asked for it in time. */
@@ -149,9 +148,6 @@ export class Hud {
   refresh() {
     const { game } = this;
     const { walker } = this.app;
-    const share = game.freed / Math.max(1, game.totalFarms);
-    setText(this.freedTiles, plural(game.freed, 'tile') + ' freed');
-    setText(this.freedArea, game.freed ? `= ${full(Math.round((share * TOTAL_FARM_KM2) / 1000) * 1000)} km²` : '');
     const total = Object.values(game.rescued).reduce((a, b) => a + b, 0);
     setText(this.rescuedCount, short(total));
     show(this.rescuedCount, total > 0);
@@ -164,7 +160,8 @@ export class Hud {
       if (!SHOWN_AT_START.includes(type)) c.seen = c.seen || game.resources[type] > 0 || (type === 'VOTES' && !learning);
       show(c.el, SHOWN_AT_START.includes(type) || Boolean(c.seen));
     }
-    show(this.freed, game.freed > 0);
+    show(this.travel, !learning);
+    show(this.waiting, Boolean(game.talks.visitor && !game.talks.visitor.done));
     show(this.today, game.days.count > 0);
     const { waiting } = game.days;
     setText(this.todayCount, String(waiting));

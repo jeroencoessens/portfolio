@@ -7,6 +7,9 @@
  * Every talk ends well. An answer that does not help only shows what matters to
  * them, and then you try again. Talking is never needed: standing on a red tile
  * works everywhere, as before.
+ *
+ * Nothing that was said gets lost. You can stop halfway and go on later, and
+ * everyone you talked with tells it again, also when they went back to work.
  */
 import { FARMERS, LOCALS, WARDROBE, WORRIES } from '../config/farmers.js';
 import { KIND } from './worldgen.js';
@@ -17,19 +20,21 @@ const SEARCH = 20; // steps around their place on the map in which a farm is fou
 const FROM_START = 3; // steps. Closer to the start is the land of the tutorial
 const DETOUR = 6; // steps they live further away for that. On an island with a few farms they stay where they belong
 const NEAR = 2, FAR = 6; // steps from you at which someone comes up to you
-const GONE = 14, DONE = 6; // steps after which they go back to work: before and after the talk
+const GONE = 14; // steps after which they go back to work
+const KEEP = 40; // how many of them you can still hear again after that
 const PLURAL = { chicken: 'chickens', pig: 'pigs', cow: 'cows' };
 
 /** In the lists the answer that helps comes first. Mix them, in the same way for the same tile. */
 const mixed = (answers, tile, fill = (text) => text) => answers
   .map(([say, reply], i) => ({ say: fill(say), reply: fill(reply), helps: i === 0, at: hash01(tile, 21 + i) }))
   .sort((a, b) => a.at - b.at);
+const list = (v) => (Array.isArray(v) ? v : []);
 
 export class Talks {
   constructor(game) {
     this.game = game;
     const taken = new Set();
-    /** The sixteen. `said` holds your answers in this talk, `done` stays. */
+    /** The sixteen. `said` holds what you said to them, in that order. The last one is what helped, and then they are `done`. */
     this.farmers = FARMERS.map((f) => {
       const tile = this.#home(f, taken);
       taken.add(tile);
@@ -37,7 +42,8 @@ export class Talks {
     });
     /** They keep the animals of their story. */
     this.animals = new Map(this.farmers.map((f) => [f.tile, f.animal]));
-    this.visitor = null; // someone at a farm near you. Not saved, the next one comes soon enough
+    this.visitor = null; // someone at a farm near you
+    this.past = []; // those you talked with before, the newest first
     this.freed = 0; // farms since the last visitor
     this.count = 0; // talks so far
     this.heard = []; // worries you know already, the oldest first
@@ -65,15 +71,19 @@ export class Talks {
     return this.visitor ? [...this.farmers, this.visitor] : this.farmers;
   }
   who(id) {
-    return this.visitor?.id === id ? this.visitor : this.farmers.find((f) => f.id === id);
+    return [this.visitor, ...this.farmers, ...this.past].find((p) => p?.id === id);
   }
-  /** Whoever wants to talk on this tile. */
+  /** Everyone you talked with. All of them can tell it again. */
+  get known() {
+    return [...this.farmers.filter((f) => f.done), ...(this.visitor?.done ? [this.visitor] : []), ...this.past];
+  }
   at(tile) {
-    return this.people.find((p) => p.tile === tile && !p.done);
+    return this.people.find((p) => p.tile === tile);
   }
-  /** Whoever wants to talk here or right next to you. */
+  /** Whoever you can talk with here or right next to you. Someone new goes first. */
   near(tile) {
-    return this.at(tile) ?? this.game.sphere.neighboursOf(tile).map((t) => this.at(t)).find(Boolean);
+    const close = [tile, ...this.game.sphere.neighboursOf(tile)].map((t) => this.at(t)).filter(Boolean);
+    return close.find((p) => !p.done) ?? close[0];
   }
   /** Whoever lives closest to where you started. If possible that is somebody from the same region. */
   get neighbour() {
@@ -152,7 +162,8 @@ export class Talks {
     const { game, visitor } = this;
     const { sphere, here } = game;
     const next = this.freed >= Math.max(1, game.econ.talks.every - game.lessons.value('seasia'));
-    if (visitor && ((visitor.done && next) || sphere.angleBetween(here, visitor.tile) > sphere.spacing * (visitor.done ? DONE : GONE))) {
+    if (visitor && ((visitor.done && next) || sphere.angleBetween(here, visitor.tile) > sphere.spacing * GONE)) {
+      if (visitor.done) this.past = [visitor, ...this.past].slice(0, KEEP);
       this.visitor = null;
       game.emit('gone', { who: visitor });
     }
@@ -171,14 +182,20 @@ export class Talks {
     const { region } = game.wildlife.regionOf(tile);
     const locals = LOCALS[region.id] ?? LOCALS.europe;
     const kind = pick(['women', 'men']);
-    const { id: worry, open, answers } = this.#worry(animal, pick);
-    const fill = (text) => text.replaceAll('{animals}', PLURAL[animal]);
+    const worry = this.#worry(animal, pick).id;
     const look = { skin: pick(locals.skin), hair: pick(locals.hair), style: pick(WARDROBE[kind]), top: pick(WARDROBE.tops), legs: pick(WARDROBE.legs), boots: pick(WARDROBE.boots) };
     if (game.random() < 0.4) look.over = pick(WARDROBE.overalls);
     if (game.random() < 0.5) look.hat = pick(WARDROBE.hats);
     if (kind === 'men' && game.random() < 0.4) look.beard = true;
     if (game.random() < 0.2) look.glasses = true;
-    return { id: `visitor-${tile}`, name: pick(locals[kind]), place: 'A farm nearby', tile, animal, look, worry, open: fill(open), answers: mixed(answers, tile, fill), said: [], done: false };
+    return this.#person({ tile, name: pick(locals[kind]), look, animal, worry });
+  }
+
+  /** The rest follows from their farm and what worries them. */
+  #person({ tile, name, look, animal, worry }) {
+    const { open, answers } = WORRIES.find((w) => w.id === worry);
+    const fill = (text) => text.replaceAll('{animals}', PLURAL[animal]);
+    return { id: `visitor-${tile}`, name, place: this.game.atlas.where(tile), tile, animal, look, worry, open: fill(open), answers: mixed(answers, tile, fill), said: [], done: false };
   }
 
   /** A new one when possible, otherwise the one you heard longest ago. */
@@ -192,19 +209,44 @@ export class Talks {
   // ── Saving ────────────────────────────────────────────────────────────
 
   toSave() {
-    const { freed, count, heard } = this;
-    return { met: this.farmers.filter((f) => f.done).map((f) => f.id), freed, count, heard };
+    const { farmers, visitor, past, freed, count, heard } = this;
+    const short = ({ tile, name, look, animal, worry, said, done }) => ({ tile, name, look, animal, worry, said, done });
+    return {
+      met: farmers.filter((f) => f.done).map((f) => f.id),
+      said: Object.fromEntries(farmers.filter((f) => f.said.length).map((f) => [f.id, f.said])),
+      visitor: visitor && short(visitor),
+      past: past.map(short),
+      freed, count, heard,
+    };
   }
 
   load(data) {
-    const list = (v) => (Array.isArray(v) ? v : []);
     const met = list(data?.met);
     for (const f of this.farmers) {
       f.done = met.includes(f.id);
+      f.said = this.#said(f, data?.said?.[f.id]);
       if (f.done) this.game.lessons.learn(f.region);
     }
+    this.visitor = this.#recall(data?.visitor);
+    this.past = list(data?.past).map((p) => this.#recall(p)).filter((p) => p?.done).slice(0, KEEP);
     this.freed = Math.max(0, Number(data?.freed) || 0);
     this.count = Math.max(0, Number(data?.count) || 0);
     this.heard = list(data?.heard).filter((id) => WORRIES.some((w) => w.id === id));
+  }
+
+  /** What you said, as far as it still exists. A finished talk ends with what helped, also in saves from before this was kept. */
+  #said({ answers, done }, said) {
+    const others = [...new Set(list(said))].filter((i) => Number.isInteger(i) && answers[i] && !answers[i].helps);
+    return done ? [...others, answers.findIndex((a) => a.helps)] : others;
+  }
+
+  /** Somebody from a save who came up to you, or null when that makes no sense any more. */
+  #recall(saved) {
+    const { tile, name, look, animal, worry, said, done } = saved ?? {};
+    const real = Number.isInteger(tile) && tile >= 0 && tile < this.game.sphere.count && this.game.isLand(tile);
+    if (!real || typeof name !== 'string' || !look?.skin || !PLURAL[animal] || !WORRIES.some((w) => w.id === worry)) return null;
+    const who = Object.assign(this.#person({ tile, name, look, animal, worry }), { done: done === true });
+    who.said = this.#said(who, said);
+    return who;
   }
 }

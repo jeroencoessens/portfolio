@@ -2,8 +2,8 @@
 import { h, button, amount, duration, setText } from './dom.js';
 import { icon } from './icons.js';
 import { sourceLine } from './source.js';
-import { farmerRow } from './talk.js';
-import { portrait, closeStudio } from '../view/portraits.js';
+import { picture } from './pictures.js';
+import { personRow } from './talk.js';
 import { BUILDINGS } from '../config/content.js';
 import { FRIENDS, QUESTIONS, goalText } from '../config/daily.js';
 
@@ -11,13 +11,13 @@ const friendOf = (id) => FRIENDS.find((f) => f.id === id);
 /** One heart for every day you visited. */
 const hearts = (n, all) => h('span.hearts', { role: 'img', 'aria-label': `${n} of ${all} hearts` }, Array.from({ length: all }, (_, i) => h(i < n ? 'i.on' : 'i', {}, icon('heart'))));
 
-/** Your friends from the farms, in the menus "Today" and "Rescued animals". `from` is that menu. */
+/** Your friends from the farms, in the menus Today and Animals. `from` is the menu to come back to. */
 export function friendRows(app, from) {
   const { days } = app.game;
   const rows = days.friends.map((id) => {
     const { name, animal, story } = friendOf(id);
     const fresh = days.canVisit(id);
-    return h('div.item', {}, h('img', { src: portrait('animal', animal), alt: '' }), h('div', {}, h('b', {}, name), hearts(days.trust[id], story.length)),
+    return h('div.item', {}, picture('animal', animal), h('div', {}, h('b', {}, name), hearts(days.trust[id], story.length)),
       button(fresh ? 'Visit' : 'Again', { tone: fresh ? 'go' : '', 'aria-label': `Visit ${name}`, onclick: () => app.panels.open('friend', { id, from }) }));
   });
   if (days.nextFriend) rows.push(h('p.small.soft', {}, `Someone new arrives on day ${days.count + days.nextFriend}.`));
@@ -25,7 +25,7 @@ export function friendRows(app, from) {
 }
 
 /** A visit: the next part of the story, and something true about animals like this one. */
-export function friend(app, { id, from = 'today' }) {
+export function friend(app, { id, from = { menu: 'today' } }) {
   const { days, econ } = app.game;
   const { name, animal, story } = friendOf(id);
   const first = days.visit(id);
@@ -35,13 +35,13 @@ export function friend(app, { id, from = 'today' }) {
     title: name,
     brief: true,
     body: [
-      h('div.meet', {}, h('img', { src: portrait('animal', animal), alt: '' }), h('div', {}, hearts(known, story.length), first && amount('PITY', econ.daily.visitPity, { sign: true }))),
+      h('div.meet', {}, picture('animal', animal), h('div', {}, hearts(known, story.length), first && amount('PITY', econ.daily.visitPity, { sign: true }))),
       h('p', {}, text),
       h('div.box', {}, h('b', {}, 'In real life'), h('p', {}, fact), sourceLine(source)),
       known > 1 && h('details', {}, h('summary', {}, 'The story so far'), h('div.inside', {}, story.slice(0, known - 1).map((s) => h('p.small', {}, s.text, ' ', h('span.soft', {}, s.fact))))),
-      h('div.row.between', {}, button('Back', { icon: 'back', onclick: () => app.panels.open(from) }), h('span.small.soft', {}, known < story.length ? 'More tomorrow' : `${name} trusts you`)),
+      h('p.small.soft', {}, known < story.length ? 'More tomorrow' : `${name} trusts you`),
     ],
-    closed: closeStudio,
+    back: () => app.panels.open(from.menu, from),
   };
 }
 
@@ -64,8 +64,8 @@ export function today(app) {
   function nature() {
     const rows = [...wild.places.values()].sort((a, b) => wild.left(a) - wild.left(b)).map((place) => {
       const { name } = BUILDINGS[place.type];
-      const img = h('img', { src: portrait('building', place.type), alt: '' });
-      if (place.guest) return h('div.item', {}, img, h('div', {}, h('b', {}, name), h('p.small', {}, 'Someone moved in!')), button('Go', { tone: 'ready', 'aria-label': `Go to the ${name}`, onclick: () => app.goTo(place.tile) }));
+      const img = picture('building', place.type);
+      if (place.guest) return h('div.item', {}, img, h('div', {}, h('b', {}, name), h('p.small', {}, 'Someone moved in!')), button('Go', { tone: 'ready', 'aria-label': `Go to the ${name}`, onclick: () => app.guideTo(place.tile) }));
       const bar = h('div.progress', {}, h('i')), text = h('span.small.soft');
       clocks.push({ place, bar, text });
       return h('div.item', {}, img, h('div', {}, h('b', {}, name), bar), text);
@@ -73,16 +73,17 @@ export function today(app) {
     if (wild.room) {
       const site = game.nearest(app.walker.tile, (t) => game.isSite(t) && game.reach[t] > 0, 12);
       rows.push(h('div.item', {}, h('span.spot', {}, icon('leaf')), h('div', {}, h('b', {}, wild.places.size ? 'Room for more' : 'Leave a tile to nature'), h('p.small.soft', {}, 'Any freed tile will do.')),
-        site !== undefined && button('Show me', { onclick: () => app.goTo(site) })));
+        site !== undefined && button('Show me', { onclick: () => app.guideTo(site) })));
     }
     const next = [econ.wild.thirdPlaceDay, econ.wild.fourthPlaceDay].find((day) => day > days.count);
     return section('Wild places', `${wild.places.size} of ${wild.limit}`, rows, next && h('p.small.soft', {}, `Day ${next} brings room for one more.`));
   }
 
-  function farmers() {
+  function people() {
     const { talks } = game;
-    const next = talks.next();
-    return section('Farmers', `${talks.met} of ${talks.farmers.length}`, next && farmerRow(app, next, 'today'), h('div.row', {}, button('Go anywhere', { icon: 'travel', onclick: () => app.panels.open('travel') })));
+    const { visitor } = talks;
+    return section('Someone to talk with', `${talks.met} of ${talks.farmers.length}`, [visitor && !visitor.done && visitor, talks.next()].filter(Boolean).map((who) => personRow(app, who)),
+      h('div.row', {}, button('All people and places', { icon: 'travel', onclick: () => app.panels.open('travel') })));
   }
 
   function goals() {
@@ -110,14 +111,14 @@ export function today(app) {
 
   function draw() {
     clocks = [];
-    stack.replaceChildren(...[away(), nature(), section('Friends', '', friendRows(app, 'today')), farmers(), goals(), question(), meal()].filter(Boolean));
+    stack.replaceChildren(...[away(), nature(), section('Friends', '', friendRows(app, { menu: 'today' })), people(), goals(), question(), meal()].filter(Boolean));
   }
 
   function update(dt = 0) {
     wait -= dt;
     if (wait > 0) return;
     wait = 0.25;
-    const state = JSON.stringify([[...wild.places.values()].map((p) => [p.tile, Boolean(p.guest)]), wild.limit, days.count, [...days.visited], days.goals, days.question, days.ate]);
+    const state = JSON.stringify([[...wild.places.values()].map((p) => [p.tile, Boolean(p.guest)]), wild.limit, days.count, [...days.visited], days.goals, days.question, days.ate, game.talks.visitor?.id, game.talks.count]);
     if (state !== drawn && !held) {
       const typing = stack.contains(document.activeElement);
       drawn = state;
@@ -137,7 +138,6 @@ export function today(app) {
     update,
     closed() {
       days.away = null; // read once
-      closeStudio();
     },
   };
 }

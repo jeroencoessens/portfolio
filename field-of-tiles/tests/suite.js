@@ -19,7 +19,8 @@ import { FARMERS, LOCALS, WORRIES } from '../js/config/farmers.js';
 import { PRESETS, TUNABLES } from '../js/config/tunables.js';
 import { Pace } from '../js/view/pace.js';
 import { makeLink, readChanges, readLink } from '../js/ui/share.js';
-import { FACTS, TOTAL_FARM_CO2E } from '../js/config/facts.js';
+import { COUNTRIES, FACTS, LIVESTOCK, TOPICS } from '../js/config/facts.js';
+import { impact, largerThan } from '../js/sim/impact.js';
 
 function equal(actual, expected, what = 'value') {
   const a = JSON.stringify(actual), b = JSON.stringify(expected);
@@ -142,7 +143,7 @@ export const tests = [
     near((100 * c.hubs) / c.farms, 14, 1, 'hub share of farms (%)');
     const km2 = 510_000_000 / c.tiles;
     near((c.farms * km2) / 1e6, 38, 2, 'farmed area if tiles were life-size (million km2)');
-    near(TOTAL_FARM_CO2E / 1e9, 7.207, 0.001, 'derived emissions (billion tonnes)');
+    near(LIVESTOCK.co2e / 1e9, 7.207, 0.001, 'derived emissions (billion tonnes)');
     const again = generateWorld(sphere, 4, UNITY_ECONOMY.world);
     ok(again.kind.every((k, i) => k === world.kind[i]), 'the same seed must give the same planet');
   }],
@@ -702,7 +703,8 @@ export const tests = [
     equal([first.pity, first.tiles, first.partner, g.resources.PITY], [40, 1, true, 40], 'the right words at once');
     equal([g.state[a.tile], g.typeAt(a.tile), g.freed, a.done], [STATE.BUILT, 'PARTNER', 1, true], 'free, and a Partner');
     ok(sphere.neighboursOf(a.tile).filter((t) => g.isLand(t)).every((t) => g.reach[t] >= 1), 'your influence starts to grow there');
-    ok(!talks.near(a.tile) && talks.say(a, 0) === null && talks.who(a.id) === a, 'one talk each, but you can visit again');
+    ok(talks.near(a.tile) === a && talks.say(a, 0) === null && talks.who(a.id) === a, 'one talk each, but you can always hear it again');
+    equal([a.said.map((i) => a.answers[i].helps), talks.known.map((p) => p.id)], [[true], [a.id]], 'what was said stays');
     equal(talks.next(a).id, b.id, 'who to visit next');
     for (let i = 0; i < 2; i++) ok(!talks.say(b, index(b, false)).helps && !b.done, 'not what they needed, but they keep talking');
     equal(talks.say(b, b.said[0]), null, 'the same answer again does nothing');
@@ -755,22 +757,49 @@ export const tests = [
       equal((g.resources.SIGNUPS - signups) / tiles, other.resources.SIGNUPS - before, 'signups per farm');
       second();
       if (round % 2) continue; // the next one comes, also when you stay
-      equal(talks.visitor, who, 'stays for a moment');
+      equal([talks.visitor === who, talks.at(who.tile) === who], [true, true], 'stays where you left them');
       second(sphere.tileAtLatLon(30, -40));
-      equal(talks.visitor, null, 'and goes back to work when you leave');
+      equal(talks.visitor, null, 'and goes back to work when you are far away');
+      ok(talks.past[0] === who && talks.who(who.id) === who && talks.known.includes(who), 'but you can still hear it again');
     }
     ok(met.size >= 4, `only ${met.size} farmers came`);
     ok(newGame().talks.game.clock === null, 'the forecast plays without a clock');
   }],
   ['Talks survive a save and damaged data', () => {
     const { g, clock } = dailyGame();
-    for (const f of [g.talks.farmers[0], g.talks.farmers[5]]) g.talks.say(f, f.answers.findIndex((a) => a.helps));
+    const index = (who, helps) => who.answers.findIndex((x, i) => x.helps === helps && !who.said.includes(i));
+    const [anke, moussa] = g.talks.farmers;
+    g.talks.say(anke, index(anke, false));
+    for (const f of [anke, g.talks.farmers[5]]) g.talks.say(f, index(f, true));
+    g.talks.say(moussa, index(moussa, false)); // stopped halfway
+    const visit = () => {
+      g.talks.freed = 100;
+      for (let i = 0; i < 3; i++) g.update(0.5, { tile: g.tutorial.home, touching: [] });
+      return g.talks.visitor;
+    };
+    for (let i = 0; i < 4; i++) g.grow([...g.partners.values()][0], true);
+    const first = visit();
+    g.talks.say(first, index(first, true));
+    const second = visit();
+    g.talks.say(second, index(second, false));
     Object.assign(g.talks, { freed: 7, heard: ['age', 'soup'] });
     const data = JSON.parse(JSON.stringify(g.toSave()));
     const open = (talks) => new Game({ sphere, world, econ: econ(), clock: new Clock(clock.real) }).load({ ...data, talks });
     equal(open(data.talks).toSave().talks, data.talks, 'after loading');
-    equal(open(data.talks).talks.met, 2, 'farmers you met');
-    for (const bad of [undefined, null, 5, { met: 'anke', freed: 'x', heard: [null, 'nobody'], count: -3 }]) equal(open(bad).toSave().talks, { met: [], freed: 0, count: 0, heard: [] }, JSON.stringify(bad));
+    const { talks } = open(data.talks);
+    const all = (who) => [who.name, who.place, who.open, who.answers, who.said, who.done, who.look];
+    equal([talks.met, talks.past.map(all), all(talks.visitor), all(talks.farmers[1])], [2, [all(first)], all(second), all(moussa)], 'the same people, and what was said');
+    ok(talks.say(talks.visitor, index(talks.visitor, true)).helps && talks.visitor.said.length === 2, 'you go on where you were');
+    const { met, freed, count, heard } = data.talks; // from before all this was kept
+    const old = open({ met, freed, count, heard }).talks;
+    equal([old.met, old.farmers[0].said.map((i) => old.farmers[0].answers[i].helps), old.farmers[1].said], [2, [true], []], 'an older planet shows what helped');
+    const empty = { met: [], said: {}, visitor: null, past: [], freed: 0, count: 0, heard: [] };
+    const wrong = [
+      undefined, null, 5, { met: 'anke', freed: 'x', heard: [null, 'nobody'], count: -3 },
+      { said: { anke: [7, 'x', anke.answers.findIndex((a) => a.helps)] }, visitor: { ...data.talks.visitor, tile: -5 }, past: [null, { ...data.talks.past[0], worry: 'nothing' }, { ...data.talks.past[0], done: false }] },
+      { visitor: { ...data.talks.visitor, look: null }, past: { length: 3 } },
+    ];
+    for (const bad of wrong) equal(open(bad).toSave().talks, empty, JSON.stringify(bad)?.slice(0, 80));
   }],
 
   ['Every region teaches something, and each lesson works as its text says', () => {
@@ -910,9 +939,19 @@ export const tests = [
 
   ['Every building and fact is complete', () => {
     for (const type of Object.keys(UNITY_ECONOMY.build.inside)) ok(BUILDINGS[type] && BUILD_ORDER.includes(type), `${type} is missing in content.js`);
-    for (const f of FACTS) ok(knownSources.includes(f.source), `fact ${f.id} has no source`);
+    for (const f of FACTS) ok(knownSources.includes(f.source) && f.topic in TOPICS, `fact ${f.id} has no source or no subject`);
     const ids = REGIONS.flatMap((r) => r.species.map((s) => s.id));
     equal(ids.length, new Set(ids).size, 'species ids must be unique');
+  }],
+
+  ['What freed tiles stand for on the real Earth', () => {
+    const { km2, animals, co2e, share } = impact(6185, 6185);
+    equal([share, km2, animals, co2e], [1, LIVESTOCK.km2, LIVESTOCK.animals, LIVESTOCK.co2e], 'all red tiles are all livestock farming');
+    equal(impact(0, 6185).animals, 0, 'nothing freed, nothing changed');
+    near(impact(12, 6185).km2, 73727, 1, 'twelve tiles');
+    equal(largerThan(73727), 'Ireland', 'the largest country that fits');
+    equal(largerThan(1000), undefined, 'none is that small');
+    ok(COUNTRIES.every(([, size], i) => !i || size > COUNTRIES[i - 1][1]), 'countries go from small to large');
   }],
 
   ['Walking speeds, vehicles and paddling', () => {

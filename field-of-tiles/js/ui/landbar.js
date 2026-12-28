@@ -16,10 +16,10 @@ export function landBar() {
       tip.style.transform = `translate(${Math.max(0, left)}px, ${bar.offsetHeight + 6}px)`;
     };
     const hide = () => { tip.hidden = true; };
-    return h('button', { type: 'button', 'aria-label': describe(r), style: { width: `${share(r.id)}%`, background: r.color }, onpointerenter: show, onfocus: show, onpointerleave: hide, onblur: hide }, h('span', {}, `${Math.round(share(r.id))}%`)); // hidden when it does not fit
+    return h('button', { type: 'button', 'aria-label': describe(r), style: { width: `${share(r.id)}%`, background: r.color }, onpointerenter: show, onfocus: show, onpointerleave: hide, onblur: hide });
   }));
   wrap.append(bar, tip);
-  const legend = h('ul.legend', {}, LAND_ROWS.map((r) => h('li', {}, h('i', { style: { background: r.color } }), r.name)));
+  const legend = h('ul.legend', {}, LAND_ROWS.map((r) => h('li', {}, h('i', { style: { background: r.color } }), r.name, h('b', {}, `${Math.round(share(r.id))}%`))));
   const table = h('details', {}, h('summary', {}, 'As a table'), h('div.inside', {}, h('table', {},
     h('tr', {}, h('th', {}, 'Use'), h('th', {}, 'Million km²'), h('th', {}, 'Share')),
     LAND_ROWS.map((r) => h('tr', {}, h('td', {}, r.name), h('td', {}, String(LAND[r.id])), h('td', {}, `${Math.round(share(r.id))}%`))))));

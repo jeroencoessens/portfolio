@@ -27,7 +27,7 @@ export class Hints {
     this.factText = h('span');
     this.factButton = h('button', { type: 'button', onclick: () => this.#openFact() }, icon('info'), this.factText);
     this.fact = h('div.fact', { hidden: true }, this.factButton);
-    app.hud.corner.append(this.fact);
+    app.hud.side.append(this.fact);
     this.reveal = null;
   }
 
@@ -71,7 +71,7 @@ export class Hints {
     on('mission', ({ change }) => change === 'start' && this.hint('mission'));
     on('subject', () => this.hint('subject', true));
     on('species', ({ species }) => {
-      this.app.hud.note(rich(`Spotted: <b>${species.name}</b>`), { icon: 'codex', seconds: 6 });
+      this.app.hud.note(rich(`Spotted: <b>${species.name}</b>`), { icon: 'animals', seconds: 6 });
       this.hint('species');
       this.offer('species', 6);
     });
@@ -127,13 +127,13 @@ export class Hints {
     if (game.isOpen(tile) && !game.isSite(tile)) this.hint('wild', urgent);
   }
 
-  /** Somebody wants to talk: say who, and show the way when it is close. */
+  /** Somebody wants to talk: say who, and show the way when it is close. Otherwise you can fly there. */
   #invite(who) {
     const { app, game } = this;
     if (!who || app.walker.flying) return;
     const { sphere } = game;
     const close = sphere.angleBetween(app.walker.tile, who.tile) < sphere.spacing * CLOSE * 3;
-    app.hud.note(rich(`<b>${who.name}</b> wants to talk. ${close ? 'Follow the arrow' : 'See Today'}`), { icon: 'talk', seconds: 8 });
+    app.hud.note(rich(`<b>${who.name}</b> wants to talk${close ? '. Follow the arrow' : ''}`), { icon: 'talk', seconds: 9, action: !close && { label: 'Visit', go: () => app.goTo(who.tile) } });
     if (!close) return;
     this.queue = this.queue.filter((id) => id !== 'talk'); // that hint would say the same
     if (!app.settings.hints.includes('talk')) app.settings.hints.push('talk');

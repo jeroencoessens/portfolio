@@ -13,13 +13,15 @@ import { Pace } from './view/pace.js';
 import { Hud } from './ui/hud.js';
 import { Labels } from './ui/labels.js';
 import { Pins } from './ui/pins.js';
+import { Trip } from './ui/trip.js';
+import { drawPictures } from './ui/pictures.js';
 import { Hints } from './ui/hints.js';
 import { Panels } from './ui/panels.js';
 import { Start } from './ui/start.js';
 import { Sound } from './ui/sound.js';
 import { Input } from './ui/input.js';
 import { readLink } from './ui/share.js';
-import { amount, button, h, show } from './ui/dom.js';
+import { amount, button, h, rich, show } from './ui/dom.js';
 
 /** Phones, with the same queries as in style.css. Upright, a menu comes from below instead of at the side. */
 const UPRIGHT = matchMedia('(max-width: 719px) and (orientation: portrait)');
@@ -29,8 +31,9 @@ const AUTOSAVE = 10; // seconds
 const TAP_REACH = 6; // steps away from the player that can still be tapped
 const DEMO_SEED = 4; // the planet behind the title screen when none of the saves can be read
 const TURNING = -0.05; // the globe on the title screen, in radians per second
-const WALK = 30, VISIT = 12; // steps: up to here an arrow shows the way to one of your places, or to somebody. Further away you fly there
-const FLIGHT = 2.4; // seconds
+const WALK = 30; // steps: up to here an arrow can show the way
+const THERE = 1.6; // steps: here or right next to it
+const AROUND = 0.3; // radians: zooming in on the globe this close to Wolfer brings you back to the ground
 const LONG = 30 * 60; // seconds away after which you first see what happened
 
 async function loadEarth() {
@@ -71,9 +74,12 @@ class App {
     this.labels = new Labels(this);
     this.pins = new Pins(this);
     this.hints = new Hints(this);
-    this.anywhere = button('Go anywhere', { tone: 'light', icon: 'travel', onclick: () => this.panels.open('travel') });
-    this.back = h('div.backto', { hidden: true }, button('Back to Wolfer', { tone: 'light', onclick: () => this.globe(false) }), this.anywhere);
-    root.append(this.labels.el, this.pins.el, this.hud.el, this.back);
+    this.trip = new Trip(this);
+    this.tapTip = h('p', {}, 'Tap a face or place to visit');
+    this.back = h('div.backto', { hidden: true }, this.tapTip, button('Back to Wolfer', { tone: 'light', icon: 'back', onclick: () => this.globe(false) }));
+    this.cityTip = h('p', {}, 'Tap a city to begin there');
+    this.zoomer = h('div.zoomer', { hidden: true }, this.cityTip, [['plus', 'Zoom in', 0.6], ['minus', 'Zoom out', 1 / 0.6]].map(([sign, label, factor]) => button('', { icon: sign, tone: 'light', 'aria-label': label, onclick: () => this.zoom(factor) })));
+    root.append(this.labels.el, this.hud.el, this.back, this.zoomer, this.trip.el);
     this.input = new Input(this, canvas);
     this.start = new Start(this);
     /** Only used with automatic graphics. */
@@ -114,7 +120,8 @@ class App {
     this.view.attach(game);
     this.markTimer = 0;
     this.guide = -1; // a tile the arrow leads to
-    this.trip = null; // { tile, left } while flying there
+    this.last = -1; // the tile you flew away from
+    this.trip.close();
   }
 
   #enter() {
@@ -158,6 +165,7 @@ class App {
 
   toMenu() {
     this.save();
+    if (this.playing) this.view.rig.closer = 1; // the whole planet again
     this.playing = false;
     this.store.playing = null;
     this.panels.close({ keepFocus: true });
@@ -217,42 +225,80 @@ class App {
   meet(tile) {
     if (this.game.wild.photograph(tile) && this.guide === tile) this.guide = -1;
   }
-  /** Talk with a farmer, or show the way first. Who you met before tells it again. */
+  canTalk(who) {
+    return !this.walker.flying && this.trip.steps(who.tile) <= TAP_REACH + 0.5;
+  }
+  /** Talk with somebody, also when you did before. To whom is further away you go first. */
   talk(who) {
-    const { sphere, walker } = this;
     if (!who) return;
-    if (walker.flying || sphere.angleBetween(walker.tile, who.tile) > sphere.spacing * (TAP_REACH + 0.5)) {
-      this.guide = who.tile;
-      return;
-    }
-    walker.auto = false;
+    if (!this.canTalk(who)) return this.goTo(who.tile);
+    this.walker.auto = false;
+    if (!this.walker.moving) this.walker.lookAt(this.#at(who.tile));
     this.hud.notes.querySelector('.note:not(.tip)')?.remove(); // it said who wants to talk
     this.panels.open('talk', { id: who.id });
   }
-  visit(tile) {
-    this.goTo(tile, VISIT);
+
+  // ── Going somewhere ───────────────────────────────────────────────────
+
+  /** Where somebody stands on this tile, otherwise the middle of it. */
+  #at(tile) {
+    const { place } = this.view;
+    return (this.game.talks.at(tile) ? doorstep(place, tile) : place.position(tile)).normalize().toArray();
   }
-  /** Show the way to a tile, or fly there when it is far. */
-  goTo(tile, walk = WALK) {
-    const { sphere, walker, view: { rig } } = this;
+  /** Go to a place, wherever you press it. This always asks first, see trip.js. */
+  goTo(tile) {
+    if (this.trip.steps(tile) > THERE) return this.trip.ask(tile);
     this.panels.close({ keepFocus: true });
     this.globe(false);
-    walker.flying = walker.auto = false;
-    if (sphere.angleBetween(walker.tile, tile) < sphere.spacing * walk) {
-      this.guide = tile;
-      return;
-    }
-    rig.globe = true;
-    rig.face(...sphere.latLon(tile));
-    this.trip = { tile, left: FLIGHT };
+    this.walker.flying = this.walker.auto = false;
+    const who = this.game.talks.at(tile);
+    if (who) this.talk(who);
+    else this.hud.note('You are there already');
   }
-  #travel(dt) {
-    if (!this.trip || (this.trip.left -= dt) > 0) return;
-    const { game, walker, trip: { tile } } = this;
-    this.trip = null;
-    walker.place(game.nearest(tile, (t) => t !== tile && game.isOpen(t), 4) ?? tile);
-    this.guide = tile; // the last steps
+  /** The arrow leads the way. What is too far to walk to asks whether you want to fly. */
+  guideTo(tile) {
+    if (this.trip.steps(tile) > WALK) return this.goTo(tile);
+    const { to } = this.trip.about(tile);
+    this.trip.close();
+    this.panels.close({ keepFocus: true });
     this.globe(false);
+    this.walker.flying = this.walker.auto = false;
+    this.guide = tile;
+    this.hud.note(rich(to === 'there' ? 'Follow the <b>arrow</b>' : `Follow the <b>arrow</b> ${to}`), { icon: 'walk' });
+  }
+  /** Up to the globe, which turns to where you want to go. */
+  takeOff(tile) {
+    const { sphere, walker, view: { rig } } = this;
+    this.last = walker.tile;
+    this.panels.close({ keepFocus: true });
+    this.hints.closeReveal();
+    this.compare(false);
+    walker.flying = walker.auto = false;
+    rig.globe = true;
+    rig.closer = 1;
+    rig.face(...sphere.latLon(tile));
+    this.sound.flight();
+  }
+  /** Down again, right next to whoever or whatever you came for. */
+  land(tile) {
+    const { game, sphere, walker } = this;
+    const who = game.talks.at(tile);
+    if (!who && game.isOpen(tile) && !game.guardians.list.some((g) => g.tile === tile)) walker.place(tile);
+    else {
+      const to = this.#at(tile);
+      const from = (t) => Math.hypot(...to.map((v, i) => v - sphere.centers[t * 3 + i]));
+      const beside = sphere.neighboursOf(tile).filter((t) => game.isLand(t) && !game.solidAt(t)).sort((a, b) => from(a) - from(b));
+      const spot = (who ? null : beside.find((t) => game.isOpen(t))) ?? beside[0]; // in front of somebody, otherwise not on a farm
+      walker.place(spot ?? game.nearest(tile, (t) => t !== tile && game.isOpen(t), 4) ?? tile);
+      walker.meet(to);
+    }
+    this.guide = this.trip.steps(tile) > THERE ? tile : -1;
+    this.globe(false);
+  }
+  /** You stand on the ground. Whoever you came for starts to talk, otherwise it says where you are. */
+  arrived({ at, who }) {
+    if (who && !who.done) return this.talk(who);
+    this.hud.note(['You are ', h('b', {}, at)], { icon: 'travel', seconds: 8, action: { label: 'Fly back', go: () => this.goTo(this.last) } });
   }
   autoWalk() {
     if (this.walker.auto) this.walker.auto = false;
@@ -268,6 +314,7 @@ class App {
   globe(on = !this.view.rig.globe, { quiet = false } = {}) {
     const { rig } = this.view;
     rig.globe = on;
+    if (on) rig.closer = 1;
     if (!on) {
       this.compare(false);
       this.hints.closeReveal();
@@ -278,16 +325,31 @@ class App {
   compare(on) {
     const { rig } = this.view;
     this.view.compareWanted = on ? 1 : 0;
-    if (on) rig.face(8, -84);
-    else if (this.playing) rig.face(...this.sphere.latLon(this.walker.tile));
+    if (on) {
+      rig.closer = 1;
+      rig.face(8, -84);
+    } else if (this.playing) rig.face(...this.sphere.latLon(this.walker.tile));
     rig.idleSpin = on || this.playing || this.start.choosing ? 0 : TURNING;
   }
-  zoom(factor) {
-    const { rig } = this.view;
-    if (!this.playing) return;
-    const before = rig.globe;
-    rig.zoom(factor);
-    if (rig.globe !== before) this.globe(rig.globe, { quiet: true });
+  /**
+   * Zoom in or out, around a point of the screen. Far enough out you see the globe. Coming closer there,
+   * you end up on the ground again when you are close to Wolfer.
+   * @param {number} factor below 1 comes closer
+   */
+  zoom(factor, x, y) {
+    const { sphere, view, walker, playing } = this;
+    const { rig } = view;
+    if (!rig.globe) {
+      if (!playing) return;
+      rig.zoom(factor);
+      if (rig.globe) this.globe(true, { quiet: true });
+      return;
+    }
+    const middle = [rig.lat, rig.lon].map((v) => (v * 180) / Math.PI);
+    const tile = x === undefined ? sphere.tileAtLatLon(...middle) : view.pick(x, y);
+    const own = playing && !view.compareWanted && tile >= 0 && sphere.angleBetween(tile, walker.tile) < AROUND;
+    const at = own ? walker.tile : tile;
+    if (!rig.closeIn(factor, at < 0 ? undefined : sphere.latLon(at)) && factor < 1 && own) this.globe(false);
   }
 
   /** Back after a while, or on a new day: see what happened. A short break only gets a message. */
@@ -343,6 +405,14 @@ class App {
 
   /** @returns {boolean} true when the key did something */
   key(code) {
+    if (this.trip.open) {
+      if (code === 'Escape') this.trip.cancel();
+      return true;
+    }
+    if (code === 'Equal' || code === 'Minus') {
+      this.zoom(code === 'Equal' ? 0.8 : 1.25);
+      return true;
+    }
     if (code === 'Escape') {
       if (this.panels.name) this.panels.close();
       else if (this.view.rig.globe && this.playing) this.globe(false);
@@ -356,8 +426,7 @@ class App {
       KeyE: () => main && this.act(main.id), Space: () => main && this.act(main.id), Enter: () => main && this.act(main.id),
       KeyB: () => (this.#has('build') ? this.act('build') : this.hints.wildLand(true)), KeyT: () => this.#has('board') && this.act('board'), KeyG: () => this.#has('talk') && this.act('talk'), KeyP: () => this.act(this.#has('meet') ? 'meet' : 'photo'), KeyN: () => game.days.count && this.panels.toggle('today'),
       KeyQ: () => this.autoWalk(), KeyF: () => this.fly(), KeyM: () => this.globe(), KeyV: () => game.tutorial.done && this.panels.toggle('travel'), KeyL: () => this.panels.toggle('lab'),
-      KeyC: () => this.panels.toggle('codex'), KeyR: () => this.panels.toggle('rescued'), KeyH: () => this.panels.toggle('shop'), Help: () => this.panels.toggle('help'),
-      Equal: () => this.zoom(0.8), Minus: () => this.zoom(1.25),
+      KeyC: () => this.panels.toggle('animals', { tab: 'codex' }), KeyR: () => this.panels.toggle('animals', { tab: 'rescued' }), KeyH: () => this.panels.toggle('shop'), Help: () => this.panels.toggle('help'),
     }[code];
     run?.();
     return Boolean(run);
@@ -386,12 +455,6 @@ class App {
 
   // ── Test tools ────────────────────────────────────────────────────────
 
-  travel(region) {
-    const { game } = this;
-    const from = game.sphere.tileAtLatLon(region.lat, region.lon);
-    this.walker.place(game.nearest(from, (t) => game.isOpen(t), 60) ?? from);
-    this.walker.flying = false;
-  }
   /** As if you closed the game for a while. */
   skip(hours) {
     this.game.clock.skip(hours);
@@ -424,7 +487,7 @@ class App {
     else if (card && wide && low) covered.left = card.offsetLeft + card.offsetWidth;
     else if (card) covered.bottom = card.offsetHeight * 0.9;
     else if (menu.isConnected && !PORTRAIT.matches) covered.left = menu.offsetLeft + menu.offsetWidth;
-    else if (menu.isConnected) covered.bottom = Math.min(0.7 * window.innerHeight, window.innerHeight - (menu.firstElementChild?.offsetTop ?? 0));
+    else if (menu.isConnected) covered.bottom = Math.min(0.7 * window.innerHeight, window.innerHeight - this.start.top);
     Object.assign(this.view.rig.covered, covered);
     this.input.keepClear(!panel ? {} : wide ? { right: covered.right } : { bottom: panel.offsetHeight });
     const free = window.innerWidth - covered.right;
@@ -459,13 +522,13 @@ class App {
     const paused = !this.playing || this.panels.name === 'settings';
     if (!paused) {
       this.input.update(dt);
-      const want = view.rig.globe ? { x: 0, y: 0 } : this.input.read();
+      const want = view.rig.globe || this.trip.open ? { x: 0, y: 0 } : this.input.read();
       for (let i = 0; i < this.speed; i++) {
         walker.update(dt, want);
         game.update(dt, { tile: walker.tile, touching: walker.touching(), flying: walker.flying, autoWalking: walker.auto && walker.moving });
       }
       game.clock.ahead += (this.speed - 1) * dt * 1000; // nature keeps up with the test tool
-      this.#travel(dt);
+      this.trip.update(dt);
       this.sinceSave += dt;
       if (this.sinceSave > AUTOSAVE) this.save();
     }
@@ -475,10 +538,14 @@ class App {
     this.hud.el.classList.toggle('away', !this.playing);
     this.hud.el.classList.toggle('globe', globe);
     show(this.labels.el, this.playing);
-    show(this.back, this.playing && globe && !this.hints.reveal && !this.trip);
-    show(this.anywhere, game.tutorial.done);
+    const free = globe && !this.hints.reveal && !this.trip.open;
+    show(this.back, this.playing && free && !this.cramped);
+    show(this.tapTip, game.tutorial.done);
+    show(this.zoomer, free && !this.cramped);
+    show(this.cityTip, this.pins.map === 'look');
     this.pins.update();
-    if (!this.playing) return;
+    drawPictures();
+    if (!this.playing) return this.start.update();
     this.hud.update(dt);
     this.labels.update(dt);
     this.panels.update(dt);

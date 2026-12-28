@@ -20,13 +20,13 @@ python3 tools/serve.py --lan
 
 ## Tune the economy
 
-Press **L** in the game, or the flask button. The Economy Lab lets you:
+Press **L** in the game, or open it from the settings. The Economy Lab lets you:
 
 - **change any number while playing.** It works at once. Changed numbers turn yellow, with the standard value and an undo button below them.
 - **see the effect before you play.** An automatic player runs 10 to 60 minutes in a moment and compares your numbers with the standard. It plays without talking to farmers.
 - **start from a preset**: Full game (the standard), Unity, Quick demo, Builder or Long haul.
 - **share it.** "Copy link" gives a link that opens the game with your numbers and the same planet.
-- **skip the waiting** with the test tools: free resources, 10× speed, an hour or a day later, travel to any region, all vehicles, all lessons.
+- **skip the waiting** with the test tools: free resources, 10× speed, an hour or a day later, all vehicles, all lessons.
 
 The standard is `OUR_CHANGES`, at the top of [`js/config/economy.js`](js/config/economy.js). It lists only what differs from Unity, and those two lines are the preset Full game:
 
@@ -80,8 +80,9 @@ In Unity a Partner level never costs more than 6,400. After a while another leve
 
 Nothing is locked, and no part of the world is finished.
 
-- **You choose where to begin.** Tap the planet on the first screen, or pick a city. The game suggests one with the same clock as your device, and nothing leaves the device for that. Your first Partner then stands on a free tile close by, in the same region.
-- **You can fly anywhere, for free.** "Go anywhere" (V) lists the planet by region: the farmers, the guardians, 51 big cities and your own Partners. On the globe you tap them.
+- **You choose where to begin.** Tap the planet on the first screen, or pick a city. The game suggests one with the same clock as your device, and nothing leaves the device for that. Later you can zoom in on the title screen, look around and tap a city to begin a new planet there. Your first Partner then stands on a free tile close by, in the same region.
+- **You can fly anywhere, for free.** The menu "People and places" (V) lists everyone you can talk with, and by region the guardians, 51 big cities and your own Partners. On the globe you tap them.
+- **Every flight asks first**, wherever you press it. A card then shows where you are going until you stand on the ground, and "Fly back" brings you back. What is close by you can also walk to: "Show me the way" gives you an arrow.
 - **Every region has a guardian with a vehicle from there**, such as a felucca on the Nile or a school bus on the Great Plains. One bus is as fast as another, so this is about how they look. In the shop you choose between the ones you have.
 - **Every region teaches something that works everywhere.** Talk with one farmer in Niger, and wild places take 20% less time on the whole planet.
 
@@ -112,14 +113,27 @@ The numbers are under `lessons` in `js/config/economy.js`, and under "What regio
 
 ## Talking with farmers
 
-Sixteen farmers have a story: five in Europe, and one in each of the eleven other land regions. They live near the same place on every planet, they wave at you, and the globe shows their faces. Next to one, press the Talk button.
+Sixteen farmers have a story: five in Europe, and one in each of the eleven other land regions. They live near the same place on every planet, they wave at you, and the globe shows their faces. Whoever wants to talk stands in a golden circle, whoever you talked with in a green one. Next to one, press the Talk button.
 
 - **A talk is one question back.** You choose from three answers. One asks about what matters to this person. The other two do not help yet, but they spoil nothing: you try again, and every talk ends well.
 - **The farm is free at once**, and the farmer becomes a Partner on the spot. The first talk in a region also teaches you something that works everywhere.
 - **Then comes what changed, and a fact with its source.** The people are made up, the facts are not.
 - **Others come up to you.** After every 15 farms you free, somebody nearby wants to talk. There are 12 of these short talks. The farm and its neighbours can then be freed at once.
+- **Nothing that was said gets lost.** You can stop halfway and go on later. You can read every talk again, next to the person or under "People and places", also when somebody who came up to you has left. The game keeps the last 40 of those.
 
-The numbers are under `talks` in `js/config/economy.js` and under "Talking with farmers" in the lab. The Today menu says who to visit next and what they teach. "Go anywhere" lists everyone, with a button that takes you there and one that brings you home.
+The numbers are under `talks` in `js/config/economy.js` and under "Talking with farmers" in the lab. The Today menu says who to visit next.
+
+## What a freed tile stands for
+
+All red tiles together stand for all livestock farming on Earth, and every tile for an equal share of it. The Data menu (M) shows what your freed tiles would mean there. On the standard planet, with 6,185 red tiles:
+
+| | One tile | All red tiles | Where it comes from |
+|---|---|---|---|
+| Land | 6,100 km², larger than Brunei | 38 million km² | Our World in Data |
+| Animals not killed for meat, every year | 13 million | 83 billion | Our World in Data, for 2022. Without fish, and without the male chicks of the egg industry |
+| Greenhouse gas, every year | 1.2 million tonnes of CO₂e | 7.2 billion tonnes | Our own sum, from shares published by Our World in Data |
+
+Real farms differ a lot, because cows need far more land than chickens. The menu says so too, and links to every source. The sum is in `js/sim/impact.js`. The figures, and the countries to compare with, are in `js/config/facts.js`. The animals you rescue in the game are counted apart, under Animals.
 
 ## Coming back tomorrow
 
@@ -187,9 +201,9 @@ These parts are our own, Unity only had a free gift once a day. All their number
 
 **Texts, facts and colours**: tutorial and hints are in `content.js`, figures and sources in `facts.js`, colours and light in `look.js`. The Help menu shows the same tutorial and hints, so there is only one place to edit.
 
-**Something on screen**: keep the middle free, because that is where players drag and tap. Resources and menus are at the top, buttons at the bottom, and one short message at a time appears below the resources (`note` and `tip` in `js/ui/hud.js`). Longer text belongs in a menu. Two rules keep the menus scrolling smoothly:
+**Something on screen**: keep the middle free, because that is where players drag and tap. Resources, the mission and menus are at the top, buttons at the bottom, and one short message at a time appears below the resources (`note` and `tip` in `js/ui/hud.js`). Longer text belongs in a menu. Two rules keep the menus scrolling smoothly:
 
-- Only the layer `.pad` listens to the mouse wheel and to touch, and it ends where a menu begins. A listener on the whole window makes the browser wait for the game at every step.
+- Only the layer `.pad` listens to the mouse wheel and to touch, and it ends where a menu begins. A listener on the whole window makes the browser wait for the game at every step. The names and faces on the globe are inside that layer, so you can also drag and zoom on them.
 - While a menu is open, nothing moves underneath it. The resources only change their number.
 
 Open http://localhost:8080/gallery.html to see every model, every vehicle and every farmer on one page.
@@ -202,12 +216,13 @@ Open http://localhost:8080/gallery.html to see every model, every vehicle and ev
 | Sprint | Shift, or drag further | Drag further |
 | Main action | E or Space | The button at the bottom |
 | Act on a tile, or talk with somebody | Click it | Tap it |
-| Zoom, out to the globe | Scroll | Pinch |
+| Zoom, out to the globe and in on a part of it | Scroll, + and − | Pinch, or + and − on the globe |
 | Turn the camera | Right mouse button, Z and X | |
 | Build, photograph, talk, auto-walk, globe | B, P, G, Q, M | Buttons |
 | Today | N | The Today button |
-| Go anywhere | V | In Today, and next to the globe |
-| Economy Lab | L | Flask button |
+| People and places: talk and travel | V | The button next to the globe |
+| Animals: rescued, and the codex | R, C | The button with the heart |
+| Economy Lab | L | In the settings |
 | Help: how to play, and every hint | ? | The ? button |
 
 ## Tests
@@ -223,6 +238,6 @@ It takes about a second. Without Node or VS Code, open http://localhost:8080/tes
 ## Good to know
 
 - How the Unity project was translated, and what is different on purpose: [MIGRATION_PLAN.md](MIGRATION_PLAN.md).
-- Progress is kept in the browser, per device. The pause menu can copy a save to another device. **Safari deletes it** after [seven days of use without a visit](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/), but not when the game is on the home screen. On an iPhone or iPad the game says so itself.
-- **Sources.** The figures on land and livestock come from Our World in Data (CC BY). Facts about animals, nature and farmers come from single studies, reports and news pages. All of them link to their page in the game, with a note when a study was small or when somebody has an interest in it. The main one, [Half of the world's habitable land is used for agriculture](https://ourworldindata.org/global-land-for-agriculture), shows 2019 as its publication date, but its figures were revised later: a [copy from 2019](https://www.weforum.org/stories/2019/12/agriculture-habitable-land/) says livestock takes 77% of farmland, the page now says 80%. The page does not say when that happened. The game uses the figures as they were on the page in December 2026. The CO₂e figure is our own calculation from published shares, and the game says so.
+- Progress is kept in the browser, per device. The settings can copy a save to another device. **Safari deletes it** after [seven days of use without a visit](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/), but not when the game is on the home screen. On an iPhone or iPad the game says so itself.
+- **Sources.** The figures on land and livestock come from Our World in Data (CC BY). Facts about animals, nature and farmers come from single studies, reports and news pages. The sizes of countries come from the World Bank, and what a car emits from the US EPA. All of them link to their page in the game, with a note when a study was small or when somebody has an interest in it. The main one, [Half of the world's habitable land is used for agriculture](https://ourworldindata.org/global-land-for-agriculture), shows 2019 as its publication date, but its figures were revised later: a [copy from 2019](https://www.weforum.org/stories/2019/12/agriculture-habitable-land/) says livestock takes 77% of farmland, the page now says 80%. The page does not say when that happened. The game uses the figures as they were on the page in December 2026. The CO₂e figure is our own calculation from published shares, and the game says so.
 - **Licences.** The font is Lato (Open Font License, in `assets/fonts/OFL.txt`). The Earth colour map and land mask are baked from the textures in the Unity project. No licence is noted there, so check where they came from before a public launch. The colour map looks like NASA's Blue Marble, which is free to use, but nothing in the project confirms that.

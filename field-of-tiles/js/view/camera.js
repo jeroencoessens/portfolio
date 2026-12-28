@@ -1,6 +1,6 @@
 /**
  * Follows the player at the Unity camera angle, zooms out smoothly, and turns
- * into a globe view you can spin.
+ * into a globe view you can spin and look at from closer by.
  */
 import * as THREE from 'three';
 
@@ -8,6 +8,7 @@ const CLOSEST = 7;
 const FURTHEST = 75;
 const DEFAULT_DISTANCE = 13.6; // the Unity offset (0, 11.34, -6.16) plus a little air
 const MOST_NORTH = 1.35; // radians, the globe view stays off the poles
+const CLOSER = 4; // times larger: how far you can zoom in on the globe
 const LOOK = { out: 0.7, back: 0.55 }; // seconds, see lookAround()
 
 /** Some people get sick from camera movement. Then the view jumps instead of gliding. */
@@ -40,6 +41,10 @@ export class CameraRig {
     this.lat = 0.4;
     this.lon = 0.25;
     this.facing = null;
+    /** How many times larger than the whole globe, where that is heading, and the place that stays where it is on the screen meanwhile. */
+    this.closerNow = 1;
+    this.closer = 1;
+    this.towards = null;
     this.spinSpeed = new THREE.Vector2();
     this.idleSpin = 0;
     this.shake = 0;
@@ -52,15 +57,26 @@ export class CameraRig {
   /** @param {number} factor above 1 zooms out, below 1 zooms in */
   zoom(factor) {
     this.look.stay = 0;
-    if (this.globe) {
-      if (factor < 1) this.globe = false;
-      return;
-    }
     this.wanted = Math.max(CLOSEST, this.wanted * factor);
     if (this.wanted > FURTHEST) {
       this.wanted = FURTHEST * 0.55; // coming back lands at a comfortable height
       this.globe = true;
     }
+  }
+
+  /**
+   * Look at the globe from closer by, or step back again.
+   * @param {number} factor as in zoom()
+   * @param {number[]} [at] the place under the mouse or between the fingers, in degrees
+   * @returns {boolean} false when it could not get any closer or further
+   */
+  closeIn(factor, at) {
+    const before = this.closer;
+    this.closer = clamp(before / factor, 1, CLOSER);
+    if (this.closer === before) return false;
+    this.towards = at && this.closer > before ? at.map(degToRad) : null;
+    if (this.towards) this.facing = null;
+    return true;
   }
 
   /**
@@ -87,8 +103,8 @@ export class CameraRig {
 
   /** Turn the globe with a finger or the mouse. */
   drag(dx, dy) {
-    const k = 1.4 / Math.min(this.size.x, this.size.y);
-    this.facing = null;
+    const k = 1.4 / Math.min(this.size.x, this.size.y) / this.closerNow;
+    this.facing = this.towards = null;
     this.spinSpeed.set(-dx * k * 20, dy * k * 20);
     this.lon -= dx * k;
     this.lat = clamp(this.lat + dy * k, -MOST_NORTH, MOST_NORTH);
@@ -97,6 +113,7 @@ export class CameraRig {
   /** Turn the globe until this place, in degrees, is in the middle. */
   face(lat, lon) {
     this.facing = [clamp(degToRad(lat), -1.1, 1.1), degToRad(lon)];
+    this.towards = null;
     this.spinSpeed.set(0, 0);
   }
 
@@ -110,8 +127,17 @@ export class CameraRig {
       this.lat = clamp(Math.asin(clamp(up.y, -1, 1)), -1.1, 1.1);
       this.lon = Math.atan2(up.x, up.z);
       if (!this.globe) this.facing = null;
+      this.closer = this.closerNow = 1;
     }
-    this.lon += (this.spinSpeed.x + (calm?.matches ? 0 : this.idleSpin)) * dt;
+    const before = this.closerNow;
+    this.closerNow *= (this.closer / before) ** (calm?.matches ? 1 : 1 - Math.exp(-dt * 9));
+    if (this.towards && this.closerNow > before) {
+      const part = 1 - before / this.closerNow;
+      const [lat, lon] = this.towards;
+      this.lat += (lat - this.lat) * part;
+      this.lon += Math.atan2(Math.sin(lon - this.lon), Math.cos(lon - this.lon)) * part;
+    }
+    this.lon += (this.spinSpeed.x + (calm?.matches ? 0 : this.idleSpin / this.closerNow ** 2)) * dt;
     this.lat = clamp(this.lat + this.spinSpeed.y * dt, -MOST_NORTH, MOST_NORTH);
     this.spinSpeed.multiplyScalar(Math.exp(-dt * 5));
     if (this.facing) {
@@ -165,7 +191,7 @@ export class CameraRig {
     const north = northAt(from);
     const heading = Math.atan2(north.clone().cross(forward).dot(from), north.dot(forward));
     const direction = from.clone().applyQuaternion(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(from, far), e));
-    const heightNow = Math.exp(lerp(Math.log(near.length() - radius), Math.log(farDistance - radius), e));
+    const heightNow = Math.exp(lerp(Math.log(near.length() - radius), Math.log((farDistance - radius) / this.closerNow), e));
     camera.position.copy(direction).multiplyScalar(radius + heightNow);
     camera.up.copy(northAt(direction)).applyAxisAngle(direction, heading * (1 - e));
     camera.lookAt(focus.multiplyScalar(1 - e));
