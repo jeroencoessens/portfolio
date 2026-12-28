@@ -3,7 +3,6 @@
  * graphics, so it can be tested. Positions are unit vectors ("up").
  */
 import { KIND } from './worldgen.js';
-import { SOLID } from '../config/content.js';
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -128,7 +127,7 @@ export class Walker {
     if (this.flying) return;
     const { centers: c, radius } = this.sphere;
     for (const tile of [this.tile, ...this.sphere.neighboursOf(this.tile)]) {
-      const size = SOLID[this.game.hubStands(tile) ? 'hub' : this.game.typeAt(tile)];
+      const size = this.game.solidAt(tile);
       if (!size) continue;
       let away = flatten([this.up[0] - c[tile * 3], this.up[1] - c[tile * 3 + 1], this.up[2] - c[tile * 3 + 2]], this.up);
       const distance = Math.hypot(...away) * radius;

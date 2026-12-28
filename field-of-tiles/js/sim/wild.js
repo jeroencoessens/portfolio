@@ -21,9 +21,8 @@ export class Wild {
 
   /** How many can grow at the same time. */
   get limit() {
-    const { places, thirdPlaceDay, fourthPlaceDay } = this.game.econ.wild;
-    const { count } = this.game.days;
-    return places + (count >= thirdPlaceDay ? 1 : 0) + (count >= fourthPlaceDay ? 1 : 0);
+    const { econ: { wild: { places, thirdPlaceDay, fourthPlaceDay } }, days: { count }, lessons } = this.game;
+    return places + (count >= thirdPlaceDay ? 1 : 0) + (count >= fourthPlaceDay ? 1 : 0) + lessons.value('polar');
   }
   get room() {
     return Math.max(0, this.limit - this.places.size);
@@ -35,8 +34,9 @@ export class Wild {
   }
   /** Seconds from planting to an animal. */
   total({ type, quick }) {
-    const { firstMinutes, [type]: rules } = this.game.econ.wild;
-    return quick ? Math.min(firstMinutes * 60, rules.hours * 3600) : rules.hours * 3600;
+    const { econ: { wild: { firstMinutes, [type]: { hours } } }, lessons } = this.game;
+    const seconds = hours * 3600 * (1 - lessons.value('africa'));
+    return quick ? Math.min(firstMinutes * 60, seconds) : seconds;
   }
   left(place) {
     const total = this.total(place);

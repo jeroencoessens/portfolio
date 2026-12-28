@@ -5,11 +5,12 @@ import { landBar } from './landbar.js';
 import { lab } from './lab.js';
 import { help } from './help.js';
 import { today, friend, friendRows } from './today.js';
-import { talk, people } from './talk.js';
+import { talk } from './talk.js';
+import { guardianRow, travel } from './travel.js';
 import { link, sourceLine } from './source.js';
 import { portrait, closeStudio } from '../view/portraits.js';
 import { fill } from '../config/economy.js';
-import { ACTIONS, BUILDINGS, BUILD_ORDER, DONATE_URL, LETTER, RESCUED, RESCUED_NAMES, RESOURCES, TRADES, VEHICLES, WILD } from '../config/content.js';
+import { ACTIONS, BUILDINGS, BUILD_ORDER, DONATE_URL, LETTER, RESCUED, RESCUED_NAMES, RESOURCES, TRADES, VEHICLES, VEHICLE_KINDS, WILD } from '../config/content.js';
 import { FACTS, SOURCES, TOTAL_FARM_CO2E, TOTAL_FARM_KM2 } from '../config/facts.js';
 
 export class Panels {
@@ -29,7 +30,7 @@ export class Panels {
     this.close({ keepFocus: true });
     if (!before) this.returnTo = document.activeElement;
     const { app } = this;
-    const content = { build, board, data, shop, today, friend, talk, people, codex, rescued, settings, lab, help, info }[name](app, arg);
+    const content = { build, board, data, shop, today, friend, talk, travel, codex, rescued, settings, lab, help, info }[name](app, arg);
     this.name = name;
     this.content = content;
     const title = h('h2', { tabindex: '-1' }, content.title);
@@ -61,13 +62,12 @@ export class Panels {
 }
 
 /** "+4 signups per 20 s" */
-function effectOf(type, econ) {
+function effectOf(type, game) {
   if (type === 'PARTNER') return ['Levels up with signups'];
   if (type === 'ADVISOR') return ['Levels up with votes'];
-  const source = econ.income[type];
+  const { interval, [type]: source } = game.econ.income;
   if (!source) return ['Cheap, no income'];
-  const { interval } = econ.income;
-  return [amount(source.resource, Math.floor(source.perSecond * interval + 1e-9), { sign: true }), `per ${interval} s`];
+  return [amount(source.resource, Math.floor(game.perSecond(type) * interval + 1e-9), { sign: true }), `per ${interval} s`];
 }
 
 // ── Build menu ────────────────────────────────────────────────────────────
@@ -110,23 +110,24 @@ function build(app) {
       h('div', {}, h('h3', {}, 'Wild place'), h('p', {}, 'Nature takes over, also while you are away. Then an animal moves in.'), h('p.effect', {}, wildState)),
       h('div.choices', {}, wilds.map((o) => priceButton(o, h('b', {}, BUILDINGS[o.type].name), h('span', {}, icon('clock'), duration(game.wild.total({ type: o.type, quick: game.wild.isQuick(o.type) }))), h('em', {}, WILD[o.type])))));
   };
-  const card = (type, action, price = null) => {
+  const discount = Math.min(...options.map((o) => o.discount)); // on everything. A single one can have more
+  const card = (type, action, own = 0) => {
+    const off = Math.round((1 - (1 - own) / (1 - discount)) * 100);
     const { name, about, palette: [dark, light] } = BUILDINGS[type];
     const chance = Math.round(game.wildlife.chance(type) * 100);
     return h('article.build', { style: { '--dark': dark, '--light': light } },
       h('img', { src: portrait('building', type), alt: '' }),
       h('div', {}, h('h3', {}, name), h('p', {}, about),
-        h('p.effect', {}, effectOf(type, game.econ), !['PARTNER', 'ADVISOR'].includes(type) && h('span.chance', { title: 'Chance that wildlife shows up' }, icon('photo'), `${chance}%`))),
-      price, action);
+        h('p.effect', {}, effectOf(type, game), !['PARTNER', 'ADVISOR'].includes(type) && h('span.chance', { title: 'Chance that wildlife shows up' }, icon('photo'), `${chance}%`), off > 0 && h('span.off', {}, `${off}% off`))),
+      action);
   };
   const body = outside
     ? [card('PARTNER'), h('h3', {}, 'Found it with'), h('div.row', {}, options.map((o) => { const b = priceButton(o); b.style.cssText = 'flex:1 1 40%;flex-direction:column;gap:3px;min-height:60px'; return b; }))]
-    : [wilds.length > 0 && wildCard(), ...options.filter((o) => !(o.type in WILD)).map((o) => card(o.type, priceButton(o)))];
-  const discount = options[0]?.discount;
+    : [wilds.length > 0 && wildCard(), ...options.filter((o) => !(o.type in WILD)).map((o) => card(o.type, priceButton(o), o.discount))];
   refresh();
   return {
     title: 'Let’s build',
-    about: outside ? 'Your influence does not reach this land yet.' : discount ? `${Math.round(discount * 100)}% off, because you freed this tile.` : 'For the tile you stand on.',
+    about: outside ? 'Your influence does not reach this land yet.' : discount > 0 ? `${Math.round(discount * 100)}% off, because you freed this tile.` : 'For the tile you stand on.',
     body,
     closed: closeStudio,
     update() {
@@ -190,6 +191,7 @@ function data(app, factId) {
     body: [
       landBar(),
       h('label.check', {}, h('span', {}, 'Show all of it together'), compare),
+      game.tutorial.done && h('div.row', {}, button('Go anywhere', { tone: 'light', icon: 'travel', onclick: () => app.panels.open('travel') })),
       h('div.box', {},
         h('h3', { style: { margin: '0' } }, 'Your planet'),
         h('p', {}, `One tile is about ${full(Math.round(perTile / 100) * 100)} km². You freed ${plural(game.freed, 'tile')} of ${full(game.totalFarms)}.`),
@@ -233,8 +235,20 @@ function shop(app) {
     return { id, b, el: h('div.box', {}, h('div.row.between', {}, h('div', {}, h('b', {}, TRADES[id].name), h('p.small.soft', {}, TRADES[id].note)), b),
       h('div.row', {}, Object.keys(t.give).length ? [...list(t.give), h('span.soft', {}, 'for')] : null, list(t.get))) };
   });
-  const vehicles = game.guardians.list.map((g) => h('div.box', {}, h('div.row', {}, icon(g.reward), h('b', {}, VEHICLES[g.reward].name), h('span.soft.small', {}, game.vehicles.has(g.reward) ? 'Yours' : '')),
-    h('p.small.soft', {}, game.vehicles.has(g.reward) ? VEHICLES[g.reward].about : `Free ${plural(g.left, 'more farm')} around the ${g.name}.`)));
+  const { guardians, atlas } = game;
+  const far = (g) => atlas.distance(app.walker.tile, g.tile);
+  // One box per kind: the ones you have, and who has the next one for you.
+  const vehicles = Object.entries(VEHICLE_KINDS).map(([kind, { name, about }]) => {
+    const mine = guardians.mine.filter((id) => VEHICLES[id].kind === kind);
+    const [next] = guardians.list.filter((g) => g.kind === kind && !g.claimed).sort((a, b) => far(a) - far(b));
+    const choose = (id) => h('button', { type: 'button', 'aria-pressed': String(guardians.look(kind) === id), onclick: ({ currentTarget }) => {
+      guardians.choose(id);
+      for (const b of currentTarget.parentElement.children) b.setAttribute('aria-pressed', String(b === currentTarget));
+    } }, h('img', { src: portrait('vehicle', id), alt: '' }), VEHICLES[id].name);
+    return h('div.box', {}, h('div.row', {}, icon(kind), h('b', {}, name)), h('p.small.soft', {}, about),
+      mine.length > 0 && h('div.garage', { role: 'group', 'aria-label': name }, mine.map(choose)),
+      next && guardianRow(app, next));
+  });
   const update = () => {
     for (const { id, b } of trades) {
       const can = game.canTrade(id);
@@ -248,11 +262,12 @@ function shop(app) {
     about: 'Nothing here costs real money.',
     body: [
       ...trades.map((t) => t.el),
-      h('h3', {}, 'Vehicles'), ...vehicles,
+      h('h3', {}, 'Vehicles'), h('p.small.soft', {}, 'Every region has its own. They all go equally fast.'), ...vehicles,
       h('h3', {}, 'Help for real'),
       h('div.box', {}, h('p', {}, 'FarmKind helps you give to charities that work for farmed animals.'), h('a.btn.gold', { href: DONATE_URL, target: '_blank', rel: 'noopener' }, 'Visit FarmKind')),
     ],
     update,
+    closed: closeStudio,
   };
 }
 

@@ -19,14 +19,15 @@ import { Start } from './ui/start.js';
 import { Sound } from './ui/sound.js';
 import { Input } from './ui/input.js';
 import { readLink } from './ui/share.js';
-import { amount, h, show } from './ui/dom.js';
+import { amount, button, h, show } from './ui/dom.js';
 
 /** Phones, with the same queries as in style.css. Upright, a menu comes from below instead of at the side. */
 const UPRIGHT = matchMedia('(max-width: 719px) and (orientation: portrait)');
 const LOW = matchMedia('(max-height: 520px) and (orientation: landscape)');
+const PORTRAIT = matchMedia('(orientation: portrait)'); // also tablets: the title screen is below the globe
 const AUTOSAVE = 10; // seconds
 const TAP_REACH = 6; // steps away from the player that can still be tapped
-const DEMO_SEED = 4; // the planet behind the title screen when there is no save yet
+const DEMO_SEED = 4; // the planet behind the title screen when none of the saves can be read
 const TURNING = -0.05; // the globe on the title screen, in radians per second
 const WALK = 30, VISIT = 12; // steps: up to here an arrow shows the way to one of your places, or to somebody. Further away you fly there
 const FLIGHT = 2.4; // seconds
@@ -70,7 +71,8 @@ class App {
     this.labels = new Labels(this);
     this.pins = new Pins(this);
     this.hints = new Hints(this);
-    this.back = h('button.btn.light.backto', { type: 'button', hidden: true, onclick: () => this.globe(false) }, 'Back to Wolfer');
+    this.anywhere = button('Go anywhere', { tone: 'light', icon: 'travel', onclick: () => this.panels.open('travel') });
+    this.back = h('div.backto', { hidden: true }, button('Back to Wolfer', { tone: 'light', onclick: () => this.globe(false) }), this.anywhere);
     root.append(this.labels.el, this.pins.el, this.hud.el, this.back);
     this.input = new Input(this, canvas);
     this.start = new Start(this);
@@ -94,19 +96,18 @@ class App {
 
   // ── Planets and saves ─────────────────────────────────────────────────
 
-  loadPlanet({ divisions, seed, thresholds = economy.world }) {
+  /** @param {{divisions:number, seed:number, thresholds?:object, start?:object}} planet @param {object} [saved] a game to go on with */
+  loadPlanet({ divisions, seed, thresholds = economy.world, start }, saved) {
     if (this.sphere?.divisions !== divisions) this.sphere = new Hexasphere(divisions);
     this.world = generateWorld(this.sphere, seed, thresholds);
     this.view.setWorld(this.sphere, this.world);
-    this.#play(this.#newGame());
-  }
-  #newGame() {
-    return new Game({ sphere: this.sphere, world: this.world, econ: economy, clock: new Clock() });
+    this.startAt(start, saved);
   }
 
-  /** Show a game. It only runs while `playing` is true. */
-  #play(game, saved) {
-    this.game = game;
+  /** Show a game on this planet. It only runs while `playing` is true. @param {{lat:number, lon:number}} [start] where to begin */
+  startAt(start, saved) {
+    const { sphere, world } = this;
+    const game = this.game = new Game({ sphere, world, econ: economy, clock: new Clock(), start });
     if (saved) game.load(saved);
     this.walker = new Walker(game, saved ? game.here : game.tutorial.home);
     if (saved?.walker) this.walker.load(saved.walker);
@@ -141,9 +142,7 @@ class App {
   resume(slot) {
     const save = this.store.read(slot);
     if (!save?.data) return false;
-    const { divisions, seed, thresholds } = save.data;
-    this.loadPlanet({ divisions, seed, thresholds });
-    this.#play(this.#newGame(), save.data);
+    this.loadPlanet(save.data, save.data);
     this.slot = slot;
     this.#enter();
     return true;
@@ -163,15 +162,13 @@ class App {
     this.store.playing = null;
     this.panels.close({ keepFocus: true });
     this.hints.closeReveal();
-    const saves = [0, 1, 2].map((i) => this.store.read(i)).filter((s) => s?.data).sort((a, b) => b.savedAt - a.savedAt);
-    if (saves.length) {
-      const { data } = saves[0];
-      this.loadPlanet(data);
-      this.#play(this.#newGame(), data);
-    } else this.loadPlanet({ divisions: 90, seed: DEMO_SEED });
+    const saves = [0, 1, 2].map((i) => this.store.read(i)).filter(Boolean).sort((a, b) => b.savedAt - a.savedAt);
+    const data = saves.find((s) => s.data)?.data;
+    if (data) this.loadPlanet(data, data);
+    else if (saves.length) this.loadPlanet({ divisions: 90, seed: DEMO_SEED });
     this.view.rig.globe = true;
     this.compare(false);
-    this.start.show();
+    this.start.show(!saves.length); // the first time you go straight to the planet you will play on
   }
 
   // ── Settings ──────────────────────────────────────────────────────────
@@ -283,7 +280,7 @@ class App {
     this.view.compareWanted = on ? 1 : 0;
     if (on) rig.face(8, -84);
     else if (this.playing) rig.face(...this.sphere.latLon(this.walker.tile));
-    rig.idleSpin = on || this.playing ? 0 : TURNING;
+    rig.idleSpin = on || this.playing || this.start.choosing ? 0 : TURNING;
   }
   zoom(factor) {
     const { rig } = this.view;
@@ -314,6 +311,7 @@ class App {
   /** A tap on the world: animals first, then the tile itself. */
   tap(x, y) {
     const { game, view, walker } = this;
+    if (!this.playing) this.start.tap(x, y);
     if (!this.playing || view.rig.globe) return;
     const person = walker.flying ? null : this.#personAt(x, y);
     if (person) return this.talk(person);
@@ -357,7 +355,7 @@ class App {
     const run = {
       KeyE: () => main && this.act(main.id), Space: () => main && this.act(main.id), Enter: () => main && this.act(main.id),
       KeyB: () => (this.#has('build') ? this.act('build') : this.hints.wildLand(true)), KeyT: () => this.#has('board') && this.act('board'), KeyG: () => this.#has('talk') && this.act('talk'), KeyP: () => this.act(this.#has('meet') ? 'meet' : 'photo'), KeyN: () => game.days.count && this.panels.toggle('today'),
-      KeyQ: () => this.autoWalk(), KeyF: () => this.fly(), KeyM: () => this.globe(), KeyL: () => this.panels.toggle('lab'),
+      KeyQ: () => this.autoWalk(), KeyF: () => this.fly(), KeyM: () => this.globe(), KeyV: () => game.tutorial.done && this.panels.toggle('travel'), KeyL: () => this.panels.toggle('lab'),
       KeyC: () => this.panels.toggle('codex'), KeyR: () => this.panels.toggle('rescued'), KeyH: () => this.panels.toggle('shop'), Help: () => this.panels.toggle('help'),
       Equal: () => this.zoom(0.8), Minus: () => this.zoom(1.25),
     }[code];
@@ -425,8 +423,8 @@ class App {
     if (panel && !wide) covered.bottom = panel.offsetHeight * 0.92;
     else if (card && wide && low) covered.left = card.offsetLeft + card.offsetWidth;
     else if (card) covered.bottom = card.offsetHeight * 0.9;
-    else if (menu.isConnected && wide) covered.left = menu.offsetLeft + menu.offsetWidth;
-    else if (menu.isConnected) covered.bottom = window.innerHeight * 0.5;
+    else if (menu.isConnected && !PORTRAIT.matches) covered.left = menu.offsetLeft + menu.offsetWidth;
+    else if (menu.isConnected) covered.bottom = Math.min(0.7 * window.innerHeight, window.innerHeight - (menu.firstElementChild?.offsetTop ?? 0));
     Object.assign(this.view.rig.covered, covered);
     this.input.keepClear(!panel ? {} : wide ? { right: covered.right } : { bottom: panel.offsetHeight });
     const free = window.innerWidth - covered.right;
@@ -478,6 +476,7 @@ class App {
     this.hud.el.classList.toggle('globe', globe);
     show(this.labels.el, this.playing);
     show(this.back, this.playing && globe && !this.hints.reveal && !this.trip);
+    show(this.anywhere, game.tutorial.done);
     this.pins.update();
     if (!this.playing) return;
     this.hud.update(dt);

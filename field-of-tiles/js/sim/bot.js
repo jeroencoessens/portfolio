@@ -155,7 +155,7 @@ export class Bot {
       const wanted = game.missions.active?.kind === 'BUILD';
       const best = game.buildOptions(spot)
         .filter((o) => o.affordable && o.type !== 'PARTNER' && o.type !== 'ADVISOR')
-        .map((o) => ({ ...o, seconds: o.price / Math.max(1e-6, econ.income[o.type]?.perSecond ?? 0) }))
+        .map((o) => ({ ...o, seconds: o.price / Math.max(1e-6, game.perSecond(o.type)) }))
         .sort((a, b) => (wanted ? a.price - b.price : a.seconds - b.seconds))[0];
       if (best && (wanted || (best.resource === 'SIGNUPS' && best.seconds < 600))) {
         this.go(spot);
@@ -203,10 +203,10 @@ export class Bot {
 
 /**
  * Play a whole session and return how it went.
- * @param {{sphere:object, world:object, econ:object, minutes?:number, seed?:number}} o
+ * @param {{sphere:object, world:object, econ:object, minutes?:number, seed?:number, start?:object}} o
  */
-export function forecast({ sphere, world, econ, minutes = 30, seed = 1 }) {
-  const game = new Game({ sphere, world, econ, random: mulberry32(seed) });
+export function forecast({ sphere, world, econ, minutes = 30, seed = 1, start }) {
+  const game = new Game({ sphere, world, econ, random: mulberry32(seed), start });
   const bot = new Bot(game, minutes * 60).play();
   return { samples: bot.samples, milestones: bot.milestones, freed: game.freed, earned: bot.earned, partners: game.partners.size, game };
 }

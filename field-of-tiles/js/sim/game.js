@@ -11,13 +11,15 @@ import { STATE } from './states.js';
 import { Missions } from './missions.js';
 import { Wildlife } from './wildlife.js';
 import { Guardians } from './guardians.js';
+import { Lessons } from './lessons.js';
+import { Atlas } from './atlas.js';
 import { Tutorial } from './tutorial.js';
 import { Wild } from './wild.js';
 import { Days } from './days.js';
 import { Talks } from './talks.js';
 import { dayOf } from './clock.js';
 import { hash01 } from './rng.js';
-import { BUILDINGS, RESCUED, RESIDENTS, START, WILD } from '../config/content.js';
+import { BUILDINGS, RESCUED, RESIDENTS, SOLID, START, WILD } from '../config/content.js';
 
 const PEOPLE = new Set(['PARTNER', 'ADVISOR']);
 
@@ -29,9 +31,11 @@ export class Game {
    * @param {typeof import('../config/economy.js').UNITY_ECONOMY} o.econ
    * @param {() => number} [o.random]
    * @param {import('./clock.js').Clock} [o.clock] real time, for wild places and daily things. The forecast plays without
+   * @param {{lat:number, lon:number}} [o.start] where on Earth the player wants to begin. Without it that is Germany, as in Unity
    */
-  constructor({ sphere, world, econ, random = Math.random, clock = null }) {
+  constructor({ sphere, world, econ, random = Math.random, clock = null, start }) {
     Object.assign(this, { sphere, world, econ, random, clock });
+    this.start = Number.isFinite(start?.lat) && Number.isFinite(start?.lon) ? { lat: start.lat, lon: start.lon } : null;
     this.listeners = new Map();
     const n = sphere.count;
 
@@ -68,10 +72,13 @@ export class Game {
     this.contact = new Map(); // tile -> seconds since its last step
     this.autoTimer = 0; // seconds until auto-walk costs something again
 
+    this.lessons = new Lessons(this);
     this.missions = new Missions(this);
     this.wildlife = new Wildlife(this);
     this.guardians = new Guardians(this);
-    this.tutorial = new Tutorial(this, this.#startTile());
+    const home = this.#startTile();
+    this.atlas = new Atlas(this, home); // the cities make room for your first Partner
+    this.tutorial = new Tutorial(this, home);
     this.wild = new Wild(this);
     this.days = new Days(this);
     this.talks = new Talks(this);
@@ -103,7 +110,7 @@ export class Game {
   }
   /** Free ground: wild, barren or liberated. */
   isOpen(t) {
-    return this.isLand(t) && (this.state[t] === STATE.NONE || this.state[t] === STATE.FREED);
+    return this.isLand(t) && (this.state[t] === STATE.NONE || this.state[t] === STATE.FREED) && !this.atlas?.at(t);
   }
   /** Can something be built here? In your reach that takes freed land, outside it any open land will do. */
   isSite(t) {
@@ -115,6 +122,10 @@ export class Game {
   }
   typeAt(t) {
     return this.state[t] === STATE.BUILT ? (this.buildings.get(t) ?? 'CROPS') : null;
+  }
+  /** How far you stay away from the middle of this tile, or undefined. */
+  solidAt(t) {
+    return SOLID[this.hubStands(t) ? 'hub' : this.atlas.at(t) ? 'city' : this.typeAt(t)];
   }
   /** Can the residents here be won over right now? */
   canChange(t) {
@@ -164,15 +175,27 @@ export class Game {
     return this.totalFarms ? this.freed / this.totalFarms : 1;
   }
 
-  /** First tile near the start with enough farms around it to get going. */
+  /**
+   * Where the first Partner goes: close to the place the player chose and in the same region. More farms
+   * around it are worth a few steps, but whoever chooses Iceland does not want to begin in Greenland.
+   */
   #startTile() {
-    const from = this.sphere.tileAtLatLon(START.lat, START.lon);
-    const farms = (t) => {
-      const near = this.sphere.neighboursOf(t).filter((m) => this.world.kind[m] === KIND.FARM).length;
-      const ring = this.sphere.within(t, 2).filter((m) => this.world.kind[m] === KIND.FARM).length;
-      return near >= 2 && ring >= 5;
-    };
-    return this.nearest(from, (t) => this.isOpen(t) && farms(t), 20) ?? from;
+    const { sphere, world, wildlife, guardians } = this;
+    const everywhere = 3 * sphere.divisions; // steps
+    const { lat, lon } = this.start ?? START;
+    const from = this.nearest(sphere.tileAtLatLon(lat, lon), (t) => this.isLand(t), everywhere);
+    const region = (t) => wildlife.regionOf(t).region.id;
+    const farms = (t, steps) => sphere.within(t, steps).filter((m) => world.kind[m] === KIND.FARM).length;
+    const good = (t) => this.isOpen(t) && farms(t, 1) >= 2 && farms(t, 2) >= 5;
+    if (!this.start) return this.nearest(from, good, everywhere) ?? from; // so older planets stay as they were
+    const fair = (t) => this.isOpen(t) && farms(t, 1) >= 1 && farms(t, 4) >= 3;
+    const some = (t) => this.isOpen(t) && farms(t, 1) >= 1; // enough for the tutorial
+    const free = (t) => region(t) === region(from) && !guardians.list.some((g) => g.tile === t);
+    const found = [good, fair, some].map((test, i) => {
+      const tile = this.nearest(from, (t) => test(t) && free(t), 40);
+      return { tile, cost: tile === undefined ? Infinity : sphere.angleBetween(from, tile) / sphere.spacing + i * 2 };
+    });
+    return found.reduce((a, b) => (b.cost < a.cost ? b : a)).tile ?? this.nearest(from, good, everywhere) ?? from;
   }
 
   // ── Resources ─────────────────────────────────────────────────────────
@@ -230,7 +253,7 @@ export class Game {
       for (let guard = 0; t >= farm.hitInterval - 1e-9 && this.state[tile] === state && guard < 20; guard++) {
         t -= Math.max(0.01, farm.hitInterval);
         if (state === STATE.FARMED) this.work(tile);
-        else this.give('PITY', this.econ.pity.perTick, tile, 'peace');
+        else this.give('PITY', this.econ.pity.perTick + (this.typeAt(tile) === 'CROPS' ? this.lessons.value('eastasia') : 0), tile, 'peace');
       }
       if (this.state[tile] === state) this.contact.set(tile, t);
       else this.contact.delete(tile);
@@ -259,10 +282,14 @@ export class Game {
   incomeRates() {
     const rates = {};
     for (const type of this.buildings.values()) {
-      const source = this.econ.income[type];
-      if (source?.perSecond) rates[source.resource] = (rates[source.resource] ?? 0) + source.perSecond;
+      const rate = this.perSecond(type);
+      if (rate) rates[this.econ.income[type].resource] = (rates[this.econ.income[type].resource] ?? 0) + rate;
     }
     return rates;
+  }
+  /** What one building of this type earns per second. */
+  perSecond(type) {
+    return (this.econ.income[type]?.perSecond ?? 0) * this.lessons.income(type);
   }
 
   // ── Farms ─────────────────────────────────────────────────────────────
@@ -347,7 +374,7 @@ export class Game {
 
   /** What can be built here, with prices. */
   buildOptions(tile) {
-    const { build, tutorial } = this.econ;
+    const { lessons, econ: { build, tutorial } } = this;
     let list;
     if (this.tutorial.current) {
       list = this.tutorial.current === 'partner'
@@ -358,8 +385,9 @@ export class Game {
     } else {
       list = Object.entries(build.outside).map(([resource, o]) => ({ type: 'PARTNER', resource, ...o }));
     }
-    const discount = this.state[tile] === STATE.FREED ? build.freedDiscount : 0;
+    const onFreed = this.state[tile] === STATE.FREED ? (1 - build.freedDiscount) * (1 - lessons.value('northamerica')) : 1;
     return list.map((o) => {
+      const discount = 1 - onFreed * (o.type === 'FOREST' ? 1 - lessons.value('southamerica') : 1);
       const level = this.tutorial.current ? 0 : (this.bought[`${o.type}:${o.resource}`] ?? 0);
       const price = Math.max(1, Math.floor(o.cost * (1 + o.growth) ** level * (1 - discount) + 1e-9));
       const room = !(o.type in WILD) || this.wild.room > 0;
@@ -518,6 +546,7 @@ export class Game {
       seed: this.world.seed,
       divisions: this.sphere.divisions,
       thresholds: this.world.thresholds,
+      start: this.start,
       here: this.here,
       playTime: Math.round(this.playTime),
       resources: { ...this.resources },
@@ -532,11 +561,13 @@ export class Game {
       missions: this.missions.toSave(),
       wildlife: this.wildlife.toSave(),
       guardians: this.guardians.toSave(),
+      looks: this.guardians.looks,
       tutorial: this.tutorial.toSave(),
       ahead: this.clock?.ahead ?? 0,
       wild: this.wild.toSave(),
       days: this.days.toSave(),
       talks: this.talks.toSave(),
+      lessons: this.lessons.toSave(),
       walker: this.walker?.toSave(), // set by the page, so you return to the exact spot
     };
   }
@@ -571,11 +602,12 @@ export class Game {
     }
     this.missions.load(data.missions);
     this.wildlife.load(data.wildlife);
-    this.guardians.load(data.guardians);
+    this.guardians.load(data.guardians, data.looks);
     if (data.tutorial) this.tutorial.load(data.tutorial);
     if (this.clock) this.clock.ahead = Number(data.ahead) || 0;
     this.days.load(data.days);
     this.wild.load(data.wild);
+    this.lessons.load(data.lessons);
     this.talks.load(data.talks);
     return this;
   }

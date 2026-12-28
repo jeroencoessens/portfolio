@@ -6,11 +6,12 @@
  * slider range is allowed.
  */
 import { OUR_CHANGES, UNITY_ECONOMY } from './economy.js';
-import { BUILDINGS, BUILD_ORDER, RESOURCES, WILD } from './content.js';
+import { BUILDINGS, BUILD_ORDER, REGIONS, RESOURCES, WILD } from './content.js';
 
 const { build, income, wildlife } = UNITY_ECONOMY;
 const currency = (type) => RESOURCES[build.inside[type].resource].name.toLowerCase();
 const Insight = RESOURCES.PITY.name, insight = Insight.toLowerCase();
+const lesson = (region, label, max, step, help = '') => [`lessons.${region}`, `${REGIONS.find((r) => r.id === region).name}: ${label}`, 0, max, step, help];
 
 export const TUNABLES = [
   {
@@ -154,6 +155,23 @@ export const TUNABLES = [
       ['talks.pityLater', `After another try: ${insight}`, 0, 500, 5, ''],
       ['talks.every', 'Farms to free until the next talk', 1, 200, 1, 'Then a farmer in your reach comes up to you.'],
       ['talks.around', 'Farms around that listen too', 0, 4, 1, 'In steps. 1 means the farm and its six neighbours.'],
+    ],
+  },
+  {
+    id: 'lessons', title: 'What regions teach', about: 'Works on the whole planet once a player talked with a farmer from there. The forecast plays without them. Not in Unity.',
+    items: [
+      lesson('europe', 'more votes from missions', 3, 0.05, '0.4 means 40% more.'),
+      lesson('africa', 'less time for wild places', 0.9, 0.05, '0.2 means 20% less.'),
+      lesson('southasia', 'hours longer that earn while closed', 24, 1),
+      lesson('southamerica', 'off the price of a Forest', 0.9, 0.05),
+      lesson('oceania', 'more votes from Reserves', 3, 0.05),
+      lesson('eastasia', `more ${insight} per step on crops`, 10, 1),
+      lesson('northamerica', 'off all prices on freed land', 0.9, 0.05),
+      lesson('centralamerica', 'more signups from Forests', 3, 0.05),
+      lesson('mena', `more ${insight} from Townships`, 3, 0.05),
+      lesson('seasia', 'farms fewer until the next talk', 100, 1),
+      lesson('siberia', 'more often an animal for a photo', 3, 0.05),
+      lesson('polar', 'more wild places at the same time', 10, 1),
     ],
   },
   {

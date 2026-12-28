@@ -96,6 +96,7 @@ export class WorldView {
     this.repaint = true;
     this.props.attach(game, this.ground);
     this.creatures.attach(game, this.place);
+    this.player.look = (kind) => game.guardians.look(kind);
     this.markers.attach(game, this.place);
     this.#listen(game);
     this.lastTile = -1;
@@ -303,12 +304,13 @@ export class WorldView {
   // ── Between screen and world ──────────────────────────────────────────
 
   /** @returns {{x:number, y:number, visible:boolean}} position in CSS pixels */
-  project(point) {
+  /** @param {THREE.Vector3} point @param {number} [beyond] the horizon, in radians, that still counts as visible */
+  project(point, beyond = 0.08) {
     const { camera } = this.rig;
     const p = point.clone().project(camera);
     // Hidden when it is behind the camera or behind the planet.
     const horizon = Math.acos(Math.min(1, this.sphere.radius / camera.position.length()));
-    const visible = p.z < 1 && Math.abs(p.x) < 1.2 && Math.abs(p.y) < 1.2 && point.angleTo(camera.position) < horizon + 0.08;
+    const visible = p.z < 1 && Math.abs(p.x) < 1.2 && Math.abs(p.y) < 1.2 && point.angleTo(camera.position) < horizon + beyond;
     return { x: ((p.x + 1) / 2) * this.width, y: ((1 - p.y) / 2) * this.height, visible };
   }
 

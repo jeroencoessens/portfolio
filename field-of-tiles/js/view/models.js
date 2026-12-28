@@ -223,6 +223,24 @@ export const MODELS = {
   PARTNER: () => hall(new Shape(), false),
   ADVISOR: () => hall(new Shape(), true),
 
+  /** Not something you build: one of the big cities you can fly to. */
+  city() {
+    const s = new Shape();
+    s.next([0, 0, 0]).tube(1.72, 1.8, 0.05, '#c4c2ba', { sides: 6 });
+    const tower = (x, z, w, h, wall, top) => {
+      s.next([x, 0, z]).box(w, h, w, wall, { at: [x, 0.05, z], vary: 0.03 });
+      for (let y = 0.3; y < h - 0.12; y += 0.36) s.box(w + 0.03, 0.15, w + 0.03, '#6f9dbb', { at: [x, y, z], vary: 0.08 });
+      return s.box(w * 0.75, 0.09, w * 0.75, top, { at: [x, h + 0.05, z] });
+    };
+    tower(-0.3, -0.62, 0.78, 3.1, '#efe9dc', '#cfc8ba').tube(0.02, 0.035, 0.55, '#8c9698', { at: [-0.3, 3.2, -0.62], sides: 5 });
+    tower(0.68, -0.42, 0.7, 2.25, '#dca083', '#b8775c');
+    tower(-0.95, 0.22, 0.6, 1.7, '#f1d9a2', '#7fa045'); // a garden on the roof
+    tower(0.02, 0.42, 0.66, 1.25, '#c7d2d6', '#9fb0b6');
+    tower(1.02, 0.5, 0.5, 0.95, '#f0c7b0', '#c9744f');
+    for (const [x, z, h] of [[-0.5, 1.15, 0.95], [0.55, 1.2, 0.85]]) s.next([x, 0, z], true).tree(x, z, h);
+    return s;
+  },
+
   // ── Small decoration on wild land ───────────────────────────────────────
   grass() {
     const s = new Shape();

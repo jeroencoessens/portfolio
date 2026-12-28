@@ -8,7 +8,7 @@ import { makeLink, readChanges } from './share.js';
 import { forecast } from '../sim/bot.js';
 import { UNITY_ECONOMY, applyChanges, differences, economy, getChanges, getPath, setPath, standardEconomy } from '../config/economy.js';
 import { PRESETS, TUNABLES } from '../config/tunables.js';
-import { REGIONS, RESOURCES } from '../config/content.js';
+import { LESSONS, REGIONS, RESOURCES } from '../config/content.js';
 
 const YOURS = '#d28e05', STANDARD = '#338ced'; // checked for colour blindness on this background
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8]; // every forecast is the average of eight playthroughs ...
@@ -199,7 +199,8 @@ export function lab(app) {
     h('p.small.soft', {}, 'Skip time, as if you closed the game'),
     h('div.row', {}, [[1, '1 hour'], [4, '4 hours'], [24, '1 day']].map(([hours, name]) => button(name, { icon: 'clock', onclick: () => app.skip(hours) }))),
     h('div.row', {}, places,
-      button('All vehicles', { onclick: () => ['boat', 'bus', 'plane'].forEach((v) => app.game.vehicles.add(v)) }),
+      button('All vehicles', { onclick: () => app.game.guardians.load(app.game.guardians.list.map((g) => g.id), app.game.guardians.looks) }),
+      button('All lessons', { onclick: () => Object.keys(LESSONS).forEach((region) => app.game.lessons.learn(region)) }),
       button('Finish farms in reach', { onclick: () => app.finishFarms() }))));
 
   changed();

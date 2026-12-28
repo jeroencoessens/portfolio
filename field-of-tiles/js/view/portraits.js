@@ -1,9 +1,10 @@
-/** Pictures of animals, buildings and people for the menus, made from the same models as in the world. */
+/** Pictures of animals, buildings, vehicles and people for the menus, made from the same models as in the world. */
 import * as THREE from 'three';
 import { solid, instanced, uniforms, Batch } from './materials.js';
 import { animalGeometry } from './animals.js';
 import { MODELS } from './models.js';
 import { Person } from './people.js';
+import { vehicle } from './vehicles.js';
 import { LIGHT } from '../config/look.js';
 
 const SIZE = 192;
@@ -25,7 +26,7 @@ function open() {
 }
 
 /**
- * @param {'animal'|'building'|'person'} kind
+ * @param {'animal'|'building'|'vehicle'|'person'} kind
  * @param {string|object} id for a person: how they look, see people.js
  * @returns {string} a data URL, made once and then reused
  */
@@ -35,6 +36,7 @@ export function portrait(kind, id) {
   const { renderer, scene, camera } = open();
   let object, box, person;
   if (kind === 'animal') object = new THREE.Mesh(animalGeometry(id), solid);
+  else if (kind === 'vehicle') object = vehicle(id, scene);
   else if (kind === 'person') {
     person = new Person(id);
     ({ object } = person);
@@ -44,12 +46,13 @@ export function portrait(kind, id) {
     batch.add({}, new THREE.Matrix4(), [99, 0.8, 1, 1]);
     object = batch.mesh;
   }
-  box ??= new THREE.Box3().setFromBufferAttribute(object.geometry.attributes.position);
+  box ??= object.geometry ? new THREE.Box3().setFromBufferAttribute(object.geometry.attributes.position) : new THREE.Box3().setFromObject(object);
   const centre = box.getCenter(new THREE.Vector3());
   const radius = box.getSize(new THREE.Vector3()).length() / 2;
-  const [angle, height] = { animal: [0.95, 0.32], building: [0.55, 0.75], person: [0.38, 0.06] }[kind];
+  const [angle, height] = { animal: [0.95, 0.32], building: [0.55, 0.75], vehicle: [0.8, 0.42], person: [0.38, 0.06] }[kind];
   const direction = new THREE.Vector3(Math.sin(angle), height, Math.cos(angle)).normalize();
-  camera.position.copy(centre).addScaledVector(direction, (radius / Math.sin(THREE.MathUtils.degToRad(12))) * 0.86);
+  const zoom = object.propeller ? 0.75 : 0.86; // the wings of a plane leave a lot of empty air
+  camera.position.copy(centre).addScaledVector(direction, (radius / Math.sin(THREE.MathUtils.degToRad(12))) * zoom);
   camera.lookAt(centre);
   const player = uniforms.player.value.clone();
   uniforms.player.value.set(1e6, 0, 0); // plants duck near the player, not here

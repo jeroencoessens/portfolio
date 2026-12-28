@@ -1,6 +1,6 @@
 # Field of Tiles, web version
 
-A browser prototype of a Unity game (`MyVeganWorld` in the separate VeganWorld project). It is live at https://jeroencoessens.github.io/portfolio/field-of-tiles/. Walk around a hexagon planet where every red tile is land we use for farmed animals, in true proportion. Talk with the farmers, win over the residents, free the land, and decide what grows there instead.
+A browser prototype of a Unity game (`MyVeganWorld` in the separate VeganWorld project). It is live at https://jeroencoessens.github.io/portfolio/field-of-tiles/. Walk around a hexagon planet where every red tile is land we use for farmed animals, in true proportion. Begin where you like, talk with the farmers, win over the residents, free the land, and decide what grows there instead.
 
 There is nothing to install and no build step: edit a file, refresh the page. A refresh puts you back where you were.
 
@@ -26,7 +26,7 @@ Press **L** in the game, or the flask button. The Economy Lab lets you:
 - **see the effect before you play.** An automatic player runs 10 to 60 minutes in a moment and compares your numbers with the standard. It plays without talking to farmers.
 - **start from a preset**: Full game (the standard), Unity, Quick demo, Builder or Long haul.
 - **share it.** "Copy link" gives a link that opens the game with your numbers and the same planet.
-- **skip the waiting** with the test tools: free resources, 10× speed, an hour or a day later, travel to any region, all vehicles.
+- **skip the waiting** with the test tools: free resources, 10× speed, an hour or a day later, travel to any region, all vehicles, all lessons.
 
 The standard is `OUR_CHANGES`, at the top of [`js/config/economy.js`](js/config/economy.js). It lists only what differs from Unity, and those two lines are the preset Full game:
 
@@ -37,18 +37,18 @@ To make your own numbers the standard, press "Copy JSON" and paste the result th
 
 ### What the forecast says about the Unity numbers
 
-Tiles freed after 20 minutes. Each row is the average of 12 automatic runs on four planets, and chance alone can move it by about 5%. The automatic player never hesitates, so compare the numbers with each other and not with real players.
+Tiles freed after 20 minutes. Each row is the average of 12 automatic runs on four planets, and chance alone can move it by about 7%. The automatic player never hesitates, so compare the numbers with each other and not with real players.
 
 | Change | Tiles freed | Compared with Unity |
 |---|---|---|
 | Unity as shipped | 196 | |
 | No insight debt | 134 | −32% |
-| No insight debt, and 10 insight per tile | 113 | −43% |
+| No insight debt, and 10 insight per tile | 112 | −43% |
 | 10 insight per tile, debt allowed | 192 | −2% |
-| No signup power from Partner levels | 129 | −35% |
-| Only one farm at a time (touch distance 1.08) | 172 | −12% |
+| No signup power from Partner levels | 131 | −33% |
+| Only one farm at a time (touch distance 1.08) | 174 | −12% |
 | 10 steps per farm instead of 7 | 180 | −8% |
-| Each Partner level 1.6× as expensive, instead of 2× | 233 | +19% |
+| Each Partner level 1.6× as expensive, instead of 2× | 234 | +19% |
 | Preset Full game, the standard here | 134 | −32% |
 
 **Insight is not a real cost in Unity**, where it is called pity. Liberating may push it below zero without limit: the automatic player ends up hundreds of points in debt and nothing happens. That is why doubling the price hardly matters, while switching debt off slows the game down by a third. The standard switches it off, so insight and the real-world actions are a real choice. Talks make up for part of it: each one brings 20 or 40 insight.
@@ -76,16 +76,50 @@ Examples for other days, sessions and numbers are at the top of [`tools/days.mjs
 
 In Unity a Partner level never costs more than 6,400. After a while another level is always the best buy, so the automatic player hardly frees land any more. With the standard numbers the price rises until 100,000.
 
+## The whole planet is open
+
+Nothing is locked, and no part of the world is finished.
+
+- **You choose where to begin.** Tap the planet on the first screen, or pick a city. The game suggests one with the same clock as your device, and nothing leaves the device for that. Your first Partner then stands on a free tile close by, in the same region.
+- **You can fly anywhere, for free.** "Go anywhere" (V) lists the planet by region: the farmers, the guardians, 51 big cities and your own Partners. On the globe you tap them.
+- **Every region has a guardian with a vehicle from there**, such as a felucca on the Nile or a school bus on the Great Plains. One bus is as fast as another, so this is about how they look. In the shop you choose between the ones you have.
+- **Every region teaches something that works everywhere.** Talk with one farmer in Niger, and wild places take 20% less time on the whole planet.
+
+| You learn it in | What it does everywhere |
+|---|---|
+| Europe | Missions bring 40% more votes |
+| Sub-Saharan Africa | Wild places need 20% less time |
+| North Africa & Middle East | Townships bring 50% more insight |
+| Siberia & Northern Asia | Animals come out for a photo 25% more often |
+| East Asia | Every step on crops brings 1 more insight |
+| South Asia | Your land earns 4 hours longer while you are away |
+| Southeast Asia & Indonesia | Farmers nearby want to talk 5 farms sooner |
+| Australia & Oceania | Reserves bring 50% more votes |
+| North America | Building on freed land costs 10% less |
+| Central America & Caribbean | Forests bring 50% more signups |
+| South America | Forests cost 25% less |
+| Polar Regions | Room for 1 more wild place |
+
+The numbers are under `lessons` in `js/config/economy.js`, and under "What regions teach" in the lab. With all twelve from the first minute, automatic players freed about 5% more tiles after four weeks and 12% more after twenty. Chance alone can move that by 5%. So a lesson is a nice extra, and nobody has to travel to keep up.
+
+**Some places are quieter.** Islands and deserts have fewer farms, so a game there starts more slowly. This is what automatic players freed. Everybody can fly to a busier place as soon as the tutorial is over.
+
+| Begin near | Tiles after 5 minutes | After 20 minutes |
+|---|---|---|
+| Berlin, Nairobi, Delhi, São Paulo | 30 to 45 | 115 to 160 |
+| Tokyo, Cairo, Manila, Havana | 10 to 30 | 60 to 120 |
+| Reykjavík, Auckland | 7 to 20 | 35 to 75 |
+
 ## Talking with farmers
 
 Sixteen farmers have a story: five in Europe, and one in each of the eleven other land regions. They live near the same place on every planet, they wave at you, and the globe shows their faces. Next to one, press the Talk button.
 
 - **A talk is one question back.** You choose from three answers. One asks about what matters to this person. The other two do not help yet, but they spoil nothing: you try again, and every talk ends well.
-- **The farm is free at once**, and the farmer becomes a Partner on the spot. So you can begin on any continent.
+- **The farm is free at once**, and the farmer becomes a Partner on the spot. The first talk in a region also teaches you something that works everywhere.
 - **Then comes what changed, and a fact with its source.** The people are made up, the facts are not.
 - **Others come up to you.** After every 15 farms you free, somebody nearby wants to talk. There are 12 of these short talks. The farm and its neighbours can then be freed at once.
 
-The numbers are under `talks` in `js/config/economy.js` and under "Talking with farmers" in the lab. "Farmers" in the Today menu lists everyone, with a button that takes you there and one that brings you home.
+The numbers are under `talks` in `js/config/economy.js` and under "Talking with farmers" in the lab. The Today menu says who to visit next and what they teach. "Go anywhere" lists everyone, with a button that takes you there and one that brings you home.
 
 ## Coming back tomorrow
 
@@ -143,6 +177,12 @@ These parts are our own, Unity only had a free gift once a day. All their number
 
 **A farmer or a short talk**: in `js/config/farmers.js`, where the top of the file explains how a talk is written. A farmer needs a place on the map, a look, three answers and a fact with a source. The first answer in the list is the one that helps, and the game mixes them. The list `WORRIES` below it holds the short talks, `LOCALS` the names for each region, `WARDROBE` the clothes. The tests check that every region keeps somebody to talk with, and that Europe has the most.
 
+**A city**: one line in `CITIES` in `js/config/content.js`. The words at the end are parts of time zone names, for example `Nairobi` from `Africa/Nairobi`. A new game suggests the city that has the zone of the player's device.
+
+**A vehicle, or a guardian**: a vehicle needs a name in `VEHICLES` in `content.js` and a model with the same id in `js/view/vehicles.js`, where the top of the file explains how. Then give it to somebody in `GUARDIANS`.
+
+**What a region teaches**: the text is in `LESSONS` in `content.js`, the number under `lessons` in `economy.js`. A lesson that does something new also needs one line in the rules, with `lessons.value('africa')` where the number is used. It is 0 until the player knows it.
+
 **Another word for insight**: change `INSIGHT` in `js/config/content.js`. Every text in the game follows.
 
 **Texts, facts and colours**: tutorial and hints are in `content.js`, figures and sources in `facts.js`, colours and light in `look.js`. The Help menu shows the same tutorial and hints, so there is only one place to edit.
@@ -152,7 +192,7 @@ These parts are our own, Unity only had a free gift once a day. All their number
 - Only the layer `.pad` listens to the mouse wheel and to touch, and it ends where a menu begins. A listener on the whole window makes the browser wait for the game at every step.
 - While a menu is open, nothing moves underneath it. The resources only change their number.
 
-Open http://localhost:8080/gallery.html to see every model and every farmer on one page.
+Open http://localhost:8080/gallery.html to see every model, every vehicle and every farmer on one page.
 
 ## Controls
 
@@ -166,6 +206,7 @@ Open http://localhost:8080/gallery.html to see every model and every farmer on o
 | Turn the camera | Right mouse button, Z and X | |
 | Build, photograph, talk, auto-walk, globe | B, P, G, Q, M | Buttons |
 | Today | N | The Today button |
+| Go anywhere | V | In Today, and next to the globe |
 | Economy Lab | L | Flask button |
 | Help: how to play, and every hint | ? | The ? button |
 

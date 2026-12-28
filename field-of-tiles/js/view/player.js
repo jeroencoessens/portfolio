@@ -1,26 +1,9 @@
-/** Wolfer and the vehicles, built from primitives and animated in code. */
+/** Wolfer, built from primitives and animated in code. */
 import * as THREE from 'three';
-import { Shape } from './shapes.js';
-import { solid } from './materials.js';
+import { group, part, vehicle } from './vehicles.js';
 
 const FUR = '#f0e4cd', FUR_SHADE = '#dfcfb2', PINK = '#efa398', JUMPER = '#5068b8', TROUSERS = '#cfbc9a', SHOES = '#9b6c4b';
 const HIP = 0.72;
-
-function part(build, parent, at = [0, 0, 0]) {
-  const shape = new Shape();
-  build(shape);
-  const mesh = new THREE.Mesh(shape.build(), solid);
-  mesh.castShadow = true;
-  mesh.position.set(...at);
-  parent.add(mesh);
-  return mesh;
-}
-const group = (parent, at = [0, 0, 0]) => {
-  const g = new THREE.Group();
-  g.position.set(...at);
-  parent.add(g);
-  return g;
-};
 
 /** Knitted band of diamonds for the jumper. */
 function argyle(base, dark, light) {
@@ -49,68 +32,6 @@ function argyle(base, dark, light) {
     g.stroke();
   }
   return new THREE.CanvasTexture(c);
-}
-
-function vehicles(parent) {
-  const make = (build) => {
-    const v = group(parent);
-    v.visible = false;
-    v.body = part(build, v);
-    return v;
-  };
-  const raft = make((s) => s
-    .box(1.5, 0.12, 2.3, '#a8703f', { at: [0, -0.08, 0] })
-    .box(0.14, 0.42, 2.3, '#8f5a30', { at: [-0.78, -0.06, 0], turn: [0, 0, 0.18] })
-    .box(0.14, 0.42, 2.3, '#8f5a30', { at: [0.78, -0.06, 0], turn: [0, 0, -0.18] })
-    .box(1.5, 0.42, 0.14, '#8f5a30', { at: [0, -0.06, -1.15], turn: [-0.12, 0, 0] })
-    .box(1.1, 0.46, 0.14, '#8f5a30', { at: [0, -0.06, 1.22], turn: [0.3, 0, 0] })
-    .box(1.4, 0.08, 0.34, '#c08a55', { at: [0, 0.2, -0.35] }));
-  const boat = make((s) => s
-    .box(1.7, 0.6, 3.2, '#f4f1ea', { at: [0, -0.18, -0.2] })
-    .cone(0.86, 1.5, '#f4f1ea', { at: [0, 0.12, 1.4], turn: [Math.PI / 2, 0, 0], size: [1, 1, 0.36], sides: 4 })
-    .box(1.76, 0.16, 3.24, '#0aa587', { at: [0, 0.26, -0.2] })
-    .box(1.3, 0.1, 2.4, '#c08a55', { at: [0, 0.36, -0.3] })
-    .tube(0.05, 0.07, 3.3, '#8f5a30', { at: [0, 0.3, 0.75] })
-    .add(sail(1.7, 2.6), '#ffffff', { at: [0, 0.75, 0.68] })
-    .add(sail(-1.0, 2.1), '#0aa587', { at: [0, 0.75, 0.84] }));
-  const bus = make((s) => {
-    s.box(1.75, 0.75, 3.3, '#f08a24', { at: [0, 0.32, 0] })
-      .box(1.68, 0.62, 3.1, '#fdf6e4', { at: [0, 1.07, -0.05] })
-      .box(1.5, 0.12, 2.9, '#f08a24', { at: [0, 1.69, -0.05] })
-      .box(1.45, 0.42, 0.06, '#36506b', { at: [0, 1.15, 1.5] })
-      .box(1.3, 0.38, 0.06, '#36506b', { at: [0, 1.15, -1.6] })
-      .ball(0.14, '#fff6c8', { at: [-0.55, 0.72, 1.66], size: [1, 1, 0.4] })
-      .ball(0.14, '#fff6c8', { at: [0.55, 0.72, 1.66], size: [1, 1, 0.4] })
-      .box(1.8, 0.14, 0.12, '#d9d4c8', { at: [0, 0.32, 1.66] });
-    for (const x of [-0.86, 0.86]) for (const z of [-1.05, -0.2, 0.65]) s.box(0.04, 0.4, 0.68, '#36506b', { at: [x, 1.15, z] });
-    for (const x of [-0.8, 0.8]) for (const z of [-1.05, 1.05]) {
-      s.tube(0.36, 0.36, 0.26, '#2c2c2e', { at: [x + (x > 0 ? -0.1 : 0.36), 0.36, z], turn: [0, 0, Math.PI / 2], sides: 12 });
-      s.tube(0.17, 0.17, 0.28, '#d9d4c8', { at: [x + (x > 0 ? -0.1 : 0.38), 0.36, z], turn: [0, 0, Math.PI / 2], sides: 8 });
-    }
-  });
-  const plane = make((s) => s
-    .limb([0, 0.1, -2.1], [0, 0.35, 0.2], 0.16, 0.56, '#f4f1ea', { sides: 9 })
-    .limb([0, 0.35, 0.2], [0, 0.3, 1.5], 0.56, 0.42, '#f4f1ea', { sides: 9 })
-    .limb([0, 0.3, 1.5], [0, 0.28, 1.8], 0.43, 0.3, '#e0433c', { sides: 9 })
-    .box(5.4, 0.1, 1.05, '#e0433c', { at: [0, 0.2, 0.55] })
-    .box(5.42, 0.11, 0.24, '#f4f1ea', { at: [0, 0.2, 0.12] })
-    .box(2.0, 0.08, 0.6, '#e0433c', { at: [0, 0.22, -1.95] })
-    .box(0.09, 0.85, 0.62, '#e0433c', { at: [0, 0.25, -2.0] })
-    .box(0.7, 0.3, 0.06, '#9fd0ee', { at: [0, 0.78, 0.62], turn: [-0.4, 0, 0] })
-    .tube(0.2, 0.2, 0.12, '#2c2c2e', { at: [-0.7, -0.66, 0.75], turn: [0, 0, Math.PI / 2], sides: 10 })
-    .tube(0.2, 0.2, 0.12, '#2c2c2e', { at: [0.82, -0.66, 0.75], turn: [0, 0, Math.PI / 2], sides: 10 })
-    .limb([-0.76, -0.62, 0.75], [-0.3, 0.1, 0.6], 0.05, 0.05, '#8a8a8a')
-    .limb([0.76, -0.62, 0.75], [0.3, 0.1, 0.6], 0.05, 0.05, '#8a8a8a'));
-  plane.propeller = part((s) => s.box(2.0, 0.16, 0.05, '#5a4636', { at: [0, -0.08, 0] }).ball(0.13, '#f0b429'), plane, [0, 0.28, 1.88]);
-  return { raft, boat, bus, plane };
-}
-/** A triangular sail in the y-z plane. */
-function sail(depth, height) {
-  const g = new THREE.BufferGeometry();
-  const d = -depth;
-  g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.12, 0, d, 0, height, 0, 0, 0, 0, 0, height, 0, 0.12, 0, d], 3));
-  g.computeVertexNormals();
-  return g;
 }
 
 /** Where Wolfer sits: height, how far forward, and how high the vehicle floats. */
@@ -197,7 +118,10 @@ export class PlayerModel {
       .ball(0.2, FUR_SHADE, { at: [0, 0.16, -0.42], size: [0.95, 0.95, 1.5], smooth: true, detail: 2, turn: [0.5, 0, 0] })
       .ball(0.13, '#fbf5e8', { at: [0, 0.27, -0.64], size: [0.9, 0.9, 1.4], smooth: true, detail: 2, turn: [0.6, 0, 0] }), this.tail);
 
-    this.vehicles = vehicles(this.tilt);
+    /** Which boat, bus or plane you use, as a name from vehicles.js. The scene asks the game. */
+    this.look = (kind) => kind;
+    this.vehicles = new Map(); // made when you first use them
+    this.vehicle = null; // the one you are in
     this.lift = 0;
     this.bank = 0;
     this.lastFacing = 0;
@@ -210,13 +134,23 @@ export class PlayerModel {
     this.cheer = 1;
   }
 
+  /** Get into the vehicle for this way of moving, or out. */
+  #board(id) {
+    if (id && !this.vehicles.has(id)) this.vehicles.set(id, vehicle(id, this.tilt));
+    const next = this.vehicles.get(id) ?? null;
+    if (next === this.vehicle) return;
+    if (this.vehicle) this.vehicle.visible = false;
+    if (next) next.visible = true;
+    this.vehicle = next;
+  }
+
   /** @param {import('../sim/walker.js').Walker} walker */
   update(dt, walker) {
     this.time += dt;
     const t = this.time;
     const { mode, speed } = walker;
     const seat = SEATS[mode];
-    for (const [name, v] of Object.entries(this.vehicles)) v.visible = name === mode;
+    this.#board(seat && (mode === 'raft' ? mode : this.look(mode)));
     for (const leg of this.legs) leg.visible = !seat || mode === 'raft';
 
     // Turning tilts the vehicle.
@@ -229,10 +163,11 @@ export class PlayerModel {
     this.tilt.position.y = this.lift + (onWater ? Math.sin(t * 2.2) * 0.05 : mode === 'plane' ? Math.sin(t * 1.7) * 0.12 : 0);
     this.tilt.rotation.z = mode === 'plane' ? this.bank : onWater ? Math.sin(t * 1.6) * 0.04 + this.bank * 0.3 : this.bank * 0.25;
     this.tilt.rotation.x = onWater ? Math.sin(t * 1.9) * 0.03 : mode === 'plane' ? 0.05 : 0;
-    this.vehicles.plane.propeller.rotation.z = t * 28;
-    this.vehicles.bus.body.position.y = mode === 'bus' ? Math.abs(Math.sin(t * 17)) * 0.035 : 0;
+    if (this.vehicle?.propeller) this.vehicle.propeller.rotation.z = t * 28;
+    if (mode === 'bus') this.vehicle.body.position.y = Math.abs(Math.sin(t * 17)) * 0.035;
 
-    this.wolf.position.set(0, seat?.y ?? 0, seat?.z ?? 0);
+    const { y = 0, z = 0 } = { ...seat, ...this.vehicle?.seat };
+    this.wolf.position.set(0, y, z);
     const running = !seat && speed > 0.2;
     const stride = running ? THREE.MathUtils.clamp(0.35 + speed * 0.07, 0.4, 1.05) : 0;
     const phase = walker.walked * (speed > 8 ? 1.75 : 2.3);

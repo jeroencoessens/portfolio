@@ -58,7 +58,7 @@ export function today(app) {
   function away() {
     const gain = Object.entries(days.away?.gain ?? {});
     return gain.length > 0 && h('div.box', {}, h('b', {}, `While you were away for ${duration(days.away.seconds)}`), h('div.row', {}, gain.map(([type, n]) => amount(type, n, { sign: true }))),
-      days.away.seconds > econ.away.hours * 3600 && h('p.small.soft', {}, `Your land earns for up to ${econ.away.hours} hours.`));
+      days.away.seconds > days.hours * 3600 && h('p.small.soft', {}, `Your land earns for up to ${days.hours} hours.`));
   }
 
   function nature() {
@@ -82,7 +82,7 @@ export function today(app) {
   function farmers() {
     const { talks } = game;
     const next = talks.next();
-    return section('Farmers', `${talks.met} of ${talks.farmers.length}`, next && farmerRow(app, next, 'today'), h('div.row', {}, button('See everyone', { onclick: () => app.panels.open('people') })));
+    return section('Farmers', `${talks.met} of ${talks.farmers.length}`, next && farmerRow(app, next, 'today'), h('div.row', {}, button('Go anywhere', { icon: 'travel', onclick: () => app.panels.open('travel') })));
   }
 
   function goals() {

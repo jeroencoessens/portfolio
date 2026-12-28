@@ -33,11 +33,12 @@ js/config/   economy.js    every number that shapes pacing (start here)
 js/sim/      hexasphere, worldgen, rng, states, game (the rules), missions, wildlife, guardians,
              tutorial, walker, save, bot (the automatic player behind the forecast),
              clock, wild, days (everything that goes on while the game is closed),
-             talks (talking with farmers)
+             atlas (cities, regions, where you are), talks (talking with farmers),
+             lessons (what regions teach each other)
 js/view/     scene, planet, ground, props, models, shapes, animals, people, creatures,
-             player, markers, particles, sky, camera, portraits, materials, place, pace
-js/ui/       hud, labels, pins, hints, help, panels, today, talk, source, lab, chart,
-             landbar, start, input, sound, situation, share, icons, dom
+             player, vehicles, markers, particles, sky, camera, portraits, materials, place, pace
+js/ui/       hud, labels, pins, hints, help, panels, today, talk, travel, source, lab,
+             chart, landbar, start, input, sound, situation, share, icons, dom
 js/main.js   connects the three
 tests/       rules and parity tests, plus a script that plays the real page
 tools/       local server, single-file export, comparison of economies, simulation of
@@ -56,7 +57,7 @@ gallery.html every model on one page
 | `BuildingMenu`, `BuildItem`, `TradeResources` | `config/economy.js`, `ui/panels.js` | |
 | `MissionManager` | `sim/missions.js` | One mission at a time plus a queue, as in Unity. |
 | `AnimalPhotoManager`, `Habitat/*` | `sim/wildlife.js` | 77 species in 12 land regions, same rarity weights. Two small regions are topped up with city wildlife, so the codex has 79 entries. |
-| `GuardianControls`, `WalkingAgent` | `sim/guardians.js` | Free a guardian's area to unlock the boat, bus or plane. |
+| `GuardianControls`, `WalkingAgent` | `sim/guardians.js` | Free a guardian's area to get a boat, bus or plane. Unity has three guardians, all in Europe. Here every region has one. |
 | `SaveLoad`, `PlayerData` | `sim/save.js` | 3 slots in browser storage, versioned. Saves can be copied as text to another device. |
 | `TutorialSteps`, onboarding world | `sim/tutorial.js`, `ui/hints.js`, `ui/help.js` | **Redesigned**, see section 5. |
 | `TouchInputController.QuickZoom` | `view/camera.js`, `view/markers.js` | When a Partner grows, the camera pulls back, the new land lights up, and the camera returns to where it was. It stays put while a menu is open and when the device asks for less motion. |
@@ -107,7 +108,7 @@ Where it makes sense, each one has a number or switch in `config/economy.js`.
 4. **Each farm keeps its own animals** (cows, pigs or chickens), so what you free is what you saw.
 5. **Discount on freed land.** Unity has a 25% discount, but it is gone while you stand on the freed tile itself, which is where you build. It is 0 here for parity, and one number turns it on (`build.freedDiscount`).
 6. **New Tech does something.** In Unity it takes the payment and builds nothing. Here it is a food lab that earns votes.
-7. **Vehicles are earned.** The Unity scene has all three unlocked by debug settings. Here the guardians hand them out, and the lab has a button that gives them all.
+7. **Vehicles are earned, and every region has its own.** The Unity scene has all three unlocked by debug settings. Here fourteen guardians hand them out. A second bus or boat is not faster, it is another look. The lab has a button that gives them all.
 8. **Votes and mission credits appear in the top bar once you have earned some**, so a new player sees only two resources.
 9. **CO₂ became CO₂e.** The 7.2 billion tonnes are CO₂ equivalents and our own calculation from published shares. The game says so.
 10. **The globe view keeps north up.**
@@ -120,7 +121,8 @@ Where it makes sense, each one has a number or switch in `config/economy.js`.
 17. **Tapping works up to six tiles away**, also during the tutorial. In Unity it works at any distance, but only after the tutorial.
 18. **Guardians stand on land without a farm.** They move to the nearest free tile when needed.
 19. **Two save problems are gone.** In Unity, buildings far away earn nothing after loading until you come near, and an unfinished mission is replaced by a new random one.
-20. **Pity became insight.** You also get it at crops, at a forest and from a talk, and there nobody deserves pity. It is what you learn from people, animals and places. In the code and in saves it is still `PITY`, so older planets keep working.
+20. **You begin where you like.** Unity always starts in Germany. Here the first screen is the planet: tap a place, or take the city the game suggests from the clock of the device. Planets from before this change keep their start.
+21. **Pity became insight.** You also get it at crops, at a forest and from a talk, and there nobody deserves pity. It is what you learn from people, animals and places. In the code and in saves it is still `PITY`, so older planets keep working.
 
 ## 7. Added after the move: people, and reasons to come back
 
@@ -129,6 +131,8 @@ The Unity game had no people to talk with, and one reason to come back: a free g
 | Part | Files | What it adds |
 |---|---|---|
 | Talking with farmers | `config/farmers.js`, `sim/talks.js`, `ui/talk.js`, `ui/pins.js`, `view/people.js` | Sixteen farmers with a story, at least one in every land region. The right question frees the farm and makes a Partner, anywhere on the planet. Others come up to you now and then. |
+| Going anywhere | `sim/atlas.js`, `ui/travel.js`, `ui/pins.js`, `ui/start.js`, `view/vehicles.js` | You choose where to begin, and fly to farmers, 51 big cities, guardians and your own Partners for free. |
+| Lessons | `sim/lessons.js`, `ui/talk.js` | Every region has something that already works. Talk with a farmer there, and it works on the whole planet. |
 | Wild places | `sim/wild.js`, `sim/clock.js` | Freed land that grows in real time. The longer it takes, the rarer the animal that moves in. |
 | Hours away | `sim/days.js` | Buildings earn a little while the game is closed. |
 | Friends | `config/daily.js`, `ui/today.js` | Three animals from the freed farms. Each visit tells the next part of a story, followed by a fact with its source. |
@@ -145,11 +149,14 @@ The rules behind them, worth keeping when you add something:
 7. **Nobody is the enemy.** Every farmer has a good reason to go on. The answer that helps is about that reason, never about winning an argument.
 8. **A talk never fails.** The other answers show what matters to this person, and then you try again.
 9. **The whole planet takes part.** A part of the world may have more stories than another, but none has nothing, and none is closed.
+10. **Every region teaches the others.** You come to help and you leave with something you learned. No region is only a problem that others solve.
+11. **Travelling is never needed.** The lessons help a little, so whoever stays in one place does not fall behind.
 
 ## 8. How it was checked
 
 - `tests/suite.js` compares the rules with the Unity numbers and with reference output of .NET's random generator. It runs in Node and in the browser.
 - After the build, the rules were compared with the Unity code once more, separately from the first reading. The base numbers matched. The touch distances, the rule for where you can build and a few timings did not, and were corrected. What still differs is in section 6.
 - `tests/play.js` plays the real page through its own buttons, talks included. The tutorial was completed this way on three planet sizes.
+- Starting was checked from all 51 cities on four planet sizes: always in the same region, and with the tutorial working. Planets from the version before were loaded without changes.
 - Layouts were checked at 14 sizes from 320 × 568 to 2560 × 1440 pixels, upright and sideways, in an emulated viewport.
 - The first minutes, the Today menu, a talk and the version on the home screen were also tried in Safari in the iPhone simulator (iOS 27). A real phone was not part of these checks.

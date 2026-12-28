@@ -79,18 +79,13 @@ export class Creatures {
     this.game = game;
     this.place = place;
     this.radius = game.sphere.radius;
-    this.guardians = game.guardians.list.map((g) => {
-      const model = new PlayerModel(JUMPERS[g.reward]);
-      model.object.matrixAutoUpdate = false;
-      this.scene.add(model.object);
-      return { guardian: g, model, body: { speed: 0, mode: 'idle', facing: 0, walked: 0 } };
-    });
+    this.guardians = game.guardians.list.map((guardian) => ({ guardian, model: null, body: { speed: 0, mode: 'idle', facing: 0, walked: 0 } }));
     this.lastTile = -1;
   }
 
   clear() {
     for (const c of [...this.runners, ...this.residents.values(), ...this.guests.values(), this.subject]) if (c) this.scene.remove(c.mesh);
-    for (const g of this.guardians) this.scene.remove(g.model.object);
+    for (const { model } of this.guardians) if (model) this.scene.remove(model.object);
     for (const f of this.farmers.values()) this.#hide(f);
     this.runners = [];
     this.residents.clear();
@@ -271,11 +266,16 @@ export class Creatures {
       c.mesh.visible = visible;
     }
     for (const g of this.guardians) {
-      const { object } = g.model;
       const at = this.place.position(g.guardian.tile);
       const near = visible && at.distanceTo(player) < PEOPLE;
-      object.visible = near;
+      if (g.model) g.model.object.visible = near;
       if (!near) continue;
+      if (!g.model) {
+        g.model = new PlayerModel(JUMPERS[g.guardian.kind]);
+        g.model.object.matrixAutoUpdate = false;
+        this.scene.add(g.model.object);
+      }
+      const { object } = g.model;
       const ready = !g.guardian.claimed && !g.guardian.left;
       if (ready && Math.random() < dt * 0.6) g.model.celebrate();
       object.matrix.copy(facing(at, player));

@@ -37,7 +37,7 @@ export const FARMERS = [
       ['Cows make the land even drier.', 'I walk on it every day, my friend. You can also ask me about it.'],
       ['Why don’t you save money instead?', 'In a dry year everyone wants to buy millet, and nobody has any. Money doesn’t help you then.'],
     ],
-    change: 'Moussa lets the trees come back between the millet. They hold on to the soil and the water. You came to help, and now he teaches you.',
+    change: 'Moussa lets the trees come back between the millet. They hold on to the soil and the water. You came to help him, and now he helps the whole planet.',
     source: 'niger', fact: 'In Niger, farmers have let trees grow back from old roots since the 1980s: about 200 million trees on 5 million hectares. In some areas the harvest doubled.',
   },
   {

@@ -73,7 +73,7 @@ export class Wildlife {
 
   /** Chance that an animal comes out for a photo after building this. */
   chance(type) {
-    return this.game.econ.wildlife.photoChance[type] ?? 0.25;
+    return Math.min(1, (this.game.econ.wildlife.photoChance[type] ?? 0.25) * (1 + this.game.lessons.value('siberia')));
   }
 
   onBuilt(tile, type) {

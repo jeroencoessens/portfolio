@@ -2,7 +2,7 @@
 import { h, rich, amount, short, full, plural, setText, show, enable, animate, button } from './dom.js';
 import { icon } from './icons.js';
 import { situation } from './situation.js';
-import { RESOURCES, GUARDIANS } from '../config/content.js';
+import { RESOURCES } from '../config/content.js';
 import { TOTAL_FARM_KM2 } from '../config/facts.js';
 
 const SHOWN_AT_START = ['SIGNUPS', 'PITY'];
@@ -171,7 +171,7 @@ export class Hud {
     show(this.todayCount, waiting > 0);
     show(this.walk, !learning);
     this.canAuto = game.resources.PITY >= 1 && !walker.flying && game.nearest(walker.tile, (t) => game.canChange(t), NEAR) !== undefined;
-    show(this.plane, game.vehicles.has(GUARDIANS.find((g) => g.reward === 'plane')?.reward));
+    show(this.plane, game.vehicles.has('plane'));
   }
 
   update(dt) {
@@ -241,7 +241,7 @@ export class Hud {
     this.mission.classList.toggle('complete', complete);
     setText(this.missionTag, complete ? 'DONE' : 'MISSION');
     setText(this.missionText, complete ? 'Completed!' : m.kind === 'BUILD' ? `Build ${m.target} times` : `Clear ${m.target} tiles`);
-    setText(this.missionLeft, complete ? `+${m.votes}` : `${m.progress} / ${m.target}`);
+    setText(this.missionLeft, complete ? `+${this.app.game.missions.reward(m)}` : `${m.progress} / ${m.target}`);
   }
 
   #showActions({ buttons, status }) {

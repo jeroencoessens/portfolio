@@ -1,15 +1,25 @@
-/** Talking with farmers: the talk itself, and the list of everyone with a story. */
+/** Talking with farmers: the talk itself, a farmer in a list, and what their region teaches. */
 import { h, button, amount, plural } from './dom.js';
 import { icon } from './icons.js';
 import { sourceLine } from './source.js';
 import { portrait, closeStudio } from '../view/portraits.js';
+import { LESSONS } from '../config/content.js';
 
 const face = (who) => h('img', { src: portrait('person', who.look), alt: '' });
 
+/** What a region teaches, and in a soft line how that stands. */
+export function lessonRow({ lessons }, region, note) {
+  const known = lessons.known.has(region);
+  return h(`div.item.lesson${known ? '.known' : ''}`, {}, h('span.spot', {}, icon(known ? 'check' : 'globe')),
+    h('div', {}, h('b', {}, LESSONS[region].title), h('p.effect', {}, lessons.text(region)), h('p.small.soft', {}, note)));
+}
+
 /** Someone with a story, in a list. `from` is the menu to come back to. */
 export function farmerRow(app, who, from) {
-  const { id, name, place, tile, done } = who;
-  return h('div.item', {}, face(who), h('div', {}, h('b', {}, name), h('p.small.soft', {}, place)),
+  const { id, name, place, region, tile, done } = who;
+  const { lessons } = app.game;
+  const teaches = from !== 'travel' && !lessons.known.has(region) && lessons.text(region); // that menu shows it above
+  return h('div.item', {}, face(who), h('div', {}, h('b', {}, name), h('p.small.soft', {}, place), teaches && h('p.small', {}, `Teaches you: ${teaches[0].toLowerCase()}${teaches.slice(1)}`)),
     button(done ? 'Again' : 'Visit', { tone: done ? '' : 'go', 'aria-label': done ? `Read again what ${name} told you` : `Visit ${name}`, onclick: () => (done ? app.panels.open('talk', { id, from }) : app.visit(tile)) }));
 }
 
@@ -21,9 +31,9 @@ function outcome({ name }, { partner, tiles }) {
 
 /** The talk, or what somebody told you when you read it again. */
 export function talk(app, { id, from }) {
-  const { talks } = app.game;
+  const { talks, lessons } = app.game;
   const who = talks.who(id);
-  const { name, place, open, answers, change, fact, source, tile } = who;
+  const { name, place, region, open, answers, change, fact, source, tile } = who;
   const body = h('div.talk');
   const meet = (text) => h('div.meet', {}, face(who), h('p.says', { tabindex: '-1' }, text));
 
@@ -48,32 +58,18 @@ export function talk(app, { id, from }) {
 
   function after(result) {
     const next = who.worry || from ? null : talks.next(who);
+    const lesson = result ? result.lesson : lessons.known.has(region) && region;
     return [
       meet(answers.find((a) => a.helps).reply),
       result && h('div.row', {}, amount('PITY', result.pity, { sign: true }), h('b', {}, outcome(who, result))),
+      lesson && lessonRow(app.game, lesson, result ? `${name} taught you this. Now it works everywhere.` : 'Works everywhere'),
       change && h('p', {}, change),
       fact && h('div.box', {}, h('b', {}, 'In real life'), h('p', {}, fact), sourceLine(source)),
       next && h('section', {}, h('h3', {}, 'Who else wants to talk?'), farmerRow(app, next)),
-      from && h('div.row.between', {}, button('Back', { icon: 'back', onclick: () => app.panels.open(from) }), button('Go there', { onclick: () => app.visit(tile) })),
+      from && h('div.row.between', {}, button('Back', { icon: 'back', onclick: () => app.panels.open(from, region) }), button('Go there', { onclick: () => app.visit(tile) })),
     ];
   }
 
   body.append(...(who.done ? after() : during()).filter(Boolean));
   return { title: name, about: place, brief: true, body, closed: closeStudio };
-}
-
-/** Everyone with a story, the ones you still can meet first. */
-export function people(app) {
-  const { talks, tutorial } = app.game;
-  const { farmers, met } = talks;
-  const list = [...farmers].sort((a, b) => a.done - b.done);
-  return {
-    title: 'Farmers',
-    about: met === farmers.length ? 'You talked with everyone. They live all over the planet.' : `They live all over the planet. You talked with ${met} of ${farmers.length}.`,
-    body: h('div.stack', {},
-      h('section', {}, list.map((who) => farmerRow(app, who, 'people'))),
-      h('section', {}, h('div.item', {}, h('span.spot', {}, icon('home')), h('div', {}, h('b', {}, 'Home'), h('p.small.soft', {}, 'Where you started')), button('Go', { 'aria-label': 'Go home', onclick: () => app.visit(tutorial.home) }))),
-      h('p.small.soft', {}, 'These people are made up. What it says under “In real life” is not: it links to its source.')),
-    closed: closeStudio,
-  };
 }

@@ -7,13 +7,14 @@
  */
 import { h, rich, button } from './dom.js';
 import { icon } from './icons.js';
-import { BUILDINGS, HINTS } from '../config/content.js';
+import { BUILDINGS, HINTS, VEHICLES } from '../config/content.js';
 import { goalText } from '../config/daily.js';
 import { FACTS, SOURCES } from '../config/facts.js';
 
 const PAUSE = 8; // seconds between two hints
 const FACT_SECONDS = 30;
 const TODAY = 360; // seconds you played before the hint about the daily things
+const TRAVEL = 240; // and about flying, which also comes when you met the first farmer
 const CLOSE = 6; // steps
 
 export class Hints {
@@ -79,7 +80,7 @@ export class Hints {
       if (wild) this.offer('grown', 5);
       else if (isNew) this.offer('photo', 5);
     });
-    on('guardian', ({ guardian, change }) => this.app.hud.note(rich(change === 'ready' ? `<b>${guardian.name}</b> has a gift for you` : `You received a <b>${guardian.reward}</b>`), { icon: 'gift', seconds: 8 }));
+    on('guardian', ({ guardian, change }) => this.app.hud.note(rich(change === 'ready' ? `<b>${guardian.name}</b> has a gift for you` : `New vehicle: <b>${VEHICLES[guardian.vehicle].name}</b>`), { icon: 'gift', seconds: 8 }));
     on('grown', ({ type }) => {
       if (this.app.panels.name === 'today') return; // it shows there
       this.app.hud.note(rich(`An animal moved into your <b>${BUILDINGS[type].name.toLowerCase()}</b>`), { icon: 'leaf', seconds: 7 });
@@ -235,6 +236,7 @@ export class Hints {
     const { wild, days, playTime } = game;
     if (game.freed > 2 && !wild.grown && !wild.places.size && game.reach[walker.tile] && game.isSite(walker.tile)) this.hint('leave');
     if (days.count && playTime > TODAY) this.hint('today');
+    if (game.talks.met || playTime > TRAVEL) this.hint('travel');
     if (this.walked > 25 && game.resources.PITY >= 10 && !walker.auto) this.hint('autoWalk');
     if (game.isOpen(walker.tile) && !game.reach[walker.tile] && game.buildOptions(walker.tile).some((o) => o.affordable)) this.hint('outside');
   }

@@ -1,11 +1,12 @@
-/** Guardians watch over an area. Free every farm around one and it hands over a vehicle. */
-import { GUARDIANS } from '../config/content.js';
+/** Guardians watch over an area. Free every farm around one and it hands over a vehicle from that region. */
+import { GUARDIANS, VEHICLES } from '../config/content.js';
 import { STATE } from './states.js';
 
 export class Guardians {
   constructor(game) {
     this.game = game;
-    this.list = GUARDIANS.map((g) => ({ ...g, tile: this.#home(g), claimed: false, left: 0 }));
+    this.list = GUARDIANS.map((g) => ({ ...g, kind: VEHICLES[g.vehicle].kind, tile: this.#home(g), claimed: false, left: 0 }));
+    this.looks = {}; // which of your boats, buses and planes you use. They all go equally fast
     this.refresh();
   }
 
@@ -42,20 +43,35 @@ export class Guardians {
   claim(guardian) {
     if (guardian.claimed || guardian.left) return false;
     guardian.claimed = true;
-    this.game.vehicles.add(guardian.reward);
+    this.game.vehicles.add(guardian.kind);
+    this.looks[guardian.kind] = guardian.vehicle;
     this.game.emit('guardian', { guardian, change: 'claimed' });
     return true;
+  }
+
+  /** The names of your vehicles, see VEHICLES. */
+  get mine() {
+    return this.list.filter((g) => g.claimed).map((g) => g.vehicle);
+  }
+  /** The one you use of this kind. */
+  look(kind) {
+    return this.looks[kind] ?? Object.keys(VEHICLES).find((id) => VEHICLES[id].kind === kind);
+  }
+  choose(id) {
+    if (this.mine.includes(id)) this.looks[VEHICLES[id].kind] = id;
   }
 
   toSave() {
     return this.list.filter((g) => g.claimed).map((g) => g.id);
   }
 
-  load(ids = []) {
+  load(ids = [], looks = {}) {
     for (const g of this.list) {
       g.claimed = ids.includes(g.id);
-      if (g.claimed) this.game.vehicles.add(g.reward);
+      if (g.claimed) this.game.vehicles.add(g.kind);
     }
+    for (const id of this.mine) this.looks[VEHICLES[id].kind] ??= id;
+    for (const id of Object.values(looks)) this.choose(id);
     this.refresh();
   }
 }

@@ -187,6 +187,22 @@ export const UNITY_ECONOMY = {
     around: 1, // steps: the farms that listen along with that farmer
   },
 
+  /** What every region teaches. It works on the whole planet once you talked with a farmer there. Texts: LESSONS in content.js. */
+  lessons: {
+    europe: 0.4, // more votes from missions
+    africa: 0.2, // less time for wild places
+    southasia: 4, // hours longer that your land earns while the game is closed
+    southamerica: 0.25, // off the price of a Forest
+    oceania: 0.5, // more votes from Reserves
+    eastasia: 1, // more insight per step on crops
+    northamerica: 0.1, // off all prices on freed land
+    centralamerica: 0.5, // more signups from Forests
+    mena: 0.5, // more insight from Townships
+    seasia: 5, // farms fewer until the next farmer wants to talk
+    siberia: 0.25, // more often an animal for a photo
+    polar: 1, // more wild places growing at the same time
+  },
+
   /** Prices and gifts during the five tutorial steps. */
   tutorial: {
     startPity: 10,
@@ -214,9 +230,12 @@ export function setPath(object, path, value) {
   keys.reduce((o, k) => o[k], object)[last] = value;
 }
 
-/** Fill in {income.interval} and the like, so texts stay right when the numbers change. */
+/** Fill in {income.interval} and the like, so texts stay right when the numbers change. {lessons.africa%} shows 0.2 as 20%. */
 export function fill(text, econ = economy) {
-  return text.replace(/\{(\w+(?:\.\w+)+)\}/g, (all, path) => getPath(econ, path) ?? all);
+  return text.replace(/\{(\w+(?:\.\w+)+)(%?)\}/g, (all, path, percent) => {
+    const value = getPath(econ, path);
+    return value === undefined ? all : percent ? `${Math.round(value * 100)}%` : value;
+  });
 }
 
 /** Only what differs from the Unity values, as { "farm.hits": 5 }. */

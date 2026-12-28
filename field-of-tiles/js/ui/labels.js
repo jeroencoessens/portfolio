@@ -70,6 +70,7 @@ export class Labels {
       }
     }
     if (game.tutorial.done) for (const g of game.guardians.list) if (!g.claimed && steps(g.tile) < FAR) list.push({ key: `g${g.id}`, tile: g.tile, height: 3.5, guardian: g });
+    for (const c of game.atlas.cities) if (steps(c.tile) < FAR && game.atlas.at(c.tile)) list.push({ key: c.name, tile: c.tile, height: 4.2, city: c });
     this.list = list;
   }
 
@@ -89,6 +90,7 @@ export class Labels {
       const text = h('span');
       return { el: h('div.label', {}, h('div.plate', {}, icon('clock'), text)), text };
     }
+    if (item.city) return { el: h('div.label', {}, h('div.plate.name', {}, item.city.name)) };
     if (item.who) return { el: h('div.label', {}, h('button', { type: 'button', tabindex: '-1', onclick: () => this.app.talk(item.who) }, icon('talk'), `${item.who.name} wants to talk`)) };
     const act = () => (item.place ? this.app.meet(item.tile) : this.app.act('photo'));
     return { el: h('div.label', {}, h('button', { type: 'button', tabindex: '-1', onclick: act }, icon('photo'), item.subject?.species.name ?? (item.near ? item.place.guest.name : 'Someone moved in'))) };
@@ -167,7 +169,7 @@ export class Labels {
       const half = width / 2 + 8;
       x = Math.max(half, Math.min(view.width - view.rig.covered.right - (besideMenu ? PHONE.edge : 0) - half, x));
       const gap = label.visible ? 0 : 12; // a hidden one needs some room to come back, so it never flickers
-      visible = !taken.some((o) => Math.abs(o.x - x) < (o.width + width) / 2 + gap && y - height < o.y + gap && o.y - o.height < y + gap)
+      visible = y < view.height - gap && !taken.some((o) => Math.abs(o.x - x) < (o.width + width) / 2 + gap && y - height < o.y + gap && o.y - o.height < y + gap)
         && !this.buttons.some((b) => b.left - gap < x + width / 2 && x - width / 2 < b.right + gap && b.top - gap < y && y - height < b.bottom + gap);
       if (visible) taken.push({ x, y, width, height });
     }

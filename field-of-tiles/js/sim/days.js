@@ -49,11 +49,16 @@ export class Days {
     if (isNew || wasAway) game.emit('today', { isNew, seconds: wasAway ? seconds : 0, gain: wasAway ? this.away.gain : {} });
   }
 
-  /** Buildings earn a part of their income while the game is closed, up to a number of hours. */
+  /** For how many hours at most your land earns while the game is closed. */
+  get hours() {
+    return this.game.econ.away.hours + this.game.lessons.value('southasia');
+  }
+
+  /** Buildings earn a part of their income while the game is closed. */
   #earnAway(seconds) {
     const { game } = this;
     const { away, income } = game.econ;
-    const payouts = (Math.min(seconds, away.hours * 3600) * away.share) / Math.max(1, income.interval);
+    const payouts = (Math.min(seconds, this.hours * 3600) * away.share) / Math.max(1, income.interval);
     const gain = {};
     for (const [type, n] of Object.entries(game.payout())) {
       const amount = Math.floor(n * payouts);
