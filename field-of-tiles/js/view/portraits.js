@@ -1,20 +1,48 @@
-/** Pictures of animals, buildings, vehicles, people and Wolfer for the menus, made from the same models as in the world. */
+/** Pictures for the menus, made from the models of the world. */
 import * as THREE from 'three';
-import { solid, instanced, uniforms, Batch } from './materials.js';
+import { LIGHT } from '../config/look.js';
 import { animalGeometry } from './animals.js';
-import { MODELS } from './models.js';
+import { ALL, Batch, instanced, solid, uniforms } from './materials.js';
+import { modelGeometry } from './models.js';
 import { Person } from './people.js';
 import { PlayerModel } from './player.js';
 import { vehicle } from './vehicles.js';
-import { LIGHT } from '../config/look.js';
 
-const SIZE = 192;
-const HEAD = new THREE.Box3(new THREE.Vector3(-0.56, 1.02, -0.45), new THREE.Vector3(0.56, 2.42, 0.45)); // of a person: head and shoulders
-const FACE = new THREE.Box3(new THREE.Vector3(-0.62, 1.5, -0.5), new THREE.Vector3(0.62, 2.8, 0.5)); // of Wolfer
+const SIZE = 192, FOV = 24;
+const box = (from, to) => new THREE.Box3(new THREE.Vector3(...from), new THREE.Vector3(...to));
+
+/**
+ * Per kind: the object, from which side you see it, how high, and how much of the picture it fills.
+ * `part` limits the picture to a part of it, `clean` frees what is only made for the picture.
+ */
+const KINDS = {
+  animal: { angle: 0.95, height: 0.32, draw: (id) => ({ object: new THREE.Mesh(animalGeometry(id), solid) }) },
+  building: { angle: 0.55, height: 0.75, draw(id) {
+    const batch = new Batch(modelGeometry(id), 1);
+    batch.add({}, new THREE.Matrix4(), [ALL, 0.8, 1, 1]);
+    return { object: batch.mesh };
+  } },
+  vehicle: { angle: 0.8, height: 0.42, draw(id) {
+    const object = vehicle(id, new THREE.Group());
+    return { object, fill: object.propeller ? 0.75 : undefined }; // most of a plane is empty air
+  } },
+  person: { angle: 0.38, height: 0.06, part: box([-0.56, 1.02, -0.45], [0.56, 2.42, 0.45]), draw(look) {
+    const person = new Person(look);
+    return { object: person.object, clean: () => person.dispose() };
+  } },
+  player: { angle: 0.5, height: 0.12, part: box([-0.62, 1.5, -0.5], [0.62, 2.8, 0.5]), draw() {
+    const wolfer = new PlayerModel();
+    wolfer.update(0, { speed: 0, mode: 'idle', facing: 0, walked: 0 });
+    return { object: wolfer.object };
+  } },
+};
+
 const cache = new Map();
-let studio;
+const keyOf = (kind, id) => `${kind}:${kind === 'person' ? JSON.stringify(id) : id}`;
+export const drawn = (kind, id) => cache.has(keyOf(kind, id));
 
-function open() {
+let studio;
+function openStudio() {
   if (studio) return studio;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -23,61 +51,41 @@ function open() {
   const sun = new THREE.DirectionalLight(LIGHT.sun, Math.PI * 0.95);
   sun.position.set(-2, 4, 3);
   scene.add(sun, new THREE.AmbientLight(LIGHT.shade, Math.PI * 0.95));
-  const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
-  return (studio = { renderer, scene, camera });
+  return (studio = { renderer, scene, camera: new THREE.PerspectiveCamera(FOV, 1, 0.1, 50) });
 }
 
-const keyOf = (kind, id) => `${kind}:${kind === 'person' ? JSON.stringify(id) : id}`;
-/** Was this picture made before? */
-export const drawn = (kind, id) => cache.has(keyOf(kind, id));
-
 /**
- * @param {'animal'|'building'|'vehicle'|'person'|'player'} kind
+ * @param {keyof KINDS} kind
  * @param {string|object} id for a person: how they look, see people.js
- * @returns {string} a data URL, made once and then reused
+ * @returns {string} a data URL
  */
 export function portrait(kind, id) {
   const key = keyOf(kind, id);
   if (cache.has(key)) return cache.get(key);
-  const { renderer, scene, camera } = open();
-  let object, box, person;
-  if (kind === 'animal') object = new THREE.Mesh(animalGeometry(id), solid);
-  else if (kind === 'vehicle') object = vehicle(id, scene);
-  else if (kind === 'person') {
-    person = new Person(id);
-    ({ object } = person);
-    box = HEAD;
-  } else if (kind === 'player') {
-    const wolfer = new PlayerModel();
-    wolfer.update(0, { speed: 0, mode: 'idle', facing: 0, walked: 0 });
-    ({ object } = wolfer);
-    box = FACE;
-  } else {
-    const batch = new Batch(MODELS[id]().build(), 1);
-    batch.add({}, new THREE.Matrix4(), [99, 0.8, 1, 1]);
-    object = batch.mesh;
-  }
-  box ??= object.geometry ? new THREE.Box3().setFromBufferAttribute(object.geometry.attributes.position) : new THREE.Box3().setFromObject(object);
-  const centre = box.getCenter(new THREE.Vector3());
-  const radius = box.getSize(new THREE.Vector3()).length() / 2;
-  const [angle, height] = { animal: [0.95, 0.32], building: [0.55, 0.75], vehicle: [0.8, 0.42], person: [0.38, 0.06], player: [0.5, 0.12] }[kind];
+  const { angle, height, part, draw } = KINDS[kind];
+  const { object, fill = 0.86, clean } = draw(id);
+  const { renderer, scene, camera } = openStudio();
+  const shown = part ?? (object.geometry
+    ? new THREE.Box3().setFromBufferAttribute(object.geometry.attributes.position)
+    : new THREE.Box3().setFromObject(object));
+  const middle = shown.getCenter(new THREE.Vector3());
+  const radius = shown.getSize(new THREE.Vector3()).length() / 2;
   const direction = new THREE.Vector3(Math.sin(angle), height, Math.cos(angle)).normalize();
-  const zoom = object.propeller ? 0.75 : 0.86; // the wings of a plane leave a lot of empty air
-  camera.position.copy(centre).addScaledVector(direction, (radius / Math.sin(THREE.MathUtils.degToRad(12))) * zoom);
-  camera.lookAt(centre);
+  const distance = (radius / Math.sin(THREE.MathUtils.degToRad(FOV / 2))) * fill;
+  camera.position.copy(middle).addScaledVector(direction, distance);
+  camera.lookAt(middle);
   const player = uniforms.player.value.clone();
   uniforms.player.value.set(1e6, 0, 0); // plants duck near the player, not here
   scene.add(object);
   renderer.render(scene, camera);
   scene.remove(object);
-  person?.dispose();
   uniforms.player.value.copy(player);
-  const url = renderer.domElement.toDataURL('image/png');
-  cache.set(key, url);
-  return url;
+  clean?.();
+  cache.set(key, renderer.domElement.toDataURL('image/png'));
+  return cache.get(key);
 }
 
-/** Free the graphics memory. Pictures already made stay available. */
+/** Free the graphics memory. Finished pictures stay. */
 export function closeStudio() {
   if (!studio) return;
   studio.renderer.dispose();

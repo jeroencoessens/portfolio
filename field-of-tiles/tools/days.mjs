@@ -1,6 +1,5 @@
 /**
- * Plays a few short sessions a day and shows where the signups come from:
- * playing, buildings, the hours away, and the things that wait for you.
+ * Plays a few short sessions a day and shows where the signups come from.
  *
  *   tools/node.sh tools/days.mjs           7 days, 3 sessions of 4 minutes
  *   tools/node.sh tools/days.mjs 14 2 10   14 days, 2 sessions of 10 minutes
@@ -10,7 +9,7 @@ import { Hexasphere } from '../js/sim/hexasphere.js';
 import { generateWorld } from '../js/sim/worldgen.js';
 import { Game } from '../js/sim/game.js';
 import { Bot } from '../js/sim/bot.js';
-import { Clock, HOUR } from '../js/sim/clock.js';
+import { Clock } from '../js/sim/clock.js';
 import { mulberry32 } from '../js/sim/rng.js';
 import { applyChanges, economy } from '../js/config/economy.js';
 
@@ -77,7 +76,11 @@ function run(seed) {
         if (game.wild.room && bot.limit - bot.time < 30) plant(bot);
       }
     }
-    rows.push({ ...row, freed: game.freed, power: game.powers.SIGNUPS, photos: game.wildlife.totals().photographed, signups: game.resources.SIGNUPS, votes: game.resources.VOTES, pity: game.resources.PITY });
+    rows.push({
+      ...row,
+      freed: game.freed, power: game.powers.SIGNUPS, photos: game.wildlife.totals().photographed,
+      signups: game.resources.SIGNUPS, votes: game.resources.VOTES, pity: game.resources.PITY,
+    });
   }
   return rows;
 }
@@ -85,10 +88,22 @@ function run(seed) {
 const runs = PLAYERS.map(run);
 const mean = (day, key) => runs.reduce((sum, rows) => sum + rows[day][key], 0) / runs.length;
 const show = (n) => Math.round(n).toLocaleString('en-US');
-console.log(`| Day | Playing | Buildings | Hours away | Waiting for you | Tiles freed | Photos | Signups left | Votes left | Insight |\n|---|---|---|---|---|---|---|---|---|---|`);
+const row = (...cells) => console.log(`| ${cells.join(' | ')} |`);
+
+const SHARES = { playing: 'Playing', buildings: 'Buildings', away: 'Hours away', waiting: 'Waiting for you' };
+const COUNTS = {
+  freed: 'Tiles freed', photos: 'Photos', signups: 'Signups left', votes: 'Votes left', pity: 'Insight left',
+};
+const titles = ['Day', ...Object.values(SHARES), ...Object.values(COUNTS)];
+row(...titles);
+row(...titles.map(() => '---'));
 for (let day = 0; day < days; day++) {
-  const total = ['playing', 'buildings', 'away', 'waiting'].reduce((sum, key) => sum + mean(day, key), 0);
-  const share = (key) => `${show(mean(day, key))} (${Math.round((100 * mean(day, key)) / total)}%)`;
-  console.log(`| ${day + 1} | ${share('playing')} | ${share('buildings')} | ${share('away')} | ${share('waiting')} | ${show(mean(day, 'freed'))} | ${show(mean(day, 'photos'))} | ${show(mean(day, 'signups'))} | ${show(mean(day, 'votes'))} | ${show(mean(day, 'pity'))} |`);
+  const parts = Object.keys(SHARES).map((key) => mean(day, key));
+  const total = parts.reduce((a, b) => a + b);
+  row(
+    day + 1,
+    ...parts.map((n) => `${show(n)} (${Math.round((100 * n) / total)}%)`),
+    ...Object.keys(COUNTS).map((key) => show(mean(day, key))),
+  );
 }
 console.log(`\n${sessions} sessions of ${minutes} minutes a day, the average of ${PLAYERS.length} automatic players.`);

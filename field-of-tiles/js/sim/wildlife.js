@@ -1,10 +1,7 @@
-/**
- * Wildlife returns where land is freed. Freeing a tile can reveal a species of
- * that region; building can bring one out for a photo. More partner levels in a
- * region make rare species likelier.
- */
+/** Freeing land reveals species of that region, building brings one out for a photo. */
 import { REGIONS, FILLER_SPECIES, MIN_SPECIES, WILD } from '../config/content.js';
 import { latLonToUnit } from './hexasphere.js';
+import { dot } from './vector.js';
 import { KIND } from './worldgen.js';
 
 export class Wildlife {
@@ -23,31 +20,25 @@ export class Wildlife {
       this.regions.set(region.id, { region, species, spotted: new Set(), photographed: new Set() });
     }
     this.seeds = REGIONS.map((r) => ({ id: r.id, land: r.land, at: latLonToUnit(r.lat, r.lon) }));
-    /** The animal currently waiting for its photo. */
-    this.subject = null; // { tile, region, species, left }
+    this.subject = null; // the animal waiting for its photo: { tile, region, species, left }
   }
 
   regionOf(tile) {
     const { sphere, world } = this.game;
     const land = world.kind[tile] !== KIND.WATER;
-    const c = sphere.centers;
+    const here = sphere.centerOf(tile);
     let best = null, top = -2;
-    for (const s of this.seeds) {
-      if (s.land !== land) continue;
-      const d = s.at[0] * c[tile * 3] + s.at[1] * c[tile * 3 + 1] + s.at[2] * c[tile * 3 + 2];
-      if (d > top) {
-        top = d;
-        best = s.id;
-      }
+    for (const { id, land: dry, at } of this.seeds) {
+      const near = dry === land ? dot(at, here) : -2;
+      if (near > top) [best, top] = [id, near];
     }
     return this.regions.get(best);
   }
 
-  /** Sum of partner levels in a region. */
+  /** Sum of the Partner levels in a region. */
   strength(regionId) {
-    let total = 0;
-    for (const p of this.game.partners.values()) if (this.regionOf(p.tile).region.id === regionId) total += p.reach;
-    return total;
+    const partners = [...this.game.partners.values()].filter((p) => this.regionOf(p.tile).region.id === regionId);
+    return partners.reduce((sum, p) => sum + p.reach, 0);
   }
 
   #pick(list, weight) {
@@ -65,8 +56,9 @@ export class Wildlife {
     if (!area.region.land || area.spotted.size >= area.species.length) return;
     const { weights, reachBonus } = this.game.econ.wildlife;
     const strength = this.strength(area.region.id);
-    const found = this.#pick(area.species, (s) => Math.max(1, Math.round(weights[s.rarity] + strength * reachBonus[s.rarity])));
-    if (area.spotted.has(found.id)) return; // rolled a known one: nothing new this time
+    const weight = ({ rarity }) => Math.max(1, Math.round(weights[rarity] + strength * reachBonus[rarity]));
+    const found = this.#pick(area.species, weight);
+    if (area.spotted.has(found.id)) return;
     area.spotted.add(found.id);
     this.game.emit('species', { tile, species: found, region: area.region, change: 'spotted' });
   }
@@ -77,8 +69,8 @@ export class Wildlife {
   }
 
   onBuilt(tile, type) {
-    this.photograph(false); // a new build settles the previous photo
-    if (type in WILD) return; // someone moves in later, see wild.js
+    this.photograph(false); // the previous photo is taken
+    if (type in WILD) return; // see wild.js
     const area = this.regionOf(tile);
     if (!area.region.land || this.game.random() > this.chance(type)) return;
     const known = area.species.filter((s) => area.spotted.has(s.id));
@@ -100,7 +92,7 @@ export class Wildlife {
     return -1;
   }
 
-  /** @param {boolean} flash true when the player (or the timer) takes the picture */
+  /** @param {boolean} flash with the effect of a camera */
   photograph(flash = true) {
     const s = this.subject;
     if (!s) return false;

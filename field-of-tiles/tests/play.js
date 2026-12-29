@@ -1,7 +1,5 @@
 /**
- * Plays the real page through its own controls: joystick, action buttons, build
- * menu and talks. Handy after a change. Start a planet, then run this in the
- * browser console:
+ * Plays the real page through its own controls. Start a planet, then run this in the browser console:
  *
  *   const { play } = await import('./tests/play.js'); play(3)
  *
@@ -69,7 +67,10 @@ function nextTarget() {
 export function play(minutes, until = () => false) {
   const { game } = app;
   const events = {};
-  for (const type of ['built', 'freed', 'levelup', 'promoted', 'mission', 'species', 'photo', 'guardian', 'ready', 'blocked', 'visitor', 'talked']) {
+  for (const type of [
+    'built', 'freed', 'levelup', 'promoted', 'mission', 'species', 'photo', 'guardian', 'ready', 'blocked', 'visitor',
+    'talked',
+  ]) {
     game.on(type, (e) => {
       const name = [type, e.change, e.type].filter(Boolean).join(' ');
       events[name] = (events[name] ?? 0) + 1;
@@ -86,14 +87,15 @@ export function play(minutes, until = () => false) {
       continue;
     }
     const goal = game.tutorial.goal();
-    const can = (id) => app.hud.current?.some((b) => b.id === id && !b.disabled);
+    const can = (id) => app.hud.actions.list.some((b) => b.id === id && !b.disabled);
     if (can('photo')) app.act('photo');
     if (can('guardian')) app.act('guardian');
     if (can('talk') && !game.talks.near(app.walker.tile)?.done) app.act('talk'); // you can always talk again
     if (can('liberate')) app.act('liberate');
     const wants = goal
       ? goal.button === 'build'
-      : game.reach[app.walker.tile] && (game.missions.active?.kind === 'BUILD' || (game.freed > 4 && game.buildings.size < game.freed / 3));
+      : game.reach[app.walker.tile] &&
+        (game.missions.active?.kind === 'BUILD' || (game.freed > 4 && game.buildings.size < game.freed / 3));
     if (can('build') && wants) app.act('build');
     else steer(goal ? goal.target : nextTarget());
     run(0.1);

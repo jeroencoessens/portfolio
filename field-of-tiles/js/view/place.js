@@ -1,7 +1,13 @@
-/** Turns "on this tile, a bit to the left" into positions on the planet. */
+/** Positions on the planet from a tile and an offset. */
 import * as THREE from 'three';
+import { hash01 } from '../sim/rng.js';
 
 const up = new THREE.Vector3(), front = new THREE.Vector3(), side = new THREE.Vector3(), size = new THREE.Vector3();
+
+/** One side of a tile further, in radians. */
+export const SIXTH = Math.PI / 3;
+/** How far the farm on a tile is turned. */
+export const spinOf = (tile) => Math.floor(hash01(tile, 6) * 6) * SIXTH;
 
 export class Place {
   /** @param {import('../sim/hexasphere.js').Hexasphere} sphere */
@@ -12,7 +18,7 @@ export class Place {
   /**
    * @param {number} tile
    * @param {{x?:number, y?:number, z?:number, spin?:number, turn?:number, scale?:number}} o
-   *   x, y and z are offsets on the tile, `spin` turns the whole tile, `turn` only the object
+   *   `spin` turns the whole tile, `turn` only the object
    */
   matrix(tile, { x = 0, y = 0, z = 0, spin = 0, turn = 0, scale = 1 } = {}, out = new THREE.Matrix4()) {
     const { centers: c, neighbours, radius } = this.sphere;
@@ -34,5 +40,12 @@ export class Place {
   position(tile, height = 0, out = new THREE.Vector3()) {
     const { centers: c, radius } = this.sphere;
     return out.set(c[tile * 3], c[tile * 3 + 1], c[tile * 3 + 2]).multiplyScalar(radius + height);
+  }
+
+  /** In front of the farm, at the edge of the tile: where people stand. */
+  doorstep(tile, height = 0) {
+    return new THREE.Vector3().setFromMatrixPosition(
+      this.matrix(tile, { x: 0.6, y: height, z: 1.55, spin: spinOf(tile) }),
+    );
   }
 }

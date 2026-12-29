@@ -1,7 +1,4 @@
-/**
- * Port of .NET's seeded System.Random, which Unity's WorldGenerator uses.
- * The same seed gives the same planet as the Unity project.
- */
+/** Port of .NET's seeded System.Random, which generates the planets in Unity. */
 export class NetRandom {
   constructor(seed) {
     const BIG = 2147483647;
@@ -28,7 +25,7 @@ export class NetRandom {
     this.j = 21;
   }
 
-  /** Integer in [min, max), like Random.Next(min, max). */
+  /** Integer in [min, max). */
   next(min, max) {
     const BIG = 2147483647;
     if (++this.i >= 56) this.i = 1;
@@ -41,7 +38,7 @@ export class NetRandom {
   }
 }
 
-/** Small fast generator for everything that does not need to match Unity. Returns [0, 1). */
+/** Small seeded generator, returns [0, 1). */
 export function mulberry32(seed) {
   let a = seed >>> 0;
   return () => {
@@ -53,7 +50,7 @@ export function mulberry32(seed) {
   };
 }
 
-/** Turn whatever the player types into a seed. Whole numbers are used as they are. */
+/** Whole numbers are used as they are, other text is hashed. */
 export function seedFromText(text) {
   const t = String(text).trim();
   if (/^-?\d{1,10}$/.test(t)) return Number(t) | 0;
@@ -62,7 +59,7 @@ export function seedFromText(text) {
   return h;
 }
 
-/** Stable pseudo-random number in [0, 1) for a tile, for looks only. */
+/** Stable pseudo-random number in [0, 1) for a tile. */
 export function hash01(i, salt = 0) {
   let h = Math.imul(i + 1, 374761393) + Math.imul(salt + 1, 668265263);
   h = Math.imul(h ^ (h >>> 13), 1274126177);

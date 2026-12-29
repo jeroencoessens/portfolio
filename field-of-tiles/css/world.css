@@ -1,0 +1,70 @@
+/* Names, faces and numbers that stick to places in the world and on the globe. */
+.labels, .pins { position: absolute; inset: 0; contain: strict; }
+.label, .pin, .float { position: absolute; left: 0; top: 0; will-change: transform; }
+
+/* Dark tells you something, light waits for you. */
+.label {
+  display: flex; align-items: center; gap: 7px; min-height: 30px; padding: 4px 11px; border: 0; border-radius: 10px;
+  background: var(--surface); color: var(--ink); font-weight: 900; font-size: 14px; line-height: 1.2;
+  white-space: nowrap;
+}
+.label .icon { width: 17px; height: 17px; }
+button.label { min-height: 40px; padding: 4px 13px; border-radius: 12px; cursor: pointer; }
+.label.call { background: var(--ink); color: var(--paper-ink); }
+
+.float > span {
+  display: flex; align-items: center; gap: 5px; color: #fff; font-weight: 900; font-size: 22px; line-height: 1;
+  text-shadow: 0 0 3px #000, 0 2px 5px #000a; animation: rise 1s ease-out both;
+}
+.float strong { color: var(--gold); font-size: 34px; }
+.float .icon { overflow: visible; stroke: #14160f; stroke-width: 3; stroke-linejoin: round; paint-order: stroke; }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px) scale(.7); }
+  18% { opacity: 1; transform: translateY(-6px) scale(1.12); }
+  60% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-44px); }
+}
+
+/* ── On the globe ────────────────────────────────────────── */
+/* Everything here stands still, so the globe turns smoothly. */
+.pin {
+  --size: 32px;
+  display: grid; place-items: center; width: var(--size); height: var(--size); padding: 0; border: 0;
+  border-radius: 50%;
+  background: #1d201a; color: var(--ink); font-size: 14px;
+  box-shadow: 0 0 0 2px var(--ring, var(--ink)), 0 3px 9px #0008;
+  cursor: pointer;
+}
+.pin::after { content: ''; position: absolute; inset: -10px; border-radius: 50%; } /* easier to hit */
+.pin img { width: 100%; height: 100%; border-radius: 50%; }
+.pin.gift { --ring: var(--gold); color: var(--gold); }
+.pin.partner { --ring: #a5d977; color: #a5d977; }
+.pin.wolfer { --size: 46px; background: #5068b8; }
+.pin.wolfer span {
+  position: absolute; top: calc(100% - 6px); padding: 3px 9px; border-radius: 9px; background: var(--ink);
+  color: var(--paper-ink); font-weight: 900; font-size: 13px; line-height: 1;
+}
+.pin:is(.face, .goal) {
+  --size: 54px; --ring: var(--gold); background: #6d7a2c; box-shadow: 0 0 0 3px var(--ring), 0 0 22px 9px #ffcf3390;
+}
+.pin.face.done { --size: 42px; --ring: var(--go); background: var(--grass); box-shadow: 0 0 0 3px var(--ring); }
+.pin.goal { --size: 70px; font-size: 25px; }
+.pin.city {
+  width: auto; height: 24px; padding: 0 9px; border-radius: 12px; background: var(--surface); box-shadow: none;
+  font-weight: 900; font-size: 13px; line-height: 1; white-space: nowrap;
+}
+.pin.city::after { inset: -9px 0; border-radius: 0; }
+/* Without room for its name or face. Its size is also in pins.js. */
+.pins .pin.dot {
+  width: 10px; height: 10px; margin: 2px; padding: 0; border-radius: 50%; background: var(--ink);
+  box-shadow: 0 0 0 2px #15170f; font-size: 0;
+}
+.pins .pin.dot::after { inset: -13px; border-radius: 50%; }
+.pins .pin.face.dot { background: var(--gold); box-shadow: 0 0 0 2px #6b5700, 0 0 12px 5px #ffcf3390; }
+.pins .pin.face.dot.done { background: var(--go); box-shadow: 0 0 0 2px #1f4a16; }
+.pin.dot img { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .float > span { animation: fade 1s both !important; }
+}
+@keyframes fade { 70% { opacity: 1; } to { opacity: 0; } }

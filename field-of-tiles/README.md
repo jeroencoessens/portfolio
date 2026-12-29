@@ -20,7 +20,7 @@ python3 tools/serve.py --lan
 
 ## Tune the economy
 
-Press **L** in the game, or open it from the settings. The Economy Lab lets you:
+Press **L** in the game, or open it under Menu, Settings. The Economy Lab lets you:
 
 - **change any number while playing.** It works at once. Changed numbers turn yellow, with the standard value and an undo button below them.
 - **see the effect before you play.** An automatic player runs 10 to 60 minutes in a moment and compares your numbers with the standard. It plays without talking to farmers.
@@ -76,12 +76,24 @@ Examples for other days, sessions and numbers are at the top of [`tools/days.mjs
 
 In Unity a Partner level never costs more than 6,400. After a while another level is always the best buy, so the automatic player hardly frees land any more. With the standard numbers the price rises until 100,000.
 
+### What the numbers do not do well yet
+
+The same automatic players show where the standard still falls short:
+
+- **An Advisor that takes votes pays too much.** Every level gives as many mission credits as you have vote power, and five credits buy 4,000 signups and 1,000 votes in the shop. From then on land hardly matters. Unity has the same gap.
+- **Taking action has no limit.** It frees tiles without insight and brings 50 votes and a mission credit for each, so it always beats Liberate.
+- **One Township makes insight worthless.** From then on every Partner pays insight too, so far more comes in than freeing land costs.
+- **Votes run out of things to buy.** About 400,000 are left after four weeks.
+- **The numbers grow, the land does not.** After four weeks a step on a farm brings about 40 times as many signups as after the first day, but the tiles freed per day go from 88 in the first week to 61 in the fourth.
+- **Buildings stop counting.** They bring a quarter of all signups on the first day, and 2% after four weeks.
+- **Half of the time is walking.** Other numbers do not change that. Things to do along the way would.
+
 ## The whole planet is open
 
 Nothing is locked, and no part of the world is finished.
 
 - **You choose where to begin.** Tap the planet on the first screen, or pick a city. The game suggests one with the same clock as your device, and nothing leaves the device for that. Later you can zoom in on the title screen, look around and tap a city to begin a new planet there. Your first Partner then stands on a free tile close by, in the same region.
-- **You can fly anywhere, for free.** The menu "People and places" (V) lists everyone you can talk with, and by region the guardians, 51 big cities and your own Partners. On the globe you tap them.
+- **You can fly anywhere, for free.** The menu Travel (V) lists everyone you can talk with, and by region the guardians, 51 big cities and your own Partners. On the globe you tap them.
 - **Every flight asks first**, wherever you press it. A card then shows where you are going until you stand on the ground, and "Fly back" brings you back. What is close by you can also walk to: "Show me the way" gives you an arrow.
 - **Every region has a guardian with a vehicle from there**, such as a felucca on the Nile or a school bus on the Great Plains. One bus is as fast as another, so this is about how they look. In the shop you choose between the ones you have.
 - **Every region teaches something that works everywhere.** Talk with one farmer in Niger, and wild places take 20% less time on the whole planet.
@@ -119,13 +131,13 @@ Sixteen farmers have a story: five in Europe, and one in each of the eleven othe
 - **The farm is free at once**, and the farmer becomes a Partner on the spot. The first talk in a region also teaches you something that works everywhere.
 - **Then comes what changed, and a fact with its source.** The people are made up, the facts are not.
 - **Others come up to you.** After every 15 farms you free, somebody nearby wants to talk. There are 12 of these short talks. The farm and its neighbours can then be freed at once.
-- **Nothing that was said gets lost.** You can stop halfway and go on later. You can read every talk again, next to the person or under "People and places", also when somebody who came up to you has left. The game keeps the last 40 of those.
+- **Nothing that was said gets lost.** You can stop halfway and go on later. You can read every talk again, next to the person or under Travel, also when somebody who came up to you has left. The game keeps the last 40 of those.
 
 The numbers are under `talks` in `js/config/economy.js` and under "Talking with farmers" in the lab. The Today menu says who to visit next.
 
 ## What a freed tile stands for
 
-All red tiles together stand for all livestock farming on Earth, and every tile for an equal share of it. The Data menu (M) shows what your freed tiles would mean there. On the standard planet, with 6,185 red tiles:
+All red tiles together stand for all livestock farming on Earth, and every tile for an equal share of it. Planet (M) shows what your freed tiles would mean there. On the standard planet, with 6,185 red tiles:
 
 | | One tile | All red tiles | Where it comes from |
 |---|---|---|---|
@@ -201,10 +213,34 @@ These parts are our own, Unity only had a free gift once a day. All their number
 
 **Texts, facts and colours**: tutorial and hints are in `content.js`, figures and sources in `facts.js`, colours and light in `look.js`. The Help menu shows the same tutorial and hints, so there is only one place to edit.
 
-**Something on screen**: keep the middle free, because that is where players drag and tap. Resources, the mission and menus are at the top, buttons at the bottom, and one short message at a time appears below the resources (`note` and `tip` in `js/ui/hud.js`). Longer text belongs in a menu. Two rules keep the menus scrolling smoothly:
+**A menu**: one file in `js/ui/menus/`, with a function that returns a title and a body, and one line in `js/ui/panels.js`. The pieces to build it from are in `js/ui/parts.js`.
+
+### Where things go on the screen
+
+The planet is what people come for, and they drag and tap in the middle of the screen. So the middle stays free, and everything else has a fixed place:
+
+| Place | What | File in `js/ui/` |
+|---|---|---|
+| Top left | Resources and the mission. Below them one short message at a time | `resources.js`, `quest.js`, `notes.js` |
+| Top right | The four menus | `tools.js` |
+| Bottom middle | What you can do here: one coloured button, the rest as small tools beside it | `situation.js`, `actions.js` |
+| Bottom right | What you use while walking: Fly, Auto-walk, Today | `tools.js` |
+| Bottom left | A question, for who is curious | `questions.js` |
+
+**A new feature gets a place inside a menu, not a button of its own.** Land and impact belong under Planet, people and places under Travel, wildlife under Animals, everything else under Menu.
+
+**Every colour has one meaning.** Dark olive is what is always there. Gold waits for you, green works here and now, purple is ready to be freed, and red is only for farms.
+
+Two rules keep the menus scrolling smoothly:
 
 - Only the layer `.pad` listens to the mouse wheel and to touch, and it ends where a menu begins. A listener on the whole window makes the browser wait for the game at every step. The names and faces on the globe are inside that layer, so you can also drag and zoom on them.
 - While a menu is open, nothing moves underneath it. The resources only change their number.
+
+### What the planet looks like, and what it costs
+
+`js/view/planet.js` draws all tiles at once. Coasts, waves, cloud shadows, the edges of the tiles and the light on the globe are small functions in its shader, and cost almost nothing. What stands on the tiles costs more: that is drawn around the player only, and in less detail further away (`props.js`, `shapes.js`). Butterflies and birds live on the land you freed (`life.js`).
+
+A picture has to be ready within 16 ms for 60 pictures a second. On a computer with an Apple M4 it takes about 4 ms while you stand and 8 ms while you run. When a device cannot keep up, the game takes away detail step by step (`pace.js`).
 
 Open http://localhost:8080/gallery.html to see every model, every vehicle and every farmer on one page.
 
@@ -214,16 +250,17 @@ Open http://localhost:8080/gallery.html to see every model, every vehicle and ev
 |---|---|---|
 | Move | W A S D, arrows, or drag | Drag anywhere |
 | Sprint | Shift, or drag further | Drag further |
-| Main action | E or Space | The button at the bottom |
+| The coloured button | E, Space or Enter | Tap it |
+| Build, talk, photograph, take action | B, G, P, T | The buttons in the middle |
 | Act on a tile, or talk with somebody | Click it | Tap it |
 | Zoom, out to the globe and in on a part of it | Scroll, + and − | Pinch, or + and − on the globe |
 | Turn the camera | Right mouse button, Z and X | |
-| Build, photograph, talk, auto-walk, globe | B, P, G, Q, M | Buttons |
-| Today | N | The Today button |
-| People and places: talk and travel | V | The button next to the globe |
-| Animals: rescued, and the codex | R, C | The button with the heart |
-| Economy Lab | L | In the settings |
-| Help: how to play, and every hint | ? | The ? button |
+| Fly, auto-walk, today | F, Q, N | Bottom right |
+| Planet: the globe, and what you changed | M | Top right |
+| Travel: people and places | V | Top right |
+| Animals: rescued, and the codex | R, C | Top right |
+| Menu: pause, shop, help, settings | Esc | Top right |
+| Straight to the shop, help or Economy Lab | H, ?, L | In the menu |
 
 ## Tests
 

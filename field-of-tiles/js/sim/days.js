@@ -1,27 +1,24 @@
-/**
- * What makes today different from yesterday: what came in while you were away,
- * three small goals, a question, your friends from the farms, and a plant-based
- * meal in real life. You never lose anything by skipping a day.
- */
+/** What today brings: what came in while you were away, goals, a question, friends, and a meal. */
 import { FRIENDS, GOALS, QUESTIONS } from '../config/daily.js';
+import { list } from './save.js';
 
-const BREAK = 300; // seconds. A shorter break does not count as being away
-/** The first goal is always there, these two take turns. */
+const BREAK = 300; // seconds, a shorter break does not count as being away
+const DAILY = 'FREE'; // the first goal, two others take turns
 const TURNS = [['BUILD', 'PHOTO'], ['GROW', 'BUILD'], ['PHOTO', 'GROW']];
 
 export class Days {
   constructor(game) {
     this.game = game;
-    this.count = 0; // on how many days you came by. It never goes back
+    this.count = 0; // days you came by
     this.day = ''; // the last of them
     this.seen = 0; // when the game last ran, in milliseconds
-    this.away = null; // { seconds, gain } from the last time you came back
+    this.away = null; // { seconds, gain }
     this.goals = []; // { kind, progress, target }
     this.question = null; // { id, choice }, choice is null until you answer
-    this.asked = []; // answered before, the oldest first
-    this.friends = []; // ids, in the order in which they arrived
-    this.trust = {}; // id -> how many days you visited, up to the end of the story
-    this.visited = new Set(); // friends you saw today
+    this.asked = []; // oldest first
+    this.friends = []; // ids, in order of arrival
+    this.trust = {}; // id -> days visited, up to the end of the story
+    this.visited = new Set(); // ids, today
     this.meals = 0;
     this.ate = false; // today
     this.timer = 0;
@@ -45,16 +42,18 @@ export class Days {
     const wasAway = seconds > BREAK;
     if (wasAway) this.away = { seconds, gain: this.#earnAway(seconds) };
     if (isNew) this.#begin(today);
-    if (wasAway) game.wild.update(Infinity); // first see who moved in, then say hello
-    if (isNew || wasAway) game.emit('today', { isNew, seconds: wasAway ? seconds : 0, gain: wasAway ? this.away.gain : {} });
+    if (wasAway) game.wild.grow();
+    if (isNew || wasAway) {
+      game.emit('today', { isNew, seconds: wasAway ? seconds : 0, gain: wasAway ? this.away.gain : {} });
+    }
   }
 
-  /** For how many hours at most your land earns while the game is closed. */
+  /** Hours that count at most while the game is closed. */
   get hours() {
     return this.game.econ.away.hours + this.game.lessons.value('southasia');
   }
 
-  /** Buildings earn a part of their income while the game is closed. */
+  /** What the buildings earned while the game was closed. */
   #earnAway(seconds) {
     const { game } = this;
     const { away, income } = game.econ;
@@ -74,7 +73,8 @@ export class Days {
     this.count++;
     this.visited.clear();
     this.ate = false;
-    this.goals = ['FREE', ...TURNS[(this.count - 1) % TURNS.length]].map((kind) => ({ kind, progress: 0, target: daily[GOALS[kind].number] }));
+    const kinds = [DAILY, ...TURNS[(this.count - 1) % TURNS.length]];
+    this.goals = kinds.map((kind) => ({ kind, progress: 0, target: daily[GOALS[kind].number] }));
     if (!this.question || this.question.choice !== null) this.question = { id: this.#nextQuestion(), choice: null };
     while (this.friends.length < this.#friendsBy(this.count)) this.#arrive();
   }
@@ -94,10 +94,12 @@ export class Days {
   // ── Question of the day ───────────────────────────────────────────────
 
   #nextQuestion() {
-    return (QUESTIONS.find((q) => !this.asked.includes(q.id)) ?? QUESTIONS.find((q) => q.id === this.asked[0]) ?? QUESTIONS[0]).id;
+    const fresh = QUESTIONS.find((q) => !this.asked.includes(q.id));
+    const oldest = QUESTIONS.find((q) => q.id === this.asked[0]);
+    return (fresh ?? oldest ?? QUESTIONS[0]).id;
   }
 
-  /** You learn the answer either way, so every guess earns the same. */
+  /** Every answer earns the same. */
   answer(choice) {
     if (!this.question || this.question.choice !== null) return;
     this.question.choice = choice;
@@ -109,16 +111,17 @@ export class Days {
 
   #friendsBy(day) {
     const { secondFriendDay, thirdFriendDay } = this.game.econ.daily;
-    return Math.min(FRIENDS.length, 1 + (day >= secondFriendDay ? 1 : 0) + (day >= thirdFriendDay ? 1 : 0));
+    return Math.min(FRIENDS.length, 1 + [secondFriendDay, thirdFriendDay].filter((d) => day >= d).length);
   }
-  /** The next friend is of the kind you freed most, so it comes from a farm you remember. */
+  /** The next friend is of the kind you freed most. */
   #arrive() {
     const { rescued } = this.game;
-    const [next] = FRIENDS.filter((f) => !this.friends.includes(f.id)).sort((a, b) => rescued[b.animal] - rescued[a.animal]);
+    const strangers = FRIENDS.filter((f) => !this.friends.includes(f.id));
+    const next = strangers.reduce((a, b) => (rescued[b.animal] > rescued[a.animal] ? b : a));
     this.friends.push(next.id);
     this.trust[next.id] = 0;
   }
-  /** Days until someone new arrives, or 0 when everyone is here. */
+  /** Days until someone new arrives, 0 when everyone is here. */
   get nextFriend() {
     if (this.friends.length >= FRIENDS.length) return 0;
     let days = 1;
@@ -138,7 +141,7 @@ export class Days {
 
   // ── Real life ─────────────────────────────────────────────────────────
 
-  /** A plant-based meal. Nobody checks this. */
+  /** A plant-based meal in real life. */
   eat() {
     if (this.ate) return;
     this.ate = true;
@@ -146,10 +149,10 @@ export class Days {
     this.game.give('CREDITS', this.game.econ.daily.mealCredits, -1, 'meal');
   }
 
-  /** How much waits for you: animals, friends and the question. */
+  /** How many things wait for you: animals, friends and the question. */
   get waiting() {
-    const guests = [...this.game.wild.places.values()].filter((p) => p.guest).length;
-    return guests + this.friends.filter((id) => this.canVisit(id)).length + (this.question?.choice === null ? 1 : 0);
+    const visits = this.friends.filter((id) => this.canVisit(id)).length;
+    return this.game.wild.guests.length + visits + (this.question?.choice === null ? 1 : 0);
   }
 
   toSave() {
@@ -159,7 +162,6 @@ export class Days {
 
   load(data) {
     if (!Number.isInteger(data?.count)) return;
-    const list = (v) => (Array.isArray(v) ? v : []);
     const known = (id) => FRIENDS.some((f) => f.id === id);
     this.count = data.count;
     this.day = String(data.day ?? '');

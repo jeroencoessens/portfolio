@@ -1,21 +1,27 @@
 /**
- * Two materials for everything except the planet:
- * - solid:     single objects such as the player, vehicles and animals
- * - instanced: props drawn by the hundreds, with a small "look" per copy
+ * Two materials for everything except the planet: `solid` for single objects, `instanced` for props.
  *
- * look.x  how many pieces are visible (fences left, building progress). At -5 the main building is gone too
- * look.y  how far the plants have grown, 0 to 1
- * look.z  how fresh they are, 0 = dry brown, 1 = green
- * look.w  overall size
+ * Props have a "look" per copy:
+ * look.x  number of visible pieces: ALL of them, or GONE to hide the main building too
+ * look.y  growth of the plants, 0 to 1
+ * look.z  0 = dry, 1 = fresh
+ * look.w  size
  */
 import * as THREE from 'three';
-import { PLANT, FLOAT } from './shapes.js';
+import { FLOAT, PLANT, PLANTS } from './shapes.js';
 
-/** Unity renders this project in gamma space. Doing the same keeps its colours. */
+export const ALL = 99;
+export const GONE = -5;
+
+/** The colours are in gamma space. */
 THREE.ColorManagement.enabled = false;
 
-/** Shared by all props. The scene updates `time`. */
-export const uniforms = { time: { value: 0 }, player: { value: new THREE.Vector3() } };
+/** The scene and the sky keep these up to date. `sun`: the direction it shines from. */
+export const uniforms = {
+  time: { value: 0 },
+  player: { value: new THREE.Vector3() },
+  sun: { value: new THREE.Vector3(0, 1, 0) },
+};
 
 const DECLARE = /* glsl */ `
 #include <common>
@@ -25,40 +31,41 @@ attribute float sway;
 attribute vec4 look;
 uniform float time;
 uniform vec3 player;
+bool isPlant() { return part > ${PLANT}.0 - 0.5 && part < ${FLOAT}.0 - 0.5; }
+bool isFloating() { return part > ${FLOAT}.0 - 0.5; }
+float popUp( float t ) { return t + sin( t * 3.14159 ) * 0.25; }
 `;
-const PLANTS_PER_TILE = 7;
 const MOVE = /* glsl */ `
 vec3 transformed = vec3( position );
-float shown = clamp( 1.0 + look.x / 5.0, 0.0, 1.0 );
-if ( part > 0.5 && part < ${PLANT}.0 - 0.5 ) {
-  float t = clamp( look.x - part + 1.0, 0.0, 1.0 );
-  shown = t + sin( t * 3.14159 ) * 0.25;
-} else if ( part > ${PLANT}.0 - 0.5 && part < ${FLOAT}.0 - 0.5 ) {
-  float t = clamp( look.y * ${PLANTS_PER_TILE}.0 - ( part - ${PLANT}.0 ), 0.0, 1.0 );
-  shown = t + sin( t * 3.14159 ) * 0.25;
-}
 float gap = distance( ( modelMatrix * instanceMatrix * vec4( anchor, 1.0 ) ).xyz, player );
-if ( fract( part ) > 0.1 ) shown *= mix( 0.22, 1.0, smoothstep( 0.5, 1.8, gap ) );
-if ( part > ${FLOAT}.0 - 0.5 ) shown = smoothstep( 1.6, 2.6, gap ); // not in the player's face
-transformed = anchor + ( transformed - anchor ) * shown;
 float phase = instanceMatrix[ 3 ].x * 0.7 + instanceMatrix[ 3 ].z;
-if ( part > ${FLOAT}.0 - 0.5 ) {
+
+float shown = clamp( 1.0 - look.x / ${GONE}.0, 0.0, 1.0 );
+if ( isFloating() ) shown = smoothstep( 1.6, 2.6, gap ); // not in the player's face
+else if ( isPlant() ) shown = popUp( clamp( look.y * ${PLANTS}.0 - ( part - ${PLANT}.0 ), 0.0, 1.0 ) );
+else if ( part > 0.5 ) shown = popUp( clamp( look.x - part + 1.0, 0.0, 1.0 ) );
+if ( fract( part ) > 0.1 ) shown *= mix( 0.22, 1.0, smoothstep( 0.5, 1.8, gap ) );
+transformed = anchor + ( transformed - anchor ) * shown;
+
+if ( isFloating() ) {
   float a = time * 1.6 + phase;
-  transformed.xz = mat2( cos( a ), -sin( a ), sin( a ), cos( a ) ) * transformed.xz;
+  transformed.xz = mat2( cos( a ), - sin( a ), sin( a ), cos( a ) ) * transformed.xz;
   transformed.y += sin( time * 2.6 + phase ) * 0.14;
 }
-transformed.xz += sway * position.y * 0.05 * vec2( sin( time * 1.4 + phase + position.y ), cos( time * 1.1 + phase ) );
+vec2 wind = vec2( sin( time * 1.4 + phase + position.y ), cos( time * 1.1 + phase ) );
+transformed.xz += sway * position.y * 0.05 * wind;
 transformed *= look.w;
 `;
 const COLOR = /* glsl */ `
 #include <color_vertex>
-if ( part > ${PLANT}.0 - 0.5 && part < ${FLOAT}.0 - 0.5 ) vColor.rgb *= mix( vec3( 0.80, 0.51, 0.24 ), vec3( 0.71, 0.81, 0.25 ), look.z );
+if ( isPlant() ) vColor.rgb *= mix( vec3( 0.80, 0.51, 0.24 ), vec3( 0.71, 0.81, 0.25 ), look.z );
 `;
 
 function patch(material, withColor) {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', DECLARE).replace('#include <begin_vertex>', MOVE);
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', DECLARE)
+      .replace('#include <begin_vertex>', MOVE);
     if (withColor) shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>', COLOR);
   };
   material.customProgramCacheKey = () => `props-${withColor}`;
@@ -69,55 +76,53 @@ export const solid = new THREE.MeshLambertMaterial({ vertexColors: true });
 export const instanced = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), true);
 const instancedDepth = patch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), false);
 
-/** Many copies of one shape. Adding and removing copies is instant. */
+/** Many copies of one shape. An owner is any object with a `slot`: the number of its copy. */
 export class Batch {
-  constructor(geometry, capacity) {
+  constructor(geometry, capacity, { shadow = true } = {}) {
     this.pieces = geometry.userData.pieces || 0;
     this.mesh = new THREE.InstancedMesh(geometry, instanced, capacity);
     this.mesh.customDepthMaterial = instancedDepth;
-    this.mesh.castShadow = true;
+    this.mesh.castShadow = shadow;
     this.mesh.receiveShadow = true;
     this.mesh.frustumCulled = false; // copies are always around the player
     this.mesh.count = 0;
     this.look = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
     geometry.setAttribute('look', this.look);
-    this.capacity = capacity;
-    /** Owner of each slot, so slots can be swapped when one is removed. */
+    /** Owner of each slot. Removing a copy moves the last one into its slot. */
     this.owners = [];
   }
 
-  /** @param {{slot:number}} owner receives its slot number */
+  /** Send the copies in use to the graphics card. */
+  #send(attribute) {
+    attribute.clearUpdateRanges();
+    attribute.addUpdateRange(0, this.owners.length * attribute.itemSize);
+    attribute.needsUpdate = true;
+  }
+
   add(owner, matrix, look) {
-    if (this.owners.length >= this.capacity) return false;
     owner.slot = this.owners.length;
     this.owners.push(owner);
-    this.mesh.setMatrixAt(owner.slot, matrix);
-    this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.count = this.owners.length;
+    this.mesh.setMatrixAt(owner.slot, matrix);
+    this.#send(this.mesh.instanceMatrix);
     this.setLook(owner, look);
-    return true;
   }
 
   setLook(owner, look) {
-    this.look.setXYZW(owner.slot, look[0], look[1], look[2], look[3]);
-    this.look.needsUpdate = true;
-  }
-
-  setMatrix(owner, matrix) {
-    this.mesh.setMatrixAt(owner.slot, matrix);
-    this.mesh.instanceMatrix.needsUpdate = true;
+    this.look.setXYZW(owner.slot, ...look);
+    this.#send(this.look);
   }
 
   remove(owner) {
     const last = this.owners.pop();
     if (last !== owner) {
-      const a = this.mesh.instanceMatrix.array, l = this.look.array;
-      a.copyWithin(owner.slot * 16, last.slot * 16, last.slot * 16 + 16);
-      l.copyWithin(owner.slot * 4, last.slot * 4, last.slot * 4 + 4);
+      for (const attribute of [this.mesh.instanceMatrix, this.look]) {
+        const { array, itemSize } = attribute;
+        array.copyWithin(owner.slot * itemSize, last.slot * itemSize, (last.slot + 1) * itemSize);
+        this.#send(attribute);
+      }
       last.slot = owner.slot;
       this.owners[owner.slot] = last;
-      this.mesh.instanceMatrix.needsUpdate = true;
-      this.look.needsUpdate = true;
     }
     this.mesh.count = this.owners.length;
     owner.slot = -1;

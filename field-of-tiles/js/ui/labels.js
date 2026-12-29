@@ -1,186 +1,237 @@
-/** Labels and floating numbers that stick to places in the world. */
-import * as THREE from 'three';
-import { h, amount, setText, show, short, plural, duration } from './dom.js';
+/** Names and numbers that stick to places in the world. */
+import { h, setText } from './dom.js';
+import { duration, plural, short } from './format.js';
 import { icon } from './icons.js';
-import { doorstep } from '../view/creatures.js';
+import { amount } from './parts.js';
 
-const FAR = 20; // steps
-const NEAR = 6; // from here you see who lives in a wild place
-const MAX_PARTNERS = 8;
-const MAX_FLOATS = 26;
-const PHONE = { menu: 313, edge: 66 }; // upright, the menu is a column on the right
-const FLOATING = ['gather', 'pity', 'peace', 'liberate', 'action', 'levelup', 'wild'];
+const FAR = 20, NEAR = 6; // steps. From near you see who lives in a wild place
+const PARTNERS = 8; // at most, the closest ones
+const FLOATS = 26; // at most
+const EVERY = 0.2; // seconds between two looks around
+const LEAVING = 0.3; // part of the globe view from which the labels are gone
+const GAP = 8, BACK = 12; // pixels around a label, and extra before a hidden one returns, so it never flickers
+const FLOATING = new Set(['gather', 'pity', 'peace', 'liberate', 'action', 'levelup', 'wild']);
+
+const nudge = () => (Math.random() - 0.5) * 0.9;
+
+/** Something to tap. @param {boolean} calls somebody waits for you */
+const tag = (sign, text, onclick, calls = true) =>
+  h(`button.label${calls ? '.call' : ''}`, { type: 'button', tabindex: '-1', onclick }, icon(sign), text);
 
 export class Labels {
   constructor(app) {
     this.app = app;
     this.el = h('div.labels', { 'aria-hidden': 'true' });
-    this.labels = new Map(); // key -> { el, point, seen }
-    this.floats = [];
-    this.timer = 0;
-    this.list = [];
-    this.top = 0; // labels stay below the resources, the mission and a message
-    this.buttons = [];
+    this.labels = new Map(); // key -> { el, point, update, width, height, visible }
+    this.floats = new Set(); // { el, point, left }
   }
 
   attach(game) {
     this.game = game;
-    for (const { el } of this.labels.values()) el.remove();
-    for (const { el } of this.floats) el.remove();
     this.labels.clear();
-    this.floats = [];
-    const live = (fn) => (e) => this.game === game && fn(e);
-    game.on('resource', live((e) => {
-      if (!FLOATING.includes(e.reason) || e.amount === 0) return;
-      this.#float(e.tile, amount(e.type, e.amount, { sign: true }));
-    }));
-    game.on('levelup', live(({ partner, quiet }) => !quiet && this.#float(partner.tile, h('strong', {}, `Level ${partner.reach}!`), 3, 0, 2.2)));
-    game.on('freed', live(({ tile, animal, amount: n }) => this.#float(tile, h('span', {}, `${n === 1 ? 1 : n} ${n === 1 ? animal : `${animal}s`} free!`), 1.8, 0.35)));
-  }
-
-  /** @param {number} tile @param {Element} content @param {number} height above the ground @param {number} delay @param {number} seconds */
-  #float(tile, content, height = 1.2, delay = 0, seconds = 1) {
-    const { panels, view, walker } = this.app;
-    if (panels.name || this.floats.length >= MAX_FLOATS || view.rig.overview > 0.3) return;
-    const point = view.place.position(tile < 0 ? walker.tile : tile, height);
-    point.addScaledVector(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5), 0.9);
-    const el = h('div.float', {}, h('span', { style: { 'animation-delay': `${delay}s`, 'animation-duration': `${seconds}s`, ...(delay ? { opacity: '0' } : {}) } }, content));
-    this.el.append(el);
-    this.floats.push({ el, point, left: seconds + delay });
-  }
-
-  /** Which labels belong on screen. Checked a few times per second. */
-  #choose() {
-    const { game, app } = this;
-    const { sphere } = game;
-    const here = app.walker.tile;
-    const steps = (t) => sphere.angleBetween(here, t) / sphere.spacing;
-    const list = []; // the most important first, see #put
-    if (game.wildlife.subject) list.push({ key: `s${game.wildlife.subject.tile}`, tile: game.wildlife.subject.tile, height: 2.6, subject: game.wildlife.subject });
-    const beside = app.hud.current?.some((b) => b.id === 'talk') && game.talks.near(here); // the button is enough
-    const people = app.panels.name === 'talk' ? [] : game.talks.people.filter((who) => who !== beside && steps(who.tile) < FAR);
-    for (const who of people) if (!who.done) list.push({ key: who.id, tile: who.tile, height: 3.3, who });
-    for (const p of game.wild.places.values()) {
-      if (p.tile === here && !p.guest) continue; // the status line tells you
-      const near = steps(p.tile) < NEAR;
-      if (near || (p.guest && steps(p.tile) < FAR)) list.push({ key: `w${p.tile}${p.guest ? near : ''}`, tile: p.tile, height: p.guest ? 4 : 2.2, place: p, near });
-    }
-    if (game.tutorial.done || game.tutorial.current === 'invest') {
-      for (const p of [...game.partners.values()].filter((q) => steps(q.tile) < FAR).sort((a, b) => steps(a.tile) - steps(b.tile)).slice(0, MAX_PARTNERS)) {
-        list.push({ key: `p${p.tile}`, tile: p.tile, height: p.advisor ? 3.6 : 3, partner: p });
-      }
-    }
-    if (game.tutorial.done) for (const g of game.guardians.list) if (!g.claimed && steps(g.tile) < FAR) list.push({ key: `g${g.id}`, tile: g.tile, height: 3.5, guardian: g });
-    for (const c of game.atlas.cities) if (steps(c.tile) < FAR && game.atlas.at(c.tile)) list.push({ key: c.name, tile: c.tile, height: 4.2, city: c });
-    for (const who of people) if (who.done && app.canTalk(who)) list.push({ key: `${who.id} again`, tile: who.tile, height: 3.1, who });
-    this.list = list;
-  }
-
-  #make(item) {
-    if (item.partner) {
-      const level = h('em');
-      const cost = h('span');
-      const mark = h('div.mark', {}, 'MISSION');
-      const el = h('div.label', {}, mark, h('div.plate', {}, cost, level));
-      return { el, level, cost, mark };
-    }
-    if (item.guardian) {
-      const text = h('em');
-      return { el: h('div.label', {}, h('div.plate.two', {}, h('b', {}, item.guardian.name), text)), text };
-    }
-    if (item.place && !item.place.guest) {
-      const text = h('span');
-      return { el: h('div.label', {}, h('div.plate', {}, icon('clock'), text)), text };
-    }
-    if (item.city) return { el: h('div.label', {}, h('div.plate.name', {}, item.city.name)) };
-    if (item.who) return { el: h('div.label', {}, h('button', { type: 'button', tabindex: '-1', onclick: () => this.app.talk(item.who) }, icon('talk'), item.who.done ? item.who.name : `${item.who.name} wants to talk`)) };
-    const act = () => (item.place ? this.app.meet(item.tile) : this.app.act('photo'));
-    return { el: h('div.label', {}, h('button', { type: 'button', tabindex: '-1', onclick: act }, icon('photo'), item.subject?.species.name ?? (item.near ? item.place.guest.name : 'Someone moved in'))) };
-  }
-
-  update(dt) {
-    const { app, game } = this;
-    if (!game) return;
-    const { view } = app;
-    const visible = view.rig.overview < 0.3 && !app.cramped;
-    this.timer -= dt;
-    if (this.timer <= 0) {
-      this.timer = 0.2;
-      this.#choose();
-      this.top = app.hud.edge + 8;
-      this.buttons = [...app.hud.actions.children, ...app.hud.corner.children, app.hud.side].map((b) => b.getBoundingClientRect()); // labels make room for these
-      for (const l of this.labels.values()) [l.width, l.height] = [l.el.offsetWidth, l.el.offsetHeight];
-    }
-    const wanted = new Set(), taken = [];
-    if (visible && view.rig.look.part < 0.2) { // not while you look at what a Partner grew into
-      for (const item of this.list) {
-        if (item.partner?.hadMission && item.partner.tile === app.hud.growing) continue;
-        wanted.add(item.key);
-        let l = this.labels.get(item.key);
-        if (!l) {
-          l = this.#make(item);
-          l.point = item.who ? doorstep(view.place, item.tile, item.height) : view.place.position(item.tile, item.height);
-          this.labels.set(item.key, l);
-          this.el.append(l.el);
-          this.timer = 0; // measure it in the next frame, so it stays on screen
-        }
-        if (item.partner) {
-          const p = item.partner;
-          setText(l.level, `to level ${p.reach + 1}`);
-          if (l.resource !== p.resource) {
-            l.resource = p.resource;
-            l.cost.replaceChildren(amount(p.resource, p.left));
-          }
-          setText(l.cost.querySelector('b'), short(p.left));
-          show(l.mark, !p.hadMission && game.tutorial.done);
-        } else if (item.place && !item.place.guest) setText(l.text, duration(game.wild.left(item.place)));
-        else if (item.guardian) setText(l.text, item.guardian.left ? `${plural(item.guardian.left, 'farm')} left` : 'has a gift for you');
-        this.#put(l, 1, taken);
-      }
-    }
-    for (const [key, l] of this.labels) {
-      if (wanted.has(key)) continue;
-      l.el.remove();
-      this.labels.delete(key);
-    }
-    this.floats = this.floats.filter((f) => {
-      f.left -= dt;
-      // Never underneath a menu: every one that comes or goes makes the browser build up the menu again.
-      if (f.left > 0 && visible && !app.panels.name) {
-        this.#put(f, 0.5);
-        return true;
-      }
-      f.el.remove();
-      return false;
-    });
+    this.floats.clear();
+    this.el.replaceChildren();
+    this.list = [];
+    this.obstacles = [];
+    this.wait = 0;
+    game.on('resource', ({ type, tile, reason, amount: n }) =>
+      FLOATING.has(reason) && n !== 0 && this.#float(tile, amount(type, n, { sign: true })));
+    game.on('levelup', ({ partner, quiet }) => !quiet &&
+      this.#float(partner.tile, h('strong', {}, `Level ${partner.reach}!`), { height: 3, seconds: 2.2 }));
+    game.on('freed', ({ tile, animal, amount: n }) =>
+      this.#float(tile, h('span', {}, `${plural(n, animal)} free!`), { height: 1.8, delay: 0.35 }));
   }
 
   /**
-   * @param {{el:HTMLElement, point:THREE.Vector3}} label
-   * @param {number} anchor 1 = the label stands on the point, 0.5 = centred on it
-   * @param {object[]} [taken] given for labels that must stay readable: where the more important ones are
+   * A number or a text that flies up.
+   * @param {{height?:number, delay?:number, seconds?:number}} o height above the ground
    */
-  #put(label, anchor, taken) {
+  #float(tile, content, { height = 1.2, delay = 0, seconds = 1 } = {}) {
+    const { panels, view, walker } = this.app;
+    if (panels.name || this.floats.size >= FLOATS || view.rig.overview > LEAVING) return;
+    const point = view.place.position(tile < 0 ? walker.tile : tile, height);
+    point.set(point.x + nudge(), point.y + nudge(), point.z + nudge());
+    const style = { 'animation-delay': `${delay}s`, 'animation-duration': `${seconds}s` };
+    const el = h('div.float', {}, h('span', { style }, content));
+    this.el.append(el);
+    this.floats.add({ el, point, left: seconds + delay });
+  }
+
+  // ── Which labels there are ────────────────────────────────────────────
+
+  /** The most important first: those get their place first. */
+  #choose() {
+    const { app, game } = this;
+    const { atlas, guardians, partners, talks, tutorial, wild, wildlife: { subject } } = game;
+    const here = app.walker.tile;
+    const steps = (tile) => app.trip.steps(tile);
+    const near = ({ tile }) => steps(tile) < FAR;
+    const beside = app.hud.actions.has('talk') && talks.near(here); // the button is enough
+    const people = app.panels.name === 'talk' ? [] : talks.people.filter((who) => who !== beside && near(who));
+    const list = [];
+    const add = (key, tile, height, make, more) => list.push({ key, tile, height, make, ...more });
+
+    if (subject) add(`subject ${subject.tile}`, subject.tile, 2.6, () => this.#animal(subject.species.name, 'photo'));
+    for (const who of people) if (!who.done) add(who.id, who.tile, 3.3, () => this.#person(who), { person: true });
+    for (const place of wild.places.values()) {
+      const close = steps(place.tile) < NEAR;
+      if (place.guest && near(place)) {
+        add(`guest ${place.tile} ${close}`, place.tile, 4, () => this.#guest(place, close));
+      } else if (!place.guest && close && place.tile !== here) { // where you stand, the status line tells you
+        add(`wild ${place.tile}`, place.tile, 2.2, () => this.#growing(place));
+      }
+    }
+    if (tutorial.done || tutorial.current === 'invest') {
+      const close = [...partners.values()].filter(near).sort((a, b) => steps(a.tile) - steps(b.tile));
+      for (const p of close.slice(0, PARTNERS)) {
+        add(`partner ${p.tile}`, p.tile, p.advisor ? 3.6 : 3, () => this.#partner(p), { partner: p });
+      }
+    }
+    if (tutorial.done) {
+      for (const g of guardians.list) if (!g.claimed && near(g)) add(g.id, g.tile, 3.5, () => this.#guardian(g));
+    }
+    for (const c of atlas.cities) {
+      if (near(c) && atlas.at(c.tile)) add(c.name, c.tile, 4.2, () => ({ el: h('div.label', {}, c.name) }));
+    }
+    for (const who of people) {
+      if (!who.done || !app.canTalk(who)) continue;
+      add(`${who.id} again`, who.tile, 3.1, () => this.#person(who), { person: true });
+    }
+    this.list = list;
+  }
+
+  #animal(name, action) {
+    return { el: tag('photo', name, () => this.app.act(action)) };
+  }
+  #guest({ tile, guest }, close) {
+    return { el: tag('photo', close ? guest.name : 'Someone moved in', () => this.app.meet(tile)) };
+  }
+  #person(who) {
+    const { done, name } = who;
+    return { el: tag('talk', done ? name : `${name} wants to talk`, () => this.app.talk(who), !done) };
+  }
+  #growing(place) {
+    const left = h('span');
+    return {
+      el: h('div.label', {}, icon('clock'), left),
+      update: () => setText(left, duration(this.game.wild.left(place))),
+    };
+  }
+  #guardian(g) {
+    const left = h('span.soft');
+    return {
+      el: h('div.label', {}, h('b', {}, g.name), left),
+      update: () => setText(left, g.left ? `${plural(g.left, 'farm')} left` : 'has a gift for you'),
+    };
+  }
+  /** What it takes to grow. The first time that brings a mission. */
+  #partner(p) {
+    const cost = amount(p.resource, p.left), next = h('span.soft');
+    return {
+      el: h('div.label', {}, cost, next),
+      update: () => {
+        setText(cost.lastChild, short(p.left));
+        setText(next, p.hadMission || !this.game.tutorial.done ? `to level ${p.reach + 1}` : 'for a mission');
+      },
+    };
+  }
+
+  // ── Where they are ────────────────────────────────────────────────────
+
+  update(dt) {
+    const { layout, panels, view: { rig } } = this.app;
+    const visible = rig.overview < LEAVING && !layout.cramped;
+    this.wait -= dt;
+    if (this.wait <= 0) {
+      this.wait = EVERY;
+      this.#choose();
+      this.#measure();
+    }
+    this.#placeLabels(visible && rig.look.part < 0.2); // not while you look at what a Partner grew into
+    // Never underneath a menu: every one that comes or goes makes the browser build up the menu again.
+    this.#placeFloats(dt, visible && !panels.name);
+  }
+
+  /** The labels, and the parts of the screen they stay away from. */
+  #measure() {
+    const { hud: { actions, notes, quest, questions, tools, top }, panels } = this.app;
+    const box = (el) => el.getBoundingClientRect();
+    this.top = box(top).bottom + GAP;
+    this.rail = box(tools.rail);
+    this.obstacles = [
+      quest.goal, notes.el, actions.status, ...actions.row.children, tools.dock, questions.el, panels.el,
+    ].filter(Boolean).map(box);
+    for (const l of this.labels.values()) [l.width, l.height] = [l.el.offsetWidth, l.el.offsetHeight];
+  }
+
+  #placeLabels(visible) {
+    const { hud, view: { place } } = this.app;
+    const { growing } = hud.actions; // the status line says the same about this Partner
+    const list = visible ? this.list.filter(({ partner: p }) => !(p?.hadMission && p.tile === growing)) : [];
+    const keys = new Set(list.map((l) => l.key));
+    for (const [key, { el }] of this.labels) {
+      if (keys.has(key)) continue;
+      el.remove();
+      this.labels.delete(key);
+    }
+    const taken = [];
+    for (const { key, tile, height, person, make } of list) {
+      let label = this.labels.get(key);
+      if (!label) {
+        label = make();
+        label.point = person ? place.doorstep(tile, height) : place.position(tile, height);
+        this.labels.set(key, label);
+        this.el.append(label.el);
+        this.wait = 0; // measure it in the next frame
+      }
+      label.update?.();
+      this.#fit(label, taken);
+    }
+  }
+
+  /** Inside the free part of the screen, and only where nothing more important is. */
+  #fit(label, taken) {
     const { view } = this.app;
-    const { style } = label.el;
     const { width, height } = label;
     let { x, y, visible } = view.project(label.point);
-    if (visible && taken && width) {
+    if (visible && width) {
+      const half = width / 2 + GAP, gap = label.visible ? 0 : BACK;
       y = Math.max(y, this.top + height);
-      const besideMenu = !this.app.wide && y - height < PHONE.menu;
-      const half = width / 2 + 8;
-      x = Math.max(half, Math.min(view.width - view.rig.covered.right - (besideMenu ? PHONE.edge : 0) - half, x));
-      const gap = label.visible ? 0 : 12; // a hidden one needs some room to come back, so it never flickers
-      visible = y < view.height - gap && !taken.some((o) => Math.abs(o.x - x) < (o.width + width) / 2 + gap && y - height < o.y + gap && o.y - o.height < y + gap)
-        && !this.buttons.some((b) => b.left - gap < x + width / 2 && x - width / 2 < b.right + gap && b.top - gap < y && y - height < b.bottom + gap);
-      if (visible) taken.push({ x, y, width, height });
+      const right = Math.min(
+        view.width - view.rig.covered.right,
+        y - height < this.rail.bottom ? this.rail.left : Infinity,
+      );
+      x = Math.max(half, Math.min(right - half, x));
+      const mine = { left: x - width / 2 - gap, right: x + width / 2 + gap, top: y - height - gap, bottom: y + gap };
+      const hits = (r) => r.left < mine.right && r.right > mine.left && r.top < mine.bottom && r.bottom > mine.top;
+      visible = y < view.height - gap && ![...taken, ...this.obstacles].some(hits);
+      if (visible) taken.push({ left: x - width / 2, right: x + width / 2, top: y - height, bottom: y });
     }
+    this.#put(label, x, y, visible, -100);
+  }
+
+  #placeFloats(dt, visible) {
+    for (const float of this.floats) {
+      float.left -= dt;
+      if (visible && float.left > 0) {
+        const at = this.app.view.project(float.point);
+        this.#put(float, at.x, at.y, at.visible, -50);
+      } else {
+        float.el.remove();
+        this.floats.delete(float);
+      }
+    }
+  }
+
+  /** @param {number} up percent of its height that is above the point */
+  #put(label, x, y, visible, up) {
+    const { style } = label.el;
     if (label.visible !== visible) {
       label.visible = visible;
       style.visibility = visible ? '' : 'hidden';
     }
     if (!visible) return;
-    const place = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${-100 * anchor}%)`;
+    const place = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${up}%)`;
     if (place !== label.place) style.transform = label.place = place;
   }
 }

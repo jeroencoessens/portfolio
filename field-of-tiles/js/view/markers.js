@@ -1,20 +1,45 @@
-/** Signs drawn on the ground: current tile, goal beacon, edge of your reach, and the red compass arrow. */
+/** Signs on the ground: current tile, goal, edge of your reach, and the compass arrow. */
 import * as THREE from 'three';
 
-const LIFT = 0.035; // just above the ground, so it never flickers
+const LIFT = 0.035; // above the ground
 const GLOW = 1.7; // seconds
-const flat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
+const EDGE = 20; // steps around the player where the edge of your reach shows
+const flat = (color, opacity) =>
+  new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
 
-/** Strips along tile sides. `parts` is a list of [tile, side]. */
-function strips(sphere, parts, inner, outer) {
+const BEAM = {
+  vertexShader: /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+}
+`,
+  fragmentShader: /* glsl */ `
+uniform float time;
+varying vec2 vUv;
+void main() {
+  float a = pow( 1.0 - vUv.y, 2.2 ) * ( 0.34 + 0.1 * sin( time * 4.0 ) );
+  gl_FragColor = vec4( vec3( 1.0, 0.86, 0.25 ) * a, a );
+}
+`,
+};
+
+/** All sides of a tile, as [tile, side]. */
+const around = (sphere, tile) => Array.from({ length: sphere.sides(tile) }, (_, side) => [tile, side]);
+
+/** Strips along the sides of tiles, between two distances from the middle. */
+function strips(sphere, sides, inner, outer) {
   const { centers: c, vertices: v, radius } = sphere;
   const position = [];
-  const point = (tile, corner, k) => [0, 1, 2].map((i) => (c[tile * 3 + i] + (v[tile * 18 + corner * 3 + i] - c[tile * 3 + i]) * k) * (radius + LIFT));
-  for (const [tile, side] of parts) {
+  const point = (tile, corner, k) => [0, 1, 2].map((i) =>
+    (c[tile * 3 + i] + (v[tile * 18 + corner * 3 + i] - c[tile * 3 + i]) * k) * (radius + LIFT));
+  for (const [tile, side] of sides) {
     // Side k faces neighbour k and lies between corners k - 1 and k.
-    const n = sphere.sides(tile);
-    const a = (side + n - 1) % n, b = side;
-    const a0 = point(tile, a, inner), a1 = point(tile, a, outer), b0 = point(tile, b, inner), b1 = point(tile, b, outer);
+    const n = sphere.sides(tile), a = (side + n - 1) % n;
+    const [a0, a1, b0, b1] = [
+      point(tile, a, inner), point(tile, a, outer), point(tile, side, inner), point(tile, side, outer),
+    ];
     position.push(...a0, ...a1, ...b1, ...a0, ...b1, ...b0);
   }
   const g = new THREE.BufferGeometry();
@@ -26,93 +51,96 @@ export class Markers {
   constructor(scene) {
     this.group = new THREE.Group();
     scene.add(this.group);
-    this.here = this.#mesh(flat('#ffffff', 0.35));
-    this.goal = this.#mesh(flat('#ffe14a', 0.9));
-    this.edge = this.#mesh(flat('#ffd23a', 0.75));
-    this.edge.renderOrder = 1;
-    this.glow = this.#mesh(flat('#ffd23a', 0));
-    this.glow.renderOrder = 1;
+    this.edge = this.#sign(flat('#ffd23a', 0.75), 1);
+    this.glow = this.#sign(flat('#ffd23a', 0), 1);
+    this.here = this.#sign(flat('#ffffff', 0.35), 2);
+    this.goal = this.#sign(flat('#ffe14a', 0.9), 2);
     this.glowUntil = 0;
-    this.beam = new THREE.Mesh(
+    this.beam = this.#pointer(
       new THREE.CylinderGeometry(1.5, 1.5, 9, 24, 1, true).translate(0, 4.5, 0),
       new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { time: { value: 0 } },
-        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
-        fragmentShader: 'uniform float time; varying vec2 vUv; void main() { float a = pow( 1.0 - vUv.y, 2.2 ) * ( 0.34 + 0.1 * sin( time * 4.0 ) ); gl_FragColor = vec4( vec3( 1.0, 0.86, 0.25 ) * a, a ); }',
+        ...BEAM,
+        uniforms: { time: { value: 0 } },
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
       }),
     );
-    this.beam.matrixAutoUpdate = false;
-    this.group.add(this.beam);
-
-    // The red arrow from the Unity game.
-    const arrow = new THREE.Shape([new THREE.Vector2(0, 0.42), new THREE.Vector2(0.27, -0.3), new THREE.Vector2(0, -0.14), new THREE.Vector2(-0.27, -0.3)]);
-    this.compass = new THREE.Mesh(new THREE.ShapeGeometry(arrow).rotateX(-Math.PI / 2), flat('#ff1212', 0.95));
+    // Points at -z.
+    const arrow = new THREE.Shape([[0, 0.42], [0.27, -0.3], [0, -0.14], [-0.27, -0.3]].map(
+      ([x, y]) => new THREE.Vector2(x, y),
+    ));
+    this.compass = this.#pointer(new THREE.ShapeGeometry(arrow).rotateX(-Math.PI / 2), flat('#ff1212', 0.95));
     this.compass.renderOrder = 3;
-    this.compass.matrixAutoUpdate = false;
-    this.group.add(this.compass);
-    this.tiles = {};
   }
 
-  #mesh(material) {
-    const m = new THREE.Mesh(new THREE.BufferGeometry(), material);
-    m.frustumCulled = false;
-    m.renderOrder = 2;
-    this.group.add(m);
-    return m;
+  #sign(material, order) {
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = order;
+    this.group.add(mesh);
+    return mesh;
+  }
+  #pointer(geometry, material) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.matrixAutoUpdate = false;
+    this.group.add(mesh);
+    return mesh;
   }
 
   attach(game, place) {
     this.game = game;
     this.place = place;
-    this.tiles = {};
-    this.edgeDirty = true;
+    this.here.tile = this.goal.tile = null;
+    this.centre = null;
   }
 
-  #ring(mesh, key, tile, inner, outer) {
-    if (this.tiles[key] === tile) return;
-    this.tiles[key] = tile;
-    mesh.geometry.dispose();
-    const { sphere } = this.game;
-    mesh.geometry = tile < 0 ? new THREE.BufferGeometry() : strips(sphere, Array.from({ length: sphere.sides(tile) }, (_, k) => [tile, k]), inner, outer);
+  #draw(sign, sides, inner, outer) {
+    sign.geometry.dispose();
+    sign.geometry = strips(this.game.sphere, sides, inner, outer);
   }
 
-  /** Line around everything your partners reach, near the player. */
+  /** A ring around one tile, or none with -1. */
+  #ring(sign, tile, inner, outer) {
+    if (sign.tile === tile) return;
+    sign.tile = tile;
+    this.#draw(sign, tile < 0 ? [] : around(this.game.sphere, tile), inner, outer);
+  }
+
+  /** The line around your reach, near the player. */
   #reachEdge(centre) {
     const { sphere, reach } = this.game;
-    const parts = [];
-    for (const t of [centre, ...sphere.within(centre, 20)]) {
-      if (!reach[t]) continue;
-      for (let k = 0; k < sphere.sides(t); k++) {
-        const m = sphere.neighbours[t * 6 + k];
-        if (!reach[m]) parts.push([t, k]);
-      }
-    }
-    this.edge.geometry.dispose();
-    this.edge.geometry = strips(sphere, parts, 0.93, 0.985);
+    this.centre = centre;
+    const sides = [centre, ...sphere.within(centre, EDGE)]
+      .filter((t) => reach[t])
+      .flatMap((t) => around(sphere, t).filter(([, side]) => !reach[sphere.neighbours[t * 6 + side]]));
+    this.#draw(this.edge, sides, 0.93, 0.985);
   }
 
+  /** A Partner reaches further. */
+  reachChanged() {
+    this.centre = null;
+  }
   /** Newly reached tiles light up for a moment. */
   light(tiles, time) {
     const { sphere } = this.game;
-    this.glow.geometry.dispose();
-    this.glow.geometry = strips(sphere, tiles.flatMap((t) => Array.from({ length: sphere.sides(t) }, (_, k) => [t, k])), 0, 0.97);
+    this.#draw(this.glow, tiles.flatMap((t) => around(sphere, t)), 0, 0.97);
     this.glowUntil = time + GLOW;
   }
 
-  /** Call when a partner reaches further. */
-  reachChanged() {
-    this.edgeDirty = true;
+  hide() {
+    this.group.visible = false;
   }
 
   /**
-   * @param {{here:number, goal:number, target:number, player:THREE.Vector3, time:number, visible:boolean}} o
-   *   goal = tile with the beacon, target = tile the compass points at, -1 for none
+   * @param {{here:number, goal:number, target:number, player:THREE.Vector3, time:number}} o
+   *   tiles: the current one, for the beacon, and for the compass. -1 for none.
    */
-  update({ here, goal, target, player, time, visible }) {
-    this.group.visible = visible;
-    if (!visible) return;
-    this.#ring(this.here, 'here', here, 0.94, 0.985);
-    this.#ring(this.goal, 'goal', goal, 0.86, 0.98);
+  update({ here, goal, target, player, time }) {
+    this.group.visible = true;
+    this.#ring(this.here, here, 0.94, 0.985);
+    this.#ring(this.goal, goal, 0.86, 0.98);
     this.goal.material.opacity = 0.65 + Math.sin(time * 5) * 0.3;
     const left = this.glowUntil - time;
     this.glow.visible = left > 0;
@@ -123,25 +151,21 @@ export class Markers {
       this.beam.matrixWorldNeedsUpdate = true;
       this.beam.material.uniforms.time.value = time;
     }
-    const centre = here;
-    if (this.edgeDirty || this.edgeCentre === undefined || this.game.sphere.angleBetween(centre, this.edgeCentre) > this.game.sphere.spacing * 6) {
-      this.edgeDirty = false;
-      this.edgeCentre = centre;
-      this.#reachEdge(centre);
-    }
+    if (here >= 0 && (this.centre === null || this.game.sphere.steps(here, this.centre) > 6)) this.#reachEdge(here);
+    this.#point(player, target, time);
+  }
 
+  #point(player, target, time) {
     this.compass.visible = false;
     if (target < 0) return;
     const up = player.clone().normalize();
     const to = this.place.position(target).sub(player);
     to.addScaledVector(up, -to.dot(up));
-    const distance = to.length();
-    if (distance < 1.7) return;
-    to.divideScalar(distance);
-    const bounce = 1.35 + Math.sin(time * 6) * 0.08;
+    if (to.length() < 1.7) return;
+    to.normalize();
     this.compass.visible = true;
-    // The arrow is drawn pointing at -z.
-    this.compass.matrix.makeBasis(new THREE.Vector3().crossVectors(to, up), up, to.clone().negate()).setPosition(player.clone().addScaledVector(to, bounce).addScaledVector(up, 0.12));
+    this.compass.matrix.makeBasis(new THREE.Vector3().crossVectors(to, up), up, to.clone().negate())
+      .setPosition(player.clone().addScaledVector(to, 1.35 + Math.sin(time * 6) * 0.08).addScaledVector(up, 0.12));
     this.compass.matrixWorldNeedsUpdate = true;
   }
 }

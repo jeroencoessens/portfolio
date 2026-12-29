@@ -1,10 +1,8 @@
 /**
- * The rules of the game, without any graphics. The view calls update() every
- * frame with the player's position and listens to events. Tests and the
- * balance forecast run this same class.
+ * The rules of the game, without graphics.
  *
- * Numbers come from config/economy.js and are read at the moment they are
- * needed, so the Economy Lab can change them while you play.
+ * The page calls update() with the player's position and listens to events.
+ * Numbers are read from `econ` at the moment they are needed.
  */
 import { KIND } from './worldgen.js';
 import { STATE } from './states.js';
@@ -30,8 +28,8 @@ export class Game {
    * @param {ReturnType<import('./worldgen.js').generateWorld>} o.world
    * @param {typeof import('../config/economy.js').UNITY_ECONOMY} o.econ
    * @param {() => number} [o.random]
-   * @param {import('./clock.js').Clock} [o.clock] real time, for wild places and daily things. The forecast plays without
-   * @param {{lat:number, lon:number}} [o.start] where on Earth the player wants to begin. Without it that is Germany, as in Unity
+   * @param {import('./clock.js').Clock} [o.clock] without it, nothing happens in real time
+   * @param {{lat:number, lon:number}} [o.start] where the player wants to begin
    */
   constructor({ sphere, world, econ, random = Math.random, clock = null, start }) {
     Object.assign(this, { sphere, world, econ, random, clock });
@@ -41,13 +39,13 @@ export class Game {
 
     /** STATE per tile. */
     this.state = new Uint8Array(n);
-    /** Highest partner level that covers a tile. 0 = outside your reach. */
+    /** Highest Partner level that covers a tile, 0 is outside your reach. */
     this.reach = new Uint8Array(n);
     /** 1 where an Advisor reaches. */
     this.advisorReach = new Uint8Array(n);
-    /** Steps left on farms that have been worked on. */
+    /** Steps left on farms you worked on. */
     this.hits = new Map();
-    /** What the player built: tile -> type. Crops from world generation are not listed. */
+    /** What the player built: tile -> type. */
     this.buildings = new Map();
     /** tile -> { tile, reach, resource, advisor, left, delay, timer, hadMission, residents } */
     this.partners = new Map();
@@ -67,17 +65,17 @@ export class Game {
     this.playTime = 0;
     this.sampleDay = '';
 
-    this.here = 0; // the tile the player stands on
-    this.touching = []; // [{ tile, distance }] nearest first, distance 1 = the edge of the tile
+    this.here = 0; // where the player stands
+    this.touching = []; // [{ tile, distance }], nearest first. Distance 1 is the edge of the tile
     this.contact = new Map(); // tile -> seconds since its last step
-    this.autoTimer = 0; // seconds until auto-walk costs something again
+    this.autoTimer = 0; // seconds until auto-walk costs insight again
 
     this.lessons = new Lessons(this);
     this.missions = new Missions(this);
     this.wildlife = new Wildlife(this);
     this.guardians = new Guardians(this);
     const home = this.#startTile();
-    this.atlas = new Atlas(this, home); // the cities make room for your first Partner
+    this.atlas = new Atlas(this, home);
     this.tutorial = new Tutorial(this, home);
     this.wild = new Wild(this);
     this.days = new Days(this);
@@ -108,15 +106,15 @@ export class Game {
   hubStands(t) {
     return this.world.kind[t] === KIND.HUB && this.state[t] !== STATE.BUILT;
   }
-  /** Free ground: wild, barren or liberated. */
+  /** Free ground: wild or freed. */
   isOpen(t) {
     return this.isLand(t) && (this.state[t] === STATE.NONE || this.state[t] === STATE.FREED) && !this.atlas?.at(t);
   }
-  /** Can something be built here? In your reach that takes freed land, outside it any open land will do. */
+  /** Can something be built here? */
   isSite(t) {
     return this.isOpen(t) && (!this.reach[t] || this.state[t] === STATE.FREED || !this.econ.build.onlyFreed);
   }
-  /** Which animals are kept here. Fixed per tile, so you rescue the ones you see. */
+  /** The animals kept here, fixed per tile. */
   farmAnimal(t) {
     return this.talks.animals.get(t) ?? RESCUED[Math.floor(hash01(t, 5) * RESCUED.length)];
   }
@@ -129,7 +127,8 @@ export class Game {
   }
   /** Can the residents here be won over right now? */
   canChange(t) {
-    return this.state[t] === STATE.FARMED && this.reach[t] > 0 && (this.world.kind[t] !== KIND.HUB || this.advisorReach[t] === 1);
+    return this.state[t] === STATE.FARMED && this.reach[t] > 0 &&
+      (this.world.kind[t] !== KIND.HUB || this.advisorReach[t] === 1);
   }
   hitsLeft(t) {
     return this.state[t] === STATE.FARMED ? Math.min(this.hits.get(t) ?? Infinity, this.econ.farm.hits) : 0;
@@ -140,7 +139,7 @@ export class Game {
     const left = this.hitsLeft(t);
     return left === hits ? Math.max(1, left - Math.min(Math.max(this.powers.SIGNUPS, 0), maxFirstHitBonus)) : left;
   }
-  /** Tiles within touching distance for which `test` is true, nearest first. */
+  /** Tiles within touching distance that pass `test`, nearest first. */
   touched(test) {
     return this.touching.filter((c) => c.distance <= this.econ.farm.contact && test(c.tile)).map((c) => c.tile);
   }
@@ -148,23 +147,23 @@ export class Game {
   workingOn() {
     return this.touched((t) => this.canChange(t));
   }
-  /** Tiles you can liberate from here. */
+  /** Tiles you can free from here. */
   readyNear() {
     return this.touched((t) => this.state[t] === STATE.READY);
   }
-  /** Those your insight pays for, the nearest first. At least one, so the button can show what it costs. */
+  /** Those your insight pays for, but at least one. */
   payable() {
     const ready = this.readyNear();
     const { pityCost, allowDebt } = this.econ.liberation;
     if (allowDebt || !this.tutorial.done || !(pityCost > 0)) return ready;
     return ready.slice(0, Math.max(1, Math.floor(this.resources.PITY / pityCost)));
   }
-  /** The partner you are handing your support to, or undefined. */
+  /** The Partner you are handing support to, or undefined. */
   partnerNear() {
     const near = this.touching.find((c) => c.distance <= this.econ.partner.contact && this.partners.has(c.tile));
     return near && this.partners.get(near.tile);
   }
-  /** Closest tile for which `test` is true, or undefined. */
+  /** Closest tile that passes `test`, or undefined. */
   nearest(from, test, steps = 12) {
     return test(from) ? from : this.sphere.within(from, steps).find(test);
   }
@@ -174,26 +173,26 @@ export class Game {
   get progress() {
     return this.totalFarms ? this.freed / this.totalFarms : 1;
   }
+  get animalsFreed() {
+    return Object.values(this.rescued).reduce((a, b) => a + b, 0);
+  }
 
-  /**
-   * Where the first Partner goes: close to the place the player chose and in the same region. More farms
-   * around it are worth a few steps, but whoever chooses Iceland does not want to begin in Greenland.
-   */
+  /** Where the first Partner goes: near the chosen place and in the same region, with farms around it. */
   #startTile() {
     const { sphere, world, wildlife, guardians } = this;
-    const everywhere = 3 * sphere.divisions; // steps
+    const everywhere = 3 * sphere.divisions;
     const { lat, lon } = this.start ?? START;
     const from = this.nearest(sphere.tileAtLatLon(lat, lon), (t) => this.isLand(t), everywhere);
     const region = (t) => wildlife.regionOf(t).region.id;
     const farms = (t, steps) => sphere.within(t, steps).filter((m) => world.kind[m] === KIND.FARM).length;
     const good = (t) => this.isOpen(t) && farms(t, 1) >= 2 && farms(t, 2) >= 5;
-    if (!this.start) return this.nearest(from, good, everywhere) ?? from; // so older planets stay as they were
+    if (!this.start) return this.nearest(from, good, everywhere) ?? from;
     const fair = (t) => this.isOpen(t) && farms(t, 1) >= 1 && farms(t, 4) >= 3;
-    const some = (t) => this.isOpen(t) && farms(t, 1) >= 1; // enough for the tutorial
+    const some = (t) => this.isOpen(t) && farms(t, 1) >= 1;
     const free = (t) => region(t) === region(from) && !guardians.list.some((g) => g.tile === t);
     const found = [good, fair, some].map((test, i) => {
       const tile = this.nearest(from, (t) => test(t) && free(t), 40);
-      return { tile, cost: tile === undefined ? Infinity : sphere.angleBetween(from, tile) / sphere.spacing + i * 2 };
+      return { tile, cost: tile === undefined ? Infinity : sphere.steps(from, tile) + i * 2 };
     });
     return found.reduce((a, b) => (b.cost < a.cost ? b : a)).tile ?? this.nearest(from, good, everywhere) ?? from;
   }
@@ -206,7 +205,7 @@ export class Game {
     this.emit('resource', { type, amount, tile, reason });
   }
 
-  /** What this many steps on a farm bring in, so rewards keep their value while you grow. */
+  /** What this many steps on a farm bring in at your current power. */
   worth(steps) {
     return Math.round(steps * (this.econ.farm.signupsPerHit + this.powers.SIGNUPS));
   }
@@ -247,17 +246,23 @@ export class Game {
         continue;
       }
       if (distance > farm.contact || (state !== STATE.FARMED && state !== STATE.BUILT)) continue;
-      // The first step on a farm comes sooner. When you leave, the clock stops until you are back.
+      // The first step on a farm comes sooner.
       const start = state === STATE.FARMED ? farm.hitInterval - farm.firstHitDelay : 0;
       let t = (this.contact.get(tile) ?? start) + dt;
       for (let guard = 0; t >= farm.hitInterval - 1e-9 && this.state[tile] === state && guard < 20; guard++) {
         t -= Math.max(0.01, farm.hitInterval);
         if (state === STATE.FARMED) this.work(tile);
-        else this.give('PITY', this.econ.pity.perTick + (this.typeAt(tile) === 'CROPS' ? this.lessons.value('eastasia') : 0), tile, 'peace');
+        else this.#rest(tile);
       }
       if (this.state[tile] === state) this.contact.set(tile, t);
       else this.contact.delete(tile);
     }
+  }
+
+  /** Insight for time on peaceful land. */
+  #rest(tile) {
+    const extra = this.typeAt(tile) === 'CROPS' ? this.lessons.value('eastasia') : 0;
+    this.give('PITY', this.econ.pity.perTick + extra, tile, 'peace');
   }
 
   #earn(dt) {
@@ -272,18 +277,22 @@ export class Game {
     this.emit('income');
   }
 
-  /** Resource -> what comes in at every payout. */
+  /** Resource -> amount per payout. */
   payout() {
     const { interval, perPartner } = this.econ.income;
-    return Object.fromEntries(Object.entries(this.incomeRates()).map(([type, rate]) => [type, Math.floor(rate * interval + 1e-9) + perPartner * this.partners.size]));
+    const extra = perPartner * this.partners.size;
+    const rates = Object.entries(this.incomeRates());
+    return Object.fromEntries(rates.map(([type, rate]) => [type, Math.floor(rate * interval + 1e-9) + extra]));
   }
 
-  /** Resource -> amount per second from everything built. */
+  /** Resource -> amount per second. */
   incomeRates() {
     const rates = {};
     for (const type of this.buildings.values()) {
       const rate = this.perSecond(type);
-      if (rate) rates[this.econ.income[type].resource] = (rates[this.econ.income[type].resource] ?? 0) + rate;
+      if (!rate) continue;
+      const { resource } = this.econ.income[type];
+      rates[resource] = (rates[resource] ?? 0) + rate;
     }
     return rates;
   }
@@ -294,7 +303,7 @@ export class Game {
 
   // ── Farms ─────────────────────────────────────────────────────────────
 
-  /** One step on a farm tile, by standing on it or tapping it. */
+  /** One step on a farm. */
   work(tile) {
     if (this.state[tile] !== STATE.FARMED) return;
     this.contact.set(tile, 0);
@@ -318,22 +327,23 @@ export class Game {
     this.emit('ready', { tile });
   }
 
-  /** Farms that need no more convincing. What the steps would have brought in comes at once. @returns how many */
+  /** Farms that agree at once. The signups of the skipped steps are paid too. @returns {number} how many */
   convince(tiles) {
     const willing = tiles.filter((t) => this.canChange(t) && !this.isHub(t));
     const { signupsPerHit, signupsWhenReady } = this.econ.farm;
     for (const tile of willing) {
       const steps = this.#stepsLeft(tile);
+      const signups = (steps - 1) * signupsPerHit + signupsWhenReady + steps * this.powers.SIGNUPS;
       this.hits.delete(tile);
       this.contact.delete(tile);
       this.state[tile] = STATE.READY;
-      this.give('SIGNUPS', (steps - 1) * signupsPerHit + signupsWhenReady + steps * this.powers.SIGNUPS, tile, 'gather');
+      this.give('SIGNUPS', signups, tile, 'gather');
       this.emit('ready', { tile });
     }
     return willing.length;
   }
 
-  /** @param {'now'|'action'|'talk'} how pay with insight, do something in the real world, or find the right words */
+  /** @param {'now'|'action'|'talk'} how */
   canLiberate(tiles, how = 'now') {
     if (!tiles.length) return false;
     const { pityCost, allowDebt } = this.econ.liberation;
@@ -346,53 +356,61 @@ export class Game {
       if (ready.length) this.emit('short');
       return 0;
     }
-    const { liberation: rules } = this.econ;
-    for (const tile of ready) {
-      const hub = this.isHub(tile);
-      this.state[tile] = STATE.FREED;
-      this.freed++;
-      const animal = this.farmAnimal(tile);
-      const amount = hub ? rules.hubAnimals : rules.animals;
-      this.rescued[animal] += amount;
-      if (this.tutorial.done) {
-        if (how === 'now') this.give('PITY', -rules.pityCost, tile, 'liberate');
-        else if (how === 'action') {
-          this.give('VOTES', rules.activismVotes, tile, 'action');
-          this.give('CREDITS', rules.activismCredits, tile, 'action');
-        }
-        this.give('VOTES', (hub ? rules.hubVotes : rules.votes) + this.powers.VOTES, tile, 'liberate');
-      }
-      this.emit('freed', { tile, animal, amount, hub });
-      this.missions.progress('LIBERATE');
-      if (this.tutorial.done) this.wildlife.onFreed(tile);
-    }
+    for (const tile of ready) this.#free(tile, how);
     this.guardians.onFreed();
     return ready.length;
+  }
+
+  #free(tile, how) {
+    const { liberation: rules } = this.econ;
+    const hub = this.isHub(tile), animal = this.farmAnimal(tile), amount = hub ? rules.hubAnimals : rules.animals;
+    this.state[tile] = STATE.FREED;
+    this.freed++;
+    this.rescued[animal] += amount;
+    if (this.tutorial.done) {
+      if (how === 'now') this.give('PITY', -rules.pityCost, tile, 'liberate');
+      if (how === 'action') {
+        this.give('VOTES', rules.activismVotes, tile, 'action');
+        this.give('CREDITS', rules.activismCredits, tile, 'action');
+      }
+      this.give('VOTES', (hub ? rules.hubVotes : rules.votes) + this.powers.VOTES, tile, 'liberate');
+    }
+    this.emit('freed', { tile, animal, amount, hub });
+    this.missions.progress('LIBERATE');
+    if (this.tutorial.done) this.wildlife.onFreed(tile);
   }
 
   // ── Building ──────────────────────────────────────────────────────────
 
   /** What can be built here, with prices. */
   buildOptions(tile) {
-    const { lessons, econ: { build, tutorial } } = this;
-    let list;
-    if (this.tutorial.current) {
-      list = this.tutorial.current === 'partner'
-        ? [{ type: 'PARTNER', resource: 'PITY', cost: tutorial.partnerCost, growth: 0 }]
-        : [{ type: 'FOREST', resource: 'SIGNUPS', cost: tutorial.forestCost, growth: 0 }];
-    } else if (this.reach[tile] > 0) {
-      list = Object.entries(build.inside).map(([type, o]) => ({ type, ...o })).filter((o) => this.clock || !(o.type in WILD));
-    } else {
-      list = Object.entries(build.outside).map(([resource, o]) => ({ type: 'PARTNER', resource, ...o }));
-    }
-    const onFreed = this.state[tile] === STATE.FREED ? (1 - build.freedDiscount) * (1 - lessons.value('northamerica')) : 1;
-    return list.map((o) => {
-      const discount = 1 - onFreed * (o.type === 'FOREST' ? 1 - lessons.value('southamerica') : 1);
+    const { lessons, econ } = this;
+    const freed = this.state[tile] === STATE.FREED;
+    const factor = freed ? (1 - econ.build.freedDiscount) * (1 - lessons.value('northamerica')) : 1;
+    return this.#choices(tile).map((o) => {
+      const discount = 1 - factor * (o.type === 'FOREST' ? 1 - lessons.value('southamerica') : 1);
       const level = this.tutorial.current ? 0 : (this.bought[`${o.type}:${o.resource}`] ?? 0);
       const price = Math.max(1, Math.floor(o.cost * (1 + o.growth) ** level * (1 - discount) + 1e-9));
       const room = !(o.type in WILD) || this.wild.room > 0;
-      return { type: o.type, resource: o.resource, price, level, discount, room, affordable: room && this.resources[o.resource] >= price };
+      return {
+        type: o.type, resource: o.resource, price, level, discount, room,
+        affordable: room && this.resources[o.resource] >= price,
+      };
     });
+  }
+
+  /** The same with the numbers from the economy file. */
+  #choices(tile) {
+    const { build, tutorial } = this.econ;
+    if (this.tutorial.current === 'partner') {
+      return [{ type: 'PARTNER', resource: 'PITY', cost: tutorial.partnerCost, growth: 0 }];
+    }
+    if (this.tutorial.current) return [{ type: 'FOREST', resource: 'SIGNUPS', cost: tutorial.forestCost, growth: 0 }];
+    if (!this.reach[tile]) {
+      return Object.entries(build.outside).map(([resource, o]) => ({ type: 'PARTNER', resource, ...o }));
+    }
+    const inside = Object.entries(build.inside).map(([type, o]) => ({ type, ...o }));
+    return this.clock ? inside : inside.filter((o) => !(o.type in WILD));
   }
 
   build(tile, type, resource) {
@@ -429,8 +447,9 @@ export class Game {
     const { startReach, firstDelay } = this.econ.partner;
     this.#place(tile, advisor ? 'ADVISOR' : 'PARTNER');
     this.hits.delete(tile);
+    const left = this.levelCost(startReach);
     const p = {
-      tile, resource, advisor, reach: startReach, left: this.levelCost(startReach), delay: firstDelay, timer: 0, hadMission: advisor, residents: [],
+      tile, resource, advisor, reach: startReach, left, delay: firstDelay, timer: 0, hadMission: advisor, residents: [],
     };
     this.partners.set(tile, p);
     this.#spread(p);
@@ -449,7 +468,7 @@ export class Game {
     this.emit('reach', { partner: p, tiles: changed });
   }
 
-  /** Largest coin that fits, as in Unity: 1000, 250, 100, 10 or 1. */
+  /** How much changes hands at once. */
   handover(have, left) {
     for (const step of [1000, 250, 100, 10]) if (have > step && left > step) return step;
     return 1;
@@ -477,7 +496,7 @@ export class Game {
     }
   }
 
-  /** @param {boolean} quiet skip rewards and missions (used when the tutorial is skipped) */
+  /** @param {boolean} quiet without rewards and missions */
   grow(p, quiet = false) {
     const learning = !this.tutorial.done || quiet;
     p.reach++;
@@ -501,7 +520,7 @@ export class Game {
     this.missions.add(build ? 'BUILD' : 'LIBERATE', build ? m.build : m.liberate, m.votes, p.tile);
   }
 
-  /** A partner that finished its mission becomes an Advisor. It keeps using the same resource. */
+  /** The Partner becomes an Advisor and keeps using the same resource. */
   promote(tile) {
     const p = this.partners.get(tile);
     if (!p || p.advisor) return;
@@ -568,13 +587,13 @@ export class Game {
       days: this.days.toSave(),
       talks: this.talks.toSave(),
       lessons: this.lessons.toSave(),
-      walker: this.walker?.toSave(), // set by the page, so you return to the exact spot
+      walker: this.walker?.toSave(), // set by the page
     };
   }
 
   load(data) {
     Object.assign(this.resources, data.resources);
-    if (!this.econ.liberation.allowDebt) this.resources.PITY = Math.max(0, this.resources.PITY); // an older planet starts without its debt
+    if (!this.econ.liberation.allowDebt) this.resources.PITY = Math.max(0, this.resources.PITY);
     Object.assign(this.powers, data.powers);
     Object.assign(this.rescued, data.rescued);
     this.bought = { ...data.bought };

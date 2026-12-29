@@ -1,27 +1,10 @@
-/**
- * Where the player is and how they move over the planet. Plain maths, no
- * graphics, so it can be tested. Positions are unit vectors ("up").
- */
+/** Where the player is and how they move over the planet. Positions are unit vectors. */
 import { KIND } from './worldgen.js';
+import { add, cross, dot, flatten, length, rotate, scale, turn, unit } from './vector.js';
 
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-const unit = (a) => {
-  const l = Math.hypot(a[0], a[1], a[2]) || 1;
-  return [a[0] / l, a[1] / l, a[2] / l];
-};
-/** Remove the part of v that points along n. */
-const flatten = (v, n) => add(v, n, -dot(v, n));
-/** Rotate v around the unit axis k. */
-function rotate(v, k, angle) {
-  const c = Math.cos(angle), s = Math.sin(angle), d = dot(k, v) * (1 - c), x = cross(k, v);
-  return [v[0] * c + x[0] * s + k[0] * d, v[1] * c + x[1] * s + k[1] * d, v[2] * c + x[2] * s + k[2] * d];
-}
-
-const PAST = 0.5; // radians between where you look and where the camera looks, see meet()
-/** How quickly the player reaches the requested speed, in seconds. */
-const EASE = 0.08;
+const PAST = 0.5; // radians between your direction and the camera, see meet()
+const EASE = 0.08; // seconds to reach the requested speed
+const VEHICLES = new Set(['plane', 'boat', 'raft']);
 
 export class Walker {
   /** @param {import('./game.js').Game} game */
@@ -37,13 +20,12 @@ export class Walker {
 
   /** Put the player in the middle of a tile, camera facing north. */
   place(tile) {
-    const c = this.sphere.centers;
     this.tile = tile;
-    this.up = [c[tile * 3], c[tile * 3 + 1], c[tile * 3 + 2]];
+    this.up = this.sphere.centerOf(tile);
     const pole = Math.abs(this.up[1]) > 0.98 ? [0, 0, 1] : [0, 1, 0];
-    this.north = unit(flatten(pole, this.up)); // carried along while walking, so the view never spins
-    this.yaw = 0; // extra camera rotation chosen by the player
-    this.facing = Math.PI; // look at the camera at first
+    this.north = unit(flatten(pole, this.up)); // the direction the camera counts from, carried along while walking
+    this.yaw = 0; // camera rotation chosen by the player
+    this.facing = Math.PI; // towards the camera
     this.velocity = [0, 0]; // right, forward
     this.speed = 0;
     this.mode = 'idle';
@@ -51,12 +33,12 @@ export class Walker {
     this.goal = -1;
   }
 
-  /** Turn to a point of the planet. The camera stays where it is. @param {number[]} point */
+  /** Turn to a point of the planet. @param {number[]} point */
   lookAt(point) {
     const to = flatten(point, this.up);
     this.facing = Math.atan2(dot(to, this.right), dot(to, this.forward));
   }
-  /** The same, and the camera looks past your shoulder, so you are both in the picture. */
+  /** The same, with the camera behind your shoulder. */
   meet(point) {
     this.yaw = 0;
     this.lookAt(point);
@@ -71,7 +53,7 @@ export class Walker {
   }
   /** Direction the character looks in. */
   get heading() {
-    return add(add([0, 0, 0], this.forward, Math.cos(this.facing)), this.right, Math.sin(this.facing));
+    return add(scale(this.forward, Math.cos(this.facing)), this.right, Math.sin(this.facing));
   }
   get onWater() {
     return this.game.world.kind[this.tile] === KIND.WATER;
@@ -82,7 +64,9 @@ export class Walker {
     const m = this.game.econ.movement;
     const has = (v) => this.game.vehicles.has(v);
     if (this.flying) return ['plane', m.farSprint * m.plane];
-    if (this.onWater) return has('boat') && !slow ? ['boat', (boost ? m.farSprint : m.sprint) * m.boat] : ['raft', m.walk];
+    if (this.onWater) {
+      return has('boat') && !slow ? ['boat', (boost ? m.farSprint : m.sprint) * m.boat] : ['raft', m.walk];
+    }
     if (slow) return ['walk', m.walk];
     if (!boost) return ['sprint', m.sprint];
     return has('bus') ? ['bus', m.farSprint * m.bus] : ['run', m.farSprint];
@@ -106,8 +90,7 @@ export class Walker {
     this.velocity[1] += (want[1] - this.velocity[1]) * k;
     this.speed = Math.hypot(...this.velocity);
     this.moving = this.speed > 0.15;
-    const vehicle = mode === 'plane' || mode === 'boat' || mode === 'raft' || (mode === 'bus' && this.moving);
-    this.mode = vehicle ? mode : this.moving ? (mode === 'bus' ? 'run' : mode) : 'idle';
+    this.mode = this.moving || VEHICLES.has(mode) ? mode : 'idle';
     if (!this.moving) {
       this.speed = 0;
       this.#keepOut(dt);
@@ -116,37 +99,31 @@ export class Walker {
 
     const step = this.speed * dt;
     this.walked += step;
-    const dir = unit(add(add([0, 0, 0], this.right, this.velocity[0]), this.forward, this.velocity[1]));
-    const axis = unit(cross(this.up, dir));
-    const angle = step / this.sphere.radius;
-    this.#roll(axis, angle);
+    const dir = unit(add(scale(this.right, this.velocity[0]), this.forward, this.velocity[1]));
+    this.#roll(unit(cross(this.up, dir)), step / this.sphere.radius);
     this.#keepOut(dt, dir);
-
-    const target = Math.atan2(this.velocity[0], this.velocity[1]);
-    let turn = ((target - this.facing + Math.PI) % (2 * Math.PI)) - Math.PI;
-    if (turn < -Math.PI) turn += 2 * Math.PI;
-    this.facing += turn * (1 - Math.exp(-dt * 14));
+    this.facing += turn(this.facing, Math.atan2(...this.velocity)) * (1 - Math.exp(-dt * 14));
   }
 
-  /** Move along the surface by turning around an axis. */
+  /** Move along the surface. */
   #roll(axis, angle) {
     this.up = unit(rotate(this.up, axis, angle));
     this.north = unit(flatten(rotate(this.north, axis, angle), this.up));
     this.tile = this.sphere.tileAt(...this.up, this.tile);
   }
 
-  /** Slide around solid buildings, or step aside when one was just built here. */
+  /** Slide around solid buildings. */
   #keepOut(dt, dir = null) {
     if (this.flying) return;
-    const { centers: c, radius } = this.sphere;
+    const { radius } = this.sphere;
     for (const tile of [this.tile, ...this.sphere.neighboursOf(this.tile)]) {
       const size = this.game.solidAt(tile);
       if (!size) continue;
-      let away = flatten([this.up[0] - c[tile * 3], this.up[1] - c[tile * 3 + 1], this.up[2] - c[tile * 3 + 2]], this.up);
-      const distance = Math.hypot(...away) * radius;
+      let away = flatten(add(this.up, this.sphere.centerOf(tile), -1), this.up);
+      const distance = length(away) * radius;
       if (distance >= size) continue;
-      away = distance > 0.05 ? unit(away) : add([0, 0, 0], this.forward, -1);
-      // Walking straight at a wall would get you stuck, so lean to one side.
+      away = distance > 0.05 ? unit(away) : scale(this.forward, -1);
+      // Walking straight at a wall would get you stuck: lean to one side.
       if (dir && dot(away, dir) < -0.95) away = unit(add(away, cross(this.up, away), 0.35));
       const deep = size - distance;
       this.#roll(unit(cross(this.up, away)), Math.min(deep, deep < 0.6 && dir ? deep : dt * 6) / radius);
@@ -156,7 +133,7 @@ export class Walker {
   /** Turn the camera around the player. */
   turn(angle) {
     this.yaw += angle;
-    this.facing -= angle; // the character keeps looking the same way
+    this.facing -= angle;
   }
 
   // ── Auto-walk ─────────────────────────────────────────────────────────
@@ -179,17 +156,17 @@ export class Walker {
     if (this.goal < 0 || !game.canChange(this.goal)) this.goal = this.#nextGoal();
     if (this.goal < 0) this.auto = false;
     if (!this.auto) return [0, 0, 0];
-    const c = this.sphere.centers, g = this.goal * 3;
-    let to = flatten([c[g], c[g + 1], c[g + 2]], this.up);
-    const distance = Math.hypot(...to) * this.sphere.radius;
+    const way = flatten(this.sphere.centerOf(this.goal), this.up);
+    const distance = length(way) * this.sphere.radius;
     if (distance < 0.5) return [0, 0, 0];
-    to = unit(to); // on a big planet the raw vector is tiny
-    return [dot(to, this.right), dot(to, this.forward), distance < 1.5 ? game.econ.movement.walk / 2 : game.econ.movement.sprint];
+    const to = unit(way);
+    const { walk, sprint } = game.econ.movement;
+    return [dot(to, this.right), dot(to, this.forward), distance < 1.5 ? walk / 2 : sprint];
   }
 
   // ── Contact with tiles ────────────────────────────────────────────────
 
-  /** The tiles around the player with their distance. The game decides which ones count as touched. */
+  /** The tiles around the player with their distance. */
   touching() {
     return this.sphere.around(...this.up, this.tile);
   }

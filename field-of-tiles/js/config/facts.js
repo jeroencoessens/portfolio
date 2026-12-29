@@ -1,7 +1,4 @@
-/**
- * Figures and sources. Checked against the live pages in December 2026.
- * Our World in Data content is licensed CC BY.
- */
+/** Figures and sources, checked in December 2026. Our World in Data content is licensed CC BY. */
 export const SOURCES = {
   land: {
     title: 'Half of the world’s habitable land is used for agriculture',
@@ -99,7 +96,7 @@ export const SOURCES = {
     url: 'https://www.miteco.gob.es/es/prensa/ultimas-noticias/2026/junio/la-poblacion-de-lince-iberico-alcanzo-los-2-663-ejemplares-en-20.html',
     note: 'In Spanish.',
   },
-  // Behind the stories of the friends in daily.js. Many of these studies are small, so the notes say how small.
+  // For the friends in daily.js.
   dust: {
     title: 'Motivation to dust-bathe of laying hens housed in cages and in aviaries',
     by: 'Colson and others, Animal, 2007',
@@ -198,7 +195,7 @@ export const SOURCES = {
     note: 'With 96 calves. After weaning there was no difference.',
     about: 'animals',
   },
-  // Behind the stories of the farmers in farmers.js. The notes say who is speaking.
+  // For the farmers in farmers.js.
   stories: {
     title: 'Reducing Exclusionary Attitudes through Interpersonal Conversation: Evidence from Three Field Experiments',
     by: 'Kalla and Broockman, American Political Science Review, 2020',
@@ -331,7 +328,7 @@ export const SOURCES = {
 export const LAND = {
   livestock: 38, crops: 10, forest: 40, shrub: 14, cities: 1, glaciers: 14, barren: 20,
 };
-/** Chart colours, checked for colour blindness on the dark panel. Cities stay grey: they are only 1%. */
+/** Colours of the charts, checked for colour blindness. */
 export const LAND_ROWS = [
   { id: 'livestock', name: 'Livestock', note: 'Grazing land and animal feed', color: '#f0434f' },
   { id: 'crops', name: 'Crops', note: 'For people, not feed', color: '#29a38f' },
@@ -341,38 +338,84 @@ export const LAND_ROWS = [
 ];
 
 /**
- * All livestock farming on Earth, in a year. The red tiles stand for this when none are freed yet.
- * Our World in Data does not print the 7.2 billion tonnes CO2e. They follow from its shares: 52.3 bn
- * in total x 26% food x (31% livestock and fisheries + 6% feed + 16% land use for livestock).
+ * All livestock farming in a year: what the red tiles stand for.
+ * The CO2e follows from the shares of Our World in Data: 52.3 bn t x 26% food x (31% livestock and fisheries
+ * + 6% feed + 16% land use for livestock).
  */
 export const LIVESTOCK = { km2: 38e6, animals: 83e9, co2e: 52.3e9 * 0.26 * (0.31 + 0.06 + 0.16) };
 export const CAR_CO2E = 4.6; // tonnes a year
 
-/** Countries by size in km2, to compare with. From all parts of the world, and always a small step apart. */
+/** Countries by size in km2, to compare with. */
 export const COUNTRIES = [
-  ['Mauritius', 2007], ['Luxembourg', 2590], ['Cabo Verde', 4030], ['Brunei', 5770], ['Cyprus', 9250], ['Jamaica', 10990], ['Montenegro', 13810], ['Fiji', 18270], ['Slovenia', 20480],
-  ['Rwanda', 26340], ['Belgium', 30689], ['Bhutan', 38390], ['Denmark', 42920], ['Costa Rica', 51100], ['Sri Lanka', 65610], ['Ireland', 70280], ['Austria', 83879], ['Portugal', 92230],
-  ['Cuba', 109880], ['Greece', 131960], ['Nepal', 147180], ['Uruguay', 176220], ['Senegal', 196710], ['Ghana', 238533], ['New Zealand', 267710], ['the Philippines', 300000], ['Viet Nam', 331345],
-  ['Japan', 377974], ['Cameroon', 475442], ['Spain', 505965], ['Madagascar', 587295], ['Chile', 757270], ['Nigeria', 923770], ['Egypt', 1001450], ['Colombia', 1140619], ['Peru', 1285220],
-  ['Mongolia', 1564116], ['Indonesia', 1916907], ['Mexico', 1960647], ['Algeria', 2381740], ['Argentina', 2780400], ['India', 3287260], ['Australia', 7741220], ['Brazil', 8515770], ['the United States', 9831510],
+  ['Mauritius', 2007], ['Luxembourg', 2590], ['Cabo Verde', 4030], ['Brunei', 5770], ['Cyprus', 9250],
+  ['Jamaica', 10990], ['Montenegro', 13810], ['Fiji', 18270], ['Slovenia', 20480], ['Rwanda', 26340],
+  ['Belgium', 30689], ['Bhutan', 38390], ['Denmark', 42920], ['Costa Rica', 51100], ['Sri Lanka', 65610],
+  ['Ireland', 70280], ['Austria', 83879], ['Portugal', 92230], ['Cuba', 109880], ['Greece', 131960], ['Nepal', 147180],
+  ['Uruguay', 176220], ['Senegal', 196710], ['Ghana', 238533], ['New Zealand', 267710], ['the Philippines', 300000],
+  ['Viet Nam', 331345], ['Japan', 377974], ['Cameroon', 475442], ['Spain', 505965], ['Madagascar', 587295],
+  ['Chile', 757270], ['Nigeria', 923770], ['Egypt', 1001450], ['Colombia', 1140619], ['Peru', 1285220],
+  ['Mongolia', 1564116], ['Indonesia', 1916907], ['Mexico', 1960647], ['Algeria', 2381740], ['Argentina', 2780400],
+  ['India', 3287260], ['Australia', 7741220], ['Brazil', 8515770], ['the United States', 9831510],
 ];
 
-/** The questions in the Data menu, by subject. */
+/** Subjects of the questions in the Planet menu. */
 export const TOPICS = { land: 'Land', animals: 'Animals', nature: 'Climate and nature', people: 'People' };
-/** Offered when `when` happens in the game. Never forced on the player. */
+/** Offered when `when` happens in the game. */
 export const FACTS = [
-  { id: 'half', topic: 'land', when: 'start', source: 'land', title: 'Why is so much of this planet red?', text: 'Livestock takes up 38 million km² when you count both grazing land and the fields that grow animal feed. That is about as large as North and South America together.' },
-  { id: 'share', topic: 'land', when: 'gather', source: 'land', title: 'What do we get back for it?', text: 'Livestock uses about 80% of all farmland, but supplies only 17% of the world’s calories and 38% of its protein. That counts meat, dairy and farmed fish.' },
-  { id: 'scale', topic: 'land', when: 'freed', source: 'diets', title: 'How much could we give back?', text: 'If everyone ate plant-based, farmland could shrink from about 4.1 to 1 billion hectares. That is 75% less.' },
-  { id: 'crops', topic: 'land', when: 'CROPS', source: 'land', title: 'Would we need more cropland?', text: 'Crops grown directly for people cover about 10 million km², roughly the size of China. Fields that grow animal feed are counted under livestock.' },
-  { id: 'forest', topic: 'land', when: 'FOREST', source: 'land', title: 'How much forest is left?', text: 'Forests cover about 40 million km². That is only slightly more than the land we use for livestock.' },
-  { id: 'hub', topic: 'animals', when: 'hub', source: 'factory', title: 'What is an industrial hub?', text: 'An estimated 74% of farmed land animals live in factory farms. The exact share is uncertain, because many countries do not report it.' },
-  { id: 'rescued', topic: 'animals', when: 'animals', source: 'slaughter', title: 'How many animals is that?', text: 'On an average day in 2021, about 202 million chickens, 3.8 million pigs and 900,000 cows were slaughtered.' },
-  { id: 'year', topic: 'animals', source: 'meat', title: 'And in a whole year?', text: 'About 83 billion land animals were killed for meat in 2022, most of them chickens. Fish and the male chicks of the egg industry are not in that number.' },
-  { id: 'wild', topic: 'animals', when: 'species', source: 'biomass', title: 'Where did the wild animals go?', text: 'Wild mammals make up only 5% of all mammal biomass on Earth. Livestock and pets are 59%, and humans are 36%.' },
-  { id: 'birds', topic: 'animals', when: 'photo', source: 'biomass', title: 'And the birds?', text: 'Poultry makes up about 71% of all bird biomass, and wild birds 29%. These bird figures are rough estimates.' },
-  { id: 'regrowth', topic: 'nature', when: 'grown', source: 'regrowth', title: 'How fast does nature come back?', text: 'After 20 years without farming, tropical forests are back to 78% of old forest on average, for example in their soil and height. The full mix of species takes more than a century. This planet is quicker: here an hour stands for about a year.' },
-  { id: 'talking', topic: 'people', when: 'talked', source: 'stories', title: 'Does talking really help?', text: 'In one study, arguments alone changed nothing. When people also listened to each other’s stories without judging, there was a small effect that lasted at least four months. The talks were about prejudice, not about farming.' },
-  { id: 'emissions', topic: 'nature', when: 'NEW_TECH', source: 'emissions', title: 'What about the climate?', text: 'Food causes about 26% of greenhouse gas emissions. Livestock and fisheries, animal feed and the land used for livestock make up about half of that.' },
-  { id: 'trees', topic: 'nature', source: 'carbon', title: 'What if the trees came back?', text: 'If the whole world ate plant-based, wild land and trees could return. By 2050 they could take up about 547 billion tonnes of CO₂. That is what we emit from fossil fuels in about 15 years.' },
+  {
+    id: 'half', topic: 'land', when: 'start', source: 'land', title: 'Why is so much of this planet red?',
+    text: 'Livestock takes up 38 million km² when you count both grazing land and the fields that grow animal feed. That is about as large as North and South America together.',
+  },
+  {
+    id: 'share', topic: 'land', when: 'gather', source: 'land', title: 'What do we get back for it?',
+    text: 'Livestock uses about 80% of all farmland, but supplies only 17% of the world’s calories and 38% of its protein. That counts meat, dairy and farmed fish.',
+  },
+  {
+    id: 'scale', topic: 'land', when: 'freed', source: 'diets', title: 'How much could we give back?',
+    text: 'If everyone ate plant-based, farmland could shrink from about 4.1 to 1 billion hectares. That is 75% less.',
+  },
+  {
+    id: 'crops', topic: 'land', when: 'CROPS', source: 'land', title: 'Would we need more cropland?',
+    text: 'Crops grown directly for people cover about 10 million km², roughly the size of China. Fields that grow animal feed are counted under livestock.',
+  },
+  {
+    id: 'forest', topic: 'land', when: 'FOREST', source: 'land', title: 'How much forest is left?',
+    text: 'Forests cover about 40 million km². That is only slightly more than the land we use for livestock.',
+  },
+  {
+    id: 'hub', topic: 'animals', when: 'hub', source: 'factory', title: 'What is an industrial hub?',
+    text: 'An estimated 74% of farmed land animals live in factory farms. The exact share is uncertain, because many countries do not report it.',
+  },
+  {
+    id: 'rescued', topic: 'animals', when: 'animals', source: 'slaughter', title: 'How many animals is that?',
+    text: 'On an average day in 2021, about 202 million chickens, 3.8 million pigs and 900,000 cows were slaughtered.',
+  },
+  {
+    id: 'year', topic: 'animals', source: 'meat', title: 'And in a whole year?',
+    text: 'About 83 billion land animals were killed for meat in 2022, most of them chickens. Fish and the male chicks of the egg industry are not in that number.',
+  },
+  {
+    id: 'wild', topic: 'animals', when: 'species', source: 'biomass', title: 'Where did the wild animals go?',
+    text: 'Wild mammals make up only 5% of all mammal biomass on Earth. Livestock and pets are 59%, and humans are 36%.',
+  },
+  {
+    id: 'birds', topic: 'animals', when: 'photo', source: 'biomass', title: 'And the birds?',
+    text: 'Poultry makes up about 71% of all bird biomass, and wild birds 29%. These bird figures are rough estimates.',
+  },
+  {
+    id: 'regrowth', topic: 'nature', when: 'grown', source: 'regrowth', title: 'How fast does nature come back?',
+    text: 'After 20 years without farming, tropical forests are back to 78% of old forest on average, for example in their soil and height. The full mix of species takes more than a century. This planet is quicker: here an hour stands for about a year.',
+  },
+  {
+    id: 'talking', topic: 'people', when: 'talked', source: 'stories', title: 'Does talking really help?',
+    text: 'In one study, arguments alone changed nothing. When people also listened to each other’s stories without judging, there was a small effect that lasted at least four months. The talks were about prejudice, not about farming.',
+  },
+  {
+    id: 'emissions', topic: 'nature', when: 'NEW_TECH', source: 'emissions', title: 'What about the climate?',
+    text: 'Food causes about 26% of greenhouse gas emissions. Livestock and fisheries, animal feed and the land used for livestock make up about half of that.',
+  },
+  {
+    id: 'trees', topic: 'nature', source: 'carbon', title: 'What if the trees came back?',
+    text: 'If the whole world ate plant-based, wild land and trees could return. By 2050 they could take up about 547 billion tonnes of CO₂. That is what we emit from fossil fuels in about 15 years.',
+  },
 ];

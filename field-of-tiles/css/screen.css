@@ -1,0 +1,212 @@
+/* What is on screen while you play. The middle stays free. */
+
+/* It takes the part that no menu covers, so everything inside stays in view. */
+.hud {
+  --beside: calc(4 * var(--tool) + 16px); /* the rail */
+  position: absolute; inset: 0 var(--covered) 0 0; contain: strict; container: hud / size; transition: opacity .25s;
+}
+.hud.open { --beside: 0px; }
+.hud.away { opacity: 0; visibility: hidden; }
+.hud:is(.globe, .cramped) :is(.middle, .bottom, .mission), .hud.open :is(.notes, .rail) { display: none; }
+
+.bar {
+  position: relative; display: flex; align-items: center; gap: 10px; min-height: var(--row); padding: 0 14px;
+  border-radius: var(--radius); background: var(--surface); font-weight: 900; font-size: 15px; line-height: 1.25;
+}
+/* Fills with time or progress. */
+.line {
+  position: absolute; left: 14px; right: 14px; bottom: 5px; height: 2px; border-radius: 1px; background: var(--soft);
+  transform-origin: left;
+}
+
+/* ── Top ─────────────────────────────────────────────────── */
+.top {
+  position: absolute; inset: var(--top) var(--edge) auto; display: flex; flex-wrap: wrap; align-items: start; gap: 8px;
+  padding-right: var(--beside);
+}
+.resources { gap: 14px; padding-right: 2px; cursor: pointer; }
+.chip { position: relative; display: flex; align-items: center; gap: 6px; font-size: 17px; }
+.chip .icon { width: 20px; height: 20px; color: var(--tint); }
+.chip b { min-width: 2.4ch; }
+.delta {
+  position: absolute; inset: 0 auto 0 26px; display: flex; align-items: center; color: #a9f08c; white-space: nowrap;
+  animation: over 1.1s both;
+}
+.chip:has(.delta) b { visibility: hidden; }
+.delta.minus { color: #ffa29c; }
+@keyframes over { from, to { opacity: 0; } 12%, 80% { opacity: 1; } }
+.mission { white-space: nowrap; }
+.mission > .icon { color: var(--soft); }
+.mission .line { background: var(--gold); }
+.mission.done > .icon { color: var(--gold); }
+
+.middle { position: absolute; inset: calc(100% + 8px) 0 auto; display: grid; justify-items: center; gap: 8px; }
+.goal {
+  width: min(420px, 100%); display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 4px 6px 10px 16px;
+}
+.goal p { font-size: 18px; }
+.goal b { color: var(--gold); }
+.goal .steps { grid-column: 1 / -1; padding-right: 10px; }
+.notes { max-width: 100%; }
+.note { width: fit-content; max-width: 420px; padding-right: 16px; animation: pop .22s; }
+.note + .note { display: none; }
+.note > .icon { color: var(--go); }
+.note .btn, .tip em { color: var(--gold); }
+.note .btn { margin-right: -10px; }
+.tip { gap: 4px; padding-right: 2px; }
+.tip > .icon { color: var(--gold); }
+.tip button:not(.btn) {
+  display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 6px; border: 0; background: none;
+  color: inherit; text-align: left; cursor: pointer;
+}
+.tip em { font-style: normal; text-decoration: underline; text-underline-offset: 3px; }
+.note.tip .btn { margin: 0; color: var(--soft); }
+.leaving { position: absolute; z-index: 2; margin: 0; pointer-events: none; }
+@keyframes pop { from { opacity: 0; transform: translateY(-8px); } }
+
+/* ── Tools ───────────────────────────────────────────────── */
+.tools { display: flex; width: fit-content; padding: 0 4px; border-radius: var(--radius); background: var(--surface); }
+.tool {
+  position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-width: var(--tool);
+  height: var(--row); padding: 0 4px; border: 0; border-radius: 10px; background: none; color: var(--ink);
+  font-weight: 700; font-size: 12px; line-height: 14px; white-space: nowrap; cursor: pointer;
+}
+.tool .icon { width: 22px; height: 22px; }
+.tool:hover { background: #ffffff14; }
+.tool.on { background: var(--ink); color: var(--paper-ink); }
+.tool:disabled { background: none; color: #8d917f; cursor: default; }
+.tool .count { position: absolute; right: 6px; top: 2px; }
+.rail { position: absolute; top: var(--top); right: var(--edge); }
+
+/* ── Bottom: a question, what you can do here, and what you use while walking ── */
+.bottom {
+  --row: 54px;
+  position: absolute; inset: auto var(--edge) var(--bottom); display: grid; align-items: end; gap: 12px;
+  grid-template-columns: minmax(var(--tool), 1fr) minmax(0, auto) minmax(min-content, 1fr);
+}
+.dock { grid-column: 3; justify-self: end; }
+.question { grid-column: 1; container-type: inline-size; }
+.question .icon { color: var(--gold); }
+.question .long { display: none; }
+@container (min-width: 200px) {
+  .question .tool {
+    grid-template-columns: auto auto; gap: 8px; padding: 0 10px 0 6px; font-weight: 900; font-size: 14px;
+    line-height: 1.15; text-align: left; white-space: normal;
+  }
+  .question .tool span { display: none; }
+  .question .tool .long { display: block; max-width: 150px; }
+}
+.actions { grid-column: 2; display: grid; gap: 8px; justify-items: center; }
+.status { --row: 38px; font-size: 14px; }
+.status > :is(.meter, .steps) { flex: 0 1 120px; min-width: 60px; }
+.status .meter i { background: var(--gold); }
+.status .steps i { height: 8px; }
+.status.blocked { background: var(--gold-deep); color: #ffe98a; }
+.buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.buttons .btn { min-height: var(--row); padding: 6px 18px; border-radius: var(--radius); font-size: 17px; }
+.buttons .btn > .icon { width: 24px; height: 24px; }
+.buttons .btn :is(.amount, small) { font-size: 15px; }
+.buttons .pulse { animation: pulse 1.1s infinite; }
+@keyframes pulse { 50% { transform: scale(1.05); } }
+kbd {
+  min-width: 22px; padding: 2px 5px; border-radius: 6px; background: #0000002e; font: 900 12px/16px Lato, sans-serif;
+  text-align: center;
+}
+
+.stick {
+  position: absolute; width: 128px; height: 128px; margin: -64px; border: 3px solid #ffffff40; border-radius: 50%;
+  background: #ffffff1f;
+}
+.stick i { position: absolute; inset: 34px; border-radius: 50%; background: #ffffffc4; }
+.stick.fast { border-color: var(--gold); }
+.flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+
+/* ── The globe ───────────────────────────────────────────── */
+.orbit {
+  position: absolute; inset: auto calc(var(--edge) + var(--covered)) var(--bottom) var(--edge); display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 12px;
+}
+.orbit .back { grid-column: 2; display: grid; justify-items: center; gap: 8px; }
+.orbit .bar { min-height: 34px; font-size: 14px; }
+.orbit .btn { min-height: 54px; border-radius: var(--radius); background: var(--surface); font-size: 17px; }
+.orbit .tools { grid-column: 3; justify-self: end; }
+.orbit .plain { width: 48px; background: none; }
+.orbit.title { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.orbit.title .back { grid-column: 1; justify-self: end; }
+.orbit.title .tools { grid-column: 2; }
+
+.reveal {
+  position: absolute; left: calc((100% - var(--covered)) / 2); bottom: var(--bottom);
+  width: min(540px, calc(100% - var(--covered) - 24px)); transform: translateX(-50%);
+}
+
+/* ── Going somewhere ─────────────────────────────────────── */
+.veil {
+  position: absolute; inset: 0; z-index: 5; display: grid; align-content: end; justify-items: center;
+  padding: 0 12px max(24px, 9vh); background: #0b1a364d; pointer-events: auto;
+}
+.veil:has(.meter) { background: none; }
+.trip {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px;
+  width: min(420px, 100%);
+  padding: 16px; border-radius: 18px; background: var(--panel); box-shadow: 0 8px 32px #0009; animation: rise-in .2s;
+}
+.trip p { margin-top: 4px; font-size: 15px; line-height: 1.35; }
+.trip > :is(.face, .sign) { width: 72px; height: 72px; border-radius: 50%; overflow: hidden; }
+.trip > .face { background: var(--grass); box-shadow: 0 0 0 3px var(--gold); }
+.trip > .face img { width: 100%; height: 100%; }
+.trip > .sign { color: var(--ink); font-size: 26px; }
+.trip > .plain { align-self: start; margin: -8px -8px 0 0; }
+.trip > :is(.row, .meter) { grid-column: 1 / -1; }
+.trip .row .btn { flex: 1; min-height: 52px; }
+.trip .meter i { background: var(--gold); }
+@keyframes rise-in { from { opacity: 0; transform: translateY(16px); } }
+
+/* ── Smaller screens ─────────────────────────────────────── */
+/* What you can do gets a row of its own. */
+@container hud (max-width: 719px) and (orientation: portrait) {
+  .bottom { grid-template-columns: minmax(var(--tool), 1fr) auto; }
+  .actions { grid-column: 1 / -1; }
+  .question, .dock { grid-row: 2; }
+  .dock { grid-column: 2; }
+}
+/* The resources go when a menu leaves no room for them. */
+@container hud (max-width: 360px) {
+  .resources { padding-right: 14px; }
+  .resources .btn, .tip em { display: none; }
+}
+@container hud (max-width: 310px) { .resources { display: none; } }
+@media (max-width: 719px) and (orientation: portrait) { /* upright: a menu comes from below */
+  .hud { --beside: 0px; }
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) var(--tool); justify-items: start; }
+  .resources { grid-column: 1 / -1; justify-self: stretch; justify-content: space-between; gap: 8px; }
+  .top > :not(.resources) { grid-column: 1; }
+  .rail { top: calc(var(--top) + var(--row) + 8px); width: var(--tool); flex-direction: column; padding: 4px 0; }
+  .middle { position: static; justify-self: stretch; justify-items: start; }
+  .hud.globe.open .top { display: none; } /* the globe needs the space */
+  .orbit { grid-template-columns: minmax(0, 1fr) auto; }
+  .orbit .back { grid-column: 1; justify-items: start; }
+  .orbit .tools { grid-column: 2; }
+  kbd { display: none; }
+}
+@media (max-height: 520px) and (orientation: landscape) { /* on its side */
+  .middle { position: static; flex: 0 1 300px; justify-items: start; }
+  .goal p { font-size: 16px; }
+  .orbit .btn { min-height: 48px; }
+  .veil { padding-bottom: 14px; }
+  .reveal { left: var(--edge); width: min(400px, 50%); transform: none; gap: 8px; }
+}
+@media (orientation: portrait) {
+  .orbit.title { inset: var(--top) var(--edge) auto; } /* the title is below the globe */
+}
+@media (max-width: 600px) and (orientation: landscape) {
+  :root { --tool: 54px; }
+  .resources { padding-right: 14px; }
+  .resources .btn { display: none; }
+}
+@media (max-width: 700px) and (orientation: landscape) { .top:has(.note) .mission { display: none; } }
+@media (max-height: 600px) { .bottom { --row: 48px; } }
+@media (prefers-reduced-motion: reduce) {
+  .delta { animation-duration: 1.1s !important; }
+  .buttons .pulse { animation: none; outline: 3px solid var(--gold); outline-offset: 3px; }
+}

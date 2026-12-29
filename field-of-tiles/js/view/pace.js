@@ -1,21 +1,16 @@
-/**
- * Keeps the game smooth on slow devices by taking steps, such as fewer pixels.
- *
- * A step that does not help is undone: then the graphics are not what slows the
- * game down. A battery saver or a hidden window also limits the frame rate.
- */
+/** Keeps the game smooth on slow devices, one step at a time. A step that does not help is undone. */
 const WINDOW = 120; // frames per measurement
-const SLOW = 24; // milliseconds per frame, about 40 frames per second
+const SLOW = 24; // milliseconds per frame
 const REST = 20; // measurements to wait after a step that did not help
 
 export class Pace {
-  /** @param {{apply:()=>void, undo:()=>void}[]} steps in the order to try them */
+  /** @param {{apply:()=>void, undo:()=>void}[]} steps in the order to try */
   constructor(steps) {
     this.steps = steps;
     this.restart();
   }
 
-  /** Forget everything, for example when the player picks other graphics settings. */
+  /** Start over, for other graphics settings. */
   restart() {
     this.taken = 0;
     this.before = null;

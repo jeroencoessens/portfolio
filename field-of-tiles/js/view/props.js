@@ -1,157 +1,197 @@
-/** Shows the right models on the tiles around the player and animates their changes. */
-import { Batch } from './materials.js';
-import { MODELS } from './models.js';
-import { Place } from './place.js';
-import { KIND } from '../sim/worldgen.js';
-import { STATE } from '../sim/states.js';
+/** The models on the tiles around the player, and how they change. */
 import { hash01 } from '../sim/rng.js';
+import { STATE } from '../sim/states.js';
+import { KIND } from '../sim/worldgen.js';
+import { ALL, Batch, GONE } from './materials.js';
+import { MODELS, modelGeometry } from './models.js';
+import { SIXTH, spinOf } from './place.js';
+import { DETAIL } from './shapes.js';
 
-const CAPACITY = 1700;
-const GONE = -5; // see look.x in materials.js
-/** How fast each "look" value changes per second: pieces, plants, freshness, size. */
+const CAPACITY = 1700; // copies of one model: more than there are tiles in sight
+const DETAILED = 9; // steps around the player: further away models are simple and have no shadow
+/** Change per second of each value of a look, see materials.js. */
 const SPEED = [16, 1.6, 1.4, 5];
-const SIXTH = Math.PI / 3;
+const GROWN = [ALL, 1, 1, 1];
+
+/** What grows on wild land: [chance up to, model]. */
+const NATURE = {
+  snow: [[0.22, 'ice']],
+  dry: [[0.16, 'cactus'], [0.4, 'rocks']],
+  green: [[0.34, 'grass'], [0.5, 'grove'], [0.58, 'flowers'], [0.64, 'rocks']],
+};
+/** By the colour of the ground. */
+function climate(r, g, b) {
+  if (r + g + b > 640) return 'snow';
+  return r > g + 14 || r + g + b > 430 ? 'dry' : 'green';
+}
 
 export class Props {
   constructor(scene) {
     this.scene = scene;
+    /** Model -> { near, far }. */
     this.batches = new Map();
-    /** tile -> list of { model, batch, slot, look, goal } */
+    /** Tile -> list of { model, near, batch, slot, look, goal, matrix }. */
     this.tiles = new Map();
     this.moving = new Set();
-    this.steps = 0;
     this.centre = -1;
   }
 
-  attach(game, ground) {
+  attach(game, ground, place) {
     this.clear();
     this.game = game;
     this.ground = ground;
-    this.place = new Place(game.sphere);
+    this.place = place;
   }
 
   clear() {
-    for (const list of this.tiles.values()) for (const e of list) e.batch.remove(e);
+    for (const list of this.tiles.values()) for (const entry of list) entry.batch.remove(entry);
     this.tiles.clear();
     this.moving.clear();
     this.centre = -1;
   }
 
-  #batch(model) {
-    let b = this.batches.get(model);
-    if (!b) {
-      b = new Batch(MODELS[model]().build(), CAPACITY);
-      this.batches.set(model, b);
-      this.scene.add(b.mesh);
-    }
-    return b;
+  /** Hidden in the globe view. */
+  show(visible) {
+    for (const { near, far } of this.batches.values()) near.mesh.visible = far.mesh.visible = visible;
   }
 
-  /** Models that belong on a tile right now: [name, look, options]. */
+  #batches(model) {
+    let both = this.batches.get(model);
+    if (!both) {
+      both = {
+        near: new Batch(modelGeometry(model), CAPACITY),
+        far: new Batch(modelGeometry(model, DETAIL.FAR), CAPACITY, { shadow: false }),
+      };
+      this.batches.set(model, both);
+      this.scene.add(both.near.mesh, both.far.mesh);
+    }
+    return both;
+  }
+  #pieces(model) {
+    return this.#batches(model).near.pieces;
+  }
+
+  // ── What stands on a tile: a list of { model, look, ...options of Place.matrix } ──
+
   #wanted(t) {
     const { game } = this;
-    const kind = game.world.kind[t];
+    const kind = game.world.kind[t], state = game.state[t];
     if (kind === KIND.WATER) return [];
-    const state = game.state[t];
-    const spin = Math.floor(hash01(t, 6) * 6) * SIXTH;
-    if (state === STATE.FARMED || state === STATE.READY || (state === STATE.FREED && kind >= KIND.FARM)) {
-      const all = game.econ.farm.hits;
-      const left = state === STATE.FARMED ? game.hitsLeft(t) / all : 0;
-      const start = hash01(t, 7) * 0.3;
-      // A freed farm loses its barn. The halls of a hub stay until something else is built there, as in Unity.
-      const pieces = state === STATE.FREED && kind !== KIND.HUB ? GONE : Math.ceil(left * 7);
-      const list = [[kind === KIND.HUB ? 'hub' : 'farm', [pieces, start + (1 - left) * (1 - start), state === STATE.FREED ? 1 : 0, 1], { spin }]];
-      if (state !== STATE.FREED) list.push([`herd-${game.farmAnimal(t)}`, [99, 0, 0, 1], { spin: spin + 1 }]);
-      if (state === STATE.READY) list.push(['arrow', [99, 0, 0, 1], { spin }]);
-      if (state === STATE.FREED) list.push(['sprout', [99, 1, 1, 1], kind === KIND.HUB ? { spin, x: -0.24, y: 0.42, z: -0.25 } : { spin }]); // between the roofs of a hub, so it shows from every side
-      return list;
-    }
-    if (state === STATE.BUILT) {
-      const type = game.typeAt(t);
-      const model = MODELS[type] ? type : 'PARTNER';
-      const big = game.partners.has(t);
-      const grown = Math.max(0.12, game.wild.progress(t)); // wild places take their time, everything else stands at once
-      return [[model, [(this.#batch(model).pieces + 1) * grown, 1, 1, 1], { spin: big ? 0 : spin + SIXTH / 2, scale: big ? 1.12 : 1 }]];
-    }
-    if (game.atlas.at(t)) return [['city', [99, 1, 1, 1], { spin }]];
-    // Wild land: a little life here and there, matching the colour of the ground.
+    if (state === STATE.BUILT) return [this.#building(t)];
+    if (state === STATE.FARMED || state === STATE.READY || kind >= KIND.FARM) return this.#farm(t, kind, state);
+    if (game.atlas.at(t)) return [{ model: 'city', look: GROWN, spin: spinOf(t) }];
+    return this.#nature(t);
+  }
+
+  #farm(t, kind, state) {
+    const { game } = this;
+    const hub = kind === KIND.HUB, freed = state === STATE.FREED, model = hub ? 'hub' : 'farm';
+    const spin = spinOf(t);
+    const left = state === STATE.FARMED ? game.hitsLeft(t) / game.econ.farm.hits : 0;
+    const green = hash01(t, 7) * 0.3; // where the plants start
+    // The halls of a freed hub stay.
+    const pieces = freed && !hub ? GONE : Math.ceil(left * this.#pieces(model));
+    const list = [{ model, spin, look: [pieces, green + (1 - left) * (1 - green), freed ? 1 : 0, 1] }];
+    if (freed) list.push({ model: 'sprout', look: GROWN, spin, ...(hub && { x: -0.24, y: 0.42, z: -0.25 }) });
+    else list.push({ model: `herd-${game.farmAnimal(t)}`, look: [ALL, 0, 0, 1], spin: spin + 1 });
+    if (state === STATE.READY) list.push({ model: 'arrow', look: [ALL, 0, 0, 1], spin });
+    return list;
+  }
+
+  #building(t) {
+    const { game } = this;
+    const type = game.typeAt(t), model = MODELS[type] ? type : 'PARTNER';
+    const grown = Math.max(0.12, game.wild.progress(t)); // only wild places take their time
+    const look = [(this.#pieces(model) + 1) * grown, 1, 1, 1];
+    return game.partners.has(t) ? { model, look, scale: 1.12 } : { model, look, spin: spinOf(t) + SIXTH / 2 };
+  }
+
+  #nature(t) {
     const { earth } = this.ground;
-    const [r, g, b] = [earth[t * 4], earth[t * 4 + 1], earth[t * 4 + 2]];
-    const roll = hash01(t, 8);
-    const o = { spin: hash01(t, 9) * 6.28, scale: 0.8 + hash01(t, 10) * 0.45 };
-    const pick = (model) => [[model, [99, 1, 1, 1], o]];
-    if (r + g + b > 640) return roll < 0.22 ? pick('ice') : [];
-    if (r > g + 14 || r + g + b > 430) return roll < 0.16 ? pick('cactus') : roll < 0.4 ? pick('rocks') : [];
-    if (roll < 0.34) return pick('grass');
-    if (roll < 0.5) return pick('grove');
-    if (roll < 0.58) return pick('flowers');
-    return roll < 0.64 ? pick('rocks') : [];
+    const found = NATURE[climate(...earth.subarray(t * 4, t * 4 + 3))].find(([chance]) => hash01(t, 8) < chance);
+    if (!found) return [];
+    return [{ model: found[1], look: GROWN, spin: hash01(t, 9) * Math.PI * 2, scale: 0.8 + hash01(t, 10) * 0.45 }];
   }
 
-  /** Show a tile. With `animate`, new models grow in and changes play out. */
-  touch(t, animate = true) {
-    if (!this.tiles.has(t)) return;
-    const wanted = this.#wanted(t);
-    const kept = [];
+  // ── Changes ───────────────────────────────────────────────────────────
+
+  /** Something changed on a tile: new models grow in, others change step by step. */
+  touch(t) {
     const old = this.tiles.get(t);
-    for (const [model, look, options] of wanted) {
-      const at = old.findIndex((e) => e.model === model);
-      if (at >= 0) {
-        const [entry] = old.splice(at, 1);
-        entry.goal = look;
-        this.moving.add(entry);
-        kept.push(entry);
-      } else kept.push(this.#add(t, model, look, options, animate));
-    }
+    if (!old) return;
+    const kept = this.#wanted(t).map((wanted) => {
+      const entry = old.find((e) => e.model === wanted.model);
+      if (!entry) return this.#add(t, wanted, { growing: true });
+      old.splice(old.indexOf(entry), 1);
+      entry.goal = wanted.look;
+      this.moving.add(entry);
+      return entry;
+    });
     for (const entry of old) this.#remove(entry);
-    this.tiles.set(t, kept.filter(Boolean));
+    this.tiles.set(t, kept);
   }
 
-  #add(tile, model, look, options, animate) {
-    const batch = this.#batch(model);
-    const entry = { model, batch, slot: -1, goal: look, look: animate ? [0, look[1], look[2], batch.pieces ? 1 : 0] : [...look] };
-    if (!batch.add(entry, this.place.matrix(tile, options), entry.look)) return null;
-    if (animate) this.moving.add(entry);
+  #add(tile, { model, look, ...options }, { growing = false } = {}) {
+    const near = this.near.has(tile);
+    const entry = { model, near, goal: look, look: [...look], matrix: this.place.matrix(tile, options) };
+    if (growing) {
+      entry.look[0] = 0;
+      entry.look[3] = this.#pieces(model) ? 1 : 0;
+      this.moving.add(entry);
+    }
+    this.#draw(entry);
     return entry;
   }
-
+  #draw(entry) {
+    entry.batch = this.#batches(entry.model)[entry.near ? 'near' : 'far'];
+    entry.batch.add(entry, entry.matrix, entry.look);
+  }
   #remove(entry) {
     this.moving.delete(entry);
     entry.batch.remove(entry);
   }
 
-  /** @param {number} tile the player's tile @param {number} steps how far props are shown */
-  update(dt, tile, steps) {
-    if (tile !== this.centre || steps !== this.steps) {
-      this.centre = tile;
-      this.steps = steps;
-      const visible = new Set(this.game.sphere.within(tile, steps));
-      visible.add(tile);
-      for (const [t, list] of this.tiles) {
-        if (visible.has(t)) continue;
-        for (const e of list) this.#remove(e);
+  /** Show the tiles around the player. */
+  #surround(tile, steps) {
+    const { sphere } = this.game;
+    this.centre = tile;
+    this.steps = steps;
+    this.near = new Set([tile, ...sphere.within(tile, DETAILED)]);
+    const visible = new Set([tile, ...sphere.within(tile, steps)]);
+    for (const [t, list] of this.tiles) {
+      if (!visible.has(t)) {
+        for (const entry of list) this.#remove(entry);
         this.tiles.delete(t);
+        continue;
       }
-      for (const t of visible) {
-        if (this.tiles.has(t)) continue;
-        this.tiles.set(t, this.#wanted(t).map(([model, look, o]) => this.#add(t, model, look, o, false)).filter(Boolean));
+      const near = this.near.has(t);
+      for (const entry of list) {
+        if (entry.near === near) continue;
+        entry.batch.remove(entry);
+        entry.near = near;
+        this.#draw(entry);
       }
     }
-    for (const entry of this.moving) {
-      let busy = false;
-      for (let i = 0; i < 4; i++) {
-        const gap = entry.goal[i] - entry.look[i];
-        const step = SPEED[i] * dt;
-        entry.look[i] = Math.abs(gap) <= step ? entry.goal[i] : entry.look[i] + Math.sign(gap) * step;
-        if (entry.look[i] !== entry.goal[i]) busy = true;
-      }
-      entry.batch.setLook(entry, entry.look);
-      if (!busy) this.moving.delete(entry);
+    for (const t of visible) {
+      if (!this.tiles.has(t)) this.tiles.set(t, this.#wanted(t).map((wanted) => this.#add(t, wanted)));
     }
   }
 
-  /** Everything disappears in the globe view. */
-  show(visible) {
-    for (const b of this.batches.values()) b.mesh.visible = visible;
+  /** @returns {boolean} false when it is finished */
+  #change(entry, dt) {
+    let busy = false;
+    entry.goal.forEach((goal, i) => {
+      const gap = goal - entry.look[i], step = SPEED[i] * dt;
+      entry.look[i] = Math.abs(gap) <= step ? goal : entry.look[i] + Math.sign(gap) * step;
+      busy ||= entry.look[i] !== goal;
+    });
+    entry.batch.setLook(entry, entry.look);
+    return busy;
+  }
+
+  /** @param {number} tile the player's @param {number} steps how far props are shown */
+  update(dt, tile, steps) {
+    if (tile !== this.centre || steps !== this.steps) this.#surround(tile, steps);
+    for (const entry of this.moving) if (!this.#change(entry, dt)) this.moving.delete(entry);
   }
 }

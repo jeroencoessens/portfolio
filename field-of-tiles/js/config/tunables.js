@@ -1,17 +1,18 @@
-/**
- * How the Economy Lab presents the numbers of economy.js. A test checks that
- * every number in there has an entry here.
- *
- * Each item: [path, label, min, max, step, help]. Typing a value outside the
- * slider range is allowed.
- */
+/** The numbers of economy.js in the Economy Lab: [path, label, min, max, step, help]. */
 import { OUR_CHANGES, UNITY_ECONOMY } from './economy.js';
 import { BUILDINGS, BUILD_ORDER, REGIONS, RESOURCES, WILD } from './content.js';
 
 const { build, income, wildlife } = UNITY_ECONOMY;
 const currency = (type) => RESOURCES[build.inside[type].resource].name.toLowerCase();
 const Insight = RESOURCES.PITY.name, insight = Insight.toLowerCase();
-const lesson = (region, label, max, step, help = '') => [`lessons.${region}`, `${REGIONS.find((r) => r.id === region).name}: ${label}`, 0, max, step, help];
+const lesson = (region, label, max, step, help = '') => [
+  `lessons.${region}`,
+  `${REGIONS.find((r) => r.id === region).name}: ${label}`,
+  0,
+  max,
+  step,
+  help,
+];
 
 export const TUNABLES = [
   {
@@ -21,9 +22,15 @@ export const TUNABLES = [
       ['farm.hitInterval', 'Seconds per step', 0.05, 2, 0.05, `Also the pace at which ${insight} comes in.`],
       ['farm.signupsPerHit', 'Signups per step', 0, 20, 1, 'Before signup power is added.'],
       ['farm.signupsWhenReady', 'Signups on the last step', 0, 50, 1, 'Replaces the normal reward on the last step.'],
-      ['farm.maxFirstHitBonus', 'Speed bonus from power', 0, 10, 1, 'Signup power skips up to this many steps on a fresh farm.'],
+      [
+        'farm.maxFirstHitBonus', 'Speed bonus from power', 0, 10, 1,
+        'Signup power skips up to this many steps on a fresh farm.',
+      ],
       ['farm.firstHitDelay', 'Seconds before the first step', 0, 1, 0.05, ''],
-      ['farm.contact', 'Touch distance', 0.5, 2.2, 0.02, 'From the middle of a farm; 1 is its edge. Above 1.16 you can work three farms at once from the point where they meet.'],
+      [
+        'farm.contact', 'Touch distance', 0.5, 2.2, 0.02,
+        'From the middle of a farm; 1 is its edge. Above 1.16 you can work three farms at once from the point where they meet.',
+      ],
       ['hub.signupsPerHit', 'Hub: signups per step', 0, 50, 1, ''],
       ['hub.signupsWhenReady', 'Hub: signups on the last step', 0, 200, 5, ''],
     ],
@@ -33,11 +40,23 @@ export const TUNABLES = [
     items: [
       ['partner.baseCost', 'Cost of the first level', 5, 200, 5, ''],
       ['partner.growth', 'Cost multiplier per level', 1, 4, 0.05, '2 means every level costs twice as much.'],
-      ['partner.freeLevels', 'Levels before the multiplier starts', 0, 6, 1, 'With 2, the costs are 25, 25, 50, 100, 200.'],
-      ['partner.maxCost', 'Highest level cost', 100, 100000, 100, 'Once levels stop getting dearer, another level is always the best buy.'],
-      ['partner.powerPerLevel', 'Power per level', 0, 10, 1, 'Added to every signup, or every vote for Advisors, that you earn.'],
+      [
+        'partner.freeLevels', 'Levels before the multiplier starts', 0, 6, 1,
+        'With 2, the costs are 25, 25, 50, 100, 200.',
+      ],
+      [
+        'partner.maxCost', 'Highest level cost', 100, 100000, 100,
+        'Once levels stop getting dearer, another level is always the best buy.',
+      ],
+      [
+        'partner.powerPerLevel', 'Power per level', 0, 10, 1,
+        'Added to every signup, or every vote for Advisors, that you earn.',
+      ],
       ['partner.startReach', 'Reach of a new Partner', 1, 6, 1, 'In tiles.'],
-      ['partner.transferInterval', 'Seconds between handovers', 0.01, 0.5, 0.01, 'How fast support flows into a Partner.'],
+      [
+        'partner.transferInterval', 'Seconds between handovers', 0.01, 0.5, 0.01,
+        'How fast support flows into a Partner.',
+      ],
       ['partner.firstDelay', 'Wait after founding', 0, 10, 0.5, 'Seconds.'],
       ['partner.levelDelay', 'Wait after a level', 0, 10, 0.5, 'Seconds.'],
       ['partner.contact', 'Touch distance', 1, 3, 0.02, 'From the middle of the tile; 1 is its edge.'],
@@ -48,23 +67,52 @@ export const TUNABLES = [
     items: [
       ['income.interval', 'Seconds between payouts', 2, 120, 1, ''],
       ['income.perPartner', 'Bonus per Partner', 0, 20, 1, 'Per payout, for every resource you produce.'],
-      ...BUILD_ORDER.filter((t) => income[t]).map((t) => [`income.${t}.perSecond`, `${BUILDINGS[t].name}: income per second`, 0, 5, 0.05, '']),
+      ...BUILD_ORDER.filter((t) => income[t]).map((t) => [
+        `income.${t}.perSecond`,
+        `${BUILDINGS[t].name}: income per second`,
+        0,
+        5,
+        0.05,
+        '',
+      ]),
     ],
   },
   {
     id: 'cost', title: 'Building prices', about: 'Inside your reach. Growth raises the price with each one you buy.',
     items: BUILD_ORDER.flatMap((t) => [
       [`build.inside.${t}.cost`, `${BUILDINGS[t].name}: price in ${currency(t)}`, 1, 2000, 5, ''],
-      [`build.inside.${t}.growth`, `${BUILDINGS[t].name}: price growth`, 0, 1, 0.01, '0.1 means 10% more for each one you already have.'],
+      [
+        `build.inside.${t}.growth`,
+        `${BUILDINGS[t].name}: price growth`,
+        0,
+        1,
+        0.01,
+        '0.1 means 10% more for each one you already have.',
+      ],
     ]).concat([
-      ['build.onlyFreed', 'Build only on freed land', 0, 1, 1, 'As in Unity. Turn off to build on wild land in your reach too.'],
-      ['build.freedDiscount', 'Discount on freed land', 0, 0.9, 0.05, 'Unity has a 25% discount, but a bug hides it while you stand on the tile.'],
+      [
+        'build.onlyFreed', 'Build only on freed land', 0, 1, 1,
+        'As in Unity. Turn off to build on wild land in your reach too.',
+      ],
+      [
+        'build.freedDiscount', 'Discount on freed land', 0, 0.9, 0.05,
+        'Unity has a 25% discount, but a bug hides it while you stand on the tile.',
+      ],
     ]),
   },
   {
-    id: 'outside', title: 'Founding Partners far away', about: 'Outside your reach a Partner is the only thing you can build.',
+    id: 'outside',
+    title: 'Founding Partners far away',
+    about: 'Outside your reach a Partner is the only thing you can build.',
     items: ['PITY', 'SIGNUPS', 'VOTES', 'CREDITS'].flatMap((r) => [
-      [`build.outside.${r}.cost`, `Price in ${RESOURCES[r].name.toLowerCase()}`, 1, r === 'CREDITS' ? 20 : 1000, r === 'CREDITS' ? 1 : 5, ''],
+      [
+        `build.outside.${r}.cost`,
+        `Price in ${RESOURCES[r].name.toLowerCase()}`,
+        1,
+        r === 'CREDITS' ? 20 : 1000,
+        r === 'CREDITS' ? 1 : 5,
+        '',
+      ],
       [`build.outside.${r}.growth`, `Growth of the ${RESOURCES[r].name.toLowerCase()} price`, 0, 1, 0.01, ''],
     ]),
   },
@@ -116,7 +164,9 @@ export const TUNABLES = [
     ],
   },
   {
-    id: 'wild', title: 'Wild places', about: 'Freed land left to nature. It grows in real time, also while the game is closed. Not in Unity.',
+    id: 'wild',
+    title: 'Wild places',
+    about: 'Freed land left to nature. It grows in real time, also while the game is closed. Not in Unity.',
     items: [
       ['wild.places', 'Growing at the same time', 0, 10, 1, ''],
       ['wild.thirdPlaceDay', 'One more from day', 1, 30, 1, 'Counts the days a player came by.'],
@@ -124,16 +174,28 @@ export const TUNABLES = [
       ['wild.firstMinutes', 'The very first meadow: minutes', 0, 60, 1, 'Quick, to show how it works.'],
       ...Object.keys(WILD).flatMap((t) => [
         [`wild.${t}.hours`, `${BUILDINGS[t].name}: hours to grow`, 0, 72, 0.25, ''],
-        [`wild.${t}.steps`, `${BUILDINGS[t].name}: reward in farm steps`, 0, 500, 5, 'Worth as many signups as this many steps on a farm, so it grows with signup power.'],
+        [
+          `wild.${t}.steps`,
+          `${BUILDINGS[t].name}: reward in farm steps`,
+          0,
+          500,
+          5,
+          'Worth as many signups as this many steps on a farm, so it grows with signup power.',
+        ],
         [`wild.${t}.pity`, `${BUILDINGS[t].name}: reward in ${insight}`, 0, 500, 5, ''],
       ]),
     ],
   },
   {
-    id: 'daily', title: 'Coming back', about: 'What came in while you were away, and the small things of a day. Not in Unity.',
+    id: 'daily',
+    title: 'Coming back',
+    about: 'What came in while you were away, and the small things of a day. Not in Unity.',
     items: [
       ['away.hours', 'Hours that earn while closed', 0, 48, 1, 'After that it stops.'],
-      ['away.share', 'Part of the normal income', 0, 0.5, 0.01, '0.02 means 2%. It adds up: 8 hours are 1,440 payouts.'],
+      [
+        'away.share', 'Part of the normal income', 0, 0.5, 0.01,
+        '0.02 means 2%. It adds up: 8 hours are 1,440 payouts.',
+      ],
       ['daily.startHour', 'A new day starts at', 0, 12, 1, 'Hour of the night, so a late evening is still today.'],
       ['daily.secondFriendDay', 'Second friend arrives on day', 1, 30, 1, ''],
       ['daily.thirdFriendDay', 'Third friend arrives on day', 1, 30, 1, ''],
@@ -149,7 +211,9 @@ export const TUNABLES = [
     ],
   },
   {
-    id: 'talks', title: 'Talking with farmers', about: 'Sixteen have a story and become a Partner. Others come up to you now and then. The forecast plays without them. Not in Unity.',
+    id: 'talks',
+    title: 'Talking with farmers',
+    about: 'Sixteen have a story and become a Partner. Others come up to you now and then. The forecast plays without them. Not in Unity.',
     items: [
       ['talks.pity', `Right words at once: ${insight}`, 0, 500, 5, ''],
       ['talks.pityLater', `After another try: ${insight}`, 0, 500, 5, ''],
@@ -158,7 +222,9 @@ export const TUNABLES = [
     ],
   },
   {
-    id: 'lessons', title: 'What regions teach', about: 'Works on the whole planet once a player talked with a farmer from there. The forecast plays without them. Not in Unity.',
+    id: 'lessons',
+    title: 'What regions teach',
+    about: 'Works on the whole planet once a player talked with a farmer from there. The forecast plays without them. Not in Unity.',
     items: [
       lesson('europe', 'more votes from missions', 3, 0.05, '0.4 means 40% more.'),
       lesson('africa', 'less time for wild places', 0.9, 0.05, '0.2 means 20% less.'),
@@ -189,9 +255,30 @@ export const TUNABLES = [
     id: 'wildlife', title: 'Wildlife', about: 'How often animals show up and how rare they are.',
     items: [
       ['wildlife.photoSeconds', 'Seconds an animal waits', 3, 120, 1, ''],
-      ...['common', 'uncommon', 'rare'].map((r) => [`wildlife.weights.${r}`, `Weight of ${r} species`, 0, 50, 1, 'Higher means more often.']),
-      ...['common', 'uncommon', 'rare'].map((r) => [`wildlife.reachBonus.${r}`, `Influence bonus, ${r}`, 0, 5, 0.05, 'Extra weight per Partner level in the region.']),
-      ...BUILD_ORDER.filter((t) => t in wildlife.photoChance).map((t) => [`wildlife.photoChance.${t}`, `Photo chance: ${BUILDINGS[t].name}`, 0, 1, 0.05, '']),
+      ...['common', 'uncommon', 'rare'].map((r) => [
+        `wildlife.weights.${r}`,
+        `Weight of ${r} species`,
+        0,
+        50,
+        1,
+        'Higher means more often.',
+      ]),
+      ...['common', 'uncommon', 'rare'].map((r) => [
+        `wildlife.reachBonus.${r}`,
+        `Influence bonus, ${r}`,
+        0,
+        5,
+        0.05,
+        'Extra weight per Partner level in the region.',
+      ]),
+      ...BUILD_ORDER.filter((t) => t in wildlife.photoChance).map((t) => [
+        `wildlife.photoChance.${t}`,
+        `Photo chance: ${BUILDINGS[t].name}`,
+        0,
+        1,
+        0.05,
+        '',
+      ]),
       ['guardians.radius', 'Area around a guardian', 1, 10, 1, 'In tiles. Free all farms in it to get the vehicle.'],
     ],
   },
@@ -207,7 +294,9 @@ export const TUNABLES = [
     ],
   },
   {
-    id: 'world', title: 'Land use', about: 'Based on real data. Changing it makes the planet less true. Applies to a new game.',
+    id: 'world',
+    title: 'Land use',
+    about: 'Based on real data. Changing it makes the planet less true. Applies to a new game.',
     items: [
       ['world.farmThreshold', 'Farm roll (0–99)', 0, 99, 0.5, 'At 34.5, 35% of habitable land is farmed animals.'],
       ['world.hubThreshold', 'Hubs, % of farms', 0, 100, 1, ''],
@@ -216,11 +305,38 @@ export const TUNABLES = [
   },
 ];
 
-/** Starting points for experiments. The first is the standard. Each one only lists what differs from Unity. */
+/** Each lists what differs from Unity. */
 export const PRESETS = [
-  { name: 'Full game', about: `The standard, for playing over weeks: levels keep getting dearer and ${insight} is a real limit.`, changes: OUR_CHANGES },
+  {
+    name: 'Full game',
+    about: `The standard, for playing over weeks: levels keep getting dearer and ${insight} is a real limit.`,
+    changes: OUR_CHANGES,
+  },
   { name: 'Unity', about: 'The numbers of the shipped Unity game.', changes: {} },
-  { name: 'Quick demo', about: 'For showing the whole loop in ten minutes.', changes: { 'farm.hits': 3, 'farm.hitInterval': 0.35, 'partner.baseCost': 15, 'partner.levelDelay': 1.5, 'income.interval': 10, 'build.inside.ADVISOR.cost': 300, 'build.inside.PARTNER.cost': 150, 'missions.build': 2, 'missions.liberate': 3, 'movement.sprint': 8.5, 'movement.farSprint': 13 } },
-  { name: 'Builder', about: 'Less standing around, more passive income.', changes: { 'farm.hits': 5, 'farm.signupsPerHit': 0, 'income.interval': 15, 'income.FOREST.perSecond': 0.5, 'income.SANCTUARY.perSecond': 2, 'income.RESERVE.perSecond': 0.5, 'income.TOWNSHIP.perSecond': 0.3, 'build.inside.FOREST.growth': 0.06 } },
-  { name: 'Long haul', about: `Growth costs more, and so does freeing a tile. Also with ${insight} as a real limit.`, changes: { 'farm.hits': 10, 'partner.growth': 2.3, 'partner.freeLevels': 1, 'build.inside.FOREST.growth': 0.15, 'liberation.pityCost': 10, 'liberation.allowDebt': false } },
+  {
+    name: 'Quick demo',
+    about: 'For showing the whole loop in ten minutes.',
+    changes: {
+      'farm.hits': 3, 'farm.hitInterval': 0.35, 'partner.baseCost': 15, 'partner.levelDelay': 1.5,
+      'income.interval': 10, 'build.inside.ADVISOR.cost': 300, 'build.inside.PARTNER.cost': 150, 'missions.build': 2,
+      'missions.liberate': 3, 'movement.sprint': 8.5, 'movement.farSprint': 13,
+    },
+  },
+  {
+    name: 'Builder',
+    about: 'Less standing around, more passive income.',
+    changes: {
+      'farm.hits': 5, 'farm.signupsPerHit': 0, 'income.interval': 15, 'income.FOREST.perSecond': 0.5,
+      'income.SANCTUARY.perSecond': 2, 'income.RESERVE.perSecond': 0.5, 'income.TOWNSHIP.perSecond': 0.3,
+      'build.inside.FOREST.growth': 0.06,
+    },
+  },
+  {
+    name: 'Long haul',
+    about: `Growth costs more, and so does freeing a tile. Also with ${insight} as a real limit.`,
+    changes: {
+      'farm.hits': 10, 'partner.growth': 2.3, 'partner.freeLevels': 1, 'build.inside.FOREST.growth': 0.15,
+      'liberation.pityCost': 10, 'liberation.allowDebt': false,
+    },
+  },
 ];

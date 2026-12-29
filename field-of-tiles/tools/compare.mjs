@@ -1,6 +1,5 @@
 /**
- * Compares sets of economy numbers with the automatic player and prints the
- * table from the README. Add your own sets to the list.
+ * Compares sets of economy numbers with the automatic player. Prints the table from the README.
  *
  *   tools/node.sh tools/compare.mjs        20 minutes of play
  *   tools/node.sh tools/compare.mjs 60     an hour of play
@@ -29,19 +28,29 @@ const minutes = Number(process.argv[2] ?? 20);
 const sphere = new Hexasphere(90);
 const worlds = PLANETS.map((seed) => generateWorld(sphere, seed, UNITY_ECONOMY.world));
 const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
+const row = (...cells) => console.log(`| ${cells.join(' | ')} |`);
+
+/** 1.25 → "+25%" */
+function change(ratio) {
+  const percent = Math.round(100 * (ratio - 1));
+  return `${percent > 0 ? '+' : percent < 0 ? '−' : ''}${Math.abs(percent)}%`;
+}
 
 let base;
 let margin = 0;
-console.log(`| Change | Tiles freed after ${minutes} minutes | Compared with Unity |\n|---|---|---|`);
+row('Change', `Tiles freed after ${minutes} minutes`, 'Compared with Unity');
+row('---', '---', '---');
 for (const [name, changes] of SETS) {
   const econ = structuredClone(UNITY_ECONOMY);
   const unknown = applyChanges(changes, econ);
   if (unknown.length) throw new Error(`${name}: ${unknown.join(', ')} does not exist`);
-  const freed = worlds.flatMap((world) => PLAYERS.map((seed) => forecast({ sphere, world, econ, minutes, seed }).freed));
+  const freed = worlds.flatMap((world) => PLAYERS.map((seed) =>
+    forecast({ sphere, world, econ, minutes, seed }).freed));
   const average = mean(freed);
+  const spread = Math.sqrt(mean(freed.map((f) => (f - average) ** 2)) / freed.length);
+  margin = Math.max(margin, spread / average);
+  row(name, Math.round(average), base ? change(average / base) : '');
   base ??= average;
-  margin = Math.max(margin, Math.sqrt(mean(freed.map((f) => (f - average) ** 2)) / freed.length) / average);
-  const percent = Math.round(100 * (average / base - 1));
-  console.log(`| ${name} | ${Math.round(average)} | ${average === base ? '' : `${percent > 0 ? '+' : percent < 0 ? '−' : ''}${Math.abs(percent)}%`} |`);
 }
-console.log(`\nEach row is the average of ${PLANETS.length * PLAYERS.length} runs. Chance alone can move it by about ${Math.ceil(100 * margin)}%.`);
+const runs = PLANETS.length * PLAYERS.length, chance = Math.ceil(100 * margin);
+console.log(`\nEach row is the average of ${runs} runs. Chance alone can move it by about ${chance}%.`);

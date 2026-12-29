@@ -1,4 +1,4 @@
-/** One mission at a time, the rest waits in line. Timings and rewards come from the economy file. */
+/** One mission at a time, the others wait in line. */
 export class Missions {
   constructor(game) {
     this.game = game;
@@ -26,7 +26,7 @@ export class Missions {
     }
   }
 
-  /** The votes you get for this one. */
+  /** Votes for finishing it. */
   reward({ votes }) {
     return Math.round(votes * (1 + this.game.lessons.value('europe')));
   }

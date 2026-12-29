@@ -1,11 +1,13 @@
-/** Three save slots plus settings, in browser storage. Works without storage too (nothing is kept then). */
-import { SOURCES } from '../config/facts.js';
+/** Three save slots and the settings, in browser storage. */
 
-const SAVE_VERSION = 1;
 export const SLOTS = 3;
+const SAVE_VERSION = 1;
 const PREFIX = 'field-of-tiles.';
+const DEFAULTS = {
+  sound: true, shadows: true, greet: true, quality: 'auto', hints: [], unread: [], facts: [], economy: null,
+};
 
-/** Some browsers and embedded pages block storage. Fall back to memory. */
+/** Kept in memory when the browser blocks storage. */
 function openStorage() {
   try {
     const s = globalThis.localStorage;
@@ -23,10 +25,13 @@ function openStorage() {
   }
 }
 
+/** A list from a save, empty when it is damaged. */
+export const list = (value) => (Array.isArray(value) ? value : []);
+
 export class SaveStore {
   constructor(storage = openStorage()) {
     this.storage = storage;
-    /** True when nothing will survive closing the page. */
+    /** True when nothing survives closing the page. */
     this.temporary = Boolean(storage.temporary);
   }
 
@@ -42,7 +47,7 @@ export class SaveStore {
       this.storage.setItem(`${PREFIX}slot${slot}`, packSave(game));
       return true;
     } catch {
-      return false; // storage full or blocked
+      return false; // full or blocked
     }
   }
 
@@ -50,7 +55,7 @@ export class SaveStore {
     this.storage.removeItem(`${PREFIX}slot${slot}`);
   }
 
-  /** The slot played in this tab, or null. Survives a reload, but not closing the tab. */
+  /** The slot played in this tab, or null. Survives a reload. */
   get playing() {
     try {
       const slot = globalThis.sessionStorage.getItem(`${PREFIX}playing`);
@@ -64,11 +69,11 @@ export class SaveStore {
       if (slot === null) globalThis.sessionStorage.removeItem(`${PREFIX}playing`);
       else globalThis.sessionStorage.setItem(`${PREFIX}playing`, String(slot));
     } catch {
-      /* then a reload shows the title screen */
+      // then a reload shows the title screen
     }
   }
 
-  /** @returns {string|null} the raw save text of a slot, for copying */
+  /** @returns {string|null} the raw text of a slot */
   exportText(slot) {
     return this.storage.getItem(`${PREFIX}slot${slot}`);
   }
@@ -81,11 +86,10 @@ export class SaveStore {
   }
 
   settings() {
-    const defaults = { sound: true, shadows: true, greet: true, quality: 'auto', hints: [], unread: [], facts: [], economy: null };
     try {
-      return { ...defaults, ...JSON.parse(this.storage.getItem(`${PREFIX}settings`) ?? '{}') };
+      return { ...DEFAULTS, ...JSON.parse(this.storage.getItem(`${PREFIX}settings`) ?? '{}') };
     } catch {
-      return defaults;
+      return { ...DEFAULTS };
     }
   }
 
@@ -93,7 +97,7 @@ export class SaveStore {
     try {
       this.storage.setItem(`${PREFIX}settings`, JSON.stringify(settings));
     } catch {
-      /* settings are a convenience, losing them is fine */
+      // full or blocked
     }
   }
 }
@@ -115,6 +119,3 @@ export function parseSave(text) {
     return null;
   }
 }
-
-/** Used by tests to make sure every fact points at a known source. */
-export const knownSources = Object.keys(SOURCES);

@@ -1,26 +1,36 @@
 /**
- * Flying to another place. It works the same wherever you ask for it: a card says where you would go,
- * and nothing happens until you press "Fly there". Then the globe turns, and the card stays until you
- * stand on the ground again.
+ * Going somewhere. What is close you can walk to, following the arrow. Every flight asks first: a card says
+ * where you would go, and it stays until you stand on the ground again.
  */
-import { h, button, full, plural } from './dom.js';
-import { icon } from './icons.js';
+import { h, button, rich } from './dom.js';
+import { full, plural } from './format.js';
+import { meter, setMeter, sign } from './parts.js';
 import { picture } from './pictures.js';
 import { REGIONS } from '../config/content.js';
 
 const CLOSE = 12; // steps. Up to here you can also walk
+const FAR = 30; // steps. Up to here an arrow can show the way
+const THERE = 1.6; // steps, here or right next to it
 const FLIGHT = 2.6; // seconds above the globe
 const GROUND = 0.05; // the part of the globe view that is left when you arrive
 
 /** 5234 → "5,200 km" */
-const distance = (km) => `${full(km < 100 ? Math.round(km / 10) * 10 : Math.round(km / 100) * 100)} km`;
+const distance = (km) => {
+  const step = km < 100 ? 10 : 100;
+  return `${full(Math.round(km / step) * step)} km`;
+};
 
 export class Trip {
   constructor(app) {
     this.app = app;
     this.el = h('div.veil', { hidden: true, onclick: (e) => e.target === this.el && this.cancel() });
-    this.tile = -1;
-    this.flying = false;
+    this.close();
+  }
+
+  attach(game) {
+    this.game = game;
+    this.last = -1; // the tile you flew away from
+    this.close();
   }
 
   /** True while the card is there. Nothing else reacts then. */
@@ -30,10 +40,38 @@ export class Trip {
 
   steps(tile) {
     const { sphere, walker } = this.app;
-    return sphere.angleBetween(walker.tile, tile) / sphere.spacing;
+    return sphere.steps(walker.tile, tile);
   }
   isClose(tile) {
     return this.steps(tile) <= CLOSE;
+  }
+
+  // ── Where to ──────────────────────────────────────────────────────────
+
+  goTo(tile) {
+    if (this.steps(tile) > THERE) return this.#ask(tile);
+    this.#prepare();
+    const who = this.game.talks.at(tile);
+    if (who) this.app.talk(who);
+    else this.app.hud.notes.say('You are there already');
+  }
+
+  /** The arrow leads the way. */
+  guideTo(tile) {
+    if (this.steps(tile) > FAR) return this.goTo(tile);
+    this.close();
+    this.#prepare();
+    this.app.compass.lead(tile);
+    const { to } = this.about(tile);
+    this.app.hud.notes.say(rich(`Follow the <b>arrow</b>${to === 'there' ? '' : ` ${to}`}`), { icon: 'walk' });
+  }
+
+  /** You are about to go: nothing is in the way. */
+  #prepare() {
+    const { globe, panels, walker } = this.app;
+    panels.close({ keepFocus: true });
+    globe.leave();
+    walker.flying = walker.auto = false;
   }
 
   /**
@@ -41,70 +79,67 @@ export class Trip {
    * @returns {{to:string, at:string, where:string, who?:object, image?:[string, any], sign?:string}}
    */
   about(tile) {
-    const { app } = this;
-    const { atlas, guardians, partners, talks, tutorial } = app.game;
+    const { atlas, guardians, partners, talks, tutorial } = this.game;
     const where = atlas.where(tile);
     const who = talks.at(tile);
-    if (who) return { to: `to ${who.name}`, at: `with ${who.name}`, where: who.place, image: ['person', who.look], who };
+    if (who) {
+      const { name, place, look } = who;
+      return { to: `to ${name}`, at: `with ${name}`, where: place, image: ['person', look], who };
+    }
     if (tile === tutorial.home) return { to: 'home', at: 'home', where, sign: 'home' };
     const guardian = guardians.list.find((g) => g.tile === tile);
-    if (guardian) return { to: `to the ${guardian.name}`, at: `with the ${guardian.name}`, where, image: ['vehicle', guardian.vehicle] };
+    if (guardian) {
+      const { name, vehicle } = guardian;
+      return { to: `to the ${name}`, at: `with the ${name}`, where, image: ['vehicle', vehicle] };
+    }
     const city = atlas.at(tile);
-    if (city) return { to: `to ${city.name}`, at: `in ${city.name}`, where: REGIONS.find((r) => r.id === city.region).name, sign: 'travel' };
-    if (partners.has(tile)) return { to: 'to your Partner', at: 'with your Partner', where, image: ['building', partners.get(tile).advisor ? 'ADVISOR' : 'PARTNER'] };
-    return tile === app.last ? { to: 'back', at: 'back', where, sign: 'travel' } : { to: 'there', at: 'there', where, sign: 'travel' };
+    if (city) {
+      const { name } = REGIONS.find((r) => r.id === city.region);
+      return { to: `to ${city.name}`, at: `in ${city.name}`, where: name, sign: 'travel' };
+    }
+    const partner = partners.get(tile);
+    if (partner) {
+      const image = ['building', partner.advisor ? 'ADVISOR' : 'PARTNER'];
+      return { to: 'to your Partner', at: 'with your Partner', where, image };
+    }
+    const name = tile === this.last ? 'back' : 'there';
+    return { to: name, at: name, where, sign: 'travel' };
   }
 
-  /** The question that comes before every flight. What is close by you can also walk to. */
-  ask(tile) {
+  // ── The card ──────────────────────────────────────────────────────────
+
+  #ask(tile) {
     const { app } = this;
-    const { rig } = app.view;
+    const { globe, view, sphere, walker } = app;
     if (this.flying) return;
     this.before = document.activeElement;
     this.tile = tile;
-    const { to, where, image, sign } = this.place = this.about(tile);
+    this.place = this.about(tile);
+    const { to, where, image, sign: name } = this.place;
     const close = this.isClose(tile);
-    const away = close ? plural(Math.max(1, Math.round(this.steps(tile))), 'step') : distance(app.game.atlas.distance(app.walker.tile, tile));
+    const away = close
+      ? plural(Math.max(1, Math.round(this.steps(tile))), 'step')
+      : distance(this.game.atlas.distance(walker.tile, tile));
+    const fly = button('Fly there', { tone: close ? '' : 'go', icon: 'plane', onclick: () => this.#go() });
+    const walk = button('Show me the way', { tone: 'go', icon: 'walk', onclick: () => this.guideTo(tile) });
+    const stay = button('Not now', { onclick: () => this.cancel() });
     this.title = h('h2', { id: 'trip-title' }, `${close ? 'Go' : 'Fly'} ${to}?`);
     this.line = h('p.soft', {}, `${where}, ${away} away`, h('br'), 'Flying is free');
-    this.done = h('i');
-    const fly = button('Fly there', { tone: close ? '' : 'go', icon: 'plane', onclick: () => this.go() });
-    const walk = close && button('Show me the way', { tone: 'go', icon: 'walk', onclick: () => app.guideTo(tile) });
-    this.buttons = h('div.row', {}, close ? [fly, walk] : [button('Not now', { onclick: () => this.cancel() }), fly]);
-    this.shut = button('', { icon: 'close', tone: 'quiet', 'aria-label': 'Close', onclick: () => this.cancel() });
-    this.card = h('div.trip', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'trip-title' },
-      image ? h(`span.face.${image[0]}`, {}, picture(...image)) : h('span.spot', {}, icon(sign)), h('div', {}, this.title, this.line), this.shut, this.buttons);
+    this.done = meter(0, { role: 'progressbar', 'aria-label': 'Flying' });
+    this.buttons = h('div.row', {}, close ? [fly, walk] : [stay, fly]);
+    this.shut = button('', { icon: 'close', tone: 'plain', 'aria-label': 'Close', onclick: () => this.cancel() });
+    this.card = h(
+      'div.trip',
+      { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'trip-title' },
+      image ? h('span.face', {}, picture(...image)) : sign(name),
+      h('div', {}, this.title, this.line),
+      this.shut,
+      this.buttons,
+    );
     this.el.replaceChildren(this.card);
     this.el.hidden = false;
-    if (rig.globe && !app.view.compareWanted) rig.face(...app.sphere.latLon(tile)); // you see where it is
-    (walk || fly).focus({ preventScroll: true });
-  }
-
-  /** Off you go. */
-  go() {
-    const { app, tile, place } = this;
-    this.flying = true;
-    this.left = FLIGHT;
-    this.title.textContent = `Flying ${place.to}…`;
-    this.line.replaceChildren(place.where);
-    this.shut.remove();
-    this.buttons.replaceWith(h('div.progress', { role: 'progressbar', 'aria-label': 'Flying' }, this.done));
-    this.card.setAttribute('tabindex', '-1');
-    this.card.focus({ preventScroll: true });
-    app.takeOff(tile);
-  }
-
-  update(dt) {
-    if (!this.flying) return;
-    const { app, tile } = this;
-    const { rig } = app.view;
-    if (this.left > 0 && (this.left -= dt) <= 0) app.land(tile);
-    const part = this.left > 0 ? 0.65 * (1 - this.left / FLIGHT) : 0.65 + 0.35 * (1 - rig.blend);
-    this.done.style.width = `${Math.round(part * 100)}%`;
-    if (this.left > 0 || rig.blend > GROUND) return;
-    const { place } = this;
-    this.close();
-    app.arrived(place);
+    if (globe.open && !globe.comparing) view.rig.face(...sphere.latLon(tile)); // you see where it is
+    (close ? walk : fly).focus({ preventScroll: true });
   }
 
   cancel() {
@@ -117,5 +152,69 @@ export class Trip {
     this.flying = false;
     this.el.hidden = true;
     this.el.replaceChildren();
+  }
+
+  // ── The flight ────────────────────────────────────────────────────────
+
+  /** Up to the globe, which turns to where you go. */
+  #go() {
+    const { app, tile, place } = this;
+    const { globe, sound, sphere, view, walker } = app;
+    this.flying = true;
+    this.left = FLIGHT;
+    this.last = walker.tile;
+    this.title.textContent = `Flying ${place.to}…`;
+    this.line.replaceChildren(place.where);
+    this.shut.remove();
+    this.buttons.replaceWith(this.done);
+    this.card.setAttribute('tabindex', '-1');
+    this.card.focus({ preventScroll: true });
+    this.#prepare();
+    globe.look();
+    view.rig.face(...sphere.latLon(tile));
+    sound.flight();
+  }
+
+  update(dt) {
+    if (!this.flying) return;
+    const { rig } = this.app.view;
+    if (this.left > 0) {
+      this.left -= dt;
+      if (this.left <= 0) this.#land();
+    }
+    setMeter(this.done, this.left > 0 ? 0.65 * (1 - this.left / FLIGHT) : 0.65 + 0.35 * (1 - rig.blend));
+    if (this.left > 0 || rig.blend > GROUND) return;
+    const { place } = this;
+    this.close();
+    this.#arrive(place);
+  }
+
+  /** Down again, right next to whoever or whatever you came for. */
+  #land() {
+    const { game, tile, app: { compass, globe, sphere, view, walker } } = this;
+    const who = game.talks.at(tile);
+    if (!who && game.isOpen(tile) && !game.guardians.list.some((g) => g.tile === tile)) walker.place(tile);
+    else {
+      const point = (who ? view.place.doorstep(tile) : view.place.position(tile)).normalize().toArray();
+      const away = (t) => Math.hypot(...sphere.centerOf(t).map((v, i) => v - point[i]));
+      const beside = sphere.neighboursOf(tile)
+        .filter((t) => game.isLand(t) && !game.solidAt(t))
+        .sort((a, b) => away(a) - away(b));
+      // in front of somebody, otherwise not on a farm
+      const spot = (who ? undefined : beside.find((t) => game.isOpen(t))) ?? beside[0];
+      walker.place(spot ?? game.nearest(tile, (t) => t !== tile && game.isOpen(t), 4) ?? tile);
+      walker.meet(point);
+    }
+    if (this.steps(tile) > THERE) compass.lead(tile);
+    else compass.stop();
+    globe.leave();
+  }
+
+  /** Whoever you came for starts to talk, otherwise it says where you are. */
+  #arrive({ at, who }) {
+    const { app } = this;
+    if (who && !who.done) return app.talk(who);
+    const action = { label: 'Fly back', go: () => this.goTo(this.last) };
+    app.hud.notes.say(['You are ', h('b', {}, at)], { icon: 'travel', seconds: 8, action });
   }
 }

@@ -1,16 +1,22 @@
-/** Guardians watch over an area. Free every farm around one and it hands over a vehicle from that region. */
+/** Each guardian hands over a vehicle once the farms around them are free. */
 import { GUARDIANS, VEHICLES } from '../config/content.js';
 import { STATE } from './states.js';
 
 export class Guardians {
   constructor(game) {
     this.game = game;
-    this.list = GUARDIANS.map((g) => ({ ...g, kind: VEHICLES[g.vehicle].kind, tile: this.#home(g), claimed: false, left: 0 }));
-    this.looks = {}; // which of your boats, buses and planes you use. They all go equally fast
+    this.list = GUARDIANS.map((g) => ({
+      ...g,
+      kind: VEHICLES[g.vehicle].kind,
+      tile: this.#home(g),
+      claimed: false,
+      left: 0,
+    }));
+    this.looks = {}; // kind -> the vehicle in use
     this.refresh();
   }
 
-  /** Nearest dry tile without a farm, so the guardian has somewhere to stand. */
+  /** Nearest dry tile without a farm. */
   #home({ lat, lon }) {
     const { sphere, state } = this.game;
     const at = sphere.tileAtLatLon(lat, lon);
@@ -35,9 +41,10 @@ export class Guardians {
     }
   }
 
-  /** The guardian on this tile that has something to give, if any. */
+  /** The guardian on this tile who has something to give, if any. */
   readyAt(tile) {
-    return this.list.find((g) => !g.claimed && !g.left && (g.tile === tile || this.game.sphere.neighboursOf(g.tile).includes(tile)));
+    return this.list.find((g) =>
+      !g.claimed && !g.left && (g.tile === tile || this.game.sphere.neighboursOf(g.tile).includes(tile)));
   }
 
   claim(guardian) {
@@ -49,7 +56,7 @@ export class Guardians {
     return true;
   }
 
-  /** The names of your vehicles, see VEHICLES. */
+  /** Names of your vehicles, see VEHICLES. */
   get mine() {
     return this.list.filter((g) => g.claimed).map((g) => g.vehicle);
   }

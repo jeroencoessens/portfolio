@@ -1,14 +1,11 @@
-/**
- * Real time, for everything that goes on while the game is closed. The Economy
- * Lab can move it forward, so nobody has to wait until tomorrow to try something.
- */
+/** Real time, which also runs while the game is closed. */
 export const HOUR = 3_600_000; // milliseconds
 
 export class Clock {
-  /** @param {() => number} [real] the time in milliseconds */
+  /** @param {() => number} [real] milliseconds */
   constructor(real = Date.now) {
     this.real = real;
-    this.ahead = 0; // milliseconds skipped with the test tools, kept in the save
+    this.ahead = 0; // milliseconds skipped with the test tools
   }
 
   now() {
@@ -20,5 +17,5 @@ export class Clock {
   }
 }
 
-/** The day a moment belongs to. It starts at `hour` in the morning, so a late evening is still today. */
+/** The day a moment belongs to. A day starts at `hour` in the morning. */
 export const dayOf = (time, hour = 0) => new Date(time - hour * HOUR).toDateString();

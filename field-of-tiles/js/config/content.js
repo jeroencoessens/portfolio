@@ -1,45 +1,81 @@
-/**
- * Names, texts and lists. No numbers that affect pacing: those are in economy.js.
- * Tutorial and hint texts can show one of those numbers: {income.interval}.
- */
+/** Names, texts and lists. Numbers that affect pacing are in economy.js, texts can show them: {income.interval}. */
 
 export const GAME_TITLE = 'Field of Tiles';
 export const GAME_QUESTION = 'How would you use the land on Earth?';
 
-/** What you learn from people, animals and places. Unity called it pity. Another word? Change it here, the rest follows. */
+/** On screen. The id in the code is PITY. */
 const INSIGHT = 'Insight';
 const insight = INSIGHT.toLowerCase();
 
 export const RESOURCES = {
-  SIGNUPS: { name: 'Signups', color: '#2f80ed', about: 'Support from residents. Spend them on buildings and on growing your Partners.' },
-  VOTES: { name: 'Votes', color: '#e8500b', about: 'Political support. Found Partners anywhere and grow your Advisors.' },
-  CREDITS: { name: 'Mission credits', color: '#7d55c0', about: 'Earned with real-world actions. Trade them in the shop.' },
-  PITY: { name: INSIGHT, color: '#57490f', about: 'What you learn from people, animals and places. Frees tiles, founds Partners and powers auto-walk.' },
+  SIGNUPS: {
+    name: 'Signups',
+    color: '#6db3ff',
+    about: 'Support from residents. Spend them on buildings and on growing your Partners.',
+  },
+  VOTES: {
+    name: 'Votes',
+    color: '#ff9a5c',
+    about: 'Political support. Found Partners anywhere and grow your Advisors.',
+  },
+  CREDITS: {
+    name: 'Mission credits',
+    color: '#c4a5f5',
+    about: 'Earned with real-world actions. Trade them in the shop.',
+  },
+  PITY: {
+    name: INSIGHT,
+    color: '#ffdb4d',
+    about: 'What you learn from people, animals and places. Frees tiles, founds Partners and powers auto-walk.',
+  },
 };
 
-/** Palettes are [dark, light] and come from the Unity build menu. */
+/** Palettes are [dark, light]. */
 export const BUILDINGS = {
-  PARTNER: { name: 'Partner', palette: ['#746727', '#cab653'], about: 'Spreads your influence. Invest in it to reach further.' },
-  ADVISOR: { name: 'Advisor', palette: ['#746727', '#cab653'], about: 'A Partner that can also change industrial hubs. Grows with votes.' },
-  FOREST: { name: 'Forest', palette: ['#345b36', '#6eb771'], about: 'Wild land comes back on its own once grazing stops.' },
+  PARTNER: {
+    name: 'Partner',
+    palette: ['#746727', '#cab653'],
+    about: 'Spreads your influence. Invest in it to reach further.',
+  },
+  ADVISOR: {
+    name: 'Advisor',
+    palette: ['#746727', '#cab653'],
+    about: 'A Partner that can also change industrial hubs. Grows with votes.',
+  },
+  FOREST: {
+    name: 'Forest',
+    palette: ['#345b36', '#6eb771'],
+    about: 'Wild land comes back on its own once grazing stops.',
+  },
   RESERVE: { name: 'Reserve', palette: ['#345b36', '#6eb771'], about: 'Protected land with water and mixed woodland.' },
   SANCTUARY: { name: 'Sanctuary', palette: ['#345b36', '#6eb771'], about: 'A safe home for rescued animals.' },
-  TOWNSHIP: { name: 'Township', palette: ['#3f5763', '#82bcd9'], about: 'Room for a community that lives with the land.' },
+  TOWNSHIP: {
+    name: 'Township',
+    palette: ['#3f5763', '#82bcd9'],
+    about: 'Room for a community that lives with the land.',
+  },
   CROPS: { name: 'Crops', palette: ['#50685b', '#8dc1a6'], about: 'Food grown for people instead of animals.' },
-  NEW_TECH: { name: 'New Tech', palette: ['#63453f', '#d99082'], about: 'A food lab: plant-based and cultivated protein.' },
+  NEW_TECH: {
+    name: 'New Tech',
+    palette: ['#63453f', '#d99082'],
+    about: 'A food lab: plant-based and cultivated protein.',
+  },
   MEADOW: { name: 'Meadow', palette: ['#2f5550', '#8ad6b6'], about: 'Grass and flowers.' },
   THICKET: { name: 'Thicket', palette: ['#2f5550', '#8ad6b6'], about: 'Shrubs and berries.' },
   WOODLAND: { name: 'Woodland', palette: ['#2f5550', '#8ad6b6'], about: 'Young trees, close together.' },
 };
 
-/** Freed land you leave to nature, from quick to slow, and the animals that move in. */
+/** Freed land left to nature, and the animals it brings. */
 export const WILD = { MEADOW: 'common', THICKET: 'uncommon', WOODLAND: 'rare' };
 
-/** Buildings you walk around instead of through: distance from the middle of the tile, in world units. */
+/** Buildings you walk around: distance from the middle of the tile, in world units. */
 export const SOLID = { hub: 1.55, city: 1.6, PARTNER: 1.5, ADVISOR: 1.5, NEW_TECH: 1.5, TOWNSHIP: 1.6 };
 
 /** Order in the build menu. */
-export const BUILD_ORDER = ['MEADOW', 'THICKET', 'WOODLAND', 'FOREST', 'CROPS', 'TOWNSHIP', 'SANCTUARY', 'RESERVE', 'NEW_TECH', 'PARTNER', 'ADVISOR'];
+export const BUILD_ORDER = [
+  'MEADOW', 'THICKET', 'WOODLAND', 'FOREST', 'CROPS', 'TOWNSHIP', 'SANCTUARY', 'RESERVE', 'NEW_TECH', 'PARTNER',
+  'ADVISOR',
+];
 
 export const TRADES = {
   SAMPLE: { name: 'Resource sample', note: 'Free once a day' },
@@ -48,14 +84,13 @@ export const TRADES = {
   CRATE: { name: 'Resource crate', note: 'For when you really got going' },
 };
 
-/** What you can do with a vehicle. */
 export const VEHICLE_KINDS = {
   boat: { name: 'Boat', about: 'Cross oceans fast. Hold sprint on water.' },
   bus: { name: 'Bus', about: 'Sprint across land at almost double speed.' },
   plane: { name: 'Plane', about: 'Fly anywhere. You cannot help tiles from the air.' },
 };
 
-/** How they look. The models are in js/view/vehicles.js, under the same names. */
+/** The models have the same names, see js/view/vehicles.js. */
 export const VEHICLES = {
   sailboat: { kind: 'boat', name: 'Sailing boat' },
   camper: { kind: 'bus', name: 'Camper van' },
@@ -73,10 +108,7 @@ export const VEHICLES = {
   skiplane: { kind: 'plane', name: 'Ski plane' },
 };
 
-/**
- * Someone in every region who gives you a vehicle from there once the farms around them are free.
- * The first three are tiles 3037, 3007 and 5553 on Unity's standard planet, stored as places so they work on every size.
- */
+/** Each gives you a vehicle once the farms around them are free. */
 export const GUARDIANS = [
   { id: 'spain', name: 'Guardian of the Meseta', region: 'europe', lat: 40.3, lon: -5.3, vehicle: 'sailboat' },
   { id: 'sweden', name: 'Guardian of the North', region: 'europe', lat: 58.8, lon: 15.3, vehicle: 'camper' },
@@ -88,29 +120,42 @@ export const GUARDIANS = [
   { id: 'deccan', name: 'Guardian of the Deccan', region: 'southasia', lat: 17.4, lon: 77.5, vehicle: 'rickshaw' },
   { id: 'borneo', name: 'Guardian of Borneo', region: 'seasia', lat: 0, lon: 113.5, vehicle: 'outrigger' },
   { id: 'outback', name: 'Guardian of the Outback', region: 'oceania', lat: -24.5, lon: 134, vehicle: 'bushplane' },
-  { id: 'plains', name: 'Guardian of the Great Plains', region: 'northamerica', lat: 41.5, lon: -99.5, vehicle: 'schoolbus' },
-  { id: 'highlands', name: 'Guardian of the Highlands', region: 'centralamerica', lat: 14.9, lon: -91.3, vehicle: 'camioneta' },
+  {
+    id: 'plains', name: 'Guardian of the Great Plains', region: 'northamerica', lat: 41.5, lon: -99.5,
+    vehicle: 'schoolbus',
+  },
+  {
+    id: 'highlands', name: 'Guardian of the Highlands', region: 'centralamerica', lat: 14.9, lon: -91.3,
+    vehicle: 'camioneta',
+  },
   { id: 'amazon', name: 'Guardian of the Amazon', region: 'southamerica', lat: -3.4, lon: -61, vehicle: 'riverboat' },
   { id: 'tundra', name: 'Guardian of the Tundra', region: 'polar', lat: 64.8, lon: -147.7, vehicle: 'skiplane' },
 ];
 
-/** Where a new game starts when nobody chooses: central Germany, as in Unity. The forecast and the tests always do. */
+/** Where a game starts when nobody chooses. */
 export const START = { lat: 49.24, lon: 7.29 };
 
-/**
- * Big cities in every region: stops on the globe, and places to begin. The last part lists the clocks
- * (words from the name of a time zone) for which a new game suggests this city first.
- */
+/** Stops on the globe and places to begin. The last part lists words from time zones that suggest this city. */
 const city = (name, lat, lon, clocks) => ({ name, lat, lon, clocks: clocks.split(' ') });
 export const CITIES = {
   africa: [
     city('Nairobi', -1.29, 36.82, 'Nairobi Kampala Dar_es_Salaam Addis_Ababa Mogadishu Djibouti Asmara Asmera Indian'),
-    city('Lagos', 6.52, 3.38, 'Lagos Accra Abidjan Dakar Porto-Novo Lome Niamey Ouagadougou Bamako Timbuktu Douala Libreville Ndjamena Conakry Freetown Monrovia Banjul Bissau Nouakchott Sao_Tome Cape_Verde'),
+    city(
+      'Lagos',
+      6.52,
+      3.38,
+      'Lagos Accra Abidjan Dakar Porto-Novo Lome Niamey Ouagadougou Bamako Timbuktu Douala Libreville Ndjamena Conakry Freetown Monrovia Banjul Bissau Nouakchott Sao_Tome Cape_Verde',
+    ),
     city('Kinshasa', -4.32, 15.31, 'Kinshasa Lubumbashi Brazzaville Luanda Bangui Malabo Kigali Bujumbura Juba'),
     city('Johannesburg', -26.2, 28.05, 'Johannesburg Harare Maputo Lusaka Windhoek Gaborone Blantyre Maseru Mbabane'),
   ],
   mena: [
-    city('Cairo', 30.04, 31.24, 'Cairo Tripoli Khartoum Tunis Algiers Casablanca El_Aaiun Amman Beirut Jerusalem Gaza Hebron'),
+    city(
+      'Cairo',
+      30.04,
+      31.24,
+      'Cairo Tripoli Khartoum Tunis Algiers Casablanca El_Aaiun Amman Beirut Jerusalem Gaza Hebron',
+    ),
     city('Riyadh', 24.71, 46.68, 'Riyadh Aden Qatar Bahrain Kuwait Dubai Muscat'),
     city('Baghdad', 33.31, 44.37, 'Baghdad Damascus'),
     city('Tehran', 35.69, 51.39, 'Tehran Baku Yerevan Tbilisi'),
@@ -120,14 +165,24 @@ export const CITIES = {
     city('Paris', 48.86, 2.35, 'Paris Brussels Luxembourg Monaco'),
     city('Berlin', 52.52, 13.4, 'Berlin Amsterdam Copenhagen Prague Vienna Zurich Warsaw Budapest Europe'),
     city('Madrid', 40.42, -3.7, 'Madrid Lisbon Gibraltar Andorra Ceuta Canary Azores Madeira'),
-    city('Rome', 41.9, 12.5, 'Rome Malta Vatican San_Marino Ljubljana Zagreb Sarajevo Belgrade Podgorica Tirane Skopje Athens Sofia Nicosia Famagusta'),
+    city(
+      'Rome',
+      41.9,
+      12.5,
+      'Rome Malta Vatican San_Marino Ljubljana Zagreb Sarajevo Belgrade Podgorica Tirane Skopje Athens Sofia Nicosia Famagusta',
+    ),
     city('Stockholm', 59.33, 18.07, 'Stockholm Oslo Helsinki Tallinn Riga Vilnius Mariehamn'),
     city('Kyiv', 50.45, 30.52, 'Kyiv Kiev Uzhgorod Zaporozhye Simferopol Chisinau Bucharest'),
     city('Istanbul', 41.01, 28.98, 'Istanbul'),
     city('Moscow', 55.76, 37.62, 'Moscow Minsk Kaliningrad Kirov Volgograd Saratov Samara Astrakhan Ulyanovsk'),
   ],
   siberia: [
-    city('Novosibirsk', 55.03, 82.92, 'Novosibirsk Omsk Tomsk Barnaul Novokuznetsk Krasnoyarsk Yekaterinburg Irkutsk Chita Yakutsk Khandyga Vladivostok Ust-Nera Sakhalin Magadan Srednekolymsk Kamchatka Anadyr'),
+    city(
+      'Novosibirsk',
+      55.03,
+      82.92,
+      'Novosibirsk Omsk Tomsk Barnaul Novokuznetsk Krasnoyarsk Yekaterinburg Irkutsk Chita Yakutsk Khandyga Vladivostok Ust-Nera Sakhalin Magadan Srednekolymsk Kamchatka Anadyr',
+    ),
     city('Almaty', 43.24, 76.95, 'Almaty Qostanay Qyzylorda Aqtobe Aqtau Atyrau Oral Bishkek'),
     city('Tashkent', 41.3, 69.24, 'Tashkent Samarkand Dushanbe Ashgabat'),
   ],
@@ -156,25 +211,55 @@ export const CITIES = {
   ],
   northamerica: [
     city('New York', 40.71, -74.01, 'New_York Detroit Louisville Indianapolis Indiana Kentucky'),
-    city('Los Angeles', 34.05, -118.24, 'Los_Angeles Phoenix Denver Boise Vancouver Edmonton Creston Dawson_Creek Fort_Nelson Whitehorse Dawson Tijuana Honolulu'),
+    city(
+      'Los Angeles',
+      34.05,
+      -118.24,
+      'Los_Angeles Phoenix Denver Boise Vancouver Edmonton Creston Dawson_Creek Fort_Nelson Whitehorse Dawson Tijuana Honolulu',
+    ),
     city('Chicago', 41.88, -87.63, 'Chicago Menominee North_Dakota Winnipeg Regina Swift_Current'),
-    city('Toronto', 43.65, -79.38, 'Toronto Montreal Halifax Moncton St_Johns Glace_Bay Goose_Bay Blanc-Sablon Miquelon'),
+    city(
+      'Toronto',
+      43.65,
+      -79.38,
+      'Toronto Montreal Halifax Moncton St_Johns Glace_Bay Goose_Bay Blanc-Sablon Miquelon',
+    ),
   ],
   centralamerica: [
-    city('Mexico City', 19.43, -99.13, 'Mexico_City Monterrey Merida Cancun Chihuahua Ciudad_Juarez Ojinaga Matamoros Hermosillo Mazatlan Bahia_Banderas'),
+    city(
+      'Mexico City',
+      19.43,
+      -99.13,
+      'Mexico_City Monterrey Merida Cancun Chihuahua Ciudad_Juarez Ojinaga Matamoros Hermosillo Mazatlan Bahia_Banderas',
+    ),
     city('Guatemala City', 14.63, -90.51, 'Guatemala El_Salvador Tegucigalpa Managua Costa_Rica Belize Panama'),
     city('Havana', 23.11, -82.37, 'Havana Nassau Jamaica Cayman Bermuda'),
-    city('Santo Domingo', 18.49, -69.93, 'Santo_Domingo Port-au-Prince Puerto_Rico Port_of_Spain Martinique Guadeloupe Barbados Curacao Aruba Kralendijk Antigua Anguilla Dominica Grenada Grand_Turk Lower_Princes Marigot Montserrat St_Barthelemy St_Kitts St_Lucia St_Thomas St_Vincent Tortola'),
+    city(
+      'Santo Domingo',
+      18.49,
+      -69.93,
+      'Santo_Domingo Port-au-Prince Puerto_Rico Port_of_Spain Martinique Guadeloupe Barbados Curacao Aruba Kralendijk Antigua Anguilla Dominica Grenada Grand_Turk Lower_Princes Marigot Montserrat St_Barthelemy St_Kitts St_Lucia St_Thomas St_Vincent Tortola',
+    ),
   ],
   southamerica: [
-    city('São Paulo', -23.55, -46.63, 'Sao_Paulo Bahia Fortaleza Recife Belem Maceio Araguaina Santarem Cuiaba Campo_Grande Manaus Boa_Vista Porto_Velho Rio_Branco Eirunepe Noronha Asuncion Guyana Paramaribo Cayenne'),
+    city(
+      'São Paulo',
+      -23.55,
+      -46.63,
+      'Sao_Paulo Bahia Fortaleza Recife Belem Maceio Araguaina Santarem Cuiaba Campo_Grande Manaus Boa_Vista Porto_Velho Rio_Branco Eirunepe Noronha Asuncion Guyana Paramaribo Cayenne',
+    ),
     city('Buenos Aires', -34.6, -58.38, 'Buenos_Aires Argentina Cordoba Mendoza Rosario Catamarca Jujuy Montevideo'),
     city('Lima', -12.05, -77.04, 'Lima La_Paz Guayaquil Galapagos Bogota Caracas'),
     city('Santiago', -33.45, -70.67, 'Santiago Coyhaique Punta_Arenas Easter'),
   ],
   polar: [
     city('Reykjavík', 64.15, -21.94, 'Reykjavik Faroe Faeroe'),
-    city('Nuuk', 64.18, -51.72, 'Nuuk Godthab Scoresbysund Danmarkshavn Thule Iqaluit Coral_Harbour Rankin_Inlet Resolute Cambridge_Bay Inuvik'),
+    city(
+      'Nuuk',
+      64.18,
+      -51.72,
+      'Nuuk Godthab Scoresbysund Danmarkshavn Thule Iqaluit Coral_Harbour Rankin_Inlet Resolute Cambridge_Bay Inuvik',
+    ),
     city('Tromsø', 69.65, 18.96, 'Longyearbyen'),
     city('Fairbanks', 64.84, -147.72, 'Anchorage Juneau Nome Sitka Yakutat Metlakatla Adak'),
   ],
@@ -187,54 +272,123 @@ export const PLANET_SIZES = [
   { divisions: 120, name: 'Large', tiles: 144002 },
 ];
 
-/** The five tutorial goals. {n} is filled in by the game. <b> marks the word to remember. All of them fit on one line of a phone. */
+/** The goals of the tutorial. {n} is filled in by the game. */
 export const TUTORIAL = {
-  partner: { go: 'Walk to the <b>glowing tile</b>', act: 'Build your first <b>Partner</b>', done: 'Tiles nearby now listen to you',
-    title: 'Found a Partner', text: 'The red tiles around it start to listen to you. That is your <b>influence</b>.' },
-  gather: { go: 'Stand on a <b>red tile</b>', act: 'Stay while residents <b>sign up</b>', done: 'Purple means ready for change',
-    title: 'Stand on red tiles', text: 'Residents sign up, until the tile turns <b>purple</b>.' },
-  liberate: { go: 'Go back to the <b>purple tile</b>', act: '<b>Liberate</b> this tile!', done: 'The animals and the land are free',
-    title: 'Liberate purple tiles', text: `This frees the animals and the land. It costs {liberation.pityCost} <b>${insight}</b> per tile.` },
-  grow: { go: 'Walk to the <b>freed tile</b>', act: 'Now grow a <b>Forest</b> here', need: 'Gather <b>{n} more signups</b>', done: 'It earns signups every {income.interval} seconds',
-    title: 'Build on freed land', text: 'Most buildings earn something every {income.interval} seconds. They also attract <b>wildlife</b>.' },
-  invest: { go: 'Bring signups to your <b>Partner</b>', act: 'Stay here to <b>invest signups</b>', need: 'Gather <b>{n} more signups</b>', done: 'Your influence reaches further now',
-    title: 'Bring signups to your Partner', text: 'With every level your influence reaches further.' },
+  partner: {
+    go: 'Walk to the <b>glowing tile</b>', act: 'Build your first <b>Partner</b>',
+    done: 'Tiles nearby now listen to you', title: 'Found a Partner',
+    text: 'The red tiles around it start to listen to you. That is your <b>influence</b>.',
+  },
+  gather: {
+    go: 'Stand on a <b>red tile</b>', act: 'Stay while residents <b>sign up</b>', done: 'Purple means ready for change',
+    title: 'Stand on red tiles',
+    text: 'Residents sign up, until the tile turns <b>purple</b>.',
+  },
+  liberate: {
+    go: 'Go back to the <b>purple tile</b>', act: '<b>Liberate</b> this tile!',
+    done: 'The animals and the land are free', title: 'Liberate purple tiles',
+    text: `This frees the animals and the land. It costs {liberation.pityCost} <b>${insight}</b> per tile.`,
+  },
+  grow: {
+    go: 'Walk to the <b>freed tile</b>', act: 'Now grow a <b>Forest</b> here', need: 'Gather <b>{n} more signups</b>',
+    done: 'It earns signups every {income.interval} seconds', title: 'Build on freed land',
+    text: 'Most buildings earn something every {income.interval} seconds. They also attract <b>wildlife</b>.',
+  },
+  invest: {
+    go: 'Bring signups to your <b>Partner</b>', act: 'Stay here to <b>invest signups</b>',
+    need: 'Gather <b>{n} more signups</b>', done: 'Your influence reaches further now',
+    title: 'Bring signups to your Partner', text: 'With every level your influence reaches further.',
+  },
 };
 
-/** Shown once each, the first time the situation comes up: only the title, the text opens in a pop-up. The help menu keeps them all. */
+/** Shown once, the first time the situation comes up. The help menu keeps them all. */
 export const HINTS = {
-  noReach: { title: `You earn ${insight} here`, text: `Your influence does not reach this tile yet. Until it does, you learn how things are here. That <b>${insight}</b> pays for freeing tiles, for auto-walk and for new Partners.` },
-  short: { title: `Freeing takes ${insight}`, text: `Every tile costs {liberation.pityCost} <b>${insight}</b>. You get it at peaceful places such as a forest, at farms that do not listen yet, from talks with farmers, and from your friends in Today.` },
-  talk: { title: 'Someone wants to talk', text: 'Few farmers chose it to be like this. <b>Ask what matters to them</b>, and listen. The right words free the farm at once. There are no wrong ones: you can always try again. What they tell you stays in <b>People and places</b>.' },
-  hub: { title: 'This is an industrial hub', text: 'Only an <b>Advisor</b> can change these dark red tiles. Finish a Partner\'s mission to promote it.' },
-  mission: { title: 'Your first mission', text: 'Finish it and your Partner becomes an <b>Advisor</b>, who can change industrial hubs.' },
-  subject: { title: 'Wildlife! Take its picture', text: '<b>Photograph</b> it before the time is up, and it joins the codex under <b>Animals</b>.' },
-  species: { title: 'How to get its picture', text: 'Build something near the place where it was spotted. Then it may come out for a <b>photo</b>.' },
-  water: { title: 'You can only paddle here', text: 'With a <b>boat</b> you cross oceans fast. Several guardians have one for you, see Vehicles in the shop. Or fly to another place, see <b>People and places</b>.' },
-  guardian: { title: 'A guardian is near', text: 'Free every farm around the <b>guardian</b> and you get a vehicle. Every region has its own.' },
-  travel: { title: 'Fly to any place', text: 'Open <b>People and places</b>, or tap a face on the globe. You can fly to farmers, to big cities and to your own Partners, for free. Every region has something that already works. <b>Talk with a farmer there</b>, and it works on your whole planet.' },
-  autoWalk: { title: 'Tired of walking?', text: `<b>Auto-walk</b> takes you to the next red tile. It costs {pity.autoWalkPerSecond} ${insight} per second.` },
-  outside: { title: 'Found a Partner here', text: 'A <b>new Partner</b> spreads your influence to another part of the planet.' },
-  between: { title: 'Try standing between farms', text: 'Where red tiles meet, you win over <b>several farms at once</b>.' },
-  leave: { title: 'Let nature take over', text: 'Open the build menu on a freed tile and choose a <b>wild place</b>. It keeps growing while the game is closed. Then an animal moves in.' },
-  grown: { title: 'Someone waits for you', text: 'An animal lives in your wild place now. It waits as long as you need. Go there and <b>photograph</b> it for your codex.' },
-  today: { title: 'Something new every day', text: '<b>Today</b>, at the bottom right, shows what grows, who you can visit and three small goals. You never lose anything by skipping a day.' },
+  noReach: {
+    title: `You earn ${insight} here`,
+    text: `Your influence does not reach this tile yet. Until it does, you learn how things are here. That <b>${insight}</b> pays for freeing tiles, for auto-walk and for new Partners.`,
+  },
+  short: {
+    title: `How to get ${insight}`,
+    text: `Every tile costs {liberation.pityCost} <b>${insight}</b>. You get it at peaceful places such as a forest, at farms that do not listen yet, from talks with farmers, and from your friends in Today.`,
+  },
+  talk: {
+    title: 'Talking can free a farm',
+    text: 'Few farmers chose it to be like this. <b>Ask what matters to them</b>, and listen. The right words free the farm at once. There are no wrong ones: you can always try again. What they tell you stays in <b>Travel</b>.',
+  },
+  hub: {
+    title: 'This is an industrial hub',
+    text: 'Only an <b>Advisor</b> can change these dark red tiles. Finish a Partner\'s mission to promote it.',
+  },
+  mission: {
+    title: 'Your first mission',
+    text: 'Finish it and your Partner becomes an <b>Advisor</b>, who can change industrial hubs.',
+  },
+  subject: {
+    title: 'Wildlife! Take its picture',
+    text: '<b>Photograph</b> it before the time is up, and it joins the codex under <b>Animals</b>.',
+  },
+  species: {
+    title: 'How to get its picture',
+    text: 'Build something near the place where it was spotted. Then it may come out for a <b>photo</b>.',
+  },
+  water: {
+    title: 'You can only paddle here',
+    text: 'With a <b>boat</b> you cross oceans fast. Several guardians have one for you, see Vehicles in the shop. Or fly to another place with <b>Travel</b>.',
+  },
+  guardian: {
+    title: 'A guardian is near',
+    text: 'Free every farm around the <b>guardian</b> and you get a vehicle. Every region has its own.',
+  },
+  travel: {
+    title: 'Fly to any place',
+    text: 'Open <b>Travel</b>, or tap a face on the globe. You can fly to farmers, to big cities and to your own Partners, for free. Every region has something that already works. <b>Talk with a farmer there</b>, and it works on your whole planet.',
+  },
+  autoWalk: {
+    title: 'Tired of walking?',
+    text: `<b>Auto-walk</b> takes you to the next red tile. It costs {pity.autoWalkPerSecond} ${insight} per second.`,
+  },
+  outside: {
+    title: 'Found a Partner here',
+    text: 'A <b>new Partner</b> spreads your influence to another part of the planet.',
+  },
+  between: {
+    title: 'Try standing between farms',
+    text: 'Where red tiles meet, you win over <b>several farms at once</b>.',
+  },
+  leave: {
+    title: 'Let nature take over',
+    text: 'Open the build menu on a freed tile and choose a <b>wild place</b>. It keeps growing while the game is closed. Then an animal moves in.',
+  },
+  grown: {
+    title: 'Someone waits for you',
+    text: 'An animal lives in your wild place now. It waits as long as you need. Go there and <b>photograph</b> it for your codex.',
+  },
+  today: {
+    title: 'Something new every day',
+    text: '<b>Today</b>, at the bottom right, shows what grows, who you can visit and three small goals. You never lose anything by skipping a day.',
+  },
   wild: { title: 'Nature keeps this tile', text: 'You build on <b>land you have freed</b>. Look for the sprouts.' },
 };
 
 /**
- * What every region teaches the others, once you talked with a farmer there: `title` is what already works,
- * `text` what it does on your whole planet. The numbers are in economy.js, the rules in js/sim/lessons.js.
+ * What every region teaches the others. `title` is what works there, `text` what it does on your planet.
+ * The numbers are in economy.js, the rules in js/sim/lessons.js.
  */
 export const LESSONS = {
   europe: { title: 'Nobody changes alone', text: 'Missions bring {lessons.europe%} more votes.' },
   africa: { title: 'Trees from old roots', text: 'Wild places need {lessons.africa%} less time.' },
-  southasia: { title: 'A price you can count on', text: 'Your land earns {lessons.southasia} hours longer while you are away.' },
+  southasia: {
+    title: 'A price you can count on',
+    text: 'Your land earns {lessons.southasia} hours longer while you are away.',
+  },
   southamerica: { title: 'Trees bring back the water', text: 'Forests cost {lessons.southamerica%} less.' },
   oceania: { title: 'Ask who knows the land', text: 'Reserves bring {lessons.oceania%} more votes.' },
   eastasia: { title: 'Grandmother’s recipe', text: `Every step on crops brings {lessons.eastasia} more ${insight}.` },
   northamerica: { title: 'New life for old barns', text: 'Building on freed land costs {lessons.northamerica%} less.' },
-  centralamerica: { title: 'A forest is worth something', text: 'Forests bring {lessons.centralamerica%} more signups.' },
+  centralamerica: {
+    title: 'A forest is worth something',
+    text: 'Forests bring {lessons.centralamerica%} more signups.',
+  },
   mena: { title: 'Live with the water there is', text: `Townships bring {lessons.mena%} more ${insight}.` },
   seasia: { title: 'A kitchen full of neighbours', text: 'Farmers nearby want to talk {lessons.seasia} farms sooner.' },
   siberia: { title: 'Make room, and they return', text: 'Animals come out for a photo {lessons.siberia%} more often.' },
@@ -264,14 +418,29 @@ export const REGIONS = [
     c('sable', 'Sable'), c('arctichare', 'Arctic Hare'), u('reindeer', 'Reindeer'), u('steppeeagle', 'Steppe Eagle'),
     r('siberiantiger', 'Siberian Tiger'), r('snowleopard', 'Snow Leopard')]),
   land('eastasia', 'East Asia', 35, 110, [
-    c('macaque', 'Japanese Macaque'), c('tanuki', 'Tanuki'), u('moonbear', 'Asian Black Bear'), u('crane', 'Red-Crowned Crane'),
-    r('panda', 'Giant Panda'), r('redpanda', 'Red Panda')]),
+    c('macaque', 'Japanese Macaque'),
+    c('tanuki', 'Tanuki'),
+    u('moonbear', 'Asian Black Bear'),
+    u('crane', 'Red-Crowned Crane'),
+    r('panda', 'Giant Panda'),
+    r('redpanda', 'Red Panda'),
+  ]),
   land('southasia', 'South Asia', 20, 80, [
-    c('peacock', 'Peacock'), c('rhesus', 'Rhesus Macaque'), u('slothbear', 'Sloth Bear'), u('asianelephant', 'Asian Elephant'),
-    r('bengaltiger', 'Bengal Tiger'), r('indianrhino', 'Indian Rhino')]),
+    c('peacock', 'Peacock'),
+    c('rhesus', 'Rhesus Macaque'),
+    u('slothbear', 'Sloth Bear'),
+    u('asianelephant', 'Asian Elephant'),
+    r('bengaltiger', 'Bengal Tiger'),
+    r('indianrhino', 'Indian Rhino'),
+  ]),
   land('seasia', 'Southeast Asia & Indonesia', 0, 115, [
-    c('pangolin', 'Sunda Pangolin'), c('gibbon', 'Gibbon'), u('malayantapir', 'Malayan Tapir'), u('hornbill', 'Hornbill'),
-    r('orangutan', 'Orangutan'), r('sumatrantiger', 'Sumatran Tiger')]),
+    c('pangolin', 'Sunda Pangolin'),
+    c('gibbon', 'Gibbon'),
+    u('malayantapir', 'Malayan Tapir'),
+    u('hornbill', 'Hornbill'),
+    r('orangutan', 'Orangutan'),
+    r('sumatrantiger', 'Sumatran Tiger'),
+  ]),
   land('oceania', 'Australia & Oceania', -25, 135, [
     c('kangaroo', 'Red Kangaroo'), c('wombat', 'Wombat'), c('cockatoo', 'Cockatoo'),
     u('koala', 'Koala'), u('echidna', 'Echidna'), r('platypus', 'Platypus'), r('cassowary', 'Cassowary')]),
@@ -279,34 +448,67 @@ export const REGIONS = [
     c('raccoon', 'Raccoon'), c('beaver', 'Beaver'), c('whitetail', 'White-Tailed Deer'),
     u('coyote', 'Coyote'), u('baldeagle', 'Bald Eagle'), r('grizzly', 'Grizzly Bear'), r('bison', 'American Bison')]),
   land('centralamerica', 'Central America & Caribbean', 10, -85, [
-    c('iguana', 'Green Iguana'), c('toucan', 'Keel-Billed Toucan'), u('bairdtapir', "Baird's Tapir"), u('jaguarundi', 'Jaguarundi'),
-    r('jaguar', 'Jaguar'), r('quetzal', 'Resplendent Quetzal')]),
+    c('iguana', 'Green Iguana'),
+    c('toucan', 'Keel-Billed Toucan'),
+    u('bairdtapir', "Baird's Tapir"),
+    u('jaguarundi', 'Jaguarundi'),
+    r('jaguar', 'Jaguar'),
+    r('quetzal', 'Resplendent Quetzal'),
+  ]),
   land('southamerica', 'South America', -15, -60, [
-    c('capybara', 'Capybara'), c('macaw', 'Scarlet Macaw'), u('sloth', 'Three-Toed Sloth'), u('anteater', 'Giant Anteater'),
-    r('amazonjaguar', 'Amazon Jaguar'), r('condor', 'Andean Condor')]),
+    c('capybara', 'Capybara'),
+    c('macaw', 'Scarlet Macaw'),
+    u('sloth', 'Three-Toed Sloth'),
+    u('anteater', 'Giant Anteater'),
+    r('amazonjaguar', 'Amazon Jaguar'),
+    r('condor', 'Andean Condor'),
+  ]),
   land('polar', 'Polar Regions', 85, 0, [
-    c('arcticfox', 'Arctic Fox'), u('walrus', 'Walrus'), u('caribou', 'Caribou'), r('polarbear', 'Polar Bear'), r('snowyowl', 'Snowy Owl')]),
+    c('arcticfox', 'Arctic Fox'),
+    u('walrus', 'Walrus'),
+    u('caribou', 'Caribou'),
+    r('polarbear', 'Polar Bear'),
+    r('snowyowl', 'Snowy Owl'),
+  ]),
   sea('npacific', 'North Pacific', 20, -160), sea('spacific', 'South Pacific', -20, -140),
   sea('natlantic', 'North Atlantic', 30, -40), sea('satlantic', 'South Atlantic', -20, -20),
   sea('indian', 'Indian Ocean', -15, 70), sea('southern', 'Southern Ocean', -65, 0),
 ];
 
-/** Regions with fewer species are topped up with city wildlife. */
+/** Added to regions with few species. */
 export const MIN_SPECIES = 6;
 export const FILLER_SPECIES = [
-  c('cat', 'Feral Cat'), c('dog', 'Stray Dog'), c('rabbit', 'Wild Rabbit'), c('sparrow', 'Sparrow'), c('mouse', 'House Mouse'), c('pigeon', 'Pigeon'),
+  c('cat', 'Feral Cat'),
+  c('dog', 'Stray Dog'),
+  c('rabbit', 'Wild Rabbit'),
+  c('sparrow', 'Sparrow'),
+  c('mouse', 'House Mouse'),
+  c('pigeon', 'Pigeon'),
 ];
 
 export const RESCUED = ['chicken', 'pig', 'cow'];
 export const RESCUED_NAMES = { chicken: 'Chickens', pig: 'Pigs', cow: 'Cows' };
-/** Animals a Partner can host once it grows. */
+/** Animals that live at a Partner once it grows. */
 export const RESIDENTS = ['roedeer', 'tortoise', 'wolf', 'pig', 'dog', 'cat'];
 
-/** Real-world actions on the activism board. Pick organisations you trust and edit freely. */
+/** Real-world actions for the board. */
 export const ACTIONS = [
-  { id: 'schools', title: 'Ask your school or office for more plant-based meals', how: 'Copy the letter, make it yours, and send it to whoever runs the canteen.', letter: true },
-  { id: 'local', title: 'Join a local group for a day', how: 'Look up a sanctuary, food bank or activist group near you and offer them an afternoon.' },
-  { id: 'learn', title: 'Share one fact from this game', how: 'Open the data panel, pick a figure that surprised you, and tell someone about it.' },
+  {
+    id: 'schools',
+    title: 'Ask your school or office for more plant-based meals',
+    how: 'Copy the letter, make it yours, and send it to whoever runs the canteen.',
+    letter: true,
+  },
+  {
+    id: 'local',
+    title: 'Join a local group for a day',
+    how: 'Look up a sanctuary, food bank or activist group near you and offer them an afternoon.',
+  },
+  {
+    id: 'learn',
+    title: 'Share one fact from this game',
+    how: 'Open the data panel, pick a figure that surprised you, and tell someone about it.',
+  },
 ];
 export const LETTER = `Hello,
 

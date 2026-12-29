@@ -1,0 +1,79 @@
+/** A talk. It always shows everything that was said, so you can stop halfway, go on later and read it again. */
+import { h, button } from '../dom.js';
+import { plural } from '../format.js';
+import { amount, section, sourceLine } from '../parts.js';
+import { picture } from '../pictures.js';
+import { lessonRow, personRow } from './rows.js';
+
+/** What a talk changed, in one line. */
+function outcome({ name }, { partner, tiles }) {
+  if (partner) return `${name} is a Partner now`;
+  return tiles ? `${plural(tiles, 'farm')} can be freed at once` : null;
+}
+
+/** @param {{id:string, from?:{menu:string}}} o with a menu to go back to you only came to read */
+export function talk(app, { id, from }) {
+  const { game: { lessons, talks }, panels, trip } = app;
+  const who = talks.who(id);
+  const { name, place, region, open, answers, change, fact, source, look, tile } = who;
+  const body = h('div.talk');
+
+  function say(i) {
+    const result = talks.say(who, i);
+    if (!result) return;
+    draw(who.done ? result : null);
+    const question = [...body.querySelectorAll('.you')].at(-1);
+    question.nextSibling.focus({ preventScroll: true }); // the button you pressed is gone
+    question.scrollIntoView({ block: 'start' });
+  }
+
+  /** @param {object|null} result what the talk changed just now */
+  function draw(result = null) {
+    const said = who.said.map((i) => [
+      h('p.you', {}, answers[i].say),
+      h('p.says', { tabindex: '-1' }, answers[i].reply),
+    ]);
+    const parts = [
+      h('div.meet', {}, picture('person', look), h('p.says', {}, open)),
+      said,
+      who.done ? ending(result) : questions(),
+    ];
+    body.replaceChildren(...parts.flat(2).filter(Boolean));
+  }
+
+  const questions = () => h('div.answers.column', {}, answers.map(({ say: text }, i) =>
+    !who.said.includes(i) && h('button.btn', { type: 'button', onclick: () => say(i) }, text)));
+
+  function ending(result) {
+    const lesson = result ? result.lesson : lessons.known.has(region) && region;
+    return [
+      result && h('div.row.result', {}, amount('PITY', result.pity, { sign: true }), h('b', {}, outcome(who, result))),
+      lesson &&
+        lessonRow(app.game, lesson, result ? `${name} taught you this. Now it works everywhere.` : 'Works everywhere'),
+      change && h('p', {}, change),
+      fact && h('div.box', {}, h('b', {}, 'In real life'), h('p', {}, fact), sourceLine(source)),
+      from ? back() : next(),
+    ];
+  }
+
+  const back = () => region && !app.canTalk(who) &&
+    h('div.row', {}, button(`Fly to ${name}`, { icon: 'plane', onclick: () => trip.goTo(tile) }));
+
+  function next() {
+    const other = talks.next(who.worry ? undefined : who);
+    return section(
+      'Where to now?',
+      '',
+      other && personRow(app, other),
+      h(
+        'div.row',
+        {},
+        button('Travel', { icon: 'travel', onclick: () => panels.open('travel') }),
+        trip.last >= 0 && button('Fly back', { icon: 'back', onclick: () => trip.goTo(trip.last) }),
+      ),
+    );
+  }
+
+  draw();
+  return { title: name, place, brief: true, body };
+}

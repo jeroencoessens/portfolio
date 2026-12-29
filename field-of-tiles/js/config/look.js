@@ -1,17 +1,29 @@
-/** Colours and light. Tile colours were measured in the running Unity game. */
+/** Colours and light. */
 export const TILES = {
-  farm: '#ff2a34', // in reach
+  farm: '#ff2a34', // farm in reach
   farmOutside: '#a35a49',
-  hub: '#c2121f', // an Advisor reaches it
-  hubLocked: '#8c1a22', // in reach of a Partner only
+  hub: '#c2121f', // hub in reach of an Advisor
+  hubLocked: '#8c1a22', // hub in reach of a Partner only
   hubOutside: '#6b3530',
   ready: '#be7ad6',
   partner: '#6fdd28',
-  reachTint: '#d4b31b', // gold wash over land inside your reach
-  overviewFarm: '#ff2531', // on the globe every farm is this red
+  reachTint: '#d4b31b', // land in reach
+  overviewFarm: '#ff2531', // every farm on the globe
   overviewFreed: '#7dff4a',
   crops: '#8f8a4e',
   grown: '#4f7a35',
+};
+
+export const SEA = {
+  shallow: '#2c8f9c',
+  foam: '#e4f4ee',
+  sand: '#c9b27a',
+  deep: '#03093f',
+};
+
+export const LIFE = {
+  butterflies: ['#ffd23a', '#ff9a5c', '#fff6dc', '#9fd8ff', '#ff9db0'],
+  bird: '#fbf8ec',
 };
 
 export const LIGHT = {

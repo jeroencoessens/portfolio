@@ -1,144 +1,240 @@
-/** Sun, sky, stars, the glow around the globe, clouds and the specks drifting in the air. */
+/** Sun, sky, stars, the glow around the globe, clouds and specks in the air. */
 import * as THREE from 'three';
 import { LIGHT, SKY } from '../config/look.js';
 import { mulberry32 } from '../sim/rng.js';
+import { uniforms } from './materials.js';
 import { Shape } from './shapes.js';
 
-const SHADOW_SIZE = 34;
+const SHADOWS = 34; // units around the player
+const SUN = { up: 0.74, east: -0.62, north: 0.3, distance: 70 };
+const SPECKS = 70, STARS = 1400;
+const UP = new THREE.Vector3(0, 1, 0);
+const OVER_THE_SHOULDER = new THREE.Vector3(-0.55, 0.5, 0.67); // how the sun lights the globe
+
+const { smoothstep } = THREE.MathUtils;
+const up = new THREE.Vector3(), east = new THREE.Vector3(), toSun = new THREE.Vector3();
+
+/** For things that are infinitely far away. */
+const AT_INFINITY = /* glsl */ `
+vec4 atInfinity( vec3 direction ) {
+  return ( projectionMatrix * mat4( mat3( viewMatrix ) ) * vec4( direction * 100.0, 1.0 ) ).xyww;
+}
+`;
+const DOME = {
+  vertexShader: /* glsl */ `
+varying vec3 vDirection;
+${AT_INFINITY}
+void main() {
+  vDirection = position;
+  gl_Position = atInfinity( position );
+}
+`,
+  fragmentShader: /* glsl */ `
+uniform vec3 up;
+uniform float space;
+uniform vec3 horizon;
+uniform vec3 top;
+uniform vec3 dark;
+varying vec3 vDirection;
+
+/** How high the clouds along the horizon reach, in round heaps. */
+float heaps( vec3 d ) {
+  return 0.10 * abs( sin( dot( d, vec3( 3.1, 2.3, -2.9 ) ) ) )
+    + 0.05 * abs( sin( dot( d, vec3( -7.7, 8.3, 6.1 ) ) ) )
+    + 0.02 * abs( sin( dot( d, vec3( 19.0, -13.0, 17.0 ) ) ) );
+}
+
+void main() {
+  vec3 d = normalize( vDirection );
+  float rise = dot( d, up );
+  vec3 day = mix( horizon, top, smoothstep( -0.25, 0.55, rise ) );
+  float height = rise + 0.33;
+  day = mix( day, vec3( 1.0 ), 0.22 * smoothstep( 0.012, 0.0, height - heaps( d * 1.3 ) * 1.3 ) );
+  day = mix( day, vec3( 1.0 ), 0.4 * smoothstep( 0.01, 0.0, height - heaps( d ) ) );
+  vec3 night = dark * ( 0.75 + 0.5 * smoothstep( -1.0, 1.0, d.y ) );
+  gl_FragColor = vec4( mix( day, night, space ), 1.0 );
+}
+`,
+};
+const STAR = {
+  vertexShader: /* glsl */ `
+attribute vec3 color;
+attribute float size;
+uniform float ratio;
+varying vec3 vColor;
+${AT_INFINITY}
+void main() {
+  vColor = color;
+  gl_Position = atInfinity( position );
+  gl_PointSize = size * ratio;
+}
+`,
+  fragmentShader: /* glsl */ `
+uniform float alpha;
+varying vec3 vColor;
+void main() {
+  gl_FragColor = vec4( vColor * smoothstep( 0.5, 0.1, length( gl_PointCoord - 0.5 ) ) * alpha, 1.0 );
+}
+`,
+};
+const GLOW = {
+  vertexShader: /* glsl */ `
+varying vec3 vNormal;
+varying vec3 vWorld;
+void main() {
+  vNormal = normalize( mat3( modelMatrix ) * normal );
+  vec4 world = modelMatrix * vec4( position, 1.0 );
+  vWorld = world.xyz;
+  gl_Position = projectionMatrix * viewMatrix * world;
+}
+`,
+  fragmentShader: /* glsl */ `
+uniform float strength;
+uniform vec3 color;
+varying vec3 vNormal;
+varying vec3 vWorld;
+void main() {
+  float inside = - dot( normalize( vNormal ), normalize( cameraPosition - vWorld ) );
+  gl_FragColor = vec4( color * pow( clamp( inside * 1.97, 0.0, 1.0 ), 3.6 ) * strength, 1.0 );
+}
+`,
+};
+const SPECK = {
+  vertexShader: /* glsl */ `
+uniform float time;
+uniform float scale;
+varying float vAlpha;
+void main() {
+  vec3 drift = vec3( time * 0.012 + sin( time * 0.3 + position.y * 20.0 ) * 0.02, time * 0.02, time * -0.009 );
+  vec3 p = fract( position + drift );
+  vAlpha = smoothstep( 0.0, 0.2, p.y ) * smoothstep( 1.0, 0.7, p.y );
+  vec4 view = modelViewMatrix * vec4( ( p - vec3( 0.5, 0.0, 0.5 ) ) * vec3( 34.0, 7.0, 34.0 ), 1.0 );
+  gl_Position = projectionMatrix * view;
+  gl_PointSize = scale * ( 0.05 + position.x * 0.05 ) / - view.z;
+}
+`,
+  fragmentShader: /* glsl */ `
+varying float vAlpha;
+void main() {
+  float a = smoothstep( 0.5, 0.2, length( gl_PointCoord - 0.5 ) );
+  gl_FragColor = vec4( 1.0, 1.0, 0.92, a * vAlpha * 0.6 );
+}
+`,
+};
+
+/** Points from arrays of numbers, by the name of the attribute. */
+function points(arrays, material) {
+  const g = new THREE.BufferGeometry();
+  for (const [name, [values, size]] of Object.entries(arrays)) {
+    g.setAttribute(name, new THREE.Float32BufferAttribute(values, size));
+  }
+  const object = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, ...material }));
+  object.frustumCulled = false;
+  return object;
+}
 
 export class Sky {
   constructor(scene) {
     this.scene = scene;
-    this.#lights(scene);
-    this.#dome(scene);
-    this.#stars(scene);
-    this.#specks(scene);
-    this.glow = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 64, 48),
-      new THREE.ShaderMaterial({
-        side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-        uniforms: { strength: { value: 0 }, color: { value: new THREE.Color(SKY.haze) } },
-        vertexShader: 'varying vec3 vN; varying vec3 vP; void main() { vN = normalize( mat3( modelMatrix ) * normal ); vec4 w = modelMatrix * vec4( position, 1.0 ); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-        fragmentShader: 'uniform float strength; uniform vec3 color; varying vec3 vN; varying vec3 vP; void main() { float d = - dot( normalize( vN ), normalize( cameraPosition - vP ) ); gl_FragColor = vec4( color * pow( clamp( d * 1.97, 0.0, 1.0 ), 3.6 ) * strength, 1.0 ); }',
-      }),
-    );
-    scene.add(this.glow);
-    this.anchor = new THREE.Vector3(1e9, 0, 0); // where the shadow camera was last centred
+    this.#addLights();
+    this.#addDome();
+    this.#addStars();
+    this.#addSpecks();
+    this.glow = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), new THREE.ShaderMaterial({
+      ...GLOW,
+      uniforms: { strength: { value: 0 }, color: { value: new THREE.Color(SKY.haze) } },
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }));
+    scene.add(this.dome, this.stars, this.specks, this.glow);
   }
 
-  #lights(scene) {
-    // three.js divides by PI in its diffuse shading, so 1 in Unity is PI here.
+  #addLights() {
+    // three.js divides by PI
     this.sun = new THREE.DirectionalLight(LIGHT.sun, LIGHT.sunPower * Math.PI);
     this.sun.castShadow = true;
-    const s = this.sun.shadow;
-    s.mapSize.set(2048, 2048);
-    s.intensity = LIGHT.shadow;
-    s.bias = -0.0004;
-    s.normalBias = 0.03;
-    s.radius = 2;
-    Object.assign(s.camera, { left: -SHADOW_SIZE, right: SHADOW_SIZE, top: SHADOW_SIZE, bottom: -SHADOW_SIZE, near: 1, far: 140 });
-    this.shade = new THREE.AmbientLight(LIGHT.shade, LIGHT.shadePower * Math.PI);
-    scene.add(this.sun, this.sun.target, this.shade);
+    const { shadow } = this.sun;
+    shadow.mapSize.set(2048, 2048);
+    shadow.intensity = LIGHT.shadow;
+    shadow.bias = -0.0004;
+    shadow.normalBias = 0.03;
+    shadow.radius = 2;
+    Object.assign(shadow.camera, {
+      left: -SHADOWS, right: SHADOWS, top: SHADOWS, bottom: -SHADOWS, near: 1, far: SUN.distance * 2,
+    });
+    this.scene.add(this.sun, this.sun.target, new THREE.AmbientLight(LIGHT.shade, LIGHT.shadePower * Math.PI));
   }
 
-  #dome(scene) {
-    this.dome = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 32, 24),
-      new THREE.ShaderMaterial({
-        side: THREE.BackSide, depthWrite: false, depthTest: false,
-        uniforms: {
-          up: { value: new THREE.Vector3(0, 1, 0) }, space: { value: 0 },
-          horizon: { value: new THREE.Color(SKY.horizon) }, top: { value: new THREE.Color(SKY.top) }, dark: { value: new THREE.Color(SKY.space) },
-        },
-        vertexShader: 'varying vec3 vDir; void main() { vDir = position; vec4 p = projectionMatrix * mat4( mat3( viewMatrix ) ) * vec4( position * 100.0, 1.0 ); gl_Position = p.xyww; }',
-        fragmentShader: /* glsl */ `
-          uniform vec3 up; uniform float space; uniform vec3 horizon; uniform vec3 top; uniform vec3 dark; varying vec3 vDir;
-          void main() {
-            vec3 d = normalize( vDir );
-            float h = dot( d, up );
-            vec3 sky = mix( horizon, top, smoothstep( -0.25, 0.55, h ) );
-            vec3 night = dark * ( 0.75 + 0.5 * smoothstep( -1.0, 1.0, d.y ) );
-            gl_FragColor = vec4( mix( sky, night, space ), 1.0 );
-          }`,
-      }),
-    );
+  #addDome() {
+    this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), new THREE.ShaderMaterial({
+      ...DOME,
+      uniforms: {
+        up: { value: new THREE.Vector3(0, 1, 0) },
+        space: { value: 0 },
+        horizon: { value: new THREE.Color(SKY.horizon) },
+        top: { value: new THREE.Color(SKY.top) },
+        dark: { value: new THREE.Color(SKY.space) },
+      },
+      side: THREE.BackSide,
+      depthWrite: false,
+      depthTest: false,
+    }));
     this.dome.frustumCulled = false;
     this.dome.renderOrder = -10;
-    scene.add(this.dome);
   }
 
-  #stars(scene) {
-    const random = mulberry32(12);
-    const count = 1400;
-    const position = new Float32Array(count * 3), color = new Float32Array(count * 3), size = new Float32Array(count);
-    const v = new THREE.Vector3();
-    for (let i = 0; i < count; i++) {
-      v.set(random() - 0.5, random() - 0.5, random() - 0.5).normalize().toArray(position, i * 3);
-      const warm = random();
-      const light = 0.45 + random() ** 3 * 0.55;
-      color.set([light, light * (0.9 + warm * 0.08), light * (1 - warm * 0.2)], i * 3);
-      size[i] = 1.2 + random() ** 6 * 3.2;
+  #addStars() {
+    const random = mulberry32(12), direction = new THREE.Vector3();
+    const position = [], color = [], size = [];
+    for (let i = 0; i < STARS; i++) {
+      position.push(...direction.set(random() - 0.5, random() - 0.5, random() - 0.5).normalize());
+      const warm = random(), light = 0.45 + random() ** 3 * 0.55;
+      color.push(light, light * (0.9 + warm * 0.08), light * (1 - warm * 0.2));
+      size.push(1.2 + random() ** 6 * 3.2);
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(position, 3));
-    g.setAttribute('color', new THREE.BufferAttribute(color, 3));
-    g.setAttribute('size', new THREE.BufferAttribute(size, 1));
-    this.stars = new THREE.Points(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+    this.stars = points({ position: [position, 3], color: [color, 3], size: [size, 1] }, {
+      ...STAR,
       uniforms: { alpha: { value: 0 }, ratio: { value: 1 } },
-      vertexShader: 'attribute vec3 color; attribute float size; uniform float ratio; varying vec3 vC; void main() { vC = color; vec4 p = projectionMatrix * mat4( mat3( viewMatrix ) ) * vec4( position * 100.0, 1.0 ); gl_Position = p.xyww; gl_PointSize = size * ratio; }',
-      fragmentShader: 'uniform float alpha; varying vec3 vC; void main() { float d = length( gl_PointCoord - 0.5 ); gl_FragColor = vec4( vC * smoothstep( 0.5, 0.1, d ) * alpha, 1.0 ); }',
-    }));
-    this.stars.frustumCulled = false;
+      depthTest: false,
+      blending: THREE.AdditiveBlending,
+    });
     this.stars.renderOrder = -9;
-    scene.add(this.stars);
   }
 
-  #specks(scene) {
+  #addSpecks() {
     const random = mulberry32(3);
-    const count = 70;
-    const seed = new Float32Array(count * 3);
-    for (let i = 0; i < seed.length; i++) seed[i] = random();
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(seed, 3));
-    this.specks = new THREE.Points(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false,
-      uniforms: { time: { value: 0 }, scale: { value: 1 }, alpha: { value: 0.6 } },
-      vertexShader: /* glsl */ `
-        uniform float time; uniform float scale; varying float vA;
-        void main() {
-          vec3 p = fract( position + vec3( time * 0.012, time * 0.02, - time * 0.009 ) + vec3( sin( time * 0.3 + position.y * 20.0 ) * 0.02, 0.0, 0.0 ) );
-          vA = smoothstep( 0.0, 0.2, p.y ) * smoothstep( 1.0, 0.7, p.y );
-          vec4 view = modelViewMatrix * vec4( ( p - vec3( 0.5, 0.0, 0.5 ) ) * vec3( 34.0, 7.0, 34.0 ), 1.0 );
-          gl_Position = projectionMatrix * view;
-          gl_PointSize = scale * ( 0.05 + position.x * 0.05 ) / - view.z;
-        }`,
-      fragmentShader: 'uniform float alpha; varying float vA; void main() { float d = length( gl_PointCoord - 0.5 ); gl_FragColor = vec4( 1.0, 1.0, 0.92, smoothstep( 0.5, 0.2, d ) * vA * alpha ); }',
-    }));
-    this.specks.frustumCulled = false;
-    scene.add(this.specks);
+    const position = Array.from({ length: SPECKS * 3 }, random);
+    this.specks = points({ position: [position, 3] }, {
+      ...SPECK,
+      uniforms: { time: uniforms.time, scale: { value: 1 } },
+    });
   }
 
-  /** Clouds and glow depend on the size of the planet. */
+  /** Everything that depends on the size of the planet. */
   setPlanet(radius) {
     this.radius = radius;
     this.glow.scale.setScalar(radius * 1.16);
+    this.shadowsAt = null;
     if (this.clouds) {
       this.clouds.geometry.dispose();
       this.scene.remove(this.clouds);
     }
-    const s = new Shape();
-    s.ball(1.6, '#ffffff', { detail: 1, size: [1.4, 0.6, 1], vary: 0.03 });
-    s.ball(1.2, '#ffffff', { at: [1.8, -0.1, 0.3], size: [1.2, 0.55, 1], vary: 0.03 });
-    s.ball(1.1, '#ffffff', { at: [-1.8, -0.1, -0.2], size: [1.2, 0.55, 1], vary: 0.03 });
-    s.ball(0.9, '#ffffff', { at: [0.4, 0.5, 0.1], size: [1.2, 0.7, 1], vary: 0.03 });
-    const random = mulberry32(8);
-    const count = Math.round(90 * (radius / 300) ** 2);
-    this.clouds = new THREE.InstancedMesh(s.build(), new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0 }), count);
+    const cloud = new Shape()
+      .ball(1.6, '#ffffff', { size: [1.4, 0.6, 1], vary: 0.03 })
+      .ball(1.2, '#ffffff', { at: [1.8, -0.1, 0.3], size: [1.2, 0.55, 1], vary: 0.03 })
+      .ball(1.1, '#ffffff', { at: [-1.8, -0.1, -0.2], size: [1.2, 0.55, 1], vary: 0.03 })
+      .ball(0.9, '#ffffff', { at: [0.4, 0.5, 0.1], size: [1.2, 0.7, 1], vary: 0.03 });
+    const random = mulberry32(8), count = Math.round(90 * (radius / 300) ** 2);
+    const material = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true });
+    this.clouds = new THREE.InstancedMesh(cloud.build(), material, count);
+    this.clouds.frustumCulled = false;
     const o = new THREE.Object3D();
     for (let i = 0; i < count; i++) {
-      o.position.set(random() - 0.5, (random() - 0.5) * 1.6, random() - 0.5).normalize().multiplyScalar(radius + 24 + random() * 6);
-      o.up.set(0, 1, 0);
+      o.position.set(random() - 0.5, (random() - 0.5) * 1.6, random() - 0.5)
+        .normalize()
+        .multiplyScalar(radius + 24 + random() * 6);
       o.lookAt(0, 0, 0);
       o.rotateX(-Math.PI / 2);
       o.rotateY(random() * 6);
@@ -146,46 +242,52 @@ export class Sky {
       o.updateMatrix();
       this.clouds.setMatrixAt(i, o.matrix);
     }
-    this.clouds.frustumCulled = false;
     this.scene.add(this.clouds);
   }
 
   /**
-   * @param {number} dt
-   * @param {{camera:THREE.PerspectiveCamera, player:THREE.Vector3, north:THREE.Vector3, overview:number, time:number, pixels:number}} o
+   * @param {{camera:THREE.PerspectiveCamera, player:THREE.Vector3, north:THREE.Vector3}} o
+   * @param {{overview:number, time:number, ratio:number}} o `ratio`: pixels of the screen per CSS pixel
    */
-  update(dt, { camera, player, north, overview, time, pixels }) {
-    const up = player.clone().normalize();
-    const height = camera.position.length() - this.radius;
-    const space = THREE.MathUtils.smoothstep(height, 70, 420);
-    this.dome.material.uniforms.up.value.copy(camera.position).normalize();
-    this.dome.material.uniforms.space.value = space;
-    this.stars.material.uniforms.alpha.value = space;
-    this.stars.material.uniforms.ratio.value = pixels;
-    this.stars.visible = space > 0;
+  update({ camera, player, north, overview, time, ratio }) {
+    const height = camera.position.length() - this.radius, space = smoothstep(height, 70, 420);
+    const dome = this.dome.material.uniforms, stars = this.stars.material.uniforms;
+    dome.up.value.copy(camera.position).normalize();
+    dome.space.value = space;
+    stars.alpha.value = space;
+    stars.ratio.value = ratio;
     this.glow.material.uniforms.strength.value = space * 0.75;
-    this.glow.visible = space > 0;
+    this.stars.visible = this.glow.visible = space > 0;
 
     this.clouds.rotation.y = time * 0.0025;
-    const cloudAlpha = THREE.MathUtils.smoothstep(height, 30, 48) * 0.92 * (1 - overview);
-    this.clouds.material.opacity = cloudAlpha;
-    this.clouds.visible = cloudAlpha > 0.01;
+    this.clouds.material.opacity = smoothstep(height, 30, 48) * 0.92 * (1 - overview);
+    this.clouds.visible = this.clouds.material.opacity > 0.01;
 
+    up.copy(player).normalize();
     this.specks.visible = overview < 0.5 && height < 60;
     this.specks.position.copy(player);
-    this.specks.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), up);
-    this.specks.material.uniforms.time.value = time;
-    this.specks.material.uniforms.scale.value = camera.projectionMatrix.elements[5] * pixels * 500;
+    this.specks.quaternion.setFromUnitVectors(UP, up);
+    this.specks.material.uniforms.scale.value = camera.projectionMatrix.elements[5] * ratio * 500;
 
-    // Re-centre the shadows only after some distance. Moving them every frame makes edges crawl.
-    if (this.anchor.distanceTo(player) > 5) {
-      this.anchor.copy(player);
-      const right = new THREE.Vector3().crossVectors(north, up);
-      const direction = up.clone().multiplyScalar(0.74).addScaledVector(right, -0.62).addScaledVector(north, 0.3).normalize();
-      this.sun.target.position.copy(player);
-      this.sun.position.copy(player).addScaledVector(direction, 70);
-      this.sun.target.updateMatrixWorld();
-    }
-    this.sun.shadow.intensity = LIGHT.shadow * (1 - THREE.MathUtils.smoothstep(height, 40, 75));
+    this.sun.shadow.intensity = LIGHT.shadow * (1 - smoothstep(height, 40, 75));
+    // Only after some distance: moving the shadows every frame makes their edges crawl.
+    if (!this.shadowsAt || this.shadowsAt.distanceTo(player) > 5) this.#moveShadows(player, north);
+    uniforms.sun.value.copy(OVER_THE_SHOULDER)
+      .transformDirection(camera.matrixWorld)
+      .lerp(toSun, 1 - overview)
+      .normalize();
+  }
+
+  #moveShadows(player, north) {
+    this.shadowsAt = player.clone();
+    east.crossVectors(north, up);
+    toSun.set(0, 0, 0)
+      .addScaledVector(up, SUN.up)
+      .addScaledVector(east, SUN.east)
+      .addScaledVector(north, SUN.north)
+      .normalize();
+    this.sun.target.position.copy(player);
+    this.sun.target.updateMatrixWorld();
+    this.sun.position.copy(player).addScaledVector(toSun, SUN.distance);
   }
 }

@@ -10,7 +10,11 @@ const SPEND = 5; // milliseconds per frame, at least one picture
 const waiting = [];
 let quiet = 0;
 
-/** @param {'person'|'player'|'animal'|'vehicle'|'building'} kind @param {string|object} id see portraits.js @param {string} [alt] */
+/**
+ * @param {'person'|'player'|'animal'|'vehicle'|'building'} kind
+ * @param {string|object} id see portraits.js
+ * @param {string} [alt]
+ */
 export function picture(kind, id, alt = '') {
   const img = h('img', { alt });
   if (drawn(kind, id)) img.src = portrait(kind, id);

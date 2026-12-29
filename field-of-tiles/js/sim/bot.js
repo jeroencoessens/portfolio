@@ -1,18 +1,11 @@
-/**
- * A simple automatic player. It is not clever, but it plays every economy the
- * same way, so two sets of numbers can be compared. Used by the Economy Lab
- * forecast and by the tests.
- */
+/** A simple automatic player, to compare economies. */
 import { Game } from './game.js';
 import { STATE } from './states.js';
 import { mulberry32 } from './rng.js';
+import { add, length } from './vector.js';
 
 const STEP = 0.1; // seconds per simulation step
-const REACTION = 0.4; // seconds a person needs to decide or press a button
-
-/** Places on a tile, as unit vectors. */
-const middle = ({ centers: c }, t) => [c[t * 3], c[t * 3 + 1], c[t * 3 + 2]];
-const corner = ({ vertices: v }, t, k) => [0, 1, 2].map((i) => v[t * 18 + k * 3 + i]);
+const REACTION = 0.4; // seconds to decide or press a button
 
 export class Bot {
   constructor(game, limit) {
@@ -20,7 +13,7 @@ export class Bot {
     this.limit = limit;
     this.time = 0;
     this.tile = game.tutorial.home;
-    this.up = middle(game.sphere, this.tile);
+    this.up = game.sphere.centerOf(this.tile);
     this.samples = [];
     this.milestones = {};
     this.earned = 0;
@@ -55,30 +48,33 @@ export class Bot {
       game.update(dt, { tile: this.tile, touching });
       if (this.time >= this.nextSample) {
         const reach = Math.max(0, ...[...game.partners.values()].map((p) => p.reach));
-        this.samples.push({ time: this.time, freed: game.freed, earned: this.earned, partners: game.partners.size, reach, ...game.resources });
+        this.samples.push({
+          time: this.time, freed: game.freed, earned: this.earned, partners: game.partners.size, reach,
+          ...game.resources,
+        });
         this.nextSample += 15;
       }
     }
   }
 
-  /** Walk to a tile. What it passes on the way does not count, to keep things simple. */
-  go(tile, to = middle(this.game.sphere, tile)) {
+  /** Walk to a tile, without touching anything on the way. */
+  go(tile, to = this.game.sphere.centerOf(tile)) {
     const { sphere, econ } = this.game;
-    const distance = Math.hypot(...to.map((v, i) => v - this.up[i])) * sphere.radius;
+    const distance = length(add(to, this.up, -1)) * sphere.radius;
     if (distance > 0.01) this.wait(distance / Math.max(0.1, econ.movement.sprint), []);
     this.tile = tile;
     this.up = to;
     this.game.here = tile;
   }
 
-  /** Where to stand to win a farm over: in the middle, or on a corner that touches more farms at once. */
+  /** Where to stand to win a farm over: its middle, or a corner that touches more farms at once. */
   #standAt(farm) {
     const { game } = this;
     const { sphere, econ } = game;
-    let best = middle(sphere, farm);
+    let best = sphere.centerOf(farm);
     let most = 1;
     for (let k = 0; k < sphere.sides(farm); k++) {
-      const at = corner(sphere, farm, k);
+      const at = sphere.cornerOf(farm, k);
       const near = sphere.around(...at, farm).filter((c) => c.distance <= econ.farm.contact && game.canChange(c.tile));
       if (near.length > most && near.some((c) => c.tile === farm)) {
         most = near.length;
@@ -88,7 +84,7 @@ export class Bot {
     return best;
   }
 
-  /** Does exactly what the tutorial tells it to do. */
+  /** Follows the tutorial step by step. */
   playTutorial() {
     const { game } = this;
     this.wait(REACTION);
@@ -106,11 +102,13 @@ export class Bot {
     }
   }
 
-  /** Stand on a peaceful tile, or on a farm that does not listen yet, until there is enough insight. */
+  /** Stand where insight is earned, until there is enough. */
   #earnInsight(amount) {
     const { game } = this;
     if (!(game.econ.pity.perTick > 0)) return false;
-    const place = game.nearest(this.tile, (t) => (game.state[t] === STATE.BUILT ? !game.partners.has(t) : game.state[t] === STATE.FARMED && !game.canChange(t)), 40);
+    const peaceful = (t) => game.state[t] === STATE.BUILT && !game.partners.has(t);
+    const deaf = (t) => game.state[t] === STATE.FARMED && !game.canChange(t);
+    const place = game.nearest(this.tile, (t) => peaceful(t) || deaf(t), 40);
     if (place === undefined) return false;
     this.go(place);
     while (game.resources.PITY < amount && !this.over) this.wait(0.25);
@@ -129,18 +127,18 @@ export class Bot {
         if (!game.readyNear().length) this.go(next);
         this.wait(REACTION);
         const ready = game.readyNear();
-        while (ready.length > 1 && !game.canLiberate(ready)) ready.pop(); // as many as the insight allows
+        while (ready.length > 1 && !game.canLiberate(ready)) ready.pop();
         game.liberate(ready);
         return;
       }
-      // Without debt, insight has to be earned first. Get enough for a few tiles at once.
+      // Too little insight: earn enough for a few tiles at once.
       const tiles = [here, ...sphere.within(here, 6)].filter((t) => game.state[t] === STATE.READY).length;
       if (this.#earnInsight(econ.liberation.pityCost * Math.min(5, tiles))) return;
     }
 
-    // Grow a partner when it can be paid in one visit.
+    // Grow a Partner that can be paid in one visit.
     const affordable = [...game.partners.values()]
-      .filter((p) => game.resources[p.resource] >= p.left && sphere.angleBetween(here, p.tile) / sphere.spacing < 40)
+      .filter((p) => game.resources[p.resource] >= p.left && sphere.steps(here, p.tile) < 40)
       .sort((a, b) => a.left - b.left || a.reach - b.reach)[0];
     if (affordable) {
       const { reach } = affordable;
@@ -149,7 +147,7 @@ export class Bot {
       return;
     }
 
-    // Build when a mission asks for it, or when it pays back within ten minutes.
+    // Build for a mission, or when it pays back within ten minutes.
     const spot = game.nearest(here, (t) => game.isSite(t) && game.reach[t] > 0, 8);
     if (spot !== undefined) {
       const wanted = game.missions.active?.kind === 'BUILD';
@@ -173,10 +171,13 @@ export class Bot {
       return;
     }
 
-    // Nothing left in reach: found a partner further out, or earn the insight for it.
-    const outside = game.nearest(here, (t) => game.isOpen(t) && !game.reach[t] && sphere.neighboursOf(t).some((m) => game.state[m] === STATE.FARMED), 40);
+    // Nothing left in reach: found a Partner further out, or earn the insight for it.
+    const byFarm = (t) => sphere.neighboursOf(t).some((m) => game.state[m] === STATE.FARMED);
+    const outside = game.nearest(here, (t) => game.isOpen(t) && !game.reach[t] && byFarm(t), 40);
     if (outside !== undefined) {
-      const option = game.buildOptions(outside).filter((o) => o.affordable).sort((a, b) => (a.resource === 'PITY' ? -1 : 1))[0];
+      const option = game.buildOptions(outside)
+        .filter((o) => o.affordable)
+        .sort((a, b) => (a.resource === 'PITY' ? -1 : 1))[0];
       if (option) {
         this.go(outside);
         this.wait(REACTION);
@@ -195,18 +196,21 @@ export class Bot {
     while (!this.over) {
       const before = this.time;
       this.act();
-      if (this.time === before) this.wait(0.5); // never spin without time passing
+      if (this.time === before) this.wait(0.5);
     }
     return this;
   }
 }
 
 /**
- * Play a whole session and return how it went.
+ * Play one session.
  * @param {{sphere:object, world:object, econ:object, minutes?:number, seed?:number, start?:object}} o
  */
 export function forecast({ sphere, world, econ, minutes = 30, seed = 1, start }) {
   const game = new Game({ sphere, world, econ, random: mulberry32(seed), start });
   const bot = new Bot(game, minutes * 60).play();
-  return { samples: bot.samples, milestones: bot.milestones, freed: game.freed, earned: bot.earned, partners: game.partners.size, game };
+  return {
+    samples: bot.samples, milestones: bot.milestones, freed: game.freed, earned: bot.earned,
+    partners: game.partners.size, game,
+  };
 }

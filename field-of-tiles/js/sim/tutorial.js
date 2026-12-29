@@ -1,8 +1,4 @@
-/**
- * Five goals that teach the core loop in the real world: place a partner,
- * gather support, liberate, grow something, invest. Nothing pauses and nothing
- * is thrown away afterwards. Texts are in config/content.js.
- */
+/** Five goals that teach the core loop. The texts are in content.js. */
 import { TUTORIAL } from '../config/content.js';
 import { fill } from '../config/economy.js';
 import { STATE } from './states.js';
@@ -12,7 +8,7 @@ const STEPS = ['partner', 'gather', 'liberate', 'grow', 'invest'];
 export class Tutorial {
   constructor(game, home) {
     this.game = game;
-    this.home = home; // where the first partner goes
+    this.home = home; // where the first Partner goes
     this.step = 0;
     this.farm = -1; // the tile that is being freed
     this.done = false;
@@ -45,7 +41,7 @@ export class Tutorial {
     this.game.emit('tutorial', { finished: step, text: fill(TUTORIAL[step].done, this.game.econ), done: this.done });
   }
 
-  /** Jump to the end: the first partner is placed and has grown once, as if you had played it. */
+  /** Jump to the end: the first Partner stands and has grown once. */
   skip() {
     if (this.done) return;
     const g = this.game;
@@ -89,14 +85,19 @@ export class Tutorial {
       }
       case 'liberate': {
         const at = g.readyNear().length > 0;
-        const target = g.state[this.farm] === STATE.READY ? this.farm : g.nearest(here, (t) => g.state[t] === STATE.READY) ?? nearestFarm();
+        const target = g.state[this.farm] === STATE.READY
+          ? this.farm
+          : g.nearest(here, (t) => g.state[t] === STATE.READY) ?? nearestFarm();
         return make(at ? text.act : text.go, target, at ? 'liberate' : null);
       }
       case 'grow': {
         const missing = g.econ.tutorial.forestCost - g.resources.SIGNUPS;
         if (missing > 0) return make(text.need, nearestFarm(), null, missing);
         if (g.isSite(here) && g.reach[here]) return make(text.act, here, 'build');
-        return make(text.go, g.isSite(this.farm) ? this.farm : g.nearest(here, (t) => g.isSite(t) && g.reach[t] > 0) ?? this.home);
+        return make(
+          text.go,
+          g.isSite(this.farm) ? this.farm : g.nearest(here, (t) => g.isSite(t) && g.reach[t] > 0) ?? this.home,
+        );
       }
       default: {
         const missing = partner.left - g.resources.SIGNUPS;

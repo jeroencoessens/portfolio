@@ -1,17 +1,22 @@
-/** Decides the colour of every tile. Works on plain numbers so it stays fast for a whole planet. */
+/** The colour of every tile. */
 import { KIND, tilePixel } from '../sim/worldgen.js';
 import { STATE } from '../sim/states.js';
 import { hash01 } from '../sim/rng.js';
-import { TILES } from '../config/look.js';
+import { SEA, TILES } from '../config/look.js';
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const C = Object.fromEntries(Object.entries(TILES).map(([k, v]) => [k, rgb(v)]));
+const deep = rgb(SEA.deep);
 
-/** Meaning of the alpha byte. The planet shader reads these. */
+/** Bits of the alpha byte, read by the planet shader. */
 export const FLAG = { LAND: 1, FARM: 2, FREED: 4, LEAF: 8, AMERICAS: 16 };
 
-/** Unity darkens wild land next to farms with a brown soft-light blend. */
-const brown = ([r, g, b]) => [r * 0.95, g * 0.76, b * 0.64]; // same tint as Unity, a little lighter
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const lift = (a, k) => a.map((v) => Math.min(255, v * k));
+/** The map shows bits of land in some sea tiles. Ice may stay. */
+const isSea = ([r, , b]) => r < b / 2 || r > 200;
+/** Wild land next to farms gets browner. */
+const brown = ([r, g, b]) => [r * 0.95, g * 0.76, b * 0.64];
 
 export class Ground {
   /**
@@ -23,30 +28,29 @@ export class Ground {
     this.sphere = sphere;
     this.world = world;
     const n = sphere.count;
-    /** Natural colours, never changes. */
+    /** Natural colours. */
     this.earth = new Uint8Array(n * 4);
     /** What the player sees. */
     this.tiles = new Uint8Array(n * 4);
     for (let i = 0; i < n; i++) {
       const p = tilePixel(sphere, i, earth.width, earth.height) * 4;
       const land = world.kind[i] !== KIND.WATER;
-      this.earth[i * 4] = earth.data[p];
-      this.earth[i * 4 + 1] = earth.data[p + 1];
-      this.earth[i * 4 + 2] = earth.data[p + 2];
+      const color = earth.data.subarray(p, p + 3);
+      this.earth.set(land || isSea(color) ? color : deep, i * 4);
       this.earth[i * 4 + 3] = (land ? FLAG.LAND : 0) | (world.americas[i] ? FLAG.AMERICAS : 0);
     }
-    /** 1 where a freed tile nearby has brought the colours back. */
+    /** 1 where a freed tile nearby brought the colours back. */
     this.healed = new Uint8Array(n);
     this.game = null;
-    for (let i = 0; i < n; i++) this.paint(i);
+    this.repaintAll();
   }
 
-  /** Start showing the state of a game. */
+  /** Show the state of a game. */
   attach(game) {
     this.game = game;
     this.healed.fill(0);
     for (let i = 0; i < this.sphere.count; i++) if (this.#wasFreed(i)) this.#heal(i);
-    this.paintAll();
+    this.repaintAll();
   }
 
   #wasFreed(i) {
@@ -58,18 +62,20 @@ export class Ground {
     for (const t of this.sphere.within(tile, 2)) this.healed[t] = 1;
   }
 
-  /** A tile was freed: colours return within two steps. */
+  /** Colours return within two steps, once these tiles are painted. @returns {number[]} */
   freed(tile) {
     this.#heal(tile);
-    this.repaint(tile, 2);
+    return [tile, ...this.sphere.within(tile, 2)];
   }
 
-  paintAll() {
-    for (let i = 0; i < this.sphere.count; i++) this.paint(i);
+  /** A tile changed, and maybe the land around it. */
+  repaint(tile, steps = 0) {
+    this.repaintAll([tile, ...this.sphere.within(tile, steps)]);
   }
-  repaint(tile, steps) {
-    this.paint(tile);
-    for (const t of this.sphere.within(tile, steps)) this.paint(t);
+  repaintAll(tiles = Array(this.sphere.count).keys()) {
+    for (const t of tiles) this.#paint(t);
+    /** The planet has to show new colours. */
+    this.changed = true;
   }
 
   #nextToFarm(i) {
@@ -82,7 +88,7 @@ export class Ground {
     return false;
   }
 
-  paint(i) {
+  #paint(i) {
     const { earth, tiles, world, game } = this;
     const o = i * 4;
     const kind = world.kind[i];
@@ -98,10 +104,13 @@ export class Ground {
       if (state === STATE.FARMED) {
         if (kind === KIND.HUB) color = !reach ? C.hubOutside : game.advisorReach[i] ? C.hub : C.hubLocked;
         else color = reach ? C.farm : C.farmOutside;
-      } else if (state === STATE.READY) color = C.ready;
-      else if (game?.partners.has(i)) color = C.partner;
-      else if (state === STATE.BUILT) color = mix(color, game?.typeAt(i) === 'CROPS' || !game ? C.crops : C.grown, 0.55);
-      else {
+      } else if (state === STATE.READY) {
+        color = C.ready;
+      } else if (game?.partners.has(i)) {
+        color = C.partner;
+      } else if (state === STATE.BUILT) {
+        color = mix(color, game?.typeAt(i) === 'CROPS' || !game ? C.crops : C.grown, 0.55);
+      } else {
         if (kind !== KIND.BARREN && !this.healed[i] && this.#nextToFarm(i)) color = brown(color);
         else if (this.healed[i]) color = lift(color, 1.18);
         if (reach) color = mix(color, C.reachTint, 0.16);
@@ -115,5 +124,3 @@ export class Ground {
   }
 }
 
-const mix = (a, b, t, k = 1) => [0, 1, 2].map((i) => (a[i] + (b[i] - a[i]) * t) * k);
-const lift = (a, k) => a.map((v) => Math.min(255, v * k));

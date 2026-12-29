@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""Packs the whole game into one HTML file that opens with a double click.
+"""Packs the whole game into one HTML file that opens with a double click, for a chat or an email.
 
     python3 tools/build_single_file.py        writes dist/field-of-tiles.html
 
-Handy for sending the game in a chat or an email. Every module, the font and the
-Earth map are stored inside the page and linked through its import map. Only
-three.js still comes from its CDN, so an internet connection is needed.
+Only three.js still comes from its CDN, so an internet connection is needed.
 """
 import base64
 import json
@@ -17,6 +15,10 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "dist", "field-of-tiles.html")
 ENTRY = "js/main.js"
+ENTRY_TAG = re.compile(rf'<script type="module" src="{ENTRY}"([^>]*)></script>')
+IMPORT_MAP = re.compile(r'<script type="importmap">(.*?)</script>', re.S)
+STYLE = re.compile(r'<link rel="stylesheet" href="([^"]+)">')
+HOME_SCREEN = re.compile(r'<link rel="(?:apple-touch-icon|manifest)"[^>]*>\n')
 IMPORT = re.compile(r"""(\bfrom\s+|\bimport\s+)(['"])(\.{1,2}/[^'"]+)\2""")
 ASSET = re.compile(r"""(['"])(assets/[\w./-]+)\1""")
 CSS_URL = re.compile(r"""url\(['"]?(?!data:)([^'")]+)['"]?\)""")
@@ -33,10 +35,10 @@ def data_url(path):
         return f"data:{kind};base64,{base64.b64encode(f.read()).decode()}"
 
 
-def replace_once(text, old, new):
-    if text.count(old) != 1:
-        sys.exit(f"index.html should contain this exactly once: {old}")
-    return text.replace(old, new)
+def style(path):
+    folder = os.path.dirname(path)
+    css = CSS_URL.sub(lambda m: f"url({data_url(os.path.normpath(os.path.join(folder, m.group(1))))})", read(path))
+    return f"<style>\n{css}</style>"
 
 
 def collect(path, modules):
@@ -58,22 +60,16 @@ def main():
     modules = {}
     collect(ENTRY, modules)
 
-    html = read("index.html")
-    found = re.search(r'<script type="importmap">(.*?)</script>', html, re.S)
-    if not found:
-        sys.exit("index.html has no import map")
-    imports = json.loads(found.group(1))
+    html = HOME_SCREEN.sub("", read("index.html"))  # one file cannot go on a home screen
+    if len(ENTRY_TAG.findall(html)) != 1 or len(IMPORT_MAP.findall(html)) != 1:
+        sys.exit(f"index.html should have one import map and load {ENTRY} once")
+    imports = json.loads(IMPORT_MAP.search(html).group(1))
     for path, source in modules.items():
         code = base64.b64encode(source.encode("utf-8")).decode()
         imports["imports"][f"game/{path}"] = f"data:text/javascript;charset=utf-8;base64,{code}"
-
-    css = CSS_URL.sub(lambda m: f"url({data_url(os.path.normpath(os.path.join('css', m.group(1))))})", read("css/style.css"))
-    html = html.replace(found.group(0), f'<script type="importmap">{json.dumps(imports)}</script>')
-    html = re.sub(r'<link rel="(?:apple-touch-icon|manifest)"[^>]*>\n', "", html)  # one file cannot go on a home screen
-    html = replace_once(html, '<link rel="stylesheet" href="css/style.css">', f"<style>\n{css}</style>")
-    html, found = re.subn(rf'<script type="module" src="{ENTRY}"([^>]*)></script>', lambda m: f"<script type=\"module\"{m.group(1)}>import 'game/{ENTRY}';</script>", html)
-    if found != 1:
-        sys.exit(f"index.html should load {ENTRY} exactly once")
+    html = IMPORT_MAP.sub(lambda m: f'<script type="importmap">{json.dumps(imports)}</script>', html)
+    html = STYLE.sub(lambda m: style(m.group(1)), html)
+    html = ENTRY_TAG.sub(lambda m: f"<script type=\"module\"{m.group(1)}>import 'game/{ENTRY}';</script>", html)
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:

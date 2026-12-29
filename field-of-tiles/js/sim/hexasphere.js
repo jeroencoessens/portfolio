@@ -1,11 +1,10 @@
 /**
- * The hexagon planet. Subdivides an icosahedron in the same order as the Unity
- * Hexasphere asset, so tile numbers are identical in both versions.
+ * The hexagon planet: a subdivided icosahedron with the tile numbers of the Unity version.
  *
- * Coordinates are three.js style (right-handed): x is mirrored compared to Unity.
- * All positions are unit vectors; the view multiplies them by the planet radius.
+ * Right-handed coordinates, so x is mirrored compared to Unity. Positions are unit vectors.
  */
-/** World units between two tile centres. Fixed, so bigger planets simply have more tiles. */
+
+/** World units between two tile centres. */
 const TILE_SIZE = 4.015;
 
 const PHI = Math.fround(1.61803399);
@@ -19,71 +18,77 @@ const FACES = [
   [8, 4, 5], [8, 5, 2], [1, 0, 6], [11, 1, 6], [3, 9, 11], [6, 10, 7], [3, 11, 7], [11, 6, 7], [6, 0, 10], [9, 1, 11],
 ];
 
-export class Hexasphere {
-  /** @param {number} divisions 90 gives 81,002 tiles, the size used in the Unity scene. */
-  constructor(divisions) {
-    this.divisions = divisions;
-    const n = divisions;
-    const count = (this.count = 10 * n * n + 2);
-    const grid = new Float32Array(count * 3); // points on the flat icosahedron, Unity coordinates
-    let used = 0;
-    const add = (x, y, z) => {
-      grid[used * 3] = x;
-      grid[used * 3 + 1] = y;
-      grid[used * 3 + 2] = z;
-      return used++;
-    };
-    for (const c of CORNERS) add(...c);
+/** Cuts every face into n rows of triangles.
+ * @returns the points on the flat icosahedron in Unity coordinates, and which ones touch, six per point */
+function subdivide(n, count) {
+  const grid = new Float32Array(count * 3);
+  let used = 0;
+  const add = (x, y, z) => {
+    grid[used * 3] = x;
+    grid[used * 3 + 1] = y;
+    grid[used * 3 + 2] = z;
+    return used++;
+  };
+  for (const c of CORNERS) add(...c);
 
-    // Points between two points, reusing the shared ones along icosahedron edges.
-    const edges = new Map();
-    const between = (a, b, steps) => {
-      const out = [a];
-      for (let i = 1; i < steps; i++) {
-        const t = i / steps;
-        const at = (k) => grid[a * 3 + k] + (grid[b * 3 + k] - grid[a * 3 + k]) * t;
-        out.push(add(at(0), at(1), at(2)));
-      }
-      if (steps > 0) out.push(b);
-      return out;
-    };
-    const edge = (a, b) => {
-      const forward = edges.get(a * 12 + b);
-      if (forward) return forward;
-      const reverse = edges.get(b * 12 + a);
-      const line = reverse ? [...reverse].reverse() : between(a, b, n);
-      edges.set(a * 12 + b, line);
-      return line;
-    };
+  // Points between two points, reusing the shared ones along icosahedron edges.
+  const edges = new Map();
+  const between = (a, b, steps) => {
+    const out = [a];
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const at = (k) => grid[a * 3 + k] + (grid[b * 3 + k] - grid[a * 3 + k]) * t;
+      out.push(add(at(0), at(1), at(2)));
+    }
+    if (steps > 0) out.push(b);
+    return out;
+  };
+  const edge = (a, b) => {
+    const forward = edges.get(a * 12 + b);
+    if (forward) return forward;
+    const reverse = edges.get(b * 12 + a);
+    const line = reverse ? [...reverse].reverse() : between(a, b, n);
+    edges.set(a * 12 + b, line);
+    return line;
+  };
 
-    const near = new Int32Array(count * 6).fill(-1);
-    const link = (a, b) => {
-      for (let k = a * 6; k < a * 6 + 6; k++) {
-        if (near[k] === b) return;
-        if (near[k] === -1) {
-          near[k] = b;
-          return;
-        }
-      }
-    };
-    const triangle = (a, b, c) => {
-      link(a, b); link(a, c); link(b, a); link(b, c); link(c, a); link(c, b);
-    };
-    for (const [c0, c1, c2] of FACES) {
-      const left = edge(c0, c1);
-      const right = edge(c0, c2);
-      let prev;
-      let row = [c0];
-      for (let i = 1; i <= n; i++) {
-        prev = row;
-        row = i === n ? edge(c1, c2) : between(left[i], right[i], i);
-        triangle(prev[0], row[0], row[1]);
-        for (let j = 1; j < i; j++) {
-          triangle(prev[j], row[j], row[j + 1]);
-          triangle(prev[j - 1], prev[j], row[j]);
-        }
+  const near = new Int32Array(count * 6).fill(-1);
+  const link = (a, b) => {
+    for (let k = a * 6; k < a * 6 + 6; k++) {
+      if (near[k] === b) return;
+      if (near[k] === -1) {
+        near[k] = b;
+        return;
       }
     }
+  };
+  const triangle = (a, b, c) => {
+    link(a, b); link(a, c); link(b, a); link(b, c); link(c, a); link(c, b);
+  };
+  for (const [c0, c1, c2] of FACES) {
+    const left = edge(c0, c1);
+    const right = edge(c0, c2);
+    let prev;
+    let row = [c0];
+    for (let i = 1; i <= n; i++) {
+      prev = row;
+      row = i === n ? edge(c1, c2) : between(left[i], right[i], i);
+      triangle(prev[0], row[0], row[1]);
+      for (let j = 1; j < i; j++) {
+        triangle(prev[j], row[j], row[j + 1]);
+        triangle(prev[j - 1], prev[j], row[j]);
+      }
+    }
+  }
+  return { grid, near };
+}
+
+export class Hexasphere {
+  /** @param {number} divisions 90 gives 81,002 tiles */
+  constructor(divisions) {
+    this.divisions = divisions;
+    const count = this.count = 10 * divisions ** 2 + 2;
+    const { grid, near } = subdivide(divisions, count);
 
     /** Tile centres as unit vectors, xyz per tile. */
     this.centers = new Float32Array(count * 3);
@@ -102,7 +107,7 @@ export class Hexasphere {
     this.stamp = 0;
     /** Typical distance between two neighbouring tile centres, in radians. */
     this.spacing = Math.sqrt((4 * Math.PI) / count / (Math.sqrt(3) / 2));
-    /** Planet radius in world units: 300 on the standard planet, as in Unity. */
+    /** Planet radius in world units. */
     this.radius = TILE_SIZE / this.spacing;
   }
 
@@ -161,6 +166,16 @@ export class Hexasphere {
     return this.neighbours[i * 6 + 5] === -1 ? 5 : 6;
   }
 
+  /** @returns {number[]} unit vector */
+  centerOf(i) {
+    return [this.centers[i * 3], this.centers[i * 3 + 1], this.centers[i * 3 + 2]];
+  }
+  /** @returns {number[]} unit vector */
+  cornerOf(i, k) {
+    const at = i * 18 + k * 3;
+    return [this.vertices[at], this.vertices[at + 1], this.vertices[at + 2]];
+  }
+
   /** @returns {number[]} */
   neighboursOf(i) {
     return Array.from(this.neighbours.subarray(i * 6, i * 6 + this.sides(i)));
@@ -190,18 +205,20 @@ export class Hexasphere {
   }
 
   /**
-   * The tile at a point and its neighbours, nearest first. `distance` runs from
-   * the point to the middle of each tile, where 1 is half a tile: its edge.
-   * @returns {{tile:number, distance:number}[]}
+   * The tile at a point and its neighbours, nearest first.
+   * @returns {{tile:number, distance:number}[]} distance 1 is the edge of a tile
    */
   around(x, y, z, tile) {
     const { centers: c } = this;
     return [tile, ...this.neighboursOf(tile)]
-      .map((t) => ({ tile: t, distance: (2 * Math.hypot(x - c[t * 3], y - c[t * 3 + 1], z - c[t * 3 + 2])) / this.spacing }))
+      .map((t) => ({
+        tile: t,
+        distance: (2 * Math.hypot(x - c[t * 3], y - c[t * 3 + 1], z - c[t * 3 + 2])) / this.spacing,
+      }))
       .sort((a, b) => a.distance - b.distance);
   }
 
-  /** Nearest tile to a direction, walking over the grid from `from`. */
+  /** Nearest tile to a direction, searching from `from`. */
   tileAt(x, y, z, from = 0) {
     const { centers: c, neighbours: near } = this;
     let best = from;
@@ -223,8 +240,7 @@ export class Hexasphere {
   }
 
   tileAtLatLon(lat, lon) {
-    const p = latLonToUnit(lat, lon);
-    return this.tileAt(p[0], p[1], p[2]);
+    return this.tileAt(...latLonToUnit(lat, lon));
   }
 
   latLon(i) {
@@ -237,6 +253,10 @@ export class Hexasphere {
     const c = this.centers;
     const d = c[a * 3] * c[b * 3] + c[a * 3 + 1] * c[b * 3 + 1] + c[a * 3 + 2] * c[b * 3 + 2];
     return Math.acos(Math.min(1, Math.max(-1, d)));
+  }
+  /** The same in steps from tile to tile. */
+  steps(a, b) {
+    return this.angleBetween(a, b) / this.spacing;
   }
 }
 

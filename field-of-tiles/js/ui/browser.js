@@ -1,0 +1,22 @@
+/** What depends on the browser the game runs in. */
+import { h } from './dom.js';
+
+/** On an iPhone or iPad, but not from the home screen. A save is deleted there after a week without a visit. */
+export const forgets = () => navigator.standalone === false;
+
+/** Copy a text. The button says how it went. */
+export async function copy(text, control) {
+  const label = control.querySelector('span');
+  const before = control.dataset.label ??= label.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    label.textContent = 'Copied';
+  } catch { // not allowed: show the text, to copy it by hand
+    const area = h('textarea', { rows: 4, readonly: true, 'aria-label': 'Copy this text' });
+    area.value = text;
+    control.closest('.row, .inside').after(area);
+    area.select();
+    label.textContent = 'Press Ctrl or ⌘ + C';
+  }
+  setTimeout(() => { label.textContent = before; }, 2500);
+}

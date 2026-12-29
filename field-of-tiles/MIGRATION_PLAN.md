@@ -30,17 +30,25 @@ js/config/   economy.js    every number that shapes pacing (start here)
              daily.js      friends and their stories, questions, goals of the day
              farmers.js    who you can talk with, and what is said
              look.js       colours and light
-js/sim/      hexasphere, worldgen, rng, states, game (the rules), missions, wildlife, guardians,
-             tutorial, walker, save, bot (the automatic player behind the forecast),
-             clock, wild, days (everything that goes on while the game is closed),
-             atlas (cities, regions, where you are), talks (talking with farmers),
-             lessons (what regions teach each other), impact (what freed tiles stand for)
-js/view/     scene, planet, ground, props, models, shapes, animals, people, creatures,
-             player, vehicles, markers, particles, sky, camera, portraits, materials, place, pace
-js/ui/       hud, labels, pins, hints, help, panels, today, talk, travel, trip (the card for
-             every flight), data, source, lab, chart, landbar, start, input, sound,
-             situation, share, pictures, icons, dom
-js/main.js   connects the three
+js/sim/      the rules: game, states, hexasphere, worldgen, rng, vector, walker, tutorial,
+             missions, wildlife, guardians, atlas (cities and regions), talks, lessons,
+             clock, wild and days (what goes on while the game is closed), impact, save,
+             bot (the automatic player behind the forecast)
+js/view/     scene puts everything together, reactions shows what happens in the game
+             planet, ground, sky, life             the planet and what moves over it
+             props, models, shapes                 what stands on the tiles
+             animals, bodies, creatures            animals
+             people, characters, player, vehicles  people
+             markers, particles, effects, camera, portraits, materials, place, motion, pace
+js/ui/       hud puts the screen together: resources, quest, notes, tools, actions, questions
+             situation   what you can do right here
+             panels      opens the menus in menus/, one file for each
+             labels, pins, globe, trip, compass    names, faces and travelling
+             start, setup, reveal                  before and after the tutorial
+             input, keys, tap, layout, hints, news, sound, share, browser
+             parts, dom, format, icons, pictures   what the interface is made of
+js/app.js    connects the three, js/main.js starts it
+css/         base (colours, buttons), screen, world (labels), menus, start
 tests/       rules and parity tests, plus a script that plays the real page
 tools/       local server, single-file export, comparison of economies, simulation of
              several days, mask baking, test runner
@@ -55,12 +63,12 @@ gallery.html every model on one page
 | `WorldGenerator.HexaModification` | `sim/worldgen.js`, `sim/rng.js` | Includes a port of .NET's seeded `System.Random`. The same numeric seed gives the same farm layout, apart from possible differences on coastlines (Unity compresses its mask textures). |
 | Four overlapping tile dictionaries | One state per tile in `sim/game.js` | They caused most of the save and occupancy bugs listed in `CODEBASE_AUDIT.md`. |
 | `NegativeTile`, `NeutralTile`, `NPCBehaviour` | Rules in `sim/game.js`, looks in `view/props.js` and `view/models.js` | |
-| `BuildingMenu`, `BuildItem`, `TradeResources` | `config/economy.js`, `ui/panels.js` | |
+| `BuildingMenu`, `BuildItem`, `TradeResources` | `config/economy.js`, `ui/menus/build.js`, `ui/menus/shop.js` | |
 | `MissionManager` | `sim/missions.js` | One mission at a time plus a queue, as in Unity. |
 | `AnimalPhotoManager`, `Habitat/*` | `sim/wildlife.js` | 77 species in 12 land regions, same rarity weights. Two small regions are topped up with city wildlife, so the codex has 79 entries. |
 | `GuardianControls`, `WalkingAgent` | `sim/guardians.js` | Free a guardian's area to get a boat, bus or plane. Unity has three guardians, all in Europe. Here every region has one. |
 | `SaveLoad`, `PlayerData` | `sim/save.js` | 3 slots in browser storage, versioned. Saves can be copied as text to another device. |
-| `TutorialSteps`, onboarding world | `sim/tutorial.js`, `ui/hints.js`, `ui/help.js` | **Redesigned**, see section 5. |
+| `TutorialSteps`, onboarding world | `sim/tutorial.js`, `ui/quest.js`, `ui/hints.js`, `ui/menus/help.js` | **Redesigned**, see section 5. |
 | `TouchInputController.QuickZoom` | `view/camera.js`, `view/markers.js` | When a Partner grows, the camera pulls back, the new land lights up, and the camera returns to where it was. It stays put while a menu is open and when the device asks for less motion. |
 | `UnityGmail`, `IAP/` | Not ported | The mail script contains a personal address, and the purchases were simulated. The shop keeps its resource trades and the donation link. |
 | Third-party `A_*` packs | Not ported | Replaced by our own primitives, so the build does not redistribute paid assets. |
@@ -87,15 +95,15 @@ The web version teaches the core loop **in the real world, by doing it**, in fiv
 
 | # | Goal on screen | What it teaches | What helps |
 |---|---|---|---|
-| 1 | Build your first **Partner** here | Partners give you influence | The tile glows, then the BUILD button |
+| 1 | Build your first **Partner** here | Partners give you influence | The tile glows, then the Build button |
 | 2 | Stand on a **red tile** to gather support | Influence lets you change farms | An arrow points the way |
-| 3 | The residents are ready. **Liberate** this tile! | Purple means ready | The LIBERATE button |
-| 4 | Give the land back: grow a **Forest** | Freed land earns for you | The BUILD button |
+| 3 | The residents are ready. **Liberate** this tile! | Purple means ready | The Liberate button |
+| 4 | Give the land back: grow a **Forest** | Freed land earns for you | The Build button |
 | 5 | Bring signups to your **Partner** | Investing grows your reach | An arrow points the way |
 
 Then the camera pulls back to show the whole planet in red: *this is what is left*. That is the point of the game, so it is where the tutorial ends.
 
-Everything else (hubs, insight, talks, missions, wildlife, wild places, guardians, auto-walk, water, far-away Partners) gets one hint the first time the player meets it. Only its title appears, for six seconds, and "More" opens the explanation. After that the hint moves to the Help button, which counts the ones nobody opened. The Help menu keeps them all, next to a summary of the five steps, the resources and the controls.
+Everything else (hubs, insight, talks, missions, wildlife, wild places, guardians, auto-walk, water, far-away Partners) gets one hint the first time the player meets it. Only its title appears, for six seconds, and "More" opens the explanation. After that the hint moves to the Menu button, which counts the ones nobody opened. Help keeps them all, next to a summary of the five steps, the resources and the controls.
 
 A small button in the bottom left corner sometimes offers background information, such as "What do we get back for it?". The answer opens only if the player is curious.
 
@@ -124,6 +132,8 @@ Where it makes sense, each one has a number or switch in `config/economy.js`.
 19. **Two save problems are gone.** In Unity, buildings far away earn nothing after loading until you come near, and an unfinished mission is replaced by a new random one.
 20. **You begin where you like.** Unity always starts in Germany. Here the first screen is the planet: tap a place, or take the city the game suggests from the clock of the device. Planets from before this change keep their start.
 21. **Pity became insight.** You also get it at crops, at a forest and from a talk, and there nobody deserves pity. It is what you learn from people, animals and places. In the code and in saves it is still `PITY`, so older planets keep working.
+22. **More life on the planet.** The colours of the land are those of Unity. The coasts, the shadows of clouds, the sloping edges of the tiles, the light on the globe, and the birds and butterflies over freed land are ours. When you free a tile, the colours come back in a wave.
+23. **One quiet interface.** The Unity screens have a colour for every button. Here everything that is always there looks the same, and a colour means that something can be done now.
 
 ## 7. Added after the move: people, and reasons to come back
 
@@ -131,14 +141,14 @@ The Unity game had no people to talk with, and one reason to come back: a free g
 
 | Part | Files | What it adds |
 |---|---|---|
-| Talking with farmers | `config/farmers.js`, `sim/talks.js`, `ui/talk.js`, `ui/pins.js`, `view/people.js` | Sixteen farmers with a story, at least one in every land region. The right question frees the farm and makes a Partner, anywhere on the planet. Others come up to you now and then. You can read every talk again. |
-| Going anywhere | `sim/atlas.js`, `ui/travel.js`, `ui/trip.js`, `ui/pins.js`, `ui/start.js`, `view/vehicles.js` | You choose where to begin, and fly to farmers, 51 big cities, guardians and your own Partners for free. One menu lists them all, and every flight asks first. |
-| What freed land means | `sim/impact.js`, `config/facts.js`, `ui/data.js` | The Data menu turns your freed tiles into land, animals and greenhouse gas on the real Earth, with the sum and its sources. |
-| Lessons | `sim/lessons.js`, `ui/talk.js` | Every region has something that already works. Talk with a farmer there, and it works on the whole planet. |
+| Talking with farmers | `config/farmers.js`, `sim/talks.js`, `ui/menus/talk.js`, `ui/pins.js`, `view/people.js` | Sixteen farmers with a story, at least one in every land region. The right question frees the farm and makes a Partner, anywhere on the planet. Others come up to you now and then. You can read every talk again. |
+| Going anywhere | `sim/atlas.js`, `ui/menus/travel.js`, `ui/trip.js`, `ui/pins.js`, `ui/setup.js`, `view/vehicles.js` | You choose where to begin, and fly to farmers, 51 big cities, guardians and your own Partners for free. One menu lists them all, and every flight asks first. |
+| What freed land means | `sim/impact.js`, `config/facts.js`, `ui/menus/data.js` | The Planet menu turns your freed tiles into land, animals and greenhouse gas on the real Earth, with the sum and its sources. |
+| Lessons | `sim/lessons.js`, `ui/menus/talk.js` | Every region has something that already works. Talk with a farmer there, and it works on the whole planet. |
 | Wild places | `sim/wild.js`, `sim/clock.js` | Freed land that grows in real time. The longer it takes, the rarer the animal that moves in. |
 | Hours away | `sim/days.js` | Buildings earn a little while the game is closed. |
-| Friends | `config/daily.js`, `ui/today.js` | Three animals from the freed farms. Each visit tells the next part of a story, followed by a fact with its source. |
-| Goals and a question | `config/daily.js`, `ui/today.js` | Three small goals a day, and a question to guess at before the answer opens. |
+| Friends | `config/daily.js`, `ui/menus/today.js`, `ui/menus/friend.js` | Three animals from the freed farms. Each visit tells the next part of a story, followed by a fact with its source. |
+| Goals and a question | `config/daily.js`, `ui/menus/today.js` | Three small goals a day, and a question to guess at before the answer opens. |
 
 The rules behind them, worth keeping when you add something:
 
@@ -162,5 +172,5 @@ The rules behind them, worth keeping when you add something:
 - After the build, the rules were compared with the Unity code once more, separately from the first reading. The base numbers matched. The touch distances, the rule for where you can build and a few timings did not, and were corrected. What still differs is in section 6.
 - `tests/play.js` plays the real page through its own buttons, talks included. The tutorial was completed this way on three planet sizes.
 - Starting was checked from all 51 cities on four planet sizes: always in the same region, and with the tutorial working. Planets from the version before were loaded without changes.
-- Layouts were checked at 14 sizes from 320 × 568 to 2560 × 1440 pixels, upright and sideways, in an emulated viewport.
+- Layouts were checked at 15 sizes from 320 × 568 to 2560 × 1440 pixels, upright and sideways, in an emulated viewport: nothing overlaps, nothing is cut off, and how much of the middle stays free.
 - The first minutes, the Today menu, a talk and the version on the home screen were also tried in Safari in the iPhone simulator (iOS 27). A real phone was not part of these checks.

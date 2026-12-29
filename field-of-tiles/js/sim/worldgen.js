@@ -27,7 +27,7 @@ function landmask() {
 
 const f = Math.fround;
 const PI = f(Math.PI);
-/** Pixel for a tile in an equirectangular image, using the same float maths as Unity. */
+/** Pixel of a tile in an equirectangular image, with the rounding of Unity. */
 export function tilePixel(sphere, i, width, height) {
   const c = sphere.centers;
   const lat = f(Math.asin(Math.min(1, Math.max(-1, c[i * 3 + 1]))));
@@ -70,7 +70,7 @@ export function generateWorld(sphere, seed, cfg) {
     } else if (random.next(0, 100) <= cfg.cropsThreshold) {
       kind[i] = KIND.CROPS;
       counts.crops++;
-      random.next(0, 360); // Unity draws a rotation here; keep the sequence aligned
+      random.next(0, 360); // keeps the random sequence aligned with Unity
     }
   }
   return { seed, kind, americas, counts, thresholds: { ...cfg } };
