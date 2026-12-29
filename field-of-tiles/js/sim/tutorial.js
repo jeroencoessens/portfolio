@@ -93,11 +93,9 @@ export class Tutorial {
       case 'grow': {
         const missing = g.econ.tutorial.forestCost - g.resources.SIGNUPS;
         if (missing > 0) return make(text.need, nearestFarm(), null, missing);
-        if (g.isSite(here) && g.reach[here]) return make(text.act, here, 'build');
-        return make(
-          text.go,
-          g.isSite(this.farm) ? this.farm : g.nearest(here, (t) => g.isSite(t) && g.reach[t] > 0) ?? this.home,
-        );
+        const freed = (t) => g.isSite(t) && g.state[t] === STATE.FREED;
+        if (freed(here)) return make(text.act, here, 'build');
+        return make(text.go, freed(this.farm) ? this.farm : g.nearest(here, freed) ?? this.home);
       }
       default: {
         const missing = partner.left - g.resources.SIGNUPS;

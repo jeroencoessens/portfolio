@@ -92,7 +92,8 @@ const row = (...cells) => console.log(`| ${cells.join(' | ')} |`);
 
 const SHARES = { playing: 'Playing', buildings: 'Buildings', away: 'Hours away', waiting: 'Waiting for you' };
 const COUNTS = {
-  freed: 'Tiles freed', photos: 'Photos', signups: 'Signups left', votes: 'Votes left', pity: 'Insight left',
+  freed: 'Tiles freed', power: 'Signups per step', photos: 'Photos', signups: 'Signups left', votes: 'Votes left',
+  pity: 'Insight left',
 };
 const titles = ['Day', ...Object.values(SHARES), ...Object.values(COUNTS)];
 row(...titles);

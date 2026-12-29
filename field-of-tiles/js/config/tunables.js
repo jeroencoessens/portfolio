@@ -92,7 +92,7 @@ export const TUNABLES = [
     ]).concat([
       [
         'build.onlyFreed', 'Build only on freed land', 0, 1, 1,
-        'As in Unity. Turn off to build on wild land in your reach too.',
+        'As in Unity. Off also opens the wild land in your reach.',
       ],
       [
         'build.freedDiscount', 'Discount on freed land', 0, 0.9, 0.05,
@@ -133,6 +133,8 @@ export const TUNABLES = [
     id: 'pity', title: `${Insight} and auto-walk`, about: '',
     items: [
       ['pity.perTick', `${Insight} per step`, 0, 20, 1, 'On farms outside your reach and on peaceful tiles.'],
+      ['pity.interval', 'Seconds per step', 0.25, 10, 0.25, 'For every tile you touch.'],
+      ['pity.whileAutoWalking', 'Also during auto-walk', 0, 1, 1, 'As in Unity.'],
       ['pity.autoWalkPerSecond', 'Auto-walk cost per second', 0, 10, 1, ''],
     ],
   },
@@ -317,26 +319,27 @@ export const PRESETS = [
     name: 'Quick demo',
     about: 'For showing the whole loop in ten minutes.',
     changes: {
-      'farm.hits': 3, 'farm.hitInterval': 0.35, 'partner.baseCost': 15, 'partner.levelDelay': 1.5,
-      'income.interval': 10, 'build.inside.ADVISOR.cost': 300, 'build.inside.PARTNER.cost': 150, 'missions.build': 2,
-      'missions.liberate': 3, 'movement.sprint': 8.5, 'movement.farSprint': 13,
+      ...OUR_CHANGES, 'farm.hits': 3, 'farm.hitInterval': 0.35, 'pity.interval': 1, 'liberation.pityCost': 1,
+      'partner.baseCost': 15, 'partner.levelDelay': 1.5, 'income.interval': 10, 'build.inside.ADVISOR.cost': 300,
+      'build.inside.PARTNER.cost': 150, 'missions.build': 2, 'missions.liberate': 3, 'movement.sprint': 8.5,
+      'movement.farSprint': 13,
     },
   },
   {
     name: 'Builder',
     about: 'Less standing around, more passive income.',
     changes: {
-      'farm.hits': 5, 'farm.signupsPerHit': 0, 'income.interval': 15, 'income.FOREST.perSecond': 0.5,
+      ...OUR_CHANGES, 'farm.hits': 5, 'farm.signupsPerHit': 0, 'income.interval': 15, 'income.FOREST.perSecond': 0.5,
       'income.SANCTUARY.perSecond': 2, 'income.RESERVE.perSecond': 0.5, 'income.TOWNSHIP.perSecond': 0.3,
-      'build.inside.FOREST.growth': 0.06,
+      'build.inside.FOREST.growth': 0.06, 'liberation.pityCost': 1,
     },
   },
   {
     name: 'Long haul',
-    about: `Growth costs more, and so does freeing a tile. Also with ${insight} as a real limit.`,
+    about: 'Growth costs more, and so does freeing a tile.',
     changes: {
-      'farm.hits': 10, 'partner.growth': 2.3, 'partner.freeLevels': 1, 'build.inside.FOREST.growth': 0.15,
-      'liberation.pityCost': 10, 'liberation.allowDebt': false,
+      ...OUR_CHANGES, 'farm.hits': 10, 'liberation.pityCost': 3, 'partner.growth': 2.3, 'partner.freeLevels': 1,
+      'build.inside.FOREST.growth': 0.15,
     },
   },
 ];

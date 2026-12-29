@@ -32,6 +32,8 @@ function pond(s, x, z, r) {
     .tube(r, r, 0.05, '#5f95bd', { at: [x, 0, z], sides: 11, vary: 0.02 });
 }
 
+const lily = (s, x, z, r = 0.12) => s.tube(r, r, 0.03, '#7fb04a', { at: [x, 0.05, z] });
+
 function house(s, x, z, turn, wall, roof, size = 1) {
   const c = Math.cos(turn), n = Math.sin(turn);
   const at = (dx, y, dz) => ({
@@ -52,6 +54,25 @@ const firs = (s, places) => places.forEach(([x, z, h]) => s.next([x, 0, z], true
 
 /** Spots around the middle of a tile, slowly further out. */
 const spiral = (i, from, step) => [Math.sin(i * 2.4) * (from + i * step), Math.cos(i * 2.4) * (from + i * step)];
+
+/** Petals or leaves on the grass. */
+function scatter(s, colors, count, from = 0.3, step = 0.07) {
+  s.next([0, 0, 0]);
+  for (let i = 0; i < count; i++) {
+    const [x, z] = spiral(i, from, step);
+    s.cone(0.09, 0.03, colors[i % colors.length], { at: [x, 0, z], turn: [0, i, 0], sides: 4, open: true });
+  }
+}
+
+function reeds(s, places) {
+  places.forEach(([x, z], i) => {
+    s.next([x, 0, z], true).spikes(x, z, 0.62, i % 2 ? '#8fa845' : '#a3b553', 5, i);
+    for (const [dx, h] of [[-0.07, 0.62], [0.09, 0.74]]) {
+      s.cone(0.02, h, '#8a9a4a', { at: [x + dx, 0, z], sides: 3, open: true, sway: 0.4 })
+        .tube(0.04, 0.04, 0.17, '#7a4a2c', { at: [x + dx, h - 0.06, z], sides: 5, sway: 0.4 });
+    }
+  });
+}
 
 /** A white building with columns, for Partners and Advisors. */
 function hall(s, { banner, gable }) {
@@ -162,9 +183,9 @@ export const MODELS = {
     for (const [x, z] of [[-0.55, 0.75], [0.95, 1.0], [0.15, 1.35], [0.95, -0.1]]) {
       s.next([x, 0, z], true).spikes(x, z, 0.42, '#a9b94c', 5);
     }
-    s.next([0.45, 0, 0.5])
-      .tube(0.13, 0.13, 0.03, '#7fb04a', { at: [0.45, 0.05, 0.5] })
-      .tube(0.1, 0.1, 0.03, '#7fb04a', { at: [0.1, 0.05, 0.1] });
+    s.next([0.45, 0, 0.5]);
+    lily(s, 0.45, 0.5);
+    lily(s, 0.1, 0.1, 0.1);
   },
 
   SANCTUARY(s) {
@@ -210,6 +231,252 @@ export const MODELS = {
         .box(0.05, 0.24, 0.05, '#8c9698', { at: [x, 0.05, 1.15] })
         .box(0.56, 0.04, 0.48, '#2f4f8a', { at: [x, 0.28, 1.15], turn: [0.5, 0, 0] });
     }
+  },
+
+  // ── The same buildings in another style, see STYLES in config/content.js ──
+  BLOSSOM(s) {
+    const pinks = ['#f3a9c3', '#fbd3df', '#ee93b4', '#fde9ee'];
+    const places = [
+      [0.1, -0.1, 1.8], [-1.05, 0.3, 1.5], [1.15, 0.35, 1.5], [-0.6, -1.15, 1.5], [0.75, -1.15, 1.6], [-0.35, 1.2, 1.3],
+      [0.8, 1.3, 1.2],
+    ];
+    places.forEach(([x, z, h], i) => s.next([x, 0, z], true).tree(x, z, h, pinks[i % 4], '#6b4a3e'));
+    scatter(s, pinks, 22);
+  },
+  AUTUMN(s) {
+    const colors = ['#e58a2e', '#efb33a', '#d2652c', '#f0c552'];
+    const maples = [
+      [0.05, 0.05, 1.75], [-1.0, -0.6, 1.5], [0.95, -0.8, 1.55], [-1.0, 0.75, 1.35], [1.3, 0.35, 1.25], [-0.1, -1.45, 1.35],
+    ];
+    maples.forEach(([x, z, h], i) => s.next([x, 0, z], true).tree(x, z, h, colors[i % 4]));
+    for (const [x, z, h] of [[0.45, 0.95, 1.75], [-0.35, 1.35, 1.5], [-1.55, 0.05, 1.45], [0.5, -1.35, 1.7]]) {
+      s.next([x, 0, z], true)
+        .tube(h * 0.025, h * 0.04, h * 0.6, '#f1ece1', { at: [x, 0, z], sides: 5 })
+        .ball(h * 0.19, '#f3d567', { at: [x, h * 0.68, z], size: [1, 1.6, 1], vary: 0.13, sway: 0.5 });
+    }
+    scatter(s, colors, 22);
+  },
+
+  SUNFLOWERS(s) {
+    for (const [row, x] of [-1.05, 0, 1.05].entries()) {
+      s.next([x, 0, 0]).box(0.62, 0.06, 2.5, '#6b4a33', { at: [x, 0, 0] });
+      for (let i = 0; i < 5; i++) {
+        const z = -1.0 + i * 0.5, dx = (i % 2 ? 0.13 : -0.13), h = 0.95 + ((row + i * 2) % 3) * 0.14;
+        const face = { at: [x + dx, h - 0.05, z], turn: [0.45, 0, 0], sides: 8, sway: 0.3 };
+        const leaf = (side, y) => s.cone(0.07, 0.26, '#8fb545', {
+          at: [x + dx, h * y, z], turn: [0, 0, side * 1.15], size: [1, 1, 0.5], sides: 4, open: true, sway: 0.3,
+        });
+        s.next([x + dx, 0, z], true)
+          .cone(0.035, h, '#7c9f3f', { at: [x + dx, 0, z], sides: 4, open: true, sway: 0.3 })
+          .cone(0.29, 0.07, '#f8c62e', { ...face, vary: 0.1 })
+          .cone(0.21, 0.15, '#6b4426', { ...face, open: true });
+        leaf(1, 0.4);
+        leaf(-1, 0.52);
+      }
+    }
+  },
+  RICE(s) {
+    const WATER = '#6aa9ba', field = (x, z, w, y) => {
+      s.next([x, 0, z])
+        .box(w, y + 0.08, 1.02, '#a08450', { at: [x, 0, z] })
+        .box(w - 0.18, 0.02, 0.84, WATER, { at: [x, y + 0.07, z], vary: 0.03 });
+      const across = Math.round(w / 0.32) - 1;
+      for (let i = 0; i < across * 3; i++) {
+        const at = [x + (i % across - (across - 1) / 2) * 0.32, y + 0.07, z + (Math.floor(i / across) - 1) * 0.27];
+        for (const [lean, spin] of [[0.3, i], [0.75, i + 2.5]]) {
+          s.cone(0.08, 0.32, i % 3 ? '#b5dd55' : '#d3ea77', {
+            at, turn: [lean, spin, 0], size: [1, 1, 0.5], sides: 4, open: true, sway: 0.4,
+          });
+        }
+      }
+    };
+    // From high at the back to low at the front.
+    field(0, -1.05, 1.9, 0.2);
+    field(-0.62, 0, 1.6, 0.12);
+    field(0.87, 0, 1.36, 0.07);
+    field(0, 1.05, 1.9, 0.02);
+  },
+
+  SCHOOL(s) {
+    s.next([0, 0, 0]).tube(1.6, 1.64, 0.04, '#d8c9a4', { sides: 6 });
+    s.next([-0.1, 0, -0.55])
+      .box(2.1, 0.72, 0.8, '#f3d483', { at: [-0.1, 0.03, -0.6] })
+      .roof(0.98, 0.4, 2.3, '#4c7fa8', { at: [-0.1, 0.75, -0.6], turn: [0, Math.PI / 2, 0] });
+    for (const x of [-0.95, -0.6, 0.4, 0.75]) s.box(0.22, 0.28, 0.86, WINDOW, { at: [x, 0.28, -0.6] });
+    // The entrance has a small tower with a clock.
+    s.next([-0.1, 0, -0.3])
+      .box(0.52, 1.25, 0.5, '#f7e3ad', { at: [-0.1, 0.03, -0.36] })
+      .cone(0.46, 0.42, '#3f6d92', { at: [-0.1, 1.28, -0.36], turn: [0, Math.PI / 4, 0], sides: 4 })
+      .box(0.24, 0.4, 0.03, WOOD_DARK, { at: [-0.1, 0.03, -0.1] })
+      .tube(0.13, 0.13, 0.03, '#fffdf6', { at: [-0.1, 0.98, -0.11], turn: [Math.PI / 2, 0, 0], sides: 10 })
+      .box(0.02, 0.09, 0.02, WOOD_DARK, { at: [-0.1, 0.98, -0.07] });
+    // The playground: a slide, sand and stepping stones.
+    s.next([0.95, 0, 0.6])
+      .box(0.05, 0.55, 0.05, '#e58a2e', { at: [1.2, 0, 0.35] })
+      .box(0.05, 0.55, 0.05, '#e58a2e', { at: [0.95, 0, 0.35] })
+      .box(0.32, 0.05, 0.28, '#f0b23a', { at: [1.08, 0.5, 0.4] })
+      .box(0.28, 0.04, 0.85, '#5fb39a', { at: [1.08, 0.24, 0.86], turn: [0.62, 0, 0] });
+    s.next([-0.95, 0, 0.7]).tube(0.42, 0.44, 0.07, '#ecd9a0', { at: [-0.95, 0.03, 0.7], sides: 8 })
+      .ball(0.13, '#5f9dc9', { at: [-0.85, 0.2, 0.62] });
+    ['#efb33a', '#5fb39a', '#e58a2e', '#5f9dc9'].forEach((color, i) => {
+      s.box(0.2, 0.03, 0.2, color, { at: [0.1, 0.03, 0.15 + i * 0.27] });
+    });
+    trees(s, [[-1.45, -0.2, 1.1], [1.35, -0.45, 1.25]]);
+  },
+  MARKET(s) {
+    s.next([0, 0, 0]).tube(1.62, 1.66, 0.04, '#d9cbaa', { sides: 10 });
+    const stall = (x, z, turn, color, goods) => {
+      const c = Math.cos(turn), n = Math.sin(turn);
+      const at = (dx, y, dz, tilt = 0) => ({ at: [x + dx * c + dz * n, y, z - dx * n + dz * c], turn: [tilt, turn, 0] });
+      s.next([x, 0, z]);
+      for (const dx of [-0.42, 0.42]) {
+        s.box(0.05, 0.86, 0.05, WOOD, at(dx, 0.03, -0.22)).box(0.05, 0.7, 0.05, WOOD, at(dx, 0.03, 0.24));
+      }
+      for (let i = 0; i < 5; i++) {
+        s.box(0.2, 0.04, 0.72, i % 2 ? '#fbf6ea' : color, at(-0.4 + i * 0.2, 0.78, 0.02, 0.3));
+      }
+      s.box(0.9, 0.3, 0.3, '#b98352', at(0, 0.03, 0.08));
+      goods.forEach((fruit, i) => s.ball(0.1, fruit, { ...at(-0.3 + i * 0.2, 0.39, 0.08), detail: 0 }));
+    };
+    stall(-0.95, -0.65, 0.95, '#5fa84a', ['#e58a2e', '#efc53a', '#8fc23f', '#c94f3f']);
+    stall(0.1, -1.1, 0, '#efb33a', ['#8fc23f', '#5f8f3a', '#c94f3f', '#e58a2e']);
+    stall(1.05, -0.4, -1.15, '#4c8fb5', ['#efc53a', '#e58a2e', '#9a5fa8', '#8fc23f']);
+    stall(-0.85, 0.75, 2.2, '#e07b4a', ['#8fc23f', '#efc53a', '#5f8f3a', '#e58a2e']);
+    s.next([0.15, 0, 0]).tube(0.4, 0.44, 0.16, '#c9b88f', { at: [0.15, 0.02, 0.02], sides: 8 });
+    trees(s, [[0.15, 0.02, 1.5]]);
+    s.next([0.85, 0, 0.9])
+      .tube(0.3, 0.3, 0.04, '#b98352', { at: [0.85, 0.36, 0.9], sides: 8 })
+      .tube(0.05, 0.07, 0.34, WOOD_DARK, { at: [0.85, 0.03, 0.9], sides: 5 });
+    for (const a of [0.4, 2.5, 4.6]) {
+      s.tube(0.11, 0.11, 0.22, '#c98f5a', { at: [0.85 + Math.sin(a) * 0.45, 0.03, 0.9 + Math.cos(a) * 0.45], sides: 6 });
+    }
+  },
+
+  DUCK_POND(s) {
+    pond(s, 0.05, 0.1, 1.15);
+    // A house on a small island.
+    s.next([-0.2, 0, -0.2]).ball(0.42, '#93b04c', { at: [-0.2, 0, -0.15], size: [1, 0.3, 0.9], vary: 0.1 });
+    house(s, -0.2, -0.2, 0.35, '#c98f5a', '#e0a63a', 0.62);
+    s.next([0.95, 0, 0.95]);
+    for (let i = 0; i < 4; i++) {
+      s.box(0.42, 0.05, 0.15, '#b98352', { at: [1.12 - i * 0.13, 0.12, 1.12 - i * 0.13], turn: [0, Math.PI / 4, 0] });
+    }
+    s.next([0.6, 0, -0.35]);
+    lily(s, 0.6, -0.35, 0.14);
+    lily(s, 0.75, 0.05, 0.1);
+    lily(s, -0.65, 0.5, 0.12);
+    reeds(s, [[-1.2, -0.45], [-0.95, 0.95], [1.3, -0.35], [0.35, 1.4]]);
+    trees(s, [[-1.0, -1.15, 1.7], [1.05, -1.2, 1.4]], '#9db54e');
+    s.next([1.5, 0, 0.35], true).bush(1.5, 0.35, 0.22);
+  },
+  MUD_BATH(s) {
+    s.next([0.3, 0, 0.35])
+      .tube(1.0, 1.06, 0.05, '#8a5f42', { at: [0.3, 0, 0.35], sides: 10 })
+      .tube(0.82, 0.84, 0.07, '#6b4630', { at: [0.32, 0, 0.33], sides: 9, vary: 0.02 })
+      .tube(0.3, 0.3, 0.08, '#8d6a56', { at: [0.55, 0, 0.12], sides: 7 })
+      .ball(0.12, '#6b4630', { at: [-0.25, 0.06, 0.6], size: [1.4, 0.5, 1] })
+      .ball(0.1, '#6b4630', { at: [0.9, 0.06, 0.75], size: [1.2, 0.5, 1] });
+    // A round hut with straw inside.
+    const turn = 0.5, front = (d) => [-1.0 + Math.sin(turn) * d, 0.08, -0.95 + Math.cos(turn) * d];
+    const lying = { turn: [Math.PI / 2, turn, 0], sides: 12 };
+    s.next([-1.0, 0, -0.95])
+      .tube(0.55, 0.55, 0.95, '#d98a4a', { at: front(-0.45), ...lying })
+      .tube(0.43, 0.43, 0.02, '#4a3226', { at: front(0.5), ...lying })
+      .ball(0.34, '#e2c15a', { at: front(0.52), size: [1.1, 0.42, 0.7], vary: 0.12 });
+    s.next([1.1, 0, -0.95])
+      .tube(0.3, 0.3, 0.46, '#e2c15a', { at: [0.85, 0.3, -1.05], turn: [Math.PI / 2, 0.4, 0], sides: 9 })
+      .tube(0.3, 0.3, 0.46, '#d9b54c', { at: [1.42, 0.3, -0.75], turn: [Math.PI / 2, 0.9, 0], sides: 9 });
+    s.next([-0.9, 0, 0.85]).ball(0.17, '#e58a2e', { at: [-0.9, 0.17, 0.85] });
+    trees(s, [[0.05, -1.35, 1.8], [-1.45, 0.35, 1.3]]);
+    for (const [x, z] of [[-0.75, 1.4], [0.6, 1.5], [1.5, 0.35]]) s.next([x, 0, z], true).spikes(x, z, 0.38, '#dcc458', 5);
+  },
+
+  WETLAND(s) {
+    pond(s, -0.55, -0.55, 0.85);
+    pond(s, 0.7, 0.55, 0.8);
+    pond(s, 0.95, -0.95, 0.42);
+    // Planks to walk on.
+    s.next([0, 0, 0]);
+    for (let i = 0; i < 9; i++) {
+      const d = 1.4 - i * 0.35;
+      s.box(0.29, 0.05, 0.52, i % 2 ? '#b98352' : '#a97546', { at: [-d * 0.62, 0.13, d * 0.78], turn: [0, 0.9, 0] });
+    }
+    s.next([0.8, 0, 0.7]);
+    for (const [x, z, r] of [[1.0, 0.75, 0.13], [0.6, 0.95, 0.1], [-0.85, -0.7, 0.13], [-0.45, -0.95, 0.1]]) lily(s, x, z, r);
+    s.ball(0.07, '#f3a9c3', { at: [1.0, 0.13, 0.75] }).ball(0.07, '#fde9ee', { at: [-0.85, 0.13, -0.7] });
+    reeds(s, [[-1.45, -0.55], [-0.95, -1.35], [0.15, -1.1], [1.55, 0.35], [0.2, 1.35], [1.0, 1.4], [1.45, -0.9], [-1.0, 0.35]]);
+    s.next([-1.35, 0, 1.0], true).bush(-1.35, 1.0, 0.24);
+  },
+  OLD_TREE(s) {
+    const BARK = '#7d5a43', greens = ['#7f9f45', '#93ae4b', '#6f9440', '#a0b653'];
+    s.next([0, 0, 0], true).tube(0.24, 0.36, 1.35, BARK, { sides: 8, vary: 0.09 });
+    for (const a of [0.3, 1.6, 2.9, 4.2, 5.4]) {
+      s.limb([Math.sin(a) * 0.2, 0.32, Math.cos(a) * 0.2], [Math.sin(a) * 0.72, 0.02, Math.cos(a) * 0.72], 0.13, 0.05, BARK, {
+        sides: 5,
+      });
+    }
+    for (const [a, up] of [[0.5, 1.9], [2.2, 2.0], [3.6, 1.85], [5.2, 2.05]]) {
+      s.limb([0, 1.1, 0], [Math.sin(a) * 0.85, up, Math.cos(a) * 0.85], 0.17, 0.08, BARK, { sides: 6 });
+    }
+    s.ball(0.12, '#3f2c22', { at: [0.02, 0.8, 0.27], size: [0.8, 1.2, 0.5] }); // somebody's front door
+    const crown = [
+      [0, 2.55, 0, 0.78], [1.0, 2.05, 0.5, 0.56], [0.75, 2.1, -0.75, 0.58], [-0.65, 2.1, -0.8, 0.56], [-1.05, 2.0, 0.35, 0.56],
+      [-0.1, 2.05, 0.95, 0.56],
+    ];
+    crown.forEach(([x, y, z, r], i) => {
+      s.ball(r, greens[i % 4], { at: [x, y, z], size: [1.1, 0.85, 1.1], turn: [0, i, 0], vary: 0.13, sway: 0.35 });
+    });
+    s.next([0.95, 0, 0.95])
+      .tube(0.03, 0.04, 0.13, '#f1ece1', { at: [0.95, 0, 0.95], sides: 5 })
+      .cone(0.12, 0.1, '#d9762f', { at: [0.95, 0.12, 0.95], sides: 7 })
+      .tube(0.025, 0.03, 0.09, '#f1ece1', { at: [1.12, 0, 0.82], sides: 5 })
+      .cone(0.09, 0.08, '#d9762f', { at: [1.12, 0.08, 0.82], sides: 7 });
+    for (const [x, z] of [[-1.2, 0.95], [1.4, -0.35], [-1.35, -0.5], [0.25, -1.45], [0.1, 1.5]]) {
+      s.next([x, 0, z], true).spikes(x, z, 0.5, '#8fae48', 6, x);
+    }
+  },
+
+  VERTICAL_FARM(s) {
+    s.next([0, 0, 0]).tube(1.45, 1.5, 0.06, '#cfd6d4', { sides: 12 });
+    const greens = ['#8fc23f', '#6fa83a', '#a9d04e'], tall = 0.55;
+    for (let i = 0; i < 5; i++) {
+      const y = 0.06 + i * tall;
+      s.next([0, y, 0])
+        .tube(0.74, 0.74, tall, '#a9d3d6', { at: [0, y, 0], sides: 8, vary: 0.06 })
+        .tube(0.92, 0.88, 0.1, '#f4f7f5', { at: [0, y + tall - 0.1, 0], sides: 8 });
+      for (let k = 0; k < 8; k++) {
+        const a = (k + 0.5) * (Math.PI / 4), at = [Math.sin(a) * 0.76, y + tall + 0.02, Math.cos(a) * 0.76];
+        if (i < 4) s.ball(0.2, greens[(k + i) % 3], { at, size: [1.25, 0.6, 0.8], turn: [0, a, 0], detail: 0, vary: 0.1 });
+      }
+    }
+    s.next([0, 2.8, 0]);
+    for (const x of [-0.36, 0.36]) s.box(0.6, 0.04, 0.95, '#2f4f8a', { at: [x, 2.9, 0], turn: [0.25, 0, 0] });
+    s.next([0, 0, 0.75]).box(0.4, 0.38, 0.16, '#5fb39a', { at: [0, 0.05, 0.7] });
+    for (const [x, z, color] of [[1.1, 0.55, '#8fc23f'], [0.8, 1.0, '#6fa83a'], [-1.05, 0.75, '#a9d04e']]) {
+      s.next([x, 0, z]).box(0.36, 0.18, 0.28, '#b98352', { at: [x, 0.05, z], turn: [0, x, 0] })
+        .ball(0.13, color, { at: [x, 0.27, z], size: [1.2, 0.8, 1], detail: 0 });
+    }
+  },
+  FERMENTERS(s) {
+    const COPPER = '#c9793f', PIPE = '#dfe5e6';
+    s.next([0, 0, 0]).tube(1.55, 1.6, 0.06, '#cfd6d4', { sides: 12 });
+    s.next([0, 0, -0.8])
+      .box(2.1, 0.75, 0.75, '#efe6d6', { at: [0, 0.05, -0.85] })
+      .roof(0.9, 0.3, 2.2, '#4a8f7e', { at: [0, 0.8, -0.85], turn: [0, Math.PI / 2, 0] });
+    for (const x of [-0.8, -0.4, 0.4, 0.8]) s.box(0.2, 0.26, 0.03, WINDOW, { at: [x, 0.3, -0.47] });
+    s.box(0.26, 0.42, 0.03, '#7a5136', { at: [0, 0.05, -0.47] });
+    for (const [x, z, r] of [[-0.85, 0.3, 0.44], [0.1, 0.55, 0.5], [1.0, 0.2, 0.4]]) {
+      s.next([x, 0, z])
+        .tube(r * 0.98, r, 0.12, '#8c9698', { at: [x, 0.05, z], sides: 12 })
+        .tube(r, r, r * 1.1, COPPER, { at: [x, 0.17, z], sides: 12, vary: 0.04 })
+        .ball(r, '#d98b4f', { at: [x, 0.17 + r * 1.1, z], size: [1, 0.75, 1], detail: 2, vary: 0.04 })
+        .tube(r * 0.13, r * 0.22, r * 0.75, COPPER, { at: [x, 0.17 + r * 1.75, z], sides: 7 })
+        .box(r * 0.5, r * 0.32, 0.04, '#7fd0c0', { at: [x, 0.35, z + r] });
+    }
+    s.next([0, 0.6, 0])
+      .limb([-0.85, 1.25, 0.3], [0.1, 1.4, 0.55], 0.045, 0.045, PIPE)
+      .limb([0.1, 1.4, 0.55], [1.0, 1.15, 0.2], 0.045, 0.045, PIPE)
+      .limb([1.0, 1.15, 0.2], [0.95, 0.95, -0.6], 0.045, 0.045, PIPE);
   },
 
   PARTNER(s) {

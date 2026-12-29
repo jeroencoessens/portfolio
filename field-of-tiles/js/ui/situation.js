@@ -48,6 +48,8 @@ function possible(game, walker, goal) {
 function statusLine(game, walker, goal) {
   const { econ, powers, resources, state, wild } = game;
   const here = walker.tile;
+  const insight = (tiles) => (econ.pity.whileAutoWalking || !walker.auto) &&
+    { type: 'PITY', n: tiles.reduce((sum, t) => sum + game.insightAt(t), 0) };
   if (walker.flying) return { text: 'Flying. Land to help tiles.' };
 
   const farms = game.workingOn();
@@ -70,7 +72,7 @@ function statusLine(game, walker, goal) {
     return {
       blocked: true,
       text: game.reach[blocked[0]] ? 'Industrial hub: needs an Advisor' : 'Outside your influence',
-      gain: { type: 'PITY', n: econ.pity.perTick * blocked.length },
+      gain: insight(blocked),
     };
   }
   const partner = game.partnerNear();
@@ -84,12 +86,12 @@ function statusLine(game, walker, goal) {
       gain: { type: partner.resource, n: -partner.left },
     };
   }
-  const place = wild.places.get(here), building = BUILDINGS[game.typeAt(here)];
+  const place = wild.places.get(here), building = BUILDINGS[game.styleAt(here)];
   if (place && !place.guest) {
     return { text: `${building.name}: ${duration(wild.left(place))} to go`, value: wild.progress(here), total: 1 };
   }
   if (!building || partner) return null;
-  return { text: `${building.name}: a peaceful place`, gain: { type: 'PITY', n: econ.pity.perTick } };
+  return { text: `${building.name}: a peaceful place`, gain: insight([here]) };
 }
 
 /** @returns {{buttons:(Button & {main:boolean, pulse:boolean})[], status:object|null}} */

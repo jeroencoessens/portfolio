@@ -6,6 +6,7 @@ import { add, length } from './vector.js';
 
 const STEP = 0.1; // seconds per simulation step
 const REACTION = 0.4; // seconds to decide or press a button
+const FLIGHT = 12; // seconds to fly to a Partner and walk on from there
 
 export class Bot {
   constructor(game, limit) {
@@ -57,11 +58,11 @@ export class Bot {
     }
   }
 
-  /** Walk to a tile, without touching anything on the way. */
+  /** Walk to a tile, or fly when that is quicker, without touching anything on the way. */
   go(tile, to = this.game.sphere.centerOf(tile)) {
     const { sphere, econ } = this.game;
     const distance = length(add(to, this.up, -1)) * sphere.radius;
-    if (distance > 0.01) this.wait(distance / Math.max(0.1, econ.movement.sprint), []);
+    if (distance > 0.01) this.wait(Math.min(FLIGHT, distance / Math.max(0.1, econ.movement.sprint)), []);
     this.tile = tile;
     this.up = to;
     this.game.here = tile;
@@ -186,6 +187,8 @@ export class Bot {
         return;
       }
     }
+    const elsewhere = game.nearest(here, (t) => game.canChange(t), 3 * sphere.divisions);
+    if (elsewhere !== undefined) return this.go(elsewhere);
     const deafFarm = game.nearest(here, (t) => game.state[t] === STATE.FARMED && !game.canChange(t), 40);
     if (deafFarm !== undefined) this.go(deafFarm);
     this.wait(5);

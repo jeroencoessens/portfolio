@@ -87,7 +87,7 @@ export class Trip {
       return { to: `to ${name}`, at: `with ${name}`, where: place, image: ['person', look], who };
     }
     if (tile === tutorial.home) return { to: 'home', at: 'home', where, sign: 'home' };
-    const guardian = guardians.list.find((g) => g.tile === tile);
+    const guardian = guardians.at(tile);
     if (guardian) {
       const { name, vehicle } = guardian;
       return { to: `to the ${name}`, at: `with the ${name}`, where, image: ['vehicle', vehicle] };
@@ -193,7 +193,7 @@ export class Trip {
   #land() {
     const { game, tile, app: { compass, globe, sphere, view, walker } } = this;
     const who = game.talks.at(tile);
-    if (!who && game.isOpen(tile) && !game.guardians.list.some((g) => g.tile === tile)) walker.place(tile);
+    if (!who && game.isOpen(tile) && !game.guardians.at(tile)) walker.place(tile);
     else {
       const point = (who ? view.place.doorstep(tile) : view.place.position(tile)).normalize().toArray();
       const away = (t) => Math.hypot(...sphere.centerOf(t).map((v, i) => v - point[i]));

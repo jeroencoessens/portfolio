@@ -128,7 +128,7 @@ kbd {
 }
 .orbit .back { grid-column: 2; display: grid; justify-items: center; gap: 8px; }
 .orbit .bar { min-height: 34px; font-size: 14px; }
-.orbit .btn { min-height: 54px; border-radius: var(--radius); background: var(--surface); font-size: 17px; }
+.orbit .btn { min-height: 54px; border-radius: var(--radius); font-size: 17px; }
 .orbit .tools { grid-column: 3; justify-self: end; }
 .orbit .plain { width: 48px; background: none; }
 .orbit.title { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }

@@ -7,6 +7,13 @@
 export const OUR_CHANGES = {
   'partner.maxCost': 100000, // otherwise another level is soon always the best buy
   'liberation.allowDebt': false,
+  // Insight comes slowly when you just stand somewhere, so freeing a tile costs less of it.
+  'pity.interval': 2,
+  'pity.whileAutoWalking': false,
+  'liberation.pityCost': 2,
+  // You can build on every green tile, for less where you freed the land.
+  'build.onlyFreed': false,
+  'build.freedDiscount': 0.25,
 };
 
 /**
@@ -36,7 +43,9 @@ export const UNITY_ECONOMY = {
 
   /** Insight. */
   pity: {
-    perTick: 1, // every farm.hitInterval, on peaceful tiles and farms outside your reach
+    perTick: 1, // every `interval`, on peaceful tiles and farms outside your reach
+    interval: 0.5, // seconds
+    whileAutoWalking: true,
     autoWalkPerSecond: 1,
   },
 

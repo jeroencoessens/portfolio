@@ -64,13 +64,6 @@ export class Hints {
     this.app.saveSettings();
   }
 
-  /** Someone waits for a build button on land that is still wild. */
-  wildLand(urgent = false) {
-    const { game } = this;
-    const { tile } = this.app.walker;
-    if (game.isOpen(tile) && !game.isSite(tile)) this.hint('wild', urgent);
-  }
-
   update(dt) {
     const { globe, hud, panels } = this.app;
     this.#notice(dt);
@@ -83,7 +76,6 @@ export class Hints {
   #notice(dt) {
     const { game, app: { news, trip, walker } } = this;
     this.still = walker.moving || walker.flying ? 0 : this.still + dt;
-    if (this.still > 2.5) this.wildLand();
     if (this.still > 1 && game.readyNear().length && !game.canLiberate(game.payable())) this.hint('short', true);
     const here = walker.tile;
     if (!game.tutorial.done || here === this.lastTile) return;

@@ -98,7 +98,7 @@ The web version teaches the core loop **in the real world, by doing it**, in fiv
 | 1 | Build your first **Partner** here | Partners give you influence | The tile glows, then the Build button |
 | 2 | Stand on a **red tile** to gather support | Influence lets you change farms | An arrow points the way |
 | 3 | The residents are ready. **Liberate** this tile! | Purple means ready | The Liberate button |
-| 4 | Give the land back: grow a **Forest** | Freed land earns for you | The Build button |
+| 4 | Give the land back: grow a **Forest** | A building earns for you | The Build button |
 | 5 | Bring signups to your **Partner** | Investing grows your reach | An arrow points the way |
 
 Then the camera pulls back to show the whole planet in red: *this is what is left*. That is the point of the game, so it is where the tutorial ends.
@@ -115,15 +115,15 @@ Where it makes sense, each one has a number or switch in `config/economy.js`.
 2. **Regions follow real latitudes and longitudes.** This decides which wildlife lives where.
 3. **You walk around large buildings.** Plants, barns and fences duck when the player gets close, so Wolfer stays visible.
 4. **Each farm keeps its own animals** (cows, pigs or chickens), so what you free is what you saw.
-5. **Discount on freed land.** Unity has a 25% discount, but it is gone while you stand on the freed tile itself, which is where you build. It is 0 here for parity, and one number turns it on (`build.freedDiscount`).
+5. **Discount on freed land.** Unity has a 25% discount, but it is gone while you stand on the freed tile itself, which is where you build. Here it works, so freed land stays the best place to build (`build.freedDiscount`).
 6. **New Tech does something.** In Unity it takes the payment and builds nothing. Here it is a food lab that earns votes.
 7. **Vehicles are earned, and every region has its own.** The Unity scene has all three unlocked by debug settings. Here fourteen guardians hand them out. A second bus or boat is not faster, it is another look. The lab has a button that gives them all.
 8. **Votes and mission credits appear in the top bar once you have earned some**, so a new player sees only two resources.
 9. **CO₂ became CO₂e.** The 7.2 billion tonnes are CO₂ equivalents and our own calculation from published shares. The game says so.
 10. **The globe view keeps north up.**
 11. **Ocean layer left out.** It is switched off in the shipped scene.
-12. **No more debt, and no cheap levels at the end.** In Unity, liberating can push pity below zero, and a Partner level never costs more than 6,400. Both take the choice out of the game after a while, as the README shows. `OUR_CHANGES` holds our numbers, the preset Unity has the old ones.
-13. **A sprout marks freed land.** That is where you can build, and in Unity it is hard to tell apart from wild land. `build.onlyFreed` opens up wild land too.
+12. **No more debt, and no cheap levels at the end.** In Unity, liberating can push pity below zero, and a Partner level never costs more than 6,400. Both take the choice out of the game after a while, as the README shows. Insight also comes more slowly, not at all while auto-walk steers, and freeing a tile costs less of it. `OUR_CHANGES` holds our numbers, the preset Unity has the old ones.
+13. **You can build on every free green tile.** Unity only allows it on land you freed, which is hard to tell apart from wild land there. Here a sprout marks what you freed, and `build.onlyFreed` brings the old rule back.
 14. **Income starts with your first building.** Unity pays nothing until its tutorial is over. Here the tutorial is part of the real game.
 15. **The daily sample is daily.** The Unity shop calls it that, but gives it as often as you ask.
 16. **Animals pose on any free land near a new building.** In Unity they need a tile with nothing at all on it, not even grass, so they only show up around the edge of your reach.
@@ -134,6 +134,7 @@ Where it makes sense, each one has a number or switch in `config/economy.js`.
 21. **Pity became insight.** You also get it at crops, at a forest and from a talk, and there nobody deserves pity. It is what you learn from people, animals and places. In the code and in saves it is still `PITY`, so older planets keep working.
 22. **More life on the planet.** The colours of the land are those of Unity. The coasts, the shadows of clouds, the sloping edges of the tiles, the light on the globe, and the birds and butterflies over freed land are ours. When you free a tile, the colours come back in a wave.
 23. **One quiet interface.** The Unity screens have a colour for every button. Here everything that is always there looks the same, and a colour means that something can be done now.
+24. **Every building has three looks.** They cost and earn the same. The build menu shows them as pictures, and suggests another one each time.
 
 ## 7. Added after the move: people, and reasons to come back
 

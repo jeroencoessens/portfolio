@@ -10,7 +10,7 @@ const FLOATS = 26; // at most
 const EVERY = 0.2; // seconds between two looks around
 const LEAVING = 0.3; // part of the globe view from which the labels are gone
 const GAP = 8, BACK = 12; // pixels around a label, and extra before a hidden one returns, so it never flickers
-const FLOATING = new Set(['gather', 'pity', 'peace', 'liberate', 'action', 'levelup', 'wild']);
+const FLOATING = new Set(['gather', 'learn', 'liberate', 'action', 'levelup', 'wild']);
 
 const nudge = () => (Math.random() - 0.5) * 0.9;
 
@@ -107,8 +107,7 @@ export class Labels {
     return { el: tag('photo', close ? guest.name : 'Someone moved in', () => this.app.meet(tile)) };
   }
   #person(who) {
-    const { done, name } = who;
-    return { el: tag('talk', done ? name : `${name} wants to talk`, () => this.app.talk(who), !done) };
+    return { el: tag('talk', who.name, () => this.app.talk(who), !who.done) };
   }
   #growing(place) {
     const left = h('span');

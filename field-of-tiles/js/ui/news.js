@@ -47,15 +47,15 @@ export class News {
   #invite(who) {
     const { compass, hints, hud, trip, walker } = this.app;
     if (!who || walker.flying) return;
-    const close = trip.steps(who.tile) < CLOSE;
-    hud.notes.say(rich(`<b>${who.name}</b> wants to talk${close ? '. Follow the arrow' : ''}`), {
+    const { name, place, tile } = who, close = trip.steps(tile) < CLOSE;
+    hud.notes.say(rich(close ? `Follow the arrow to <b>${name}</b>` : `<b>${name}</b>, ${place}`), {
       icon: 'talk',
       seconds: 9,
-      action: !close && { label: 'Visit', go: () => trip.goTo(who.tile) },
+      action: !close && { label: 'Visit', go: () => trip.goTo(tile) },
     });
     if (!close) return;
-    hints.skip('talk'); // it would say the same
-    if (!walker.auto) compass.lead(who.tile);
+    hints.skip('talk'); // the arrow is enough
+    if (!walker.auto) compass.lead(tile);
   }
 
   /** Back after a while, or on a new day: see what happened. A short break only gets a message. */

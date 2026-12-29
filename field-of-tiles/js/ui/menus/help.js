@@ -4,12 +4,12 @@ import { icon } from '../icons.js';
 import { CONTROLS } from '../keys.js';
 import { fold, section } from '../parts.js';
 import { fill } from '../../config/economy.js';
-import { BUILDINGS, HINTS, RESOURCES, TUTORIAL } from '../../config/content.js';
+import { HINTS, RESOURCES, TUTORIAL } from '../../config/content.js';
 import { TILES } from '../../config/look.js';
 
 /** Every step has the colour of the tile it is about. */
 const COLOURS = {
-  partner: TILES.partner, gather: TILES.farm, liberate: TILES.ready, grow: BUILDINGS.FOREST.palette[1],
+  partner: TILES.partner, gather: TILES.farm, liberate: TILES.ready, grow: TILES.grown,
   invest: TILES.reachTint,
 };
 

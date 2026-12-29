@@ -23,6 +23,11 @@ export class Guardians {
     return [at, ...sphere.within(at, 5)].find((t) => this.game.isLand(t) && state[t] === STATE.NONE) ?? at;
   }
 
+  /** Whoever stands on this tile. */
+  at(tile) {
+    return this.list.find((g) => g.tile === tile);
+  }
+
   farmsLeft(guardian) {
     const { sphere, state, econ } = this.game;
     return sphere.within(guardian.tile, econ.guardians.radius)

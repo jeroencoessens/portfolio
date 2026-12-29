@@ -84,10 +84,10 @@ export class Wildlife {
   }
 
   #freeSpot(tile) {
-    const taken = new Set(this.game.guardians.list.map((g) => g.tile));
+    const { guardians, random, sphere } = this.game;
     for (const steps of [1, 2]) {
-      const free = this.game.sphere.within(tile, steps).filter((t) => this.game.isOpen(t) && !taken.has(t));
-      if (free.length) return free[Math.floor(this.game.random() * free.length)];
+      const free = sphere.within(tile, steps).filter((t) => this.game.isOpen(t) && !guardians.at(t));
+      if (free.length) return free[Math.floor(random() * free.length)];
     }
     return -1;
   }

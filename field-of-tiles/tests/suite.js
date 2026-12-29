@@ -13,8 +13,8 @@ import {
   OUR_CHANGES, STANDARD, UNITY_ECONOMY, applyChanges, differences, fill, getChanges, getPath,
 } from '../js/config/economy.js';
 import {
-  BUILDINGS, BUILD_ORDER, CITIES, GUARDIANS, HINTS, LESSONS, PLANET_SIZES, REGIONS, RESCUED, SOLID, TUTORIAL, VEHICLES,
-  WILD,
+  BUILDINGS, BUILD_ORDER, CITIES, GUARDIANS, HINTS, LESSONS, PLANET_SIZES, REGIONS, RESCUED, SOLID, STYLES, TUTORIAL,
+  VEHICLES, WILD,
 } from '../js/config/content.js';
 import { FRIENDS, GOALS, QUESTIONS } from '../js/config/daily.js';
 import { FARMERS, LOCALS, WORRIES } from '../js/config/farmers.js';
@@ -92,7 +92,7 @@ const freeSite = (g) => {
 function walk(g, w, seconds, input = { x: 0, y: 0 }) {
   for (let t = 0; t < seconds - 1e-9; t += 1 / 60) {
     w.update(1 / 60, input);
-    g.update(1 / 60, { tile: w.tile, touching: w.touching(), autoWalking: w.auto && w.moving });
+    g.update(1 / 60, { tile: w.tile, touching: w.touching(), auto: w.auto, moving: w.moving });
   }
 }
 /** Distance from the walker to the middle of a tile, in world units. */
@@ -264,6 +264,26 @@ export const tests = [
     ok(g.canChange(hub), 'an Advisor must unlock the hub');
   }],
 
+  ['Insight has its own pace, and can stop while auto-walk steers', () => {
+    const e = econ();
+    Object.assign(e.pity, { interval: 2, whileAutoWalking: false });
+    const g = newGame({ e });
+    const far = g.nearest(g.tutorial.home, (t) => g.state[t] === STATE.FARMED && !g.reach[t], 20);
+    const forest = freeSite(g);
+    g.state[forest] = STATE.BUILT;
+    g.buildings.set(forest, 'FOREST');
+    const learned = (tile, auto) => {
+      const { PITY } = g.resources;
+      for (let i = 0; i < 200; i++) g.update(0.05, { tile, auto });
+      return g.resources.PITY - PITY;
+    };
+    equal([learned(far), learned(forest)], [5, 5], 'after 10 seconds');
+    equal([learned(far, true), learned(forest, true)], [0, 0], 'with auto-walk');
+    const { PITY } = g.resources;
+    for (let i = 0; i < 9; i++) g.work(far);
+    equal(g.resources.PITY, PITY, 'tapping a farm that does not listen');
+  }],
+
   ['Partner levels cost 25, 25, 50, 100 ... up to 6400', () => {
     const g = newGame();
     equal(Array.from({ length: 12 }, (_, i) => g.levelCost(i + 1)), [
@@ -343,8 +363,30 @@ export const tests = [
     ok(!g.build(world.kind.indexOf(KIND.WATER), 'FOREST', 'SIGNUPS'), 'must not build on water');
     const wild = g.nearest(g.tutorial.home, (t) => g.isOpen(t) && g.state[t] === STATE.NONE && g.reach[t] > 0);
     ok(!g.isSite(wild) && !g.build(wild, 'FOREST', 'SIGNUPS'), 'wild land in reach stays wild');
-    g.econ.build.onlyFreed = false;
-    ok(g.build(wild, 'FOREST', 'SIGNUPS'), 'unless you switch that off');
+  }],
+
+  ['Without onlyFreed you build on every green tile, for less where you freed the land', () => {
+    const e = econ();
+    Object.assign(e.build, { onlyFreed: false, freedDiscount: 0.25 });
+    const g = newGame({ e });
+    g.resources.SIGNUPS = 1000;
+    const wild = g.nearest(g.tutorial.home, (t) => g.isSite(t) && g.state[t] === STATE.NONE && g.reach[t] > 0);
+    const price = (tile, type) => g.buildOptions(tile).find((o) => o.type === type).price;
+    equal([price(wild, 'RESERVE'), price(freeSite(g), 'RESERVE')], [200, 150], 'a Reserve');
+    ok(g.build(wild, 'FOREST', 'SIGNUPS'), 'a Forest on wild land');
+    const { tile } = g.guardians.list[0];
+    g.reach[tile] = 1;
+    ok(g.isOpen(tile) && !g.isSite(tile), 'not where a guardian stands');
+
+    const learner = newGame({ e, skip: false });
+    const { home } = learner.tutorial;
+    learner.foundPartner(home, 'SIGNUPS', false);
+    const farm = freeSite(learner);
+    learner.tutorial.step = 3;
+    learner.resources.SIGNUPS = 1000;
+    learner.here = learner.nearest(home, (t) => learner.isSite(t) && learner.state[t] === STATE.NONE);
+    equal([learner.tutorial.current, learner.tutorial.goal().target], ['grow', farm], 'the first Forest is on freed land');
+    equal(learner.buildOptions(farm).map((o) => o.price), [e.tutorial.forestCost], 'at the price the tutorial names');
   }],
 
   ['Income every 20 seconds: floor(rate x 20) + one per Partner', () => {
@@ -1080,7 +1122,7 @@ export const tests = [
     );
 
     let learned = 0;
-    g.on('resource', ({ type, amount, reason }) => { if (type === 'PITY' && reason === 'peace') learned += amount; });
+    g.on('resource', ({ type, amount, reason }) => { if (type === 'PITY' && reason === 'learn') learned += amount; });
     const crops = g.nearest(home, (t) => world.kind[t] === KIND.CROPS, 40);
     const forest = freeSite(g);
     g.state[forest] = STATE.BUILT;
@@ -1177,9 +1219,39 @@ export const tests = [
     ok(forecast({ sphere, world, econ: easy, minutes: 20 }).freed > r.freed, 'faster farms must mean faster progress');
   }],
 
+  ['A building in another style is the same building', () => {
+    const g = newGame(), count = STYLES.FOREST.length + 1;
+    const spots = sphere.within(g.tutorial.home, 9).filter((t) => g.isOpen(t)).slice(0, count);
+    g.resources.SIGNUPS = 1e5;
+    for (const t of spots) {
+      g.reach[t] = 1;
+      g.state[t] = STATE.FREED;
+    }
+    const styles = spots.map((t) => {
+      const style = g.nextStyle('FOREST');
+      ok(g.build(t, 'FOREST', 'SIGNUPS', style), `built as ${style}`);
+      return style;
+    });
+    equal(styles, [...STYLES.FOREST, 'FOREST'], 'a new one every time');
+    equal(spots.map((t) => g.typeAt(t)), Array(count).fill('FOREST'), 'one type');
+    equal(g.bought['FOREST:SIGNUPS'], count, 'one price');
+    equal(g.nextStyle('PARTNER'), 'PARTNER', 'some have only one');
+
+    const save = JSON.parse(JSON.stringify(g.toSave()));
+    const load = (data) => new Game({ sphere, world, econ: econ() }).load(data);
+    equal(spots.map((t) => load(save).styleAt(t)), styles, 'saved');
+    const { styles: _, ...older } = save;
+    equal(spots.map((t) => load(older).styleAt(t)), Array(count).fill('FOREST'), 'a save from before there were styles');
+    equal(load({ ...save, styles: [[spots[0], 'RICE'], [spots[1], 'x']] }).styles.size, 0, 'only styles of this type');
+  }],
+
   ['Every building and fact is complete', () => {
     for (const type of Object.keys(UNITY_ECONOMY.build.inside)) {
       ok(BUILDINGS[type] && BUILD_ORDER.includes(type), `${type} is missing in content.js`);
+    }
+    for (const [type, styles] of Object.entries(STYLES)) {
+      equal(styles[0], type, 'the building itself is the first style');
+      ok(styles.every((style) => BUILDINGS[style]?.about), `a style of ${type} has no text`);
     }
     for (const f of FACTS) {
       ok(f.source in SOURCES && f.topic in TOPICS, `fact ${f.id} has no source or no subject`);

@@ -78,23 +78,25 @@ export class Start {
   #planets(message) {
     const { globe, game, pins, store } = this.app;
     const saves = slots.map((i) => store.read(i));
+    const played = saves.map((save) => (save ? save.savedAt ?? -1 : 0));
+    const main = played.indexOf(Math.max(...played)); // the last one you played, or an empty one
     this.setup = null;
     pins.attach(game);
     globe.compare(globe.comparing); // it turns again
     this.#draw(
       title(),
       message && h('p.card.small', { role: 'status' }, message),
-      saves.map((save, i) => this.#slot(save, i)),
+      saves.map((save, i) => this.#slot(save, i, i === main)),
       this.#numbers(() => this.#planets()),
       toggle('Show all farmland together', globe.comparing, (on) => globe.compare(on)),
       notes(!saves.some(Boolean)),
     );
   }
 
-  #slot(save, i) {
+  #slot(save, i, main) {
     const { app } = this;
     const row = (sign, text, small, props) => h(
-      `button.btn.main${save?.data ? '' : '.empty'}`,
+      `button.btn.main${main ? '.go' : ''}${save?.data ? '' : '.empty'}`,
       { type: 'button', ...props },
       icon(sign),
       text,

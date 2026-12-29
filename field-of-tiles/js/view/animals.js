@@ -68,6 +68,10 @@ const owl = plan(bird, {
   r: 0.25, leg: 0.1, head: 0.2, neck: 0.0, beak: ['small', 0.07, '#4c4640'], bigEyes: true, eye: '#f0a02a',
   tail: ['short', 0.18], size: 0.9,
 });
+const duck = plan(bird, {
+  r: 0.2, leg: 0.08, head: 0.115, neck: 0.12, beak: ['small', 0.1, '#f0a53a'], legs: '#f0a53a', tail: ['short', 0.17],
+  size: 0.85,
+});
 const monkey = plan(ape, { r: 0.21, head: 0.17, arm: 0.36, face: '#e2a192', size: 0.8 });
 const TIGER = { stripes: '#2b2523', belly: '#fbf1e2', cheeks: '#fbf1e2', tail: ['long', 0.7, '#e88a35', '#2b2523'] };
 
@@ -372,12 +376,17 @@ export const SPECIES = {
     draw: bird, color: '#8f98a6', wing: '#a9b1bd', wingTip: '#4d5462', neckColor: '#4f8a78', face: '#6f7a8c', r: 0.18,
     leg: 0.12, head: 0.1, beak: ['small', 0.08, '#4b4844'], legs: '#d8665c', size: 0.78,
   },
+  mallard: duck({
+    color: '#a58a6c', belly: '#d8cbb8', wing: '#8a7258', wingTip: '#4a5f9a', neckColor: '#2f7a55', face: '#2f7a55',
+    collar: '#fbf8f2',
+  }),
   tortoise: { draw: tortoise, color: '#93a05c', shell: '#8a6b3a', rim: '#c2a35e', size: 0.95 },
   // Farmed animals
   chicken: {
     draw: bird, color: '#fdfaf3', wing: '#efe8da', r: 0.21, leg: 0.15, head: 0.115, neck: 0.1, comb: '#e0352f',
     beak: ['small', 0.09, '#f0b03a'], legs: '#f0b03a', tail: ['short', 0.2], size: 0.85,
   },
+  duck: duck({ color: '#fdfaf3', wing: '#efe8da' }),
   pig: rodent({
     color: '#f2b3ae', len: 0.95, r: 0.29, leg: 0.2, legR: 0.065, head: 0.21, neck: 0.1, neckUp: 0.4,
     snout: [0.12, 0.09], snoutColor: '#e8958f', nose: '#d97a76', noseSize: 0.8, ears: ['point', 0.14, '#e8958f'],

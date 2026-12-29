@@ -17,7 +17,7 @@ import { Days } from './days.js';
 import { Talks } from './talks.js';
 import { dayOf } from './clock.js';
 import { hash01 } from './rng.js';
-import { BUILDINGS, RESCUED, RESIDENTS, SOLID, START, WILD } from '../config/content.js';
+import { BUILD_ORDER, RESCUED, RESIDENTS, SOLID, START, STYLES, WILD } from '../config/content.js';
 
 const PEOPLE = new Set(['PARTNER', 'ADVISOR']);
 
@@ -47,6 +47,8 @@ export class Game {
     this.hits = new Map();
     /** What the player built: tile -> type. */
     this.buildings = new Map();
+    /** tile -> style, where it is not the first one of STYLES. */
+    this.styles = new Map();
     /** tile -> { tile, reach, resource, advisor, left, delay, timer, hadMission, residents } */
     this.partners = new Map();
     for (let i = 0; i < n; i++) {
@@ -112,7 +114,8 @@ export class Game {
   }
   /** Can something be built here? */
   isSite(t) {
-    return this.isOpen(t) && (!this.reach[t] || this.state[t] === STATE.FREED || !this.econ.build.onlyFreed);
+    return this.isOpen(t) && !this.guardians.at(t) &&
+      (!this.reach[t] || this.state[t] === STATE.FREED || !this.econ.build.onlyFreed);
   }
   /** The animals kept here, fixed per tile. */
   farmAnimal(t) {
@@ -120,6 +123,16 @@ export class Game {
   }
   typeAt(t) {
     return this.state[t] === STATE.BUILT ? (this.buildings.get(t) ?? 'CROPS') : null;
+  }
+  /** The same in the style you chose. */
+  styleAt(t) {
+    return this.styles.get(t) ?? this.typeAt(t);
+  }
+  /** Another one every time, so a planet gets variety by itself. */
+  nextStyle(type) {
+    const styles = STYLES[type] ?? [type];
+    const built = [...this.buildings.values()].filter((other) => other === type).length;
+    return styles[built % styles.length];
   }
   /** How far you stay away from the middle of this tile, or undefined. */
   solidAt(t) {
@@ -189,7 +202,7 @@ export class Game {
     if (!this.start) return this.nearest(from, good, everywhere) ?? from;
     const fair = (t) => this.isOpen(t) && farms(t, 1) >= 1 && farms(t, 4) >= 3;
     const some = (t) => this.isOpen(t) && farms(t, 1) >= 1;
-    const free = (t) => region(t) === region(from) && !guardians.list.some((g) => g.tile === t);
+    const free = (t) => region(t) === region(from) && !guardians.at(t);
     const found = [good, fair, some].map((test, i) => {
       const tile = this.nearest(from, (t) => test(t) && free(t), 40);
       return { tile, cost: tile === undefined ? Infinity : sphere.steps(from, tile) + i * 2 };
@@ -214,20 +227,21 @@ export class Game {
 
   /**
    * @param {number} dt seconds
-   * @param {{tile:number, touching?:{tile:number,distance:number}[], flying?:boolean, autoWalking?:boolean}} player
+   * @param {{tile:number, touching?:{tile:number,distance:number}[], flying?:boolean, moving?:boolean,
+   *   auto?:boolean}} player auto = auto-walk steers
    */
   update(dt, player) {
     this.playTime += dt;
     this.here = player.tile;
     this.touching = player.flying ? [] : (player.touching ?? [{ tile: player.tile, distance: 0 }]);
-    this.#touchTiles(dt);
+    this.#touchTiles(dt, player.auto);
     this.#earn(dt);
     this.missions.update(dt);
     this.wildlife.update(dt);
     this.days.update(dt);
     this.wild.update(dt);
     this.talks.update(dt, player.flying);
-    if (player.autoWalking) {
+    if (player.auto && player.moving) {
       this.autoTimer -= dt;
       if (this.autoTimer <= 0) {
         this.autoTimer = 1;
@@ -236,33 +250,49 @@ export class Game {
     }
   }
 
-  #touchTiles(dt) {
-    const { farm, partner } = this.econ;
+  #touchTiles(dt, auto) {
+    const { farm, partner, pity } = this.econ;
     for (const p of this.partners.values()) if (p.delay > 0) p.delay -= dt;
     for (const { tile, distance } of this.touching) {
-      const state = this.state[tile];
       if (this.partners.has(tile)) {
         if (distance <= partner.contact) this.#invest(this.partners.get(tile), dt);
-        continue;
+      } else if (distance <= farm.contact) {
+        // The first step on a farm comes sooner.
+        if (this.canChange(tile)) this.#step(tile, dt, farm.hitInterval, farm.hitInterval - farm.firstHitDelay);
+        else if (this.teaches(tile) && (pity.whileAutoWalking || !auto)) this.#step(tile, dt, pity.interval);
       }
-      if (distance > farm.contact || (state !== STATE.FARMED && state !== STATE.BUILT)) continue;
-      // The first step on a farm comes sooner.
-      const start = state === STATE.FARMED ? farm.hitInterval - farm.firstHitDelay : 0;
-      let t = (this.contact.get(tile) ?? start) + dt;
-      for (let guard = 0; t >= farm.hitInterval - 1e-9 && this.state[tile] === state && guard < 20; guard++) {
-        t -= Math.max(0.01, farm.hitInterval);
-        if (state === STATE.FARMED) this.work(tile);
-        else this.#rest(tile);
-      }
-      if (this.state[tile] === state) this.contact.set(tile, t);
-      else this.contact.delete(tile);
     }
   }
 
-  /** Insight for time on peaceful land. */
-  #rest(tile) {
-    const extra = this.typeAt(tile) === 'CROPS' ? this.lessons.value('eastasia') : 0;
-    this.give('PITY', this.econ.pity.perTick + extra, tile, 'peace');
+  /** Time on a tile, with a step every `interval` seconds. @param {number} start the time it begins with */
+  #step(tile, dt, interval, start = 0) {
+    const state = this.state[tile];
+    let time = (this.contact.get(tile) ?? start) + dt;
+    for (let guard = 0; time >= interval - 1e-9 && this.state[tile] === state && guard < 20; guard++) {
+      time -= Math.max(0.01, interval);
+      if (this.canChange(tile)) this.work(tile);
+      else this.#learn(tile);
+    }
+    if (this.state[tile] === state) this.contact.set(tile, time);
+    else this.contact.delete(tile);
+  }
+
+  /** Is there something to learn here? At what was built, and at farms that do not listen yet. */
+  teaches(tile) {
+    const state = this.state[tile];
+    return !this.partners.has(tile) && (state === STATE.BUILT || (state === STATE.FARMED && !this.canChange(tile)));
+  }
+  /** How much insight a step here brings. */
+  insightAt(tile) {
+    return this.econ.pity.perTick + (this.typeAt(tile) === 'CROPS' ? this.lessons.value('eastasia') : 0);
+  }
+  #learn(tile) {
+    this.give('PITY', this.insightAt(tile), tile, 'learn');
+    if (this.state[tile] === STATE.FARMED) this.#refuse(tile);
+  }
+  /** This farm does not listen yet. */
+  #refuse(tile) {
+    this.emit('blocked', { tile, hub: this.reach[tile] > 0 });
   }
 
   #earn(dt) {
@@ -306,13 +336,12 @@ export class Game {
   /** One step on a farm. */
   work(tile) {
     if (this.state[tile] !== STATE.FARMED) return;
-    this.contact.set(tile, 0);
-    const { farm, hub, pity } = this.econ;
     if (!this.canChange(tile)) {
-      this.give('PITY', pity.perTick, tile, 'pity');
-      this.emit('blocked', { tile, hub: this.reach[tile] > 0 });
+      this.#refuse(tile);
       return;
     }
+    this.contact.set(tile, 0);
+    const { farm, hub } = this.econ;
     const now = this.#stepsLeft(tile) - 1;
     const reward = this.isHub(tile) ? hub : farm;
     if (now > 0) {
@@ -382,14 +411,19 @@ export class Game {
 
   // ── Building ──────────────────────────────────────────────────────────
 
+  /** How much less everything costs on land you freed, 0 to 1. */
+  get freedDiscount() {
+    return 1 - (1 - this.econ.build.freedDiscount) * (1 - this.lessons.value('northamerica'));
+  }
+
   /** What can be built here, with prices. */
   buildOptions(tile) {
-    const { lessons, econ } = this;
-    const freed = this.state[tile] === STATE.FREED;
-    const factor = freed ? (1 - econ.build.freedDiscount) * (1 - lessons.value('northamerica')) : 1;
+    const { lessons } = this;
+    const learning = Boolean(this.tutorial.current); // then the price is fixed
+    const freed = this.state[tile] === STATE.FREED && !learning ? this.freedDiscount : 0;
     return this.#choices(tile).map((o) => {
-      const discount = 1 - factor * (o.type === 'FOREST' ? 1 - lessons.value('southamerica') : 1);
-      const level = this.tutorial.current ? 0 : (this.bought[`${o.type}:${o.resource}`] ?? 0);
+      const discount = 1 - (1 - freed) * (o.type === 'FOREST' ? 1 - lessons.value('southamerica') : 1);
+      const level = learning ? 0 : (this.bought[`${o.type}:${o.resource}`] ?? 0);
       const price = Math.max(1, Math.floor(o.cost * (1 + o.growth) ** level * (1 - discount) + 1e-9));
       const room = !(o.type in WILD) || this.wild.room > 0;
       return {
@@ -413,7 +447,8 @@ export class Game {
     return this.clock ? inside : inside.filter((o) => !(o.type in WILD));
   }
 
-  build(tile, type, resource) {
+  /** @param {string} [style] one of STYLES */
+  build(tile, type, resource, style) {
     if (!this.isSite(tile)) return false;
     const option = this.buildOptions(tile).find((o) => o.type === type && o.resource === resource);
     if (!option?.affordable) return false;
@@ -423,7 +458,7 @@ export class Game {
       this.bought[key] = (this.bought[key] ?? 0) + 1;
     }
     if (PEOPLE.has(type)) this.foundPartner(tile, type === 'ADVISOR' ? 'VOTES' : 'SIGNUPS', type === 'ADVISOR');
-    else this.#place(tile, type);
+    else this.#place(tile, type, style);
     if (type in WILD) this.wild.plant(tile, type);
     this.emit('built', { tile, type });
     this.missions.progress('BUILD');
@@ -431,9 +466,10 @@ export class Game {
     return true;
   }
 
-  #place(tile, type) {
+  #place(tile, type, style = type) {
     this.state[tile] = STATE.BUILT;
     this.buildings.set(tile, type);
+    if (style !== type && STYLES[type]?.includes(style)) this.styles.set(tile, style);
   }
 
   // ── Partners ──────────────────────────────────────────────────────────
@@ -463,7 +499,9 @@ export class Game {
       const opened = !this.reach[t] || (p.advisor && !this.advisorReach[t]);
       this.reach[t] = Math.max(this.reach[t], p.reach);
       if (p.advisor) this.advisorReach[t] = 1;
-      if (opened) changed.push(t);
+      if (!opened) continue;
+      this.contact.delete(t);
+      changed.push(t);
     }
     this.emit('reach', { partner: p, tiles: changed });
   }
@@ -576,6 +614,7 @@ export class Game {
       sampleDay: this.sampleDay,
       tiles,
       buildings: [...this.buildings],
+      styles: [...this.styles],
       partners: [...this.partners.values()].map(({ timer, delay, ...p }) => p),
       missions: this.missions.toSave(),
       wildlife: this.wildlife.toSave(),
@@ -606,7 +645,10 @@ export class Game {
       this.state[t] = s;
       if (left) this.hits.set(t, left);
     }
-    for (const [t, type] of data.buildings ?? []) if (valid(t) && type in BUILDINGS) this.#place(t, type);
+    const styles = new Map(data.styles);
+    for (const [t, type] of data.buildings ?? []) {
+      if (valid(t) && BUILD_ORDER.includes(type)) this.#place(t, type, styles.get(t));
+    }
     for (const saved of data.partners ?? []) {
       if (!valid(saved.tile) || !(saved.reach > 0) || !(saved.resource in this.powers)) continue;
       const p = { ...saved, delay: 0, timer: 0, residents: saved.residents ?? [] };

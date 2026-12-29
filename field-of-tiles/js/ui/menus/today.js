@@ -46,8 +46,8 @@ function nature(app, live) {
   if (wild.room) {
     const site = game.nearest(walker.tile, (t) => game.isSite(t) && game.reach[t] > 0, NEAR);
     const title = wild.places.size ? 'Room for more' : 'Leave a tile to nature';
-    rows.push(item(sign('leaf'), title, soft('Any freed tile will do.'), {
-      action: site !== undefined && button('Show me', { onclick: () => trip.guideTo(site) }),
+    rows.push(item(sign('leaf'), title, soft('Any green tile near a Partner will do.'), {
+      action: site !== undefined && button('Show me', { tone: 'go', onclick: () => trip.guideTo(site) }),
     }));
   }
   const next = [econ.wild.thirdPlaceDay, econ.wild.fourthPlaceDay].find((day) => day > days.count);

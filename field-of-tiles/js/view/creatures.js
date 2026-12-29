@@ -9,8 +9,15 @@ const HOME = { near: 1.05, far: 1.65 }; // units from the middle of the tile whe
 const NEAR = 5; // steps around the player with residents
 const FAR = 25; // steps around the player with guests
 const MAX_RESIDENTS = 14;
-/** Who lives at a building. */
-const RESIDENTS = { SANCTUARY: ['cow', 'pig', 'chicken'], RESERVE: ['roedeer', 'rabbit'] };
+/** Who lives at a building, by style. */
+const RESIDENTS = {
+  SANCTUARY: ['cow', 'pig', 'chicken'],
+  DUCK_POND: ['duck', 'duck', 'duck'],
+  MUD_BATH: ['pig', 'pig', 'pig'],
+  RESERVE: ['roedeer', 'rabbit'],
+  WETLAND: ['mallard', 'mallard'],
+  OLD_TREE: ['roedeer', 'rabbit', 'rabbit'],
+};
 
 const side = new THREE.Vector3(), size = new THREE.Vector3(), at = new THREE.Vector3();
 /** Some direction along the ground. */
@@ -124,7 +131,7 @@ export class Creatures {
     const wanted = new Map();
     for (const t of [tile, ...game.sphere.within(tile, NEAR)]) {
       if (wanted.size >= MAX_RESIDENTS) break;
-      const ids = game.partners.get(t)?.residents.slice(-4) ?? RESIDENTS[game.typeAt(t)] ?? [];
+      const ids = game.partners.get(t)?.residents.slice(-4) ?? RESIDENTS[game.styleAt(t)] ?? [];
       ids.forEach((id, i) => wanted.set(`${t}:${i}:${id}`, [t, id]));
     }
     this.#match(this.residents, wanted, (t, id) => {

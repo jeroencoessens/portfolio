@@ -18,7 +18,7 @@
   --gold: #ffcf33; /* something waits for you */
   --gold-ink: #2b2200;
   --gold-deep: #463d12;
-  --go: #55c43f; /* the thing to do now, and what is done */
+  --go: #55c43f; /* the next step in the game, and what is done */
   --go-ink: #0d2808;
   --ready: #c78fe2; /* land that is ready to be freed */
   --ready-ink: #2b0f3c;
@@ -82,7 +82,7 @@ button { font: inherit; }
 /* An amount of a resource. On a coloured button it takes the colour of the text. */
 .amount { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .amount .icon { width: 1.2em; height: 1.2em; color: var(--tint); }
-.btn:is(.go, .ready, .gold) .icon, .btn:disabled .icon { color: inherit; }
+.btn:is(.go, .ready, .gold, :disabled) :is(.icon, .soft) { color: inherit; }
 
 .count {
   min-width: 20px; padding: 1px 5px; border-radius: 10px; background: var(--gold); color: var(--gold-ink);

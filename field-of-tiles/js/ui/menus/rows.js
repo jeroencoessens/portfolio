@@ -8,9 +8,9 @@ import { LESSONS, VEHICLES } from '../../config/content.js';
 import { FRIENDS } from '../../config/daily.js';
 
 /** The button that brings you to a place: by plane, or following the arrow when it is close by. */
-export const goButton = (app, tile, name) => (app.trip.isClose(tile)
-  ? button('Show me', { 'aria-label': `Show me the way to ${name}`, onclick: () => app.trip.guideTo(tile) })
-  : button('Fly there', { 'aria-label': `Fly to ${name}`, onclick: () => app.trip.goTo(tile) }));
+export const goButton = (app, tile, name, tone) => (app.trip.isClose(tile)
+  ? button('Show me', { tone, 'aria-label': `Show me the way to ${name}`, onclick: () => app.trip.guideTo(tile) })
+  : button('Fly there', { tone, 'aria-label': `Fly to ${name}`, onclick: () => app.trip.goTo(tile) }));
 
 /** What a region teaches, and how that stands. */
 export const lessonRow = ({ lessons }, region, note) => item(
@@ -33,7 +33,7 @@ export function personRow(app, who, { from, teaches = true } = {}) {
     ? button('Read again', { 'aria-label': `Read again what ${name} told you`, onclick: read })
     : app.canTalk(who)
       ? button('Talk', { tone: 'go', 'aria-label': `Talk with ${name}`, onclick: () => app.talk(who) })
-      : goButton(app, tile, name);
+      : goButton(app, tile, name, 'go');
   const lines = [soft(place), lesson && h('p.small', {}, `Teaches you: ${lesson[0].toLowerCase()}${lesson.slice(1)}`)];
   return item(picture('person', look), name, lines, { kind: done ? 'person.done' : 'person', action, id: `who-${id}` });
 }
@@ -44,7 +44,7 @@ export function guardianRow(app, { name, vehicle, claimed, left, tile }) {
     ? 'Yours'
     : left ? `Free ${plural(left, 'more farm')} around the ${name}` : `The ${name} has it for you`;
   return item(picture('vehicle', vehicle), VEHICLES[vehicle].name, soft(state), {
-    action: !claimed && goButton(app, tile, `the ${name}`),
+    action: !claimed && goButton(app, tile, `the ${name}`, !left && 'go'),
   });
 }
 

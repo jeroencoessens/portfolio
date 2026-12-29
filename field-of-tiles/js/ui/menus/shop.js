@@ -2,7 +2,7 @@
 import { h, button, enable, setText } from '../dom.js';
 import { full } from '../format.js';
 import { icon } from '../icons.js';
-import { amounts, press, section, soft } from '../parts.js';
+import { amounts, choice, section, soft } from '../parts.js';
 import { picture } from '../pictures.js';
 import { guardianRow } from './rows.js';
 import { DONATE_URL, RESOURCES, TRADES, VEHICLES, VEHICLE_KINDS } from '../../config/content.js';
@@ -38,21 +38,18 @@ export function shop(app) {
     const far = (g) => atlas.distance(app.walker.tile, g.tile);
     const mine = guardians.mine.filter((id) => VEHICLES[id].kind === kind);
     const [next] = guardians.list.filter((g) => g.kind === kind && !g.claimed).sort((a, b) => far(a) - far(b));
-    const pick = (id) => ({ currentTarget }) => {
-      guardians.choose(id);
-      press(currentTarget);
-    };
     return h(
       'div.box',
       {},
       h('div.row', {}, icon(kind), h('b', {}, name)),
       soft(about),
-      mine.length > 0 && h('div.garage', { role: 'group', 'aria-label': name }, mine.map((id) => h(
-        'button',
-        { type: 'button', 'aria-pressed': String(guardians.look(kind) === id), onclick: pick(id) },
-        picture('vehicle', id),
-        VEHICLES[id].name,
-      ))),
+      mine.length > 0 && choice(
+        name,
+        mine.map((id) => ({ id, name: [picture('vehicle', id), VEHICLES[id].name] })),
+        guardians.look(kind),
+        (id) => guardians.choose(id),
+        'pictures',
+      ),
       next && guardianRow(app, next),
     );
   }

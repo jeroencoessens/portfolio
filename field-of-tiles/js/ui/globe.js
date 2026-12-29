@@ -11,7 +11,7 @@ export class Globe {
   constructor(app) {
     this.app = app;
     this.tip = h('p.bar');
-    this.back = button('Back to Wolfer', { icon: 'back', onclick: () => this.leave() });
+    this.back = button('Back to Wolfer', { tone: 'go', icon: 'back', onclick: () => this.leave() });
     this.el = h(
       'div.orbit',
       { hidden: true },

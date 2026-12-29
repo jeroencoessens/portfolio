@@ -21,7 +21,7 @@ const PLAYING = {
   KeyE: main,
   Space: main,
   Enter: main,
-  KeyB: when('build', ({ hints }) => hints.wildLand(true)),
+  KeyB: when('build'),
   KeyG: when('talk'),
   KeyP: when('photo', when('meet')),
   KeyT: when('board'),

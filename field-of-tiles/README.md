@@ -28,30 +28,32 @@ Press **L** in the game, or open it under Menu, Settings. The Economy Lab lets y
 - **share it.** "Copy link" gives a link that opens the game with your numbers and the same planet.
 - **skip the waiting** with the test tools: free resources, 10× speed, an hour or a day later, all vehicles, all lessons.
 
-The standard is `OUR_CHANGES`, at the top of [`js/config/economy.js`](js/config/economy.js). It lists only what differs from Unity, and those two lines are the preset Full game:
+The standard is `OUR_CHANGES`, at the top of [`js/config/economy.js`](js/config/economy.js). It lists only what differs from Unity, and that is the preset Full game:
 
 - Partner levels keep getting dearer until 100,000. In Unity the price stops at 6,400.
 - You earn insight before you spend it. In Unity it can go below zero.
+- Standing still teaches you slowly: 1 insight every 2 seconds for each tile you touch, and none while auto-walk steers. In Unity it comes four times as fast. To make up for it, freeing a tile costs 2 insight instead of 5.
+- You can build on every free green tile, in Unity only on land you freed. On land you freed everything costs 25% less.
 
 To make your own numbers the standard, press "Copy JSON" and paste the result there. The Unity values stay below it as the reference, and the preset Unity plays them.
 
 ### What the forecast says about the Unity numbers
 
-Tiles freed after 20 minutes. Each row is the average of 12 automatic runs on four planets, and chance alone can move it by about 7%. The automatic player never hesitates, so compare the numbers with each other and not with real players.
+Tiles freed after 20 minutes. Each row is the average of 12 automatic runs on four planets, and chance alone can move it by about 4%. The automatic player never hesitates, so compare the numbers with each other and not with real players.
 
 | Change | Tiles freed | Compared with Unity |
 |---|---|---|
-| Unity as shipped | 196 | |
-| No insight debt | 134 | −32% |
+| Unity as shipped | 197 | |
+| No insight debt | 132 | −33% |
 | No insight debt, and 10 insight per tile | 112 | −43% |
-| 10 insight per tile, debt allowed | 192 | −2% |
-| No signup power from Partner levels | 131 | −33% |
-| Only one farm at a time (touch distance 1.08) | 174 | −12% |
-| 10 steps per farm instead of 7 | 180 | −8% |
+| 10 insight per tile, debt allowed | 198 | +1% |
+| No signup power from Partner levels | 135 | −31% |
+| Only one farm at a time (touch distance 1.08) | 174 | −11% |
+| 10 steps per farm instead of 7 | 181 | −8% |
 | Each Partner level 1.6× as expensive, instead of 2× | 234 | +19% |
-| Preset Full game, the standard here | 134 | −32% |
+| Preset Full game, the standard here | 123 | −37% |
 
-**Insight is not a real cost in Unity**, where it is called pity. Liberating may push it below zero without limit: the automatic player ends up hundreds of points in debt and nothing happens. That is why doubling the price hardly matters, while switching debt off slows the game down by a third. The standard switches it off, so insight and the real-world actions are a real choice. Talks make up for part of it: each one brings 20 or 40 insight.
+**Insight is not a real cost in Unity**, where it is called pity. Liberating may push it below zero without limit: the automatic player ends up hundreds of points in debt and nothing happens. That is why doubling the price hardly matters, while switching debt off slows the game down by a third. The standard switches it off, so insight and the real-world actions are a real choice. A talk brings 20 or 40 insight, a visit to a friend 50, and an animal in a wild place up to 100. That is far more than you get by standing still.
 
 To make this table again, or to compare sets of your own, edit the list at the top of [`tools/compare.mjs`](tools/compare.mjs) and run:
 
@@ -71,8 +73,8 @@ Examples for other days, sessions and numbers are at the top of [`tools/days.mjs
 
 | Numbers | Tiles freed |
 |---|---|
-| Unity (add `28 3 4 '{}'` to the command) | 668, of which 662 in the first two weeks |
-| The standard (add `28`) | 2,087 |
+| Unity (add `28 3 4 '{}'` to the command) | 876, of which 821 in the first two weeks |
+| The standard (add `28`) | 3,262 |
 
 In Unity a Partner level never costs more than 6,400. After a while another level is always the best buy, so the automatic player hardly frees land any more. With the standard numbers the price rises until 100,000.
 
@@ -83,10 +85,11 @@ The same automatic players show where the standard still falls short:
 - **An Advisor that takes votes pays too much.** Every level gives as many mission credits as you have vote power, and five credits buy 4,000 signups and 1,000 votes in the shop. From then on land hardly matters. Unity has the same gap.
 - **Taking action has no limit.** It frees tiles without insight and brings 50 votes and a mission credit for each, so it always beats Liberate.
 - **One Township makes insight worthless.** From then on every Partner pays insight too, so far more comes in than freeing land costs.
-- **Votes run out of things to buy.** About 400,000 are left after four weeks.
-- **The numbers grow, the land does not.** After four weeks a step on a farm brings about 40 times as many signups as after the first day, but the tiles freed per day go from 88 in the first week to 61 in the fourth.
-- **Buildings stop counting.** They bring a quarter of all signups on the first day, and 2% after four weeks.
-- **Half of the time is walking.** Other numbers do not change that. Things to do along the way would.
+- **Votes run out of things to buy.** About 700,000 are left after four weeks.
+- **The numbers grow, the pace does not.** After four weeks a step on a farm brings about 40 times as many signups as after the first day, but you still free 100 to 130 tiles a day.
+- **The land runs out.** With three visits a day the whole planet is free after nine weeks. After that only the wild places, the friends and the photos go on.
+- **Buildings stop counting.** They bring a quarter of all signups on the first day, and 1% after four weeks.
+- **Almost half of the time is walking.** Other numbers do not change that. Things to do along the way would.
 
 ## The whole planet is open
 
@@ -113,15 +116,15 @@ Nothing is locked, and no part of the world is finished.
 | South America | Forests cost 25% less |
 | Polar Regions | Room for 1 more wild place |
 
-The numbers are under `lessons` in `js/config/economy.js`, and under "What regions teach" in the lab. With all twelve from the first minute, automatic players freed about 5% more tiles after four weeks and 12% more after twenty. Chance alone can move that by 5%. So a lesson is a nice extra, and nobody has to travel to keep up.
+The numbers are under `lessons` in `js/config/economy.js`, and under "What regions teach" in the lab. With all twelve from the first minute, automatic players freed just as much land in four weeks, and took a third more photos. So a lesson is a nice extra, and nobody has to travel to keep up.
 
 **Some places are quieter.** Islands and deserts have fewer farms, so a game there starts more slowly. This is what automatic players freed. Everybody can fly to a busier place as soon as the tutorial is over.
 
 | Begin near | Tiles after 5 minutes | After 20 minutes |
 |---|---|---|
-| Berlin, Nairobi, Delhi, São Paulo | 30 to 45 | 115 to 160 |
-| Tokyo, Cairo, Manila, Havana | 10 to 30 | 60 to 120 |
-| Reykjavík, Auckland | 7 to 20 | 35 to 75 |
+| Berlin, Nairobi, Delhi, São Paulo | about 30 | 115 to 125 |
+| Tokyo, Cairo, Manila, Havana | about 10 | 70 to 80 |
+| Reykjavík, Auckland | about 10 | 50 to 65 |
 
 ## Talking with farmers
 
@@ -153,11 +156,11 @@ These parts are our own, Unity only had a free gift once a day. All their number
 
 | What | How it works | Numbers |
 |---|---|---|
-| **Wild places** | Leave freed land to nature. A meadow takes 15 minutes, a thicket 4 hours, a woodland 20 hours, also while the game is closed. Then an animal moves in and waits for its photo. | `wild` |
+| **Wild places** | Leave a free tile to nature. A meadow takes 15 minutes, a thicket 4 hours, a woodland 20 hours, also while the game is closed. Then an animal moves in and waits for its photo. | `wild` |
 | **Hours away** | Your buildings earn 2% of their normal income while the game is closed, for 8 hours at most. | `away` |
 | **Today** | What came in, what grows, friends whose story goes on every day, three small goals and a question. | `daily` |
 
-**To try it without waiting:** free a tile, build a Meadow, and press "1 day" under "Skip time" in the lab's test tools. The game then says hello as if you had been away.
+**To try it without waiting:** build a Meadow, and press "1 day" under "Skip time" in the lab's test tools. The game then says hello as if you had been away.
 
 ## Share it
 
@@ -181,16 +184,16 @@ These parts are our own, Unity only had a free gift once a day. All their number
    ```
 2. `js/config/content.js`: its name in `BUILDINGS`, and its place in `BUILD_ORDER`.
    ```js
-   ORCHARD: { name: 'Orchard', palette: ['#50685b', '#8dc1a6'], about: 'Fruit and nuts for people.' },
+   ORCHARD: { name: 'Orchard', about: 'Fruit and nuts for people.' },
    ```
 3. `js/view/models.js`: what it looks like. A tile is about 4 units wide.
    ```js
-   ORCHARD() {
-     const s = new Shape();
+   ORCHARD(s) {
      for (const x of [-1, 0, 1]) for (const z of [-1, 0, 1]) s.next([x, 0, z], true).tree(x, z, 1.1);
-     return s;
    },
    ```
+
+**Another look for a building**: a name and a text in `BUILDINGS`, its id in the list `STYLES` right below it, and a model with the same id in `js/view/models.js`. The build menu shows it as one more picture. All looks of a building cost and earn the same. Animals that live there go in `RESIDENTS` in `js/view/creatures.js`.
 
 **An animal**: add it to a region in `js/config/content.js`, for example `u('otter', 'Eurasian Otter')`, where `c`, `u` and `r` mean common, uncommon and rare. Then describe it in `js/view/animals.js`: `otter: rodent({ color: '#7a5a40', len: 1.0, leg: 0.15, tail: ['long', 0.6] })`.
 
@@ -229,7 +232,7 @@ The planet is what people come for, and they drag and tap in the middle of the s
 
 **A new feature gets a place inside a menu, not a button of its own.** Land and impact belong under Planet, people and places under Travel, wildlife under Animals, everything else under Menu.
 
-**Every colour has one meaning.** Dark olive is what is always there. Gold waits for you, green works here and now, purple is ready to be freed, and red is only for farms.
+**Every colour has one meaning.** Dark olive is what is always there. Green is the next step, on the planet and in the menus: Build, Continue, Fly there. Gold waits for you, purple is ready to be freed, and red is only for farms.
 
 Two rules keep the menus scrolling smoothly:
 

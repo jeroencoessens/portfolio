@@ -6,7 +6,7 @@ import { EFFECTS } from './effects.js';
 import { SHAPE } from './particles.js';
 
 /** Resources from these sources fly to the player. */
-const GATHERED = new Set(['gather', 'pity', 'peace', 'liberate', 'action', 'wild', 'talk']);
+const GATHERED = new Set(['gather', 'learn', 'liberate', 'action', 'wild', 'talk']);
 const RING = 12; // units that colours run when a tile is freed
 const REACH_SPARKS = 140; // tiles that sparkle when a Partner reaches further
 

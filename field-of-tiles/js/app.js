@@ -274,7 +274,8 @@ export class App {
         tile: walker.tile,
         touching: walker.touching(),
         flying: walker.flying,
-        autoWalking: walker.auto && walker.moving,
+        moving: walker.moving,
+        auto: walker.auto,
       });
     }
     game.clock.ahead += (this.speed - 1) * dt * 1000; // nature keeps up with the test tool

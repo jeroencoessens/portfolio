@@ -2,9 +2,9 @@
 import { h, enable, setText } from '../dom.js';
 import { duration, short } from '../format.js';
 import { icon } from '../icons.js';
-import { amount, item } from '../parts.js';
+import { amount, choice, item } from '../parts.js';
 import { picture } from '../pictures.js';
-import { BUILDINGS, BUILD_ORDER, RESOURCES, WILD } from '../../config/content.js';
+import { BUILDINGS, BUILD_ORDER, RESOURCES, STYLES, WILD } from '../../config/content.js';
 
 const percent = (part) => Math.round(100 * part);
 const order = ({ type }) => BUILD_ORDER.indexOf(type);
@@ -34,16 +34,17 @@ export function build(app) {
   const outside = !game.reach[tile] && !game.tutorial.current;
   const discount = Math.min(...options.map((o) => o.discount)); // on everything. One building can have more
   const prices = [], growing = h('span');
+  const style = Object.fromEntries(options.map(({ type }) => [type, game.nextStyle(type)]));
 
   function priceButton({ type, resource, price }, ...lines) {
     const note = h('small');
     const { name } = BUILDINGS[type];
     const el = h(
-      'button.btn.price',
+      'button.btn.go.price',
       {
         type: 'button',
         'aria-label': `Build ${name} for ${price} ${RESOURCES[resource].name}`,
-        onclick: () => game.build(tile, type, resource) && panels.close(),
+        onclick: () => game.build(tile, type, resource, style[type]) && panels.close(),
       },
       lines,
       amount(resource, price),
@@ -54,12 +55,22 @@ export function build(app) {
   }
 
   function card(type, action, own = discount) {
-    const { name, about } = BUILDINGS[type];
+    const { name } = BUILDINGS[type];
     const extra = percent(1 - (1 - own) / (1 - discount));
-    return item(picture('building', type), name, [
-      h('p', {}, about),
-      h('p.effect', {}, effects(game, type), extra > 0 && h('span.tag', {}, `${extra}% off`)),
-    ], { kind: 'building', action });
+    const styled = h('span.soft'), about = h('p');
+    const show = (id) => {
+      style[type] = id;
+      setText(styled, id === type ? '' : BUILDINGS[id].name);
+      setText(about, BUILDINGS[id].about);
+    };
+    show(style[type]);
+    const pictures = STYLES[type]?.map((id) => ({ id, name: picture('building', id, BUILDINGS[id].name) }));
+    return item(
+      pictures ? choice(`Style of ${name}`, pictures, style[type], show, 'pictures') : picture('building', type),
+      [name, styled],
+      [about, h('p.effect', {}, effects(game, type), extra > 0 && h('span.tag', {}, `${extra}% off`))],
+      { kind: pictures ? 'building.styled' : 'building', action },
+    );
   }
 
   /** One card for all wild places: you choose how much time nature gets. */
@@ -101,18 +112,19 @@ export function build(app) {
     if (wilds.length) setText(growing, wildNote());
   }
 
-  const about = outside
-    ? 'Your influence does not reach this land yet.'
-    : discount > 0
-      ? `${percent(discount)}% off, because you freed this tile.`
-      : 'For the tile you stand on.';
+  function about() {
+    if (outside) return 'Your influence does not reach this land yet.';
+    if (discount > 0) return `${percent(discount)}% off, because you freed this tile.`;
+    const less = percent(game.freedDiscount);
+    return less && !game.tutorial.current ? `On land you freed it costs ${less}% less.` : 'For the tile you stand on.';
+  }
   const body = outside
     ? [card('PARTNER'), h('h3', {}, 'Found it with'), h('div.choices', {}, options.map((o) => priceButton(o)))]
     : [wilds.length > 0 && wildCard(), others.map((o) => card(o.type, priceButton(o), o.discount))];
   refresh();
   return {
     title: 'Let’s build',
-    about,
+    about: about(),
     body,
     update() {
       if (walker.tile === tile && game.isSite(tile)) refresh();

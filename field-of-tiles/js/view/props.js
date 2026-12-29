@@ -100,7 +100,7 @@ export class Props {
 
   #building(t) {
     const { game } = this;
-    const type = game.typeAt(t), model = MODELS[type] ? type : 'PARTNER';
+    const style = game.styleAt(t), model = MODELS[style] ? style : 'PARTNER';
     const grown = Math.max(0.12, game.wild.progress(t)); // only wild places take their time
     const look = [(this.#pieces(model) + 1) * grown, 1, 1, 1];
     return game.partners.has(t) ? { model, look, scale: 1.12 } : { model, look, spin: spinOf(t) + SIXTH / 2 };

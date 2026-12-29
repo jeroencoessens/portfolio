@@ -7,7 +7,7 @@ import { LIFE } from '../config/look.js';
 import { uniforms } from './materials.js';
 
 const SIGHT = 9; // steps around the player
-const FLOCK = 6;
+const FLOCK = 4;
 
 /**
  * share   how many of the freed tiles have them
@@ -30,8 +30,8 @@ float lift( float moment ) { return 0.6 + 0.8 * sin( time * 17.0 + moment ); }
 `,
   },
   bird: {
-    share: 0.04,
-    most: 60,
+    share: 0.03,
+    most: 32,
     wing: [
       [[0, 0.35], [0.45, 0.3], [1, -0.2], [0.45, 0], [0, -0.15]],
       [[0, 0.6], [0.09, 0.3], [0.07, -0.3], [0.16, -0.65], [0, -0.55]],
@@ -169,7 +169,7 @@ export class Life {
     }
     if (chance(15) < KINDS.bird.share) {
       const speed = chance(16) < 0.5 ? -0.55 : 0.55;
-      for (let i = 0; i < FLOCK; i++) birds.add(home, [chance(17) + i * 0.045, speed, 0.7 + 0.1 * (i % 3)], white);
+      for (let i = 0; i < FLOCK; i++) birds.add(home, [chance(17) + i * 0.045, speed, 0.52 + 0.08 * (i % 3)], white);
     }
   }
 }

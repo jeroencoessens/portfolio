@@ -30,42 +30,43 @@ export const RESOURCES = {
   },
 };
 
-/** Palettes are [dark, light]. */
+/** Everything you can build, in every style. The keys are also the models in view/models.js. */
 export const BUILDINGS = {
-  PARTNER: {
-    name: 'Partner',
-    palette: ['#746727', '#cab653'],
-    about: 'Spreads your influence. Invest in it to reach further.',
-  },
-  ADVISOR: {
-    name: 'Advisor',
-    palette: ['#746727', '#cab653'],
-    about: 'A Partner that can also change industrial hubs. Grows with votes.',
-  },
-  FOREST: {
-    name: 'Forest',
-    palette: ['#345b36', '#6eb771'],
-    about: 'Wild land comes back on its own once grazing stops.',
-  },
-  RESERVE: { name: 'Reserve', palette: ['#345b36', '#6eb771'], about: 'Protected land with water and mixed woodland.' },
-  SANCTUARY: { name: 'Sanctuary', palette: ['#345b36', '#6eb771'], about: 'A safe home for rescued animals.' },
-  TOWNSHIP: {
-    name: 'Township',
-    palette: ['#3f5763', '#82bcd9'],
-    about: 'Room for a community that lives with the land.',
-  },
-  CROPS: { name: 'Crops', palette: ['#50685b', '#8dc1a6'], about: 'Food grown for people instead of animals.' },
-  NEW_TECH: {
-    name: 'New Tech',
-    palette: ['#63453f', '#d99082'],
-    about: 'A food lab: plant-based and cultivated protein.',
-  },
-  MEADOW: { name: 'Meadow', palette: ['#2f5550', '#8ad6b6'], about: 'Grass and flowers.' },
-  THICKET: { name: 'Thicket', palette: ['#2f5550', '#8ad6b6'], about: 'Shrubs and berries.' },
-  WOODLAND: { name: 'Woodland', palette: ['#2f5550', '#8ad6b6'], about: 'Young trees, close together.' },
+  PARTNER: { name: 'Partner', about: 'Spreads your influence. Invest in it to reach further.' },
+  ADVISOR: { name: 'Advisor', about: 'A Partner that can also change industrial hubs. Grows with votes.' },
+  FOREST: { name: 'Forest', about: 'Wild land comes back on its own once grazing stops.' },
+  BLOSSOM: { name: 'Blossom grove', about: 'Trees in bloom, loud with bees.' },
+  AUTUMN: { name: 'Autumn wood', about: 'Birches and maples in warm colours.' },
+  CROPS: { name: 'Crops', about: 'Food grown for people instead of animals.' },
+  SUNFLOWERS: { name: 'Sunflowers', about: 'Seeds and oil, and a happy sight all summer.' },
+  RICE: { name: 'Rice field', about: 'Young rice in shallow water.' },
+  TOWNSHIP: { name: 'Township', about: 'Room for a community that lives with the land.' },
+  SCHOOL: { name: 'School', about: 'Children learn here where food comes from.' },
+  MARKET: { name: 'Market', about: 'Bread, beans and vegetables from close by.' },
+  SANCTUARY: { name: 'Sanctuary', about: 'A safe home for rescued animals.' },
+  DUCK_POND: { name: 'Duck pond', about: 'Ducks can finally swim here.' },
+  MUD_BATH: { name: 'Mud bath', about: 'Cool mud and fresh straw for rescued pigs.' },
+  RESERVE: { name: 'Reserve', about: 'Protected land with water and mixed woodland.' },
+  WETLAND: { name: 'Wetland', about: 'Shallow water and reeds, full of birds.' },
+  OLD_TREE: { name: 'Old tree', about: 'One very old tree, and everyone who lives in it.' },
+  NEW_TECH: { name: 'New Tech', about: 'A food lab: plant-based and cultivated protein.' },
+  VERTICAL_FARM: { name: 'Vertical farm', about: 'Salads and herbs, floor above floor.' },
+  FERMENTERS: { name: 'Fermenters', about: 'Protein from tanks, brewed a bit like beer.' },
+  MEADOW: { name: 'Meadow', about: 'Grass and flowers.' },
+  THICKET: { name: 'Thicket', about: 'Shrubs and berries.' },
+  WOODLAND: { name: 'Woodland', about: 'Young trees, close together.' },
+};
+/** The styles of a building. They cost and earn the same, so you choose what you like to look at. */
+export const STYLES = {
+  FOREST: ['FOREST', 'BLOSSOM', 'AUTUMN'],
+  CROPS: ['CROPS', 'SUNFLOWERS', 'RICE'],
+  TOWNSHIP: ['TOWNSHIP', 'SCHOOL', 'MARKET'],
+  SANCTUARY: ['SANCTUARY', 'DUCK_POND', 'MUD_BATH'],
+  RESERVE: ['RESERVE', 'WETLAND', 'OLD_TREE'],
+  NEW_TECH: ['NEW_TECH', 'VERTICAL_FARM', 'FERMENTERS'],
 };
 
-/** Freed land left to nature, and the animals it brings. */
+/** Land left to nature, and how rare the animals are that it brings. */
 export const WILD = { MEADOW: 'common', THICKET: 'uncommon', WOODLAND: 'rare' };
 
 /** Buildings you walk around: distance from the middle of the tile, in world units. */
@@ -291,8 +292,8 @@ export const TUTORIAL = {
   },
   grow: {
     go: 'Walk to the <b>freed tile</b>', act: 'Now grow a <b>Forest</b> here', need: 'Gather <b>{n} more signups</b>',
-    done: 'It earns signups every {income.interval} seconds', title: 'Build on freed land',
-    text: 'Most buildings earn something every {income.interval} seconds. They also attract <b>wildlife</b>.',
+    done: 'It earns signups every {income.interval} seconds', title: 'Build something new',
+    text: 'You can build on every green tile near a Partner, and for less on <b>land you freed</b>. Most buildings earn something every {income.interval} seconds. They also attract <b>wildlife</b>.',
   },
   invest: {
     go: 'Bring signups to your <b>Partner</b>', act: 'Stay here to <b>invest signups</b>',
@@ -357,7 +358,7 @@ export const HINTS = {
   },
   leave: {
     title: 'Let nature take over',
-    text: 'Open the build menu on a freed tile and choose a <b>wild place</b>. It keeps growing while the game is closed. Then an animal moves in.',
+    text: 'Open the build menu on a green tile and choose a <b>wild place</b>. It keeps growing while the game is closed. Then an animal moves in.',
   },
   grown: {
     title: 'Someone waits for you',
@@ -367,7 +368,6 @@ export const HINTS = {
     title: 'Something new every day',
     text: '<b>Today</b>, at the bottom right, shows what grows, who you can visit and three small goals. You never lose anything by skipping a day.',
   },
-  wild: { title: 'Nature keeps this tile', text: 'You build on <b>land you have freed</b>. Look for the sprouts.' },
 };
 
 /**
