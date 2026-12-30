@@ -15,10 +15,10 @@ export class Wild {
 
   /** How many can grow at the same time. */
   get limit() {
-    const { econ, days, lessons } = this.game;
+    const { econ, days, lessons, supporter } = this.game;
     const { places, thirdPlaceDay, fourthPlaceDay } = econ.wild;
     const more = [thirdPlaceDay, fourthPlaceDay].filter((day) => days.count >= day).length;
-    return places + more + lessons.value('polar');
+    return places + more + lessons.value('polar') + (supporter ? econ.supporter.places : 0);
   }
   get room() {
     return Math.max(0, this.limit - this.places.size);

@@ -25,7 +25,7 @@ function steer(tile) {
 /** Pick something in the build menu: the cheapest for a mission, otherwise something that earns. */
 function build() {
   const { panels, game } = app;
-  const price = (b) => Number(b.ariaLabel.match(/for (\d+)/)[1]);
+  const price = (b) => Number(b.ariaLabel.match(/, (\d+)/)[1]);
   const options = [...panels.el.querySelectorAll('[aria-label^="Build "]:not(:disabled)')];
   const choice = game.missions.active?.kind === 'BUILD'
     ? options.sort((a, b) => price(a) - price(b))[0]

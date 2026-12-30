@@ -1,5 +1,5 @@
 /** One hint, the first time a new situation comes up. The help menu keeps them all. */
-import { rich } from './dom.js';
+import { rich } from './parts.js';
 import { HINTS } from '../config/content.js';
 
 const PAUSE = 8; // seconds between two hints
@@ -21,6 +21,7 @@ export class Hints {
     this.still = 0; // seconds without moving
     game.on('blocked', ({ hub }) => this.hint(hub ? 'hub' : 'noReach'));
     game.on('worked', () => game.workingOn().length > 1 && this.hint('between'));
+    game.on('heard', () => this.hint('wave'));
     game.on('mission', ({ change }) => change === 'start' && this.hint('mission'));
     game.on('subject', () => this.hint('subject', true));
     game.on('species', () => this.hint('species'));
@@ -59,7 +60,7 @@ export class Hints {
     settings.unread = [...settings.unread.filter((other) => other !== id), id];
     if (!settings.hints.includes('help')) {
       settings.hints.push('help'); // say it once
-      hud.notes.say(rich('Your hints are in the menu, under <b>Help</b>'), { icon: 'help' });
+      hud.notes.say(rich('Your hints are under <b>Help</b>'), { icon: 'help' });
     }
     this.app.saveSettings();
   }
@@ -88,6 +89,7 @@ export class Hints {
     if (news.inviteIn <= 0 && talks.people.some((who) => !who.done && near(who))) this.hint('talk');
     if (game.freed > 2 && !wild.grown && !wild.places.size && game.reach[here] && game.isSite(here)) this.hint('leave');
     if (days.count && playTime > TODAY) this.hint('today');
+    if (game.laws.waiting(here)) this.hint('law');
     if (talks.met || playTime > TRAVEL) this.hint('travel');
     if (this.walked > FAR && game.resources.PITY >= 10 && !walker.auto) this.hint('autoWalk');
     if (game.isOpen(here) && !game.reach[here] && game.buildOptions(here).some((o) => o.affordable)) {

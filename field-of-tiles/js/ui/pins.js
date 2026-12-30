@@ -21,6 +21,8 @@ export class Pins {
     this.app = app;
     this.el = h('div.pins', { hidden: true, 'aria-hidden': 'true' }); // the travel menu says the same
     this.pins = null;
+    /** False while you look at the planet alone. */
+    this.on = true;
     /** What it is for right now: 'choose' or 'look' on the title screen, 'trip …', 'play', or '' for nothing. */
     this.map = '';
   }
@@ -39,6 +41,7 @@ export class Pins {
     const { game, app: { globe, playing, reveal, start, trip, view } } = this;
     const { overview, closerNow } = view.rig;
     if (globe.comparing || overview < (trip.open ? 0.6 : 0.85)) return '';
+    if (!this.on && !trip.open) return '';
     if (!playing) return start.choosing ? 'choose' : closerNow > CLOSER ? 'look' : '';
     if (trip.open) return `trip ${trip.tile}`;
     return game.tutorial.done && !reveal.el ? 'play' : '';
@@ -61,8 +64,9 @@ export class Pins {
     const home = (o) => this.#pin('home', tutorial.home, 'Home', icon('home'), o);
     const cities = (go) => atlas.cities.map((c) =>
       this.#pin('city', c.tile, c.name, c.name, { dot: true, go: go && (() => go(c)) }));
+    const waits = (who) => talks.waits(who);
     const person = (who) => this.#pin(
-      who.done ? 'face.done' : 'face',
+      waits(who) ? 'face' : 'face.done',
       who.tile,
       `${who.name}, ${who.place}`,
       picture('person', who.look),
@@ -76,11 +80,11 @@ export class Pins {
     }
     return [
       you(),
-      ...talks.people.filter((who) => !who.done).map(person),
+      ...talks.people.filter(waits).map(person),
       home(),
       ...guardians.list.filter((g) => !g.claimed).map((g) =>
         this.#pin('gift', g.tile, `${g.name}: ${VEHICLES[g.vehicle].name}`, icon(g.kind))),
-      ...talks.people.filter((who) => who.done).map(person),
+      ...talks.people.filter((who) => !waits(who)).map(person),
       ...cities(),
       ...atlas.partners.slice(0, PARTNERS).map((p) =>
         this.#pin('partner', p.tile, `Your Partner, ${atlas.where(p.tile)}`, icon('partner'))),

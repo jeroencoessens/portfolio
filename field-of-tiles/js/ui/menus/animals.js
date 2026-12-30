@@ -2,10 +2,10 @@
 import { h } from '../dom.js';
 import { full, plural } from '../format.js';
 import { icon } from '../icons.js';
-import { section, soft, sourceLine, tabs } from '../parts.js';
+import { rarity, section, soft, sourceLine, tabs } from '../parts.js';
 import { picture } from '../pictures.js';
 import { friendRows } from './rows.js';
-import { RESCUED, RESCUED_NAMES } from '../../config/content.js';
+import { BUILDINGS, RESCUED, RESCUED_NAMES } from '../../config/content.js';
 import { FACTS } from '../../config/facts.js';
 
 /** @param {{tab?:'rescued'|'codex'}} o */
@@ -43,17 +43,17 @@ function codex(app) {
     .filter((a) => a.region.land)
     .sort((a, b) => (b.region.id === here) - (a.region.id === here));
   return [
-    h('p', {}, h('b', {}, `${photographed} of ${species} photographed`), `, ${spotted} spotted.`),
-    soft('Free tiles to spot animals. Build near them, or let a tile grow wild, to photograph them.'),
+    h('p.effect', {}, icon('photo'), `${photographed} / ${species}`, icon('eye'), `${spotted} / ${species}`),
+    soft('Build what they like, or let a tile grow wild. Then they come out for a photo.'),
     ...areas.map((area) => section(
       area.region.name,
-      `${area.photographed.size} of ${area.species.length}`,
+      `${area.photographed.size} / ${area.species.length}`,
       h('div.species', {}, area.species.map((s) => card(area, s))),
     )),
   ];
 }
 
-function card({ photographed, spotted }, { id, name, rarity }) {
+function card({ photographed, spotted }, { id, name, rarity: rare, likes: [first] }) {
   const state = photographed.has(id) ? 'photographed' : spotted.has(id) ? 'spotted' : 'unknown';
   return h(
     `figure.${state}`,
@@ -63,8 +63,8 @@ function card({ photographed, spotted }, { id, name, rarity }) {
     h(
       'figcaption',
       {},
-      state === 'unknown' ? '???' : name,
-      h('span.soft', {}, state === 'spotted' ? 'needs a photo' : rarity),
+      state !== 'unknown' && name,
+      state === 'spotted' ? h('span.effect.soft', {}, icon('heart'), BUILDINGS[first].name) : rarity(rare),
     ),
   );
 }

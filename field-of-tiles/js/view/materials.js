@@ -19,6 +19,7 @@ THREE.ColorManagement.enabled = false;
 /** The scene and the sky keep these up to date. `sun`: the direction it shines from. */
 export const uniforms = {
   time: { value: 0 },
+  pulse: { value: 0 }, // time for what only moves to be seen, see motion.js
   player: { value: new THREE.Vector3() },
   sun: { value: new THREE.Vector3(0, 1, 0) },
 };
@@ -54,7 +55,7 @@ if ( isFloating() ) {
 }
 vec2 wind = vec2( sin( time * 1.4 + phase + position.y ), cos( time * 1.1 + phase ) );
 transformed.xz += sway * position.y * 0.05 * wind;
-transformed *= look.w;
+transformed *= vec3( look.w, look.w * look.w, look.w ); // flatter when small, taller when large
 `;
 const COLOR = /* glsl */ `
 #include <color_vertex>

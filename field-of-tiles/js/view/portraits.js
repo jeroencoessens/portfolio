@@ -30,8 +30,8 @@ const KINDS = {
     const person = new Person(look);
     return { object: person.object, clean: () => person.dispose() };
   } },
-  player: { angle: 0.5, height: 0.12, part: box([-0.62, 1.5, -0.5], [0.62, 2.8, 0.5]), draw() {
-    const wolfer = new PlayerModel();
+  player: { angle: 0.5, height: 0.12, part: box([-0.62, 1.5, -0.5], [0.62, 2.8, 0.5]), draw(id) {
+    const wolfer = new PlayerModel({ happy: id === 'happy' });
     wolfer.update(0, { speed: 0, mode: 'idle', facing: 0, walked: 0 });
     return { object: wolfer.object };
   } },

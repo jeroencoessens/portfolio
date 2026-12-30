@@ -139,7 +139,9 @@ export class Markers {
    */
   update({ here, goal, target, player, time }) {
     this.group.visible = true;
+    if (here !== this.lastHere) Object.assign(this, { lastHere: here, since: time });
     this.#ring(this.here, here, 0.94, 0.985);
+    this.here.material.opacity = 0.35 + 0.6 * Math.exp(-6 * (time - this.since));
     this.#ring(this.goal, goal, 0.86, 0.98);
     this.goal.material.opacity = 0.65 + Math.sin(time * 5) * 0.3;
     const left = this.glowUntil - time;

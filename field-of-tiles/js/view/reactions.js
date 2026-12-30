@@ -1,6 +1,6 @@
 /** What the world shows when something happens in the game. */
 import * as THREE from 'three';
-import { RESOURCES } from '../config/content.js';
+import { REGIONS, RESOURCES } from '../config/content.js';
 import { TILES } from '../config/look.js';
 import { EFFECTS } from './effects.js';
 import { SHAPE } from './particles.js';
@@ -8,7 +8,10 @@ import { SHAPE } from './particles.js';
 /** Resources from these sources fly to the player. */
 const GATHERED = new Set(['gather', 'learn', 'liberate', 'action', 'wild', 'talk']);
 const RING = 12; // units that colours run when a tile is freed
+const REGION = 60; // units that light runs over a region with a new law
 const REACH_SPARKS = 140; // tiles that sparkle when a Partner reaches further
+/** Seconds per tile for what spreads over the land. */
+const SPREAD = { word: 0.06, freedom: 0.13, green: 0.2, reach: 0.12 };
 
 /** @param {import('./scene.js').WorldView} view @param {import('../sim/game.js').Game} game */
 export function react(view, game) {
@@ -17,6 +20,9 @@ export function react(view, game) {
   const shake = (power) => { rig.shake = Math.max(rig.shake, power); };
   /** Seconds before something that spreads from one tile arrives at another. */
   const spreading = (from, to, perStep) => sphere.steps(from, to) * perStep;
+  /** What happens on several tiles at once runs outwards from the first. */
+  const arrive = (from, tile, perStep, run) =>
+    (tile === from ? run() : view.after(spreading(from, tile, perStep), run));
 
   const reactions = {
     resource({ type, amount, tile, reason }) {
@@ -34,33 +40,48 @@ export function react(view, game) {
         });
       }
     },
-    worked({ tile }) {
-      props.touch(tile);
-      burst(tile, 0.2, EFFECTS.worked);
-      shake(0.06);
+    /** The farms around you hear it too. */
+    heard({ tile, steps }) {
+      planet.ring(place.position(tile), RESOURCES.SIGNUPS.color, (steps + 0.5) * sphere.spacing * sphere.radius, 0.55);
     },
-    ready({ tile }) {
-      props.touch(tile);
-      ground.repaint(tile);
-      burst(tile, 0.6, EFFECTS.ready);
+    worked({ tile, from }) {
+      const first = tile === from;
+      arrive(from, tile, SPREAD.word, () => {
+        props.touch(tile);
+        props.pop(tile);
+        burst(tile, 0.2, first ? EFFECTS.worked : EFFECTS.heard);
+      });
+      if (first) shake(0.06);
+    },
+    ready({ tile, from }) {
+      arrive(from, tile, SPREAD.word, () => {
+        props.touch(tile);
+        ground.repaint(tile);
+        burst(tile, 0.6, EFFECTS.ready);
+      });
       shake(0.14);
     },
-    freed({ tile, animal, amount }) {
-      const healed = ground.freed(tile);
-      life.refresh();
-      props.touch(tile);
-      creatures.release(tile, animal, amount);
-      burst(tile, 0.8, EFFECTS.freed);
-      burst(tile, 0.8, EFFECTS.love);
+    freed({ tile, from, animal, amount }) {
+      const first = tile === from;
+      arrive(from, tile, SPREAD.freedom, () => {
+        const healed = ground.freed(tile);
+        life.refresh();
+        props.touch(tile);
+        creatures.release(tile, animal, amount);
+        burst(tile, 0.8, first ? EFFECTS.freed : EFFECTS.freedToo);
+        burst(tile, 0.8, EFFECTS.love);
+        for (const t of healed) {
+          view.after(spreading(tile, t, SPREAD.green), () => {
+            ground.repaint(t);
+            props.pop(t);
+            burst(t, 0.1, EFFECTS.healed);
+          });
+        }
+      });
+      if (!first) return;
       planet.ring(place.position(tile), TILES.partner, RING);
       shake(0.2);
       player.celebrate();
-      for (const t of healed) {
-        view.after(spreading(tile, t, 0.2), () => {
-          ground.repaint(t);
-          burst(t, 0.1, EFFECTS.healed);
-        });
-      }
     },
     built({ tile }) {
       ground.repaint(tile, 1);
@@ -84,7 +105,7 @@ export function react(view, game) {
         if (grew) markers.light(tiles, view.time);
       });
       for (const t of tiles.slice(0, REACH_SPARKS)) {
-        view.after(wait + spreading(partner.tile, t, 0.12), () => burst(t, 0.1, EFFECTS.reached));
+        view.after(wait + spreading(partner.tile, t, SPREAD.reach), () => burst(t, 0.1, EFFECTS.reached));
       }
     },
     invest({ partner }) {
@@ -99,6 +120,7 @@ export function react(view, game) {
       });
     },
     levelup({ partner }) {
+      props.pop(partner.tile);
       [EFFECTS.levelUp, EFFECTS.levelUpStars, EFFECTS.levelUp].forEach((effect, i) => {
         view.after(i * 0.22, () => burst(partner.tile, 2, effect));
       });
@@ -111,6 +133,10 @@ export function react(view, game) {
       ground.repaint(partner.tile, partner.reach);
       burst(partner.tile, 2.4, EFFECTS.promoted);
     },
+    law({ region }) {
+      const { lat, lon } = REGIONS.find((r) => r.id === region);
+      planet.ring(place.position(sphere.tileAtLatLon(lat, lon)), RESOURCES.VOTES.color, REGION);
+    },
     subject: ({ subject }) => creatures.setSubject(subject),
     photo({ tile, wild }) {
       const at = wild ? place.position(tile, 0.8) : creatures.subjectPosition(0.8);
@@ -122,6 +148,11 @@ export function react(view, game) {
       burst(who.tile, 2.4, EFFECTS.talked);
     },
     guardian: ({ guardian }) => burst(guardian.tile, 2, EFFECTS.guardian),
+    request: () => player.celebrate(),
+    daydone() {
+      for (const delay of [0, 0.3, 0.6]) view.after(delay, () => burst(game.here, 2.4, EFFECTS.guardian));
+      player.celebrate();
+    },
   };
   for (const [type, run] of Object.entries(reactions)) {
     game.on(type, (event) => { if (view.game === game) run(event); });

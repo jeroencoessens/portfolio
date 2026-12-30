@@ -13,6 +13,7 @@
   position: relative; display: flex; align-items: center; gap: 10px; min-height: var(--row); padding: 0 14px;
   border-radius: var(--radius); background: var(--surface); font-weight: 900; font-size: 15px; line-height: 1.25;
 }
+:is(.resources, .tools, .tip) { box-shadow: 0 var(--depth) var(--lip); }
 /* Fills with time or progress. */
 .line {
   position: absolute; left: 14px; right: 14px; bottom: 5px; height: 2px; border-radius: 1px; background: var(--soft);
@@ -32,13 +33,20 @@
   position: absolute; inset: 0 auto 0 26px; display: flex; align-items: center; color: #a9f08c; white-space: nowrap;
   animation: over 1.1s both;
 }
-.chip:has(.delta) b { visibility: hidden; }
+.chip:has(.delta) b { animation: under 1.1s both; }
 .delta.minus { color: #ffa29c; }
 @keyframes over { from, to { opacity: 0; } 12%, 80% { opacity: 1; } }
-.mission { white-space: nowrap; }
-.mission > .icon { color: var(--soft); }
+@keyframes under { from, to { opacity: 1; } 12%, 80% { opacity: 0; } }
+button.bar { border: 0; color: inherit; cursor: pointer; }
+.mission { gap: 0; white-space: nowrap; }
+.mission .sign { width: auto; height: auto; margin-right: 10px; background: none; color: var(--gold); }
+.mission .words {
+  max-width: 180px; margin-right: 10px; overflow: hidden; transition: max-width .4s var(--slide), margin .4s;
+}
+.mission:is(.brief, .done) .words { max-width: 0; margin: 0; }
 .mission .line { background: var(--gold); }
-.mission.done > .icon { color: var(--gold); }
+.mission.done { background: var(--gold); color: var(--gold-ink); }
+.mission.done :is(.sign, .icon) { color: inherit; }
 
 .middle { position: absolute; inset: calc(100% + 8px) 0 auto; display: grid; justify-items: center; gap: 8px; }
 .goal {
@@ -48,21 +56,19 @@
 .goal b { color: var(--gold); }
 .goal .steps { grid-column: 1 / -1; padding-right: 10px; }
 .notes { max-width: 100%; }
-.note { width: fit-content; max-width: 420px; padding-right: 16px; animation: pop .22s; }
+.note { width: fit-content; max-width: 420px; padding-right: 16px; animation: pop .25s var(--pop); }
 .note + .note { display: none; }
 .note > .icon { color: var(--go); }
-.note .btn, .tip em { color: var(--gold); }
+.note > img { width: 56px; height: 56px; margin: 6px 0 6px -6px; border-radius: 50%; background: var(--grass); }
+.note .btn, .tip > .icon, .tip button:not(.btn) .icon { color: var(--gold); }
 .note .btn { margin-right: -10px; }
 .tip { gap: 4px; padding-right: 2px; }
-.tip > .icon { color: var(--gold); }
 .tip button:not(.btn) {
-  display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 6px; border: 0; background: none;
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 6px; border: 0; background: none;
   color: inherit; text-align: left; cursor: pointer;
 }
-.tip em { font-style: normal; text-decoration: underline; text-underline-offset: 3px; }
 .note.tip .btn { margin: 0; color: var(--soft); }
 .leaving { position: absolute; z-index: 2; margin: 0; pointer-events: none; }
-@keyframes pop { from { opacity: 0; transform: translateY(-8px); } }
 
 /* ── Tools ───────────────────────────────────────────────── */
 .tools { display: flex; width: fit-content; padding: 0 4px; border-radius: var(--radius); background: var(--surface); }
@@ -73,6 +79,7 @@
 }
 .tool .icon { width: 22px; height: 22px; }
 .tool:hover { background: #ffffff14; }
+.tool:active { transform: translateY(2px); }
 .tool.on { background: var(--ink); color: var(--paper-ink); }
 .tool:disabled { background: none; color: #8d917f; cursor: default; }
 .tool .count { position: absolute; right: 6px; top: 2px; }
@@ -98,14 +105,17 @@
 }
 .actions { grid-column: 2; display: grid; gap: 8px; justify-items: center; }
 .status { --row: 38px; font-size: 14px; }
-.status > :is(.meter, .steps) { flex: 0 1 120px; min-width: 60px; }
-.status .meter i { background: var(--gold); }
+.status .steps { flex: 0 1 120px; min-width: 60px; }
 .status .steps i { height: 8px; }
 .status.blocked { background: var(--gold-deep); color: #ffe98a; }
 .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.buttons .btn { min-height: var(--row); padding: 6px 18px; border-radius: var(--radius); font-size: 17px; }
+.buttons .btn {
+  --depth: 5px;
+  min-height: var(--row); padding: 6px 20px; border-radius: 16px; font-size: 18px; animation: pop .25s var(--pop);
+}
 .buttons .btn > .icon { width: 24px; height: 24px; }
-.buttons .btn :is(.amount, small) { font-size: 15px; }
+.buttons .btn:disabled { background-color: var(--surface); }
+.buttons .btn :is(.amount, small) { font-size: 16px; }
 .buttons .pulse { animation: pulse 1.1s infinite; }
 @keyframes pulse { 50% { transform: scale(1.05); } }
 kbd {
@@ -149,7 +159,8 @@ kbd {
 .trip {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px;
   width: min(420px, 100%);
-  padding: 16px; border-radius: 18px; background: var(--panel); box-shadow: 0 8px 32px #0009; animation: rise-in .2s;
+  padding: 16px; border-radius: 20px; background: var(--panel); box-shadow: 0 8px 32px #0009;
+  animation: rise-in .3s var(--slide);
 }
 .trip p { margin-top: 4px; font-size: 15px; line-height: 1.35; }
 .trip > :is(.face, .sign) { width: 72px; height: 72px; border-radius: 50%; overflow: hidden; }
@@ -173,7 +184,7 @@ kbd {
 /* The resources go when a menu leaves no room for them. */
 @container hud (max-width: 360px) {
   .resources { padding-right: 14px; }
-  .resources .btn, .tip em { display: none; }
+  .resources .btn, .tip button:not(.btn) .icon { display: none; }
 }
 @container hud (max-width: 310px) { .resources { display: none; } }
 @media (max-width: 719px) and (orientation: portrait) { /* upright: a menu comes from below */
@@ -206,7 +217,5 @@ kbd {
 }
 @media (max-width: 700px) and (orientation: landscape) { .top:has(.note) .mission { display: none; } }
 @media (max-height: 600px) { .bottom { --row: 48px; } }
-@media (prefers-reduced-motion: reduce) {
-  .delta { animation-duration: 1.1s !important; }
-  .buttons .pulse { animation: none; outline: 3px solid var(--gold); outline-offset: 3px; }
-}
+.calm :is(.delta, .chip b) { animation-duration: 1.1s !important; }
+.calm .buttons .pulse { animation: none; outline: 3px solid var(--gold); outline-offset: 3px; }

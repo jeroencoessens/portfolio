@@ -1,8 +1,8 @@
 /** How to play, the controls, what you collect, and every hint to read again. */
-import { h, button, rich } from '../dom.js';
+import { h, button } from '../dom.js';
 import { icon } from '../icons.js';
 import { CONTROLS } from '../keys.js';
-import { fold, section } from '../parts.js';
+import { fold, rich, section } from '../parts.js';
 import { fill } from '../../config/economy.js';
 import { HINTS, RESOURCES, TUTORIAL } from '../../config/content.js';
 import { TILES } from '../../config/look.js';

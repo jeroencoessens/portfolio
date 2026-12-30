@@ -19,20 +19,27 @@ export class Wildlife {
       }
       this.regions.set(region.id, { region, species, spotted: new Set(), photographed: new Set() });
     }
-    this.seeds = REGIONS.map((r) => ({ id: r.id, land: r.land, at: latLonToUnit(r.lat, r.lon) }));
+    this.areas = [...this.regions.values()];
+    this.area = this.#divide(); // tile -> index of its region
     this.subject = null; // the animal waiting for its photo: { tile, region, species, left }
   }
 
-  regionOf(tile) {
+  /** Every tile belongs to the nearest region centre, land to land and sea to sea. */
+  #divide() {
     const { sphere, world } = this.game;
-    const land = world.kind[tile] !== KIND.WATER;
-    const here = sphere.centerOf(tile);
-    let best = null, top = -2;
-    for (const { id, land: dry, at } of this.seeds) {
-      const near = dry === land ? dot(at, here) : -2;
-      if (near > top) [best, top] = [id, near];
-    }
-    return this.regions.get(best);
+    const seeds = REGIONS.map((r) => ({ land: r.land, at: latLonToUnit(r.lat, r.lon) }));
+    return Uint8Array.from(world.kind, (kind, tile) => {
+      const land = kind !== KIND.WATER, here = sphere.centerOf(tile);
+      let best = 0, top = -2;
+      seeds.forEach((seed, i) => {
+        const near = seed.land === land ? dot(seed.at, here) : -2;
+        if (near > top) [best, top] = [i, near];
+      });
+      return best;
+    });
+  }
+  regionOf(tile) {
+    return this.areas[this.area[tile]];
   }
 
   /** Sum of the Partner levels in a region. */
@@ -63,20 +70,35 @@ export class Wildlife {
     this.game.emit('species', { tile, species: found, region: area.region, change: 'spotted' });
   }
 
-  /** Chance that an animal comes out for a photo after building this. */
-  chance(type) {
-    return Math.min(1, (this.game.econ.wildlife.photoChance[type] ?? 0.25) * (1 + this.game.lessons.value('siberia')));
+  /** Chance that an animal comes out for a photo after building this here. */
+  chance(type, tile) {
+    const { econ, laws, lessons } = this.game;
+    const more = (1 + lessons.value('siberia')) * (1 + laws.value('rivers', tile));
+    return Math.min(1, (econ.wildlife.photoChance[type] ?? 0.25) * more);
   }
 
-  onBuilt(tile, type) {
+  /** Animals of this region that like a building in this style. */
+  fans(style, tile) {
+    return this.regionOf(tile).species.filter((s) => s.likes.includes(style));
+  }
+
+  /** Who comes to look: somebody who likes it here, or else anybody you spotted in this region. */
+  #visitor(tile) {
+    const { species, spotted } = this.regionOf(tile);
+    const known = species.filter((s) => spotted.has(s.id));
+    const fans = known.filter((s) => s.likes.includes(this.game.styleAt(tile)));
+    const { weights } = this.game.econ.wildlife;
+    return this.#pick(fans.length ? fans : known, (s) => Math.max(1, Math.round(weights[s.rarity])));
+  }
+
+  /** @param {object} [guest] an animal that surely comes */
+  onBuilt(tile, type, guest) {
     this.photograph(false); // the previous photo is taken
     if (type in WILD) return; // see wild.js
     const area = this.regionOf(tile);
-    if (!area.region.land || this.game.random() > this.chance(type)) return;
-    const known = area.species.filter((s) => area.spotted.has(s.id));
-    if (!known.length) return;
-    const { weights } = this.game.econ.wildlife;
-    const species = this.#pick(known, (s) => Math.max(1, Math.round(weights[s.rarity])));
+    if (!guest && (!area.region.land || this.game.random() > this.chance(type, tile))) return;
+    const species = guest ?? this.#visitor(tile);
+    if (!species) return;
     const spot = this.#freeSpot(tile);
     if (spot < 0) return;
     this.subject = { tile: spot, region: area.region.id, species, left: this.game.econ.wildlife.photoSeconds };

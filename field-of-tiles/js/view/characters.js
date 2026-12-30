@@ -1,7 +1,6 @@
 /** Guardians and farmers. They stand still and look at the player. */
 import * as THREE from 'three';
 import { uniforms } from './materials.js';
-import { calm } from './motion.js';
 import { Person } from './people.js';
 import { PlayerModel } from './player.js';
 
@@ -12,16 +11,17 @@ const GUARDIANS = {
   bus: { jumper: '#ee8a2a', cuffs: '#c46a14', diamonds: '#ffd08f' },
   plane: { jumper: '#cf3f3a', cuffs: '#9f2a27', diamonds: '#ffb0a8' },
 };
+const GUARDIAN = '#3fe0ea'; // the colour of their circle
 const STANDING = { speed: 0, mode: 'idle', facing: 0, walked: 0 };
 
-/** The glowing circle around people. With a wave: this one wants to talk. */
+/** The glowing circle around somebody. With a wave: this one waits for you. */
 const CIRCLE_SIZE = 2.1;
 const CIRCLE = new THREE.CircleGeometry(CIRCLE_SIZE, 48).rotateX(-Math.PI / 2).translate(0, 0.07, 0);
 const circle = (color, calls) => new THREE.ShaderMaterial({
   transparent: true,
   depthWrite: false,
   uniforms: {
-    time: calm() ? { value: 0 } : uniforms.time,
+    time: uniforms.pulse,
     color: { value: new THREE.Color(color) },
     calls: { value: calls },
   },
@@ -48,6 +48,7 @@ void main() {
 `,
 });
 const WANTS_TO_TALK = circle('#ffd000', 1), KNOWN = circle('#7ee06a', 0);
+const GUARDS = circle(GUARDIAN, 0), HAS_A_GIFT = circle(GUARDIAN, 1);
 
 const up = new THREE.Vector3(), front = new THREE.Vector3(), side = new THREE.Vector3(), scale = new THREE.Vector3();
 
@@ -77,7 +78,7 @@ export class Characters {
     this.clear();
     this.game = game;
     this.place = place;
-    this.guardians = game.guardians.list.map((guardian) => ({ guardian, model: null }));
+    this.guardians = game.guardians.list.map((guardian) => ({ guardian, model: null, circle: null }));
   }
 
   clear() {
@@ -104,7 +105,7 @@ export class Characters {
   }
 
   #updateFarmers(dt, player) {
-    const { people } = this.game.talks;
+    const { talks } = this.game, { people } = talks;
     for (const who of people) {
       if (!this.farmers.has(who)) this.farmers.set(who, { at: this.place.doorstep(who.tile), size: 0, person: null });
     }
@@ -123,9 +124,10 @@ export class Characters {
         this.#add(farmer.person.object);
         this.#add(farmer.circle);
       }
-      farmer.circle.material = who.done ? KNOWN : WANTS_TO_TALK;
+      const waits = talks.waits(who);
+      farmer.circle.material = waits ? WANTS_TO_TALK : KNOWN;
       for (const object of [farmer.person.object, farmer.circle]) face(object, farmer.at, player, farmer.size);
-      farmer.person.update(dt, !who.done);
+      farmer.person.update(dt, waits);
     }
   }
 
@@ -135,13 +137,17 @@ export class Characters {
       const at = this.place.position(guardian.tile), near = at.distanceTo(player) < NEAR;
       if (near && !g.model) {
         g.model = new PlayerModel(GUARDIANS[guardian.kind]);
+        g.circle = new THREE.Mesh(CIRCLE);
         this.#add(g.model.object);
+        this.#add(g.circle);
       }
       if (!g.model) continue;
       g.model.object.visible = near;
+      g.circle.visible = near && !guardian.claimed;
       if (!near) continue;
       if (!guardian.claimed && !guardian.left && Math.random() < dt * 0.6) g.model.celebrate();
-      face(g.model.object, at, player);
+      g.circle.material = guardian.left ? GUARDS : HAS_A_GIFT;
+      for (const object of [g.model.object, g.circle]) face(object, at, player);
       g.model.update(dt, STANDING);
     }
   }

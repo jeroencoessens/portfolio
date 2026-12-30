@@ -8,7 +8,7 @@
   --surface: #1d201ae6;
   --panel: #23261f;
   --raised: #2f3329;
-  --button: #454b3b;
+  --button: #4a5140;
   --deep: #0004;
   --line: #474c3d;
   --ink: #f7f4e9;
@@ -18,13 +18,20 @@
   --gold: #ffcf33; /* something waits for you */
   --gold-ink: #2b2200;
   --gold-deep: #463d12;
-  --go: #55c43f; /* the next step in the game, and what is done */
-  --go-ink: #0d2808;
-  --ready: #c78fe2; /* land that is ready to be freed */
+  --go: #7fd93b; /* the next step in the game, and what is done */
+  --go-ink: #14300a;
+  --go-deep: #253c17;
+  --ready: #cf96f2; /* land that is ready to be freed */
   --ready-ink: #2b0f3c;
-  --stop: #b9333c;
+  --stop: #cf3f49;
   --grass: #4b6a35; /* behind pictures */
   --night: #0b1a36;
+  /* The edge under what you can press. */
+  --lip: #14160f;
+  --depth: 4px;
+  /* How things move: a little too far and back, or quickly at first. */
+  --pop: cubic-bezier(.35, 1.8, .4, .85);
+  --slide: cubic-bezier(.2, .95, .3, 1);
   /* Sizes. */
   --radius: 14px;
   --row: 48px; /* height of everything along the edges of the screen */
@@ -56,52 +63,72 @@ h3 { font-size: 17px; line-height: 1.3; }
 a { color: #9fd0ff; text-underline-offset: 3px; }
 button { font: inherit; }
 .small { font-size: 14px; line-height: 1.35; }
+.source { display: flex; gap: 7px; font-size: 14px; line-height: 1.35; }
+.stars { display: inline-flex; gap: 1px; }
+.stars .icon { width: 13px; height: 13px; }
 .soft { color: var(--soft); }
 .icon { width: 1.35em; height: 1.35em; flex: none; display: block; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 [tabindex='-1']:focus { outline: none; } /* only so that screen readers go on from there */
 
-/* ── Buttons ─────────────────────────────────────────────── */
+/* ── What you can press ──────────────────────────────────── */
+/* It has an edge underneath, and sinks into it. Nothing else has one. */
+.btn, .entry, .pictures button, details:not([open]), button.label {
+  margin-bottom: var(--depth); box-shadow: 0 var(--depth) var(--lip); transition: transform .08s, box-shadow .08s;
+}
+:is(.btn, .entry, .pictures button, details:not([open]), button.label):active:not(:disabled) {
+  transform: translateY(var(--depth)); box-shadow: 0 0 var(--lip);
+}
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px;
-  border: 0; border-radius: 12px; background: var(--button); color: var(--ink); font-weight: 900; font-size: 15px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 16px;
+  border: 0; border-radius: 13px; background: var(--button); color: var(--ink); font-weight: 900; font-size: 16px;
   line-height: 1.2; text-decoration: none; cursor: pointer;
 }
-.btn:hover { filter: brightness(1.12); }
-.btn:active { transform: translateY(1px); }
-.btn.go { background: var(--go); color: var(--go-ink); }
-.btn.ready { background: var(--ready); color: var(--ready-ink); }
-.btn.gold { background: var(--gold); color: var(--gold-ink); }
-.btn.danger { background: var(--stop); color: #fff; }
-.btn:disabled { background: #ffffff12; color: #a3a793; cursor: default; filter: none; transform: none; }
-.btn.plain { width: 44px; padding: 0; background: none; font-size: 16px; } /* only an icon */
-.btn.quiet {
-  padding: 8px; background: none; color: var(--soft); text-decoration: underline; text-underline-offset: 3px;
+.btn:hover { filter: brightness(1.1); }
+.btn.go { --lip: #4e991d; background: var(--go); color: var(--go-ink); }
+.btn.ready { --lip: #925fba; --fill: #cf96f266; background: var(--ready); color: var(--ready-ink); }
+.btn.gold { --lip: #c39200; background: var(--gold); color: var(--gold-ink); }
+.btn.danger { --lip: #8a212b; background: var(--stop); color: #fff; }
+.btn:disabled {
+  background: linear-gradient(to right, var(--fill, #7fd93b4d) var(--part, 0%), #ffffff12 0); color: #c6cab6;
+  box-shadow: none; cursor: default; filter: none;
 }
+.btn:is(.plain, .quiet) { --depth: 0px; background: none; }
+.btn:is(.plain, .square) { flex: none; width: 46px; padding: 0; } /* only an icon */
+.btn.square { font-size: 18px; }
+.btn.quiet { padding: 8px; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
 
 /* An amount of a resource. On a coloured button it takes the colour of the text. */
-.amount { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.amount { display: inline-flex; align-items: center; gap: 5px; vertical-align: bottom; white-space: nowrap; }
 .amount .icon { width: 1.2em; height: 1.2em; color: var(--tint); }
 .btn:is(.go, .ready, .gold, :disabled) :is(.icon, .soft) { color: inherit; }
 
 .count {
-  min-width: 20px; padding: 1px 5px; border-radius: 10px; background: var(--gold); color: var(--gold-ink);
-  font: 900 13px/18px Lato, sans-serif; text-align: center;
+  min-width: 22px; padding: 1px 6px; border-radius: 11px; background: var(--gold); color: var(--gold-ink);
+  font: 900 14px/20px Lato, sans-serif; text-align: center;
 }
 
 /* ── Bars and choices ────────────────────────────────────── */
-.meter { height: 8px; border-radius: 4px; background: #ffffff26; overflow: hidden; }
-.meter i { display: block; height: 100%; border-radius: 4px; background: var(--go); }
+.meter, .steps i { --size: 14px; height: var(--size); border-radius: calc(var(--size) / 2); background: #ffffff21; }
+.meter { overflow: hidden; }
+.meter i { position: relative; display: block; height: 100%; border-radius: inherit; background: var(--go); }
 .steps { display: flex; gap: 4px; }
-.steps i { flex: 1; height: 5px; border-radius: 3px; background: #ffffff26; }
+.steps i { --size: 8px; position: relative; flex: 1; }
 .steps .on { background: var(--gold); }
+/* Light falls on what is full. */
+:is(.meter i, .steps .on)::after {
+  content: ''; position: absolute; inset: 22% calc(var(--size) / 2) auto; height: 26%; border-radius: 2px;
+  background: #ffffff70;
+}
 
 .seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--deep); }
 .seg button {
   flex: 1; min-height: 40px; padding: 4px 8px; border: 0; border-radius: 9px; background: none; color: var(--soft);
   font-weight: 900; font-size: 14px; line-height: 1.1; cursor: pointer;
 }
-.seg button:is([aria-pressed='true'], [aria-selected='true']) { background: var(--ink); color: var(--paper-ink); }
+.seg button:is([aria-pressed='true'], [aria-selected='true']) {
+  background: var(--ink); color: var(--paper-ink); box-shadow: inset 0 -3px #c4c0ac;
+}
 
 input, select, textarea {
   min-height: 44px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 10px; background: #191b16;
@@ -124,6 +151,7 @@ input[type='checkbox']:checked {
 /* ── Boxes and rows ──────────────────────────────────────── */
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .row.between { justify-content: space-between; }
+.row.titled { flex-wrap: nowrap; align-items: start; gap: 14px; }
 .card {
   display: grid; gap: 12px; padding: 16px; border-radius: 18px; background: var(--panel); box-shadow: 0 8px 32px #0006;
 }
@@ -139,9 +167,9 @@ input[type='checkbox']:checked {
 .sign { display: grid; place-items: center; background: var(--deep); color: var(--soft); font-size: 20px; }
 .item b { display: block; line-height: 1.25; }
 .item .amount b { display: inline; }
-.item .btn { min-width: 76px; }
 
 @media (hover: none) { kbd { display: none; } }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01s !important; transition: none !important; }
-}
+/* ── Movement ────────────────────────────────────────────── */
+@keyframes pop { from { opacity: 0; transform: scale(.7); } }
+/* Less of it, see motion.js. */
+.calm :is(*, *::before, *::after) { animation-duration: .01s !important; transition: none !important; }

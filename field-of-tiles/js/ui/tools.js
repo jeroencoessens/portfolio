@@ -1,10 +1,8 @@
 /** The buttons that are always there: menus at the top right, what you use while walking at the bottom right. */
-import { h, animate, enable, setText, show } from './dom.js';
-import { short } from './format.js';
+import { h, bounce, enable, setText, show } from './dom.js';
 import { tool } from './parts.js';
 
 const NEAR = 12; // steps
-const BOUNCE = [{ transform: 'none' }, { transform: 'scale(1.22)', offset: 0.4 }, { transform: 'none' }];
 
 function counted(name, label, title, onclick) {
   const el = tool(name, label, { title, onclick });
@@ -35,12 +33,15 @@ export class Tools {
 
   /** Draw attention to a button. */
   bounce(name) {
-    animate(this[name].el, BOUNCE, 320);
+    bounce(this[name].el);
   }
 
   #count(name, n) {
-    setText(this[name].count, short(n));
-    show(this[name].count, n > 0);
+    const { count } = this[name];
+    const more = n > (Number(count.textContent) || 0);
+    setText(count, String(n));
+    show(count, n > 0);
+    if (more) bounce(count, 1.5);
   }
 
   refresh() {
@@ -51,6 +52,7 @@ export class Tools {
     show(this.walk.el, !learning);
     show(this.plane.el, game.vehicles.has('plane'));
     show(this.today.el, game.days.count > 0);
+    this.#count('planet', !learning && game.laws.waiting(walker.tile) ? 1 : 0);
     this.#count('travel', visitor && !visitor.done ? 1 : 0);
     this.#count('menu', settings.unread.length);
     this.#count('today', game.days.waiting);

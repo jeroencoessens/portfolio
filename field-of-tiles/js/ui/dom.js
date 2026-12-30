@@ -21,11 +21,6 @@ export function h(name, props = {}, ...children) {
   return el;
 }
 
-/** Game texts may contain <b>…</b>. Everything else is shown as is. */
-export const rich = (text) => text.split(/(<b>.*?<\/b>)/)
-  .filter(Boolean)
-  .map((part) => (part.startsWith('<b>') ? h('b', {}, part.slice(3, -4)) : part));
-
 export const button = (label, { icon: name, tone, ...props } = {}) => h(
   `button.btn${tone ? `.${tone}` : ''}`,
   { type: 'button', ...props },
@@ -43,6 +38,10 @@ export function show(el, visible) {
 export function enable(el, on) {
   if (el.disabled === on) el.disabled = !on;
 }
+
+/** Larger for a moment, to be noticed. */
+export const bounce = (el, size = 1.2) =>
+  animate(el, [{ transform: 'none' }, { transform: `scale(${size})`, offset: 0.35 }, { transform: 'none' }], 280);
 
 /** Play a short movement. */
 export function animate(el, frames, duration, then) {

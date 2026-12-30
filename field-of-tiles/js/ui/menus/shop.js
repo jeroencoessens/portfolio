@@ -1,37 +1,25 @@
-/** What you have, trading, and your vehicles. */
-import { h, button, enable, setText } from '../dom.js';
-import { full } from '../format.js';
+/** Trading, and your vehicles. */
+import { h } from '../dom.js';
 import { icon } from '../icons.js';
-import { amounts, choice, section, soft } from '../parts.js';
+import { amounts, choice, item, priceButton, section, sign, soft } from '../parts.js';
 import { picture } from '../pictures.js';
 import { guardianRow } from './rows.js';
-import { DONATE_URL, RESOURCES, TRADES, VEHICLES, VEHICLE_KINDS } from '../../config/content.js';
+import { DONATE_URL, TRADES, VEHICLES, VEHICLE_KINDS } from '../../config/content.js';
 
 export function shop(app) {
   const { game } = app;
   const { atlas, econ, guardians } = game;
 
-  const stock = Object.entries(RESOURCES).map(([type, { name, color }]) => {
-    const value = h('b');
-    return { type, value, el: h('li', { style: { '--tint': color } }, icon(type), h('span', {}, name), value) };
+  const trades = Object.keys(econ.trades).map((id) => {
+    const deal = h('p.effect'), { name } = TRADES[id];
+    const { el, set } = priceButton(name, () => game.trade(id));
+    return { id, set, deal, el: item(sign(TRADES[id].icon), name, deal, { action: el }) };
   });
-
-  const trades = Object.entries(econ.trades).map(([id, { give, get, daily }]) => {
-    const control = button('Trade', { tone: 'go', onclick: () => game.trade(id) });
-    const el = h(
-      'div.item',
-      {},
-      h(
-        'div',
-        {},
-        h('b', {}, TRADES[id].name),
-        soft(TRADES[id].note),
-        h('p.effect', {}, amounts(give), Object.keys(give).length > 0 && 'for', amounts(get)),
-      ),
-      control,
-    );
-    return { id, daily, control, el };
-  });
+  let bonus; // what the offers were drawn for
+  function drawOffers() {
+    bonus = game.bonus;
+    for (const { id, deal } of trades) deal.replaceChildren(...amounts(game.offer(id).get, { sign: true }));
+  }
 
   /** The ones you have, and who has the next one for you. */
   function garage([kind, { name, about }]) {
@@ -55,26 +43,16 @@ export function shop(app) {
   }
 
   function update() {
-    for (const { type, value } of stock) setText(value, full(game.resources[type]));
-    for (const { id, daily, control } of trades) {
-      const can = game.canTrade(id);
-      enable(control, can);
-      setText(control.lastChild, can ? 'Trade' : daily ? 'Tomorrow' : 'Not enough');
-    }
+    if (bonus !== game.bonus) drawOffers();
+    for (const { id, set } of trades) set(game.offer(id).give, game.resources, game.canTrade(id));
   }
   update();
   return {
     title: 'Shop',
     about: 'Nothing here costs real money.',
     body: [
-      h('ul.stock', {}, stock.map((s) => s.el)),
       section('Trade', '', trades.map((t) => t.el)),
-      section(
-        'Vehicles',
-        '',
-        soft('Every region has its own. They all go equally fast.'),
-        Object.entries(VEHICLE_KINDS).map(garage),
-      ),
+      section('Vehicles', '', Object.entries(VEHICLE_KINDS).map(garage)),
       section('Help for real', '', h(
         'div.box',
         {},

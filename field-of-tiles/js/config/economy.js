@@ -5,12 +5,25 @@
  * OUR_CHANGES: what differs from Unity. This is the preset "Full game".
  */
 export const OUR_CHANGES = {
-  'partner.maxCost': 100000, // otherwise another level is soon always the best buy
+  // A growing Partner is heard further away. Every level and every new Partner costs more.
+  'farm.waveEvery': 5,
+  'partner.maxCost': 1000000,
+  'build.inside.PARTNER.growth': 0.1,
+  'build.inside.ADVISOR.growth': 0.1,
+  'build.outside.SIGNUPS.growth': 0.1,
+  'build.outside.VOTES.growth': 0.1,
+  // Buildings, missions and the shop keep up with your power.
+  'income.perPower': 0.005,
+  // Insight is a real limit. It comes slowly, so freeing a tile costs less of it.
   'liberation.allowDebt': false,
-  // Insight comes slowly when you just stand somewhere, so freeing a tile costs less of it.
+  'liberation.pityCost': 2,
   'pity.interval': 2,
   'pity.whileAutoWalking': false,
-  'liberation.pityCost': 2,
+  'income.perPartnerInsight': 0,
+  // Mission credits stay special: they mostly come from real life.
+  'partner.creditsGrow': false,
+  'liberation.activismPerTile': false,
+  'liberation.activismSteps': 20,
   // You can build on every green tile, for less where you freed the land.
   'build.onlyFreed': false,
   'build.freedDiscount': 0.25,
@@ -37,6 +50,8 @@ export const UNITY_ECONOMY = {
     signupsWhenReady: 5, // on the last step
     maxFirstHitBonus: 2, // steps that signup power skips on a fresh farm, at most
     contact: 1.42, // touch distance, 1 is the edge of a tile
+    waveEvery: 0, // Partner levels per tile around you that hears along, 0 = nobody does
+    waveMost: 3, // tiles
   },
   /** Industrial farms, which need an Advisor in reach. */
   hub: { signupsPerHit: 5, signupsWhenReady: 25 },
@@ -53,8 +68,10 @@ export const UNITY_ECONOMY = {
     pityCost: 5, // per tile
     votes: 1, // plus your vote power
     hubVotes: 5,
-    activismVotes: 50, // per tile, for a real-world action
+    activismVotes: 50, // for a real-world action
     activismCredits: 1,
+    activismPerTile: true, // otherwise each of the actions counts once a day
+    activismSteps: 0, // and is worth at least this many steps on a farm
     animals: 2, // rescued per tile
     hubAnimals: 6,
     allowDebt: true, // insight below zero
@@ -68,6 +85,7 @@ export const UNITY_ECONOMY = {
     freeLevels: 2, // ... after this level: 25, 25, 50, 100, 200 ...
     maxCost: 6400,
     powerPerLevel: 1, // added to every signup or vote you earn
+    creditsGrow: true, // a level paid with votes brings your vote power in credits, otherwise one
     transferInterval: 0.07, // seconds between two handovers
     firstDelay: 2, // seconds before a new Partner accepts anything
     levelDelay: 4, // the same after a level
@@ -78,6 +96,8 @@ export const UNITY_ECONOMY = {
   income: {
     interval: 20,
     perPartner: 1,
+    perPartnerInsight: 1, // the same for insight
+    perPower: 0, // more signups and votes for each point of power. 0.005 is 0.5%
     FOREST: { resource: 'SIGNUPS', perSecond: 0.2 },
     SANCTUARY: { resource: 'SIGNUPS', perSecond: 1 },
     RESERVE: { resource: 'VOTES', perSecond: 0.2 },
@@ -158,6 +178,11 @@ export const UNITY_ECONOMY = {
     WOODLAND: { hours: 20, steps: 60, pity: 100 }, // not 24, so the time of day does not move
   },
 
+  /** Not for sale yet: there is a switch in the test tools. */
+  supporter: {
+    places: 2, // more wild places at the same time
+  },
+
   /** What buildings earn while the game is closed. */
   away: {
     hours: 8, // at most
@@ -178,6 +203,13 @@ export const UNITY_ECONOMY = {
     photoGoal: 1,
     goalSteps: 10, // per goal
     goalPity: 25,
+  },
+
+  /** Small requests from farmers and animals, a new one every day. */
+  requests: {
+    open: 2, // at the same time
+    steps: 20,
+    pity: 30,
   },
 
   /** Farmers. Those with a story become a Partner, others come up to you now and then. */
@@ -202,6 +234,19 @@ export const UNITY_ECONOMY = {
     seasia: 5, // farms fewer until someone comes up to you
     siberia: 0.25, // more chance of an animal for a photo
     polar: 1, // more wild places
+  },
+
+  /** Passed with votes, and each works in one region. See LAWS in laws.js. */
+  laws: {
+    perFarm: 2.5, // votes, for each farm the region started with
+    growth: 0.15, // price growth with each law, wherever you pass it
+    cages: 1, // more signups from chicken farms, 1 is twice as many ...
+    stalls: 1, // ... from pig farms ...
+    ships: 1, // ... and from cow farms
+    schools: 2, // steps less on a farm next to Crops
+    change: 0.25, // off the price of Partner levels
+    nature: 0.5, // more from Forests, Sanctuaries and Reserves
+    rivers: 1, // more chance of an animal for a photo
   },
 
   /** Prices and gifts during the tutorial. */

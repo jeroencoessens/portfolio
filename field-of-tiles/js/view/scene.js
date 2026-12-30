@@ -9,6 +9,7 @@ import { Ground } from './ground.js';
 import { Life } from './life.js';
 import { Markers } from './markers.js';
 import { uniforms } from './materials.js';
+import { calm } from './motion.js';
 import { Particles } from './particles.js';
 import { Place, spinOf } from './place.js';
 import { Planet } from './planet.js';
@@ -142,6 +143,7 @@ export class WorldView {
   update(dt, walker, signs = {}) {
     this.time += dt;
     uniforms.time.value = this.time;
+    uniforms.pulse.value = calm() ? 0 : this.time;
     this.#updatePlayer(dt, walker);
     this.rig.update(dt, walker, this.sphere.radius);
     const { camera, overview } = this.rig;
@@ -187,6 +189,7 @@ export class WorldView {
     if (walker.tile !== this.tile) {
       this.tile = walker.tile;
       this.#findChimneys();
+      if (!walker.flying) this.props.pop(walker.tile);
     }
     this.sinceGrowth += dt;
     if (this.sinceGrowth > 1) {

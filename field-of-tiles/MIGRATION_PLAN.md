@@ -103,7 +103,7 @@ The web version teaches the core loop **in the real world, by doing it**, in fiv
 
 Then the camera pulls back to show the whole planet in red: *this is what is left*. That is the point of the game, so it is where the tutorial ends.
 
-Everything else (hubs, insight, talks, missions, wildlife, wild places, guardians, auto-walk, water, far-away Partners) gets one hint the first time the player meets it. Only its title appears, for six seconds, and "More" opens the explanation. After that the hint moves to the Menu button, which counts the ones nobody opened. Help keeps them all, next to a summary of the five steps, the resources and the controls.
+Everything else (hubs, insight, talks, missions, wildlife, wild places, guardians, auto-walk, water, far-away Partners) gets one hint the first time the player meets it. Only its title appears, for six seconds, and a tap opens the explanation. After that the hint moves to the Menu button, which counts the ones nobody opened. Help keeps them all, next to a summary of the five steps, the resources and the controls.
 
 A small button in the bottom left corner sometimes offers background information, such as "What do we get back for it?". The answer opens only if the player is curious.
 
@@ -122,7 +122,7 @@ Where it makes sense, each one has a number or switch in `config/economy.js`.
 9. **CO₂ became CO₂e.** The 7.2 billion tonnes are CO₂ equivalents and our own calculation from published shares. The game says so.
 10. **The globe view keeps north up.**
 11. **Ocean layer left out.** It is switched off in the shipped scene.
-12. **No more debt, and no cheap levels at the end.** In Unity, liberating can push pity below zero, and a Partner level never costs more than 6,400. Both take the choice out of the game after a while, as the README shows. Insight also comes more slowly, not at all while auto-walk steers, and freeing a tile costs less of it. `OUR_CHANGES` holds our numbers, the preset Unity has the old ones.
+12. **An economy that lasts for weeks.** In Unity, liberating can push pity below zero, a Partner level never costs more than 6,400, and votes, credits and pity pile up. All of that takes the choice out of the game after a while. The README lists what is different here and what it does. `OUR_CHANGES` holds our numbers, the preset Unity has the old ones.
 13. **You can build on every free green tile.** Unity only allows it on land you freed, which is hard to tell apart from wild land there. Here a sprout marks what you freed, and `build.onlyFreed` brings the old rule back.
 14. **Income starts with your first building.** Unity pays nothing until its tutorial is over. Here the tutorial is part of the real game.
 15. **The daily sample is daily.** The Unity shop calls it that, but gives it as often as you ask.
@@ -134,7 +134,10 @@ Where it makes sense, each one has a number or switch in `config/economy.js`.
 21. **Pity became insight.** You also get it at crops, at a forest and from a talk, and there nobody deserves pity. It is what you learn from people, animals and places. In the code and in saves it is still `PITY`, so older planets keep working.
 22. **More life on the planet.** The colours of the land are those of Unity. The coasts, the shadows of clouds, the sloping edges of the tiles, the light on the globe, and the birds and butterflies over freed land are ours. When you free a tile, the colours come back in a wave.
 23. **One quiet interface.** The Unity screens have a colour for every button. Here everything that is always there looks the same, and a colour means that something can be done now.
-24. **Every building has three looks.** They cost and earn the same. The build menu shows them as pictures, and suggests another one each time.
+24. **Every building has three looks.** They cost and earn the same. The build menu shows them as pictures, and suggests another one each time. Animals have their favourites, and those come to see it first.
+25. **A strong Partner is heard further away.** In Unity a higher level only makes the area larger. Here the farms around you take the step as well, and you free them in one wave (`farm.waveEvery`).
+26. **What you did in real life counts once a day.** In Unity it frees land as often as you press the button. Here each of the three actions brings votes and a credit, and frees the tiles that are ready (`liberation.activismPerTile`).
+27. **Labels wait until you come close.** Unity writes above everything in view. Here at most four things have words, and the rest is a small sign.
 
 ## 7. Added after the move: people, and reasons to come back
 
@@ -148,6 +151,8 @@ The Unity game had no people to talk with, and one reason to come back: a free g
 | Lessons | `sim/lessons.js`, `ui/menus/talk.js` | Every region has something that already works. Talk with a farmer there, and it works on the whole planet. |
 | Wild places | `sim/wild.js`, `sim/clock.js` | Freed land that grows in real time. The longer it takes, the rarer the animal that moves in. |
 | Hours away | `sim/days.js` | Buildings earn a little while the game is closed. |
+| Laws | `config/laws.js`, `sim/laws.js`, `ui/menus/laws.js` | Eight laws for every region, passed with votes. Each one changes a rule there and shows where something like it exists in real life. |
+| Small requests | `config/requests.js`, `sim/requests.js`, `ui/menus/today.js` | Farmers and animals you know ask for something to build or to free. There is no hurry. |
 | Friends | `config/daily.js`, `ui/menus/today.js`, `ui/menus/friend.js` | Three animals from the freed farms. Each visit tells the next part of a story, followed by a fact with its source. |
 | Goals and a question | `config/daily.js`, `ui/menus/today.js` | Three small goals a day, and a question to guess at before the answer opens. |
 
@@ -166,6 +171,7 @@ The rules behind them, worth keeping when you add something:
 11. **Travelling is never needed.** The lessons help a little, so whoever stays in one place does not fall behind.
 12. **Nothing moves you without asking.** Every way to travel goes through the same card, which says where you go and stays until you are there.
 13. **What somebody told you stays.** A talk can be stopped, continued and read again.
+14. **A day has an end.** After the third goal the game says what you did, and that you can stop here.
 
 ## 8. How it was checked
 

@@ -10,6 +10,7 @@ export const EFFECTS = {
     count: 7, colors: ['#9c5a3a', '#c98a5a', '#ffd9a8'], size: 0.16, up: 2.6, out: 1.8, gravity: 7, spread: 1.2,
     life: 0.6, shape: SQUARE,
   },
+  heard: { count: 3, colors: ['#7cc4ff', '#ffffff'], size: 0.2, up: 2.2, out: 0.8, gravity: 3, spread: 1, life: 0.6 },
   ready: {
     count: 26, colors: ['#be7ad6', '#f3c9ff', '#ffffff'], size: 0.34, up: 3.4, out: 3, gravity: 4, spread: 1,
     life: 0.95, shape: STAR,
@@ -69,3 +70,4 @@ export const EFFECTS = {
   },
 };
 EFFECTS.levelUpStars = { ...EFFECTS.levelUp, shape: STAR };
+EFFECTS.freedToo = { ...EFFECTS.freed, count: 18 };

@@ -4,6 +4,7 @@ import { animals } from './menus/animals.js';
 import { board } from './menus/board.js';
 import { build } from './menus/build.js';
 import { data } from './menus/data.js';
+import { done } from './menus/done.js';
 import { friend } from './menus/friend.js';
 import { help } from './menus/help.js';
 import { info } from './menus/info.js';
@@ -11,17 +12,20 @@ import { lab } from './menus/lab.js';
 import { menu } from './menus/menu.js';
 import { settings } from './menus/settings.js';
 import { shop } from './menus/shop.js';
+import { supporter } from './menus/supporter.js';
 import { talk } from './menus/talk.js';
 import { today } from './menus/today.js';
 import { travel } from './menus/travel.js';
 
 /** Each one is a function (app, options) that returns a Menu. */
-const MENUS = { animals, board, build, data, friend, help, info, lab, menu, settings, shop, talk, today, travel };
+const MENUS = {
+  animals, board, build, data, done, friend, help, info, lab, menu, settings, shop, supporter, talk, today, travel,
+};
 
 /**
  * @typedef {object} Menu
  * @property {string} title
- * @property {string} [place] small, next to the title
+ * @property {any} [place] small, next to the title
  * @property {string} [about] a line under the title
  * @property {any} body
  * @property {boolean} [wide]

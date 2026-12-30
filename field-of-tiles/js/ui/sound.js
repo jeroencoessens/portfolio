@@ -1,13 +1,14 @@
 /** Small synthesised sounds, so there are no audio files. They start after the first tap, as browsers require. */
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]; // pentatonic, always sounds friendly
 const LOW = 392, HIGH = 523; // hertz of the first note
+const TOGETHER = 60; // milliseconds. What comes sooner after the same sound is part of it
 
 const note = (step, base = HIGH) => base * 2 ** (SCALE[Math.max(0, Math.min(SCALE.length - 1, step))] / 12);
 
 export class Sound {
   constructor() {
     this.on = true;
-    this.lastCoin = 0;
+    this.last = new Map(); // kind -> when it sounded, in milliseconds
     const unlock = () => {
       this.context ??= new AudioContext();
       if (this.context.state === 'suspended') this.context.resume().catch(() => {});
@@ -16,19 +17,26 @@ export class Sound {
   }
 
   attach(game) {
-    let gathered = 0, handed = 0;
-    game.on('worked', ({ left }) => {
+    let gathered = 0, handed = 0, freed = 0;
+    game.on('worked', ({ tile, from, left }) => {
+      if (tile !== from) return;
       const step = (gathered++ % 6) + (left < 2 ? 2 : 0);
       this.#tone(note(step, LOW), { time: 0.11, type: 'triangle', gain: 0.16 });
     });
     game.on('blocked', () => this.#tone(196, { to: 175, time: 0.12, gain: 0.07 }));
     game.on('ready', () => {
       gathered = 0;
-      this.#chord([0, 2, 4], 0.07);
+      if (this.#isNew('ready')) this.#chord([0, 2, 4], 0.07);
     });
-    game.on('freed', () => {
-      this.#chord([0, 3, 5, 7], 0.08, { gain: 0.2 });
-      this.#noise(0.5, 2400, 0.05);
+    /** Every tile of a wave adds a higher note. */
+    game.on('freed', ({ tile, from }) => {
+      if (tile === from) {
+        freed = 0;
+        this.#chord([0, 3, 5, 7], 0.08, { gain: 0.2 });
+        this.#noise(0.5, 2400, 0.05);
+      } else if (++freed < SCALE.length) {
+        this.#tone(note(freed), { time: 0.14, type: 'triangle', gain: 0.12, delay: 0.25 + freed * 0.07 });
+      }
     });
     game.on('built', () => {
       this.#noise(0.18, 420, 0.3);
@@ -54,6 +62,10 @@ export class Sound {
     game.on('guardian', () => this.#chord([0, 4, 5, 9], 0.12, { gain: 0.2 }));
     game.on('visitor', () => this.#chord([4, 2, 4], 0.13, { gain: 0.1 }));
     game.on('talked', () => this.#chord([2, 4, 5, 7, 9], 0.11, { gain: 0.16 }));
+    game.on('request', () => this.#chord([4, 5, 7, 9], 0.09, { gain: 0.16, delay: 0.5 }));
+    game.on('law', () => this.#chord([0, 2, 4, 5, 7, 9, 10], 0.1, { gain: 0.18 }));
+    game.on('answered', ({ right }) => this.#chord(right ? [4, 7, 9] : [2, 1], 0.09, { gain: 0.14 }));
+    game.on('daydone', () => this.#chord([0, 4, 2, 5, 4, 7, 9], 0.11, { gain: 0.16, delay: 1 }));
   }
 
   tap() {
@@ -63,12 +75,15 @@ export class Sound {
     this.#noise(1.6, 900, 0.08);
     this.#tone(196, { to: 392, time: 1.4, gain: 0.05 });
   }
-  /** Handing over support goes faster than you can hear. */
+  /** Many things of a kind at once are one sound. */
+  #isNew(kind) {
+    const now = performance.now(), last = this.last.get(kind) ?? 0;
+    if (now - last < TOGETHER) return false;
+    this.last.set(kind, now);
+    return true;
+  }
   #coin(step) {
-    const now = performance.now();
-    if (now - this.lastCoin < 60) return;
-    this.lastCoin = now;
-    this.#tone(note(step), { time: 0.05, type: 'square', gain: 0.035 });
+    if (this.#isNew('coin')) this.#tone(note(step), { time: 0.05, type: 'square', gain: 0.035 });
   }
 
   // ── What a sound is made of ───────────────────────────────────────────

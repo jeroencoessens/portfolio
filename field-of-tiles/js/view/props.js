@@ -4,6 +4,7 @@ import { STATE } from '../sim/states.js';
 import { KIND } from '../sim/worldgen.js';
 import { ALL, Batch, GONE } from './materials.js';
 import { MODELS, modelGeometry } from './models.js';
+import { calm } from './motion.js';
 import { SIXTH, spinOf } from './place.js';
 import { DETAIL } from './shapes.js';
 
@@ -12,6 +13,8 @@ const DETAILED = 9; // steps around the player: further away models are simple a
 /** Change per second of each value of a look, see materials.js. */
 const SPEED = [16, 1.6, 1.4, 5];
 const GROWN = [ALL, 1, 1, 1];
+/** A little jump: how much smaller, and how fast it swings and fades. */
+const POP = { size: 0.3, swing: 15, fade: 8, seconds: 0.6 };
 
 /** What grows on wild land: [chance up to, model]. */
 const NATURE = {
@@ -33,6 +36,7 @@ export class Props {
     /** Tile -> list of { model, near, batch, slot, look, goal, matrix }. */
     this.tiles = new Map();
     this.moving = new Set();
+    this.popping = new Map(); // entry -> seconds
     this.centre = -1;
   }
 
@@ -47,6 +51,7 @@ export class Props {
     for (const list of this.tiles.values()) for (const entry of list) entry.batch.remove(entry);
     this.tiles.clear();
     this.moving.clear();
+    this.popping.clear();
     this.centre = -1;
   }
 
@@ -131,6 +136,20 @@ export class Props {
     this.tiles.set(t, kept);
   }
 
+  /** What stands on a tile gives way, and comes back up. */
+  pop(t) {
+    if (!calm()) for (const entry of this.tiles.get(t) ?? []) this.popping.set(entry, 0);
+  }
+  #jump(entry, time) {
+    const { size, swing, fade, seconds } = POP;
+    const over = time > seconds;
+    const smaller = over ? 0 : size * Math.sin(swing * time) * Math.exp(-fade * time);
+    const [pieces, growth, fresh, scale] = entry.look;
+    entry.batch.setLook(entry, [pieces, growth, fresh, scale * (1 - smaller)]);
+    if (over) this.popping.delete(entry);
+    else this.popping.set(entry, time);
+  }
+
   #add(tile, { model, look, ...options }, { growing = false } = {}) {
     const near = this.near.has(tile);
     const entry = { model, near, goal: look, look: [...look], matrix: this.place.matrix(tile, options) };
@@ -148,6 +167,7 @@ export class Props {
   }
   #remove(entry) {
     this.moving.delete(entry);
+    this.popping.delete(entry);
     entry.batch.remove(entry);
   }
 
@@ -193,5 +213,6 @@ export class Props {
   update(dt, tile, steps) {
     if (tile !== this.centre || steps !== this.steps) this.#surround(tile, steps);
     for (const entry of this.moving) if (!this.#change(entry, dt)) this.moving.delete(entry);
+    for (const [entry, time] of this.popping) this.#jump(entry, time + dt);
   }
 }

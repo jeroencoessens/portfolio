@@ -14,6 +14,7 @@ export class Days {
     this.seen = 0; // when the game last ran, in milliseconds
     this.away = null; // { seconds, gain }
     this.goals = []; // { kind, progress, target }
+    this.tally = {}; // what you did today: kind of goal, or ANIMALS -> how many
     this.question = null; // { id, choice }, choice is null until you answer
     this.asked = []; // oldest first
     this.friends = []; // ids, in order of arrival
@@ -21,8 +22,12 @@ export class Days {
     this.visited = new Set(); // ids, today
     this.meals = 0;
     this.ate = false; // today
+    this.acted = new Set(); // ids of ACTIONS, today
     this.timer = 0;
-    game.on('freed', () => this.#step('FREE'));
+    game.on('freed', ({ amount }) => {
+      this.#count('ANIMALS', amount);
+      this.#step('FREE');
+    });
     game.on('built', () => this.#step('BUILD'));
     game.on('levelup', ({ quiet }) => quiet || this.#step('GROW'));
     game.on('photo', () => this.#step('PHOTO'));
@@ -71,8 +76,11 @@ export class Days {
     const { daily } = this.game.econ;
     this.day = day;
     this.count++;
+    this.tally = {};
     this.visited.clear();
     this.ate = false;
+    this.acted.clear();
+    this.game.requests.ask();
     const kinds = [DAILY, ...TURNS[(this.count - 1) % TURNS.length]];
     this.goals = kinds.map((kind) => ({ kind, progress: 0, target: daily[GOALS[kind].number] }));
     if (!this.question || this.question.choice !== null) this.question = { id: this.#nextQuestion(), choice: null };
@@ -81,7 +89,11 @@ export class Days {
 
   // ── Goals ─────────────────────────────────────────────────────────────
 
+  #count(kind, n = 1) {
+    this.tally[kind] = (this.tally[kind] ?? 0) + n;
+  }
   #step(kind) {
+    this.#count(kind);
     const goal = this.goals.find((g) => g.kind === kind && g.progress < g.target);
     if (!goal || ++goal.progress < goal.target) return;
     const { game } = this;
@@ -89,6 +101,7 @@ export class Days {
     game.give('SIGNUPS', game.worth(goalSteps), -1, 'goal');
     game.give('PITY', goalPity, -1, 'goal');
     game.emit('goal', { goal });
+    if (this.goals.every((g) => g.progress >= g.target)) game.emit('daydone');
   }
 
   // ── Question of the day ───────────────────────────────────────────────
@@ -105,6 +118,7 @@ export class Days {
     this.question.choice = choice;
     this.asked = [...this.asked.filter((id) => id !== this.question.id), this.question.id];
     this.game.give('PITY', this.game.econ.daily.questionPity, -1, 'answer');
+    this.game.emit('answered', { right: choice === QUESTIONS.find((q) => q.id === this.question.id).answer });
   }
 
   // ── Friends ───────────────────────────────────────────────────────────
@@ -149,6 +163,23 @@ export class Days {
     this.game.give('CREDITS', this.game.econ.daily.mealCredits, -1, 'meal');
   }
 
+  /** Can this action still count today? */
+  canAct(id) {
+    return this.game.econ.liberation.activismPerTile ? this.game.readyNear().length > 0 : !this.acted.has(id);
+  }
+  /** Something else you did, see ACTIONS. It also frees the purple tiles here. */
+  act(id) {
+    const { game } = this;
+    const { activismPerTile, activismSteps, activismVotes, activismCredits } = game.econ.liberation;
+    if (!this.canAct(id)) return false;
+    if (activismPerTile) return game.liberate(game.readyNear(), 'action') > 0;
+    this.acted.add(id);
+    game.give('VOTES', Math.max(activismVotes, game.worth(activismSteps)), -1, 'action');
+    game.give('CREDITS', activismCredits, -1, 'action');
+    game.liberate(game.readyNear(), 'gift');
+    return true;
+  }
+
   /** How many things wait for you: animals, friends and the question. */
   get waiting() {
     const visits = this.friends.filter((id) => this.canVisit(id)).length;
@@ -156,8 +187,11 @@ export class Days {
   }
 
   toSave() {
-    const { count, day, seen, away, goals, question, asked, friends, trust, visited, meals, ate } = this;
-    return { count, day, seen, away, goals, question, asked, friends, trust, visited: [...visited], meals, ate };
+    const { count, day, seen, away, goals, tally, question, asked, friends, trust, visited, meals, ate, acted } = this;
+    return {
+      count, day, seen, away, goals, tally, question, asked, friends, trust, visited: [...visited], meals, ate,
+      acted: [...acted],
+    };
   }
 
   load(data) {
@@ -168,6 +202,7 @@ export class Days {
     this.seen = Number(data.seen) || 0;
     this.away = data.away?.gain && data.away.seconds > 0 ? data.away : null;
     this.goals = list(data.goals).filter((g) => g?.kind in GOALS && g.progress >= 0 && g.target > 0);
+    this.tally = Object.fromEntries(Object.entries(data.tally ?? {}).filter(([, n]) => n > 0));
     this.asked = list(data.asked);
     this.question = QUESTIONS.some((q) => q.id === data.question?.id) ? data.question : null;
     this.friends = list(data.friends).filter(known);
@@ -175,5 +210,6 @@ export class Days {
     this.visited = new Set(list(data.visited).filter(known));
     this.meals = Number(data.meals) || 0;
     this.ate = Boolean(data.ate);
+    this.acted = new Set(list(data.acted));
   }
 }

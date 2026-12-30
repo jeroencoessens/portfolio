@@ -8,6 +8,7 @@ import { Walker } from './sim/walker.js';
 import { generateWorld } from './sim/worldgen.js';
 import { Compass } from './ui/compass.js';
 import { Globe } from './ui/globe.js';
+import { Haptics } from './ui/haptics.js';
 import { Hints } from './ui/hints.js';
 import { Hud } from './ui/hud.js';
 import { Input } from './ui/input.js';
@@ -23,6 +24,7 @@ import { Sound } from './ui/sound.js';
 import { Start } from './ui/start.js';
 import { REACH } from './ui/tap.js';
 import { Trip } from './ui/trip.js';
+import { setCalm } from './view/motion.js';
 import { Pace } from './view/pace.js';
 import { WorldView } from './view/scene.js';
 
@@ -44,6 +46,7 @@ export class App {
     this.slot = 0;
     this.view = new WorldView(canvas, earth);
     this.sound = new Sound();
+    this.haptics = new Haptics();
     this.panels = new Panels(this);
     this.hud = new Hud(this);
     this.labels = new Labels(this);
@@ -70,7 +73,11 @@ export class App {
   }
 
   #listen() {
-    this.root.addEventListener('click', (e) => e.target.closest('button') && this.sound.tap());
+    this.root.addEventListener('click', (e) => {
+      if (!e.target.closest('button')) return;
+      this.sound.tap();
+      this.haptics.tap();
+    });
     window.addEventListener('resize', () => {
       this.view.resize(window.innerWidth, window.innerHeight);
       this.layout.update();
@@ -116,10 +123,10 @@ export class App {
   }
 
   #enter() {
-    const { game, hud, labels, pins, reveal, news, hints, sound } = this;
+    const { game, hud, labels, pins, reveal, news, hints, sound, haptics } = this;
     this.start.hide();
     this.panels.close({ keepFocus: true });
-    for (const part of [hud, labels, pins, reveal, news, hints, sound]) part.attach(game);
+    for (const part of [hud, labels, pins, reveal, news, hints, sound, haptics]) part.attach(game);
     game.on('levelup', ({ partner, quiet }) => !quiet && this.#showReach(partner));
     this.playing = true;
     this.speed = 1;
@@ -166,6 +173,7 @@ export class App {
     else if (saves.length) this.loadPlanet(DEMO);
     this.view.rig.globe = true;
     this.globe.compare(false);
+    this.globe.showPins(true);
     this.start.show(!saves.length); // the first time you go straight to the planet you will play on
   }
 
@@ -175,8 +183,10 @@ export class App {
     this.store.saveSettings(this.settings);
   }
   applySettings() {
-    const { sound, shadows, quality } = this.settings;
+    const { sound, vibration, motion, shadows, quality } = this.settings;
     this.sound.on = sound;
+    this.haptics.on = vibration;
+    setCalm(!motion);
     this.view.setShadows(shadows);
     this.view.setQuality(quality === 'low' ? 'low' : 'high');
     this.pace.restart();

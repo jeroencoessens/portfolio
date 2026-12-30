@@ -1,8 +1,9 @@
-/** What your freed tiles would mean on the real Earth, how we use the land, and the questions people ask. */
+/** What your freed tiles would mean on the real Earth, laws, how we use the land, and the questions people ask. */
 import { h } from '../dom.js';
 import { approx, full, plural } from '../format.js';
 import { fold, item, link, meter, section, sign, soft, sourceLine, tabs, toggle } from '../parts.js';
 import { landBar } from './landbar.js';
+import { laws } from './laws.js';
 import { impact, largerThan } from '../../sim/impact.js';
 import { CAR_CO2E, FACTS, LIVESTOCK, SOURCES, TOPICS } from '../../config/facts.js';
 
@@ -11,22 +12,33 @@ const LISTS = {
   all: 'Land, animals and climate',
   animals: 'Studies behind the animal stories',
   farmers: 'Behind the stories of the farmers',
+  laws: 'Laws and programmes',
 };
 
-/** @param {{fact?:string}} o the question to unfold */
-export const data = (app, { fact }) => ({
-  title: 'Planet',
-  body: tabs([
-    { id: 'mine', name: 'Your impact', make: () => mine(app.game) },
-    { id: 'land', name: 'All land', make: () => land(app.globe) },
-    { id: 'questions', name: 'Questions', make: () => questions(app, fact) },
-  ], fact ? 'questions' : 'mine'),
-  opened(el) {
-    if (fact) el.querySelector(`[data-fact="${fact}"]`)?.scrollIntoView({ block: 'center' });
-    else app.globe.look();
-  },
-  closed: () => app.globe.comparing && app.globe.compare(false),
-});
+/** @param {{fact?:string, part?:'mine'|'laws'}} o the question to unfold, or what to begin with */
+export function data(app, { fact, part = 'mine' }) {
+  const { game, globe } = app;
+  const live = []; // what has to be called again and again
+  const tab = (id, name, make) => ({ id, name, make() {
+    live.length = 0;
+    return make();
+  } });
+  return {
+    title: 'Planet',
+    body: tabs([
+      tab('mine', 'Impact', () => mine(game)),
+      ...(game.tutorial.done ? [tab('laws', 'Laws', () => laws(app, live))] : []),
+      tab('land', 'Land', () => land(globe)),
+      tab('questions', 'Questions', () => questions(app, fact)),
+    ], fact ? 'questions' : part),
+    opened(el) {
+      if (fact) el.querySelector(`[data-fact="${fact}"]`)?.scrollIntoView({ block: 'center' });
+      else globe.look();
+    },
+    update: () => live.forEach((run) => run()),
+    closed: () => globe.comparing && globe.compare(false),
+  };
+}
 
 function mine({ freed, totalFarms }) {
   const one = impact(1, totalFarms);

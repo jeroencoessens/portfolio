@@ -5,6 +5,7 @@ import { STATE } from './states.js';
 const EARTH = 6371; // km, the real radius
 const IN_TOWN = 150; // km from the middle of a city
 const closest = (list, distance) => list.reduce((a, b) => (distance(b) < distance(a) ? b : a));
+const EVERYWHERE = Object.values(CITIES).flat();
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 
 /**
@@ -16,13 +17,19 @@ export function cityFor(
   zone = Intl.DateTimeFormat().resolvedOptions().timeZone,
   minutes = -new Date().getTimezoneOffset(),
 ) {
-  const all = Object.values(CITIES).flat();
   // "Indian/Mauritius": first Mauritius, then anywhere in the Indian Ocean.
   for (const word of (zone ?? '').split('/').reverse()) {
-    const city = all.find((c) => c.clocks.includes(word));
+    const city = EVERYWHERE.find((c) => c.clocks.includes(word));
     if (city) return city;
   }
-  return closest(all, (c) => Math.abs(((c.lon - minutes / 4 + 540) % 360) - 180));
+  return closest(EVERYWHERE, (c) => Math.abs(((c.lon - minutes / 4 + 540) % 360) - 180));
+}
+
+/** The closest city to a place on the map. */
+export function cityNear({ lat, lon }) {
+  const rad = Math.PI / 180, { sin, cos } = Math;
+  return closest(EVERYWHERE, (c) => -(sin(c.lat * rad) * sin(lat * rad) +
+    cos(c.lat * rad) * cos(lat * rad) * cos((c.lon - lon) * rad)));
 }
 
 export class Atlas {

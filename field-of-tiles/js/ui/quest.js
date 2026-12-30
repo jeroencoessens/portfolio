@@ -1,7 +1,11 @@
 /** What to do next: the steps of the tutorial, later the missions of your Partners. */
-import { h, button, rich, setText, show } from './dom.js';
+import { h, button, setText, show } from './dom.js';
 import { icon } from './icons.js';
-import { marks, setMarks } from './parts.js';
+import { amount, marks, rich, setMarks } from './parts.js';
+import { GOALS, goalText } from '../config/daily.js';
+
+const WORDS = 6; // seconds that a mission says in words what to do
+const KINDS = { LIBERATE: 'FREE', BUILD: 'BUILD' }; // a mission is like a goal of the day
 
 export class Quest {
   constructor(app) {
@@ -14,19 +18,27 @@ export class Quest {
       button('Skip', { tone: 'quiet', title: 'Skip the tutorial', onclick: () => app.game.tutorial.skip() }),
       this.steps,
     );
-    this.text = h('span');
-    this.count = h('span.soft');
+    this.sign = h('span.sign');
+    this.words = h('span.words');
+    this.count = h('span');
     this.line = h('i.line');
-    this.mission = h('div.bar.mission', { title: 'Mission' }, icon('partner'), this.text, this.count, this.line);
+    this.mission = h(
+      'button.bar.mission',
+      { type: 'button', onclick: () => { this.wordsFor = this.wordsFor > 0 ? 0 : WORDS; } },
+      this.sign, this.words, this.count, this.line,
+    );
   }
 
   attach(game) {
     this.game = game;
     this.shown = '';
+    this.active = null;
+    this.wordsFor = 0; // seconds
   }
 
-  update() {
+  update(dt) {
     this.#showGoal(this.game.tutorial.goal());
+    this.wordsFor -= dt;
     this.#showMission(this.game.missions.active);
   }
 
@@ -41,11 +53,25 @@ export class Quest {
   #showMission(mission) {
     show(this.mission, Boolean(mission));
     if (!mission) return;
-    const { kind, progress, target, doneIn } = mission;
-    const done = doneIn !== undefined;
-    this.mission.classList.toggle('done', done);
-    setText(this.text, done ? 'Mission done' : kind === 'BUILD' ? `Build ${target} times` : `Free ${target} tiles`);
-    setText(this.count, done ? `+${this.game.missions.reward(mission)} votes` : `${progress} / ${target}`);
+    const { kind, progress, target, doneIn } = mission, done = doneIn !== undefined;
+    if (mission !== this.active) this.#start(mission);
+    this.mission.classList.toggle('brief', this.wordsFor <= 0);
+    if (done !== this.mission.classList.contains('done')) {
+      this.mission.classList.toggle('done', done);
+      this.sign.replaceChildren(icon(done ? 'check' : GOALS[KINDS[kind]].icon));
+      if (done) this.count.replaceChildren(amount('VOTES', this.game.missions.reward(mission), { sign: true }));
+    }
+    if (!done) setText(this.count, `${progress} / ${target}`);
     this.line.style.transform = `scaleX(${progress / target})`;
+  }
+
+  #start(mission) {
+    this.active = mission;
+    this.wordsFor = WORDS;
+    const kind = KINDS[mission.kind], text = goalText({ kind, target: mission.target });
+    this.sign.replaceChildren(icon(GOALS[kind].icon));
+    this.mission.classList.remove('done');
+    this.mission.title = `Mission: ${text}`;
+    setText(this.words, text);
   }
 }

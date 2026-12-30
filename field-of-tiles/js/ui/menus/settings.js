@@ -1,7 +1,8 @@
 /** Sound, graphics, the save, and the way to the economy lab. */
 import { h, button, setText } from '../dom.js';
 import { copy, forgets } from '../browser.js';
-import { fold, item, sign, soft, toggle } from '../parts.js';
+import { canVibrate } from '../haptics.js';
+import { fold, iconButton, item, sign, toggle } from '../parts.js';
 
 const QUALITY = { auto: 'Automatic', high: 'High', low: 'Low' };
 
@@ -55,12 +56,14 @@ export function settings(app) {
         'div.box',
         {},
         toggle('Sound', chosen.sound, set('sound')),
+        canVibrate() && toggle('Vibration', chosen.vibration, set('vibration')),
+        toggle('Animations', chosen.motion, set('motion')),
         toggle('Show Today when I come back', chosen.greet, set('greet')),
         toggle('Shadows', chosen.shadows, set('shadows')),
         h('div.row.between', {}, 'Graphics', quality),
       ),
-      item(sign('lab'), 'Economy lab', soft('Change any number of the game and see what it does.'), {
-        action: button('Open', { 'aria-label': 'Open the economy lab', onclick: () => app.panels.open('lab') }),
+      item(sign('lab'), 'Economy lab', null, {
+        action: iconButton('next', 'Open the economy lab', { onclick: () => app.panels.open('lab') }),
       }),
       fold('Move your save to another device', moveSave(app)),
     ],

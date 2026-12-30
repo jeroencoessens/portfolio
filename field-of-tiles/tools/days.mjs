@@ -14,7 +14,7 @@ import { mulberry32 } from '../js/sim/rng.js';
 import { applyChanges, economy } from '../js/config/economy.js';
 
 const PLAYERS = [1, 2, 3, 4];
-const SOURCES = { income: 'buildings', away: 'away', wild: 'waiting', goal: 'waiting' }; // everything else is playing
+const SOURCES = { income: 'buildings', away: 'away', wild: 'waiting', goal: 'waiting', request: 'waiting' }; // everything else is playing
 const [days = 7, sessions = 3, minutes = 4] = process.argv.slice(2, 5).map(Number);
 if (process.argv[5]) applyChanges(JSON.parse(process.argv[5]));
 const sphere = new Hexasphere(90);
@@ -78,7 +78,7 @@ function run(seed) {
     }
     rows.push({
       ...row,
-      freed: game.freed, power: game.powers.SIGNUPS, photos: game.wildlife.totals().photographed,
+      freed: game.freed, power: game.powers.SIGNUPS, laws: game.laws.count, photos: game.wildlife.totals().photographed,
       signups: game.resources.SIGNUPS, votes: game.resources.VOTES, pity: game.resources.PITY,
     });
   }
@@ -92,8 +92,8 @@ const row = (...cells) => console.log(`| ${cells.join(' | ')} |`);
 
 const SHARES = { playing: 'Playing', buildings: 'Buildings', away: 'Hours away', waiting: 'Waiting for you' };
 const COUNTS = {
-  freed: 'Tiles freed', power: 'Signups per step', photos: 'Photos', signups: 'Signups left', votes: 'Votes left',
-  pity: 'Insight left',
+  freed: 'Tiles freed', power: 'Signups per step', laws: 'Laws', photos: 'Photos', signups: 'Signups left',
+  votes: 'Votes left', pity: 'Insight left',
 };
 const titles = ['Day', ...Object.values(SHARES), ...Object.values(COUNTS)];
 row(...titles);

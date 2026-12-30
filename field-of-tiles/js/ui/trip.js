@@ -2,9 +2,9 @@
  * Going somewhere. What is close you can walk to, following the arrow. Every flight asks first: a card says
  * where you would go, and it stays until you stand on the ground again.
  */
-import { h, button, rich } from './dom.js';
+import { h, button } from './dom.js';
 import { full, plural } from './format.js';
-import { meter, setMeter, sign } from './parts.js';
+import { meter, rich, setMeter, sign } from './parts.js';
 import { picture } from './pictures.js';
 import { REGIONS } from '../config/content.js';
 
@@ -53,7 +53,7 @@ export class Trip {
     this.#prepare();
     const who = this.game.talks.at(tile);
     if (who) this.app.talk(who);
-    else this.app.hud.notes.say('You are there already');
+    else this.app.hud.notes.say('You are there already', { now: true });
   }
 
   /** The arrow leads the way. */
@@ -62,8 +62,8 @@ export class Trip {
     this.close();
     this.#prepare();
     this.app.compass.lead(tile);
-    const { to } = this.about(tile);
-    this.app.hud.notes.say(rich(`Follow the <b>arrow</b>${to === 'there' ? '' : ` ${to}`}`), { icon: 'walk' });
+    const { to } = this.about(tile), where = to === 'there' ? '' : ` ${to}`;
+    this.app.hud.notes.say(rich(`Follow the <b>arrow</b>${where}`), { icon: 'walk', now: true });
   }
 
   /** You are about to go: nothing is in the way. */
@@ -122,11 +122,10 @@ export class Trip {
       : distance(this.game.atlas.distance(walker.tile, tile));
     const fly = button('Fly there', { tone: close ? '' : 'go', icon: 'plane', onclick: () => this.#go() });
     const walk = button('Show me the way', { tone: 'go', icon: 'walk', onclick: () => this.guideTo(tile) });
-    const stay = button('Not now', { onclick: () => this.cancel() });
     this.title = h('h2', { id: 'trip-title' }, `${close ? 'Go' : 'Fly'} ${to}?`);
-    this.line = h('p.soft', {}, `${where}, ${away} away`, h('br'), 'Flying is free');
+    this.line = h('p.soft', {}, `${where}, ${away}`);
     this.done = meter(0, { role: 'progressbar', 'aria-label': 'Flying' });
-    this.buttons = h('div.row', {}, close ? [fly, walk] : [stay, fly]);
+    this.buttons = h('div.row', {}, close ? [fly, walk] : fly);
     this.shut = button('', { icon: 'close', tone: 'plain', 'aria-label': 'Close', onclick: () => this.cancel() });
     this.card = h(
       'div.trip',
@@ -138,6 +137,7 @@ export class Trip {
     );
     this.el.replaceChildren(this.card);
     this.el.hidden = false;
+    if (globe.open) app.hints.skip('globe'); // you know how it works now
     if (globe.open && !globe.comparing) view.rig.face(...sphere.latLon(tile)); // you see where it is
     (close ? walk : fly).focus({ preventScroll: true });
   }
@@ -213,8 +213,8 @@ export class Trip {
   /** Whoever you came for starts to talk, otherwise it says where you are. */
   #arrive({ at, who }) {
     const { app } = this;
-    if (who && !who.done) return app.talk(who);
+    if (who && app.game.talks.waits(who)) return app.talk(who);
     const action = { label: 'Fly back', go: () => this.goTo(this.last) };
-    app.hud.notes.say(['You are ', h('b', {}, at)], { icon: 'travel', seconds: 8, action });
+    app.hud.notes.say(['You are ', h('b', {}, at)], { icon: 'travel', seconds: 8, now: true, action });
   }
 }

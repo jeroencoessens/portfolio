@@ -31,6 +31,11 @@ export const TUNABLES = [
         'farm.contact', 'Touch distance', 0.5, 2.2, 0.02,
         'From the middle of a farm; 1 is its edge. Above 1.16 you can work three farms at once from the point where they meet.',
       ],
+      [
+        'farm.waveEvery', 'Partner levels per tile that hears along', 0, 20, 1,
+        'With 5, one tile around you hears along from level 5, two from level 10. 0 is off, as in Unity.',
+      ],
+      ['farm.waveMost', 'Tiles that hear along at most', 0, 6, 1, ''],
       ['hub.signupsPerHit', 'Hub: signups per step', 0, 50, 1, ''],
       ['hub.signupsWhenReady', 'Hub: signups on the last step', 0, 200, 5, ''],
     ],
@@ -45,12 +50,16 @@ export const TUNABLES = [
         'With 2, the costs are 25, 25, 50, 100, 200.',
       ],
       [
-        'partner.maxCost', 'Highest level cost', 100, 100000, 100,
+        'partner.maxCost', 'Highest level cost', 100, 1000000, 100,
         'Once levels stop getting dearer, another level is always the best buy.',
       ],
       [
         'partner.powerPerLevel', 'Power per level', 0, 10, 1,
         'Added to every signup, or every vote for Advisors, that you earn.',
+      ],
+      [
+        'partner.creditsGrow', 'Credits grow with vote power', 0, 1, 1,
+        'As in Unity: a level paid with votes brings your vote power in credits. Off makes it one.',
       ],
       ['partner.startReach', 'Reach of a new Partner', 1, 6, 1, 'In tiles.'],
       [
@@ -66,7 +75,12 @@ export const TUNABLES = [
     id: 'income', title: 'Passive income', about: 'Paid out for everything you built.',
     items: [
       ['income.interval', 'Seconds between payouts', 2, 120, 1, ''],
-      ['income.perPartner', 'Bonus per Partner', 0, 20, 1, 'Per payout, for every resource you produce.'],
+      ['income.perPartner', 'Bonus per Partner', 0, 20, 1, 'Per payout, for the signups and votes you produce.'],
+      ['income.perPartnerInsight', `Bonus per Partner in ${insight}`, 0, 20, 1, 'The same for Townships.'],
+      [
+        'income.perPower', 'More for each point of power', 0, 0.05, 0.001,
+        '0.005 is 0.5% more signups and votes from buildings, missions and the shop.',
+      ],
       ...BUILD_ORDER.filter((t) => income[t]).map((t) => [
         `income.${t}.perSecond`,
         `${BUILDINGS[t].name}: income per second`,
@@ -123,8 +137,13 @@ export const TUNABLES = [
       ['liberation.allowDebt', `Allow negative ${insight}`, 0, 1, 1, `As in Unity. Off makes ${insight} a real limit.`],
       ['liberation.votes', 'Votes per farm', 0, 50, 1, 'Before vote power is added.'],
       ['liberation.hubVotes', 'Votes per hub', 0, 100, 1, ''],
-      ['liberation.activismVotes', 'Votes for a real-world action', 0, 500, 5, 'Per tile.'],
-      ['liberation.activismCredits', 'Credits for a real-world action', 0, 20, 1, 'Per tile.'],
+      ['liberation.activismVotes', 'Votes for a real-world action', 0, 500, 5, ''],
+      ['liberation.activismCredits', 'Credits for a real-world action', 0, 20, 1, ''],
+      [
+        'liberation.activismPerTile', 'Real-world actions pay per tile', 0, 1, 1,
+        'As in Unity. Off pays each of them once a day.',
+      ],
+      ['liberation.activismSteps', 'Votes for one, at least this many farm steps', 0, 200, 5, 'Only once a day.'],
       ['liberation.animals', 'Animals freed per farm', 0, 20, 1, 'Looks and codex only.'],
       ['liberation.hubAnimals', 'Animals freed per hub', 0, 30, 1, ''],
     ],
@@ -174,6 +193,7 @@ export const TUNABLES = [
       ['wild.thirdPlaceDay', 'One more from day', 1, 30, 1, 'Counts the days a player came by.'],
       ['wild.fourthPlaceDay', 'And another from day', 1, 30, 1, ''],
       ['wild.firstMinutes', 'The very first meadow: minutes', 0, 60, 1, 'Quick, to show how it works.'],
+      ['supporter.places', 'More for a supporter', 0, 6, 1, 'Not for sale. There is a switch in the test tools.'],
       ...Object.keys(WILD).flatMap((t) => [
         [`wild.${t}.hours`, `${BUILDINGS[t].name}: hours to grow`, 0, 72, 0.25, ''],
         [
@@ -210,6 +230,32 @@ export const TUNABLES = [
       ['daily.photoGoal', 'Goal: photos', 1, 20, 1, ''],
       ['daily.goalSteps', 'Reward per goal in farm steps', 0, 500, 5, ''],
       ['daily.goalPity', `Reward per goal in ${insight}`, 0, 500, 5, ''],
+    ],
+  },
+  {
+    id: 'requests',
+    title: 'Small requests',
+    about: 'From farmers you know and animals you spotted, a new one every day. Not in Unity.',
+    items: [
+      ['requests.open', 'Open at the same time', 0, 10, 1, ''],
+      ['requests.steps', 'Reward in farm steps', 0, 500, 5, ''],
+      ['requests.pity', `Reward in ${insight}`, 0, 500, 5, ''],
+    ],
+  },
+  {
+    id: 'laws',
+    title: 'Laws',
+    about: 'Passed with votes in a region where you have a Partner. Not in Unity.',
+    items: [
+      ['laws.perFarm', 'Votes for a law, per farm in the region', 0, 50, 0.5, 'Europe has 447 farms.'],
+      ['laws.growth', 'Price growth', 0, 3, 0.01, 'With each law, wherever you pass it.'],
+      ['laws.cages', 'More signups from chicken farms', 0, 5, 0.1, '1 is twice as many.'],
+      ['laws.stalls', 'More signups from pig farms', 0, 5, 0.1, ''],
+      ['laws.ships', 'More signups from cow farms', 0, 5, 0.1, ''],
+      ['laws.schools', 'Steps less on farms next to Crops', 0, 10, 1, ''],
+      ['laws.change', 'Off the price of Partner levels', 0, 0.9, 0.05, ''],
+      ['laws.nature', 'More from Forests, Sanctuaries and Reserves', 0, 3, 0.05, ''],
+      ['laws.rivers', 'More often an animal for a photo', 0, 5, 0.25, ''],
     ],
   },
   {

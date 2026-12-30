@@ -1,5 +1,5 @@
 /** The pieces that menus and messages are made of. */
-import { h } from './dom.js';
+import { h, button, enable } from './dom.js';
 import { short } from './format.js';
 import { icon } from './icons.js';
 import { RESOURCES } from '../config/content.js';
@@ -12,21 +12,78 @@ export const soft = (...text) => h('p.small.soft', {}, text);
 export const link = (url, text) => h('a', { href: url, target: '_blank', rel: 'noopener' }, text);
 
 /** Where a figure comes from. @param {string|string[]} ids keys of SOURCES */
-export const sourceLine = (ids) => soft(
-  Array.isArray(ids) ? 'Sources: ' : 'Source: ',
-  [ids].flat().map((id, i) => [i > 0 && ' and ', link(SOURCES[id].url, SOURCES[id].by)]),
+export const sourceLine = (ids) => h(
+  'p.source.soft',
+  { 'aria-label': 'Source' },
+  icon('book'),
+  h('span', {}, [ids].flat().map((id, i) => [i > 0 && ' and ', link(SOURCES[id].url, SOURCES[id].by)])),
 );
 
-/** An amount of a resource, for prices and rewards. @param {{sign?:boolean}} o sign = with a plus */
-export const amount = (type, n, { sign = false } = {}) => h(
+/** An icon with a number. A resource has its own colour. */
+export const marked = (name, text) => h(
   'span.amount',
-  { style: { '--tint': RESOURCES[type].color } },
-  icon(type),
-  h('b', {}, `${n < 0 ? '−' : sign && n > 0 ? '+' : ''}${short(Math.abs(n))}`),
+  { style: { '--tint': RESOURCES[name]?.color ?? 'currentColor' } },
+  icon(name),
+  h('b', {}, text),
 );
+
+/** Game texts may contain <b>…</b>, and an icon with a number: :SIGNUPS:+50%. Everything else is shown as is. */
+export const rich = (text) => text.split(/(<b>.*?<\/b>|:[A-Za-z]+:\S*)/)
+  .filter(Boolean)
+  .map((part) => {
+    if (part.startsWith('<b>')) return h('b', {}, part.slice(3, -4));
+    const [, name, number] = part.match(/^:([A-Za-z]+):(.*)$/) ?? [];
+    return name ? marked(name, number) : part;
+  });
+
+/** An amount of a resource, for prices and rewards. @param {{sign?:boolean}} o sign = with a plus */
+export const amount = (type, n, { sign = false } = {}) =>
+  marked(type, `${n < 0 ? '−' : sign && n > 0 ? '+' : ''}${short(Math.abs(n))}`);
 
 /** @param {Record<string, number>} list resource -> how much */
 export const amounts = (list, options) => Object.entries(list).map(([type, n]) => amount(type, n, options));
+
+/** One to three stars: how rare an animal is. */
+export const rarity = (name) => {
+  const n = 1 + ['common', 'uncommon', 'rare'].indexOf(name);
+  return h('span.stars', { role: 'img', 'aria-label': name }, Array.from({ length: n }, () => icon('star')));
+};
+
+// ── Buttons ───────────────────────────────────────────────────────────────
+
+/** Only an icon. The label shows under the mouse. */
+export const iconButton = (name, label, { tone, ...props } = {}) =>
+  button('', { icon: name, tone: `${tone ? `${tone}.` : ''}square`, 'aria-label': label, title: label, ...props });
+
+/** Show on a button how much of its price you have. @param {number} part 0 to 1 */
+export function fill(el, part) {
+  const width = `${Math.floor(100 * Math.min(1, part))}%`;
+  if (el.style.getPropertyValue('--part') !== width) el.style.setProperty('--part', width);
+}
+
+/**
+ * A button that shows what it costs, and fills up until you can pay it.
+ * @param {string} label what you get, for screen readers
+ * @param {any[]} lines above the price
+ */
+export function priceButton(label, onclick, ...lines) {
+  const price = h('span.row');
+  const el = h('button.btn.go.price', { type: 'button', onclick }, lines, price);
+  let shown = '';
+  /** @param {Record<string, number>} cost resource -> amount @param {Record<string, number>} stock what you have */
+  function set(cost, stock, can) {
+    const entries = Object.entries(cost), key = JSON.stringify(cost);
+    if (key !== shown) {
+      shown = key;
+      price.replaceChildren(...(entries.length ? amounts(cost) : [icon('gift')]));
+      const names = entries.map(([type, n]) => `${n} ${RESOURCES[type].name.toLowerCase()}`);
+      el.setAttribute('aria-label', `${label}, ${names.join(' and ') || 'free'}`);
+    }
+    fill(el, Math.min(...entries.map(([type, n]) => (stock[type] ?? 0) / n)));
+    enable(el, can);
+  }
+  return { el, set };
+}
 
 // ── Blocks ────────────────────────────────────────────────────────────────
 

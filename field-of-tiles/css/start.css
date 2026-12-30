@@ -36,12 +36,13 @@
   padding: 8px 16px;
   border-radius: var(--radius); font-size: 18px; text-align: left;
 }
-.slot .main .icon { grid-row: span 2; align-self: center; width: 26px; height: 26px; }
-.slot .main small { font-weight: 700; font-size: 14px; }
+.slot .main > .icon { align-self: center; width: 26px; height: 26px; }
+.slot .main:has(small) > .icon { grid-row: span 2; }
+.slot .main small { display: flex; gap: 14px; font-size: 14px; }
 .slot .main:not(.go) { background: none; }
 .slot .main:not(.go):hover:enabled { background: #ffffff14; }
 .slot .main:not(.go) :is(.icon, small) { color: var(--soft); }
-.slot .main:not(.go, .empty) .icon { color: var(--go); }
+.slot .main:not(.go):has(small) > .icon { color: var(--go); }
 .slot > .plain { margin-right: 8px; color: var(--soft); }
 .slot > .btn:not(.main, .plain) { margin: 8px; }
 

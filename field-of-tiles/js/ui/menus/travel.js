@@ -19,7 +19,7 @@ function people(app) {
   return [
     next && section('Want to talk', '', waiting.filter(Boolean).map((who) => personRow(app, who))),
     known.length > 0 && section('You talked with', '', known.map((who) => personRow(app, who, { from }))),
-    soft('These people are made up. What it says under “In real life” is not: it links to its source.'),
+    soft('These people are made up. “In real life” is not.'),
   ];
 }
 
@@ -36,9 +36,7 @@ function inRegion(app, id) {
   const partners = atlas.partners.filter((p) => atlas.region(p.tile) === id).slice(0, PARTNERS);
   const options = { from: { menu: 'travel', region: id }, teaches: false };
   return [
-    lessonRow(app.game, id, lessons.known.has(id)
-      ? 'Works everywhere'
-      : 'Talk with a farmer here, and it works everywhere.'),
+    lessonRow(app.game, id, !lessons.known.has(id) && 'Talk with a farmer here'),
     talks.farmers.filter((f) => f.region === id).map((who) => personRow(app, who, options)),
     guardians.list.filter((g) => g.region === id).map((g) => guardianRow(app, g)),
     chips('Big cities', atlas.cities.filter((c) => c.region === id)),
@@ -72,10 +70,10 @@ function places(app, first) {
     item(sign(image), name, soft(atlas.where(tile)), { action: goButton(app, tile, atlas.where(tile)) });
   const lands = REGIONS.filter((r) => r.land).sort((a, b) => (b.id === first) - (a.id === first));
   return [
-    h('p', {}, 'You are here: ', h('b', {}, atlas.where(walker.tile))),
+    h('p.effect', {}, icon('travel'), atlas.where(walker.tile)),
     trip.last >= 0 && trip.last !== tutorial.home && spot('Back to where you were', trip.last, 'back'),
     spot('Home', tutorial.home, 'home'),
-    section('Regions', `You learned from ${lessons.known.size} of ${lands.length}`, lands.map(region)),
+    section('Regions', `${lessons.known.size} / ${lands.length}`, lands.map(region)),
   ];
 }
 
@@ -88,7 +86,6 @@ export function travel(app, { tab = 'people', region, at }) {
   const middle = () => (rig.globe ? sphere.tileAtLatLon(rig.lat * DEGREES, rig.lon * DEGREES) : walker.tile);
   return {
     title: 'Travel',
-    about: 'The whole planet is open, and every flight is free.',
     body: tabs([
       { id: 'people', name: 'People', make: () => people(app) },
       { id: 'places', name: 'Places', make: () => places(app, region ?? atlas.region(middle())) },

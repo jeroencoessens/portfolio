@@ -57,18 +57,19 @@ const collar = (jumper) => (s) => s
   .cone(0.09, 0.2, COLLAR, { at: [-0.07, 0.68, 0.19], turn: [2.7, 0, 0.5], sides: 4 })
   .cone(0.09, 0.2, COLLAR, { at: [0.07, 0.68, 0.19], turn: [2.7, 0, -0.5], sides: 4 });
 
-function face(s) {
+const face = (happy) => (s) => {
+  const [inner, outer] = happy ? [0.66, 0.69] : [0.665, 0.625]; // of the eyebrows
   s.ball(0.5, FUR, { at: [0, 0.4, 0], size: [1.08, 0.98, 0.96], ...round })
     .ball(0.25, FUR, { at: [0, 0.27, 0.42], size: [1, 0.72, 1], ...round })
     .ball(0.24, FUR_LIGHT, { at: [0, 0.2, 0.38], size: [1.05, 0.6, 1], ...round })
     .ball(0.075, '#3d3231', { at: [0, 0.36, 0.67], size: [1.2, 0.85, 0.8], ...soft })
-    .ball(0.12, '#c9675f', { at: [0, 0.14, 0.5], size: [0.9, 0.28, 0.6], ...soft });
+    .ball(0.12, '#c9675f', { at: [0, happy ? 0.11 : 0.14, 0.5], size: [0.9, happy ? 0.6 : 0.28, 0.6], ...soft });
   for (const x of SIDES) {
     s.ball(0.115, '#ffffff', { at: [x * 0.2, 0.47, 0.41], size: [0.85, 1.1, 0.5], ...round })
       .ball(0.082, '#4f86c6', { at: [x * 0.2, 0.465, 0.455], size: [0.85, 1.1, 0.4], ...soft })
       .ball(0.05, '#1d2430', { at: [x * 0.2, 0.465, 0.48], size: [0.85, 1.1, 0.4], ...soft })
       .ball(0.02, '#ffffff', { at: [x * 0.2 + 0.03, 0.51, 0.505], ...smooth })
-      .limb([x * 0.13, 0.665, 0.42], [x * 0.29, 0.625, 0.37], 0.018, 0.014, '#b9a27c', smooth);
+      .limb([x * 0.13, inner, 0.42], [x * 0.29, outer, 0.37], 0.018, 0.014, '#b9a27c', smooth);
     for (const [r, h, out, y, z, tilt] of [[0.2, 0.32, 0.4, 0.25, 0.08, 2.25], [0.15, 0.24, 0.42, 0.36, 0.06, 1.75]]) {
       s.cone(r, h, FUR, { at: [x * out, y, z], turn: [0, 0, x * -tilt], size: [1, 1, 0.8], sides: 10, ...smooth });
     }
@@ -77,7 +78,7 @@ function face(s) {
   for (const [r, h, x, z, tilt] of tufts) {
     s.cone(r, h, FUR, { at: [x, 0.81, z], turn: [0.65, 0, tilt], sides: 9, ...smooth });
   }
-}
+};
 const lids = (s) => SIDES.forEach((x) =>
   s.ball(0.125, FUR, { at: [x * 0.2, 0.47, 0.42], size: [0.9, 1.1, 0.58], ...soft }));
 const ear = (s) => s
@@ -98,8 +99,8 @@ const tail = (s) => s
   .ball(0.13, FUR_LIGHT, { at: [0, 0.27, -0.64], turn: [0.6, 0, 0], size: [0.9, 0.9, 1.4], ...soft });
 
 export class PlayerModel {
-  /** @param {{jumper?:string, cuffs?:string, diamonds?:string}} [o] colours */
-  constructor({ jumper = '#5068b8', cuffs = '#3d529c', diamonds = '#8fa4e0' } = {}) {
+  /** @param {{jumper?:string, cuffs?:string, diamonds?:string, happy?:boolean}} [o] colours, and the face */
+  constructor({ jumper = '#5068b8', cuffs = '#3d529c', diamonds = '#8fa4e0', happy = false } = {}) {
     this.object = new THREE.Group();
     this.object.scale.setScalar(SIZE);
     this.tilt = group(this.object); // leans in turns
@@ -115,7 +116,7 @@ export class PlayerModel {
     part(collar(jumper), this.hips);
 
     this.head = group(this.hips, [0, 0.72, 0]);
-    part(face, this.head);
+    part(face(happy), this.head);
     this.lids = part(lids, this.head);
     this.ears = SIDES.map((x) => {
       const at = group(this.head, [x * 0.29, 0.72, -0.03]);

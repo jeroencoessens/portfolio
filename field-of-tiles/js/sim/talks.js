@@ -73,10 +73,14 @@ export class Talks {
   at(tile) {
     return this.people.find((p) => p.tile === tile);
   }
+  /** Is there something new to hear? */
+  waits(who) {
+    return !who.done || this.game.requests.asks(who.id) !== undefined;
+  }
   /** Whoever you can talk with from here. Someone new goes first. */
   near(tile) {
     const close = [tile, ...this.game.sphere.neighboursOf(tile)].map((t) => this.at(t)).filter(Boolean);
-    return close.find((p) => !p.done) ?? close[0];
+    return close.find((p) => this.waits(p)) ?? close[0];
   }
   /** Whoever lives closest to the start, if possible in the same region. */
   get neighbour() {
@@ -130,7 +134,7 @@ export class Talks {
     if (game.state[tile] === STATE.FARMED || game.state[tile] === STATE.READY) {
       game.hits.delete(tile);
       game.state[tile] = STATE.READY;
-      game.liberate([tile], 'talk');
+      game.liberate([tile], 'gift');
     }
     if (!game.isOpen(tile)) return { tiles: this.#convince(tile), partner: false }; // something else was built here
     game.foundPartner(tile, 'SIGNUPS', false);

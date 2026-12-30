@@ -3,6 +3,7 @@ import { Game } from './game.js';
 import { STATE } from './states.js';
 import { mulberry32 } from './rng.js';
 import { add, length } from './vector.js';
+import { LAWS } from '../config/laws.js';
 
 const STEP = 0.1; // seconds per simulation step
 const REACTION = 0.4; // seconds to decide or press a button
@@ -137,6 +138,15 @@ export class Bot {
       if (this.#earnInsight(econ.liberation.pityCost * Math.min(5, tiles))) return;
     }
 
+    // Pass a law where the Partners are strongest.
+    const { laws } = game;
+    const region = laws.regions.find((id) => laws.ready(id));
+    if (region) {
+      this.wait(REACTION);
+      laws.pass(region, LAWS.find(({ id }) => !laws.in(region).includes(id)).id);
+      return;
+    }
+
     // Grow a Partner that can be paid in one visit.
     const affordable = [...game.partners.values()]
       .filter((p) => game.resources[p.resource] >= p.left && sphere.steps(here, p.tile) < 40)
@@ -154,7 +164,7 @@ export class Bot {
       const wanted = game.missions.active?.kind === 'BUILD';
       const best = game.buildOptions(spot)
         .filter((o) => o.affordable && o.type !== 'PARTNER' && o.type !== 'ADVISOR')
-        .map((o) => ({ ...o, seconds: o.price / Math.max(1e-6, game.perSecond(o.type)) }))
+        .map((o) => ({ ...o, seconds: o.price / Math.max(1e-6, game.earns(o.type, spot).perSecond) }))
         .sort((a, b) => (wanted ? a.price - b.price : a.seconds - b.seconds))[0];
       if (best && (wanted || (best.resource === 'SIGNUPS' && best.seconds < 600))) {
         this.go(spot);

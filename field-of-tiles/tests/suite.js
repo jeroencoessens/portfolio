@@ -13,13 +13,16 @@ import {
   OUR_CHANGES, STANDARD, UNITY_ECONOMY, applyChanges, differences, fill, getChanges, getPath,
 } from '../js/config/economy.js';
 import {
-  BUILDINGS, BUILD_ORDER, CITIES, GUARDIANS, HINTS, LESSONS, PLANET_SIZES, REGIONS, RESCUED, SOLID, STYLES, TUTORIAL,
-  VEHICLES, WILD,
+  ACTIONS, BUILDINGS, BUILD_ORDER, CITIES, FILLER_SPECIES, GUARDIANS, HINTS, LESSONS, PLANET_SIZES, REGIONS, RESCUED,
+  SOLID, STYLES, TUTORIAL, VEHICLES, WILD,
 } from '../js/config/content.js';
 import { FRIENDS, GOALS, QUESTIONS } from '../js/config/daily.js';
 import { FARMERS, LOCALS, WORRIES } from '../js/config/farmers.js';
+import { LAWS } from '../js/config/laws.js';
+import { REQUESTS } from '../js/config/requests.js';
 import { PRESETS, TUNABLES } from '../js/config/tunables.js';
 import { Pace } from '../js/view/pace.js';
+import { ICONS } from '../js/ui/icons.js';
 import { makeLink, readChanges, readLink } from '../js/ui/share.js';
 import { COUNTRIES, FACTS, LIVESTOCK, SOURCES, TOPICS } from '../js/config/facts.js';
 import { impact, largerThan } from '../js/sim/impact.js';
@@ -59,6 +62,11 @@ function dailyGame() {
   later(0);
   return { g, clock, later };
 }
+/** What the browser keeps of a game, or of a walker. */
+const saved = (g) => JSON.parse(JSON.stringify(g.toSave()));
+/** The same game after closing the page. */
+const reopened = (g) => new Game({ sphere, world, econ: g.econ, clock: g.clock }).load(saved(g));
+
 /** Stand on a tile until `until` is true. Returns the seconds it took. */
 function stand(g, tile, until, limit = 600) {
   let t = 0;
@@ -385,7 +393,8 @@ export const tests = [
     learner.tutorial.step = 3;
     learner.resources.SIGNUPS = 1000;
     learner.here = learner.nearest(home, (t) => learner.isSite(t) && learner.state[t] === STATE.NONE);
-    equal([learner.tutorial.current, learner.tutorial.goal().target], ['grow', farm], 'the first Forest is on freed land');
+    const { current } = learner.tutorial;
+    equal([current, learner.tutorial.goal().target], ['grow', farm], 'the first Forest is on freed land');
     equal(learner.buildOptions(farm).map((o) => o.price), [e.tutorial.forestCost], 'at the price the tutorial names');
   }],
 
@@ -506,7 +515,7 @@ export const tests = [
     }
     ok(guardians.claim(other) && guardians.look('boat') === other.vehicle, 'a new boat is used at once');
     guardians.choose(guard.vehicle);
-    const copy = newGame().load(JSON.parse(JSON.stringify(g.toSave())));
+    const copy = newGame().load(saved(g));
     equal(
       [copy.guardians.mine, copy.guardians.look('boat'), [...copy.vehicles]],
       [[guard.vehicle, other.vehicle], guard.vehicle, ['boat']],
@@ -581,7 +590,7 @@ export const tests = [
     }
     const start = { lat: -1.29, lon: 36.82 };
     const g = new Game({ sphere, world, econ: econ(), start });
-    const save = JSON.parse(JSON.stringify(g.toSave()));
+    const save = saved(g);
     equal(save.start, start);
     equal(
       new Game({ sphere, world, econ: econ(), start: save.start }).load(save).tutorial.home,
@@ -713,6 +722,9 @@ export const tests = [
       g.wild.photograph(t);
     }
     equal([seen.size, g.days.count, g.wild.limit], [6, 7, 4], 'different animals, days and room');
+    g.supporter = true;
+    const again = reopened(g);
+    equal([g.wild.limit, again.wild.limit], [6, 6], 'a supporter has more, also after loading');
   }],
   ['Buildings earn a small part while the game is closed', () => {
     const { g, later } = dailyGame();
@@ -747,10 +759,21 @@ export const tests = [
     days.eat();
     days.eat();
     equal([g.resources.PITY - pity, g.resources.CREDITS, days.waiting], [75, 1, 0], 'rewards');
-    let reached = 0;
+    let reached = 0, over = 0;
     g.on('goal', () => reached++);
+    g.on('daydone', () => over++);
     for (let i = 0; i < 5; i++) g.build(freeSite(g), 'CROPS', 'SIGNUPS');
-    equal(reached, 1, 'a goal counts once');
+    equal([reached, days.tally.BUILD, over], [1, 5, 0], 'a goal counts once, and the day counts everything');
+    for (let i = 0; i < 20; i++) {
+      const farm = farmInReach(g);
+      g.state[farm] = STATE.READY;
+      g.liberate([farm], 'gift');
+    }
+    equal([days.tally.FREE, over], [20, 0], 'one goal is left');
+    for (let i = 0; i < 3; i++) g.emit('photo', {});
+    equal([reached, over], [3, 1], 'all three');
+    const save = saved(g);
+    equal(new Game({ sphere, world, econ: econ() }).load(save).days.tally, days.tally, 'after loading');
     later(12);
     equal(days.count, 1, 'a late evening is still today');
     later(24 * 30);
@@ -759,6 +782,7 @@ export const tests = [
       [2, 1, 2, 0, null],
       'a month later',
     );
+    equal(days.tally, {}, 'a new day begins at zero');
     for (let i = 0; i < 8; i++) {
       days.visit(first);
       later(24);
@@ -778,7 +802,7 @@ export const tests = [
     g.freed = 2; // freeSite() does not count
     g.days.visit(g.days.friends[0]);
     clock.skip(3);
-    const data = JSON.parse(JSON.stringify(g.toSave()));
+    const data = saved(g);
     const open = (changes) => new Game({
       sphere,
       world,
@@ -1009,7 +1033,7 @@ export const tests = [
     const second = visit();
     g.talks.say(second, index(second, false));
     Object.assign(g.talks, { freed: 7, heard: ['age', 'soup'] });
-    const data = JSON.parse(JSON.stringify(g.toSave()));
+    const data = saved(g);
     const open = (talks) => new Game({ sphere, world, econ: econ(), clock: new Clock(clock.real) }).load(
       { ...data, talks },
     );
@@ -1108,11 +1132,11 @@ export const tests = [
     }
     equal(prices(far), outside, 'a Partner far away costs the same');
 
-    const earns = (type) => () => Math.floor(g.perSecond(type) * g.econ.income.interval + 1e-9);
+    const earns = (type) => () => Math.floor(g.earns(type, home).perSecond * g.econ.income.interval + 1e-9);
     equal(change('centralamerica', earns('FOREST')), [4, 6], 'signups from a Forest');
     equal(change('oceania', earns('RESERVE')), [4, 6], 'votes from a Reserve');
     equal(change('mena', earns('TOWNSHIP')), [2, 3], 'insight from a Township');
-    equal([earns('SANCTUARY')(), g.perSecond('CROPS')], [20, 0], 'the others stay the same');
+    equal([earns('SANCTUARY')(), earns('CROPS')()], [20, 0], 'the others stay the same');
     g.buildings.clear();
     for (const type of ['FOREST', 'RESERVE', 'TOWNSHIP']) g.buildings.set(1e6 + g.buildings.size, type);
     equal(
@@ -1167,7 +1191,7 @@ export const tests = [
     for (let i = 0; i < 3; i++) g.update(0.5, { tile: g.tutorial.home, touching: [] });
     ok(talks.visitor, 'someone from nearby');
     equal(talk(talks.visitor.id), null, 'tells you about their worries');
-    const data = JSON.parse(JSON.stringify(g.toSave()));
+    const data = saved(g);
     const open = (more) => new Game({ sphere, world, econ: econ(), clock: new Clock(clock.real) }).load(
       { ...data, ...more },
     );
@@ -1181,6 +1205,326 @@ export const tests = [
     }
     equal(open({ talks: undefined, lessons: undefined }).lessons.known.size, 0, 'nobody met yet');
     equal(lessons.value('africa'), 0.2);
+  }],
+
+  ['A stronger Partner is heard further away, and one press frees everything that agreed', () => {
+    const e = econ();
+    e.farm.waveEvery = 5;
+    e.liberation.allowDebt = false;
+    const g = newGame({ e });
+    g.powers.SIGNUPS = 0;
+    const farms = (t, steps) => sphere.within(t, steps).filter((m) => world.kind[m] === KIND.FARM);
+    const farm = g.nearest(g.tutorial.home, (t) => world.kind[t] === KIND.FARM && g.state[t] === STATE.FARMED &&
+      farms(t, 1).length > 1 && farms(t, 2).length > 5, 40);
+    const level = (n) => { for (const t of [farm, ...sphere.within(farm, 4)]) g.reach[t] = n; };
+    const heard = [4, 5, 10, 15, 40].map((n) => {
+      level(n);
+      return g.wave(farm).length;
+    });
+    equal(heard, [0, 6, 18, 36, 36], 'tiles that hear along');
+    e.farm.waveEvery = 0;
+    equal(g.wave(farm), [], 'not with the numbers of Unity');
+    e.farm.waveEvery = 5;
+
+    level(10);
+    const [beside] = farms(farm, 1);
+    const around = sphere.within(farm, 2).filter((t) => g.canChange(t) && t !== beside);
+    const left = () => [farm, ...around].map((t) => g.hitsLeft(t));
+    const paid = [];
+    g.on('resource', ({ type, amount }) => { if (type === 'SIGNUPS') paid.push(amount); });
+    g.work(farm);
+    equal([...new Set(left().slice(1))], [7], 'a tap is only for this farm');
+    g.work(farm, true);
+    equal([left()[0], ...new Set(left().slice(1))], [5, 6], 'standing there is for all of them');
+    equal(paid, [1, 2 + around.length], 'paid at once, also for the one beside it');
+    const from = new Set();
+    g.on('ready', (r) => from.add(r.from));
+    g.update(0, { tile: farm, touching: [{ tile: farm, distance: 0 }, { tile: beside, distance: 1.1 }] });
+    for (let i = 0; i < 6; i++) g.work(farm, true);
+    equal([...from], [farm], 'it starts where you stand');
+    const ready = g.readyNear();
+    ok(ready[0] === farm && around.every((t) => g.state[t] !== STATE.READY || ready.includes(t)), 'all within reach');
+    g.resources.PITY = 2 * e.liberation.pityCost;
+    equal(g.payable(), ready.slice(0, 2), 'as many as your insight pays for');
+    g.resources.PITY = 1000;
+    const freed = [];
+    g.on('freed', (f) => freed.push(f.from));
+    equal([g.liberate(g.payable()), new Set(freed).size, freed[0]], [ready.length, 1, farm], 'in one wave');
+  }],
+
+  ['Buildings, missions and the shop keep up with your power, and insight does not', () => {
+    const e = econ();
+    Object.assign(e.income, { perPower: 0.01, perPartnerInsight: 0 });
+    const g = newGame({ e });
+    const n = g.partners.size;
+    ['SANCTUARY', 'RESERVE', 'TOWNSHIP'].forEach((type, i) => g.buildings.set(g.tutorial.home + i, type));
+    const all = () => [g.payout(), g.missions.reward({ votes: 25 }), g.offer('CONVERT'), g.offer('BOX')];
+    Object.assign(g.powers, { SIGNUPS: 0, VOTES: 0 });
+    equal(all(), [
+      { SIGNUPS: 20 + n, VOTES: 4 + n, PITY: 2 },
+      25,
+      { give: { SIGNUPS: 400 }, get: { VOTES: 100 } },
+      { give: { CREDITS: 5 }, get: { SIGNUPS: 4000, VOTES: 1000 } },
+    ], 'at the start');
+    Object.assign(g.powers, { SIGNUPS: 60, VOTES: 40 });
+    equal(all(), [
+      { SIGNUPS: 40 + n, VOTES: 8 + n, PITY: 2 },
+      50,
+      { give: { SIGNUPS: 800 }, get: { VOTES: 200 } },
+      { give: { CREDITS: 5 }, get: { SIGNUPS: 8000, VOTES: 2000 } },
+    ], 'twice as much, for the same credits');
+    Object.assign(g.resources, { SIGNUPS: 799, VOTES: 0 });
+    equal([g.trade('CONVERT'), g.give('SIGNUPS', 1), g.trade('CONVERT')], [false, null, true], 'the price counts too');
+    equal([g.resources.SIGNUPS, g.resources.VOTES], [0, 200]);
+  }],
+
+  ['Real actions count once a day, and a level paid with votes can bring a single credit', () => {
+    const { g, later } = dailyGame();
+    const { days, resources } = g;
+    const [first, second] = ACTIONS.map((a) => a.id);
+    const farm = farmInReach(g);
+    g.powers.VOTES = 30;
+    g.state[farm] = STATE.READY;
+    g.update(0, { tile: farm });
+    equal([days.act(first), resources.VOTES, resources.CREDITS], [true, 50 + 31, 1], 'as in Unity: per tile');
+    equal([days.act(first), resources.CREDITS], [false, 1], 'nothing to free, nothing earned');
+
+    g.econ.liberation.activismPerTile = false;
+    const other = farmInReach(g);
+    g.state[other] = STATE.READY;
+    g.update(0, { tile: other });
+    Object.assign(resources, { VOTES: 0, CREDITS: 0, PITY: 0 });
+    equal([days.act(first), days.act(first)], [true, false], 'the same one only once');
+    equal([resources.VOTES, resources.CREDITS, resources.PITY], [50 + 31, 1, 0], 'and the tile here is free as well');
+    equal(g.state[other], STATE.FREED);
+    equal([days.act(second), resources.CREDITS], [true, 2], 'another one, also without a tile');
+    const again = reopened(g);
+    equal(again.days.act(first), false, 'also after loading');
+    later(24);
+    equal(days.canAct(first), true, 'and again tomorrow');
+    Object.assign(g.econ.liberation, { activismVotes: 50, activismSteps: 20 });
+    g.powers.SIGNUPS = 9;
+    resources.VOTES = 0;
+    equal([days.act(first), resources.VOTES], [true, 200], 'it grows with your Partners');
+
+    const p = g.foundPartner(freeSite(g), 'VOTES', true);
+    const credits = () => {
+      const before = resources.CREDITS;
+      g.grow(p);
+      return resources.CREDITS - before;
+    };
+    equal(credits(), 31, 'as in Unity: your vote power');
+    g.econ.partner.creditsGrow = false;
+    equal(credits(), 1);
+  }],
+
+  ['A law works in its own region and does what its text says', () => {
+    const g = newGame();
+    const { atlas, laws, wildlife } = g;
+    const { home } = g.tutorial;
+    const here = atlas.region(home);
+    const far = g.nearest(home, (t) => g.isLand(t) && atlas.region(t) !== here, 200);
+    g.powers.SIGNUPS = 0;
+    g.resources.VOTES = 1e12;
+    equal(LAWS.map((law) => law.id).filter((id) => !(id in UNITY_ECONOMY.laws)), ['hubs'], 'the others have a number');
+    for (const { name, text } of LAWS) {
+      ok(name.length <= 26 && fill(text).length <= 60 && !/[{}]/.test(fill(text)), name);
+    }
+    /** What `read` gives before and after this law. */
+    const change = (id, read) => {
+      const old = read();
+      ok(laws.pass(here, id), id);
+      return [old, read()];
+    };
+    let paid;
+    g.on('resource', ({ type, amount }) => { if (type === 'SIGNUPS') paid = amount; });
+    const stepFor = (animal) => () => {
+      const farm = g.nearest(home, (t) => g.state[t] === STATE.FARMED && !g.isHub(t) && !g.hits.has(t) &&
+        g.farmAnimal(t) === animal && atlas.region(t) === here, 40);
+      g.reach[farm] = 1;
+      g.work(farm);
+      return paid;
+    };
+    equal(change('cages', stepFor('chicken')), [1, 2], 'signups for a step on a chicken farm');
+    equal(stepFor('pig')(), 1, 'nothing for pigs yet');
+    equal(change('stalls', stepFor('pig')), [1, 2]);
+    equal(change('ships', stepFor('cow')), [1, 2]);
+    const byCrops = (near) => () => {
+      const farm = g.nearest(home, (t) => g.state[t] === STATE.FARMED && !g.isHub(t) && !g.hits.has(t) &&
+        atlas.region(t) === here && sphere.neighboursOf(t).some((m) => g.typeAt(m) === 'CROPS') === near, 40);
+      g.reach[farm] = 1;
+      g.work(farm);
+      return 7 - g.hitsLeft(farm);
+    };
+    equal(change('schools', byCrops(true)), [1, 3], 'steps on a farm next to crops');
+    equal(byCrops(false)(), 1, 'and on another one');
+    const earns = (tile) => () => Math.round(100 * g.earns('FOREST', tile).perSecond);
+    equal(change('nature', earns(home)), [20, 30], 'signups from a Forest');
+    equal(earns(far)(), 20, 'not in another region');
+    const [p] = g.partners.values();
+    p.left = 20;
+    equal(
+      change('change', () => [g.levelCost(5, home), g.levelCost(5, far), p.left]),
+      [[200, 200, 20], [150, 200, 15]],
+      'also for the level it is saving for',
+    );
+    const hub = g.nearest(home, (t) => g.isHub(t) && atlas.region(t) === here, 60);
+    g.reach[hub] = 1;
+    g.advisorReach[hub] = 0;
+    equal(change('hubs', () => g.canChange(hub)), [false, true], 'no Advisor needed');
+    equal(change('rivers', () => wildlife.chance('CROPS', home)), [0.3, 0.6], 'animals for a photo');
+    equal([laws.in(here).length, laws.in(atlas.region(far)).length, laws.count], [LAWS.length, 0, LAWS.length]);
+    equal(laws.ready(here), false, 'there are no more');
+  }],
+
+  ['Every law has examples from the real world', () => {
+    const lands = REGIONS.filter((r) => r.land).map((r) => r.id);
+    const places = new Set();
+    for (const { id, real } of LAWS) {
+      ok(real.length > 1, id);
+      for (const { region, text, source } of real) {
+        ok(lands.includes(region) && SOURCES[source]?.about === 'laws', `${id}: ${region}, ${source}`);
+        ok(text.length <= 110, `${source} keeps it short`);
+        places.add(region);
+      }
+    }
+    const used = LAWS.flatMap(({ real }) => real.map((r) => r.source)).sort();
+    equal(Object.keys(SOURCES).filter((id) => SOURCES[id].about === 'laws').sort(), used, 'each source once');
+    ok(places.size >= 7, 'from all over the world');
+  }],
+
+  ['Laws cost votes and start with a Partner in that region', () => {
+    const g = newGame();
+    const { laws, resources } = g;
+    const here = g.atlas.region(g.tutorial.home);
+    const lands = REGIONS.filter((r) => r.land).map((r) => r.id);
+    equal(Object.values(laws.farms).reduce((a, b) => a + b), g.totalFarms, 'every farm is in a region');
+    equal(Object.keys(laws.farms).sort(), [...lands].sort());
+    const price = laws.price(here);
+    near(price, laws.farms[here] * g.econ.laws.perFarm, price * 0.05, 'the larger the region, the more it takes');
+    const other = lands.find((id) => id !== here);
+    resources.VOTES = price - 1;
+    equal([laws.regions, laws.ready(here), laws.pass(here, 'cages')], [[here], false, false], 'too few votes');
+    equal(laws.waiting(g.tutorial.home), false);
+    resources.VOTES = 1e6;
+    equal(laws.waiting(g.tutorial.home), true, 'now there is one for you');
+    equal([laws.ready(other), laws.pass(other, 'cages'), laws.pass(here, 'nothing')], [false, false, false]);
+    equal([laws.pass(here, 'cages'), laws.pass(here, 'cages')], [true, false], 'only once');
+    equal(resources.VOTES, 1e6 - price);
+    near(laws.price(here) / price, 1 + g.econ.laws.growth, 0.05, 'the next one costs more');
+    const data = saved(g);
+    const open = (laws) => new Game({ sphere, world, econ: econ() }).load({ ...data, laws }).toSave().laws;
+    equal(open(data.laws), { [here]: ['cages'] }, 'after loading');
+    equal(open(undefined), {}, 'an older planet');
+    for (const bad of [null, 'africa', [1], { africa: 'cages', nowhere: ['cages'] }]) equal(open(bad), {});
+    equal(open({ africa: ['cages', 'cages', 'gone', null] }), { africa: ['cages'] });
+  }],
+
+  ['Somebody you know asks for something small, and it stays open until you did it', () => {
+    const { g, later } = dailyGame();
+    const { requests, resources, talks, wildlife } = g;
+    g.powers.SIGNUPS = 9;
+    resources.SIGNUPS = 1e6;
+    const thanks = [], reward = {};
+    g.on('request', ({ request }) => thanks.push(request.who));
+    g.on('resource', ({ type, amount, reason }) => { if (reason === 'request') reward[type] = amount; });
+    later(24);
+    equal(requests.open, [], 'you know nobody yet');
+    const meet = (id) => { talks.who(id).done = true; };
+    meet('anke');
+    meet('wei');
+    wildlife.regions.get('europe').spotted.add('hedgehog');
+    later(24);
+    equal(requests.open.map((o) => o.who), ['anke'], 'one more every day');
+    later(24);
+    later(24);
+    equal(requests.open.map((o) => o.who), ['anke', 'hedgehog'], 'two at most');
+
+    const { tile } = talks.who('anke');
+    equal([requests.region('anke'), requests.place('anke')], ['europe', tile]);
+    const away = g.nearest(tile, (t) => sphere.steps(tile, t) > 4, 9);
+    equal([requests.fits('anke', tile), requests.fits('anke', away)], [true, false], 'near the farmer');
+    const waits = (id) => talks.waits(talks.who(id));
+    equal([waits('anke'), waits('wei'), waits('sunita')], [true, false, true], 'something new to hear');
+    const site = (from, steps) => {
+      const t = g.nearest(from, (m) => g.isOpen(m) && !g.guardians.at(m) && sphere.steps(from, m) >= steps, 30);
+      g.state[t] = STATE.FREED;
+      g.reach[t] = 1;
+      return t;
+    };
+    const build = (type, look, at) => {
+      ok(g.build(at, type, 'SIGNUPS', look), look);
+      return requests.open.map((o) => o.who);
+    };
+    equal(build('TOWNSHIP', 'SCHOOL', site(tile, 1)), ['anke', 'hedgehog'], 'not what was asked');
+    equal(build('TOWNSHIP', 'MARKET', site(tile, 6)), ['anke', 'hedgehog'], 'too far away');
+    const at = site(tile, 1);
+    equal(requests.at(at).map((o) => o.who), ['anke', 'hedgehog'], 'who would like something here');
+    equal(build('TOWNSHIP', 'MARKET', at), ['hedgehog'], 'this is it');
+    equal(reward, { SIGNUPS: 200, PITY: 30 });
+
+    ok(g.partners.has(requests.place('hedgehog')), 'an animal asks near your largest Partner there');
+    equal(build('FOREST', 'AUTUMN', site(g.tutorial.home, 8)), [], 'anywhere in its region');
+    equal([wildlife.subject?.species.id, thanks], ['hedgehog', ['anke', 'hedgehog']], 'and it comes to look');
+
+    later(24);
+    equal(requests.open, [{ who: 'wei', progress: 0 }]);
+    const farms = sphere.within(talks.who('wei').tile, 4).filter((t) => g.state[t] === STATE.FARMED).slice(0, 3);
+    const free = (t) => {
+      g.state[t] = STATE.READY;
+      g.liberate([t], 'gift');
+      return requests.open[0]?.progress ?? 'done';
+    };
+    equal([free(farmInReach(g)), free(farms[0]), free(farms[1])], [0, 1, 2], 'farms near them');
+
+    const data = saved(g);
+    const open = (requests) =>
+      new Game({ sphere, world, econ: econ(), clock: g.clock }).load({ ...data, requests }).toSave().requests;
+    equal(open(data.requests), { open: [{ who: 'wei', progress: 2 }], done: ['anke', 'hedgehog'] }, 'after loading');
+    const gone = { open: [null, { who: 'gone' }], done: [3] };
+    for (const bad of [undefined, null, 'wei', { open: 'wei', done: {} }, gone]) {
+      equal(open(bad), { open: [], done: [] }, `with ${JSON.stringify(bad)}`);
+    }
+    equal([free(farms[2]), thanks.length], ['done', 3]);
+  }],
+
+  ['Requests and the taste of animals are complete', () => {
+    const looks = Object.values(STYLES).flat();
+    const animals = REGIONS.flatMap((r) => r.species.map((s) => ({ ...s, region: r.id })));
+    for (const { id, likes } of [...animals, ...FILLER_SPECIES]) {
+      ok(likes.length === 2 && likes.every((look) => looks.includes(look)), `${id} likes two looks`);
+    }
+    equal(looks.filter((look) => !animals.some((s) => s.likes.includes(look)) && !look.match(/TECH|FARM|FERMENT/)), []);
+    equal(new Set(REQUESTS.map((r) => r.who)).size, REQUESTS.length, 'everybody asks once');
+    equal(FARMERS.filter((f) => !REQUESTS.some((r) => r.who === f.id)).map((f) => f.id), [], 'every farmer');
+    const asking = new Set();
+    for (const { who, build, free, ask, thanks } of REQUESTS) {
+      const animal = animals.find((s) => s.id === who);
+      ok(ask.length <= 125 && (!thanks || thanks.length <= 90), `${who} keeps it short`);
+      ok(build ? build in BUILDINGS && !free : free > 0, `${who} asks for one thing`);
+      ok(animal ? animal.likes.includes(build) && !thanks : thanks && FARMERS.some((f) => f.id === who), who);
+      if (animal) asking.add(animal.region);
+    }
+    equal(asking.size, REGIONS.filter((r) => r.land).length, 'an animal in every region');
+
+    // Whoever likes it comes to look.
+    const g = newGame();
+    const area = g.wildlife.regions.get('europe');
+    area.species.forEach((s) => area.spotted.add(s.id));
+    g.econ.wildlife.photoChance.FOREST = 1;
+    g.econ.build.inside.FOREST.growth = 0;
+    g.resources.SIGNUPS = 1e6;
+    const visitor = (look) => {
+      const site = freeSite(g);
+      ok(g.build(site, 'FOREST', 'SIGNUPS', look), look);
+      return g.wildlife.subject.species.id;
+    };
+    const guests = (look, n) => [...new Set(Array.from({ length: n }, () => visitor(look)))].sort();
+    equal(guests('AUTUMN', 40), ['boar', 'hedgehog', 'wolf'], 'all three that like autumn');
+    area.spotted.delete('hedgehog');
+    equal(guests('AUTUMN', 40), ['boar', 'wolf'], 'only if you spotted them');
+    for (const id of ['boar', 'wolf']) area.spotted.delete(id);
+    ok(area.spotted.has(visitor('AUTUMN')), 'or else somebody you know');
   }],
 
   ['Economy changes can be exported, imported and rejected', () => {
@@ -1214,9 +1558,9 @@ export const tests = [
     ok(r.freed > 30, `only ${r.freed} tiles after 20 minutes`);
     ok(Object.values(r.game.resources).every(Number.isFinite), 'resources must stay numbers');
     ok(r.milestones['First Advisor'] < 600, 'an Advisor should be possible within ten minutes');
-    const easy = econ();
-    easy.farm.hitInterval = 0.25;
-    ok(forecast({ sphere, world, econ: easy, minutes: 20 }).freed > r.freed, 'faster farms must mean faster progress');
+    const slow = econ();
+    slow.farm.hitInterval = 2;
+    ok(forecast({ sphere, world, econ: slow, minutes: 20 }).freed < 0.8 * r.freed, 'slow farms mean slow progress');
   }],
 
   ['A building in another style is the same building', () => {
@@ -1237,11 +1581,11 @@ export const tests = [
     equal(g.bought['FOREST:SIGNUPS'], count, 'one price');
     equal(g.nextStyle('PARTNER'), 'PARTNER', 'some have only one');
 
-    const save = JSON.parse(JSON.stringify(g.toSave()));
+    const save = saved(g);
     const load = (data) => new Game({ sphere, world, econ: econ() }).load(data);
     equal(spots.map((t) => load(save).styleAt(t)), styles, 'saved');
     const { styles: _, ...older } = save;
-    equal(spots.map((t) => load(older).styleAt(t)), Array(count).fill('FOREST'), 'a save from before there were styles');
+    equal(spots.map((t) => load(older).styleAt(t)), Array(count).fill('FOREST'), 'a save from before the styles');
     equal(load({ ...save, styles: [[spots[0], 'RICE'], [spots[1], 'x']] }).styles.size, 0, 'only styles of this type');
   }],
 
@@ -1352,7 +1696,7 @@ export const tests = [
     const w = new Walker(g, g.tutorial.home);
     walk(g, w, 2.3, { x: 0.6, y: 0.8 });
     const other = new Walker(g, 0);
-    other.load(JSON.parse(JSON.stringify(w.toSave())));
+    other.load(saved(w));
     equal(other.tile, w.tile, 'tile');
     near(Math.hypot(...other.up.map((v, i) => v - w.up[i])) * sphere.radius, 0, 0.01, 'distance');
     other.load({ up: [null], north: 3 });
@@ -1384,6 +1728,12 @@ export const tests = [
     }
   }],
 
+  ['Icons in texts exist', () => {
+    const texts = JSON.stringify([BUILDINGS, LESSONS, LAWS, HINTS, TUTORIAL]);
+    const names = texts.match(/:[A-Za-z]+:/g).map((name) => name.slice(1, -1));
+    ok(names.length > 10);
+    equal(names.filter((name) => !(name in ICONS)), []);
+  }],
   ['Texts show the current numbers', () => {
     const e = econ();
     e.income.interval = 45;

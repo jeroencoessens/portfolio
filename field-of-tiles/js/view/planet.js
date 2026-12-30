@@ -342,9 +342,10 @@ export class Planet {
    * @param {THREE.Vector3} from
    * @param {string} color
    * @param {number} reach units
+   * @param {number} [strength] 0 to 1
    */
-  ring(from, color, reach) {
-    const { r, g, b } = tint.set(color);
+  ring(from, color, reach, strength = 1) {
+    const { r, g, b } = tint.set(color).multiplyScalar(strength);
     this.uniforms.uRing.value.set(from.x, from.y, from.z, 0);
     this.uniforms.uRingColor.value.set(r, g, b, 1);
     this.reach = reach;

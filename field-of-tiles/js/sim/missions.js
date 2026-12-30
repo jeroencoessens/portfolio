@@ -28,7 +28,7 @@ export class Missions {
 
   /** Votes for finishing it. */
   reward({ votes }) {
-    return Math.round(votes * (1 + this.game.lessons.value('europe')));
+    return Math.round(votes * (1 + this.game.lessons.value('europe')) * this.game.bonus);
   }
 
   update(dt) {

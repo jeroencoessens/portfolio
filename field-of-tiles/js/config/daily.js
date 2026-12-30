@@ -5,10 +5,12 @@
 
 /** `number` is the entry under `daily` in economy.js. */
 export const GOALS = {
-  FREE: { number: 'freeGoal', text: 'Free {n} tiles', one: 'Free a tile' },
-  BUILD: { number: 'buildGoal', text: 'Build {n} times', one: 'Build something' },
-  GROW: { number: 'growGoal', text: 'Grow Partners {n} levels', one: 'Grow a Partner one level' },
-  PHOTO: { number: 'photoGoal', text: 'Photograph {n} animals', one: 'Photograph an animal' },
+  FREE: { number: 'freeGoal', icon: 'liberate', name: 'Free', text: 'Free {n} tiles', one: 'Free a tile' },
+  BUILD: { number: 'buildGoal', icon: 'build', name: 'Build', text: 'Build {n} times', one: 'Build something' },
+  GROW: {
+    number: 'growGoal', icon: 'partner', name: 'Grow', text: 'Grow Partners {n} levels', one: 'Grow a Partner one level',
+  },
+  PHOTO: { number: 'photoGoal', icon: 'photo', name: 'Photo', text: 'Photograph {n} animals', one: 'Photograph an animal' },
 };
 
 export const goalText = ({ kind, target }) =>

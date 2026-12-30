@@ -1,9 +1,9 @@
 /** A talk. It always shows everything that was said, so you can stop halfway, go on later and read it again. */
 import { h, button } from '../dom.js';
 import { plural } from '../format.js';
-import { amount, section, sourceLine } from '../parts.js';
+import { amount, fold, section, sourceLine } from '../parts.js';
 import { picture } from '../pictures.js';
-import { lessonRow, personRow } from './rows.js';
+import { lessonRow, personRow, wish } from './rows.js';
 
 /** What a talk changed, in one line. */
 function outcome({ name }, { partner, tiles }) {
@@ -13,8 +13,8 @@ function outcome({ name }, { partner, tiles }) {
 
 /** @param {{id:string, from?:{menu:string}}} o with a menu to go back to you only came to read */
 export function talk(app, { id, from }) {
-  const { game: { lessons, talks }, panels, trip } = app;
-  const who = talks.who(id);
+  const { game: { lessons, requests, talks }, panels, trip } = app;
+  const who = talks.who(id), asked = requests.asks(id);
   const { name, place, region, open, answers, change, fact, source, look, tile } = who;
   const body = h('div.talk');
 
@@ -33,12 +33,12 @@ export function talk(app, { id, from }) {
       h('p.you', {}, answers[i].say),
       h('p.says', { tabindex: '-1' }, answers[i].reply),
     ]);
-    const parts = [
-      h('div.meet', {}, picture('person', look), h('p.says', {}, open)),
-      said,
-      who.done ? ending(result) : questions(),
-    ];
-    body.replaceChildren(...parts.flat(2).filter(Boolean));
+    const meet = (text) => h('div.meet', {}, picture('person', look), h('p.says', {}, text));
+    const before = [said, who.done ? ending(result) : questions()].flat(2).filter(Boolean);
+    const old = () => fold('You talked before', [h('p.says', {}, open), ...before]);
+    body.replaceChildren(...(asked && !result
+      ? [meet(requests.about(id).ask), wish(app.game, asked), old()]
+      : [meet(open), ...before]));
   }
 
   const questions = () => h('div.answers.column', {}, answers.map(({ say: text }, i) =>
@@ -49,7 +49,7 @@ export function talk(app, { id, from }) {
     return [
       result && h('div.row.result', {}, amount('PITY', result.pity, { sign: true }), h('b', {}, outcome(who, result))),
       lesson &&
-        lessonRow(app.game, lesson, result ? `${name} taught you this. Now it works everywhere.` : 'Works everywhere'),
+        lessonRow(app.game, lesson, result && 'Now it works everywhere'),
       change && h('p', {}, change),
       fact && h('div.box', {}, h('b', {}, 'In real life'), h('p', {}, fact), sourceLine(source)),
       from ? back() : next(),

@@ -11,12 +11,28 @@
 .label .icon { width: 17px; height: 17px; }
 button.label { min-height: 40px; padding: 4px 13px; border-radius: 12px; cursor: pointer; }
 .label.call { background: var(--ink); color: var(--paper-ink); }
+.label small { display: flex; align-items: center; gap: 4px; color: var(--soft); font-weight: 700; font-size: 13px; }
+/* From far away: only its sign. */
+.label.small { width: 32px; min-height: 32px; padding: 0; justify-content: center; border-radius: 50%; }
+.label.small > :not(.icon, .level) { display: none; }
+button.label.small::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; } /* easier to hit */
+
+/* The level of a Partner, and how far the next one is. */
+.label.partner { padding: 4px 11px 4px 4px; gap: 8px; }
+.label.partner.small { padding: 0; }
+.label .meter { --size: 9px; margin-top: 4px; }
+.label .meter i { background: var(--tint); }
+.level {
+  display: grid; place-items: center; min-width: 32px; height: 32px; border-radius: 16px; background: var(--ink);
+  color: var(--paper-ink); font-size: 16px; line-height: 1;
+}
+.level.go { background: var(--go); color: var(--go-ink); }
 
 .float > span {
   display: flex; align-items: center; gap: 5px; color: #fff; font-weight: 900; font-size: 22px; line-height: 1;
   text-shadow: 0 0 3px #000, 0 2px 5px #000a; animation: rise 1s ease-out both;
 }
-.float strong { color: var(--gold); font-size: 34px; }
+.float .level { min-width: 58px; height: 58px; border-radius: 29px; font-size: 34px; text-shadow: none; }
 .float .icon { overflow: visible; stroke: #14160f; stroke-width: 3; stroke-linejoin: round; paint-order: stroke; }
 @keyframes rise {
   from { opacity: 0; transform: translateY(8px) scale(.7); }
@@ -64,7 +80,5 @@ button.label { min-height: 40px; padding: 4px 13px; border-radius: 12px; cursor:
 .pins .pin.face.dot.done { background: var(--go); box-shadow: 0 0 0 2px #1f4a16; }
 .pin.dot img { display: none; }
 
-@media (prefers-reduced-motion: reduce) {
-  .float > span { animation: fade 1s both !important; }
-}
+.calm .float > span { animation: fade 1s both !important; }
 @keyframes fade { 70% { opacity: 1; } to { opacity: 0; } }

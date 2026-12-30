@@ -1,5 +1,5 @@
 /** What you have. Press it for the shop. The line underneath fills until the next income. */
-import { h, animate, button, setText, show } from './dom.js';
+import { h, bounce, button, setText, show } from './dom.js';
 import { full, short } from './format.js';
 import { icon } from './icons.js';
 import { RESOURCES } from '../config/content.js';
@@ -7,9 +7,8 @@ import { RESOURCES } from '../config/content.js';
 const FROM_THE_START = ['SIGNUPS', 'PITY'];
 /** Changes that are shown as a number. The others already fly in from the world. */
 const COUNTED = new Set([
-  'income', 'mission', 'levelup', 'tutorial', 'trade', 'build', 'away', 'goal', 'visit', 'answer', 'meal',
+  'income', 'mission', 'levelup', 'tutorial', 'trade', 'build', 'away', 'goal', 'visit', 'answer', 'meal', 'request',
 ]);
-const BOUNCE = [{ transform: 'none' }, { transform: 'scale(1.3)', offset: 0.4 }, { transform: 'none' }];
 
 /** One step from the amount on screen to the real one. */
 function closer(from, to, dt) {
@@ -50,7 +49,7 @@ export class Resources {
       // Behind a menu only the number changes, unless you trade there.
       if (this.app.panels.name && reason !== 'trade') return;
       const c = this.chips.find((one) => one.type === type);
-      if (amount > 0) animate(c.el.firstChild, BOUNCE, 220);
+      if (amount > 0) bounce(c.el.firstChild, 1.3);
       if (COUNTED.has(reason)) c.change += amount;
     });
   }

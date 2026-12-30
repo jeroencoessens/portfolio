@@ -1,12 +1,13 @@
 /** The title screen: your planets, or a new one. The planet behind it is the real one, with your progress. */
 import { h, button } from './dom.js';
 import { forgets } from './browser.js';
-import { clock, plural } from './format.js';
+import { duration, full, plural } from './format.js';
 import { icon } from './icons.js';
-import { link, soft, toggle } from './parts.js';
+import { link, marked, soft, toggle } from './parts.js';
 import { Setup } from './setup.js';
+import { cityNear } from '../sim/atlas.js';
 import { SLOTS } from '../sim/save.js';
-import { GAME_QUESTION, GAME_TITLE, PLANET_SIZES } from '../config/content.js';
+import { GAME_QUESTION, GAME_TITLE, START } from '../config/content.js';
 import { differences } from '../config/economy.js';
 import { SOURCES } from '../config/facts.js';
 
@@ -80,47 +81,31 @@ export class Start {
     const saves = slots.map((i) => store.read(i));
     const played = saves.map((save) => (save ? save.savedAt ?? -1 : 0));
     const main = played.indexOf(Math.max(...played)); // the last one you played, or an empty one
+    const free = saves.findIndex((save) => !save);
     this.setup = null;
     pins.attach(game);
     globe.compare(globe.comparing); // it turns again
     this.#draw(
       title(),
       message && h('p.card.small', { role: 'status' }, message),
-      saves.map((save, i) => this.#slot(save, i, i === main)),
+      saves.map((save, i) => save && this.#slot(save, i, i === main)),
+      free >= 0 && this.#fresh(free, free === main),
       this.#numbers(() => this.#planets()),
       toggle('Show all farmland together', globe.comparing, (on) => globe.compare(on)),
       notes(!saves.some(Boolean)),
     );
   }
 
-  #slot(save, i, main) {
-    const { app } = this;
-    const row = (sign, text, small, props) => h(
-      `button.btn.main${main ? '.go' : ''}${save?.data ? '' : '.empty'}`,
-      { type: 'button', ...props },
-      icon(sign),
-      text,
-      h('small', {}, small),
-    );
-    if (!save) return h('div.slot', {}, row('plus', 'New adventure', 'Empty slot', { onclick: () => this.#begin(i) }));
-    if (!save.data) {
-      return h(
-        'div.slot',
-        {},
-        row('lock', 'Unreadable save', 'Made by another version', { disabled: true }),
-        this.#bin(i),
-      );
-    }
-    const { freed, playTime, divisions } = save.data;
-    const size = PLANET_SIZES.find((p) => p.divisions === divisions)?.name ?? 'Custom';
-    return h(
-      'div.slot',
-      {},
-      row('play', `Resume: ${plural(freed, 'tile')} freed`, `${size} planet, ${clock(playTime)} played`, {
-        onclick: () => app.resume(i),
-      }),
-      this.#bin(i),
-    );
+  #fresh(i, main) {
+    return h('div.slot', {}, row('plus', 'New adventure', { main, onclick: () => this.#begin(i) }));
+  }
+  /** Named after the place where it began. */
+  #slot({ data }, i, main) {
+    if (!data) return h('div.slot', {}, row('lock', 'Unreadable save', { disabled: true }), this.#bin(i));
+    const { name } = cityNear(data.start ?? START);
+    const props = { main, 'aria-label': `Resume ${name}`, onclick: () => this.app.resume(i) };
+    const progress = [marked('liberate', full(data.freed)), marked('clock', duration(data.playTime))];
+    return h('div.slot', {}, row('play', name, props, progress), this.#bin(i));
   }
 
   /** Deleting asks first. */
@@ -174,6 +159,14 @@ export class Start {
   }
 }
 
+const row = (sign, text, { main, ...props }, small) => h(
+  `button.btn.main${main ? '.go' : ''}`,
+  { type: 'button', ...props },
+  icon(sign),
+  text,
+  small && h('small', {}, small),
+);
+
 const title = () => [h('h1', {}, GAME_TITLE), h('p.question', {}, GAME_QUESTION)];
 
 /** @param {boolean} nothing is saved yet */
@@ -182,6 +175,6 @@ const notes = (nothing) => [
     soft('This browser forgets a planet after a week without a visit. On your home screen it stays.'),
   soft(
     'Red is land used for farmed animals. ',
-    h('span.extra', {}, 'Source: ', link(SOURCES.land.url, 'Our World in Data')),
+    h('span.extra', {}, link(SOURCES.land.url, 'Our World in Data')),
   ),
 ];

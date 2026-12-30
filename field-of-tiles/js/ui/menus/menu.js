@@ -22,23 +22,23 @@ function before({ clock: time, wild }) {
 export function menu(app) {
   const { game, panels, settings } = app;
   app.save();
-  const entry = (name, title, about, count = 0) => h(
+  const entry = (name, title, count = 0) => h(
     'button.item.entry',
     { type: 'button', onclick: () => panels.open(name, { from: { menu: 'menu' } }) },
     sign(name),
-    h('span', {}, h('b', {}, title), h('small', {}, about)),
+    h('b', {}, title),
     count > 0 && h('span.count', {}, String(count)),
     icon('next'),
   );
   return {
     title: 'Menu',
-    about: `Paused. You played ${clock(game.playTime)} on this planet.`,
+    about: `Paused. You played ${clock(game.playTime)}.`,
     brief: true,
     pauses: true,
     body: [
-      game.tutorial.done && entry('shop', 'Shop', 'Trade, and pick your vehicles'),
-      entry('help', 'Help', 'How to play, and your hints', settings.unread.length),
-      entry('settings', 'Settings', 'Sound, graphics, saves, economy lab'),
+      game.tutorial.done && entry('shop', 'Shop'),
+      entry('help', 'Help', settings.unread.length),
+      entry('settings', 'Settings'),
       game.tutorial.done && h('div.box', {}, h('b', {}, 'Before you go'), h('p', {}, before(game))),
       h(
         'div.row',

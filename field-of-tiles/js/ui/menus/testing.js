@@ -26,8 +26,8 @@ export function testTools(app) {
   };
   const finishFarms = () => {
     for (const tile of [walker.tile, ...sphere.within(walker.tile, AROUND)]) {
-        while (game.canChange(tile)) game.work(tile);
-      }
+      while (game.canChange(tile)) game.work(tile);
+    }
   };
   return fold('Test tools', [
     h('div.row', {}, give),
@@ -42,6 +42,7 @@ export function testTools(app) {
       button('All vehicles', { onclick: () => guardians.load(guardians.list.map((g) => g.id), guardians.looks) }),
       button('All lessons', { onclick: () => Object.keys(LESSONS).forEach((region) => lessons.learn(region)) }),
       button('Finish farms in reach', { onclick: finishFarms }),
+      button('Supporter', { icon: 'heart', onclick: () => panels.open('supporter', { from: { menu: 'lab' } }) }),
     ),
   ]);
 }

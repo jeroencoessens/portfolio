@@ -1,28 +1,39 @@
-/** Short messages under the resources. You see one at a time: first a message, then a hint. */
+/** Short messages under the resources. You see one at a time: first the messages, then a hint. */
 import { h, animate, button } from './dom.js';
 import { icon } from './icons.js';
+
+const ENOUGH = 2.5; // seconds to read a message when others wait
+const WAITING = 2; // more is too much to read
 
 export class Notes {
   constructor(app) {
     this.app = app;
     this.el = h('div.notes', { 'aria-live': 'polite' });
-    this.message = this.hint = null; // { el, left, over? }
+    this.clear();
   }
 
   attach() {
     this.clear();
   }
   clear() {
-    this.message = this.hint = null;
+    this.message = this.hint = null; // { el, left, spare?, over? }
+    this.queue = [];
     this.el.replaceChildren();
   }
 
-  /** @param {{seconds?:number, icon?:string, action?:{label:string, go:() => void}}} o */
-  say(content, { seconds = 5, icon: sign = 'check', action } = {}) {
+  /**
+   * @param {object} o
+   * @param {string|Element} [o.icon] or a picture
+   * @param {boolean} [o.now] an answer to what the player did: it does not wait
+   * @param {boolean} [o.minor] a menu shows it too: only when there is nothing else to say
+   * @param {{label:string, go:() => void}} [o.action]
+   */
+  say(content, { seconds = 5, icon: sign = 'check', now = false, minor = false, action } = {}) {
+    if (minor && this.message) return;
     const el = h(
       'div.bar.note',
       {},
-      icon(sign),
+      typeof sign === 'string' ? icon(sign) : sign,
       h('span', {}, content),
       action && button(action.label, {
         tone: 'quiet',
@@ -32,7 +43,10 @@ export class Notes {
         },
       }),
     );
-    this.#put('message', { el, left: seconds });
+    const note = { el, left: seconds, spare: action ? 0 : seconds - ENOUGH };
+    if (now || !this.message) return this.#put('message', note);
+    this.queue.push(note);
+    if (this.queue.length > WAITING) this.queue.shift();
   }
 
   /**
@@ -48,7 +62,7 @@ export class Notes {
       'div.bar.note.tip',
       {},
       icon('help'),
-      h('button', { type: 'button', onclick: open }, h('span', {}, title), h('em', {}, 'More')),
+      h('button', { type: 'button', onclick: open }, h('span', {}, title), icon('next')),
       button('', { tone: 'plain', icon: 'close', 'aria-label': 'Close this hint', onclick: () => this.#toHelp(el) }),
     );
     this.#put('hint', { el, left: seconds, over: () => {
@@ -61,10 +75,11 @@ export class Notes {
   drop(kind) {
     this[kind]?.el.remove();
     this[kind] = null;
+    if (kind === 'message' && this.queue.length) this.#put('message', this.queue.shift());
   }
 
   #put(kind, note) {
-    this.drop(kind);
+    this[kind]?.el.remove();
     this[kind] = note;
     if (kind === 'message') this.el.prepend(note.el);
     else this.el.append(note.el);
@@ -93,7 +108,9 @@ export class Notes {
   update(dt) {
     const { panels, globe } = this.app;
     const note = this.message ?? this.hint;
-    if (!note || panels.name || globe.open || (note.left -= dt) > 0) return;
+    if (!note || panels.name || globe.open) return;
+    note.left -= dt;
+    if (note.left > (this.queue.length ? note.spare : 0)) return;
     if (note.over) note.over();
     else this.drop('message');
   }

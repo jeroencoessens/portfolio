@@ -1,5 +1,6 @@
 /** Looking at the whole planet: zooming, the way back, and all farmland as one block. */
 import { h, button, show } from './dom.js';
+import { icon } from './icons.js';
 
 const TURNING = -0.05; // on the title screen, in radians per second
 const STEP = 0.6; // of the buttons
@@ -12,13 +13,15 @@ export class Globe {
     this.app = app;
     this.tip = h('p.bar');
     this.back = button('Back to Wolfer', { tone: 'go', icon: 'back', onclick: () => this.leave() });
+    this.eye = button('', { icon: 'eye', tone: 'plain', onclick: () => this.showPins(!app.pins.on) });
     this.el = h(
       'div.orbit',
       { hidden: true },
       h('div.back', {}, this.tip, this.back),
       h(
         'div.tools',
-        { role: 'group', 'aria-label': 'Zoom' },
+        { role: 'group', 'aria-label': 'View' },
+        this.eye,
         button('', { icon: 'plus', tone: 'plain', 'aria-label': 'Zoom in', onclick: () => this.zoom(STEP) }),
         button('', { icon: 'minus', tone: 'plain', 'aria-label': 'Zoom out', onclick: () => this.zoom(1 / STEP) }),
       ),
@@ -38,12 +41,22 @@ export class Globe {
     const { panels, reveal, view } = this.app;
     view.rig.globe = false;
     this.compare(false);
+    this.showPins(true);
     reveal.close();
     if (panels.name === 'data') panels.close();
   }
   toggle() {
+    const { game, panels, walker } = this.app;
     if (this.open) this.leave();
-    else this.app.panels.open('data');
+    else panels.open('data', { part: game.tutorial.done && game.laws.waiting(walker.tile) ? 'laws' : 'mine' });
+  }
+
+  /** People and places on the globe, or only the planet. */
+  showPins(on) {
+    this.app.pins.on = on;
+    this.eye.replaceChildren(icon(on ? 'eye' : 'eyeOff'));
+    this.eye.title = on ? 'Hide people and places' : 'Show people and places';
+    this.eye.setAttribute('aria-label', this.eye.title);
   }
 
   /** All farmland as one block, or every farm where it is. */
@@ -84,11 +97,13 @@ export class Globe {
   }
 
   update() {
-    const { game, layout, pins, playing, reveal, trip } = this.app;
+    const { game, layout, pins, playing, reveal, settings, trip } = this.app;
     show(this.el, this.open && !reveal.el && !trip.open && !layout.cramped);
     this.el.classList.toggle('title', !playing);
     show(this.back, playing);
-    show(this.tip, playing ? game.tutorial.done : pins.map === 'look');
+    const learning = game.tutorial.done && !settings.hints.includes('globe');
+    show(this.tip, pins.on && (playing ? learning : pins.map === 'look'));
+    show(this.eye, !pins.on || pins.map !== '');
     const text = playing ? 'Tap a face or place to visit' : 'Tap a city to begin there';
     if (this.tip.textContent !== text) this.tip.textContent = text;
   }

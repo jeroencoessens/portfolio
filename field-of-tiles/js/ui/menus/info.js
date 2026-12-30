@@ -1,6 +1,6 @@
 /** A small pop-up: the rest of a hint, or the answer to a question. */
-import { h, button, rich } from '../dom.js';
-import { sourceLine } from '../parts.js';
+import { h, button } from '../dom.js';
+import { rich, sourceLine } from '../parts.js';
 import { fill } from '../../config/economy.js';
 
 /** @param {{title:string, text:string, source?:string, fact?:string}} o `fact` is the id of a question */
