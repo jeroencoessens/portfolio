@@ -1,7 +1,7 @@
 /** Things to do in real life. */
 import { h, button } from '../dom.js';
 import { copy } from '../browser.js';
-import { amount, fold, iconButton, item, sign, soft } from '../parts.js';
+import { amount, fold, iconButton, item, rich, sign, soft } from '../parts.js';
 import { ACTIONS, LETTER } from '../../config/content.js';
 
 /** The letter to copy, which you can change first. */
@@ -37,7 +37,7 @@ export function board(app) {
         activismPerTile && soft('per tile'),
       ),
       ...ACTIONS.map(({ icon, title, how, letter: hasLetter }, i) => {
-        const row = item(sign(icon), title, h('p.soft', {}, how), { action: buttons[i] });
+        const row = item(sign(icon), title, h('p.soft', {}, rich(how)), { action: buttons[i] });
         if (hasLetter) row.append(letter());
         return row;
       }),

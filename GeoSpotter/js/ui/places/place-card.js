@@ -42,11 +42,12 @@ export class PlaceCard extends Overlay {
   }
 
   /**
-   * @param {{name:string, kind:string, icon:string, doneIcon?:string, hue:string, mode:'spin'|'hold'|'idle', status:string, about:string[],
+   * @param {{name:string, kind:string, icon:string, doneIcon?:string, hue:string, mode:'spin'|'hold'|'idle', status:{icon?:string, title?:string, text:string}, about:string[],
    *          facts:{icon:string, text:string}[], dots:boolean[], claimedText:string, visited:number,
    *          onClaim:() => object|null, onWalk:(() => void)|null}} o
    *   kind: above its name; doneIcon: once the animal is free; hue: its crayon; mode: spin = a stop you can visit, hold = an animal to free, idle = nothing
-   *   to do now; status: what to do, or why you can't; about, facts, dots: folded up; visited: from 1 right after a visit to 0 when it's ready again;
+   *   to do now; status: what to do, or why you can't (title: what its icon says); about, facts, dots: folded up; visited: from 1 right after a visit to 0
+   *   when it's ready again;
    *   onClaim: gives what you got, or null; onWalk: for a "Walk there" button
    * @returns {Promise<{x:number, y:number}>} when it closes: the middle of the disc on screen
    */
@@ -61,10 +62,11 @@ export class PlaceCard extends Overlay {
     $('place-kind').textContent = o.kind;
     $('place-name').textContent = o.name;
     this.#picture(o.icon);
-    $('place-status').textContent = o.status;
+    const { icon, title, text } = o.status;
+    $('place-status').innerHTML = `${icon ? svgIcon(icon, { size: 32, title }) : ''}<span>${esc(text)}</span>`;
     this.disc.setAttribute('aria-label', DO[o.mode]);
     const more = [...o.about.map((text) => `<p>${esc(text)}</p>`), ...o.facts.map(({ icon, text }) => `<p class="fact">${svgIcon(icon)}${esc(text)}</p>`), dots(o.dots)].join('');
-    $('place-more').innerHTML = `${o.onWalk ? `<button class="toy btn wide" type="button" data-walk>${W.walk}</button>` : ''}${more ? foldOf('', W.about, more) : ''}`;
+    $('place-more').innerHTML = `${o.onWalk ? `<button class="toy btn wide" type="button" data-walk>${W.walk}</button>` : ''}${more ? foldOf('', 'ui:info', W.about, more) : ''}`;
     $('place-more').querySelector('[data-walk]')?.addEventListener('click', () => o.onWalk());
     $('place-more').querySelector('details')?.addEventListener('toggle', () => this.el.scrollTo({ top: this.el.scrollHeight, behavior: 'smooth' })); // clear of the X
     this.#setHold(0);

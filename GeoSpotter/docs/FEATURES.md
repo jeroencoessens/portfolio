@@ -30,7 +30,7 @@ you forgot; the same with `--save` once only the differences you meant are left;
 
 ## What still differs
 
-**The app is at build 29, the web at build 30:** film boxes, the shop, *Surer now!*, a species in 3D and its page with tabs aren't in the app yet. Apart from those, what a player can do on the web can be done in the app, with the same rules, the same species in the same places and the same words. What isn't the same:
+**The app is at build 29, the web at build 31:** film boxes, the shop, *Surer now!*, a species in 3D and its page with tabs, the moonlit nights and the pages with pictograms instead of words aren't in the app yet. Apart from those, what a player can do on the web can be done in the app, with the same rules, the same species in the same places and the same words. What isn't the same:
 
 | | Web | App | Why, or what to do |
 |---|---|---|---|
@@ -42,7 +42,6 @@ you forgot; the same with `--save` once only the differences you meant are left;
 | **Debug panel** | also hills, public transport and turning with the phone, which the app's map doesn't have | also calls any animal to you, and says which look the next one has | on a computer the web has its console for that |
 | **Keys** | also in the menus and while opening a roll | WASD, Q and E, + and −, Escape | a phone has none |
 | **Buildings** | flat, see-through | low blocks | on purpose: they give the app's map its depth |
-| **Haze** | on the map | also on what stands on it | on purpose: MapLibre's fog doesn't reach our models |
 | **Models of their own** | — | five species wear one from an animal pack | only where it shows the right animal in the right colours; see the app's `Docs/ASSETS.md` |
 | **The intro** | every time | until the GPS has found you once | an app doesn't ask twice |
 | **Two small looks** | water has a lighter edge; on a tablet a species' picture stays while you read | not | when it's worth it |
@@ -72,7 +71,7 @@ one show at a time (`app/base/one-at-a-time.js`), and what you switched on or of
 
 *The map around you, and what stands on it.* Read [map.md](../.claude/rules/map.md).
 
-- A tilted, stylised 3D map, coloured by biome, season, climate, time of day and weather, with a sky, haze and light that follow the sun. Rain and snow fall in 3D.
+- A tilted, stylised 3D map, coloured by biome, season, climate, time of day and weather, with a sky, haze and light that follow the sun. Rain and snow fall in 3D. At night the moon shines, and in town the streets are lit: you can always tell a path, the water and an animal apart.
 - Spin with one finger (it rolls on a little), pinch along one curve from the horizon to bird's-eye; or with one finger: tap, tap again and hold, then slide. A double tap comes one step closer.
 - Everything within 2.4 km is a real model, simpler with distance. It grows into view and never flickers. Light beams over places where an animal waits.
 - You, with a cap, a camera bag and an arrow; the circle of your reach (100 m), and how sure the GPS is. What's in reach is gold.
@@ -186,7 +185,7 @@ field. Count `CATALOG_VERSION` on. One that isn't doing well also goes in `data/
 
 *Everything you've met and seen, on film.* Read [film-and-collection.md](../.claude/rules/film-and-collection.md).
 
-- Three views: **My film**, in the order you like (newest first: whatever you photographed or found last, also when you knew it already), and **Around here** (all that lives where you are or in any other region, and how far you are with it). What you don't know yet is an undeveloped frame: where and when to look, no name. The third is **Pairs**.
+- Three views: **My film**, in the order you like (newest first: whatever you photographed or found last, also when you knew it already), and **Region** (all that lives where you are or in any other region, and how far you are with it). What you don't know yet is an undeveloped frame: where and when to look, no name. The third is **Pairs**.
 - **Pairs:** 82 of two species that belong together (they help each other, one can't do without the other, they share a home, they keep each other in balance, they travel together, or they only look alike). A riddle until you've met both; with one half you know where and when to look for the other, and can look out for it. Put them
   together, and you read why. A pair pays once: 250 to 1,000 XP by its rarest half, a lost roll, and enough pollen for a wild corner. Both frames get finer.
 - **Search** by name or by words that mean something, put together with signs, as in Pokémon GO: `birds & rare`, `!common`. It suggests words while you type. **Filters** at a tap; one writes its word in the search field, and one that would
@@ -212,7 +211,7 @@ that's there. Look at it in `tools/models.html`.
 
 *The pages, the map's buttons, and one style.* Read [screens.md](../.claude/rules/screens.md) and [UI.md](UI.md), which has every screen's one job.
 
-- Hardly any text on the map: season and weather, what you look out for, profile, bag, the flower button, and one sign only when something is in reach.
+- Hardly any text on the map: season and weather, what you look out for, profile, bag, the flower button, and one sign only when something is in reach: who it is, and a pictogram of what a tap does. On the pages numbers have pictograms instead of captions.
 - **Upright screens,** from the smallest phone (320 wide) to a tablet. On the web a phone on its side is asked to turn; the app doesn't turn along. A computer shows the same pages in the middle.
 - Full-screen menus: the bag (Collection, Items, Care, Stamps) and your profile (Me, Buddy, Walks). Swipe from tab to tab, and from species to species. One close button, always at the same place.
 - "Now": the season, light and weather, what they mean, who's out, and the credits. Intro, loading card (7 s at most), a clear message when location is off or a part of the game didn't load (it tries again by itself first).

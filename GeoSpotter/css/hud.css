@@ -198,42 +198,52 @@
   width: 100%;
   max-width: 290px;
   min-height: 74px;
-  padding: 6px 14px 6px 8px;
+  padding: 6px 12px 6px 8px;
   animation: pop-in 0.3s var(--spring);
 }
+.sign-art {
+  position: relative;
+  flex: none;
+}
 .sign .pebble {
-  width: 54px;
-  height: 54px;
+  width: 58px;
+  height: 58px;
+}
+/* What a tap does: a camera, a present, an open lock. */
+.sign-does {
+  position: absolute;
+  right: -7px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--paper);
+  border-radius: 50%;
+  background: var(--tint);
+}
+.sign.go .sign-does {
+  border-color: var(--go);
+  background: var(--ink);
+  color: var(--paper);
 }
 .sign-words {
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
   align-content: center;
-  gap: 1px 8px;
-}
-.sign small {
-  font-size: var(--f-small);
-  font-weight: var(--w-text);
-}
-.sign .cost {
-  display: inline-flex;
-  align-items: center;
   gap: 3px;
-  font-weight: var(--w-bold);
 }
-.sign b,
-.sign .dots,
-.sign .rarity {
-  grid-column: 1 / -1;
-}
-.sign.long b,
-.sign:not(.go) b {
+.sign b {
   font-size: var(--f-text);
+  overflow-wrap: anywhere;
+}
+.sign.long b {
+  font-size: var(--f-small);
+  -webkit-line-clamp: 4;
 }
 .sign .dots {
-  margin-top: 5px;
+  margin-top: 3px;
 }
 .sign.go .dot {
   background: var(--go-edge);
@@ -246,30 +256,58 @@
   border-bottom-width: var(--stroke);
   pointer-events: none;
 }
-/* "Photograph" has to fit on a narrow phone. */
+/* A name has to fit on a narrow phone… */
 @media (max-width: 379px) {
+  .hud-bottom {
+    gap: 7px;
+  }
   .sign {
-    gap: 6px;
-    padding: 6px 10px 6px 6px;
+    gap: 9px;
+    padding: 6px 7px 6px 6px;
   }
   .sign .pebble {
-    width: 40px;
-    height: 40px;
+    width: 42px;
+    height: 42px;
   }
   .sign .pebble svg {
     width: 28px;
     height: 28px;
   }
+  .sign-does {
+    width: 29px;
+    height: 29px;
+  }
+  .sign-does svg {
+    width: 16px;
+    height: 16px;
+  }
   .sign b {
-    font-size: var(--f-text);
+    font-size: var(--f-small);
+    -webkit-line-clamp: 4;
   }
 }
+/* …and on the smallest one it has the sign to itself: what a tap does sits on its edge. */
 @media (max-width: 359px) {
   .sign {
-    padding: 6px 10px;
+    position: relative;
+    padding: 18px 8px 6px;
+  }
+  .sign.still {
+    padding-top: 6px;
+  }
+  .sign-art {
+    position: static;
   }
   .sign .pebble {
     display: none;
+  }
+  .sign-does {
+    inset: -17px auto auto 50%;
+    translate: -50%;
+  }
+  .sign-words {
+    justify-items: center;
+    text-align: center;
   }
 }
 

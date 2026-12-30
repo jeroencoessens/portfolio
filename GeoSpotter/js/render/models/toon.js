@@ -15,16 +15,24 @@ const gradientMap = (() => {
 
 export const toon = (color, extra = {}) => new THREE.MeshToonMaterial({ color, gradientMap, ...extra });
 
+/**
+ * The haze on the map: `tone` is its colour (as on the screen), and in w how much of it there is at most; `from` where you are in the scene (x z), and from
+ * how far to how far away it thickens. Only the map has one (three-layer.js): everywhere else w is 0.
+ */
+export const haze = { tone: { value: new THREE.Vector4() }, from: { value: new THREE.Vector4() } };
+
 /** paint: the vertex's own colour, and in a how much of the material's colour goes in; glow: light it gives off. after: GLSL that follows */
 function painted(shader, after = '') {
-  shader.vertexShader = `attribute vec4 paint;\nattribute vec3 glow;\nvarying vec4 vPaint;\nvarying vec3 vGlow;\n${shader.vertexShader}`.replace(
-    '#include <begin_vertex>',
-    '#include <begin_vertex>\n\tvPaint = paint;\n\tvGlow = glow;'
-  );
-  shader.fragmentShader = `varying vec4 vPaint;\nvarying vec3 vGlow;\n${shader.fragmentShader}`.replace(
-    '#include <color_fragment>',
-    `#include <color_fragment>\n\tdiffuseColor.rgb = mix(vPaint.rgb, diffuseColor.rgb, vPaint.a);\n\ttotalEmissiveRadiance = totalEmissiveRadiance * vPaint.a + vGlow;\n${after}`
-  );
+  Object.assign(shader.uniforms, { uHaze: haze.tone, uHazeFrom: haze.from });
+  shader.vertexShader = `attribute vec4 paint;\nattribute vec3 glow;\nuniform vec4 uHaze;\nuniform vec4 uHazeFrom;\nvarying vec4 vPaint;\nvarying vec3 vGlow;\nvarying float vHaze;\n${shader.vertexShader}`
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvPaint = paint;\n\tvGlow = glow;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\n\tvHaze = uHaze.w * smoothstep(uHazeFrom.z, uHazeFrom.w, distance(mvPosition.xz, uHazeFrom.xy));');
+  shader.fragmentShader = `uniform vec4 uHaze;\nvarying vec4 vPaint;\nvarying vec3 vGlow;\nvarying float vHaze;\n${shader.fragmentShader}`
+    .replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>\n\tdiffuseColor.rgb = mix(vPaint.rgb, diffuseColor.rgb, vPaint.a);\n\ttotalEmissiveRadiance = totalEmissiveRadiance * vPaint.a + vGlow;\n${after}`
+    )
+    .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\n\tgl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze.rgb, vHaze);');
 }
 
 /** color: the model's own; emissive: light from the parts in that colour; shade: hides all colours (a colour, and in w how much) */

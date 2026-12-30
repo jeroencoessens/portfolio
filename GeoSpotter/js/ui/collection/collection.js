@@ -2,7 +2,7 @@
 // What you type narrows the first two down. The filter buttons write their words in that same field, so one place says what you're looking at.
 
 import { CONFIG } from '../../config.js';
-import { SCOPES, guideEntries, homeSections, howFar, placeProgress } from '../../core/collection/field-guide.js';
+import { guideEntries, homeSections, howFar, placeProgress } from '../../core/collection/field-guide.js';
 import { placesByContinent, regionsAt } from '../../core/world/regions.js';
 import { SearchWords, aboutSpecies, filtersFor, inOrder, searchSpecies } from '../../core/collection/search.js';
 import { contextAt } from '../../core/world/world.js';
@@ -18,13 +18,13 @@ import { filmFrame, speciesFrame } from '../film/film.js';
 import { esc, say, sayMany } from '../base/format.js';
 import { wait } from '../base/motion.js';
 import { drawPage } from '../base/page.js';
-import { bar, foldArrow, foldOf, rollButton } from '../base/pieces.js';
+import { bar, foldArrow, foldLine, nothingYet, rollButton } from '../base/pieces.js';
 import { openPair, pairsPage } from './pairs.js';
 
 const W = WORDS.collection;
 const TYPING_MS = 120; // after the last letter
 const SUGGESTIONS = 6;
-const VIEWS = [...SCOPES, 'pairs'];
+const VIEW_ICON = { mine: 'ui:photos', region: 'ui:map-pin', pairs: 'ui:pair' }; // SCOPES, and the pairs
 const JOIN_MS = 300; // two frames slide together, as in css/pairs.css
 
 export class CollectionPage {
@@ -80,7 +80,7 @@ export class CollectionPage {
     this.page.className = 'collection';
     this.page.innerHTML = `
       <div data-part="head">
-        <div class="columns">${VIEWS.map((id) => `<button type="button" class="toy chip bold" data-view="${id}">${W[id]}<b class="count" hidden></b></button>`).join('')}</div>
+        <div class="columns">${Object.entries(VIEW_ICON).map(([id, icon]) => `<button type="button" class="toy chip bold" data-view="${id}" aria-label="${W[id]}" title="${W[id]}">${svgIcon(icon)}<span>${W[id]}</span><b class="count" hidden></b></button>`).join('')}</div>
         <div class="region" data-part="region"></div>
       </div>
       <form class="search" data-part="form">
@@ -216,7 +216,8 @@ export class CollectionPage {
     this.#set('roll', view === 'mine' && !text ? rollButton(inventory.count('roll')) : '');
     for (const part of ['form', 'chips', 'roll', 'result']) parts[part].hidden = choosing || (!all.length && part !== 'roll'); // nothing to look for in an empty film
     if (this.input.value !== text) this.input.value = text;
-    this.input.placeholder = this.input.ariaLabel = say(W.search, all.length);
+    this.input.placeholder = say(W.all, all.length);
+    this.input.ariaLabel = say(W.search, all.length);
     this.input.nextElementSibling.hidden = !text;
     const on = words.list.filter((w) => words.isOn(text, w.words[0])).length;
     this.#set('count', on || '');
@@ -230,7 +231,7 @@ export class CollectionPage {
       return `<section><h3>${esc(name)}<span>${s.met}/${s.total}</span></h3>${film(s.entries)}</section>`;
     };
     const list = !shown.length
-      ? `<p class="empty-line">${view === 'mine' && !text ? W.blank : W.nothing}</p>`
+      ? view === 'mine' && !text ? nothingYet('ui:camera', W.blank) : nothingYet('ui:search', W.nothing)
       : view === 'region' && !text ? homeSections(shown, collection, regions, CONFIG.GROUPS).map(part).join('') : film(shown);
     drawPage(parts.list, list, d.picture, this.el);
   }
@@ -255,7 +256,7 @@ export class CollectionPage {
     const { filter, id } = this.words.find(word);
     const { GROUPS, BIOMES } = CONFIG;
     const icon = { group: GROUPS, role: ROLES, biome: BIOMES, approach: APPROACHES }[filter]?.[id].icon || { season: SEASON_ICON, time: DAYLIGHT_ICON }[filter]?.[id] || FILTERS.find((f) => f.id === filter).icon;
-    return `<button type="button" class="toy chip${HUE_OF[filter]?.[id] ? ` hue-${HUE_OF[filter][id]}` : ''}" data-word="${word}">${icon ? svgIcon(icon, { size: 22 }) : ''}<span>${word}</span></button>`;
+    return `<button type="button" class="toy chip${HUE_OF[filter]?.[id] ? ` hue-${HUE_OF[filter][id]}` : ''}" data-word="${word}" title="${word}">${icon ? svgIcon(icon) : ''}<span>${word}</span></button>`;
   }
 
   #press(el) {
@@ -265,7 +266,7 @@ export class CollectionPage {
 
   /** All filters that make sense here, and the order of your film. */
   #drawSheet() {
-    const part = (title, folded, chips) => foldOf(folded ? '' : 'open', title, `<div class="chips">${chips.join('')}</div>`);
+    const part = (title, folded, chips) => foldLine(folded ? '' : 'open', `<span>${title}</span>`, `<div class="chips">${chips.join('')}</div>`);
     const orders = Object.entries(ORDERS).map(([id, label]) => `<button type="button" class="toy chip" data-order="${id}">${label}</button>`);
     const html = [
       ...this.filters().map(({ title, folded, words }) => part(title, folded, words.map((word) => this.#chip(word)))),
@@ -293,7 +294,7 @@ export class CollectionPage {
       const { met, total } = placeProgress(around(id), { catalog, groups: CONFIG.GROUPS, collection: this.saves.collection });
       return `<li><button type="button" class="row" data-place="${id}" aria-current="${id === place}"><span class="row-words">${here(id)}${esc(REGIONS[id].name)}${bar(met / total, say(W.met, met, total))}</span><b>${met}/${total}</b></button></li>`;
     };
-    const continent = ({ id, places }) => foldOf(`name="continent"${places.includes(place) ? ' open' : ''}`, `<span>${here(id)}${esc(REGIONS[id].name)}</span>`, `<ul>${places.map(row).join('')}</ul>`);
+    const continent = ({ id, places }) => foldLine(`name="continent"${places.includes(place) ? ' open' : ''}`, `<span>${here(id)}${esc(REGIONS[id].name)}</span>`, `<ul>${places.map(row).join('')}</ul>`);
     return `<div class="stack places">${placesByContinent(REGIONS).map(continent).join('')}</div>`;
   }
 

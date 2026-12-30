@@ -18,9 +18,11 @@
   --gold: #ffcf33; /* something waits for you */
   --gold-ink: #2b2200;
   --gold-deep: #463d12;
+  --gold-soft: #fff3bd; /* text on it */
   --go: #7fd93b; /* the next step in the game, and what is done */
   --go-ink: #14300a;
   --go-deep: #253c17;
+  --go-soft: #d9f7bd;
   --ready: #cf96f2; /* land that is ready to be freed */
   --ready-ink: #2b0f3c;
   --stop: #cf3f49;
@@ -32,20 +34,36 @@
   /* How things move: a little too far and back, or quickly at first. */
   --pop: cubic-bezier(.35, 1.8, .4, .85);
   --slide: cubic-bezier(.2, .95, .3, 1);
-  /* Sizes. */
+  /* Text has six sizes, and nothing is smaller. */
+  --small: 14px;
+  --text: 16px;
+  --large: 18px;
+  --title: 22px;
+  --figure: 28px;
+  --hero: 42px;
+  /* Corners: inside a card, the card, and the sheet around them. */
+  --inner: 10px;
   --radius: 14px;
+  --outer: 20px;
+  --pill: 99px;
+  /* An arrow down, for lists of the browser. */
+  --open: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 9 7 7 7-7' fill='none' stroke='%23bfc3ae' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  /* Sizes. */
   --row: 48px; /* height of everything along the edges of the screen */
-  --tool: 60px;
+  --big: 54px; /* and of the button you need most */
+  --tool: 54px;
   --edge: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
   --top: max(12px, env(safe-area-inset-top));
   --bottom: max(16px, env(safe-area-inset-bottom));
   --covered: 0px; /* by a menu at the side, see layout.js */
 }
 
+@media (max-height: 600px) { :root { --big: 48px; } }
+
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: var(--night); overscroll-behavior: none; }
 body {
-  color: var(--ink); font: 700 16px/1.45 Lato, 'Avenir Next', 'Segoe UI', sans-serif;
+  color: var(--ink); font: 700 var(--text)/1.45 Lato, 'Avenir Next', 'Segoe UI', sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 [hidden] { display: none !important; }
@@ -58,14 +76,14 @@ body {
 h1, h2, h3, p, ul, ol, figure { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 b, h1, h2, h3, strong { font-weight: 900; }
-h2 { font-size: 22px; line-height: 1.15; }
-h3 { font-size: 17px; line-height: 1.3; }
+h2 { font-size: var(--title); line-height: 1.15; }
+h3 { font-size: var(--large); line-height: 1.25; }
 a { color: #9fd0ff; text-underline-offset: 3px; }
 button { font: inherit; }
-.small { font-size: 14px; line-height: 1.35; }
-.source { display: flex; gap: 7px; font-size: 14px; line-height: 1.35; }
+.small, .source { font-size: var(--small); line-height: 1.35; }
+.source { display: flex; gap: 7px; }
 :is(.stars, .gems) { display: inline-flex; gap: 1px; }
-:is(.stars, .gems) .icon { width: 13px; height: 13px; }
+:is(.stars, .gems) .icon { width: 14px; height: 14px; }
 .soft { color: var(--soft); }
 .icon { width: 1.35em; height: 1.35em; flex: none; display: block; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
@@ -81,7 +99,8 @@ button { font: inherit; }
 }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 16px;
-  border: 0; border-radius: 13px; background: var(--button); color: var(--ink); font-weight: 900; font-size: 16px;
+  border: 0; border-radius: var(--radius); background: var(--button); color: var(--ink); font-weight: 900;
+  font-size: var(--text);
   line-height: 1.2; text-decoration: none; cursor: pointer;
 }
 .btn:hover { filter: brightness(1.1); }
@@ -95,8 +114,13 @@ button { font: inherit; }
 }
 .btn:is(.plain, .quiet) { --depth: 0px; background: none; }
 .btn:is(.plain, .square) { flex: none; width: 46px; padding: 0; } /* only an icon */
-.btn.square { font-size: 18px; }
+.btn.square { font-size: var(--large); }
 .btn.quiet { padding: 8px; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
+
+/* What you most likely do next, always under your thumb. */
+:is(.sheet > footer, .trip .row, .orbit .back, .buttons) .btn, .start .card .go, .reveal .btn {
+  min-height: var(--big); font-size: var(--large);
+}
 
 /* An amount of a resource. On a coloured button it takes the colour of the text. */
 .amount { display: inline-flex; align-items: center; gap: 5px; vertical-align: bottom; white-space: nowrap; }
@@ -104,8 +128,8 @@ button { font: inherit; }
 .btn:is(.go, .ready, .gold, :disabled) :is(.icon, .soft) { color: inherit; }
 
 .count {
-  min-width: 22px; padding: 1px 6px; border-radius: 11px; background: var(--gold); color: var(--gold-ink);
-  font: 900 14px/20px Lato, sans-serif; text-align: center;
+  min-width: 22px; padding: 1px 7px; border-radius: var(--pill); background: var(--gold); color: var(--gold-ink);
+  font: 900 var(--small)/20px Lato, sans-serif; text-align: center;
 }
 
 /* ── Bars and choices ────────────────────────────────────── */
@@ -121,27 +145,32 @@ button { font: inherit; }
   background: #ffffff70;
 }
 
-.seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--deep); }
+.seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--deep); }
 .seg button {
-  flex: 1; min-height: 40px; padding: 4px 8px; border: 0; border-radius: 9px; background: none; color: var(--soft);
-  font-weight: 900; font-size: 14px; line-height: 1.1; cursor: pointer;
+  flex: 1; min-height: 40px; padding: 4px 8px; border: 0; border-radius: var(--inner); background: none;
+  color: var(--soft); font-weight: 900; font-size: var(--small); line-height: 1.1; cursor: pointer;
 }
+.seg .short { opacity: .5; }
 .seg button:is([aria-pressed='true'], [aria-selected='true']) {
   background: var(--ink); color: var(--paper-ink); box-shadow: inset 0 -3px #c4c0ac;
 }
 
 input, select, textarea {
-  min-height: 44px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 10px; background: #191b16;
-  color: var(--ink); font: 700 16px/1.3 Lato, sans-serif;
+  min-height: 44px; padding: 8px 12px; border: 2px solid var(--line); border-radius: var(--inner); background: #191b16;
+  color: var(--ink); font: 700 var(--text)/1.3 Lato, sans-serif;
 }
 textarea { width: 100%; resize: vertical; }
+select {
+  appearance: none; -webkit-appearance: none; padding-right: 36px; cursor: pointer;
+  background: #191b16 var(--open) no-repeat right 10px center / 16px;
+}
 .check {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; cursor: pointer;
 }
 /* A switch. The clear border makes it easier to hit without looking bigger. */
 input[type='checkbox'] {
   appearance: none; -webkit-appearance: none; flex: none; width: 66px; height: 44px; min-height: 0; margin: -7px;
-  padding: 0; border: 7px solid #0000; border-radius: 22px; cursor: pointer;
+  padding: 0; border: 7px solid #0000; border-radius: var(--pill); cursor: pointer;
   background: #0006 radial-gradient(circle at 15px 50%, #c9ccb9 10px, #0000 10.5px) padding-box;
 }
 input[type='checkbox']:checked {
@@ -152,7 +181,8 @@ input[type='checkbox']:checked {
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .row.between { justify-content: space-between; }
 .card {
-  display: grid; gap: 12px; padding: 16px; border-radius: 18px; background: var(--panel); box-shadow: 0 8px 32px #0006;
+  display: grid; gap: 12px; padding: 16px; border-radius: var(--outer); background: var(--panel);
+  box-shadow: 0 8px 32px #0006;
 }
 
 /* A picture or a sign, a text, and what you can do with it. */
@@ -161,9 +191,9 @@ input[type='checkbox']:checked {
   border-radius: var(--radius); background: var(--raised);
 }
 .item > div:first-child { grid-column: 1 / span 2; padding-left: 6px; }
-.item > img, .sign { width: 54px; height: 54px; border-radius: 10px; }
+.item > img, .sign { width: 54px; height: 54px; border-radius: var(--inner); }
 .item > img { background: var(--grass); }
-.sign { display: grid; place-items: center; background: var(--deep); color: var(--soft); font-size: 20px; }
+.sign { display: grid; place-items: center; background: var(--deep); color: var(--soft); font-size: var(--title); }
 .item b { display: block; line-height: 1.25; }
 .item .amount b { display: inline; }
 

@@ -135,3 +135,10 @@ Older entries describe things that may have changed since. How it is now: [AGENT
    - Every film that comes to nothing makes your next photo of that species surer.
    - Species you photographed yourself can be seen in 3D, on their page: turn them round, tap them.
    - After a photo and on a species' page a fact and where it lives come right after the name. The page has three tabs: Facts, Photos, You two.
+31. **Build 31: easy to read, day and night (30 Dec 2026):** the web only.
+   - Nights and evenings are moonlit instead of grey: grass stays green, water blue, and in town the streets are lit. Paths, streets and the dark shapes of animals stand out from the ground in every season, light and weather.
+   - What stands on the map is brighter than the ground at night, and fades into the haze far away. Gold rings have a dark rim.
+   - At night a photo looks like what you saw through the camera.
+   - The sign on the map says who it is, in large letters; a pictogram says what a tap does. Every name fits.
+   - Pictograms, numbers and arrows instead of captions on Me, Buddy, Walks, Items, Care, Stamps, the collection and the cards.
+   - Fixed: after dark, streets kept the colours of the day. A bird or frog that leaps keeps its head in the photo.

@@ -18,22 +18,21 @@ export const soundButton = (attributes, on) =>
   `<button type="button" class="toy round low" ${attributes} aria-label="${WORDS.menus.sound[on ? 1 : 0]}">${svgIcon(on ? 'ui:sound' : 'ui:sound-off')}</button>`;
 
 /** '' when you have none. */
-export const rollButton = (n) => (n ? `<button type="button" class="toy btn go wide" data-act="rolls">${svgIcon('ui:canister')}${sayMany(WORDS.collection.roll, n)}</button>` : '');
-
-/**
- * A title with what's folded up behind it; '' when that's empty.
- * @param {string} id  remembers whether it's open (unfold)
- * @param {string} [more]  at the end of its line
- */
-export const fold = (id, title, html, more = '') => (html ? foldOf(`data-fold="${id}"`, `<span>${title}</span>${more}`, html) : '');
+export const rollButton = (n) =>
+  n ? `<button type="button" class="toy btn go wide" data-act="rolls" aria-label="${sayMany(WORDS.collection.roll, n)}">${svgIcon('ui:canister')}${WORDS.collection.open}<b class="count">${n}</b></button>` : '';
 
 /** It points at what's folded up. */
 export const foldArrow = svgIcon('ui:chevron-down', { size: 26, cls: 'fold-arrow' });
 
-/** The same with a line of your own. attributes: of the <details> */
-export const foldOf = (attributes, line, html) =>
+/** What it's called, in front of it its pictogram, and what's folded up behind it. attributes: of the <details> */
+export const foldOf = (attributes, icon, title, html) => foldLine(attributes, `${svgIcon(icon, { cls: 'fold-icon' })}<span>${title}</span>`, html);
+
+/** The same with a line of your own. */
+export const foldLine = (attributes, line, html) =>
   `<details class="fold" ${attributes}><summary class="fold-head">${line}${foldArrow}</summary><div class="fold-inside">${html}</div></details>`;
 
+/** On a page that's drawn again: `id` remembers whether it's open (unfold). '' when it's empty. */
+export const fold = (id, icon, title, html) => (html ? foldOf(`data-fold="${id}"`, icon, title, html) : '');
 
 const open = new Set(); // what's unfolded, on any page
 /** Have this one open on the page that's drawn next, and no other of its kind ("pair/…"). */
@@ -96,12 +95,21 @@ export const credits = (ofMap) =>
     .map(([, parts]) => parts.map((p) => (Array.isArray(p) ? `<a href="${p[1]}" target="_blank" rel="noopener">${p[0]}</a>` : p)).join(''))
     .join(' · ');
 
-/** What you'd get, as {film: 10, roll: 1}: pictograms with a number. */
+/** A pictogram (or none) and how much of it: a number, a distance, a time. title: what it is, for who can't tell */
+export const amount = (icon, much, { size, title } = {}) => `<span class="gift"${title ? ` title="${title}"` : ''}>${icon ? svgIcon(icon, { size }) : ''}${much}</span>`;
+
+/** What it takes, and what it gives: "★ 890 → 10 films". Both are HTML; words: the same, for a screen reader */
+export const leadsTo = (takes, gives, words) => `<div class="leads-to" role="img" aria-label="${words}">${takes}${svgIcon('ui:arrow', { size: 22, cls: 'leads-arrow' })}${gives}</div>`;
+
+/** What you'd get, as {film: 10, roll: 1}. */
 export const gifts = (rewards) =>
   `<span class="gifts">${Object.entries(rewards)
-    .map(([id, n]) => `<span class="gift" title="${CONFIG.ITEMS[id].label}">${svgIcon(itemIcon(id))}${n}</span>`)
+    .map(([id, n]) => amount(itemIcon(id), n, { title: CONFIG.ITEMS[id].label }))
     .join('')}</span>`;
 
 /** What you got: {icon, count} each; a number gets a +, words stay as they are. */
 export const gains = (rewards = []) =>
-  rewards.length ? `<div class="gifts title">${rewards.map(({ icon, count }) => `<span class="gift">${svgIcon(icon, { size: 28 })}${typeof count === 'number' ? `+${count}` : esc(count)}</span>`).join('')}</div>` : '';
+  rewards.length ? `<div class="gifts title">${rewards.map(({ icon, count }) => amount(icon, typeof count === 'number' ? `+${count}` : esc(count), { size: 28 })).join('')}</div>` : '';
+
+/** A page with nothing on it yet: how that changes. */
+export const nothingYet = (icon, text) => `<div class="nothing-yet">${pebble(icon, { size: 60 })}<p>${text}</p></div>`;

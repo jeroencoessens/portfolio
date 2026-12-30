@@ -2,11 +2,14 @@
  * Everything that can stand on a tile. The keys are the types in config/economy.js and config/content.js.
  * A tile is about 4 units wide.
  */
+import { hash01 } from '../sim/rng.js';
 import { addAnimal } from './animals.js';
 import { FLOAT, Shape } from './shapes.js';
 
 const WOOD = '#9c5a3a', WOOD_DARK = '#7a4530', ROOF = '#dc5a4d', STONE = '#dccdae';
 const MARBLE = '#dedad2', COLUMN = '#f3efe7', GOLD = '#d9b32c', WINDOW = '#bfe0f2', FULL_TURN = Math.PI * 2;
+// At night: who is at home, and the light of plants, laboratories and factories.
+const HOME = '#ffbd5c', EMBER = '#c8621e', PINK = '#d857b8', TEAL = '#35c9a6', VIOLET = '#b48cff', COLD = '#b9d4ff';
 
 // ── Parts ───────────────────────────────────────────────────────────────
 
@@ -43,9 +46,25 @@ function house(s, x, z, turn, wall, roof, size = 1) {
     .box(0.8, 0.52, 0.66, wall, at(0, 0, 0))
     .roof(0.98, 0.42, 0.8, roof, at(0, 0.52, 0))
     .box(0.16, 0.3, 0.03, WOOD_DARK, at(0, 0, 0.34))
-    .box(0.13, 0.14, 0.03, WINDOW, at(0.25, 0.24, 0.34))
-    .box(0.13, 0.14, 0.03, WINDOW, at(-0.25, 0.24, 0.34))
-    .box(0.12, 0.3, 0.12, roof, at(0.24, 0.66, -0.12));
+    .box(0.13, 0.14, 0.03, WINDOW, { ...at(0.25, 0.24, 0.34), glow: HOME })
+    .box(0.13, 0.14, 0.03, WINDOW, { ...at(-0.25, 0.24, 0.34), glow: HOME })
+    .box(0.13, 0.14, 0.03, WINDOW, { ...at(0, 0.24, -0.34), glow: HOME })
+    .box(0.12, 0.3, 0.12, roof, at(0.24, 0.66, -0.12))
+    .lamp(at(0.13, 0.36, 0.38).at, { size: 0.045 * size, pool: 2.8 * size });
+}
+
+/** A street lamp. */
+const post = (s, x, z, { h = 0.8, pool = 4, color } = {}) => s
+  .tube(0.022, 0.032, h, '#5b5047', { at: [x, 0, z], sides: 5 })
+  .lamp([x, h + 0.05, z], { size: 0.075, pool, color });
+
+/** Little lamps on a line between two points. */
+function string(s, from, to, count, colors = [undefined]) {
+  for (let i = 0; i < count; i++) {
+    const t = count === 1 ? 0.5 : i / (count - 1), sag = Math.sin(t * Math.PI) * 0.16;
+    const [x, y, z] = from.map((v, k) => v + (to[k] - v) * t);
+    s.lamp([x, y - sag, z], { size: 0.04, color: colors[i % colors.length] });
+  }
 }
 
 /** Plants that duck for the player, from a list of [x, z, height]. */
@@ -75,12 +94,17 @@ function reeds(s, places) {
 }
 
 /** A white building with columns, for Partners and Advisors. */
-function hall(s, { banner, gable }) {
+function hall(s, { banner, gable, light = HOME }) {
   s.next([0, 0, 0]).box(2.7, 0.12, 2.1, MARBLE).box(2.45, 0.12, 1.9, '#e9e5dd', { at: [0, 0.12, 0] });
   s.next([0, 0.2, 0])
     .box(1.7, 0.95, 1.15, '#b9b1a5', { at: [0, 0.24, -0.15] })
-    .box(0.38, 0.66, 0.05, '#7f3038', { at: [0, 0.24, 0.44] });
+    .box(0.38, 0.66, 0.05, '#7f3038', { at: [0, 0.24, 0.44], glow: light });
+  for (const x of [-0.56, 0.56]) s.box(0.26, 0.34, 0.03, WINDOW, { at: [x, 0.52, 0.43], glow: light });
+  for (const x of [-0.86, 0.86]) for (const z of [-0.45, 0.15]) {
+    s.box(0.03, 0.34, 0.26, WINDOW, { at: [x, 0.52, z], glow: light });
+  }
   s.next([0, 0.2, 0]);
+  for (const x of [-1.15, 1.15]) s.lamp([x, 0.42, 0.95], { size: 0.1, pool: 6, color: light });
   const column = (x, z) => s.tube(0.075, 0.09, 0.95, COLUMN, { at: [x, 0.24, z], sides: 8 });
   for (let i = 0; i < 6; i++) column(-0.95 + i * 0.38, 0.72);
   for (const x of [-1.02, 1.02]) for (const z of [-0.75, -0.26, 0.23]) column(x, z);
@@ -88,6 +112,9 @@ function hall(s, { banner, gable }) {
     .box(2.36, 0.15, 1.8, MARBLE, { at: [0, 1.19, 0] })
     .roof(2.55, 0.56, 1.95, '#c9c5bd', { at: [0, 1.34, 0] })
     .roof(1.75, 0.36, 0.06, gable, { at: [0, 1.4, 0.97] });
+  for (const side of [-1, 1]) for (const z of [-0.42, 0.3]) {
+    s.box(0.5, 0.03, 0.34, WINDOW, { at: [side * 0.62, 1.62, z], turn: [0, 0, side * -0.414], glow: light });
+  }
   s.next([0, 1.5, 0]);
   return (x) => s.tube(0.03, 0.04, 2.0, COLUMN, { at: [x, 0, 0.95], sides: 5 })
     .box(0.55, 0.34, 0.03, banner, { at: [x + 0.28, 1.6, 0.95], sway: 0.5 });
@@ -104,8 +131,8 @@ export const MODELS = {
       .box(0.46, 0.52, 0.62, STONE, { at: [0, 0, -1.37] })
       .roof(0.6, 0.32, 0.76, ROOF, { at: [0, 0.52, -1.37] })
       .box(0.22, 0.3, 0.03, WOOD_DARK, { at: [0, 0, -1.05] })
-      .box(0.13, 0.13, 0.03, WOOD_DARK, { at: [-0.44, 0.17, -1.13] })
-      .box(0.13, 0.13, 0.03, WOOD_DARK, { at: [0.44, 0.17, -1.13] });
+      .box(0.13, 0.13, 0.03, WOOD_DARK, { at: [-0.44, 0.17, -1.13], glow: EMBER })
+      .box(0.13, 0.13, 0.03, WOOD_DARK, { at: [0.44, 0.17, -1.13], glow: EMBER });
     fence(s, 1.36, Math.PI + 0.66, Math.PI * 3 - 0.66, WOOD);
     s.plants();
   },
@@ -115,7 +142,8 @@ export const MODELS = {
     for (const x of [-0.78, 0.3]) {
       s.box(0.95, 0.5, 2.0, '#d2ccc2', { at: [x, 0.04, -0.25] })
         .roof(1.06, 0.24, 2.08, '#9a4b47', { at: [x, 0.54, -0.25] })
-        .box(0.5, 0.34, 0.03, '#5b5652', { at: [x, 0.04, 0.76] });
+        .box(0.5, 0.34, 0.03, '#5b5652', { at: [x, 0.04, 0.76], glow: '#7f9cc4' })
+        .lamp([x, 0.5, 0.8], { size: 0.05, pool: 3, color: COLD });
       for (const z of [-0.85, -0.25, 0.35]) s.tube(0.1, 0.12, 0.2, '#a5a099', { at: [x, 0.7, z], sides: 6 });
     }
     s.tube(0.24, 0.24, 1.0, '#e4e0d8', { at: [1.22, 0.04, -0.85], sides: 10 })
@@ -124,6 +152,7 @@ export const MODELS = {
       .cone(0.27, 0.2, '#b5afa6', { at: [1.22, 1.04, -0.3], sides: 10 })
       .tube(0.11, 0.16, 1.7, '#8d433e', { at: [1.2, 0.04, 0.35], sides: 8 })
       .tube(0.125, 0.13, 0.18, '#efe9df', { at: [1.2, 1.42, 0.35], sides: 8 })
+      .lamp([1.2, 1.76, 0.35], { size: 0.06, color: '#ff3b30' })
       .box(0.7, 0.3, 0.34, '#efe9df', { at: [-0.4, 0.05, 1.2] })
       .box(0.26, 0.26, 0.34, '#c2121f', { at: [0.1, 0.05, 1.2] });
     fence(s, 1.72, 0.35, FULL_TURN - 0.35, '#5d5a59');
@@ -133,8 +162,8 @@ export const MODELS = {
   /** Floats over tiles that are ready. */
   arrow(s) {
     s.piece(FLOAT)
-      .box(0.3, 0.95, 0.3, '#ffe6ff', { at: [0, 2.0, 0] })
-      .cone(0.56, 0.8, '#ffd0ff', { at: [0, 2.05, 0], turn: [Math.PI, Math.PI / 4, 0], sides: 4 });
+      .box(0.3, 0.95, 0.3, '#ffe6ff', { at: [0, 2.0, 0], glow: '#c79be0' })
+      .cone(0.56, 0.8, '#ffd0ff', { at: [0, 2.05, 0], turn: [Math.PI, Math.PI / 4, 0], sides: 4, glow: '#c48ade' });
   },
 
   /** Freed land. */
@@ -195,7 +224,8 @@ export const MODELS = {
     s.next([0.85, 0, -0.75]);
     for (const z of [-0.4, -1.1]) for (const x of [0.4, 1.3]) s.box(0.08, 0.6, 0.08, WOOD, { at: [x, 0, z] });
     s.roof(0.95, 0.34, 1.15, '#c9a24a', { at: [0.85, 0.58, -0.75], turn: [0, Math.PI / 2, 0] })
-      .box(0.42, 0.22, 0.28, '#e2c15a', { at: [0.85, 0, -0.85] });
+      .box(0.42, 0.22, 0.28, '#e2c15a', { at: [0.85, 0, -0.85] })
+      .lamp([0.85, 0.5, -0.4], { pool: 4.4 });
     s.next([-1.1, 0, 0.75], true).bush(-1.1, 0.75, 0.34, '#e08a3a');
     trees(s, [[-0.7, -0.6, 1.25]], '#9db54e');
     for (const [x, z] of [[-0.2, 0.55], [-0.55, 1.3], [0.2, 1.4], [1.5, 0.15], [-1.5, 0.05], [0.05, -1.4]]) {
@@ -212,18 +242,20 @@ export const MODELS = {
     s.next([0, 0, 0.1])
       .tube(0.16, 0.2, 0.22, '#cfc8ba', { at: [0, 0.03, 0.1], sides: 8 })
       .tube(0.14, 0.14, 0.03, '#6fa9d0', { at: [0, 0.25, 0.1], sides: 8 });
+    post(s, 0.62, 0.42);
   },
 
   NEW_TECH(s) {
     s.next([0, 0, 0]).tube(1.65, 1.7, 0.06, '#cfd6d4', { sides: 12 });
     s.next([-0.45, 0, -0.2])
       .ball(0.92, '#f2f6f5', { at: [-0.45, 0.02, -0.2], size: [1, 0.88, 1], detail: 2, vary: 0.03 })
-      .box(0.36, 0.5, 0.2, '#5fb39a', { at: [-0.45, 0.05, 0.66] })
-      .ball(0.3, '#8fdcc4', { at: [-0.45, 0.76, -0.2] });
+      .box(0.36, 0.5, 0.2, '#5fb39a', { at: [-0.45, 0.05, 0.66], glow: TEAL })
+      .ball(0.3, '#8fdcc4', { at: [-0.45, 0.76, -0.2], glow: TEAL })
+      .lamp([-0.45, 0.68, 0.72], { size: 0.06, pool: 4.6, color: '#5fe3c4' });
     for (const [z, band] of [[-0.95, '#8dc63f'], [-0.35, '#f0a13a'], [0.25, '#d98a86']]) {
       s.next([0.95, 0, z])
         .tube(0.24, 0.24, 0.8, '#dfe5e6', { at: [0.95, 0.06, z], sides: 12 })
-        .tube(0.25, 0.25, 0.13, band, { at: [0.95, 0.42, z], sides: 12 })
+        .tube(0.25, 0.25, 0.13, band, { at: [0.95, 0.42, z], sides: 12, glow: band })
         .ball(0.24, '#c4cccd', { at: [0.95, 0.86, z], size: [1, 0.45, 1] });
     }
     for (const x of [-0.3, 0.35, 1.0]) {
@@ -242,11 +274,15 @@ export const MODELS = {
     ];
     places.forEach(([x, z, h], i) => s.next([x, 0, z], true).tree(x, z, h, pinks[i % 4], '#6b4a3e'));
     scatter(s, pinks, 22);
+    s.next([0, 0, 0]);
+    const lanterns = [[0.45, 0.72, 0.3, 3], [-0.7, 0.62, 0.62, 3], [0.85, 0.62, -0.5, 0], [-0.3, 0.66, -0.75, 0]];
+    for (const [x, y, z, pool] of lanterns) s.lamp([x, y, z], { size: 0.085, pool, color: '#ff9f9a' });
   },
   AUTUMN(s) {
     const colors = ['#e58a2e', '#efb33a', '#d2652c', '#f0c552'];
     const maples = [
-      [0.05, 0.05, 1.75], [-1.0, -0.6, 1.5], [0.95, -0.8, 1.55], [-1.0, 0.75, 1.35], [1.3, 0.35, 1.25], [-0.1, -1.45, 1.35],
+      [0.05, 0.05, 1.75], [-1.0, -0.6, 1.5], [0.95, -0.8, 1.55], [-1.0, 0.75, 1.35], [1.3, 0.35, 1.25],
+      [-0.1, -1.45, 1.35],
     ];
     maples.forEach(([x, z, h], i) => s.next([x, 0, z], true).tree(x, z, h, colors[i % 4]));
     for (const [x, z, h] of [[0.45, 0.95, 1.75], [-0.35, 1.35, 1.5], [-1.55, 0.05, 1.45], [0.5, -1.35, 1.7]]) {
@@ -255,6 +291,9 @@ export const MODELS = {
         .ball(h * 0.19, '#f3d567', { at: [x, h * 0.68, z], size: [1, 1.6, 1], vary: 0.13, sway: 0.5 });
     }
     scatter(s, colors, 22);
+    s.next([0, 0, 0])
+      .lamp([0.5, 0.1, 0.45], { size: 0.09, pool: 3.2 })
+      .lamp([-0.55, 0.1, 0.2], { size: 0.075, pool: 2.4 });
   },
 
   SUNFLOWERS(s) {
@@ -295,6 +334,10 @@ export const MODELS = {
     field(-0.62, 0, 1.6, 0.12);
     field(0.87, 0, 1.36, 0.07);
     field(0, 1.05, 1.9, 0.02);
+    s.next([0, 0, 0]);
+    for (const [x, y, z] of [[-0.98, 0.42, -1.5], [1.6, 0.26, 0.5], [-1.02, 0.2, 1.5]]) {
+      s.lamp([x, y, z], { size: 0.06, pool: 2.2 });
+    }
   },
 
   SCHOOL(s) {
@@ -302,13 +345,15 @@ export const MODELS = {
     s.next([-0.1, 0, -0.55])
       .box(2.1, 0.72, 0.8, '#f3d483', { at: [-0.1, 0.03, -0.6] })
       .roof(0.98, 0.4, 2.3, '#4c7fa8', { at: [-0.1, 0.75, -0.6], turn: [0, Math.PI / 2, 0] });
-    for (const x of [-0.95, -0.6, 0.4, 0.75]) s.box(0.22, 0.28, 0.86, WINDOW, { at: [x, 0.28, -0.6] });
+    for (const x of [-0.95, -0.6, 0.4, 0.75]) s.box(0.22, 0.28, 0.86, WINDOW, { at: [x, 0.28, -0.6], glow: HOME });
     // The entrance has a small tower with a clock.
     s.next([-0.1, 0, -0.3])
       .box(0.52, 1.25, 0.5, '#f7e3ad', { at: [-0.1, 0.03, -0.36] })
       .cone(0.46, 0.42, '#3f6d92', { at: [-0.1, 1.28, -0.36], turn: [0, Math.PI / 4, 0], sides: 4 })
       .box(0.24, 0.4, 0.03, WOOD_DARK, { at: [-0.1, 0.03, -0.1] })
-      .tube(0.13, 0.13, 0.03, '#fffdf6', { at: [-0.1, 0.98, -0.11], turn: [Math.PI / 2, 0, 0], sides: 10 })
+      .tube(0.13, 0.13, 0.03, '#fffdf6', {
+        at: [-0.1, 0.98, -0.11], turn: [Math.PI / 2, 0, 0], sides: 10, glow: '#e8c98a',
+      })
       .box(0.02, 0.09, 0.02, WOOD_DARK, { at: [-0.1, 0.98, -0.07] });
     // The playground: a slide, sand and stepping stones.
     s.next([0.95, 0, 0.6])
@@ -322,12 +367,17 @@ export const MODELS = {
       s.box(0.2, 0.03, 0.2, color, { at: [0.1, 0.03, 0.15 + i * 0.27] });
     });
     trees(s, [[-1.45, -0.2, 1.1], [1.35, -0.45, 1.25]]);
+    s.next([0, 0, 0]);
+    post(s, 0.42, 0.62);
+    post(s, -0.55, 0.15, { pool: 3 });
   },
   MARKET(s) {
     s.next([0, 0, 0]).tube(1.62, 1.66, 0.04, '#d9cbaa', { sides: 10 });
     const stall = (x, z, turn, color, goods) => {
       const c = Math.cos(turn), n = Math.sin(turn);
-      const at = (dx, y, dz, tilt = 0) => ({ at: [x + dx * c + dz * n, y, z - dx * n + dz * c], turn: [tilt, turn, 0] });
+      const at = (dx, y, dz, tilt = 0) => ({
+        at: [x + dx * c + dz * n, y, z - dx * n + dz * c], turn: [tilt, turn, 0],
+      });
       s.next([x, 0, z]);
       for (const dx of [-0.42, 0.42]) {
         s.box(0.05, 0.86, 0.05, WOOD, at(dx, 0.03, -0.22)).box(0.05, 0.7, 0.05, WOOD, at(dx, 0.03, 0.24));
@@ -344,11 +394,17 @@ export const MODELS = {
     stall(-0.85, 0.75, 2.2, '#e07b4a', ['#8fc23f', '#efc53a', '#5f8f3a', '#e58a2e']);
     s.next([0.15, 0, 0]).tube(0.4, 0.44, 0.16, '#c9b88f', { at: [0.15, 0.02, 0.02], sides: 8 });
     trees(s, [[0.15, 0.02, 1.5]]);
+    s.next([0, 0, 0]);
+    const lines = [[[-0.95, 0.92, -0.65], [0.1, 0.92, -1.1]], [[0.1, 0.92, -1.1], [1.05, 0.92, -0.4]],
+      [[-0.95, 0.92, -0.65], [-0.85, 0.92, 0.75]]];
+    for (const [from, to] of lines) string(s, from, to, 4, ['#ffbd5c', '#ff8f6b', '#ffe08a']);
+    s.lamp([0.15, 0.5, 0.62], { size: 0.08, pool: 5.4 });
     s.next([0.85, 0, 0.9])
       .tube(0.3, 0.3, 0.04, '#b98352', { at: [0.85, 0.36, 0.9], sides: 8 })
       .tube(0.05, 0.07, 0.34, WOOD_DARK, { at: [0.85, 0.03, 0.9], sides: 5 });
     for (const a of [0.4, 2.5, 4.6]) {
-      s.tube(0.11, 0.11, 0.22, '#c98f5a', { at: [0.85 + Math.sin(a) * 0.45, 0.03, 0.9 + Math.cos(a) * 0.45], sides: 6 });
+      const at = [0.85 + Math.sin(a) * 0.45, 0.03, 0.9 + Math.cos(a) * 0.45];
+      s.tube(0.11, 0.11, 0.22, '#c98f5a', { at, sides: 6 });
     }
   },
 
@@ -361,6 +417,7 @@ export const MODELS = {
     for (let i = 0; i < 4; i++) {
       s.box(0.42, 0.05, 0.15, '#b98352', { at: [1.12 - i * 0.13, 0.12, 1.12 - i * 0.13], turn: [0, Math.PI / 4, 0] });
     }
+    post(s, 1.32, 1.12, { h: 0.55, pool: 3.6 });
     s.next([0.6, 0, -0.35]);
     lily(s, 0.6, -0.35, 0.14);
     lily(s, 0.75, 0.05, 0.1);
@@ -381,14 +438,17 @@ export const MODELS = {
     const lying = { turn: [Math.PI / 2, turn, 0], sides: 12 };
     s.next([-1.0, 0, -0.95])
       .tube(0.55, 0.55, 0.95, '#d98a4a', { at: front(-0.45), ...lying })
-      .tube(0.43, 0.43, 0.02, '#4a3226', { at: front(0.5), ...lying })
+      .tube(0.43, 0.43, 0.02, '#4a3226', { at: front(0.5), ...lying, glow: '#b8691f' })
+      .lamp([-0.62, 0.66, -0.36], { size: 0.06, pool: 3.6 })
       .ball(0.34, '#e2c15a', { at: front(0.52), size: [1.1, 0.42, 0.7], vary: 0.12 });
     s.next([1.1, 0, -0.95])
       .tube(0.3, 0.3, 0.46, '#e2c15a', { at: [0.85, 0.3, -1.05], turn: [Math.PI / 2, 0.4, 0], sides: 9 })
       .tube(0.3, 0.3, 0.46, '#d9b54c', { at: [1.42, 0.3, -0.75], turn: [Math.PI / 2, 0.9, 0], sides: 9 });
     s.next([-0.9, 0, 0.85]).ball(0.17, '#e58a2e', { at: [-0.9, 0.17, 0.85] });
     trees(s, [[0.05, -1.35, 1.8], [-1.45, 0.35, 1.3]]);
-    for (const [x, z] of [[-0.75, 1.4], [0.6, 1.5], [1.5, 0.35]]) s.next([x, 0, z], true).spikes(x, z, 0.38, '#dcc458', 5);
+    for (const [x, z] of [[-0.75, 1.4], [0.6, 1.5], [1.5, 0.35]]) {
+      s.next([x, 0, z], true).spikes(x, z, 0.38, '#dcc458', 5);
+    }
   },
 
   WETLAND(s) {
@@ -401,26 +461,34 @@ export const MODELS = {
       const d = 1.4 - i * 0.35;
       s.box(0.29, 0.05, 0.52, i % 2 ? '#b98352' : '#a97546', { at: [-d * 0.62, 0.13, d * 0.78], turn: [0, 0.9, 0] });
     }
+    post(s, -0.5, 0.95, { h: 0.42, pool: 3 });
+    post(s, 0.62, -0.5, { h: 0.42, pool: 3 });
     s.next([0.8, 0, 0.7]);
-    for (const [x, z, r] of [[1.0, 0.75, 0.13], [0.6, 0.95, 0.1], [-0.85, -0.7, 0.13], [-0.45, -0.95, 0.1]]) lily(s, x, z, r);
+    const lilies = [[1.0, 0.75, 0.13], [0.6, 0.95, 0.1], [-0.85, -0.7, 0.13], [-0.45, -0.95, 0.1]];
+    for (const [x, z, r] of lilies) lily(s, x, z, r);
     s.ball(0.07, '#f3a9c3', { at: [1.0, 0.13, 0.75] }).ball(0.07, '#fde9ee', { at: [-0.85, 0.13, -0.7] });
-    reeds(s, [[-1.45, -0.55], [-0.95, -1.35], [0.15, -1.1], [1.55, 0.35], [0.2, 1.35], [1.0, 1.4], [1.45, -0.9], [-1.0, 0.35]]);
+    reeds(s, [
+      [-1.45, -0.55], [-0.95, -1.35], [0.15, -1.1], [1.55, 0.35], [0.2, 1.35], [1.0, 1.4], [1.45, -0.9], [-1.0, 0.35],
+    ]);
     s.next([-1.35, 0, 1.0], true).bush(-1.35, 1.0, 0.24);
   },
   OLD_TREE(s) {
     const BARK = '#7d5a43', greens = ['#7f9f45', '#93ae4b', '#6f9440', '#a0b653'];
     s.next([0, 0, 0], true).tube(0.24, 0.36, 1.35, BARK, { sides: 8, vary: 0.09 });
     for (const a of [0.3, 1.6, 2.9, 4.2, 5.4]) {
-      s.limb([Math.sin(a) * 0.2, 0.32, Math.cos(a) * 0.2], [Math.sin(a) * 0.72, 0.02, Math.cos(a) * 0.72], 0.13, 0.05, BARK, {
-        sides: 5,
-      });
+      const out = (r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
+      s.limb(out(0.2, 0.32), out(0.72, 0.02), 0.13, 0.05, BARK, { sides: 5 });
     }
     for (const [a, up] of [[0.5, 1.9], [2.2, 2.0], [3.6, 1.85], [5.2, 2.05]]) {
       s.limb([0, 1.1, 0], [Math.sin(a) * 0.85, up, Math.cos(a) * 0.85], 0.17, 0.08, BARK, { sides: 6 });
     }
-    s.ball(0.12, '#3f2c22', { at: [0.02, 0.8, 0.27], size: [0.8, 1.2, 0.5] }); // somebody's front door
+    s.ball(0.12, '#3f2c22', { at: [0.02, 0.8, 0.27], size: [0.8, 1.2, 0.5], glow: HOME }); // somebody's front door
+    for (const [x, y, z, pool] of [[0.72, 1.42, 0.62, 4], [-0.8, 1.36, 0.42, 4], [-0.1, 1.38, 0.98, 0]]) {
+      s.lamp([x, y, z], { size: 0.075, pool });
+    }
     const crown = [
-      [0, 2.55, 0, 0.78], [1.0, 2.05, 0.5, 0.56], [0.75, 2.1, -0.75, 0.58], [-0.65, 2.1, -0.8, 0.56], [-1.05, 2.0, 0.35, 0.56],
+      [0, 2.55, 0, 0.78], [1.0, 2.05, 0.5, 0.56], [0.75, 2.1, -0.75, 0.58], [-0.65, 2.1, -0.8, 0.56],
+      [-1.05, 2.0, 0.35, 0.56],
       [-0.1, 2.05, 0.95, 0.56],
     ];
     crown.forEach(([x, y, z, r], i) => {
@@ -442,16 +510,18 @@ export const MODELS = {
     for (let i = 0; i < 5; i++) {
       const y = 0.06 + i * tall;
       s.next([0, y, 0])
-        .tube(0.74, 0.74, tall, '#a9d3d6', { at: [0, y, 0], sides: 8, vary: 0.06 })
+        .tube(0.74, 0.74, tall, '#a9d3d6', { at: [0, y, 0], sides: 8, vary: 0.06, glow: PINK })
         .tube(0.92, 0.88, 0.1, '#f4f7f5', { at: [0, y + tall - 0.1, 0], sides: 8 });
       for (let k = 0; k < 8; k++) {
         const a = (k + 0.5) * (Math.PI / 4), at = [Math.sin(a) * 0.76, y + tall + 0.02, Math.cos(a) * 0.76];
-        if (i < 4) s.ball(0.2, greens[(k + i) % 3], { at, size: [1.25, 0.6, 0.8], turn: [0, a, 0], detail: 0, vary: 0.1 });
+        if (i > 3) continue;
+        s.ball(0.2, greens[(k + i) % 3], { at, size: [1.25, 0.6, 0.8], turn: [0, a, 0], detail: 0, vary: 0.1 });
       }
     }
     s.next([0, 2.8, 0]);
     for (const x of [-0.36, 0.36]) s.box(0.6, 0.04, 0.95, '#2f4f8a', { at: [x, 2.9, 0], turn: [0.25, 0, 0] });
-    s.next([0, 0, 0.75]).box(0.4, 0.38, 0.16, '#5fb39a', { at: [0, 0.05, 0.7] });
+    s.next([0, 0, 0.75]).box(0.4, 0.38, 0.16, '#5fb39a', { at: [0, 0.05, 0.7], glow: '#e58fd0' })
+      .lamp([0, 0.54, 0.86], { size: 0.05, pool: 6.4, color: '#e58fd0' });
     for (const [x, z, color] of [[1.1, 0.55, '#8fc23f'], [0.8, 1.0, '#6fa83a'], [-1.05, 0.75, '#a9d04e']]) {
       s.next([x, 0, z]).box(0.36, 0.18, 0.28, '#b98352', { at: [x, 0.05, z], turn: [0, x, 0] })
         .ball(0.13, color, { at: [x, 0.27, z], size: [1.2, 0.8, 1], detail: 0 });
@@ -463,15 +533,15 @@ export const MODELS = {
     s.next([0, 0, -0.8])
       .box(2.1, 0.75, 0.75, '#efe6d6', { at: [0, 0.05, -0.85] })
       .roof(0.9, 0.3, 2.2, '#4a8f7e', { at: [0, 0.8, -0.85], turn: [0, Math.PI / 2, 0] });
-    for (const x of [-0.8, -0.4, 0.4, 0.8]) s.box(0.2, 0.26, 0.03, WINDOW, { at: [x, 0.3, -0.47] });
-    s.box(0.26, 0.42, 0.03, '#7a5136', { at: [0, 0.05, -0.47] });
+    for (const x of [-0.8, -0.4, 0.4, 0.8]) s.box(0.2, 0.26, 0.03, WINDOW, { at: [x, 0.3, -0.47], glow: HOME });
+    s.box(0.26, 0.42, 0.03, '#7a5136', { at: [0, 0.05, -0.47] }).lamp([0, 0.56, -0.42], { size: 0.06, pool: 5 });
     for (const [x, z, r] of [[-0.85, 0.3, 0.44], [0.1, 0.55, 0.5], [1.0, 0.2, 0.4]]) {
       s.next([x, 0, z])
         .tube(r * 0.98, r, 0.12, '#8c9698', { at: [x, 0.05, z], sides: 12 })
         .tube(r, r, r * 1.1, COPPER, { at: [x, 0.17, z], sides: 12, vary: 0.04 })
         .ball(r, '#d98b4f', { at: [x, 0.17 + r * 1.1, z], size: [1, 0.75, 1], detail: 2, vary: 0.04 })
         .tube(r * 0.13, r * 0.22, r * 0.75, COPPER, { at: [x, 0.17 + r * 1.75, z], sides: 7 })
-        .box(r * 0.5, r * 0.32, 0.04, '#7fd0c0', { at: [x, 0.35, z + r] });
+        .box(r * 0.5, r * 0.32, 0.04, '#7fd0c0', { at: [x, 0.35, z + r], glow: TEAL });
     }
     s.next([0, 0.6, 0])
       .limb([-0.85, 1.25, 0.3], [0.1, 1.4, 0.55], 0.045, 0.045, PIPE)
@@ -484,9 +554,9 @@ export const MODELS = {
     flag(1.35);
   },
   ADVISOR(s) {
-    const flag = hall(s, { banner: '#8f64d8', gable: '#7d55c0' });
+    const flag = hall(s, { banner: '#8f64d8', gable: '#7d55c0', light: VIOLET });
     s.tube(0.42, 0.46, 0.3, MARBLE, { at: [0, 1.7, -0.1], sides: 12 })
-      .ball(0.44, GOLD, { at: [0, 2.0, -0.1], size: [1, 0.85, 1] })
+      .ball(0.44, GOLD, { at: [0, 2.0, -0.1], size: [1, 0.85, 1], glow: '#8a5a12' })
       .tube(0.03, 0.04, 0.35, GOLD, { at: [0, 2.32, -0.1] });
     flag(-1.35);
     flag(1.35);
@@ -495,10 +565,21 @@ export const MODELS = {
   /** One of the big cities. */
   city(s) {
     s.next([0, 0, 0]).tube(1.72, 1.8, 0.05, '#c4c2ba', { sides: 6 });
+    // Behind some of the windows somebody is awake.
+    const panes = (x, y, z, w, floor) => {
+      for (let i = 0; i < 12; i++) {
+        if (hash01(i + floor * 12, Math.round(x * 10) + 40) > 0.5) continue;
+        const along = ((i % 3) - 1) * w * 0.31, turn = Math.floor(i / 3) * (Math.PI / 2), out = w / 2 + 0.018;
+        const [n, c] = [Math.sin(turn), Math.cos(turn)];
+        const at = [x + n * out + c * along, y + 0.02, z + c * out - n * along];
+        s.box(w * 0.24, 0.11, 0.01, '#7fa9c4', { at, turn: [0, turn, 0], glow: HOME });
+      }
+    };
     const tower = (x, z, w, h, wall, top) => {
       s.next([x, 0, z]).box(w, h, w, wall, { at: [x, 0.05, z], vary: 0.03 });
-      for (let y = 0.3; y < h - 0.12; y += 0.36) {
+      for (let y = 0.3, floor = 0; y < h - 0.12; y += 0.36, floor++) {
         s.box(w + 0.03, 0.15, w + 0.03, '#6f9dbb', { at: [x, y, z], vary: 0.08 });
+        panes(x, y, z, w, floor);
       }
       s.box(w * 0.75, 0.09, w * 0.75, top, { at: [x, h + 0.05, z] });
     };
@@ -508,6 +589,10 @@ export const MODELS = {
     tower(-0.95, 0.22, 0.6, 1.7, '#f1d9a2', '#7fa045'); // a garden on the roof
     tower(0.02, 0.42, 0.66, 1.25, '#c7d2d6', '#9fb0b6');
     tower(1.02, 0.5, 0.5, 0.95, '#f0c7b0', '#c9744f');
+    s.lamp([-0.3, 3.78, -0.62], { size: 0.045, color: '#ff4a3a' });
+    post(s, -0.95, 0.95, { pool: 5 });
+    post(s, 1.15, 1.05, { pool: 5 });
+    post(s, 0.2, -1.4, { pool: 5 });
     trees(s, [[-0.5, 1.15, 0.95], [0.55, 1.2, 0.85]]);
   },
 
@@ -581,6 +666,36 @@ export const MODELS = {
     trees(s, [[0.5, -0.5, 1.15]]);
     firs(s, [[-0.6, 0.35, 1.05]]);
     s.next([0.75, 0, 0.7], true).bush(0.75, 0.7, 0.22);
+  },
+  firs(s) {
+    firs(s, [[0.5, -0.5, 1.35], [-0.6, 0.25, 1.1], [0.3, 0.8, 0.85]]);
+  },
+  palms(s) {
+    s.next([0.5, 0, -0.5], true).palm(0.5, -0.5, 1.5, '#5f9a3c');
+    s.next([-0.65, 0, 0.3], true).palm(-0.65, 0.3, 1.1, '#6fa843');
+    s.next([0.45, 0, 0.75], true).spikes(0.45, 0.75, 0.42, '#5a9a45', 6);
+  },
+  ferns(s) {
+    const ferns = [[0.6, -0.4, 0.5, '#4f9142'], [-0.55, 0.15, 0.56, '#5f9f45'], [0.2, 0.85, 0.42, '#6fab4a']];
+    for (const [x, z, h, color] of ferns) {
+      s.next([x, 0, z], true).spikes(x, z, h, color, 7, x * 9);
+    }
+  },
+  acacia(s) {
+    s.next([0.35, 0, -0.3], true)
+      .limb([0.35, 0, -0.3], [0.45, 0.75, -0.25], 0.07, 0.05, '#7d5f43', { sides: 5 })
+      .limb([0.45, 0.72, -0.25], [0.05, 1.05, -0.4], 0.04, 0.03, '#7d5f43', { sides: 5 })
+      .limb([0.45, 0.72, -0.25], [0.85, 1.05, -0.1], 0.04, 0.03, '#7d5f43', { sides: 5 })
+      .ball(0.6, '#75873c', { at: [0.42, 1.16, -0.25], size: [1.3, 0.24, 1.05], vary: 0.12, sway: 0.3 })
+      .ball(0.34, '#829444', { at: [0.62, 1.3, -0.15], size: [1.2, 0.3, 1], vary: 0.12, sway: 0.3 });
+    s.next([-0.65, 0, 0.55], true).spikes(-0.65, 0.55, 0.32, '#c9b45c', 6);
+  },
+  /** Low cushions of moss, with the last snow. */
+  moss(s) {
+    for (const [x, z, r, color] of [
+      [0.55, 0.3, 0.3, '#a3a263'], [0.15, -0.6, 0.24, '#b98f5c'], [-0.5, 0.55, 0.2, '#8f9a5c'],
+      [-0.75, -0.3, 0.34, '#f4f8fb'],
+    ]) s.next([x, 0, z], true).ball(r, color, { at: [x, 0, z], size: [1.3, 0.42, 1], turn: [0, x * 5, 0], vary: 0.1 });
   },
   rocks(s) {
     s.ball(0.32, '#a59d90', { at: [0.5, 0.08, 0.2], size: [1.2, 0.7, 1], vary: 0.12, detail: 0 })

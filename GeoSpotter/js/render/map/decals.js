@@ -12,6 +12,8 @@ export const DECAL_LAYER = 1; // drawn before the models (three-layer.js), so th
 // Shapes for add(): a soft shadow, a full disc, or a ring (its inner edge, as a share of its size).
 const SHADOW = -1;
 export const DISC = 0;
+// The rim of a ring: from RIM_FROM of its width on, this much darker. A ring with an inner edge from THIN on has none.
+const [THIN, RIM_FROM, RIM_DARK] = [0.9, 0.68, 0.72];
 
 const VERTEX = /* glsl */ `
 attribute vec4 at;
@@ -39,7 +41,7 @@ const decalMaterial = new THREE.ShaderMaterial({
   transparent: true,
   depthWrite: false,
   vertexShader: VERTEX,
-  // Edges are a pixel soft, so thin rings stay smooth at any distance.
+  // Edges are a pixel soft, so thin rings stay smooth at any distance. A ring that isn't thin has a darker rim: gold is as light as grass by day.
   fragmentShader: /* glsl */ `
 varying vec2 vAt;
 varying vec4 vTone;
@@ -50,7 +52,8 @@ void main() {
   float a = vShape < 0.0 ? max(0.0, 1.0 - r) : 1.0 - smoothstep(1.0 - px, 1.0, r);
   if (vShape > 0.0) a *= smoothstep(vShape - px, vShape, r);
   if (a <= 0.0) discard;
-  gl_FragColor = vec4(vTone.rgb, vTone.a * a);
+  float rim = vShape > 0.0 && vShape < ${THIN} ? smoothstep(${RIM_FROM} - px, ${RIM_FROM}, (r - vShape) / (1.0 - vShape)) : 0.0;
+  gl_FragColor = vec4(vTone.rgb * (1.0 - ${RIM_DARK} * rim), vTone.a * a);
   #include <colorspace_fragment>
 }`,
 });
@@ -62,7 +65,7 @@ export class Decals extends ManyMarks {
   }
 
   shadow(x, y, z, radius) {
-    this.add(x, y, z, radius, BLACK, 0.45, SHADOW);
+    this.add(x, y, z, radius, BLACK, 0.4, SHADOW);
   }
 }
 const BLACK = new THREE.Color(0);

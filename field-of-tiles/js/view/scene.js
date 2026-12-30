@@ -1,12 +1,14 @@
 /** The visible world. */
 import * as THREE from 'three';
-import { SKY } from '../config/look.js';
+import { SPACE } from '../config/look.js';
 import { KIND } from '../sim/worldgen.js';
 import { CameraRig } from './camera.js';
 import { Characters } from './characters.js';
 import { Creatures } from './creatures.js';
+import { Daytime } from './daytime.js';
 import { EFFECTS } from './effects.js';
 import { Ground } from './ground.js';
+import { Lamps } from './lamps.js';
 import { Life } from './life.js';
 import { Markers } from './markers.js';
 import { uniforms } from './materials.js';
@@ -45,12 +47,14 @@ export class WorldView {
     this.earth = earth;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // gamma space, see materials.js
-    this.renderer.setClearColor(SKY.space);
+    this.renderer.setClearColor(SPACE);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
     this.rig = new CameraRig();
     this.sky = new Sky(this.scene);
+    this.daytime = new Daytime();
+    this.lamps = new Lamps(this.scene);
     this.player = new PlayerModel();
     this.scene.add(this.player.object);
     this.props = new Props(this.scene);
@@ -64,6 +68,8 @@ export class WorldView {
     /** The player's feet, and where resources fly to. */
     this.at = new THREE.Vector3();
     this.chest = new THREE.Vector3();
+    /** Somebody is on the planet: the sun stands where it is for them. */
+    this.inside = false;
     /** 1 = all farmland as one block. */
     this.compare = 0;
     this.compareWanted = 0;
@@ -94,6 +100,7 @@ export class WorldView {
 
   /** A planet without a game. */
   setWorld(sphere, world) {
+    this.world = world;
     this.game = null;
     this.delayed = [];
     for (const part of [this.props, this.creatures, this.characters, this.life]) part.clear();
@@ -107,6 +114,7 @@ export class WorldView {
     this.planet = new Planet(sphere, this.ground);
     this.scene.add(this.planet.object);
     this.sky.setPlanet(sphere.radius);
+    this.lamps.changed = true;
   }
 
   /** Show a game on the current planet. */
@@ -122,6 +130,8 @@ export class WorldView {
     this.markers.attach(game, place);
     this.player.look = (kind) => game.guardians.look(kind);
     react(this, game);
+    this.daytime.restart();
+    this.lamps.changed = true;
     this.tile = -1;
     this.chimneys = [];
     this.sinceTrail = this.sinceSmoke = this.sinceGrowth = 0;
@@ -150,6 +160,7 @@ export class WorldView {
     uniforms.time.value = this.time;
     uniforms.pulse.value = calm() ? 0 : this.time;
     this.#updatePlayer(dt, walker);
+    this.daytime.update(dt, this.at);
     this.rig.update(dt, walker, this.sphere.radius);
     const { camera, overview } = this.rig;
     const playing = Boolean(this.game), close = playing && overview < CLOSE;
@@ -163,8 +174,11 @@ export class WorldView {
     }
     this.particles.update(dt, camera, this);
     this.#updatePlanet(dt);
-    north.set(...walker.north);
-    this.sky.update({ camera, overview, player: this.at, north, time: this.time, ratio: this.ratio });
+    this.lamps.update(this, close);
+    this.sky.update({
+      camera, overview, dt, player: this.at, north: north.set(...walker.north), time: this.time, ratio: this.ratio,
+      daytime: this.daytime, real: this.inside, night: !this.farmland && !this.compareWanted,
+    });
     this.renderer.render(this.scene, camera);
   }
 

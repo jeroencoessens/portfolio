@@ -1,12 +1,12 @@
 /* Bag → Collection (ui/collection/collection.js). Its film: film.css. */
 
-/* The three views: as wide as their words, or they don't fit on a narrow phone. */
-[data-part='head'] .columns {
-  gap: 7px;
-}
+/* The three views, and the filters you need most: only what's chosen says its name. */
 [data-part='head'] .chip {
-  flex: auto;
-  padding: 0 8px;
+  flex: 1 0 auto;
+  padding: 0 10px;
+}
+:is([data-part='head'], [data-part='chips']) .chip[aria-pressed='false'] span {
+  display: none;
 }
 /* Where you look: a tap opens the list of places. */
 .region {
@@ -21,9 +21,6 @@
   align-items: center;
   gap: 6px 12px;
   width: 100%;
-}
-.region b {
-  margin: 0;
 }
 .region .bar {
   grid-row: 2;

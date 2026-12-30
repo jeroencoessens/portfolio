@@ -7,7 +7,7 @@ import { rollDrops } from '../../core/progress/inventory.js';
 import { dotsOf } from '../../core/wildlife/clearing.js';
 import { CRAYONS, HUE_OF } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
-import { away, say, timeLeft } from '../../ui/base/format.js';
+import { km, say, timeLeft } from '../../ui/base/format.js';
 import { setViewTopColor } from '../../ui/base/status-bar.js';
 import { app, care, catalogReady, game, placeCard, progress } from '../app.js';
 import { rescue, rescueWaiting, showRescue } from '../care/care.js';
@@ -46,10 +46,10 @@ export async function claimQuick(poi) {
 
 /** What to do now, or what keeps you from it. */
 function statusOf(poi, state, inReach) {
-  if (state === 'done') return kindOf(poi).act.done;
-  if (state === 'cooldown') return say(W.again, progress.minutesLeft(poi));
-  if (!inReach) return away(game.distances.get(poi.id));
-  return state === 'open' ? W.hold : W.spin;
+  if (state === 'done') return { text: kindOf(poi).act.done };
+  if (state === 'cooldown') return { icon: 'ui:hourglass', title: W.again, text: say(WORDS.hud.minutes, progress.minutesLeft(poi)) };
+  if (!inReach) return { icon: 'ui:footprints', text: km(game.distances.get(poi.id)) };
+  return { icon: 'ui:hand', text: state === 'open' ? W.hold : W.spin };
 }
 
 const factsOf = (poi, zone, dots) => [

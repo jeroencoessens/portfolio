@@ -3,7 +3,7 @@ import { h, button } from '../dom.js';
 import { full } from '../format.js';
 import { icon } from '../icons.js';
 import {
-  amounts, cards, choice, fold, iconButton, meter, priceButton, section, setMeter,
+  amounts, cards, choice, fold, hero, iconButton, meter, priceButton, section,
 } from '../parts.js';
 import { fromSpace, picture } from '../pictures.js';
 import { guardianCard, lessonRow, personCard } from './cards.js';
@@ -100,8 +100,7 @@ export function region(app, { region: id, law }) {
   draw();
 
   const freed = regions.freed[id], all = regions.farms(id);
-  const land = meter();
-  setMeter(land, all ? freed / all : 0);
+  const lawful = laws.ready(id) || Boolean(law); // otherwise they are for later
   return {
     title: name,
     from: { menu: 'travel', at: id },
@@ -110,15 +109,16 @@ export function region(app, { region: id, law }) {
         'div.box.space',
         {},
         fromSpace(view, regions.view(id), SPACE),
-        h('div', {}, h('p.hero', { title: 'Tiles freed' }, icon('liberate'), h('strong', {}, full(freed)),
-          h('span', {}, `/ ${full(all)}`)), land),
+        h('div', {}, hero(full(freed), `/ ${full(all)}`, { icon: 'liberate', title: 'Tiles freed' }),
+          meter(all ? freed / all : 0)),
       ),
       stars.on && h('section', {}, starPart(app, id)),
-      partner ? section('Laws', part.tally, part.body) : fold(['Laws', part.tally], part.body),
+      lawful && section('Laws', part.tally, part.body),
       (people.length > 0 || found.length > 0) && section('Who lives here', '', cards(
         people.map((who) => personCard(app, who, { from })), found.map((g) => guardianCard(app, g)),
       )),
       section('Places', '', h('div.places', {}, places)),
+      !lawful && fold(['Laws', part.tally], part.body),
       lessonRow(game, id, !lessons.known.has(id) && 'Talk with a farmer here'),
     ],
     foot,

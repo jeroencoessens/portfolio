@@ -95,9 +95,21 @@ export const section = (title, note, ...children) => h(
   children,
 );
 
-/** Something you can unfold. */
-export const fold = (title, inside, props = {}) =>
-  h('details', props, h('summary', {}, title), h('div.inside', {}, inside));
+/** Something you can unfold. @param {any} title or [title, what stands at the end of the row] */
+export function fold(title, inside, props = {}) {
+  const [name, end] = [title].flat();
+  return h('details', props, h('summary', {}, h('span', {}, name), end, icon('next')), h('div.inside', {}, inside));
+}
+
+/** A row that leads to another menu. @param {number} [count] of what waits there */
+export const entry = (name, title, onclick, count = 0) => h(
+  'button.item.entry',
+  { type: 'button', onclick },
+  sign(name),
+  h('b', {}, title),
+  count > 0 && h('span.count', {}, String(count)),
+  icon('next'),
+);
 
 /** A question mark, and the explanation that it unfolds. @returns {Element[]} place them where they fit */
 export function why(text, label = 'What is this?') {
@@ -139,6 +151,13 @@ export const card = (image, title, lines, { onclick, sign: does, tone, kind, ...
 );
 export const cards = (...list) => h('div.cards', {}, list);
 
+/** A card for a number. @param {any} value also something that changes later */
+export const figure = (image, value, lines, props) => card(image, value, lines, { kind: 'figure', ...props });
+
+/** The number that counts most in a menu, with what it is about. @param {any[]} more at the end of the line */
+export const hero = (value, text, { icon: name, ...props } = {}, ...more) =>
+  h('p.hero', props, name && icon(name), h('strong', {}, value), h('span', {}, text), more);
+
 /** A bar that fills. @param {number} part 0 to 1 */
 export function meter(part = 0, props = {}) {
   const el = h('div.meter', props, h('i'));
@@ -158,9 +177,9 @@ export function setMarks(el, total, done) {
   [...el.children].forEach((mark, i) => mark.classList.toggle('on', i < done));
 }
 
-/** A button of a group along the edge of the screen: an icon above its name. */
-export const tool = (name, label, props) =>
-  h('button.tool', { type: 'button', ...props }, icon(name), h('span', {}, label));
+/** A button of a group along the edge of the screen: only an icon. The title shows under the mouse. */
+export const tool = (name, label, { title = label, ...props } = {}) =>
+  h('button.tool', { type: 'button', 'aria-label': label, title, ...props }, icon(name));
 
 // ── Choices ───────────────────────────────────────────────────────────────
 

@@ -1,13 +1,14 @@
-/** Butterflies and birds. They come back to land you freed. */
+/** Butterflies and birds by day, and fireflies at night. They come back to land you freed. */
 import * as THREE from 'three';
 import { KIND } from '../sim/worldgen.js';
 import { STATE } from '../sim/states.js';
 import { hash01 } from '../sim/rng.js';
 import { LIFE } from '../config/look.js';
+import { ADD, AXES, Copies, ROUND, SQUARE } from './copies.js';
 import { uniforms } from './materials.js';
 
 const SIGHT = 9; // steps around the player
-const FLOCK = 4;
+const FLOCK = 4, CLOUD = 3; // birds and fireflies stay together
 
 /**
  * share   how many of the freed tiles have them
@@ -47,87 +48,88 @@ float lift( float moment ) {
 }
 `,
   },
+  firefly: { share: 0.5, most: 450 },
 };
 
-const vertexShader = (motion) => /* glsl */ `
-attribute vec3 home;   // on the ground
-attribute vec3 nature; // moment, speed, size
+const PARTS = { home: 3, nature: 3, tint: 3 }; // home: on the ground. nature: moment, speed, size
+const HEAD = /* glsl */ `
+attribute vec3 home;
+attribute vec3 nature;
 attribute vec3 tint;
 uniform float time;
+uniform float lamps;
+${AXES}
+`;
+const wings = (motion) => /* glsl */ `
+${HEAD}
 uniform vec3 player;
+uniform vec3 light;
 varying vec3 vColor;
 ${motion}
 void main() {
   float moment = nature.x * 6.2832, a = time * nature.y + moment;
-  vec3 up = normalize( home );
-  vec3 east = normalize( cross( vec3( 0.31, 0.95, 0.05 ), up ) );
-  mat3 ground = mat3( east, cross( up, east ), up );
-  vec3 here = path( a, moment );
+  mat3 ground = axesAt( home );
+  vec3 up = ground[ 2 ], here = path( a, moment );
   vec3 ahead = path( a + 0.05 * sign( nature.y ), moment ) - here;
   vec3 front = normalize( ground * vec3( ahead.xy, 0.0 ) );
   float angle = lift( moment ), side = position.x;
   vec3 shape = cross( up, front ) * side * cos( angle ) + up * abs( side ) * sin( angle ) + front * position.z;
-  float size = nature.z * smoothstep( 36.0, 28.0, distance( home, player ) );
-  vColor = tint * ( 1.0 - 0.45 * smoothstep( 0.55, 1.0, length( position ) ) );
+  float awake = smoothstep( 0.8, 0.3, lamps );
+  float size = nature.z * awake * smoothstep( 36.0, 28.0, distance( home, player ) );
+  vColor = tint * light * ( 1.0 - 0.45 * smoothstep( 0.55, 1.0, length( position ) ) );
   gl_Position = projectionMatrix * viewMatrix * vec4( home + ground * here + shape * size, 1.0 );
 }
 `;
-const fragmentShader = /* glsl */ `
+const COLORED = /* glsl */ `
 varying vec3 vColor;
 void main() {
   gl_FragColor = vec4( vColor, 1.0 );
 }
 `;
-
-/** Many of one kind, in one drawing. */
-class Swarm {
-  constructor({ wing, most, motion }) {
-    this.most = most;
-    this.geometry = new THREE.InstancedBufferGeometry();
-    const corners = [], index = [];
-    for (const side of [1, -1]) for (const outline of wing) {
-      const first = corners.length / 3;
-      corners.push(...outline.flatMap(([x, z]) => [x * side, 0, z]));
-      for (let i = 2; i < outline.length; i++) index.push(first, first + i - 1, first + i);
-    }
-    this.geometry.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3));
-    this.geometry.setIndex(index);
-    this.parts = ['home', 'nature', 'tint'].map((name) => {
-      const part = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3);
-      this.geometry.setAttribute(name, part);
-      return part;
-    });
-    this.mesh = new THREE.Mesh(this.geometry, new THREE.ShaderMaterial({
-      vertexShader: vertexShader(motion),
-      fragmentShader,
-      uniforms: { time: uniforms.time, player: uniforms.player },
-      side: THREE.DoubleSide,
-    }));
-    this.mesh.frustumCulled = false;
-    this.clear();
-  }
-
-  clear() {
-    this.geometry.instanceCount = 0;
-  }
-  /** @param {THREE.Vector3} home @param {number[]} nature see the shader @param {THREE.Color} tint */
-  add(home, nature, tint) {
-    if (this.geometry.instanceCount === this.most) return;
-    const at = this.geometry.instanceCount++;
-    [home.toArray(), nature, tint.toArray()].forEach((values, i) => this.parts[i].array.set(values, at * 3));
-  }
-  send() {
-    for (const part of this.parts) part.needsUpdate = true;
-  }
+const FIREFLIES = /* glsl */ `
+${HEAD}
+varying vec2 vAt;
+varying vec3 vTint;
+void main() {
+  float moment = nature.x * 6.2832, a = time * nature.y + moment;
+  vec3 here = vec3( 1.5 * sin( a ), 1.5 * cos( a * 1.3 + moment * 3.0 ), 0.9 + 0.5 * sin( a * 1.9 ) );
+  float blink = max( 0.0, sin( a * 3.1 + moment * 7.0 ) );
+  vAt = position.xy;
+  vTint = tint * blink * blink * smoothstep( 0.5, 1.0, lamps );
+  vec4 view = viewMatrix * vec4( home + axesAt( home ) * here, 1.0 );
+  view.xy += position.xy * nature.z;
+  gl_Position = projectionMatrix * view;
 }
+`;
+
+/** Both wings, flat on the ground. */
+function wingShape(outlines) {
+  const corners = [], index = [];
+  for (const side of [1, -1]) for (const outline of outlines) {
+    const first = corners.length / 3;
+    corners.push(...outline.flatMap(([x, z]) => [x * side, 0, z]));
+    for (let i = 2; i < outline.length; i++) index.push(first, first + i - 1, first + i);
+  }
+  return new THREE.BufferGeometry()
+    .setAttribute('position', new THREE.Float32BufferAttribute(corners, 3))
+    .setIndex(index);
+}
+const winged = ({ wing, most, motion }) => new Copies(wingShape(wing), most, PARTS, {
+  vertexShader: wings(motion), fragmentShader: COLORED, uniforms, side: THREE.DoubleSide,
+});
 
 export class Life {
   constructor(scene) {
-    this.butterflies = new Swarm(KINDS.butterfly);
-    this.birds = new Swarm(KINDS.bird);
-    this.colors = LIFE.butterflies.map((c) => new THREE.Color(c));
-    this.white = new THREE.Color(LIFE.bird);
-    this.object = new THREE.Group().add(this.butterflies.mesh, this.birds.mesh);
+    this.butterflies = winged(KINDS.butterfly);
+    this.birds = winged(KINDS.bird);
+    this.fireflies = new Copies(SQUARE, KINDS.firefly.most, PARTS, {
+      ...ADD, vertexShader: FIREFLIES, fragmentShader: ROUND, uniforms,
+    });
+    this.all = [this.butterflies, this.birds, this.fireflies];
+    const colors = (...list) => list.map((color) => new THREE.Color(color).toArray());
+    this.colors = colors(...LIFE.butterflies);
+    [this.white, this.shine] = colors(LIFE.bird, LIFE.firefly);
+    this.object = new THREE.Group().add(...this.all.map(({ mesh }) => mesh));
     scene.add(this.object);
   }
 
@@ -136,8 +138,7 @@ export class Life {
     this.refresh();
   }
   clear() {
-    this.butterflies.clear();
-    this.birds.clear();
+    for (const copies of this.all) copies.clear();
   }
   /** Look again who lives nearby. */
   refresh() {
@@ -149,8 +150,7 @@ export class Life {
     this.tile = tile;
     this.clear();
     for (const t of [tile, ...this.game.sphere.within(tile, SIGHT)]) if (this.#isAlive(t)) this.#settle(t);
-    this.butterflies.send();
-    this.birds.send();
+    for (const copies of this.all) copies.send();
   }
 
   #isAlive(tile) {
@@ -161,15 +161,18 @@ export class Life {
 
   /** Always the same ones at the same tile. */
   #settle(tile) {
-    const { butterflies, birds, colors, white } = this;
+    const { butterflies, birds, fireflies, colors, white, shine } = this;
     const chance = (salt) => hash01(tile, salt);
-    const home = this.place.position(tile);
+    const home = this.place.position(tile).toArray();
     if (chance(11) < KINDS.butterfly.share) {
       butterflies.add(home, [chance(13), 0.7 + chance(14) * 0.6, 0.24], colors[Math.floor(chance(12) * colors.length)]);
     }
     if (chance(15) < KINDS.bird.share) {
       const speed = chance(16) < 0.5 ? -0.55 : 0.55;
       for (let i = 0; i < FLOCK; i++) birds.add(home, [chance(17) + i * 0.045, speed, 0.52 + 0.08 * (i % 3)], white);
+    }
+    if (chance(18) < KINDS.firefly.share) {
+      for (let i = 0; i < CLOUD; i++) fireflies.add(home, [chance(19 + i), 0.25 + chance(23 + i) * 0.2, 0.3], shine);
     }
   }
 }

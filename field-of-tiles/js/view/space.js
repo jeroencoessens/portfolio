@@ -22,11 +22,12 @@ export function photograph({ planet, renderer, scene, sky, sphere }, context, { 
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
 
-  const { uOverview, uCompare, uFarmland } = planet.uniforms, { shadow } = sky.sun;
-  const before = [uOverview.value, uCompare.value, uFarmland.value, uniforms.sun.value.clone(), shadow.intensity];
+  const { uOverview, uCompare, uFarmland } = planet.uniforms, { night } = uniforms, { shadow } = sky.sun;
+  const numbers = [uOverview, uCompare, night].map((uniform) => [uniform, uniform.value]);
+  const before = { farmland: uFarmland.value, sun: uniforms.sun.value.clone(), shadow: shadow.intensity };
   const hidden = scene.children.filter((o) => o.visible && !o.isLight && o !== planet.object && o !== sky.sun.target);
   for (const object of hidden) object.visible = false;
-  [uOverview.value, uCompare.value, shadow.intensity] = [1, 0, 0];
+  [uOverview.value, uCompare.value, night.value, shadow.intensity] = [1, 0, 0, 0];
   uFarmland.value = new THREE.Vector2(first ? 1 : -1, 0);
   uniforms.sun.value.copy(LEFT).transformDirection(camera.matrixWorld);
   planet.cull(camera);
@@ -44,6 +45,8 @@ export function photograph({ planet, renderer, scene, sky, sphere }, context, { 
   context.putImageData(image, 0, 0);
 
   for (const object of hidden) object.visible = true;
-  [uOverview.value, uCompare.value, uFarmland.value, , shadow.intensity] = before;
-  uniforms.sun.value.copy(before[3]);
+  for (const [uniform, value] of numbers) uniform.value = value;
+  uFarmland.value = before.farmland;
+  uniforms.sun.value.copy(before.sun);
+  shadow.intensity = before.shadow;
 }

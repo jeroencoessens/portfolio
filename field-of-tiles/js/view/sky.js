@@ -1,18 +1,22 @@
-/** Sun, sky, stars, the glow around the globe, clouds and specks in the air. */
+/** Sun and moon, sky, stars, the glow around the globe, clouds and specks in the air. */
 import * as THREE from 'three';
-import { LIGHT, SKY } from '../config/look.js';
+import { NOON, SPACE } from '../config/look.js';
 import { mulberry32 } from '../sim/rng.js';
 import { uniforms } from './materials.js';
+import { Shadows } from './shadows.js';
 import { Shape } from './shapes.js';
 
-const SHADOWS = 34; // units around the player
-const SUN = { up: 0.74, east: -0.62, north: 0.3, distance: 70 };
 const SPECKS = 70, STARS = 1400;
 const UP = new THREE.Vector3(0, 1, 0);
-const OVER_THE_SHOULDER = new THREE.Vector3(-0.55, 0.5, 0.67); // how the sun lights the globe
+const OVER_THE_SHOULDER = new THREE.Vector3(-0.55, 0.5, 0.67).normalize(); // light for the whole globe
 
-const { smoothstep } = THREE.MathUtils;
-const up = new THREE.Vector3(), east = new THREE.Vector3(), toSun = new THREE.Vector3();
+/** What faces the sky gets more of the light that comes from everywhere, what faces the ground less, and warmer. */
+const FROM_ABOVE = 1.16, FROM_BELOW = new THREE.Color(0.9, 0.82, 0.68);
+
+const { damp, smoothstep } = THREE.MathUtils;
+const up = new THREE.Vector3(), side = new THREE.Vector3(), ahead = new THREE.Vector3(), axes = new THREE.Matrix4();
+const toLight = new THREE.Vector3(), onGlobe = new THREE.Vector3();
+const POLE = 0.999; // so close to it there is no east
 
 /** For things that are infinitely far away. */
 const AT_INFINITY = /* glsl */ `
@@ -35,6 +39,10 @@ uniform float space;
 uniform vec3 horizon;
 uniform vec3 top;
 uniform vec3 dark;
+uniform vec3 light;
+uniform vec3 shine;
+uniform vec3 sun;    // where it really is
+uniform float lamps;
 varying vec3 vDirection;
 
 /** How high the clouds along the horizon reach, in round heaps. */
@@ -46,13 +54,18 @@ float heaps( vec3 d ) {
 
 void main() {
   vec3 d = normalize( vDirection );
-  float rise = dot( d, up );
-  vec3 day = mix( horizon, top, smoothstep( -0.25, 0.55, rise ) );
-  float height = rise + 0.33;
-  day = mix( day, vec3( 1.0 ), 0.22 * smoothstep( 0.012, 0.0, height - heaps( d * 1.3 ) * 1.3 ) );
-  day = mix( day, vec3( 1.0 ), 0.4 * smoothstep( 0.01, 0.0, height - heaps( d ) ) );
-  vec3 night = dark * ( 0.75 + 0.5 * smoothstep( -1.0, 1.0, d.y ) );
-  gl_FragColor = vec4( mix( day, night, space ), 1.0 );
+  float rise = dot( d, up ), sunny = dot( d, sun );
+  vec3 air = mix( horizon, top, smoothstep( -0.25, 0.55, rise ) );
+  air += shine * 0.35 * pow( max( sunny, 0.0 ), 6.0 ) * smoothstep( 0.5, 0.0, rise ) * ( 1.0 - space );
+  vec3 color = mix( air, dark * ( 0.75 + 0.5 * smoothstep( -1.0, 1.0, d.y ) ), space );
+  color += vec3( 1.0, 0.86, 0.6 ) * ( smoothstep( 0.9988, 0.9994, sunny ) + 0.35 * pow( max( sunny, 0.0 ), 180.0 ) );
+  float moon = smoothstep( 0.9990, 0.9994, - sunny );
+  color += vec3( 0.86, 0.9, 1.0 ) * ( moon + 0.16 * pow( max( - sunny, 0.0 ), 220.0 ) ) * max( space, lamps );
+  // Clouds have the colour of the light.
+  float height = rise + 0.33, clouds = 1.0 - space;
+  color = mix( color, light, 0.22 * clouds * smoothstep( 0.012, 0.0, height - heaps( d * 1.3 ) * 1.3 ) );
+  color = mix( color, light, 0.4 * clouds * smoothstep( 0.01, 0.0, height - heaps( d ) ) );
+  gl_FragColor = vec4( color, 1.0 );
 }
 `,
 };
@@ -90,12 +103,17 @@ void main() {
 `,
   fragmentShader: /* glsl */ `
 uniform float strength;
+uniform float night; // how much darker it is there
 uniform vec3 color;
+uniform vec3 sun;
 varying vec3 vNormal;
 varying vec3 vWorld;
 void main() {
   float inside = - dot( normalize( vNormal ), normalize( cameraPosition - vWorld ) );
-  gl_FragColor = vec4( color * pow( clamp( inside * 1.97, 0.0, 1.0 ), 3.6 ) * strength, 1.0 );
+  float height = dot( normalize( vWorld ), sun ), low = height * 5.0;
+  vec3 air = mix( color, vec3( 1.0, 0.55, 0.32 ), 0.6 * night * exp( - low * low ) );
+  air *= mix( 1.0, smoothstep( -0.35, 0.25, height ), 0.75 * night );
+  gl_FragColor = vec4( air * pow( clamp( inside * 1.97, 0.0, 1.0 ), 3.6 ) * strength, 1.0 );
 }
 `,
 };
@@ -114,10 +132,11 @@ void main() {
 }
 `,
   fragmentShader: /* glsl */ `
+uniform vec3 light;
 varying float vAlpha;
 void main() {
   float a = smoothstep( 0.5, 0.2, length( gl_PointCoord - 0.5 ) );
-  gl_FragColor = vec4( 1.0, 1.0, 0.92, a * vAlpha * 0.6 );
+  gl_FragColor = vec4( vec3( 1.0, 1.0, 0.92 ) * light, a * vAlpha * 0.6 );
 }
 `,
 };
@@ -140,9 +159,13 @@ export class Sky {
     this.#addDome();
     this.#addStars();
     this.#addSpecks();
+    /** Where the light on the globe comes from. */
+    this.from = OVER_THE_SHOULDER.clone();
     this.glow = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), new THREE.ShaderMaterial({
       ...GLOW,
-      uniforms: { strength: { value: 0 }, color: { value: new THREE.Color(SKY.haze) } },
+      uniforms: {
+        strength: { value: 0 }, color: { value: new THREE.Color(NOON.haze) }, sun: uniforms.sun, night: uniforms.night,
+      },
       side: THREE.BackSide,
       transparent: true,
       depthWrite: false,
@@ -152,30 +175,22 @@ export class Sky {
   }
 
   #addLights() {
-    // three.js divides by PI
-    this.sun = new THREE.DirectionalLight(LIGHT.sun, LIGHT.sunPower * Math.PI);
+    this.sun = new THREE.DirectionalLight();
     this.sun.castShadow = true;
-    const { shadow } = this.sun;
-    shadow.mapSize.set(2048, 2048);
-    shadow.intensity = LIGHT.shadow;
-    shadow.bias = -0.0004;
-    shadow.normalBias = 0.03;
-    shadow.radius = 2;
-    Object.assign(shadow.camera, {
-      left: -SHADOWS, right: SHADOWS, top: SHADOWS, bottom: -SHADOWS, near: 1, far: SUN.distance * 2,
-    });
-    this.scene.add(this.sun, this.sun.target, new THREE.AmbientLight(LIGHT.shade, LIGHT.shadePower * Math.PI));
+    this.shadows = new Shadows(this.sun);
+    this.shade = new THREE.HemisphereLight();
+    this.scene.add(this.sun, this.shade);
   }
 
   #addDome() {
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), new THREE.ShaderMaterial({
       ...DOME,
       uniforms: {
+        ...uniforms,
         up: { value: new THREE.Vector3(0, 1, 0) },
         space: { value: 0 },
-        horizon: { value: new THREE.Color(SKY.horizon) },
-        top: { value: new THREE.Color(SKY.top) },
-        dark: { value: new THREE.Color(SKY.space) },
+        dark: { value: new THREE.Color(SPACE) },
+        sun: { value: new THREE.Vector3() },
       },
       side: THREE.BackSide,
       depthWrite: false,
@@ -197,7 +212,6 @@ export class Sky {
     this.stars = points({ position: [position, 3], color: [color, 3], size: [size, 1] }, {
       ...STAR,
       uniforms: { alpha: { value: 0 }, ratio: { value: 1 } },
-      depthTest: false,
       blending: THREE.AdditiveBlending,
     });
     this.stars.renderOrder = -9;
@@ -208,7 +222,7 @@ export class Sky {
     const position = Array.from({ length: SPECKS * 3 }, random);
     this.specks = points({ position: [position, 3] }, {
       ...SPECK,
-      uniforms: { time: uniforms.time, scale: { value: 1 } },
+      uniforms: { time: uniforms.time, light: uniforms.light, scale: { value: 1 } },
     });
   }
 
@@ -216,7 +230,6 @@ export class Sky {
   setPlanet(radius) {
     this.radius = radius;
     this.glow.scale.setScalar(radius * 1.16);
-    this.shadowsAt = null;
     if (this.clouds) {
       this.clouds.geometry.dispose();
       this.scene.remove(this.clouds);
@@ -247,17 +260,21 @@ export class Sky {
 
   /**
    * @param {{camera:THREE.PerspectiveCamera, player:THREE.Vector3, north:THREE.Vector3}} o
-   * @param {{overview:number, time:number, ratio:number}} o `ratio`: pixels of the screen per CSS pixel
+   * @param {{overview:number, dt:number, time:number, ratio:number}} o `ratio`: pixels of the screen per CSS pixel
+   * @param {{daytime:import('./daytime.js').Daytime, real:boolean, night:boolean}} o for the globe: `real` if the sun
+   *   stands where it is, not behind the camera, and whether there is a night side
    */
-  update({ camera, player, north, overview, time, ratio }) {
+  update({ camera, player, north, overview, dt, time, ratio, daytime, real, night }) {
     const height = camera.position.length() - this.radius, space = smoothstep(height, 70, 420);
     const dome = this.dome.material.uniforms, stars = this.stars.material.uniforms;
     dome.up.value.copy(camera.position).normalize();
     dome.space.value = space;
-    stars.alpha.value = space;
+    dome.sun.value.copy(this.from);
+    stars.alpha.value = Math.max(space, smoothstep(daytime.light.lamps, 0.7, 1) * 0.9);
     stars.ratio.value = ratio;
     this.glow.material.uniforms.strength.value = space * 0.75;
-    this.stars.visible = this.glow.visible = space > 0;
+    this.glow.visible = space > 0;
+    this.stars.visible = stars.alpha.value > 0;
 
     this.clouds.rotation.y = time * 0.0025;
     this.clouds.material.opacity = smoothstep(height, 30, 48) * 0.92 * (1 - overview);
@@ -269,25 +286,26 @@ export class Sky {
     this.specks.quaternion.setFromUnitVectors(UP, up);
     this.specks.material.uniforms.scale.value = camera.projectionMatrix.elements[5] * ratio * 500;
 
-    this.sun.shadow.intensity = LIGHT.shadow * (1 - smoothstep(height, 40, 75));
-    // Only after some distance: moving the shadows every frame makes their edges crawl.
-    if (!this.shadowsAt || this.shadowsAt.distanceTo(player) > 5) this.#moveShadows(player, north);
-    uniforms.sun.value.copy(OVER_THE_SHOULDER)
-      .transformDirection(camera.matrixWorld)
-      .lerp(toSun, 1 - overview)
-      .normalize();
+    this.#light(daytime, player, north);
+    this.sun.shadow.intensity = daytime.light.shadow * (1 - smoothstep(height, 40, 75));
+    if (real) onGlobe.copy(daytime.sun);
+    else onGlobe.copy(OVER_THE_SHOULDER).transformDirection(camera.matrixWorld);
+    this.from.lerp(onGlobe, damp(0, 1, 4, dt)).normalize();
+    uniforms.night.value = damp(uniforms.night.value, night ? 1 : 0, 4, dt);
+    uniforms.sun.value.copy(this.from).lerp(toLight, 1 - overview).normalize();
   }
 
-  #moveShadows(player, north) {
-    this.shadowsAt = player.clone();
-    east.crossVectors(north, up);
-    toSun.set(0, 0, 0)
-      .addScaledVector(up, SUN.up)
-      .addScaledVector(east, SUN.east)
-      .addScaledVector(north, SUN.north)
-      .normalize();
-    this.sun.target.position.copy(player);
-    this.sun.target.updateMatrixWorld();
-    this.sun.position.copy(player).addScaledVector(toSun, SUN.distance);
+  #light({ light, from }, player, north) {
+    this.sun.color.copy(light.sun);
+    this.sun.intensity = light.sunPower * Math.PI; // three.js divides by PI
+    this.shade.color.copy(light.shade).multiplyScalar(FROM_ABOVE);
+    this.shade.groundColor.copy(light.shade).multiply(FROM_BELOW);
+    this.shade.intensity = light.shadePower * Math.PI;
+    this.shade.position.copy(up);
+    if (Math.abs(up.y) < POLE) ahead.copy(UP).addScaledVector(up, -up.y).normalize();
+    else ahead.copy(north);
+    toLight.copy(from).transformDirection(axes.makeBasis(side.crossVectors(ahead, up), ahead, up));
+    this.sun.position.copy(toLight);
+    this.shadows.update(player, up, ahead, toLight);
   }
 }

@@ -91,6 +91,7 @@ export function buildMapStyle(P) {
   return {
     version: 8,
     name: 'GeoSpotter',
+    transition: { duration: 0 }, // on the relief MapLibre draws a new colour only once, at the start of its transition: roads would keep last night's
     glyphs: MAP.GLYPHS_URL,
     sources: { omt: { type: 'vector', url: MAP.TILEJSON_URL }, 'dem-terrain': dem, 'dem-hillshade': dem },
     terrain: { source: 'dem-terrain', exaggeration: TERRAIN.EXAGGERATION },

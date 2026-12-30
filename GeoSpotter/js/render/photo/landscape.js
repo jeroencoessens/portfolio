@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { toon } from '../models/toon.js';
 import { clamp, TAU } from '../../core/base/maths.js';
 import { hex, mix, mul, writeLinear } from '../../core/base/colour.js';
-import { ATMOSPHERE } from '../../data/world/atmosphere.js';
 import { perlin, seeded } from '../base/noise.js';
 
 // How far out they stand (reference metres).
@@ -80,7 +79,7 @@ export class Landscape {
       const walls = s.buildings;
       const glass = mix(s.window, H, 0.3);
       const lit = [3.4, 0.78 * 3.4, 0.42 * 3.4]; // brighter than white: it glows in the dark
-      const unlit = mix(s.buildings[0], hex(ATMOSPHERE.DARK.INK), 0.5);
+      const unlit = mul(s.buildings[0], 0.6);
       paintRing(this.skyline, (h, id, partId) => {
         if (partId > 1.5) {
           if (!s.night) return mix(glass, walls[Math.floor(id * 997) % walls.length], 0.25);

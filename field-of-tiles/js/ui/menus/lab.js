@@ -97,7 +97,7 @@ export function lab(app) {
   const about = soft('Pick a starting point, then change what you like.');
 
   const groups = TUNABLES.map(({ title, about: text, items }, i) => {
-    const badge = h('span.badge');
+    const badge = h('span.count');
     const rows = items.map((one) => tuner(one, () => changed()));
     return { badge, rows, el: fold([title, badge], [text && soft(text), rows.map((r) => r.el)], { open: i === 0 }) };
   });

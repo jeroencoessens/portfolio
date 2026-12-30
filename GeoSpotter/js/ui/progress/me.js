@@ -9,7 +9,7 @@ import { HUE_OF } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
 import { coverFrame, filmFrame } from '../film/film.js';
 import { esc, say } from '../base/format.js';
-import { bar, gifts, soundButton } from '../base/pieces.js';
+import { amount, bar, gifts, leadsTo, pebble, soundButton } from '../base/pieces.js';
 
 const W = WORDS.me;
 
@@ -27,16 +27,27 @@ export function mePage({ progress, collection, pairs, passport, byId, sound }) {
   const got = progress.total - from;
   const { species, atEase } = collection.totals;
   const { bestCircle = 0, released = 0 } = progress.stats;
-  const number = (value, words, go) => `<button type="button" class="toy tile hue-${HUE_OF.page[go.split('/')[1]]}" data-go="${go}"><b class="big">${value}</b>${words}</button>`;
-  const toGo = say(W.toGo, (need - got).toLocaleString(), L + 1);
+  const { ease, hand } = CONFIG.SNAP.BONUSES;
+  const number = (icon, value, what, go) =>
+    `<button type="button" class="toy tile tall hue-${HUE_OF.page[go.split('/')[1]]}" data-go="${go}" title="${what}" aria-label="${what}: ${value}">${pebble(icon, { size: 20, cls: 'low' })}<b class="big">${value}</b></button>`;
+  const toGo = (need - got).toLocaleString();
+  const words = say(W.toGo, toGo, L + 1);
   return `
     <div class="card">
-      <div class="lead">${W.level}<b class="huge">${L}</b>${soundButton('data-act="sound"', sound.on)}</div>
-      ${bar(got / need, toGo)}
-      <div class="lead-line">${toGo}${gifts(levelGift(L + 1, CONFIG.LEVEL_GIFTS))}</div>
+      <div class="lead">${W.level}<b class="huge">${L}</b></div>
+      <span class="corner">${soundButton('data-act="sound"', sound.on)}</span>
+      ${bar(got / need, words)}
+      ${leadsTo(amount('ui:star', toGo), gifts(levelGift(L + 1, CONFIG.LEVEL_GIFTS)), words)}
     </div>
     ${finest(collection, byId)}
-    <div class="columns">${number(species, W.species, 'bag/collection/mine')}${number(Object.keys(pairs.made).length, W.pairs, 'bag/collection/pairs')}</div>
-    <div class="columns">${number(atEase, W.atEase, `bag/collection/mine/${wordOf(FILTERS, 'shot', 'ease')}`)}${number(bestCircle ? `${bestCircle}%` : '–', W.circle, 'bag/collection/mine')}</div>
-    <div class="columns">${number(released, W.free, 'bag/care')}${number(passport.placeCount, W.places, 'bag/stamps')}</div>`;
+    <div class="columns">
+      ${number('ui:photos', species, W.species, 'bag/collection/mine')}
+      ${number('ui:pair', Object.keys(pairs.made).length, W.pairs, 'bag/collection/pairs')}
+      ${number('ui:stamp', passport.placeCount, W.places, 'bag/stamps')}
+    </div>
+    <div class="columns">
+      ${number(ease.icon, atEase, W.atEase, `bag/collection/mine/${wordOf(FILTERS, 'shot', 'ease')}`)}
+      ${number(hand.icon, bestCircle ? `${bestCircle}%` : '–', W.circle, 'bag/collection/mine')}
+      ${number('ui:free', released, W.free, 'bag/care')}
+    </div>`;
 }

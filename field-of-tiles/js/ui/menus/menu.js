@@ -1,8 +1,7 @@
 /** The pause menu: the way to everything you do not need while you walk. */
 import { h, button } from '../dom.js';
 import { clock, moment } from '../format.js';
-import { icon } from '../icons.js';
-import { sign } from '../parts.js';
+import { entry } from '../parts.js';
 import { BUILDINGS } from '../../config/content.js';
 
 /** What grows while you are away. */
@@ -22,23 +21,16 @@ function before({ clock: time, wild }) {
 export function menu(app) {
   const { game, panels, settings } = app;
   app.save();
-  const entry = (name, title, count = 0) => h(
-    'button.item.entry',
-    { type: 'button', onclick: () => panels.open(name, { from: { menu: 'menu' } }) },
-    sign(name),
-    h('b', {}, title),
-    count > 0 && h('span.count', {}, String(count)),
-    icon('next'),
-  );
+  const to = (name) => () => panels.open(name, { from: { menu: 'menu' } });
   return {
     title: 'Menu',
     note: `Paused. You played ${clock(game.playTime)}.`,
     brief: true,
     pauses: true,
     body: [
-      game.tutorial.done && entry('shop', 'Shop'),
-      entry('help', 'Help', settings.unread.length),
-      entry('settings', 'Settings'),
+      game.tutorial.done && entry('shop', 'Shop', to('shop')),
+      entry('help', 'Help', to('help'), settings.unread.length),
+      entry('settings', 'Settings', to('settings')),
       game.tutorial.done && h('div.box', {}, h('b', {}, 'Before you go'), h('p', {}, before(game))),
     ],
     foot: h(

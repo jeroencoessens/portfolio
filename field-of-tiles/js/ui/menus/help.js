@@ -5,12 +5,12 @@ import { CONTROLS } from '../keys.js';
 import { fold, rich, section } from '../parts.js';
 import { fill } from '../../config/economy.js';
 import { HINTS, RESOURCES, TUTORIAL } from '../../config/content.js';
-import { TILES } from '../../config/look.js';
+import { CLIMATES, TILES } from '../../config/look.js';
 
 /** Every step has the colour of the tile it is about. */
 const COLOURS = {
   partner: TILES.partner, gather: TILES.farm, liberate: TILES.ready, grow: TILES.grown,
-  invest: TILES.reachTint,
+  invest: CLIMATES.meadow.fresh,
 };
 
 /** @param {{part?:'hints'}} o what to scroll to */
@@ -19,20 +19,17 @@ export function help(app, { part }) {
   const missed = settings.unread.filter((id) => id in HINTS);
   settings.unread = [];
   app.saveSettings();
-  const text = (id) => h('p', {}, rich(fill(HINTS[id].text)));
+  const hint = (id) => fold(HINTS[id].title, h('p', {}, rich(fill(HINTS[id].text))));
   const again = button('Show hints again while I play', { onclick() {
     settings.hints = [];
     app.saveSettings();
     again.disabled = true;
   } });
-  const hints = fold('Hints', [
-    ...Object.entries(HINTS).map(([id, { title }]) => fold(title, text(id))),
-    again,
-  ], { open: part === 'hints' });
+  const hints = fold('Hints', [...Object.keys(HINTS).map(hint), again], { open: part === 'hints' });
   return {
     title: 'Help',
     body: [
-      ...missed.map((id) => h('div.box.warn', {}, h('b', {}, HINTS[id].title), text(id))),
+      missed.length > 0 && h('div.unread', {}, missed.map(hint)),
       section('How to play', '', h('ol.howto', {}, Object.entries(TUTORIAL).map(([step, o]) => h(
         'li',
         { style: { '--tile': COLOURS[step] } },

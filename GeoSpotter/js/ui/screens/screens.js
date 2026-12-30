@@ -45,9 +45,9 @@ export class Screens {
       <button id="btn-start-gps" class="toy btn go wide" type="button">${svgIcon('ui:map-pin')}${W.gps}</button>
       <button id="btn-start-sim" class="toy btn wide" type="button">${W.demo}</button>
       <p id="intro-note" class="card"></p>
-      ${foldOf('', W.how, `<div class="steps">${W.steps.map(({ icon, hue, text }) => `<p>${pebble(icon, { hue })}<span>${text}</span></p>`).join('')}</div>`)}
-      ${foldOf('', W.privacy, `<p>${W.privacyText}</p>`)}
-      ${foldOf('', W.credits, `<p>${credits(false)}</p>`)}
+      ${foldOf('', 'ui:camera', W.how, `<div class="steps">${W.steps.map(({ icon, hue, text }) => `<p>${pebble(icon, { hue })}<span>${text}</span></p>`).join('')}</div>`)}
+      ${foldOf('', 'ui:lock', W.privacy, `<p>${W.privacyText}</p>`)}
+      ${foldOf('', 'ui:info', W.credits, `<p>${credits(false)}</p>`)}
       <p class="small-print">${credits(true)}</p>`;
     for (const id of ['btn-status-sim', 'btn-error-sim']) $(id).textContent = WORDS.loading.demo;
     $('btn-start-gps').addEventListener('click', () => this.handlers.startGps?.());

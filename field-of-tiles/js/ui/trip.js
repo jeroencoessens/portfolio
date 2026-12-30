@@ -120,8 +120,8 @@ export class Trip {
     const away = close
       ? plural(Math.max(1, Math.round(this.steps(tile))), 'step')
       : distance(this.game.atlas.distance(walker.tile, tile));
-    const fly = button('Fly there', { tone: close ? '' : 'go', icon: 'plane', onclick: () => this.#go() });
-    const walk = button('Show me the way', { tone: 'go', icon: 'walk', onclick: () => this.guideTo(tile) });
+    const fly = button('Fly', { tone: close ? '' : 'go', icon: 'plane', onclick: () => this.#go() });
+    const walk = button('Walk', { tone: 'go', icon: 'walk', onclick: () => this.guideTo(tile) });
     this.title = h('h2', { id: 'trip-title' }, `${close ? 'Go' : 'Fly'} ${to}?`);
     this.line = h('p.soft', {}, `${where}, ${away}`);
     this.done = meter(0, { role: 'progressbar', 'aria-label': 'Flying' });

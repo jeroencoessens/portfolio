@@ -66,6 +66,8 @@ The traps are in [map.md](../.claude/rules/map.md).
 - **A thing grows with distance or with zooming out, whichever is more.** With both, far things were larger than near ones.
 - **Lights are shared:** one beam per 90 m (the thirty enclosures of London Zoo were a wall of light), one gold light per 400 m (38 in London became 15). The gold one says *that* something is rare, not what, so the surprise stays.
 - **White ground follows the weather, not the season** (owner): snow on a mild day in December felt wrong outside.
+- **At night the map is seen in blue light, not mixed with ink.** The owner found it dull and hard to read. Mixed with something dark, grass, water and streets all became the same grey; in moonlight grass stays green and water blue. In town the lamps are on: warm streets are what you find your way by, and it looks like somewhere you'd want to be.
+- **Things are told apart by how light they are.** In the sun, on a dimmed screen or for who sees colours differently, hue is the first thing to go. So a check measures it for every season, light and weather: by eye you only see the one you're in.
 - **30 pictures a second when nothing moves,** for battery and heat.
 
 **Loading**
@@ -295,7 +297,8 @@ What each thing is for: [progress.md](../.claude/rules/progress.md).
 - **Calm colours from a walk, on cream** (owner). Bright crayons of the same lightness all want to be looked at first, and white next to soft colours is the harshest thing there is. The tones are mixed in [Oklab](https://bottosson.github.io/posts/oklab/), each crayon at its own best lightness: with one for all, yellow turned to mustard and red to salmon.
 - **One typeface, [M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c)** (SIL Open Font License, 42 KB for two weights): playful without being a comic, with a really heavy weight and round ends like the pictograms. Compared on real screens with Grandstander, Sour Gummy, Baloo 2 and Zen Maru Gothic.
 - **Film keeps its own letters and stays dark** (owner): it's an object in the game, not a screen.
-- **The sign on the map is about the nearest thing you can do something with.** With animals first, you couldn't visit a stop next to one.
+- **The sign on the map is about the nearest thing you can do something with.** With animals first, you couldn't visit a stop next to one. **It says who that is, not what you can do:** the name is what you're curious about, and a camera on a gold button says *photograph* as well as the word did.
+- **Pictograms on what's always there, words on what you decide** (owner), as in [Field of Tiles](../../field-of-tiles/), the owner's other game: a caption tells you something once, and is in the way every time after that. Turned down: pictograms only. *Feed* and *Free* cost or end something, so they say so.
 - **A budget of words per page:** every line was good by itself, and together they were noise.
 - **You swipe from species to species** (owner), and choose a look by tapping its frame. Two kinds of swipes on one picture would each be right half of the time.
 - **Upright only** (owner): every screen had a second layout, so everything new had to be looked at twice. A web page can't lock an iPhone ([caniuse](https://caniuse.com/mdn-manifests_webapp_orientation), [firt.dev](https://firt.dev/notes/pwa-ios/), Dec 2026), so a card asks you to turn it.

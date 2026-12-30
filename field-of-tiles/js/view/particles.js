@@ -1,8 +1,10 @@
 /** One pool of small sprites for dust, sparks, confetti, hearts and smoke. */
 import * as THREE from 'three';
+import { uniforms } from './materials.js';
 
 const MAX = 700;
-export const SHAPE = { SOFT: 0, SQUARE: 1, HEART: 2, STAR: 3 };
+/** PUFF is soft too, but does not shine: dust, smoke and water are as light as the hour. */
+export const SHAPE = { SOFT: 0, SQUARE: 1, HEART: 2, STAR: 3, PUFF: 4 };
 
 const VERTEX = /* glsl */ `
 attribute vec4 tint;
@@ -19,6 +21,7 @@ void main() {
 }
 `;
 const FRAGMENT = /* glsl */ `
+uniform vec3 light;
 varying vec4 vTint;
 varying vec2 vInfo;
 
@@ -46,9 +49,11 @@ void main() {
   p.y = - p.y;
   float c = cos( vInfo.y ), s = sin( vInfo.y );
   vec2 turned = mat2( c, - s, s, c ) * p;
-  float a = vInfo.x < 0.5 ? soft( p ) : vInfo.x < 1.5 ? square( turned ) : vInfo.x < 2.5 ? heart( p ) : star( turned );
+  bool puff = vInfo.x > 3.5;
+  float a = puff || vInfo.x < 0.5 ? soft( p )
+    : vInfo.x < 1.5 ? square( turned ) : vInfo.x < 2.5 ? heart( p ) : star( turned );
   if ( a * vTint.a < 0.01 ) discard;
-  gl_FragColor = vec4( vTint.rgb, a * vTint.a );
+  gl_FragColor = vec4( puff ? vTint.rgb * light : vTint.rgb, a * vTint.a );
 }
 `;
 
@@ -69,7 +74,7 @@ export class Particles {
     this.points = new THREE.Points(g, new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { scale: { value: 1 } },
+      uniforms: { scale: { value: 1 }, light: uniforms.light },
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
     }));

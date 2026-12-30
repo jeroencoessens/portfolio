@@ -26,7 +26,7 @@ function steer(tile) {
 function build() {
   const { panels, game } = app;
   const price = (b) => Number(b.ariaLabel.match(/, (\d+)/)[1]);
-  const options = [...panels.el.querySelectorAll('[aria-label^="Build "]:not(:disabled)')];
+  const options = [...panels.el.querySelectorAll('footer .price:not(:disabled)')];
   const choice = game.missions.active?.kind === 'BUILD'
     ? options.sort((a, b) => price(a) - price(b))[0]
     : (options.find((b) => /Forest|Sanctuary|Reserve|Township/.test(b.ariaLabel)) ?? options[0]);
@@ -41,6 +41,12 @@ function talk() {
   const answer = panels.el.querySelector('.answers .btn');
   if (answer) answer.click();
   else panels.close();
+  run(0.3);
+}
+
+/** Any other menu opens by itself, to show you something. */
+function look() {
+  app.panels.close();
   run(0.3);
 }
 
@@ -78,12 +84,9 @@ export function play(minutes, until = () => false) {
   }
   const end = game.playTime + minutes * 60;
   while (game.playTime < end && !until()) {
-    if (app.panels.name === 'build') {
-      build();
-      continue;
-    }
-    if (app.panels.name === 'talk') {
-      talk();
+    app.reveal.el?.querySelector('.go').click();
+    if (app.panels.name) {
+      ({ build, talk }[app.panels.name] ?? look)();
       continue;
     }
     const goal = game.tutorial.goal();

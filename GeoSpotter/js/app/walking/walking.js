@@ -56,7 +56,6 @@ movement.on('weekly', ({ km: k }) => {
       icon: 'ui:route',
       hue: HUE_OF.page.walks,
       title: say(WORDS.moment.week, k),
-      sub: WORDS.moment.weekSub,
       dots: M.WEEKLY_KM.map((g) => movement.weekReached().includes(g)),
       rewards: rewardIcons(items),
     });

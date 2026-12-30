@@ -62,9 +62,9 @@ export function lineChart({ label, x: formatX, y: formatY }) {
     const dot = (p, props) => svgEl('circle', { r: 4.5, cx: px(p.x), cy: py(p.y), ...props });
     const last = lines.map(({ color }, i) => dot(ends[i], { fill: color }));
     const dots = lines.map(({ color }, i) => dot(ends[i], { fill: color, class: 'at' }));
-    const labels = ends.length === 1 || Math.abs(py(ends[0].y) - py(ends[1].y)) > APART
-      ? ends.map(({ x, y }) => svgEl('text', { class: 'end', x: px(x) - 9, y: py(y) - 8, 'text-anchor': 'end' }, formatY(y)))
-      : [];
+    const name = ({ x, y }) =>
+      svgEl('text', { class: 'end', x: px(x) - 9, y: py(y) - 8, 'text-anchor': 'end' }, formatY(y));
+    const labels = ends.length === 1 || Math.abs(py(ends[0].y) - py(ends[1].y)) > APART ? ends.map(name) : [];
     frame = { px, py, maxX, width, cross, dots };
     svg.replaceChildren(...grid, ...times, cross, ...paths, ...last, ...dots, ...labels);
     leave();

@@ -60,7 +60,7 @@ export class Hints {
     settings.unread = [...settings.unread.filter((other) => other !== id), id];
     if (!settings.hints.includes('help')) {
       settings.hints.push('help'); // say it once
-      hud.notes.say(rich('Your hints are under <b>Help</b>'), { icon: 'help' });
+      hud.notes.say(rich('Your hints are under :help:Help'), { icon: 'help' });
     }
     this.app.saveSettings();
   }

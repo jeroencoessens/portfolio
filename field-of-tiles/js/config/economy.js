@@ -66,7 +66,7 @@ export const UNITY_ECONOMY = {
     perTick: 1, // every `interval`, on peaceful tiles and farms outside your reach
     interval: 0.5, // seconds
     lowSignups: 0, // with fewer signups than this ...
-    lowInterval: 0.5, // ... it comes this fast, so you can found a new Partner
+    lowInterval: 0.5, // ... it comes this fast, so you can find a new Partner
     whileAutoWalking: true,
     autoWalkPerSecond: 1,
   },

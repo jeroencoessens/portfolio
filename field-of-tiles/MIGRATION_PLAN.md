@@ -9,7 +9,7 @@ Source: `MyVeganWorld/` in the separate VeganWorld project (Unity 6000.5, URP, m
 | Proportional truth | About 35% of the planet's habitable tiles are animal farming. At life size that is 38 million km², the figure from Our World in Data. Every number in the game links to its source. |
 | The economy | Same costs, growth curves, timers and rewards as the shipped Unity scene, in **one editable file**, covered by parity tests. |
 | Sandbox on a hexagon planet | Same tile grid and numbering, same Earth colours and masks, same walking speeds. |
-| Visual identity | Flat olive hexes with thin dark edges, flat red farms with fences and red barns, purple "ready" tiles, lime partner tiles, long soft shadows, Wolfer in a blue jumper. Menus use the Unity palettes. |
+| Visual identity | Flat olive and straw hexes with thin darker edges, flat red farms with fences and red barns, purple "ready" tiles, lime partner tiles, long soft shadows, Wolfer in a blue jumper. Menus use the Unity palettes. |
 | Soft education | Facts are offered when something happens in the game and never block play. |
 
 ## 2. Technology choices
@@ -39,12 +39,13 @@ js/sim/      the rules: game, states, hexasphere, worldgen, rng, vector, walker,
              requests, stars, clock, wild and days (what goes on while the game is closed),
              impact, save, bot (the automatic player behind the forecast)
 js/view/     scene puts everything together, reactions shows what happens in the game
-             planet, ground, sky, life             the planet and what moves over it
+             planet, ground, life                  the planet and what moves over it
+             daytime, sky, shadows, lamps          sun and moon, and the lights at night
              space                                 small pictures of the planet for the menus
              props, models, shapes, things         what stands on the tiles
              animals, bodies, creatures            animals
              people, characters, player, vehicles  people
-             markers, particles, effects, camera, portraits, materials, place, motion, pace
+             markers, particles, effects, camera, portraits, materials, copies, place, motion, pace
 js/ui/       hud puts the screen together: resources, quest, notes, tools, actions, questions
              situation   what you can do right here
              panels      opens the menus in menus/, one file for each
@@ -138,14 +139,17 @@ Where it makes sense, each one has a number or switch in `config/economy.js`.
 19. **Two save problems are gone.** In Unity, buildings far away earn nothing after loading until you come near, and an unfinished mission is replaced by a new random one.
 20. **You begin where you like.** Unity always starts in Germany. Here the first screen is the planet: tap a place, or pick a city. The game suggests Vienna, because there is a lot of red land around it. Planets from before this change keep their start.
 21. **Pity became insight.** You also get it at crops, at a forest and from a talk, and there nobody deserves pity. It is what you learn from people, animals and places. In the code and in saves it is still `PITY`, so older planets keep working.
-22. **More life on the planet.** The colours of the land are those of Unity. The coasts, the shadows of clouds, the sloping edges of the tiles, the light on the globe, and the birds and butterflies over freed land are ours. When you free a tile, the colours come back in a wave.
-23. **One quiet interface.** The Unity screens have a colour for every button. Here everything that is always there looks the same, and a colour means that something can be done now.
+22. **More life on the planet, and more light.** The land has the colours of the same picture of the Earth as in Unity, brought up to daylight, because on a phone the originals were almost black. The coasts, the shadows of clouds, the sloping edges of the tiles, the light on the globe, and the birds and butterflies over freed land are ours. When you free a tile, the colours come back in a wave.
+23. **One quiet interface.** The Unity screens have a colour for every button. Here everything that is always there looks the same and has an icon instead of a word, and a colour means that something can be done now.
 24. **Every building has three looks.** They cost and earn the same. The build menu shows them as pictures, and suggests another one each time. Animals have their favourites, and those come to see it first.
 25. **A strong Partner is heard further away.** In Unity a higher level only makes the area larger. Here the farms around you take the step as well, and you free them in one wave (`farm.waveEvery`).
 26. **What you did in real life counts once a day.** In Unity it frees land as often as you press the button. Here each of the three actions brings votes and a credit, and frees the tiles that are ready (`liberation.activismPerTile`).
 27. **Labels wait until you come close.** Unity writes above everything in view. Here at most four things have words, and the rest is a small sign.
-28. **A quicker start.** With fewer than 30 signups, insight comes four times as fast, so you can always found a new Partner soon. After the tutorial you have 60 insight (`pity.lowSignups`, `tutorial.insightReward`).
+28. **A quicker start.** With fewer than 30 signups, insight comes four times as fast, so you can always find a new Partner soon. After the tutorial you have 60 insight (`pity.lowSignups`, `tutorial.insightReward`).
 29. **Buildings open one by one.** Unity shows all of them at once. Here four of them wait for a star (`stars.on`).
+30. **Where nobody helps you, there is one button.** Outside your reach a Partner is all you can build, for one of four prices. Here the menu says so, shows what this Partner would open, and has one green button.
+31. **Every climate looks like itself.** In Unity the land under a farm is red and nothing else. Here you also see where on Earth it stands: snow, tundra, desert or jungle, each with its own plants.
+32. **Day and night.** Unity has a sun that can turn, but it is switched off in the shipped scene. Here it goes around the planet, a day takes ten minutes, and at night the windows are lit. It changes nothing in the rules.
 
 ## 7. Added after the move: people, and reasons to come back
 
@@ -192,5 +196,6 @@ The rules behind them, worth keeping when you add something:
 - `tests/play.js` plays the real page through its own buttons, talks included. The tutorial was completed this way on three planet sizes.
 - Starting was checked from all 75 cities on four planet sizes: always in the same region, and with the tutorial working. Planets from the version before were loaded without changes.
 - The first ten minutes were measured in the 57 cities that the game offers as a start, on twelve planets each. The README has the results.
-- Layouts were checked at 15 sizes from 320 × 568 to 2560 × 1440 pixels, upright and sideways, in an emulated viewport: nothing overlaps, nothing is cut off, and how much of the middle stays free.
+- Layouts were checked at 15 sizes from 320 × 568 to 2560 × 1440 pixels, upright and sideways, in an emulated viewport: nothing overlaps, nothing is cut off, every text fits its button, also with very high prices, and how much of the middle stays free.
+- The colours of the land were looked at in 26 places, and the light at nine hours of the day. Through a dark filter, farms still show at once by day, at dusk and at night, in four climates. While the sun moves, less than 1% of the picture flickers.
 - The first minutes, the Today menu, a talk and the version on the home screen were also tried in Safari in the iPhone simulator (iOS 27). A real phone was not part of these checks.

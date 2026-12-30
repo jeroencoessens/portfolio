@@ -7,7 +7,7 @@ import { WORDS } from '../../data/screens/words.js';
 import { BONDS, PAIRS } from '../../data/wildlife/pairs.js';
 import { filmFrame, framePicture, speciesFrame } from '../film/film.js';
 import { cap, esc, itemIcon, say, sayMany } from '../base/format.js';
-import { fold, foldOf, gains, howFarLine, openFold, pebble } from '../base/pieces.js';
+import { fold, foldLine, gains, howFarLine, openFold, pebble } from '../base/pieces.js';
 import { chanceText, homeText, lookButton } from './finding.js';
 
 const W = WORDS.pairs;
@@ -63,7 +63,7 @@ export function pairsPage(d, joined) {
   const list = pairList(PAIRS, { saved: pairs, collection, byId, regions: ctx.regions, groups: CONFIG.GROUPS });
   const row = (pair) => {
     const is = pair.id === joined ? 'joined' : pairs.stateOf(pair, collection);
-    return foldOf(`name="pair" data-fold="pair/${pair.id}" data-pair="${pair.id}" data-state="${is}"`, pairLine(pair, d), duo(pair, d) + inside(pair, d, is === 'joined'));
+    return foldLine(`name="pair" data-fold="pair/${pair.id}" data-pair="${pair.id}" data-state="${is}"`, pairLine(pair, d), duo(pair, d) + inside(pair, d, is === 'joined'));
   };
   const part = (title, some) => (some.length ? `<section>${title && `<h3>${title}<span>${some.length}</span></h3>`}<div class="pair-list">${some.map(row).join('')}</div></section>` : '');
   const bonds = Object.values(BONDS).map(({ name, icon, hue, text }) => `<li class="row">${pebble(icon, { hue })}<span class="row-words"><b>${name}</b><br>${text}</span></li>`);
@@ -76,5 +76,5 @@ export function pairsPage(d, joined) {
     ${part(W.none, list.here)}
     ${part(W.far, list.far)}
     ${list.elsewhere ? `<p class="quiet">${sayMany(W.elsewhere, list.elsewhere)}</p>` : ''}
-    ${fold('bonds', W.bonds, `<ul>${bonds.join('')}</ul>`)}`;
+    ${fold('bonds', 'ui:pair', W.bonds, `<ul>${bonds.join('')}</ul>`)}`;
 }

@@ -16,6 +16,7 @@ import {
   SOLID, STYLES, TUTORIAL, VEHICLES, WILD,
 } from '../js/config/content.js';
 import { FRIENDS, GOALS, QUESTIONS } from '../js/config/daily.js';
+import { DAY, HOURS } from '../js/config/look.js';
 import { FARMERS, LOCALS, WORRIES } from '../js/config/farmers.js';
 import { LAWS } from '../js/config/laws.js';
 import { COMPLETE, OPENS, STARS } from '../js/config/stars.js';
@@ -402,6 +403,34 @@ export const tests = [
     const { current } = learner.tutorial;
     equal([current, learner.tutorial.goal().target], ['grow', farm], 'the first Forest is on freed land');
     equal(learner.buildOptions(farm).map((o) => o.price), [e.tutorial.forestCost], 'at the price the tutorial names');
+  }],
+
+  ['Where nobody helps you, you can only find a Partner, and it brings what was promised', () => {
+    for (const onlyFreed of [false, true]) {
+      const e = econ();
+      Object.assign(e.build, { onlyFreed });
+      const g = newGame({ e });
+      const farmed = (t) => g.state[t] === STATE.FARMED && !g.isHub(t);
+      const near = (t) => g.sphere.neighboursOf(t);
+      const lonely = (t) => g.isSite(t) && [t, ...near(t)].every((n) => !g.reach[n]);
+      const mixed = (t) => near(t).some(farmed) && near(t).some(g.isSite, g);
+      const tile = g.nearest(g.tutorial.home, (t) => lonely(t) && mixed(t), 40);
+      equal([...new Set(g.buildOptions(tile).map((o) => o.type))], ['PARTNER'], 'all you can build');
+      const { farms, sites } = g.prospects(tile);
+      ok(farms > 0 && sites > 0 === !onlyFreed, 'something to free, and to build on unless only freed land counts');
+      g.resources.PITY = 1000;
+      ok(g.build(tile, 'PARTNER', 'PITY'), 'a Partner far from the others');
+      const opened = g.sphere.within(tile, e.partner.startReach);
+      equal([farms, sites], [g.canChange, g.isSite].map((test) => opened.filter(test, g).length), 'farms and sites');
+    }
+  }],
+
+  ['The day passes in order, and every hour has all its light', () => {
+    const order = (hours) => hours.every((hour, i) => hour >= 0 && hour < 24 && !(hour <= hours[i - 1]));
+    ok(order(DAY.map((part) => part.from)) && DAY.every((part) => part.minutes > 0), 'the parts of the day');
+    ok(order(HOURS.map((entry) => entry.hour)), 'the hours');
+    const parts = Object.keys(HOURS[0]).sort();
+    for (const entry of HOURS) equal(Object.keys(entry).sort(), parts, `${entry.hour} o'clock`);
   }],
 
   ['Income every 20 seconds: floor(rate x 20) + one per Partner', () => {

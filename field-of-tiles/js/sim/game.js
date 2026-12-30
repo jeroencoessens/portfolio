@@ -490,6 +490,16 @@ export class Game {
     return Object.entries(build.inside).map(([type, o]) => ({ type, ...o })).filter(possible);
   }
 
+  /** What a first Partner on this tile would open: farms to free, and tiles to build on. */
+  prospects(tile) {
+    const { build, partner } = this.econ, around = this.sphere.within(tile, partner.startReach);
+    const free = (t) => this.isSite(t) && (this.state[t] === STATE.FREED || !build.onlyFreed);
+    return {
+      farms: around.filter((t) => this.state[t] === STATE.FARMED && !this.isHub(t)).length,
+      sites: around.filter(free).length,
+    };
+  }
+
   /** @param {string} [style] one of STYLES */
   build(tile, type, resource, style) {
     if (!this.isSite(tile)) return false;

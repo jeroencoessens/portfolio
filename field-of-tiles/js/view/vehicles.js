@@ -4,10 +4,11 @@
  * +z is the front, a boat floats at y = 0 and a bus stands there. The seat is in SEATS (player.js), or `seat` here.
  */
 import * as THREE from 'three';
+import { LAMP } from '../config/look.js';
 import { Shape } from './shapes.js';
 import { solid } from './materials.js';
 
-const GLASS = '#36506b', SCREEN = '#9fd0ee', BLACK = '#2c2c2e', CHROME = '#d9d4c8', LAMP = '#fff6c8';
+const GLASS = '#36506b', SCREEN = '#9fd0ee', BLACK = '#2c2c2e', CHROME = '#d9d4c8', BULB = '#fff6c8';
 const WOOD = '#8f5a30', WOOD_DARK = '#6e4128', PLANK = '#c08a55', CREAM = '#f4f1ea', YELLOW = '#ffd23a';
 const ASIDE = [0, 0, Math.PI / 2]; // a tube on its side
 const SIDES = [-1, 1];
@@ -41,10 +42,13 @@ function wheels(s, x, places, { r = 0.36, y = r, width = 0.26 } = {}) {
   return s;
 }
 function windows(s, x, y, places, width, height) {
-  for (const side of SIDES) for (const z of places) s.box(0.04, height, width, GLASS, { at: [side * x, y, z] });
+  for (const side of SIDES) for (const z of places) {
+    s.box(0.04, height, width, GLASS, { at: [side * x, y, z], glow: '#c98a3a' });
+  }
   return s;
 }
-const lamps = (s, x, y, z) => SIDES.forEach((side) => s.ball(0.14, LAMP, { at: [side * x, y, z], size: [1, 1, 0.4] }));
+const headlight = (s, x, y, z) => s.ball(0.14, BULB, { at: [x, y, z], size: [1, 1, 0.4], glow: LAMP });
+const headlights = (s, x, y, z) => SIDES.forEach((side) => headlight(s, side * x, y, z));
 
 /** The straight part, with a point in front and maybe behind. */
 function hull(s, color, { w = 1.7, h = 0.6, d = 3.2, z = -0.2, bow = 1.5, stern = 0 } = {}) {
@@ -54,6 +58,7 @@ function hull(s, color, { w = 1.7, h = 0.6, d = 3.2, z = -0.2, bow = 1.5, stern 
     const at = [0, h / 2 - 0.18, z + (side * d) / 2], turn = [(side * Math.PI) / 2, 0, 0];
     s.cone(w / 2, long, color, { at, turn, size: [1, 1, h / w], sides: 4 });
   }
+  s.lamp([0, h + 0.1, z + d / 2 + bow * 0.4]);
   return s;
 }
 /** A sail between three corners, with stripes across from the first. */
@@ -95,7 +100,7 @@ function schoolBus(s, { body, roof, front, bands }) {
     .box(1.45, 0.46, 0.05, GLASS, { at: [0, 1.12, 0.98] })
     .box(1.25, 0.4, 0.05, GLASS, { at: [0, 1.14, -1.79] });
   for (const [color, y, h] of bands) s.box(1.79, h, 2.79, color, { at: [0, y, -0.4] });
-  lamps(s, 0.6, 0.72, 1.74);
+  headlights(s, 0.6, 0.72, 1.74);
   windows(s, 0.885, 1.13, [-1.46, -0.94, -0.42, 0.1, 0.62], 0.4, 0.42);
   return wheels(s, 0.79, [-1.2, 1.15]);
 }
@@ -189,7 +194,7 @@ const MODELS = {
       .box(1.45, 0.42, 0.06, GLASS, { at: [0, 1.15, 1.5] })
       .box(1.3, 0.38, 0.06, GLASS, { at: [0, 1.15, -1.6] })
       .box(1.8, 0.14, 0.12, CHROME, { at: [0, 0.32, 1.66] });
-    lamps(s, 0.55, 0.72, 1.66);
+    headlights(s, 0.55, 0.72, 1.66);
     windows(s, 0.86, 1.15, [-1.05, -0.2, 0.65], 0.68, 0.4);
     wheels(s, 0.78, [-1.05, 1.05]);
   } },
@@ -202,7 +207,7 @@ const MODELS = {
       .box(1.54, 0.14, 0.14, '#e0338c', { at: [0, 1.54, 1.42] })
       .box(1.3, 0.38, 0.06, GLASS, { at: [0, 1.15, -1.56] })
       .box(1.78, 0.14, 0.12, CHROME, { at: [0, 0.32, 1.62] });
-    lamps(s, 0.56, 0.68, 1.61);
+    headlights(s, 0.56, 0.68, 1.61);
     windows(s, 0.82, 1.14, [-1.1, -0.36, 0.38], 0.6, 0.38);
     wheels(s, 0.77, [-1.0, 1.05]);
     const paint = [
@@ -227,8 +232,8 @@ const MODELS = {
       .box(1.2, 0.5, 0.12, WOOD, { at: [0, 1.0, -1.02] })
       .box(1.44, 0.12, 2.5, '#f4c430', { at: [0, 1.6, -0.14] })
       .box(1.42, 0.86, 0.08, '#f4c430', { at: [0, 0.78, -1.36] })
-      .box(0.55, 0.22, 0.04, GLASS, { at: [0, 1.24, -1.4] })
-      .ball(0.14, LAMP, { at: [0, 0.84, 1.14], size: [1, 1, 0.5] });
+      .box(0.55, 0.22, 0.04, GLASS, { at: [0, 1.24, -1.4] });
+    headlight(s, 0, 0.84, 1.14);
     for (const x of SIDES) {
       s.limb([x * 0.56, 0.95, 1.08], [x * 0.62, 1.64, 0.95], 0.03, 0.03, BLACK)
         .limb([x * 0.64, 0.78, -0.3], [x * 0.64, 1.64, -0.3], 0.03, 0.03, BLACK);

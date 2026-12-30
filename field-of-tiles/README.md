@@ -116,7 +116,8 @@ Nothing is locked, and no part of the world is finished.
 
 - **You choose where to begin.** The first screen suggests Vienna, with a lot of red land around it. You can also pick one of 56 other cities or tap any place on the planet. They are mostly the less famous ones, such as Sofia, Kigali and Kathmandu. Your first Partner stands on the best free tile nearby, in the same region. A saved planet has the name of the city where it began, and on the title screen you can zoom in and begin somewhere else.
 - **You can fly anywhere, for free.** The menu Travel (V) shows who wants to talk, and every region as a picture from space. A tap on a region opens its page, with its stars and laws, who lives there, and where you can go: 75 cities in all, and your own Partners. On the globe you tap them. The eye there hides all names and faces, for a clear view of the planet.
-- **Every flight asks first**, wherever you press it. A card then shows where you are going until you stand on the ground, and "Fly back" brings you back. What is close by you can also walk to: "Show me the way" gives you an arrow.
+- **Every flight asks first**, wherever you press it. A card then shows where you are going until you stand on the ground, and "Fly back" brings you back. What is close by you can also walk to: "Walk" gives you an arrow.
+- **Where nobody helps you yet, you look for a Partner.** It is all you can build there, so the green button says so. Its menu tells how many tiles you could build on and how many farms you could free, and a golden line on the planet shows the land this Partner would open.
 - **Every region has a guardian with a vehicle from there**, such as a felucca on the Nile or a school bus on the Great Plains. One bus is as fast as another, so this is about how they look. In the shop you choose between the ones you have.
 - **Every region teaches something that works everywhere.** Talk with one farmer in Niger, and wild places take 20% less time on the whole planet.
 
@@ -323,15 +324,27 @@ The planet is what people come for, and they drag and tap in the middle of the s
 
 **An explanation waits behind a question mark**, and lists that you rarely need are folded.
 
-**Every colour has one meaning.** Dark olive is what is always there. Green is the next step, on the planet and in the menus: Build, Continue, Fly there. Gold waits for you, turquoise is a guardian, purple is ready to be freed, and red is only for farms.
+**Every colour has one meaning.** Dark olive is what is always there. Green is the next step, on the planet and in the menus: Build, Continue, Fly. Gold waits for you, turquoise is a guardian, purple is ready to be freed, and red is only for farms.
 
 **Only what you can press has a raised edge.** It goes down under your finger. A price that you cannot pay yet fills up like a bar until you can.
 
-**An icon, a number or a bar goes before a word.** The same word never stands on every row of a menu. Screen readers still get the words, from `aria-label`.
+**An icon, a number or a bar goes before a word.** What is always on screen has only an icon, and the coloured button its one word. The same word never stands on every row of a menu. Screen readers still get the words, from `aria-label`, and the mouse shows them. A text that sends you to a menu shows its icon: `:travel:Travel`.
+
+**One style for everything.** At the top of [`css/base.css`](css/base.css) are the six sizes of text, of which 14 pixels is the smallest, and the corners: a menu is rounder than a card in it, and a card rounder than what it holds. `js/ui/parts.js` has the pieces, so a new menu looks like the others by itself:
+
+| Piece | For |
+|---|---|
+| `hero` | the one big number of a menu |
+| `card` | something with a picture, to tap or to look at |
+| `figure` | a number and what it means |
+| `fold` | a row that opens in place |
+| `entry` | a row that opens another menu |
+
+An arrow at the end of a row always means that it opens something. A text always fits its button, also with a high price on a phone of 320 pixels.
 
 **A message says only what is new**, and one at a time. What you know already just happens, with a sound or a small movement. Confetti is for land you freed, new levels and new vehicles.
 
-**Animations, vibration and sound each have a switch** under Settings. The game also follows a device that asks for less motion (`js/view/motion.js`).
+**Animations, vibration and sound each have a switch** under Settings, and the time of day can stand still. The game also follows a device that asks for less motion (`js/view/motion.js`).
 
 Two rules keep the menus scrolling smoothly:
 
@@ -340,11 +353,46 @@ Two rules keep the menus scrolling smoothly:
 
 ### What the planet looks like, and what it costs
 
+A calm, light country, in which only what matters is bright. All its colours are in [`js/config/look.js`](js/config/look.js):
+
+- **The land comes from a picture taken in space**, which is far too dark to walk on. `LAND` makes daylight of it: the darker a tile was, the lighter it gets, so sand and snow stay as they are and every region keeps its own colour.
+- **Every climate has its own land and plants**: ice, tundra, taiga, meadow, jungle, savanna, steppe and desert. The game finds them in the same picture, together with how far north or south a tile lies. `CLIMATES` says what each one looks like, and how much of the picture still shows.
+- **A farm stands on that land too.** It is a red yard, and around it you see what was there before: snow in the north, sand in the desert.
+- **What you do shows.** Dust next to farms, and the fresh colour of the climate in your reach and around land you freed.
+- **What you have to tell apart differs in how light it is, not only in its hue.** That is what makes it readable at night, on a dimmed screen, and for whoever sees red and green alike. From light to dark: land, farms, hubs. The sea is about as dark as a farm, and blue.
+- **The line around a tile is a darker shade of its own colour**, never black.
+- **From far away the same colours are deeper**, so every red tile stands out on the globe, and the sea on the dark sky.
+- **The arrow, the goal and the edge of your reach are gold.** The tile you stand on has a white edge.
+
+To check a change, stand near Vienna, Kathmandu, Paramaribo and Khartoum, and run this in the browser console. You should still see at once which tiles are farms:
+
+```js
+document.documentElement.style.filter = 'brightness(.38) sepia(.35)'
+```
+
 `js/view/planet.js` draws all tiles at once, also for the small pictures from space in the menus (`space.js`). Coasts, waves, cloud shadows, the edges of the tiles and the light on the globe are small functions in its shader, and cost almost nothing. What stands on the tiles costs more: that is drawn around the player only, and in less detail further away (`props.js`, `shapes.js`). Butterflies and birds live on the land you freed (`life.js`).
 
-A picture has to be ready within 16 ms for 60 pictures a second. On a computer with an Apple M4 it takes about 4 ms while you stand and 8 ms while you run. When a device cannot keep up, the game takes away detail step by step (`pace.js`).
+A picture has to be ready within 16 ms for 60 pictures a second. On a computer with an Apple M4 it takes about 4 ms while you stand and 8 ms while you run, by day and by night. When a device cannot keep up, the game takes away detail step by step (`pace.js`).
 
 Open http://localhost:8080/gallery.html to see every model, every vehicle and every farmer on one page.
+
+### Day and night
+
+The sun goes around the planet, so it is always morning somewhere, and on the globe you see the night side with the lights of the towns. Where you are, a day takes ten minutes: one of dawn, four and a half of day, one and a half of dusk and three of night. Every visit begins in the morning. In Settings you can keep it day, evening or night.
+
+It only changes what you see. Goals, wild places and everything else in the game follow the real clock.
+
+- **The light is in `look.js`.** `DAY` says how long each part takes. `HOURS` says what the light is like at ten hours of the day, from the colour of the sun to the mist, and in between it changes gradually. For another moment, add an entry.
+- **At night the lamps go on**, in houses, towns, vehicles and Wolfer's hand. Fireflies and crickets come out, birds and butterflies sleep.
+- **A light in a model takes one word.** `glow` makes any part of it shine at night. `s.lamp([x, y, z], { size: 0.1, pool: 6 })` hangs up a lamp that also lights the ground, up to 6 units away. The light of all lamps is one small picture (`lamps.js`), so more lamps cost almost nothing.
+- **The water mirrors the sky**, with a path of light below the sun and the moon (`planet.js`).
+- **Shadows lie still while the sun moves** (`shadows.js`), otherwise their edges would crawl all day.
+
+To look at one hour, run this in the browser console, and with `null` time goes on:
+
+```js
+fieldOfTiles.view.daytime.always = 18
+```
 
 ## Controls
 
@@ -371,7 +419,7 @@ Open http://localhost:8080/gallery.html to see every model, every vehicle and ev
 tools/node.sh tests/run.mjs
 ```
 
-It takes about a second. Without Node or VS Code, open http://localhost:8080/tests/ instead. The tests check the rules against the Unity numbers, so they keep passing when you use `OUR_CHANGES`.
+It takes a few seconds. Without Node or VS Code, open http://localhost:8080/tests/ instead. The tests check the rules against the Unity numbers, so they keep passing when you use `OUR_CHANGES`.
 
 [`tests/play.js`](tests/play.js) plays the real page through its own buttons, which helps after changes to the interface.
 

@@ -15,8 +15,8 @@ GeoSpotter is a game you play outside: **Pokémon GO meets a field guide**, on t
 
 - **You** walk to a park and photograph a robin. It goes into your collection, as a frame of film. You free animals from places that use them, they heal while you walk, and then you let them go.
 - **Two apps, one world.** The **web version** is live and leads: every idea and rule starts there. The **Unity app** (iPhone first) follows the same rules. It exists because only an app can count your walks with the phone in your pocket.
-- **Status:** both can be played from start to end. The web is at build 30, the app at 29. The app has only run on a Mac and in the iPhone simulator so far. What changed in each build: [HISTORY.md](HISTORY.md).
-- **Next:** play it on a phone; once it's settled, bring build 30 to the app and put that on an iPhone. Then more animals of the night and more pairs outside Europe, lost rolls with a story, comparing collections, and walks that count while the app is closed.
+- **Status:** both can be played from start to end. The web is at build 31, the app at 29. The app has only run on a Mac and in the iPhone simulator so far. What changed in each build: [HISTORY.md](HISTORY.md).
+- **Next:** play it on a phone; once it's settled, bring builds 30 and 31 to the app and put that on an iPhone. Then more animals of the night and more pairs outside Europe, lost rolls with a story, comparing collections, and walks that count while the app is closed.
 
 ## 2. The vision
 
@@ -69,11 +69,12 @@ Part by part, with its code and how to add to it: [FEATURES.md](FEATURES.md). Ev
 
 ## 4. Where it stands
 
-Everything in section 3 works in both apps, but for what build 30 brought. What differs:
+Everything in section 3 works in both apps, but for what builds 30 and 31 brought. What differs:
 
 | | Web | App |
 |---|---|---|
 | Film boxes, the shop, *Surer now!*, a species in 3D and its page with tabs | yes | not yet (build 30) |
+| Moonlit nights, pictograms instead of words | yes | not yet (build 31) |
 | Hills | yes | not yet |
 | Short buzzes · less motion | not on iPhones · yes | not yet: both need a small native plugin |
 | Counting walks while closed | can't | not yet: the reason for the app |

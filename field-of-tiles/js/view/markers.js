@@ -1,5 +1,6 @@
 /** Signs on the ground: current tile, goal, edge of your reach, and the compass arrow. */
 import * as THREE from 'three';
+import { SIGNS } from '../config/look.js';
 
 const LIFT = 0.035; // above the ground
 const GLOW = 1.7; // seconds
@@ -24,6 +25,11 @@ void main() {
 }
 `,
 };
+
+/** A flat arrow that points at -z. @param {number} rim how much wider than the arrow itself */
+const arrow = (rim) => new THREE.ShapeGeometry(new THREE.Shape([
+  [0, 0.6 + rim * 1.7], [0.4 + rim * 1.3, -0.44 - rim], [0, -0.22 - rim * 0.9], [-0.4 - rim * 1.3, -0.44 - rim],
+].map(([x, y]) => new THREE.Vector2(x, y)))).rotateX(-Math.PI / 2);
 
 /** All sides of a tile, as [tile, side]. */
 const around = (sphere, tile) => Array.from({ length: sphere.sides(tile) }, (_, side) => [tile, side]);
@@ -51,10 +57,11 @@ export class Markers {
   constructor(scene) {
     this.group = new THREE.Group();
     scene.add(this.group);
-    this.edge = this.#sign(flat('#ffd23a', 0.75), 1);
-    this.glow = this.#sign(flat('#ffd23a', 0), 1);
-    this.here = this.#sign(flat('#ffffff', 0.35), 2);
-    this.goal = this.#sign(flat('#ffe14a', 0.9), 2);
+    this.edge = this.#sign(flat(SIGNS.goal, 0.95), 1);
+    this.glow = this.#sign(flat(SIGNS.goal, 0), 1);
+    this.planned = this.#sign(flat(SIGNS.goal, 1), 2);
+    this.here = this.#sign(flat(SIGNS.here, 1), 2);
+    this.goal = this.#sign(flat(SIGNS.goal, 1), 2);
     this.glowUntil = 0;
     this.beam = this.#pointer(
       new THREE.CylinderGeometry(1.5, 1.5, 9, 24, 1, true).translate(0, 4.5, 0),
@@ -67,12 +74,10 @@ export class Markers {
         blending: THREE.AdditiveBlending,
       }),
     );
-    // Points at -z.
-    const arrow = new THREE.Shape([[0, 0.42], [0.27, -0.3], [0, -0.14], [-0.27, -0.3]].map(
-      ([x, y]) => new THREE.Vector2(x, y),
-    ));
-    this.compass = this.#pointer(new THREE.ShapeGeometry(arrow).rotateX(-Math.PI / 2), flat('#ff1212', 0.95));
-    this.compass.renderOrder = 3;
+    this.compass = this.#pointer(arrow(0), flat(SIGNS.goal, 1));
+    const rim = new THREE.Mesh(arrow(0.1), flat(SIGNS.rim, 0.85));
+    this.compass.add(rim);
+    [rim.renderOrder, this.compass.renderOrder] = [3, 4];
   }
 
   #sign(material, order) {
@@ -93,6 +98,7 @@ export class Markers {
     this.game = game;
     this.place = place;
     this.here.tile = this.goal.tile = null;
+    this.plan(-1);
     this.centre = null;
   }
 
@@ -108,14 +114,23 @@ export class Markers {
     this.#draw(sign, tile < 0 ? [] : around(this.game.sphere, tile), inner, outer);
   }
 
-  /** The line around your reach, near the player. */
+  /** The line around these tiles. @param {(tile:number) => boolean} inside */
+  #border(sign, tiles, inside, inner) {
+    const { sphere } = this.game;
+    const outer = ([t, side]) => !inside(sphere.neighbours[t * 6 + side]);
+    this.#draw(sign, tiles.filter(inside).flatMap((t) => around(sphere, t).filter(outer)), inner, 0.985);
+  }
+  /** Around your reach, near the player. */
   #reachEdge(centre) {
     const { sphere, reach } = this.game;
     this.centre = centre;
-    const sides = [centre, ...sphere.within(centre, EDGE)]
-      .filter((t) => reach[t])
-      .flatMap((t) => around(sphere, t).filter(([, side]) => !reach[sphere.neighbours[t * 6 + side]]));
-    this.#draw(this.edge, sides, 0.93, 0.985);
+    this.#border(this.edge, [centre, ...sphere.within(centre, EDGE)], (t) => reach[t] > 0, 0.92);
+  }
+  /** Around what a new Partner on this tile would reach, or nothing with -1. */
+  plan(tile) {
+    const { econ, sphere } = this.game;
+    const tiles = tile < 0 ? [] : [tile, ...sphere.within(tile, econ.partner.startReach)];
+    this.#border(this.planned, tiles, (t) => tiles.includes(t), 0.86);
   }
 
   /** A Partner reaches further. */
@@ -140,10 +155,11 @@ export class Markers {
   update({ here, goal, target, player, time }) {
     this.group.visible = true;
     if (here !== this.lastHere) Object.assign(this, { lastHere: here, since: time });
-    this.#ring(this.here, here, 0.94, 0.985);
-    this.here.material.opacity = 0.35 + 0.6 * Math.exp(-6 * (time - this.since));
-    this.#ring(this.goal, goal, 0.86, 0.98);
-    this.goal.material.opacity = 0.65 + Math.sin(time * 5) * 0.3;
+    this.#ring(this.here, here, 0.93, 0.985);
+    this.here.material.opacity = 0.65 + 0.35 * Math.exp(-6 * (time - this.since));
+    this.#ring(this.goal, goal, 0.84, 0.98);
+    this.goal.material.opacity = 0.8 + Math.sin(time * 5) * 0.2;
+    this.planned.material.opacity = this.goal.material.opacity;
     const left = this.glowUntil - time;
     this.glow.visible = left > 0;
     this.glow.material.opacity = 0.7 * Math.min(1, (GLOW - left) / 0.2, left / 1.1);
@@ -167,7 +183,7 @@ export class Markers {
     to.normalize();
     this.compass.visible = true;
     this.compass.matrix.makeBasis(new THREE.Vector3().crossVectors(to, up), up, to.clone().negate())
-      .setPosition(player.clone().addScaledVector(to, 1.35 + Math.sin(time * 6) * 0.08).addScaledVector(up, 0.12));
+      .setPosition(player.clone().addScaledVector(to, 1.5 + Math.sin(time * 6) * 0.08).addScaledVector(up, 0.12));
     this.compass.matrixWorldNeedsUpdate = true;
   }
 }

@@ -41,7 +41,7 @@ export class PlayerMarker {
     this.body.position.y = this.moving ? Math.abs(Math.sin(t * 9)) * 0.35 : this.body.position.y * 0.85;
     if (this.accuracyM) decals.add(x, y, z, this.accuracyM, this.colors.accuracy, 0.12, DISC);
     decals.add(x, y, z, this.rangeM, this.colors.range, 0.12, DISC);
-    decals.add(x, y, z, this.rangeM, this.colors.range, 0.75, 1 - RANGE_LINE_M / this.rangeM);
+    decals.add(x, y, z, this.rangeM, this.colors.range, 0.75, 1 - (RANGE_LINE_M * zoom) / this.rangeM); // from high up it's what you find yourself by
     decals.shadow(x, y, z, SHADOW * k);
   }
 }

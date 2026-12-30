@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { Hexasphere } from '../sim/hexasphere.js';
 import { KIND } from '../sim/worldgen.js';
 import { FLAG } from './ground.js';
-import { LIGHT, SEA, SKY, TILES } from '../config/look.js';
-import { uniforms as shared } from './materials.js';
+import { GLOBE, NOON, SEA, TILES } from '../config/look.js';
+import { AIR, LAMPLIGHT, uniforms as shared } from './materials.js';
 
 const TEXTURE_WIDTH = 512;
 const RING_SPEED = 14; // units per second
@@ -63,13 +63,19 @@ uniform vec3 uFreed;
 uniform vec3 uShallow;
 uniform vec3 uFoam;
 uniform vec3 uSand;
-uniform vec3 uHaze;
-uniform float uHazeAmount;
 uniform float uOverview;  // 0 = walking, 1 = looking at the globe
 uniform float uCompare;   // 0 = where farms are, 1 = the same area as one block: the Americas
 uniform vec2 uFarmland;   // how much would be farmed: of the red land at the start, and of the rest. Below 0: as it is
 uniform float uTime;
-uniform vec3 uSun;        // the direction it shines from
+uniform vec3 uSun;        // where the light comes from
+uniform vec3 uLight;      // of this hour on the ground where the player is, compared with noon
+uniform vec3 uShine;      // of the sun or the moon there
+uniform vec3 uHorizon;
+uniform vec3 uTop;
+uniform float uNight;     // 1 = the globe has a dark side
+uniform vec3 uNightLight;
+uniform vec3 uDusk;
+uniform vec3 uAir;
 uniform vec3 uSunColor;
 uniform vec4 uRing;       // a ring of light: its middle and its size
 uniform vec4 uRingColor;  // and how strong
@@ -79,20 +85,21 @@ flat varying float vRandom;
 varying vec4 vLocal;
 varying vec3 vWorld;
 varying float vCloud;
-
-/** From far away: the colours of the Earth, with every farm in red. */
+${LAMPLIGHT}${AIR}
+/** From far away: the colours of the Earth, deeper than on the ground, with every farm in bright red. */
 vec3 fromFar( vec3 color, int flags, bool land ) {
+  vec3 earth = pow( vEarth.rgb, vec3( 1.8 ) );
   bool farm = ( flags & ${FLAG.FARM} ) != 0, freed = ( flags & ${FLAG.FREED} ) != 0;
   if ( uFarmland.x >= 0.0 && land && ( flags & ${FLAG.BARREN} ) == 0 ) {
     bool red = farm || freed;
     farm = vRandom < ( red ? uFarmland.x : uFarmland.y );
     freed = red && ! farm;
   }
-  vec3 far = farm ? uFarm : freed ? uFreed : vEarth.rgb * 1.12;
+  vec3 far = farm ? uFarm : freed ? uFreed : earth;
   // Tiles change over one by one, in random order.
   color = mix( color, far, smoothstep( vRandom * 0.7, vRandom * 0.7 + 0.3, uOverview ) );
   bool block = land && ( flags & ${FLAG.AMERICAS} ) != 0;
-  vec3 together = block ? uFarm : vEarth.rgb * ( land ? 0.55 : 0.8 );
+  vec3 together = block ? uFarm : earth * ( land ? 0.6 : 0.85 );
   return mix( color, together, step( vRandom * 0.98 + 0.01, uCompare ) );
 }
 
@@ -109,13 +116,21 @@ vec3 sea( vec3 color, float close ) {
   return mix( color, uFoam, smoothstep( foam, foam + 0.03, vLocal.w ) * 0.55 * close );
 }
 
+/** The land goes on around the yard of a farm. */
+vec3 yard( vec3 color, float close ) {
+  float bend = 0.02 * sin( atan( vLocal.y, vLocal.x ) * 5.0 + vRandom * 40.0 );
+  return mix( color, vEarth.rgb, smoothstep( 0.73, 0.78, length( vLocal.xy ) + bend ) * close );
+}
+
 vec3 ground( vec3 color, int flags, float close ) {
+  bool farm = ( flags & ${FLAG.FARM} ) != 0;
+  if ( farm ) color = yard( color, close );
   if ( ( flags & ${FLAG.LEAF} ) != 0 ) {
     float a = vRandom * 40.0;
     vec2 uv = mat2( cos( a ), - sin( a ), sin( a ), cos( a ) ) * vLocal.xy * 0.62 + 0.5;
-    color *= 1.0 - texture2D( uLeaf, uv ).r * 0.26 * close;
+    color *= 1.0 - texture2D( uLeaf, uv ).r * 0.12 * close;
   }
-  float beach = ( flags & ${FLAG.FARM} ) != 0 ? 0.0 : smoothstep( 0.78, 0.84, vLocal.w );
+  float beach = farm ? 0.0 : smoothstep( 0.78, 0.84, vLocal.w );
   return mix( color, max( color, uSand ), beach * 0.7 * close );
 }
 
@@ -127,18 +142,50 @@ float bevel( vec3 up ) {
   return - dot( normalize( slope + up * 1e-6 ), uSun ) * smoothstep( 0.07, 0.02, vLocal.z );
 }
 
-/** A thin dark line around every tile. It fades out when tiles get tiny. */
-vec3 outline( vec3 color ) {
+/** A thin line around every tile, a darker shade of its own colour. It fades out when tiles get tiny. */
+vec3 outline( vec3 color, bool land ) {
   float pixel = max( fwidth( vLocal.z ), 1e-5 );
   float line = 1.0 - smoothstep( 0.010, 0.010 + pixel * 1.3, vLocal.z );
-  return mix( color, vec3( 0.03, 0.06, 0.17 ), line * 0.8 * min( 1.0, 0.16 / pixel ) );
+  return color * mix( vec3( 1.0 ), vec3( 0.34, 0.40, 0.52 ), line * ( land ? 1.0 : 0.3 ) * min( 1.0, 0.16 / pixel ) );
 }
 
-/** The globe has a bright and a dark side, and the sun shines on its seas. */
-vec3 globeLight( vec3 color, vec3 up, vec3 toEye, bool land ) {
-  color *= 0.72 + 0.38 * smoothstep( -0.2, 0.9, dot( up, uSun ) );
-  float shine = pow( max( dot( reflect( - uSun, up ), toEye ), 0.0 ), 9.0 );
-  return land ? color : color + uSunColor * shine * 0.28;
+/** What falls on the ground around the player. Farms you can win over shine a little themselves at night. */
+vec3 lightHere( int flags ) {
+  vec3 light = lamps > 0.0 ? uLight + lamplight( vWorld ) : uLight;
+  return ( flags & ${FLAG.FARM} ) != 0 ? mix( light, vec3( 1.0 ), 0.25 * lamps ) : light;
+}
+
+/** The globe has a day side and a night side, with a warm line in between. */
+vec3 lightOnGlobe( vec3 up ) {
+  float height = dot( up, uSun ), low = ( height - 0.03 ) * 9.0;
+  vec3 day = vec3( 0.84 + 0.3 * smoothstep( -0.2, 0.9, height ) );
+  vec3 light = mix( uNightLight, day, smoothstep( -0.2, 0.16, height ) ) + uDusk * exp( - low * low );
+  return mix( day, light, uNight );
+}
+
+/** How the waves tilt the water. Small ones only show close by: further away they would flicker. */
+const vec4 WAVES[ 5 ] = vec4[ 5 ]( // from top to top, and how steep
+  vec4( 0.9, 0.5, -0.6, 0.05 ), vec4( -1.1, 1.6, 0.9, 0.032 ), vec4( 1.9, -0.7, 2.2, 0.024 ),
+  vec4( -2.1, -3.4, 2.4, 0.015 ), vec4( 4.7, 1.2, 3.9, 0.011 )
+);
+vec3 waves( vec3 up ) {
+  float far = distance( cameraPosition, vWorld );
+  vec3 at = vWorld + 0.9 * sin( vWorld.yzx * 0.7 + uTime * 0.35 ), tilt = vec3( 0.0 ); // bent, so they form no pattern
+  for ( int i = 0; i < 5; i++ ) {
+    vec4 wave = WAVES[ i ];
+    float shown = smoothstep( 170.0, 40.0, far * length( wave.xyz ) );
+    tilt += wave.xyz * wave.w * shown * cos( dot( at, wave.xyz ) + uTime * ( 0.8 + 0.35 * float( i ) ) );
+  }
+  return normalize( up + tilt - up * dot( tilt, up ) );
+}
+
+/** The sky in the water, and the sun or the moon on its waves. */
+vec3 mirror( vec3 color, vec3 up, vec3 toEye ) {
+  vec3 slope = waves( up ), away = reflect( - toEye, slope );
+  vec3 sky = mix( uHorizon, uTop, smoothstep( 0.0, 0.8, dot( away, up ) ) );
+  color = mix( color, sky, 0.16 + 0.6 * pow( 1.0 - max( dot( toEye, slope ), 0.0 ), 3.0 ) );
+  float glare = max( dot( away, uSun ), 0.0 );
+  return color + uShine * ( 0.2 * pow( glare, 18.0 ) + 0.55 * smoothstep( 0.987, 0.997, glare ) );
 }
 
 vec3 ring() {
@@ -146,11 +193,11 @@ vec3 ring() {
   return uRingColor.rgb * uRingColor.a * smoothstep( 0.0, 0.3, behind ) * exp( - max( behind, 0.0 ) );
 }
 
-/** The air hides what is far away, and glows around the globe. */
+/** The air glows around the globe. */
 vec3 air( vec3 color, vec3 up, vec3 toEye, float close ) {
-  float haze = 1.0 - exp( - pow( distance( cameraPosition, vWorld ) * uHazeAmount, 2.0 ) );
   float rim = pow( 1.0 - max( dot( up, toEye ), 0.0 ), 3.0 );
-  return mix( mix( color, uHaze, haze * 0.75 * close ), uHaze, rim * 0.7 * uOverview );
+  color = mix( color, hazy( color, distance( cameraPosition, vWorld ) ), close );
+  return mix( color, uAir * lightOnGlobe( up ), rim * 0.7 * uOverview );
 }
 
 void main() {
@@ -165,9 +212,13 @@ void main() {
     color = land ? ground( color, flags, close ) : sea( color, close );
     if ( land ) color *= 1.0 + bevel( up ) * 0.28 * close;
   }
-  color = outline( color );
-  color *= getShadowMask() * ( 1.0 - vCloud * 0.22 * close );
-  color = mix( color, globeLight( color, up, toEye, land ), uOverview );
+  color = outline( color, land );
+  color *= getShadowMask() * ( 1.0 - vCloud * 0.14 * close );
+  color *= mix( lightHere( flags ), lightOnGlobe( up ), uOverview );
+  if ( ! land ) {
+    if ( close > 0.0 ) color = mix( color, mirror( color, up, toEye ), close );
+    color += uSunColor * 0.16 * uOverview * pow( max( dot( reflect( - uSun, up ), toEye ), 0.0 ), 9.0 );
+  }
   gl_FragColor = vec4( air( color + ring(), up, toEye, close ), 1.0 );
 }
 `;
@@ -243,14 +294,27 @@ export class Planet {
       uShallow: { value: new THREE.Color(SEA.shallow) },
       uFoam: { value: new THREE.Color(SEA.foam) },
       uSand: { value: new THREE.Color(SEA.sand) },
-      uHaze: { value: new THREE.Color(SKY.haze) },
-      uHazeAmount: { value: SKY.hazeAmount },
+      uAir: { value: new THREE.Color(NOON.haze) },
+      uNightLight: { value: new THREE.Color(GLOBE.night) },
+      uDusk: { value: new THREE.Color(GLOBE.dusk) },
+      uSunColor: { value: new THREE.Color(NOON.sun) },
+      uNight: shared.night,
       uOverview: { value: 0 },
       uCompare: { value: 0 },
       uFarmland: { value: new THREE.Vector2(-1, 0) },
       uTime: shared.time,
       uSun: shared.sun,
-      uSunColor: { value: new THREE.Color(LIGHT.sun) },
+      uLight: shared.light,
+      uShine: shared.shine,
+      uHorizon: shared.horizon,
+      uTop: shared.top,
+      haze: shared.haze,
+      mist: shared.mist,
+      veil: shared.veil,
+      player: shared.player,
+      lamps: shared.lamps,
+      pools: shared.pools,
+      poolsAt: shared.poolsAt,
       uRing: { value: new THREE.Vector4(0, 0, 0, -1) },
       uRingColor: { value: new THREE.Vector4() },
     });

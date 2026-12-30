@@ -5,6 +5,7 @@ import { icon } from '../icons.js';
 import { amount, choice, marked, priceButton, rich } from '../parts.js';
 import { picture } from '../pictures.js';
 import { asker } from './cards.js';
+import { partner } from './partner.js';
 import { BUILDINGS, KINDS, STYLES, WILD } from '../../config/content.js';
 
 const percent = (part) => Math.round(100 * part);
@@ -31,11 +32,13 @@ function faces({ wildlife }, look, tile) {
   });
 }
 
-export function build(app) {
+export const build = (app) => (app.game.reach[app.walker.tile] ? buildings(app) : partner(app));
+
+function buildings(app) {
   const { game, panels, walker } = app;
   const { tile } = walker;
   const { requests, wild } = game;
-  let offers = game.buildOptions(tile); // every building, for each resource you can pay with
+  let offers = game.buildOptions(tile);
   const discount = Math.min(...offers.map((o) => o.discount)); // on everything. One building can have more
   /** building or look -> who asked for it here */
   const wishes = new Map(requests.at(tile).map(({ who }) => [requests.about(who).build, who]));
@@ -49,9 +52,8 @@ export function build(app) {
     const look = [...wishes.keys(), usual].find((id) => looks.includes(id)) ?? first;
     return { id: first, types, looks, look };
   });
-  const typeOf = ({ types, look }) => (types.includes(look) ? look : types[0]);
-  const offersOf = (kind) => offers.filter((o) => o.type === typeOf(kind));
-  const can = (kind) => offersOf(kind).some((o) => o.affordable);
+  const offerOf = ({ types, look }) => offers.find((o) => o.type === (types.includes(look) ? look : types[0]));
+  const can = (kind) => offerOf(kind).affordable;
   let kind = kinds.find((k) => wishes.has(k.look)) ?? kinds.find((k) => k.id === last && can(k)) ??
     kinds.find(can) ?? kinds[0];
 
@@ -79,7 +81,7 @@ export function build(app) {
   const name = h('b'), brings = h('span.effect'), fans = h('span.faces'), about = h('p.small.soft');
   const growing = h('span.soft'), nextRoom = h('span.effect', {}, icon('clock'), h('span'));
   const looks = h('div'), foot = h('div');
-  let buttons = [];
+  let button;
 
   const takes = (type) => duration(wild.total({ type, quick: wild.isQuick(type) }));
 
@@ -95,8 +97,8 @@ export function build(app) {
     showLook();
   }
   function showLook() {
-    const { look } = kind, type = typeOf(kind), nature = type in WILD;
-    const extra = percent(1 - (1 - offersOf(kind)[0].discount) / (1 - discount));
+    const { look } = kind, offer = offerOf(kind), { type, resource } = offer, nature = type in WILD;
+    const extra = percent(1 - (1 - offer.discount) / (1 - discount));
     const asked = wishes.has(look) && requests.about(wishes.get(look)).ask;
     setText(name, BUILDINGS[look].name);
     brings.replaceChildren(...[
@@ -104,32 +106,26 @@ export function build(app) {
     ].filter(Boolean));
     fans.replaceChildren(...faces(game, look, tile));
     about.replaceChildren(...rich(asked || BUILDINGS[look].about));
-    buttons = offersOf(kind).map(({ resource }) => {
-      const place = () => {
-        last = kind.id;
-        if (game.build(tile, type, resource, look)) panels.close();
-      };
-      return { resource, ...priceButton(`Build ${BUILDINGS[look].name}`, place, { lines: icon('build') }) };
-    });
-    foot.replaceChildren(...buttons.map((b) => b.el));
+    const place = () => {
+      last = kind.id;
+      if (game.build(tile, type, resource, look)) panels.close();
+    };
+    button = priceButton(`Build ${BUILDINGS[look].name}`, place, { lines: icon('build') });
+    foot.replaceChildren(button.el);
     refresh();
   }
 
   /** Prices, what you can pay, and how much room nature has. */
   function refresh() {
-    const now = game.buildOptions(tile);
-    if (now.length !== offers.length) return panels.close(); // your influence reached this tile
-    offers = now;
+    offers = game.buildOptions(tile);
     for (const [k, el] of costs) {
-      const [{ resource, price }] = offersOf(k), key = `${resource}${price}`;
+      const { resource, price } = offerOf(k), key = `${resource}${price}`;
       if (el.dataset.key !== key) el.replaceChildren(amount(resource, price));
       el.dataset.key = key;
       el.classList.toggle('short', !can(k));
     }
-    for (const { set, resource } of buttons) {
-      const { affordable, price, room } = offersOf(kind).find((o) => o.resource === resource);
-      set({ [resource]: price }, room ? game.resources : {}, affordable);
-    }
+    const { affordable, price, resource, room: allowed } = offerOf(kind);
+    button.set({ [resource]: price }, allowed ? game.resources : {}, affordable);
     const { places, limit, room } = wild;
     setText(growing, `${places.size} / ${limit}`);
     show(nextRoom, !room);

@@ -4,7 +4,7 @@ export const SLOTS = 3;
 const SAVE_VERSION = 1;
 const PREFIX = 'field-of-tiles.';
 const DEFAULTS = {
-  sound: true, vibration: true, motion: true, shadows: true, greet: true, quality: 'auto',
+  sound: true, vibration: true, motion: true, shadows: true, greet: true, quality: 'auto', time: 'moves',
   hints: [], unread: [], facts: [], economy: null,
 };
 

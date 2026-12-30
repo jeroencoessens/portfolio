@@ -66,7 +66,7 @@ export const TUNABLES = [
         'partner.transferInterval', 'Seconds between handovers', 0.01, 0.5, 0.01,
         'How fast support flows into a Partner.',
       ],
-      ['partner.firstDelay', 'Wait after founding', 0, 10, 0.5, 'Seconds.'],
+      ['partner.firstDelay', 'Wait after finding one', 0, 10, 0.5, 'Seconds.'],
       ['partner.levelDelay', 'Wait after a level', 0, 10, 0.5, 'Seconds.'],
       ['partner.contact', 'Touch distance', 1, 3, 0.02, 'From the middle of the tile; 1 is its edge.'],
     ],
@@ -116,7 +116,7 @@ export const TUNABLES = [
   },
   {
     id: 'outside',
-    title: 'Founding Partners far away',
+    title: 'Finding Partners far away',
     about: 'Outside your reach a Partner is the only thing you can build.',
     items: ['PITY', 'SIGNUPS', 'VOTES', 'CREDITS'].flatMap((r) => [
       [
@@ -155,7 +155,7 @@ export const TUNABLES = [
       ['pity.interval', 'Seconds per step', 0.25, 10, 0.25, 'For every tile you touch.'],
       [
         'pity.lowSignups', 'Faster below this many signups', 0, 500, 5,
-        'So whoever runs out can soon found a new Partner. 0 is off, as in Unity.',
+        'So whoever runs out can soon find a new Partner. 0 is off, as in Unity.',
       ],
       ['pity.lowInterval', 'Seconds per step then', 0.25, 10, 0.25, ''],
       ['pity.whileAutoWalking', 'Also during auto-walk', 0, 1, 1, 'As in Unity.'],

@@ -1,10 +1,13 @@
 /** Wolfer. */
 import * as THREE from 'three';
+import { LAMP } from '../config/look.js';
 import { turn } from '../sim/vector.js';
+import { halo } from './lamps.js';
+import { single, uniforms } from './materials.js';
 import { group, part, vehicle } from './vehicles.js';
 
 const FUR = '#f0e4cd', FUR_LIGHT = '#fbf5e8', FUR_SHADE = '#dfcfb2', PINK = '#efa398', COLLAR = '#f7f4ee';
-const TROUSERS = '#cfbc9a', TROUSERS_HEM = '#b8a481', SHOES = '#9b6c4b';
+const TROUSERS = '#cfbc9a', TROUSERS_HEM = '#b8a481', SHOES = '#9b6c4b', IRON = '#5b5047';
 const SIZE = 1.12, HIP = 0.72;
 const SIDES = [-1, 1];
 const smooth = { smooth: true };
@@ -98,6 +101,13 @@ const tail = (s) => s
   .ball(0.2, FUR_SHADE, { at: [0, 0.16, -0.42], turn: [0.5, 0, 0], size: [0.95, 0.95, 1.5], ...soft })
   .ball(0.13, FUR_LIGHT, { at: [0, 0.27, -0.64], turn: [0.6, 0, 0], size: [0.9, 0.9, 1.4], ...soft });
 
+/** Hangs from the hand at night. */
+const lantern = (s) => s
+  .limb([0, 0, 0], [0, -0.12, 0], 0.016, 0.016, IRON)
+  .tube(0.04, 0.12, 0.07, IRON, { at: [0, -0.18, 0], sides: 6 })
+  .tube(0.09, 0.09, 0.17, '#ffe2a0', { at: [0, -0.35, 0], sides: 6, glow: LAMP })
+  .tube(0.11, 0.11, 0.04, IRON, { at: [0, -0.39, 0], sides: 6 });
+
 export class PlayerModel {
   /** @param {{jumper?:string, cuffs?:string, diamonds?:string, happy?:boolean}} [o] colours, and the face */
   constructor({ jumper = '#5068b8', cuffs = '#3d529c', diamonds = '#8fa4e0', happy = false } = {}) {
@@ -108,7 +118,7 @@ export class PlayerModel {
     this.hips = group(this.wolf, [0, HIP, 0]);
     const torso = new THREE.Mesh(
       new THREE.CylinderGeometry(0.25, 0.37, 0.62, 22, 1, true).translate(0, 0.31, 0),
-      new THREE.MeshLambertMaterial({ map: argyle(jumper, cuffs, diamonds) }),
+      single({ map: argyle(jumper, cuffs, diamonds) }),
     );
     torso.castShadow = true;
     torso.rotation.y = 0.2;
@@ -129,6 +139,10 @@ export class PlayerModel {
       part(arm(x, jumper, cuffs), at);
       return at;
     });
+    this.lantern = part(lantern, this.arms[1], [0.095, -0.56, 0.05]);
+    this.lantern.add(halo(0.1));
+    this.lantern.children[0].position.y = -0.26;
+    this.lantern.visible = false;
     this.legs = SIDES.map((x) => {
       const at = group(this.wolf, [x * 0.17, HIP, 0]);
       part(leg, at);
@@ -205,11 +219,14 @@ export class PlayerModel {
     this.hips.position.y = HIP + hop;
     this.hips.rotation.set(running ? 0.06 + speed * 0.018 : 0, swing * 0.16, 0);
     const rest = (seat ? -0.9 : 0) + (cheering ? -2.6 : 0);
+    const seen = !seat || mode === 'raft'; // of everything below the arms
     SIDES.forEach((side, i) => {
-      this.legs[i].visible = !seat || mode === 'raft';
+      this.legs[i].visible = seen;
       this.legs[i].rotation.x = seat ? -1.3 : -side * swing;
       this.arms[i].rotation.set(rest + side * swing * 0.9, 0, side * (0.12 + stride * 0.15));
     });
+    this.lantern.visible = seen && uniforms.lamps.value > 0.2;
+    this.lantern.rotation.x = -this.arms[1].rotation.x * 0.8; // it hangs down
 
     if (running) this.head.rotation.set(-0.05 - speed * 0.012, -swing * 0.12, Math.sin(phase) * 0.05);
     else this.head.rotation.set(Math.sin(t * 0.9) * 0.03, Math.sin(t * 0.5) * 0.18, 0);

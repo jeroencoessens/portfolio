@@ -37,7 +37,7 @@ export class MapObjects {
   constructor(layer) {
     this.layer = layer;
     const C = CONFIG.COLORS;
-    const colors = { gold: C.POI_NEAR, goldGlow: C.POI_NEAR_EMISSIVE, done: C.POI_DONE, visited: C.POI_VISITED, hidden: C.HIDDEN, hiddenRing: C.HIDDEN_RING, sought: C.SOUGHT };
+    const colors = { gold: C.POI_NEAR, goldGlow: C.POI_NEAR_EMISSIVE, done: C.POI_DONE, visited: C.POI_VISITED, hidden: '#000000', hiddenRing: C.HIDDEN_RING, sought: C.SOUGHT };
     this.colors = Object.fromEntries(Object.entries(colors).map(([name, color]) => [name, new THREE.Color(color)]));
     /** @type {Map<string, object>} by POI id; what's in one: #create */
     this.all = new Map();
@@ -247,6 +247,12 @@ export class MapObjects {
     this.farDirty = true;
   }
 
+  /** The dark shape of an animal you don't know yet: darker at night, like the ground. */
+  setHiddenColor(color) {
+    this.colors.hidden.set(color);
+    this.farDirty = true;
+  }
+
   /** A short bounce. */
   celebrate(id) {
     const o = this.all.get(id);
@@ -326,7 +332,7 @@ export class MapObjects {
     model.root.scale.setScalar(k);
 
     decals.shadow(o.x, o.y, o.z, marks.shadow * k);
-    decals.add(o.x, o.y, o.z, marks.ring * k, o.ringColor, 0.85, marks.inner);
+    decals.add(o.x, o.y, o.z, marks.ring * k, o.ringColor, state.near ? 1 : 0.85, marks.inner);
     const top = o.y + o.lift + o.height * k;
     if (state.sought) this.marks.add(this.geo.pin, o.x, top + (0.5 + 0.35 * Math.abs(Math.sin(t * 2.6 + o.phase))) * k, o.z, 0, k, this.colors.sought);
     else if (o.gem && !state.hidden) this.marks.add(this.geo.gem, o.x, top + 0.7 * k, o.z, 0, k, WHITE, o.phase);
@@ -387,7 +393,7 @@ export class MapObjects {
     if (sought) models.add(this.geo.pin, o.x, o.y + o.lift + (o.height + 0.6) * k, o.z, 0, k, this.colors.sought);
     if (o.level === LOW) return;
     decals.shadow(o.x, o.y, o.z, o.marks.shadow * k);
-    decals.add(o.x, o.y, o.z, o.marks.ring * k, o.ringColor, 0.7, o.marks.inner);
+    decals.add(o.x, o.y, o.z, o.marks.ring * k, o.ringColor, hidden ? 0.7 / zoom : 0.7, o.marks.inner); // from high up the rings of dark shapes would cover the map
     if (o.gem && !hidden && !sought) models.add(this.geo.gem, o.x, o.y + o.lift + (o.height + 0.7) * k, o.z, 0, k, WHITE, o.phase);
   }
 

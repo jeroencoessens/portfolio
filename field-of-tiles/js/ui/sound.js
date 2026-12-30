@@ -2,6 +2,7 @@
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]; // pentatonic, always sounds friendly
 const LOW = 392, HIGH = 523; // hertz of the first note
 const TOGETHER = 60; // milliseconds. What comes sooner after the same sound is part of it
+const CRICKETS = { pitch: 4100, chirps: 3, gap: 0.07, pause: [1.6, 5] }; // hertz and seconds
 
 const note = (step, base = HIGH) => base * 2 ** (SCALE[Math.max(0, Math.min(SCALE.length - 1, step))] / 12);
 
@@ -9,6 +10,7 @@ export class Sound {
   constructor() {
     this.on = true;
     this.last = new Map(); // kind -> when it sounded, in milliseconds
+    this.untilCrickets = 0;
     const unlock = () => {
       this.context ??= new AudioContext();
       if (this.context.state === 'suspended') this.context.resume().catch(() => {});
@@ -74,6 +76,15 @@ export class Sound {
   flight() {
     this.#noise(1.6, 900, 0.08);
     this.#tone(196, { to: 392, time: 1.4, gain: 0.05 });
+  }
+  /** Crickets, now and then. @param {number} dark 0 to 1 */
+  night(dt, dark) {
+    this.untilCrickets -= dt;
+    if (dark < 0.9 || this.untilCrickets > 0) return;
+    const { pitch, chirps, gap, pause: [short, long] } = CRICKETS;
+    this.untilCrickets = short + Math.random() * (long - short);
+    const own = pitch * (0.94 + Math.random() * 0.12); // everyone has a slightly different voice
+    for (let i = 0; i < chirps; i++) this.#tone(own, { time: 0.03, gain: 0.006, delay: i * gap });
   }
   /** Many things of a kind at once are one sound. */
   #isNew(kind) {

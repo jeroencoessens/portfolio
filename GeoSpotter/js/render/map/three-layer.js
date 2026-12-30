@@ -5,7 +5,9 @@ import * as THREE from 'three';
 import { MercatorCoordinate } from 'maplibre-gl';
 import { mapLight } from '../../core/world/atmosphere.js';
 import { tileXY } from '../../core/world/tile-math.js';
+import { hex } from '../../core/base/colour.js';
 import { haversineM } from '../../core/base/geo.js';
+import { clamp } from '../../core/base/maths.js';
 import { ATMOSPHERE } from '../../data/world/atmosphere.js';
 import { shine } from '../base/light.js';
 import { Blooms } from '../wildlife/blooms.js';
@@ -13,10 +15,11 @@ import { Companions } from '../walking/companions.js';
 import { DECAL_LAYER, Decals } from './decals.js';
 import { MapObjects } from './map-objects.js';
 import { PlayerMarker } from './player-marker.js';
-import { manyTime } from '../models/toon.js';
+import { haze, manyTime } from '../models/toon.js';
 import { WeatherFX } from './weather-fx.js';
 
 const REBASE_DISTANCE_M = 1500;
+const HAZE_MOST = ATMOSPHERE.HAZE.MOST;
 
 export class ThreeLayer {
   constructor() {
@@ -33,6 +36,7 @@ export class ThreeLayer {
     this.time = 0;
     this.objectScale = 1; // MapView.objectScale: more than 1 when zoomed out
     this.snowy = false;
+    this.palette = null;
     this.gpuStats = null; // {calls, triangles} of the last frame
 
     this.hemi = new THREE.HemisphereLight();
@@ -48,9 +52,14 @@ export class ThreeLayer {
     this.weather = new WeatherFX(this.scene);
   }
 
-  /** @param {object} ctx  the world now (core/world/world.js contextAt) */
-  setEnvironment(ctx) {
+  /**
+   * @param {object} ctx  the world now (core/world/world.js contextAt)
+   * @param {object} palette  the map's colours now (core/world/atmosphere.js paletteFor)
+   */
+  setEnvironment(ctx, palette) {
+    this.palette = palette;
     shine(this, mapLight(ctx, ATMOSPHERE));
+    this.objects.setHiddenColor(palette.hidden);
     this.weather.set(ctx.weather);
     this.snowy = ctx.ground === 'snow';
     this.objects.setSnowy(this.snowy);
@@ -67,6 +76,7 @@ export class ThreeLayer {
 
   render(gl, args) {
     if (!this.originMerc) return;
+    this.#setHaze(HAZE_MOST);
     this.camera.projectionMatrix.fromArray(args.defaultProjectionData.mainMatrix).multiply(this.transform);
     this.renderer.resetState();
     // MapLibre resizes the canvas (rotation, the browser's bars) without telling three.js.
@@ -79,6 +89,16 @@ export class ThreeLayer {
       this.gpuStats.calls += this.renderer.info.render.calls; // three.js resets these at every render()
       this.gpuStats.triangles += this.renderer.info.render.triangles;
     }
+    this.#setHaze(0);
+  }
+
+  /** What's far away fades with the land it stands on: like MapLibre's own fog only when you look ahead, not down. */
+  #setHaze(most) {
+    if (!this.palette) return;
+    const { fog, hazeFrom, hazeTo } = this.palette;
+    const { x, z } = this.player.root.position;
+    haze.tone.value.set(...hex(fog), most * clamp((this.map.getPitch() - 60) / 10));
+    haze.from.value.set(x, z, hazeFrom, hazeTo);
   }
 
   onRemove() {

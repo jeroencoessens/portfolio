@@ -4,9 +4,9 @@ import { CONFIG } from '../../config.js';
 import { svgIcon } from '../../render/base/icon.js';
 import { WORDS } from '../../data/screens/words.js';
 import { WHEN_ABOUT } from '../../data/world/world-labels.js';
-import { esc, listOf, say, sayMany } from '../base/format.js';
+import { esc, listOf, say } from '../base/format.js';
 import { Overlay } from '../base/overlay.js';
-import { bar, closeButton, pebble } from '../base/pieces.js';
+import { amount, bar, closeButton, leadsTo, pebble } from '../base/pieces.js';
 
 const W = WORDS.corner;
 
@@ -50,11 +50,13 @@ export class CornerCard extends Overlay {
     const open = minutesLeft !== null;
     const row = (s) => `<li><button type="button" class="row" data-species="${s.entry.id}">${pebble(`art:${s.entry.art}`, { own: s.own, size: 28 })}
       <span class="row-words">${esc(s.name)}<small${s.chance || s.state === 'came' ? ' class="yes"' : ''}>${esc(wordFor(s))}</small></span></button></li>`;
+    const lasts = open ? minutesLeft : CONFIG.CLEAR.ROAM_MIN;
+    const { icon } = CONFIG.ITEMS.pollen;
     const html = `
-      <h2>${W.title}</h2>
-      <p>${open ? sayMany(W.open, minutesLeft) : W.what}</p>
-      ${sought.length ? `<ul>${sought.map(row).join('')}</ul>` : open ? '' : `<p>${W.nobody}</p><button type="button" class="toy btn wide" data-act="showOut">${svgIcon('ui:binoculars')}${W.who}</button>`}
-      ${open ? '' : pollen < needs ? `<div>${bar(pollen / needs, '', 'gold')}<p>${say(W.of, pollen, needs)}</p></div>`
+      <h2 class="corner-title">${W.title}${amount('ui:hourglass', say(WORDS.hud.minutes, lasts), { title: say(W.lasts, lasts) })}</h2>
+      ${open ? '' : `<p>${W.what}</p>`}
+      ${sought.length ? `<ul>${sought.map(row).join('')}</ul>` : open ? '' : `<button type="button" class="toy btn low wide" data-act="showOut">${svgIcon('ui:binoculars')}${W.who}</button>`}
+      ${open ? '' : pollen < needs ? `<div>${bar(pollen / needs, say(W.of, pollen, needs), 'gold')}<div class="lead-line">${amount(icon, `${pollen}/${needs}`)}${leadsTo(svgIcon('ui:camera'), svgIcon(icon), W.more)}</div></div>`
         : `${onLand ? '' : `<p>${W.closed}</p>`}<button type="button" class="toy btn go wide" data-act="grow"${onLand ? '' : ' disabled'}>${svgIcon('art:flower')}${W.grow}</button>`}
       ${open || pollen < CONFIG.ITEMS.film.price.pollen ? '' : `<button type="button" class="toy btn low wide" data-act="shop">${svgIcon('ui:film')}${W.shop}</button>`}`;
     if (html !== this.html) this.el.firstElementChild.innerHTML = this.html = html;

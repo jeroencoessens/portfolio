@@ -2,21 +2,55 @@
 import { KIND, tilePixel } from '../sim/worldgen.js';
 import { STATE } from '../sim/states.js';
 import { hash01 } from '../sim/rng.js';
-import { SEA, TILES } from '../config/look.js';
+import { CLIMATES, LAND, SEA, TILES } from '../config/look.js';
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const C = Object.fromEntries(Object.entries(TILES).map(([k, v]) => [k, rgb(v)]));
-const deep = rgb(SEA.deep);
+const read = (colors) => Object.fromEntries(Object.entries(colors).map(([k, v]) =>
+  [k, typeof v === 'string' ? rgb(v) : v]));
+const C = read({ ...TILES, ...LAND, deep: SEA.deep, meadow: CLIMATES.meadow.land });
+const climates = Object.entries(CLIMATES).map(([name, colors]) => ({ name, ...read(colors) }));
+const LEAFY = new Set(['taiga', 'meadow', 'jungle', 'savanna']);
+const BORDER = 6; // degrees over which one climate turns into the next, tile by tile
 
 /** Bits of the alpha byte, read by the planet shader. */
 export const FLAG = { LAND: 1, FARM: 2, FREED: 4, LEAF: 8, AMERICAS: 16, BARREN: 32 };
 
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-const lift = (a, k) => a.map((v) => Math.min(255, v * k));
-/** The map shows bits of land in some sea tiles. Ice may stay. */
-const isSea = ([r, , b]) => r < b / 2 || r > 200;
-/** Wild land next to farms gets browner. */
-const brown = ([r, g, b]) => [r * 0.95, g * 0.76, b * 0.64];
+const lightness = ([r, g, b]) => (0.3 * r + 0.59 * g + 0.11 * b) / 255;
+/** The same colour, as light as this. */
+const lit = (color, light) => color.map((v) => Math.min(255, (v * light) / Math.max(0.05, lightness(color))));
+
+/** The palest sand is almost as light, but yellow. */
+const isIce = ([r, g, b]) => b > 170 && r - b < 35;
+
+/**
+ * Forests in the far north and at the equator look the same from space, so it also counts how far away the equator is.
+ * @param {number[]} color from space @param {number} degrees from the equator @param {number} chance 0 to 1
+ * @returns {keyof typeof CLIMATES}
+ */
+function climateOf(color, degrees, chance) {
+  const [r, g] = color, green = g - r;
+  if (isIce(color)) return 'ice';
+  if (degrees > 67 || (degrees > 61 && green < 8)) return chance < (degrees - 62) / 16 ? 'ice' : 'tundra';
+  if (degrees > 56) return 'taiga';
+  if (green < -20 || lightness(color) > 0.65) return 'desert';
+  if (degrees < 17 && green > 12) return 'jungle';
+  if (green < 4) return degrees < 27 ? 'savanna' : 'steppe';
+  return 'meadow';
+}
+
+const USUAL = lightness(C.meadow);
+/** The ground of a farm: lighter on sand and snow, darker in the jungle. So it stands out everywhere. */
+function yard(color, land) {
+  const { tint, light } = LAND.yard;
+  return lit(mix(color, land, tint), lightness(color) * (1 + light * (lightness(land) - USUAL)));
+}
+
+/** From the picture taken in space to ground in daylight. */
+function daylight(color, { land, lean }) {
+  const light = lightness(color), dark = (1 - light) ** 2;
+  return mix(lit(color, light + C.lift * dark), land, lean);
+}
 
 export class Ground {
   /**
@@ -27,16 +61,19 @@ export class Ground {
   constructor(sphere, world, earth) {
     this.sphere = sphere;
     this.world = world;
+    this.picture = earth;
     const n = sphere.count;
-    /** Natural colours. */
+    /** Land and sea without a game. */
     this.earth = new Uint8Array(n * 4);
     /** What the player sees. */
     this.tiles = new Uint8Array(n * 4);
+    this.climates = Array(n);
     for (let i = 0; i < n; i++) {
-      const p = tilePixel(sphere, i, earth.width, earth.height) * 4;
-      const land = world.kind[i] !== KIND.WATER;
-      const color = earth.data.subarray(p, p + 3);
-      this.earth.set(land || isSea(color) ? color : deep, i * 4);
+      const land = world.kind[i] !== KIND.WATER, color = this.#fromSpace(i);
+      const degrees = Math.abs(Math.asin(sphere.centers[i * 3 + 1])) * (180 / Math.PI) + (hash01(i, 21) - 0.5) * BORDER;
+      const climate = climateOf(color, degrees, hash01(i, 22));
+      this.climates[i] = climates.find(({ name }) => name === climate);
+      this.earth.set(land ? daylight(color, this.climates[i]) : isIce(color) ? color : C.deep, i * 4);
       this.earth[i * 4 + 3] = (land ? FLAG.LAND : 0) | (world.americas[i] ? FLAG.AMERICAS : 0) |
         (world.kind[i] === KIND.BARREN ? FLAG.BARREN : 0);
     }
@@ -44,6 +81,15 @@ export class Ground {
     this.healed = new Uint8Array(n);
     this.game = null;
     this.repaintAll();
+  }
+
+  #fromSpace(tile) {
+    const { data, width, height } = this.picture, at = tilePixel(this.sphere, tile, width, height) * 4;
+    return data.subarray(at, at + 3);
+  }
+  /** @returns {keyof typeof CLIMATES} */
+  climate(tile) {
+    return this.climates[tile].name;
   }
 
   /** Show the state of a game. */
@@ -103,8 +149,10 @@ export class Ground {
       else if (farm) flags |= FLAG.FREED;
 
       if (state === STATE.FARMED) {
-        if (kind === KIND.HUB) color = !reach ? C.hubOutside : game.advisorReach[i] ? C.hub : C.hubLocked;
-        else color = reach ? C.farm : C.farmOutside;
+        const hub = kind === KIND.HUB;
+        if (!reach) color = yard(hub ? C.hubOutside : C.farmOutside, color);
+        else if (hub) color = game.advisorReach[i] ? C.hub : C.hubLocked;
+        else color = C.farm;
       } else if (state === STATE.READY) {
         color = C.ready;
       } else if (game?.partners.has(i)) {
@@ -112,10 +160,9 @@ export class Ground {
       } else if (state === STATE.BUILT) {
         color = mix(color, game?.typeAt(i) === 'CROPS' || !game ? C.crops : C.grown, 0.55);
       } else {
-        if (kind !== KIND.BARREN && !this.healed[i] && this.#nextToFarm(i)) color = brown(color);
-        else if (this.healed[i]) color = lift(color, 1.18);
-        if (reach) color = mix(color, C.reachTint, 0.16);
-        if (kind !== KIND.BARREN && state === STATE.NONE && hash01(i, 1) < 0.2) flags |= FLAG.LEAF;
+        if (kind !== KIND.BARREN && !this.healed[i] && this.#nextToFarm(i)) color = mix(color, C.dust, 0.22);
+        if (reach || this.healed[i]) color = mix(color, this.climates[i].fresh, reach && this.healed[i] ? 0.7 : 0.45);
+        if (LEAFY.has(this.climate(i)) && state === STATE.NONE && hash01(i, 1) < 0.2) flags |= FLAG.LEAF;
       }
     }
     tiles[o] = color[0];

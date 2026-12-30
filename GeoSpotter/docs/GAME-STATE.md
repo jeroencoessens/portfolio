@@ -8,7 +8,7 @@ Everything here was checked on a computer with simulated input, or counted with 
 
 1. **Start:** *Use my location*, a short loading card, and the map: tilted, coloured by biome, season, weather and time of day, with a light over every place where an animal waits.
 2. **What's around:** animals and plants in natural areas and around stops, the ones further away than 100 m as dark shapes. Something rare has a slim gold light, what you look out for a blue one.
-3. **In reach (100 m; farms 250 m)** a thing turns gold, and one sign at the bottom says what it is and what you can do: photograph, visit, free, bear witness.
+3. **In reach (100 m; farms 250 m)** a thing turns gold, and one sign at the bottom says who or what it is, with a pictogram of what you can do: photograph, visit, free, bear witness.
 4. **A photo:** the ring lands on its line and you tap, or you draw a circle round the animal. It develops: sharp, or it moved, and then the next one is surer. Then who it is, how rare, a fact and where it lives, what you got, and one thing you're getting further with.
 5. **What you earn** flies to where it's kept. Bigger moments (a level, a rescue, a goodbye, a weekly goal, a bond level) get one card each, when all is quiet.
 6. **While you walk:** hearts for your buddy, animals in your care that recover, every km a signpost with film, every fifth a lost roll.
@@ -144,13 +144,14 @@ Score each finding 1–5 on each axis and work top-down. Prefer changes that rem
 | The wheels are found, and turned for their lamps | share of photos with the sun behind you or close by; do people try to drag the picture first | Larger wheels, a hand on them once |
 | Half a pair makes you go and look | how many pairs people finish, and how long that takes; do they press *Look out for it* | Clearer riddles, more pairs where there are few, a surer corner (`CORNER.CHANCE`) |
 | Nobody feels that a corner lures animals | "why do they come?" | Another word than *corner*, another line on its card |
+| Pictograms are understood without their word | ask what each on the sign, on *Me* and in the collection means, before and after an hour of play | Give the ones people get wrong their word back |
 | Searching with words is found and used | do people type a name, press a filter, or only scroll? which words did it not know? | Other words in `data/collection/search.js`, fewer filters |
 
 ## 5. What to look at per screen
 
 | Screen | Check |
 |---|---|
-| **Map** | Can you tell, without reading, what's in reach, what's done, and where to go next? Are beams and gold distinguishable for colour-blind players (motion, shape)? Thumb reach of the bottom buttons on large phones? |
+| **Map** | Can you tell, without reading, what's in reach, what's done, and where to go next? And in the sun, or after dark with the screen dimmed? Are beams and gold distinguishable for colour-blind players (motion, shape)? Thumb reach of the bottom buttons on large phones? |
 | **Place card** | Is the spin obvious without the text? Does a flick claim reliably? Is it clear how far something out of reach is? |
 | **Photo game** | Is the ring readable on bright and dark scenes? Is the shot you get the one you saw? Are the controls under your thumbs and out of the way of your drawing? Is waiting for a photo to develop exciting, or just waiting? |
 | **After a photo** | Is the photo the hero? Does anybody read the fact, and out loud? Do people notice what's new on the shot list, and does it change what they try next? |

@@ -84,6 +84,9 @@
   stroke-dasharray: 1; /* of its pathLength (ui/places/place-card.js) */
 }
 .place-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 22px auto auto;
   font-size: var(--f-title);
   font-weight: var(--w-bold);

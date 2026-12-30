@@ -12,11 +12,18 @@
 .lead b {
   white-space: nowrap; /* a number and its unit */
 }
-.lead .round {
-  align-self: flex-start;
-  margin-left: auto; /* in the corner of the card */
+.menu .card {
+  position: relative;
 }
-/* Under a bar: how far to go, and what you get then. */
+/* A button in the corner of a card. */
+.corner {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.bar + .leads-to {
+  margin-top: 12px;
+}
 .lead-line {
   display: flex;
   flex-wrap: wrap;
@@ -46,10 +53,6 @@
   width: clamp(104px, 19dvh, 168px); /* the numbers under it have to be on the screen too */
   scroll-snap-align: start;
 }
-.tile b {
-  display: block;
-  margin-bottom: 2px;
-}
 
 /* --- Buddy --- */
 .who {
@@ -61,8 +64,8 @@
   text-align: center;
 }
 .who .portrait {
-  width: min(200px, 25dvh);
-  height: min(200px, 25dvh);
+  width: min(210px, 26dvh);
+  height: min(210px, 26dvh);
   rotate: -3deg;
 }
 .hearts {
@@ -152,14 +155,6 @@
 }
 
 /* --- Items: the shop, and what you carry --- */
-.offer {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-}
-.offer b {
-  margin: 0;
-}
 .item .fold-head {
   gap: 14px;
   min-height: 60px;
@@ -168,7 +163,7 @@
 .item .fold-head > span:not(.pebble) {
   flex: 1;
 }
-.item .bar {
+.item :is(.bar, .leads-to) {
   margin-top: 12px;
 }
 .item.none .fold-head {

@@ -26,7 +26,7 @@ paths:
 - **Which film is in the camera** you see before, during and after (owner): its canister is the button for the next kind, a strip of it closes round the animal (`#wind`), and it lies beside the photo.
 - **Bonuses:** At ease (its heart stayed green from the first moment to the shot; it pays the most), Moment, Close-up, Good light, Circle (id `hand`), On the beat. Together they're the **shot list** of a species (`shotList`): all of them, and its film gets one step finer.
 - **Nervousness** 0…1 rises with closeness, moving fast and misses, and settles when you keep still and away (`nervousnessStep`); how much depends on its `approach`.
-- **Respect is the message:** nothing to lure or feed an animal with, no white flash, no hint about the sun when it's down. At night the photo is exposed longer instead.
+- **Respect is the message:** nothing to lure or feed an animal with, no white flash, no hint about the sun when it's down.
 - **The camera's settings** (lens, opening, time, ISO) follow from the approach, the zoom, the light, the weather and the film (`cameraOf`); they're never saved.
 - **The animal stays put** (owner): it keeps the heading it opened with, and never runs off. A blurred photo is *It moved!*: film used, nothing recorded, try again.
 - **It develops in steps** (`develop`), also when it's lost, or at once when it was as good as certain. A tap goes on. Sounds follow what happened, and never tell you when to act.
@@ -34,7 +34,7 @@ paths:
 - **Pay** (`photoRewards`): XP by rarity (twice for your first photo of a species), the shot and the bonuses; pollen by rarity times the shot and the bonuses, and for a plant times `PLANT.POLLEN`, because there's less to do; both times how shy it was and the film.
 - **On the screen, and no more** (owner): one small bar with its name, how rare and how shy it is; the ring with its heart *on* the line; one hint at a time; two wheels; your film, the X, your scents. Something rare or shiny opens with that word and a few notes. After a dozen photos there are only hints about what you never did.
 - **After a photo, in this order** (owner: facts first): the photo, how rare, the name, a fact and where it lives (another fact each time you meet it: `nthFact`), one thing you're getting further with (its pair, else your region, else its shot list). What you got and **Keep it** stay in sight at the bottom.
-- **Without film** the grey canister sells you some, and so does *Photograph* on the map.
+- **Without film** the grey canister sells you some, and the sign on the map takes you to the shop.
 - **Looks:** five seeded skins, the same for everyone at a spot, and a **shiny** only you see (`playerSeed`, made once per device, never from the world). `skinTint` is exact integer maths. **Size and build** (`core/wildlife/size.js`) are seeded too. None of it pays XP.
 
 ## The scene
@@ -47,7 +47,7 @@ paths:
 - Laid out in reference metres (the opening camera distance = 12), so a beetle and a deer get the same picture. Tall props stay outside the camera's orbit. Models face −z, so facing the camera is `π − yaw`.
 - **Sessions:** every `await` in a shot checks that the same session is still open. The X while a photo develops only ends the developing: the film is used and the photo may be yours.
 - **One CSS animation per element at a time:** `replay(el, class, group)` removes the group's other classes, or the opening animation overrules the blur of a miss.
-- **At night a photo is exposed longer** than the viewfinder (`EXPOSURE_AT_NIGHT`, only while it's taken), or it's a black square on film.
+- **The photo is what you saw,** at night too: a bright moon lights the scene for both (`LIGHT.DOWN` in `surroundings.js`), and nothing is exposed longer. **It keeps the animal's head,** also of one that's too tall for the square or leaps (`squareIn` in `viewfinder.js`).
 - **The app's `Rendering/Photo/` mirrors `render/photo/` file by file,** with the same counts, seeds and *order* of luck: the same spot has the same trees and clouds in both. Change one, change the other.
 - **`develop()` takes a picture without opening the photo game** (the album). It borrows the same scene: never while the game is open. It picks the moment (`STILL_S`): wings up, feet on the ground.
 - **The ground lies a hair lower** than what's flat on it (the puddle under a duck), or it comes out striped.

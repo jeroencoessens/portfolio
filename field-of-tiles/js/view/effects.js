@@ -1,7 +1,7 @@
 /** Particles for everything that happens. The values are explained at `burst` in particles.js. */
 import { SHAPE } from './particles.js';
 
-const { SQUARE, HEART, STAR } = SHAPE;
+const { SQUARE, HEART, STAR, PUFF } = SHAPE;
 const CONFETTI = ['#7dff4a', '#ffd23a', '#be7ad6', '#4fb3ff', '#ff6b7a', '#ffffff'];
 
 export const EFFECTS = {
@@ -27,7 +27,7 @@ export const EFFECTS = {
   // Building and growing
   dust: {
     count: 26, colors: ['#e9e0cd', '#cdbf9f', '#ffffff'], size: 0.65, up: 0.9, out: 3.4, spread: 0.8, life: 0.8,
-    grow: 1, alpha: 0.75, drag: 2.5,
+    grow: 1, alpha: 0.75, drag: 2.5, shape: PUFF,
   },
   built: {
     count: 18, colors: ['#ffd23a', '#fff3b0'], size: 0.28, up: 2.8, out: 2.6, gravity: 3, spread: 0.8, life: 0.9,
@@ -59,14 +59,23 @@ export const EFFECTS = {
   guardian: { count: 50, colors: CONFETTI, size: 0.3, up: 6, out: 4, gravity: 6, life: 1.6, shape: STAR },
 
   // Behind the player
-  splash: { count: 5, colors: ['#ffffff', '#9fd8ff'], size: 0.3, up: 1.6, out: 1.1, gravity: 5, life: 0.6 },
-  vapour: { count: 2, colors: ['#ffffff'], size: 0.6, up: 0, out: 0.3, life: 0.9, alpha: 0.5, grow: 1 },
-  running: { count: 4, colors: ['#ffe7b0', '#efe6d0'], size: 0.5, up: 0.7, out: 0.8, life: 0.7, alpha: 0.6, grow: 1 },
-  walking: { count: 2, colors: ['#e6e8df', '#f7f4e8'], size: 0.36, up: 0.5, out: 0.4, life: 0.6, alpha: 0.55, grow: 1 },
+  splash: {
+    count: 5, colors: ['#ffffff', '#9fd8ff'], size: 0.3, up: 1.6, out: 1.1, gravity: 5, life: 0.6, shape: PUFF,
+  },
+  vapour: {
+    count: 2, colors: ['#ffffff'], size: 0.6, up: 0, out: 0.3, life: 0.9, alpha: 0.5, grow: 1, shape: PUFF,
+  },
+  running: {
+    count: 4, colors: ['#ffe7b0', '#efe6d0'], size: 0.5, up: 0.7, out: 0.8, life: 0.7, alpha: 0.6, grow: 1, shape: PUFF,
+  },
+  walking: {
+    count: 2, colors: ['#e6e8df', '#f7f4e8'], size: 0.36, up: 0.5, out: 0.4, life: 0.6, alpha: 0.55, grow: 1,
+    shape: PUFF,
+  },
 
   smoke: {
     count: 1, colors: ['#8d8886', '#6f6b69'], size: 0.55, up: 0.9, out: 0.25, life: 2.6, alpha: 0.5, grow: 2.2,
-    drag: 0.4,
+    drag: 0.4, shape: PUFF,
   },
 };
 EFFECTS.levelUpStars = { ...EFFECTS.levelUp, shape: STAR };

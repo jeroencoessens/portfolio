@@ -4,6 +4,7 @@
  * World units: a tile is about 4 wide, the player about 2.6 tall. +y is up, +z is the front.
  */
 import * as THREE from 'three';
+import { LAMP } from '../config/look.js';
 import { hash01 } from '../sim/rng.js';
 
 const matrix = new THREE.Matrix4();
@@ -11,7 +12,8 @@ const place = new THREE.Vector3();
 const scale = new THREE.Vector3();
 const turnBy = new THREE.Quaternion();
 const euler = new THREE.Euler(0, 0, 0, 'YXZ'); // tilt first, then spin
-const tint = new THREE.Color();
+const tint = new THREE.Color(), shine = new THREE.Color();
+const DARK = '#000000';
 
 /** A gable roof with the ridge along z. */
 function prism(w, h, d) {
@@ -50,7 +52,8 @@ const roundness = (radius) => (radius > 0.25 ? 3 : radius > 0.07 ? 2 : 1);
 export class Shape {
   /** @param {object} [detail] one of DETAIL */
   constructor(detail = DETAIL.FULL) {
-    this.data = { position: [], normal: [], color: [], part: [], anchor: [], sway: [] };
+    this.data = { position: [], normal: [], color: [], glow: [], part: [], anchor: [], sway: [] };
+    this.lamps = [];
     this.current = 0;
     this.anchor = [0, 0, 0];
     this.pieces = 0;
@@ -90,9 +93,10 @@ export class Shape {
    * @param {boolean} [o.smooth] round shading instead of facets
    * @param {number} [o.vary] brightness differences between faces
    * @param {number} [o.sway] how much it moves in the wind
+   * @param {string} [o.glow] the light it gives at night
    */
   add(geometry, color, {
-    at = [0, 0, 0], turn = [0, 0, 0], size = 1, smooth = false, vary = smooth ? 0 : 0.05, sway = 0,
+    at = [0, 0, 0], turn = [0, 0, 0], size = 1, smooth = false, vary = smooth ? 0 : 0.05, sway = 0, glow = DARK,
   } = {}) {
     const g = geometry.index ? geometry.toNonIndexed() : geometry;
     scale.set(...(typeof size === 'number' ? [size, size, size] : size));
@@ -106,12 +110,14 @@ export class Shape {
     const { position, normal } = g.attributes;
     const d = this.data;
     tint.set(color);
+    shine.set(glow);
     for (let i = 0; i < position.count; i++) {
       if (i % 3 === 0) this.faces++;
       const light = 1 + (hash01(this.faces, 3) - 0.5) * 2 * vary;
       d.position.push(position.getX(i), position.getY(i), position.getZ(i));
       d.normal.push(normal.getX(i), normal.getY(i), normal.getZ(i));
       d.color.push(tint.r * light, tint.g * light, tint.b * light);
+      d.glow.push(shine.r, shine.g, shine.b);
       d.part.push(this.current);
       d.anchor.push(...this.anchor);
       d.sway.push(sway);
@@ -149,6 +155,16 @@ export class Shape {
       new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()),
     );
     return this.add(g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), color, o);
+  }
+
+  /**
+   * A small lamp, with a glow around it at night.
+   * @param {number[]} at
+   * @param {{color?:string, size?:number, pool?:number}} [o] `pool`: how far it lights the ground, in units
+   */
+  lamp(at, { color = LAMP, size = 0.07, pool = 0 } = {}) {
+    this.lamps.push({ at, color, size, pool });
+    return this.ball(size, '#fff1cf', { at, glow: color, detail: 0, vary: 0 });
   }
 
   // ── Plants ────────────────────────────────────────────────────────────
@@ -208,11 +224,11 @@ export class Shape {
   build() {
     const g = new THREE.BufferGeometry();
     for (const [name, size] of [
-      ['position', 3], ['normal', 3], ['color', 3], ['part', 1], ['anchor', 3], ['sway', 1],
+      ['position', 3], ['normal', 3], ['color', 3], ['glow', 3], ['part', 1], ['anchor', 3], ['sway', 1],
     ]) {
       g.setAttribute(name, new THREE.Float32BufferAttribute(this.data[name], size));
     }
-    g.userData.pieces = this.pieces;
+    Object.assign(g.userData, { pieces: this.pieces, lamps: this.lamps });
     return g;
   }
 }

@@ -8,8 +8,8 @@ const STAY = 30; // seconds
 export class Questions {
   constructor(app) {
     this.app = app;
-    this.text = h('span.long');
-    this.button = tool('info', 'Question', { onclick: () => this.#read() });
+    this.text = h('span'); // only where there is room for it
+    this.button = tool('info', '', { onclick: () => this.#read() });
     this.button.append(this.text);
     this.box = h('div.tools', { hidden: true }, this.button);
     this.el = h('div.question', {}, this.box);
@@ -48,7 +48,7 @@ export class Questions {
   #open({ fact }) {
     this.fact = fact;
     this.offered.add(fact.id);
-    this.text.textContent = this.button.title = fact.title;
+    this.text.textContent = this.button.title = this.button.ariaLabel = fact.title;
     this.left = STAY;
   }
   #close() {

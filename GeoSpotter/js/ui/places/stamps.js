@@ -4,8 +4,8 @@ import { CONFIG } from '../../config.js';
 import { svgIcon } from '../../render/base/icon.js';
 import { HUE_OF } from '../../data/screens/theme.js';
 import { WORDS } from '../../data/screens/words.js';
-import { day, esc, sayMany } from '../base/format.js';
-import { fold } from '../base/pieces.js';
+import { day, esc } from '../base/format.js';
+import { amount, fold, nothingYet } from '../base/pieces.js';
 import { nearestList } from './nearest.js';
 
 const W = WORDS.stamps;
@@ -26,9 +26,9 @@ export function stampsPage({ passport, unstampedNearby }) {
   const photographed = Object.entries(areas).filter(([id]) => !byArea.has(id)).map(([, area]) => area).sort((a, b) => b.firstAt - a.firstAt);
 
   return `
-    ${groups.length ? `<p class="lead"><b class="big">${sayMany(W.places, passport.placeCount)}</b>${sayMany(W.areas, passport.areaCount)}</p>` : ''}
+    ${groups.length ? `<div class="gifts title">${amount('ui:stamp', passport.placeCount, { size: 28, title: W.places })}${amount('ui:map-pin', passport.areaCount, { size: 28, title: W.areas })}</div>` : ''}
     ${groups.map(([key, list]) => `<h3>${esc(key ? areas[key].name : W.elsewhere)}</h3><ul class="stamps">${list.map(ofPlace).join('')}</ul>`).join('')}
-    ${groups.length ? '' : `<p class="empty-line">${W.empty}</p>`}
+    ${groups.length ? '' : nothingYet('ui:stamp', W.empty)}
     ${photographed.length ? `<h3>${W.photos}</h3><ul class="stamps">${photographed.map((a) => stamp('ui:camera', null, a.name, a.firstAt)).join('')}</ul>` : ''}
-    ${nearby.length ? fold('near', W.near, nearestList(nearby)) : ''}`;
+    ${nearby.length ? fold('near', 'ui:map-pin', W.near, nearestList(nearby)) : ''}`;
 }

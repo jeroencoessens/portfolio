@@ -25,6 +25,9 @@ export const mixHex = (a, b, t) => hexOf(mix(hex(a), hex(b), t));
 /** Lighter (k > 1) or darker. */
 export const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 
+/** What you see of a colour in the light of another one. White light changes nothing. */
+export const inLight = (c, light) => [c[0] * light[0], c[1] * light[1], c[2] * light[2]];
+
 /** Away from its own grey: richer when k > 1. */
 export function vivid(c, k) {
   const g = c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114;

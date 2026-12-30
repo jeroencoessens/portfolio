@@ -182,7 +182,7 @@ export class Bot {
       return;
     }
 
-    // Nothing left in reach: found a Partner further out, or earn the insight for it.
+    // Nothing left in reach: find a Partner further out, or earn the insight for it.
     const byFarm = (t) => sphere.neighboursOf(t).some((m) => game.state[m] === STATE.FARMED);
     const outside = game.nearest(here, (t) => game.isOpen(t) && !game.reach[t] && byFarm(t), 40);
     if (outside !== undefined) {

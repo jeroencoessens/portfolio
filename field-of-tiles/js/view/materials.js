@@ -8,6 +8,7 @@
  * look.w  size
  */
 import * as THREE from 'three';
+import { LANTERN } from '../config/look.js';
 import { FLOAT, PLANT, PLANTS } from './shapes.js';
 
 export const ALL = 99;
@@ -16,22 +17,69 @@ export const GONE = -5;
 /** The colours are in gamma space. */
 THREE.ColorManagement.enabled = false;
 
-/** The scene and the sky keep these up to date. `sun`: the direction it shines from. */
+const color = () => ({ value: new THREE.Color(1, 1, 1) });
+/** The scene and the sky keep these up to date. */
 export const uniforms = {
   time: { value: 0 },
   pulse: { value: 0 }, // time for what only moves to be seen, see motion.js
   player: { value: new THREE.Vector3() },
-  sun: { value: new THREE.Vector3(0, 1, 0) },
+  sun: { value: new THREE.Vector3(0, 1, 0) }, // where the light comes from: the sun or the moon
+
+  // These change with the hour, see daytime.js
+  light: color(), // on the ground, compared with noon
+  shine: color(), // of the sun or the moon
+  horizon: color(),
+  top: color(),
+  haze: color(),
+  mist: { value: 0 }, // how much haze there is far away
+  veil: { value: 0 }, // and close by, 0 to 1
+  lamps: { value: 0 }, // how many are on, 0 to 1
+
+  // The light of lamps around the player, see lamps.js
+  pools: { value: null },
+  poolsAt: { value: new THREE.Matrix4() },
+
+  night: { value: 0 }, // how much darker the other side of the globe is, 0 to 1
 };
 
-const DECLARE = /* glsl */ `
+/** The light of lamps somewhere: of the lantern the player carries, and of everything that stands around. */
+export const LAMPLIGHT = /* glsl */ `
+uniform vec3 player;
+uniform float lamps;
+uniform sampler2D pools;
+uniform mat4 poolsAt;
+vec3 lamplight( vec3 at ) {
+  float far = distance( at, player ) / ${LANTERN.reach.toFixed(1)};
+  vec3 pool = texture2D( pools, ( poolsAt * vec4( at, 1.0 ) ).xy * 0.5 + 0.5 ).rgb;
+  // Many lamps together do not make it day.
+  return vec3( ${LANTERN.light} ) * lamps * exp( - far * far ) + 0.62 * ( 1.0 - exp( - 1.6 * pool ) );
+}
+`;
+/** The air has a colour of its own, and hides what is far away. */
+export const AIR = /* glsl */ `
+uniform vec3 haze;
+uniform float mist;
+uniform float veil;
+vec3 hazy( vec3 color, float far ) {
+  float part = far * mist;
+  return mix( color, haze, mix( veil, 0.75, 1.0 - exp( - part * part ) ) );
+}
+`;
+
+const GLOW = /* glsl */ `
 #include <common>
+uniform vec3 player;
+uniform float lamps;
+attribute vec3 glow;
+varying vec3 vGlow; // the light it gives itself
+varying vec3 vAt;
+`;
+const DECLARE = /* glsl */ `
 attribute float part;
 attribute vec3 anchor;
 attribute float sway;
 attribute vec4 look;
 uniform float time;
-uniform vec3 player;
 bool isPlant() { return part > ${PLANT}.0 - 0.5 && part < ${FLOAT}.0 - 0.5; }
 bool isFloating() { return part > ${FLOAT}.0 - 0.5; }
 float popUp( float t ) { return t + sin( t * 3.14159 ) * 0.25; }
@@ -57,30 +105,70 @@ vec2 wind = vec2( sin( time * 1.4 + phase + position.y ), cos( time * 1.1 + phas
 transformed.xz += sway * position.y * 0.05 * wind;
 transformed *= vec3( look.w, look.w * look.w, look.w ); // flatter when small, taller when large
 `;
+/** Lights go on one after the other. */
+const LIGHT_UP = /* glsl */ `
+float turn = 0.8 * rand( vec2( phase, dot( anchor, vec3( 3.1, 1.7, 5.3 ) ) ) );
+vGlow = glow * smoothstep( turn, turn + 0.2, lamps );
+vAt = ( modelMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xyz;
+`;
+const SINGLE = /* glsl */ `
+#include <begin_vertex>
+vGlow = glow * lamps;
+vAt = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
+`;
 const COLOR = /* glsl */ `
 #include <color_vertex>
 if ( isPlant() ) vColor.rgb *= mix( vec3( 0.80, 0.51, 0.24 ), vec3( 0.71, 0.81, 0.25 ), look.z );
 `;
+const SHINING = {
+  common: /* glsl */ `
+#include <common>
+${LAMPLIGHT}${AIR}
+varying vec3 vGlow;
+varying vec3 vAt;
+`,
+  opaque_fragment: /* glsl */ `
+outgoingLight = hazy( outgoingLight, length( vViewPosition ) );
+#include <opaque_fragment>
+`,
+  emissivemap_fragment: /* glsl */ `
+#include <emissivemap_fragment>
+if ( lamps > 0.0 ) {
+  diffuseColor.rgb *= 1.0 - max( vGlow.r, max( vGlow.g, vGlow.b ) );
+  totalEmissiveRadiance += vGlow + diffuseColor.rgb * lamplight( vAt );
+}
+`,
+};
 
-function patch(material, withColor) {
+/** Replace parts of the shaders of three.js, by their names. */
+function patch(material, name, vertex, fragment = {}) {
+  const replace = (code, parts) => Object.entries(parts).reduce((all, [part, by]) =>
+    all.replace(`#include <${part}>`, by), code);
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', DECLARE)
-      .replace('#include <begin_vertex>', MOVE);
-    if (withColor) shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>', COLOR);
+    shader.vertexShader = replace(shader.vertexShader, vertex);
+    shader.fragmentShader = replace(shader.fragmentShader, fragment);
   };
-  material.customProgramCacheKey = () => `props-${withColor}`;
+  material.customProgramCacheKey = () => name;
   return material;
 }
 
-export const solid = new THREE.MeshLambertMaterial({ vertexColors: true });
-export const instanced = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), true);
-const instancedDepth = patch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), false);
+/** A material for single objects. @param {object} [o] options of three.js */
+export const single = (o = { vertexColors: true }) =>
+  patch(new THREE.MeshLambertMaterial(o), 'single', { common: GLOW, begin_vertex: SINGLE }, SHINING);
+export const solid = single();
+export const instanced = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), 'props', {
+  common: GLOW + DECLARE, begin_vertex: MOVE + LIGHT_UP, color_vertex: COLOR,
+}, SHINING);
+const instancedDepth = patch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'props-shadow', {
+  common: GLOW + DECLARE, begin_vertex: MOVE,
+});
 
 /** Many copies of one shape. An owner is any object with a `slot`: the number of its copy. */
 export class Batch {
   constructor(geometry, capacity, { shadow = true } = {}) {
     this.pieces = geometry.userData.pieces || 0;
+    this.lamps = geometry.userData.lamps;
     this.mesh = new THREE.InstancedMesh(geometry, instanced, capacity);
     this.mesh.customDepthMaterial = instancedDepth;
     this.mesh.castShadow = shadow;

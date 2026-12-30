@@ -4,7 +4,7 @@
 import { DAYLIGHTS } from '../../core/world/world.js';
 import { BUILD } from '../../version.js';
 import { esc } from '../base/format.js';
-import { foldOf } from '../base/pieces.js';
+import { foldLine } from '../base/pieces.js';
 
 const roundTo = (v, step) => Number((Math.round(v / step) * step).toFixed(2));
 const linear = (min, max, step) => ({ to: (x) => roundTo(min + (x / 100) * (max - min), step), from: (v) => (100 * (v - min)) / (max - min) });
@@ -29,7 +29,7 @@ const override = (name, label, options) => `
 const same = (list) => list.map((v) => [v, v]);
 
 /** A part that folds. attrs: open, or an id */
-const part = (title, html, attrs = '') => foldOf(attrs, `<span>${title}</span>`, html);
+const part = (title, html, attrs = '') => foldLine(attrs, `<span>${title}</span>`, html);
 const note = (text) => `<p class="quiet">${text}</p>`;
 const buttons = (all) => `<div class="tags">${Object.entries(all).map(([name, label]) => `<button type="button" class="toy chip" data-act="${name}">${label}</button>`).join('')}</div>`;
 

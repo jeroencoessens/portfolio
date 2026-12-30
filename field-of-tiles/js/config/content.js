@@ -16,7 +16,7 @@ export const RESOURCES = {
   VOTES: {
     name: 'Votes',
     color: '#ff9a5c',
-    about: 'Political support. Pass laws, found Partners anywhere and grow your Advisors.',
+    about: 'Political support. Pass laws, find Partners anywhere and grow your Advisors.',
   },
   CREDITS: {
     name: 'Mission credits',
@@ -26,7 +26,7 @@ export const RESOURCES = {
   PITY: {
     name: INSIGHT,
     color: '#ffdb4d',
-    about: 'What you learn from people, animals and places. Frees tiles, founds Partners and powers auto-walk.',
+    about: 'What you learn from people, animals and places. Frees tiles, finds Partners and powers auto-walk.',
   },
 };
 
@@ -201,8 +201,8 @@ export const PLANET_SIZES = [
 /** The goals of the tutorial. {n} is filled in by the game. */
 export const TUTORIAL = {
   partner: {
-    go: 'Walk to the <b>glowing tile</b>', act: 'Build your first <b>Partner</b>',
-    done: 'Tiles nearby now listen to you', title: 'Found a Partner',
+    go: 'Walk to the <b>glowing tile</b>', act: 'Find your first <b>Partner</b>',
+    done: 'Tiles nearby now listen to you', title: 'Find a Partner',
     text: 'The red tiles around it start to listen to you. That is your <b>influence</b>.',
   },
   gather: {
@@ -213,7 +213,7 @@ export const TUTORIAL = {
   liberate: {
     go: 'Go back to the <b>purple tile</b>', act: '<b>Liberate</b> this tile!',
     done: 'The animals and the land are free', title: 'Liberate purple tiles',
-    text: `This frees the animals and the land. It costs {liberation.pityCost} <b>${insight}</b> per tile.`,
+    text: `This frees the animals and the land. It costs :PITY:{liberation.pityCost} per tile.`,
   },
   grow: {
     go: 'Walk to the <b>freed tile</b>', act: 'Now grow a <b>Forest</b> here', need: 'Gather <b>{n} more signups</b>',
@@ -235,11 +235,11 @@ export const HINTS = {
   },
   short: {
     title: `How to get ${insight}`,
-    text: `Every tile costs {liberation.pityCost} <b>${insight}</b>. You get it at peaceful places such as a forest, at farms that do not listen yet, from talks with farmers, and from your friends in Today.`,
+    text: `Every tile costs :PITY:{liberation.pityCost}. You get it at peaceful places such as a forest, at farms that do not listen yet, from talks with farmers, and from your friends in :today:Today.`,
   },
   talk: {
     title: 'Talking can free a farm',
-    text: 'Few farmers chose it to be like this. <b>Ask what matters to them</b>, and listen. The right words free the farm at once. There are no wrong ones: you can always try again. What they tell you stays in <b>Travel</b>.',
+    text: 'Few farmers chose it to be like this. <b>Ask what matters to them</b>, and listen. The right words free the farm at once. There are no wrong ones: you can always try again. What they tell you stays in :travel:Travel.',
   },
   hub: {
     title: 'This is an industrial hub',
@@ -251,7 +251,7 @@ export const HINTS = {
   },
   subject: {
     title: 'Wildlife! Take its picture',
-    text: '<b>Photograph</b> it before the time is up, and it joins your photos under <b>Animals</b>.',
+    text: '<b>Photograph</b> it before the time is up, and it joins your photos under :animals:Animals.',
   },
   species: {
     title: 'How to get its picture',
@@ -259,7 +259,7 @@ export const HINTS = {
   },
   water: {
     title: 'You can only paddle here',
-    text: 'With a <b>boat</b> you cross oceans fast. Several guardians have one for you, see Vehicles in the shop. Or fly to another place with <b>Travel</b>.',
+    text: 'With a <b>boat</b> you cross oceans fast. Several guardians have one for you, see Vehicles in the :shop:shop. Or fly to another place with :travel:Travel.',
   },
   guardian: {
     title: 'A guardian is near',
@@ -267,15 +267,15 @@ export const HINTS = {
   },
   travel: {
     title: 'Fly to any place',
-    text: 'Open <b>Travel</b>, or tap a face on the globe. You can fly to farmers, to big cities and to your own Partners, for free. Every region has something that already works. <b>Talk with a farmer there</b>, and it works on your whole planet.',
+    text: 'Open :travel:Travel or tap a face on the globe. You can fly to farmers, to big cities and to your own Partners, for free. Every region has something that already works. <b>Talk with a farmer there</b>, and it works on your whole planet.',
   },
   autoWalk: {
     title: 'Tired of walking?',
-    text: `<b>Auto-walk</b> takes you to the next red tile. It costs {pity.autoWalkPerSecond} ${insight} per second.`,
+    text: ':walk:Auto-walk takes you to the next red tile. It costs :PITY:{pity.autoWalkPerSecond} per second.',
   },
   outside: {
-    title: 'Found a Partner here',
-    text: 'A <b>new Partner</b> spreads your influence to another part of the planet.',
+    title: 'Nobody helps you here yet',
+    text: 'So a Partner is all you can build here. Press :partner:Find a Partner on any green tile. Then you can build, and free the farms around it.',
   },
   between: {
     title: 'Try standing between farms',
@@ -287,11 +287,11 @@ export const HINTS = {
   },
   law: {
     title: 'Your votes can pass a law',
-    text: 'Open <b>Travel</b> and tap your region. A law works in the whole region, for good. Laws like these exist: each one tells you where.',
+    text: 'Open :travel:Travel and tap your region. A law works in the whole region, for good. Laws like these exist: each one tells you where.',
   },
   leave: {
     title: 'Let nature take over',
-    text: 'Open the build menu on a green tile and choose a <b>wild place</b>. It keeps growing while the game is closed. Then an animal moves in.',
+    text: 'Press :build:Build on a green tile and choose a <b>wild place</b>. It keeps growing while the game is closed. Then an animal moves in.',
   },
   grown: {
     title: 'Someone waits for you',
@@ -299,7 +299,7 @@ export const HINTS = {
   },
   today: {
     title: 'Something new every day',
-    text: '<b>Today</b>, at the bottom right, shows what grows, who you can visit and three small goals. You never lose anything by skipping a day.',
+    text: ':today:Today, at the bottom right, shows what grows, who you can visit and three small goals. You never lose anything by skipping a day.',
   },
 };
 
@@ -477,7 +477,7 @@ export const ACTIONS = [
     id: 'learn',
     icon: 'globe',
     title: 'Share one fact from this game',
-    how: 'Pick one under Planet that surprised you.',
+    how: 'Pick one under :globe:Planet that surprised you.',
   },
 ];
 export const LETTER = `Hello,

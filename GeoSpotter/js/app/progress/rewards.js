@@ -32,7 +32,7 @@ progress.on('reward', () => buzz([30, 40, 60]));
 
 progress.on('level', ({ level }) => {
   const rewards = rewardIcons(pay(levelGift(level, CONFIG.LEVEL_GIFTS), { gift: true }));
-  later(() => moment.open({ icon: 'ui:award', hue: HUE_OF.page.me, title: say(WORDS.moment.level, level), sub: WORDS.moment.levelSub, rewards, autoCloseMs: 3600 }));
+  later(() => moment.open({ icon: 'ui:award', hue: HUE_OF.page.me, title: say(WORDS.moment.level, level), rewards, autoCloseMs: 3600 }));
 });
 
 /** Items go in your bag, faster film as plain film until your level is up to it. Returns what fitted, and the pollen for what didn't. */

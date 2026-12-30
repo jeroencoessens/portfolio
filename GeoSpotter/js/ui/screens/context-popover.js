@@ -40,7 +40,7 @@ export class ContextPopover extends Overlay {
         </div>
         <p>${esc(nothingHere ? WORDS.now.town : noteFor(ctx, LABELS))}</p>
         <button class="toy btn go wide" id="ctx-out" type="button">${svgIcon('ui:paw-print')}${say(WORDS.now.out, out)}</button>
-        ${foldOf('', WORDS.intro.credits, `<p class="small-print">${credits(true)} · ${credits(false)}</p>`)}
+        ${foldOf('', 'ui:info', WORDS.intro.credits, `<p class="small-print">${credits(true)} · ${credits(false)}</p>`)}
       </div>
       ${closeButton('ctx-close')}`;
     this.el.setAttribute('aria-label', WORDS.hud.now);

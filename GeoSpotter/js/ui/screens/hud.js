@@ -5,12 +5,12 @@ import { clamp } from '../../core/base/maths.js';
 import { svgIcon } from '../../render/base/icon.js';
 import { WORDS } from '../../data/screens/words.js';
 import { away, esc, km, say, sayMany } from '../base/format.js';
-import { dots, pebble } from '../base/pieces.js';
+import { amount, dots, pebble } from '../base/pieces.js';
 import { rarityMark } from '../film/film.js';
 
 const W = WORDS.hud;
 const $ = (id) => document.getElementById(id);
-const LONG = 8; // letters: what's longer than "Liberate" is written smaller
+const LONG = { WORD: 10, NAME: 15 }; // letters: a name with more than this is written smaller, or it wouldn't fit on the sign
 
 export class Hud {
   constructor() {
@@ -78,11 +78,11 @@ export class Hud {
 
   /**
    * What's in reach, and what you can do with it; null: nothing is.
-   * @param {{key:string, art:string, own?:string, hue?:string, name:string, rarity?:number, act?:string, can?:boolean,
-   *          cost?:{icon?:string, text?:string}, dots?:boolean[]}|null} it
+   * @param {{key:string, art:string, own?:string, hue?:string, name:string, rarity?:number, act?:string, sign?:string, can?:boolean,
+   *          more?:{icon?:string, text?:string}, dots?:boolean[]}|null} it
    *   art: an icon id ('art:…' for wildlife, 'ui:…' for places); own: an animal's own colour; hue: the crayon of anything else; rarity: of wildlife;
-   *   act: the verb, or what keeps you from it; can: you can do it now; cost: in the corner: your last film, how many are waiting;
-   *   dots: how much of its area you've done
+   *   act: what you can do, or what keeps you from it, for a screen reader, and sign: its pictogram; can: you can do it now;
+   *   more: under its name: your last film, how many are waiting, how long still; dots: how much of its area you've done
    */
   setInteraction(it) {
     const key = it ? JSON.stringify(it) : '';
@@ -92,15 +92,15 @@ export class Hud {
     const el = $('sign');
     el.hidden = !it;
     if (!it) return;
-    el.className = `toy btn sign${it.can ? ' go' : ''}${it.act ? '' : ' still'}${it.act?.length > LONG ? ' long' : ''}`;
-    const { icon, text = '' } = it.cost || {};
+    const long = it.name.length > LONG.NAME || it.name.split(/[ -]/).some((word) => word.length > LONG.WORD);
+    el.className = `toy btn sign${it.can ? ' go' : ''}${it.act ? '' : ' still'}${long ? ' long' : ''}`;
+    const { icon, text = '' } = it.more || {};
+    const under = (it.rarity >= CONFIG.RARE_FROM ? rarityMark(it.rarity) : '') + (it.more ? amount(icon, esc(text), { size: 18 }) : '');
     el.innerHTML = `
-      ${pebble(it.art, { ...it, size: 36 })}
+      <span class="sign-art">${pebble(it.art, { ...it, size: 38 })}${it.sign ? `<span class="sign-does">${svgIcon(it.sign, { size: 20 })}</span>` : ''}</span>
       <span class="sign-words">
-        ${it.rarity >= CONFIG.RARE_FROM ? rarityMark(it.rarity) : ''}
-        <small class="two-lines">${esc(it.name)}</small>
-        ${it.cost ? `<small class="cost">${icon ? svgIcon(icon, { size: 18 }) : ''}${esc(text)}</small>` : ''}
-        ${it.act ? `<b>${esc(it.act)}</b>` : ''}
+        <b class="two-lines">${esc(it.name)}</b>
+        ${under && `<span class="gifts small">${under}</span>`}
         ${dots(it.dots)}
       </span>`;
     el.setAttribute('aria-label', [it.act, it.name].filter(Boolean).join(': '));

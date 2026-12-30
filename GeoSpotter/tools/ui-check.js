@@ -17,11 +17,12 @@ import { contrast } from '../js/data/screens/crayons.js';
 import { TYPE } from '../js/data/screens/theme.js';
 import { WORDS } from '../js/data/screens/words.js';
 import { consoleLog } from '../js/services/debug/console-log.js';
+import { say } from '../js/ui/base/format.js';
 
 const PATIENCE_MS = 5000; // for the next picture of a page
 /** How many words may be on the screen when a page opens, without the names on film. For 390 × 844: a wider screen may have more. */
-const MOST_WORDS = { me: 40, buddy: 25, walks: 30, items: 35, care: 40, stamps: 60, collection: 30, pairs: 75, species: 60 };
-const SIGN_EDGE = 8; // px that stay free on the right of the big button
+const MOST_WORDS = { me: 15, buddy: 15, walks: 25, items: 35, care: 35, stamps: 60, collection: 15, pairs: 75, species: 60 };
+const LETTERS_PX = 4; // so much more than its lines a text can be high, by its letters
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const onScreen = (el, page) => {
   const [r, p] = [el, page].map((e) => e.getBoundingClientRect());
@@ -145,21 +146,18 @@ function colours() {
   return new Set(seen).size === skies.length ? [] : [`the map: its colours don't follow the light or the weather: ${seen.join(' ')}`];
 }
 
-/** The big button on the map: whatever it says stays inside it. */
+/** The big button on the map: every name you can meet there is on it from beginning to end. */
 function sign() {
-  const { photograph, visit, noFilm, slowDown } = WORDS.hud;
-  const out = [];
-  for (const act of new Set([photograph, visit, noFilm, slowDown, ...Object.values(CONFIG.POI_KINDS).map((k) => k.action)])) {
-    if (!act) continue;
-    hud.setInteraction({ key: act, art: 'ui:film', name: act, act, can: true });
-    const el = document.getElementById('sign');
-    const said = document.createRange();
-    said.selectNodeContents(el.querySelector('b'));
-    const over = said.getBoundingClientRect().right - el.getBoundingClientRect().right + SIGN_EDGE;
-    if (over > 0) out.push(`the big button: "${act}" is ${Math.ceil(over)} px too long`);
-  }
+  const { run, bike, vehicle, symbol } = WORDS.hud;
+  const kinds = Object.values(CONFIG.POI_KINDS).map(({ label }) => label);
+  const names = [run, bike, vehicle, ...kinds, ...kinds.map((label) => say(symbol, label)), ...app.catalog.map(({ name }) => name)];
+  const cut = names.filter((name) => {
+    hud.setInteraction({ key: name, art: 'art:fox', name, act: name, sign: 'ui:camera', can: true });
+    const { scrollWidth, clientWidth, scrollHeight, clientHeight } = document.querySelector('#sign b');
+    return scrollWidth > clientWidth || scrollHeight > clientHeight + LETTERS_PX;
+  });
   updateInteraction();
-  return out;
+  return cut.map((name) => `the big button: "${name}" doesn't fit`);
 }
 
 /** @returns {Promise<string[]>} what's wrong: 'where: what' */

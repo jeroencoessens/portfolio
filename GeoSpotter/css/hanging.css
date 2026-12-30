@@ -44,8 +44,13 @@
     padding: 14px 18px;
   }
 }
-.hanging .bar + p {
-  margin-top: 8px;
+.corner-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.corner-title .gift {
+  font-size: var(--f-text);
 }
 .hanging .row .yes {
   color: var(--edge);

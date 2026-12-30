@@ -4,6 +4,8 @@ import { STATE } from '../sim/states.js';
 
 const SEEN = 14; // steps from which you can photograph an animal that shows up
 const MEET = 5; // steps from which you can photograph one in a wild place
+/** Where no Partner helps you, finding one is all you can do. */
+const BUILD = { icon: 'build', label: 'Build' }, FIND = { icon: 'partner', label: 'Find a Partner' };
 
 /**
  * The most important first. The first one with a tone gets that colour and the main key.
@@ -38,8 +40,8 @@ function possible(game, walker, goal) {
     who && !who.done && { id: 'talk', icon: 'talk', label: 'Talk', tone: 'gold', key: 'G' },
     walking && !animal && wild.waiting(here, MEET) &&
       { id: 'meet', icon: 'photo', label: 'Photograph', tone: 'gold', key: 'P' },
-    site && { id: 'build', icon: 'build', label: 'Build', tone: 'go', key: 'B' },
-    act && { id: 'board', icon: 'VOTES', label: 'Take action', key: 'T' },
+    site && { id: 'build', tone: 'go', key: 'B', ...(game.reach[here] ? BUILD : FIND) },
+    act && { id: 'board', icon: 'act', label: 'Take action', key: 'T' },
     who && who.done && { id: 'talk', icon: 'talk', label: 'Talk again', key: 'G' },
   ].filter(Boolean);
 }
@@ -67,7 +69,7 @@ function statusLine(game, walker) {
   if (!blocked.length) return null;
   return {
     blocked: true,
-    text: game.reach[blocked[0]] ? 'Needs an Advisor' : 'Out of reach',
+    text: game.reach[blocked[0]] ? 'Needs an Advisor' : 'No Partner here yet',
     gain: insight(blocked),
   };
 }

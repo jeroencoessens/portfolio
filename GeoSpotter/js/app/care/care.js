@@ -43,13 +43,14 @@ export function rescue(source, poi = null) {
 export function showRescue({ source, entry: e, patient, xp }) {
   later(async () => {
     if (!patient && !xp) return hud.toast(WORDS.toast.careFull, { icon: 'ui:hand-heart', ms: 5000 });
+    const far = patient && km(patient.needM);
     await moment.open({
       art: `art:${e.art}`,
       tint: e.tint,
       hue: HUE_OF.page.care,
       title: e.name,
-      sub: `${PATIENT_FROM[source]}. ${patient ? W.toCare : W.toSanctuary}`,
-      rewards: patient ? [{ icon: 'ui:footprints', count: say(W.walkFor, km(patient.needM)) }] : [xpIcon(xp)],
+      sub: patient ? PATIENT_FROM[source] : W.toSanctuary,
+      ...(patient ? { walk: { far, to: isFarmed(e) ? 'ui:house' : 'ui:free', words: say(W.toCare, far) } } : { rewards: [xpIcon(xp)] }),
       button: patient ? W.care : W.wave,
     });
     return rewardFlow(avatarPoint(), xp, {}, { more: patient ? [{ icon: 'ui:hand-heart', count: 1, target: 'bag' }] : [] });

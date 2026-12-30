@@ -1,6 +1,6 @@
 /** Pictures for the menus, made from the models of the world. */
 import * as THREE from 'three';
-import { LIGHT } from '../config/look.js';
+import { NOON } from '../config/look.js';
 import { animalGeometry } from './animals.js';
 import { ALL, Batch, instanced, solid, uniforms } from './materials.js';
 import { modelGeometry } from './models.js';
@@ -50,9 +50,9 @@ function openStudio() {
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.setSize(SIZE, SIZE, false);
   const scene = new THREE.Scene();
-  const sun = new THREE.DirectionalLight(LIGHT.sun, Math.PI * 0.95);
+  const sun = new THREE.DirectionalLight(NOON.sun, Math.PI * 0.95);
   sun.position.set(-2, 4, 3);
-  scene.add(sun, new THREE.AmbientLight(LIGHT.shade, Math.PI * 0.95));
+  scene.add(sun, new THREE.AmbientLight(NOON.shade, Math.PI * 0.95));
   return (studio = { renderer, scene, camera: new THREE.PerspectiveCamera(FOV, 1, 0.1, 50) });
 }
 
@@ -76,12 +76,14 @@ export function portrait(kind, id) {
   const distance = (radius / Math.sin(THREE.MathUtils.degToRad(FOV / 2))) * fill;
   camera.position.copy(middle).addScaledVector(direction, distance);
   camera.lookAt(middle);
-  const player = uniforms.player.value.clone();
+  const player = uniforms.player.value.clone(), lamps = uniforms.lamps.value;
   uniforms.player.value.set(1e6, 0, 0); // plants duck near the player, not here
+  uniforms.lamps.value = 0;
   scene.add(object);
   renderer.render(scene, camera);
   scene.remove(object);
   uniforms.player.value.copy(player);
+  uniforms.lamps.value = lamps;
   clean?.();
   cache.set(key, renderer.domElement.toDataURL('image/png'));
   return cache.get(key);

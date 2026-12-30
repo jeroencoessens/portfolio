@@ -2,9 +2,10 @@
 import { h, button, setText } from '../dom.js';
 import { copy, forgets } from '../browser.js';
 import { canVibrate } from '../haptics.js';
-import { fold, iconButton, item, sign, toggle } from '../parts.js';
+import { entry, fold, toggle } from '../parts.js';
 
 const QUALITY = { auto: 'Automatic', high: 'High', low: 'Low' };
+const TIME = { moves: 'Day and night', day: 'Always day', evening: 'Always evening', night: 'Always night' };
 
 /** Where your planet is kept, when that is not safe. */
 function warning({ store }) {
@@ -39,12 +40,12 @@ export function settings(app) {
     chosen[key] = value;
     app.applySettings();
   };
-  const quality = h(
-    'select',
-    { 'aria-label': 'Graphics', onchange: (e) => set('quality')(e.target.value) },
-    Object.entries(QUALITY).map(([value, name]) => h('option', { value }, name)),
-  );
-  quality.value = chosen.quality;
+  const select = (label, key, names) => {
+    const options = Object.entries(names).map(([value, name]) => h('option', { value }, name));
+    const field = h('select', { 'aria-label': label, onchange: (e) => set(key)(e.target.value) }, options);
+    field.value = chosen[key];
+    return h('div.row.between', {}, label, field);
+  };
   const warn = warning(app);
   return {
     title: 'Settings',
@@ -60,11 +61,10 @@ export function settings(app) {
         toggle('Animations', chosen.motion, set('motion')),
         toggle('Show Today when I come back', chosen.greet, set('greet')),
         toggle('Shadows', chosen.shadows, set('shadows')),
-        h('div.row.between', {}, 'Graphics', quality),
+        select('Time of day', 'time', TIME),
+        select('Graphics', 'quality', QUALITY),
       ),
-      item(sign('lab'), 'Economy lab', null, {
-        action: iconButton('next', 'Open the economy lab', { onclick: () => app.panels.open('lab') }),
-      }),
+      entry('lab', 'Economy lab', () => app.panels.open('lab')),
       fold('Move your save to another device', moveSave(app)),
     ],
   };

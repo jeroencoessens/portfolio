@@ -14,7 +14,8 @@ import { mulberry32 } from '../js/sim/rng.js';
 import { applyChanges, economy } from '../js/config/economy.js';
 
 const PLAYERS = [1, 2, 3, 4];
-const SOURCES = { income: 'buildings', away: 'away', wild: 'waiting', goal: 'waiting', request: 'waiting' }; // everything else is playing
+/** Everything else is playing. */
+const SOURCES = { income: 'buildings', away: 'away', wild: 'waiting', goal: 'waiting', request: 'waiting' };
 const [days = 7, sessions = 3, minutes = 4] = process.argv.slice(2, 5).map(Number);
 if (process.argv[5]) applyChanges(JSON.parse(process.argv[5]));
 const sphere = new Hexasphere(90);

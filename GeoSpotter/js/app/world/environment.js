@@ -17,7 +17,7 @@ export function applyEnvironment() {
   if (!world.ctx || !app.mapView) return;
   const P = paletteNow();
   app.mapView.setPalette(P);
-  app.layer?.setEnvironment(world.ctx);
+  app.layer?.setEnvironment(world.ctx, P);
   if (!topColors().map) setMapTopColor(P.fog); // until the first frame is sampled (MapView 'topcolor')
 }
 

@@ -25,7 +25,7 @@ paths:
 | **XP** | levels: which film you can use, how shy the animals are that you meet | everything you do |
 
 - **One function pays:** `pay(items, { gift })` in `app/progress/rewards.js`. Film above your level becomes film 200 (`usableAt`). What doesn't fit in the bag becomes pollen (`ITEMS[id].spare`); a gift always fits: what has a card of its own (a level, a weekly goal, a pair).
-- **The shop** (`Inventory.offer`, `buy`; `ui/progress/shop.js`) takes pollen, never money, and has no lost rolls (owner). It's on top of *Items*, and wherever you find out that you're out of something: the camera, *Photograph* without film, *Care* without meals, the flower's card. A spare one pays far less than a new one costs, so going round in circles gains nothing.
+- **The shop** (`Inventory.offer`, `buy`; `ui/progress/shop.js`) takes pollen, never money, and has no lost rolls (owner). It's on top of *Items*, and wherever you find out that you're out of something: the camera, the sign on the map without film, *Care* without meals, the flower's card. A spare one pays far less than a new one costs, so going round in circles gains nothing.
 - **The Items page says where each comes from** (`ITEMS[id].from`): keep that true. How much there is of everything is in [GAME-STATE.md](../../docs/GAME-STATE.md#2-the-economy): when you change what something pays or costs, count again with `tools/economy.js`.
 - **A level** gives film 200, and every 2nd a lost roll (`levelGift`). Level L takes 100 · L · (L − 1) XP in all (`xpForLevel`).
 - **The number on the bag** (`app/screens/hud.js`) is what waits for you in it: animals that can go, pairs that are ready, rolls. It opens on Care when an animal can go.

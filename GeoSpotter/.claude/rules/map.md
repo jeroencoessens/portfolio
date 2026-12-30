@@ -18,7 +18,7 @@ paths:
 ## What's drawn (`core/map/render-set.js`, `CONFIG.RENDER`)
 
 - **Everything within `RENDER_RADIUS_M` is a real model** (owner), at any zoom: `full` (moving parts, effects) for what's in reach, what roams and the nearest; `model` (one piece, fewer triangles, still moving) up to `MODEL_M`; `low` out to the horizon (no ring, shadow or gem). There are no pins, and no dummies (the debug panel's **decoys** are for performance tests).
-- **An animal further away than `KNOW_M`** (your reach) **is a dark shape** (owner): its own shape, `COLORS.HIDDEN`, no gem, a grey ring; no name anywhere. Plants, trees and fungi, places, and your buddy's kind (`SENSE_RADIUS_M`) show. Once recognised it stays so as long as it's around (`recognised`).
+- **An animal further away than `KNOW_M`** (your reach) **is a dark shape** (owner): its own shape, in the palette's colour `hidden`, no gem, a grey ring; no name anywhere. Plants, trees and fungi, places, and your buddy's kind (`SENSE_RADIUS_M`) show. Once recognised it stays so as long as it's around (`recognised`).
 - **A rare animal has a light over it** (from `RARE_FROM` on): slim and gold, the rarest within every `RARE_SPACING_M` (`beamsFor`). It says that something rare is there, never what. The wider lights are rescue places.
 - **What you look out for has a blue ring and a pin over it** (`COLORS.SOUGHT`), and the nearest of each species a blue light (`led`). It stays a dark shape until you're close, but its button (`app/wildlife/lookout.js`) names what kind it is, says how far the nearest is, points there, and turns the map (`faceTo`). By day a light more than a kilometre off is hardly to be seen: then the button is what helps.
 - **Now and then an animal does its quirk** (`quirkAt`, `QUIRKS`), only when you know it, it stands still and it's near enough to be a whole model. Your buddy too.
@@ -34,11 +34,19 @@ paths:
 - **Zoom with one finger** (`core/map/tap-zoom.js`, `CAMERA.TAP_ZOOM`): tap, tap again and hold, slide **down = closer**, up = further; a double tap = one step closer. Such a touch never turns the map or taps something. A tap on a thing works at once; only walking (demo mode) waits to see whether a second tap comes.
 - **Zoom ↔ tilt** follow one curve (`MAP.PITCH_CURVE`; owner: tilt early). The compass only turns you, not the camera (`ROTATE_WITH_HEADING`).
 - **Never use MapLibre `padding`:** with a steep pitch it leaves an undrawn band at the horizon. `lookAheadM()` places the centre ahead, computed (not `unproject`, which reads a noisy depth buffer with terrain).
-- **The map's colours follow the light and the weather only if `setPalette` sees that they changed:** it compares the whole palette, not named fields.
+- **The map's colours follow the light and the weather only if `setPalette` sees that they changed:** it compares the whole palette, not named fields. **They change at once** (`transition: { duration: 0 }` in the style): with relief, MapLibre draws a new colour once, at the start of its transition, and the streets keep the old one.
 - **Camera height:** `setCenterClampedToGround(false)`, then pass the player's smoothed ground height as `elevation`; snap over 15 m.
 - **`map.isStyleLoaded()` is false while tiles stream in** and `style.load` fires once, so MapView keeps its own `styleReady` flag and a pending palette.
 - **Terrain heights:** Mapterhorn has z12 everywhere on land but z13+ only in some countries (elsewhere every request is a 404, asked again and again): `DEM_MAX_ZOOM` 12. `queryTerrainElevation` returns the height of the mesh **as drawn now** (cheap; 0 when its tile isn't loaded), so heights are measured again a few times a second.
 - **GPS smoothing:** constant-velocity Kalman + `predict()` + a SmoothDamp spring. An exponential "glide" dashes and stops at every fix.
+
+## Light and colours (`data/world/atmosphere.js`, `core/world/atmosphere.js`)
+
+- **What you have to tell apart differs in how light it is,** not only in hue: the dark shapes, paths and streets from the ground they lie on. `check.py` measures it for every season, light and weather (`LEAST` in `looks`, `tools/check.js`). Changed a colour? Look at it once on a dimmed screen.
+- **Every colour is seen in the light of now** (`LIT_BY`: multiplied, here and in a photo), never mixed with something dark: then grass, water and streets all go the same grey. When it gets dark a town has its lamps on: `LAMPS` has those colours as you see them.
+- **At night what stands on the map is lit much better than the ground** (`LIGHT.BY`): that's what you're looking for.
+- **Haze:** MapLibre's fog only covers the ground, so our models fade by themselves (`HAZE`; `haze` in `render/models/toon.js`), by how far from you they are, and like that fog only when you look ahead: from 60° of tilt, all of it from 70°. The uniform is shared with every other scene, so `three-layer.js` sets it before its frame and takes it back after.
+- **A ring has a dark rim** (`decals.js`), or gold is gone on sunlit grass. From high up the line of your reach gets wider, because you find yourself by it, and the rings of dark shapes fade, or they'd cover the map.
 
 ## Drawing
 

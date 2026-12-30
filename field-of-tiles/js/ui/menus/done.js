@@ -1,8 +1,7 @@
 /** All goals of today are done: what you did, and how much that is on the real Earth. */
 import { h, button, setText } from '../dom.js';
 import { approx, full } from '../format.js';
-import { icon } from '../icons.js';
-import { soft } from '../parts.js';
+import { figure, sign, soft } from '../parts.js';
 import { picture } from '../pictures.js';
 import { impact, largerThan } from '../../sim/impact.js';
 
@@ -17,16 +16,16 @@ export function done(app) {
     ['liberate', tally.FREE, 'tiles freed'],
     ['animals', tally.ANIMALS, 'animals free'],
     ['build', tally.BUILD, 'built'],
-  ].filter(([, n]) => n > 0).map(([sign, n, what], i) => {
-    const value = h('b');
-    return { n, i, value, el: h('li', { style: { '--turn': i } }, icon(sign), value, h('span', {}, what)) };
+  ].filter(([, n]) => n > 0).map(([name, n, what], i) => {
+    const value = h('span');
+    return { n, i, value, el: figure(sign(name), value, what, { style: { '--turn': i } }) };
   });
   let time = 0;
   return {
     title: `Day ${count} is done!`,
     brief: true,
     body: [
-      h('div.party', {}, picture('player', 'happy'), h('ul.results', {}, results.map((r) => r.el))),
+      h('div.party', {}, picture('player', 'happy'), h('div.cards.numbers.turns', {}, results.map((r) => r.el))),
       km2 > 0 && soft(`${approx(km2)} km² on the real Earth${size ? `, more than ${size}` : ''}`),
       h('p.soft', {}, 'You can stop here. Nature goes on without you.'),
     ],

@@ -16,17 +16,17 @@ const GROWN = [ALL, 1, 1, 1];
 /** A little jump: how much smaller, and how fast it swings and fades. */
 const POP = { size: 0.3, swing: 15, fade: 8, seconds: 0.6 };
 
-/** What grows on wild land: [chance up to, model]. */
+/** What grows on wild land, by its climate: [chance up to, model]. */
 const NATURE = {
-  snow: [[0.22, 'ice']],
-  dry: [[0.16, 'cactus'], [0.4, 'rocks']],
-  green: [[0.34, 'grass'], [0.5, 'grove'], [0.58, 'flowers'], [0.64, 'rocks']],
+  ice: [[0.22, 'ice']],
+  tundra: [[0.3, 'moss'], [0.42, 'rocks'], [0.5, 'ice']],
+  taiga: [[0.48, 'firs'], [0.6, 'grass'], [0.66, 'rocks']],
+  meadow: [[0.34, 'grass'], [0.5, 'grove'], [0.58, 'flowers'], [0.64, 'rocks']],
+  jungle: [[0.42, 'palms'], [0.62, 'ferns'], [0.68, 'flowers']],
+  savanna: [[0.34, 'grass'], [0.5, 'acacia'], [0.58, 'rocks']],
+  steppe: [[0.4, 'grass'], [0.52, 'rocks'], [0.58, 'flowers']],
+  desert: [[0.16, 'cactus'], [0.4, 'rocks']],
 };
-/** By the colour of the ground. */
-function climate(r, g, b) {
-  if (r + g + b > 640) return 'snow';
-  return r > g + 14 || r + g + b > 430 ? 'dry' : 'green';
-}
 
 export class Props {
   constructor(scene) {
@@ -38,6 +38,8 @@ export class Props {
     this.moving = new Set();
     this.popping = new Map(); // entry -> seconds
     this.centre = -1;
+    /** Something came, went or was finished: look again where lamps are. */
+    this.changed = true;
   }
 
   attach(game, ground, place) {
@@ -112,8 +114,7 @@ export class Props {
   }
 
   #nature(t) {
-    const { earth } = this.ground;
-    const found = NATURE[climate(...earth.subarray(t * 4, t * 4 + 3))].find(([chance]) => hash01(t, 8) < chance);
+    const found = NATURE[this.ground.climate(t)].find(([chance]) => hash01(t, 8) < chance);
     if (!found) return [];
     return [{ model: found[1], look: GROWN, spin: hash01(t, 9) * Math.PI * 2, scale: 0.8 + hash01(t, 10) * 0.45 }];
   }
@@ -162,10 +163,12 @@ export class Props {
     return entry;
   }
   #draw(entry) {
+    this.changed = true;
     entry.batch = this.#batches(entry.model)[entry.near ? 'near' : 'far'];
     entry.batch.add(entry, entry.matrix, entry.look);
   }
   #remove(entry) {
+    this.changed = true;
     this.moving.delete(entry);
     this.popping.delete(entry);
     entry.batch.remove(entry);
@@ -197,6 +200,14 @@ export class Props {
     }
   }
 
+  /** Everything with lamps. What is still being built has none. */
+  *lit() {
+    for (const list of this.tiles.values()) for (const entry of list) {
+      const { matrix, batch: { lamps } } = entry;
+      if (lamps.length && !this.moving.has(entry)) yield { matrix, lamps };
+    }
+  }
+
   /** @returns {boolean} false when it is finished */
   #change(entry, dt) {
     let busy = false;
@@ -212,7 +223,11 @@ export class Props {
   /** @param {number} tile the player's @param {number} steps how far props are shown */
   update(dt, tile, steps) {
     if (tile !== this.centre || steps !== this.steps) this.#surround(tile, steps);
-    for (const entry of this.moving) if (!this.#change(entry, dt)) this.moving.delete(entry);
+    for (const entry of this.moving) {
+      if (this.#change(entry, dt)) continue;
+      this.moving.delete(entry);
+      this.changed = true;
+    }
     for (const [entry, time] of this.popping) this.#jump(entry, time + dt);
   }
 }

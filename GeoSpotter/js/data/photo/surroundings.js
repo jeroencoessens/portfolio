@@ -80,7 +80,7 @@ export const SURROUNDINGS = {
     autumn: ['#d9b265', '#ad91e5', '#fcfcfc'],
     winter: ['#fcfcfc'],
   },
-  FLOWERS_IN_THE_DARK: 0.8, // how much of the dark they get: the rest gets all of it
+  FLOWERS_IN_THE_DARK: 0.8, // how much of the light of LIT_BY they get: the rest gets all of it
   MUSHROOMS: ['#d8432f', '#b07a45', '#e8d2a8'],
   BUILDINGS: ['#f1e4cf', '#e8d3c0', '#d9e2e8', '#f3d9b8', '#cfd8cd', '#e9c9b6'],
   // What stands around the animal, in the order it's put down (render/photo/scenery.js has a method for each `what`). In reference metres from the animal:
@@ -198,16 +198,15 @@ export const SURROUNDINGS = {
   // UP: the sun is; DOWN: the moon shines.
   LIGHT: {
     UP: { SUN: 2.8, SKY: 1.1 },
-    DOWN: { SUN: 0.8, SKY: 0.55 },
+    DOWN: { SUN: 2.2, SKY: 1.2 },
     SUN_COLOR: '#fff6e8',
     LOW_COLOR: '#ffd2a0', // under LOW degrees
-    MOON_COLOR: '#9db4ff',
+    MOON_COLOR: '#c9dcff',
     LOW: 10,
     LEAST: 8, // degrees: from lower it never shines, or the ground goes dark
     SKY_COLOR: '#ffffff',
     GRASS_COLOR: '#646e48',
-    NIGHT_SKY_COLOR: '#9fb3e0',
-    NIGHT_GRASS_COLOR: '#1d2a24',
-    EXPOSURE_AT_NIGHT: 4, // × the light, when the sun is down: of the photo, not of the viewfinder
+    NIGHT_SKY_COLOR: '#c4d4f2',
+    NIGHT_GRASS_COLOR: '#3f5a5c',
   },
 };

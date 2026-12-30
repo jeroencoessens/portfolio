@@ -41,9 +41,9 @@ const STILL_S = { float: 0.17, hop: 1, jump: 2 };
 const UP = new THREE.Vector3(0, 1, 0);
 const tmp = new THREE.Vector3(); // no garbage per frame
 
-/** A square with this side around the animal, inside the area. An animal that's too tall for it keeps its head. */
-function squareIn(area, { x, y, tall }, side) {
-  const top = y - tall / 2 - side * HEADROOM;
+/** A square with this side around the animal, inside the area. An animal that's too tall for it, or leaps, keeps its head. */
+function squareIn(area, { x, y, tall, leap }, side) {
+  const top = y - tall / 2 - leap - side * HEADROOM;
   const from = (at, start, length) => Math.min(start + length - side, Math.max(start, at));
   return { x: from(x - side / 2, area.x, area.w), y: from(Math.min(y - side / 2, top), area.y, area.h), w: side, h: side };
 }
@@ -156,7 +156,6 @@ export class Viewfinder {
     direction(o.sun.azimuth, light.altitude, this.sun.position);
     shine(this, light);
     this.sunlight = light.sun;
-    this.exposure = light.exposure;
   }
 
   /** How far away the camera stands: neither the animal's height nor its width fills more than `fill` of the screen's. */
@@ -256,7 +255,7 @@ export class Viewfinder {
     this.renderer.render(this.scene, this.camera);
   }
 
-  /** Where the middle of the animal is on screen (CSS px); r: the radius of its focus ring, tall: its height. */
+  /** Where the middle of the animal is on screen (CSS px) when it stands; r: the radius of its focus ring, tall: its height, leap: how high its quirk lifts it. */
   subjectOnScreen() {
     return this.animal && this.#subjectOn(this.canvas.clientWidth, this.canvas.clientHeight);
   }
@@ -268,7 +267,7 @@ export class Viewfinder {
     const d = p.distanceTo(this.camera.position);
     p.project(this.camera);
     const px = h / 2 / (d * TAN); // px per metre, that far away
-    return { x: ((p.x + 1) / 2) * w, y: ((1 - p.y) / 2) * h, r: 0.5 * Math.max(this.h, this.w * 0.8) * px, tall: this.h * px };
+    return { x: ((p.x + 1) / 2) * w, y: ((1 - p.y) / 2) * h, r: 0.5 * Math.max(this.h, this.w * 0.8) * px, tall: this.h * px, leap: this.animal.leap * px };
   }
 
   /** What of such a screen gets on the photo. */
@@ -319,21 +318,15 @@ export class Viewfinder {
   #expose(open, taken) {
     const { camera, look, dist } = this;
     const points = open ? LENS : [[0, 0]];
-    const lights = [this.sun, this.hemi];
     const eye = camera.position.clone();
     const [right, up] = [0, 1].map((axis) => new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, axis));
     const reach = open ? 2 * dist * TAN * open : 0; // the photo's width in metres, where the animal is
-    for (const light of lights) light.intensity *= this.exposure;
-    try {
-      points.forEach(([x, y], i) => {
-        camera.position.copy(eye).addScaledVector(right, x * reach).addScaledVector(up, y * reach);
-        camera.lookAt(look);
-        this.#render();
-        taken(i);
-      });
-    } finally {
-      for (const light of lights) light.intensity /= this.exposure;
-    }
+    points.forEach(([x, y], i) => {
+      camera.position.copy(eye).addScaledVector(right, x * reach).addScaledVector(up, y * reach);
+      camera.lookAt(look);
+      this.#render();
+      taken(i);
+    });
   }
 
   /**

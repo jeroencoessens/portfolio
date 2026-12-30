@@ -1,5 +1,6 @@
 /** The game as a whole: connects the rules (sim), the world (view) and the interface (ui). */
 import { OUR_CHANGES, applyChanges, differences, economy, getChanges } from './config/economy.js';
+import { ALWAYS } from './config/look.js';
 import { Clock } from './sim/clock.js';
 import { Game } from './sim/game.js';
 import { Hexasphere } from './sim/hexasphere.js';
@@ -129,7 +130,7 @@ export class App {
     this.panels.close({ keepFocus: true });
     for (const part of [hud, labels, pins, reveal, news, hints, sound, haptics]) part.attach(game);
     game.on('levelup', ({ partner, quiet }) => !quiet && this.#showReach(partner));
-    this.playing = true;
+    this.playing = this.view.inside = true;
     this.speed = 1;
     this.sinceSave = 0;
     this.globe.leave();
@@ -164,7 +165,7 @@ export class App {
   toMenu() {
     this.save();
     if (this.playing) this.view.rig.closer = 1; // the whole planet again
-    this.playing = false;
+    this.playing = this.view.inside = false;
     this.store.playing = null;
     this.panels.close({ keepFocus: true });
     this.reveal.close();
@@ -184,12 +185,13 @@ export class App {
     this.store.saveSettings(this.settings);
   }
   applySettings() {
-    const { sound, vibration, motion, shadows, quality } = this.settings;
+    const { sound, vibration, motion, shadows, quality, time } = this.settings;
     this.sound.on = sound;
     this.haptics.on = vibration;
     setCalm(!motion);
     this.view.setShadows(shadows);
     this.view.setQuality(quality === 'low' ? 'low' : 'high');
+    this.view.daytime.always = ALWAYS[time] ?? null;
     this.pace.restart();
     this.saveSettings();
   }
@@ -298,6 +300,7 @@ export class App {
   frame(dt) {
     const { globe, hud, panels, playing, view } = this;
     if (playing && !panels.content?.pauses) this.#play(dt);
+    if (playing && !globe.open) this.sound.night(dt, view.daytime.light.lamps);
     if (panels.name) view.rig.shake = 0; // the world keeps still behind a menu
     view.update(dt, this.walker, playing ? this.compass.read(dt) : {});
     hud.el.classList.toggle('away', !playing);

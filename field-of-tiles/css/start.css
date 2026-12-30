@@ -1,7 +1,7 @@
 /* The title screen: at the side, or below the globe on an upright screen. */
 .boot {
   position: absolute; inset: 0; display: grid; place-content: center; padding: 24px; background: var(--night);
-  font-weight: 900; font-size: 18px; text-align: center;
+  font-weight: 900; font-size: var(--large); text-align: center;
 }
 
 .start {
@@ -14,7 +14,7 @@
   text-shadow: 0 3px 24px var(--night);
 }
 .start .tagline {
-  display: block; margin-bottom: 8px; color: #dfe7f5; font-size: 20px; line-height: 1.3;
+  display: block; margin-bottom: 8px; color: #dfe7f5; font-size: var(--large); line-height: 1.3;
   text-shadow: 0 1px 12px var(--night);
 }
 .start > .soft { text-shadow: 0 1px 6px var(--night); }
@@ -27,19 +27,18 @@
 }
 
 .slot {
-  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; border-radius: var(--radius);
-  background: var(--surface);
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; margin-bottom: var(--depth);
+  border-radius: var(--radius); background: var(--surface); box-shadow: 0 var(--depth) var(--lip);
 }
 .slot > :only-child { grid-column: 1 / -1; }
 .slot .main {
-  display: grid; grid-template-columns: auto 1fr; justify-items: start; gap: 2px 14px; min-height: 60px;
-  padding: 8px 16px;
-  border-radius: var(--radius); font-size: 18px; text-align: left;
+  display: grid; grid-template-columns: auto 1fr; justify-items: start; gap: 2px 14px; min-height: 60px; margin: 0;
+  padding: 8px 16px; font-size: var(--large); text-align: left;
 }
 .slot .main > .icon { align-self: center; width: 26px; height: 26px; }
 .slot .main:has(small) > .icon { grid-row: span 2; }
-.slot .main small { display: flex; gap: 14px; font-size: 14px; }
-.slot .main:not(.go) { background: none; }
+.slot .main small { display: flex; gap: 14px; font-size: var(--small); }
+.slot .main:not(.go) { --depth: 0px; background: none; }
 .slot .main:not(.go):hover:enabled { background: #ffffff14; }
 .slot .main:not(.go) :is(.icon, small) { color: var(--soft); }
 .slot .main:not(.go):has(small) > .icon { color: var(--go); }
@@ -52,7 +51,7 @@
 
 @media (max-width: 719px) and (orientation: portrait) {
   .start h1 { font-size: clamp(36px, 11.8vw, 46px); }
-  .start .tagline { margin-bottom: 2px; font-size: 18px; }
+  .start .tagline { margin-bottom: 2px; }
 }
 @media (orientation: portrait) { /* tablets too */
   .start {
@@ -68,7 +67,7 @@
 @media (max-height: 520px) and (orientation: landscape) {
   .start { left: var(--edge); gap: 6px; width: min(430px, 55%); padding-block: 10px; }
   .start h1 { font-size: 30px; }
-  .start .tagline { margin: 0; font-size: 16px; }
+  .start .tagline { margin: 0; font-size: var(--text); }
   .start .card { gap: 8px; padding: 12px 14px; }
   .shade { background: linear-gradient(90deg, #0b1a36e0 50%, #0b1a3600 72%); }
 }

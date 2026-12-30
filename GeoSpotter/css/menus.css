@@ -30,8 +30,11 @@
 }
 .tab .count {
   position: absolute;
-  top: 3px;
-  left: calc(50% + 6px);
+  top: 1px;
+  right: max(1px, 50% - 44px);
+  min-width: 32px;
+  height: 32px;
+  border: 3px solid var(--bright); /* the pictogram stays in sight */
 }
 .menu-body {
   grid-area: 2 / 1;
@@ -90,11 +93,18 @@
   font-size: inherit;
   font-weight: inherit;
 }
-.empty-line {
-  max-width: 340px;
-  margin: 12vh auto;
+.nothing-yet {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  max-width: 320px;
+  margin: 8vh auto;
   font-size: var(--f-title);
   line-height: 1.3;
   text-align: center;
   text-wrap: balance;
+}
+.nothing-yet .pebble {
+  width: 116px;
+  height: 116px;
 }

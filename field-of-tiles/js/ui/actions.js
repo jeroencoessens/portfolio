@@ -10,7 +10,7 @@ export class Actions {
     this.text = h('span');
     this.marks = marks();
     this.gain = h('span');
-    this.status = h('div.bar.status', {}, this.text, this.marks, this.gain);
+    this.status = h('div.bar.status', {}, icon('lock'), this.text, this.marks, this.gain);
     this.row = h('div.buttons');
     this.el = h('div.actions', {}, this.status, this.row);
     this.list = [];

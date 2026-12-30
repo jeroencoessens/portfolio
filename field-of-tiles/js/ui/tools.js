@@ -1,5 +1,5 @@
 /** The buttons that are always there: menus at the top right, what you use while walking at the bottom right. */
-import { h, bounce, enable, setText, show } from './dom.js';
+import { h, bounce, enable, setPressed, setText, show } from './dom.js';
 import { tool } from './parts.js';
 
 const NEAR = 12; // steps
@@ -8,7 +8,7 @@ function counted(name, label, title, onclick) {
   const el = tool(name, label, { title, onclick });
   const count = h('span.count', { hidden: true });
   el.append(count);
-  return { el, text: el.children[1], count };
+  return { el, label, count };
 }
 
 export class Tools {
@@ -37,9 +37,10 @@ export class Tools {
   }
 
   #count(name, n) {
-    const { count } = this[name];
+    const { count, el, label } = this[name];
     const more = n > (Number(count.textContent) || 0);
     setText(count, String(n));
+    el.setAttribute('aria-label', n > 0 ? `${label}, ${n} new` : label);
     show(count, n > 0);
     if (more) bounce(count, 1.5);
   }
@@ -61,10 +62,8 @@ export class Tools {
 
   update() {
     const { walk, plane, app: { walker } } = this;
-    setText(walk.text, walker.auto ? 'Stop' : 'Auto-walk');
-    walk.el.classList.toggle('on', walker.auto);
+    setPressed(walk.el, walker.auto);
     enable(walk.el, walker.auto || this.canWalk);
-    setText(plane.text, walker.flying ? 'Land' : 'Fly');
-    plane.el.classList.toggle('on', walker.flying);
+    setPressed(plane.el, walker.flying);
   }
 }

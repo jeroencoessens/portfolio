@@ -1,7 +1,7 @@
 /** Guess how much farmland we would need in another world. The globe shows it: a part of the Planet menu. */
 import { h, button, setText, show } from '../dom.js';
 import { icon } from '../icons.js';
-import { amount, fold, marks, meter, section, setMarks, sourceLine, toggle, why } from '../parts.js';
+import { amount, fold, hero, marks, meter, section, setMarks, sourceLine, toggle, why } from '../parts.js';
 import { landBar } from './landbar.js';
 import { LAND } from '../../config/facts.js';
 import { WHAT_IFS } from '../../config/whatif.js';
@@ -36,7 +36,8 @@ export function whatIf(app, foot) {
 
   function ask(i) {
     const { id, ask: question, answer, most = 100, source, text, but } = WHAT_IFS[i];
-    const value = h('strong'), track = h('div.track');
+    const value = h('span'), total = hero(value, 'of today’s farmland', { role: 'status' });
+    const track = h('div.track');
     const range = h('input', {
       type: 'range', min: 0, max: most, step: 1, value: NOW, 'aria-label': 'How much of today’s farmland we would need',
       oninput: () => tell(Number(range.value)),
@@ -54,7 +55,7 @@ export function whatIf(app, foot) {
       tell(answer);
       setMarks(done, WHAT_IFS.length, days.guessed.size);
       box.classList.add('told');
-      if (isNew) value.parentElement.append(amount('PITY', econ.daily.questionPity, { sign: true }));
+      if (isNew) total.append(amount('PITY', econ.daily.questionPity, { sign: true }));
       box.append(h('p', {}, text), h('div.row.between', {}, sourceLine(source), open), more);
       show(land, false);
       foot.replaceChildren(button('Next', { tone: 'go', icon: 'next', onclick: () => ask((i + 1) % WHAT_IFS.length) }));
@@ -62,11 +63,7 @@ export function whatIf(app, foot) {
     }
     box.classList.remove('told');
     show(land, true);
-    box.replaceChildren(
-      h('h3', {}, question),
-      track,
-      h('p.hero', { role: 'status' }, value, h('span', {}, 'of today’s farmland')),
-    );
+    box.replaceChildren(h('h3', {}, question), track, total);
     foot.replaceChildren(button('Check', { tone: 'go', icon: 'check', onclick: check }));
     tell(NOW);
   }

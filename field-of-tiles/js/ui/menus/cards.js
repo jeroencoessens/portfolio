@@ -14,7 +14,7 @@ export const effect = (name, ...text) => h('p.effect', {}, icon(name), h('span',
 
 /** A tap brings you to a place: with the arrow when it is close by, otherwise by plane. */
 export const going = ({ trip }, tile, name) => (trip.isClose(tile)
-  ? { sign: 'walk', title: `Show me the way to ${name}`, onclick: () => trip.guideTo(tile) }
+  ? { sign: 'walk', title: `Walk to ${name}`, onclick: () => trip.guideTo(tile) }
   : { sign: 'plane', title: `Fly to ${name}`, onclick: () => trip.goTo(tile) });
 
 /** Something more comes on a later day. */

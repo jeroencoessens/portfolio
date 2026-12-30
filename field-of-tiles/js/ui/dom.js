@@ -38,6 +38,10 @@ export function show(el, visible) {
 export function enable(el, on) {
   if (el.disabled === on) el.disabled = !on;
 }
+/** For a button that stays pressed. */
+export function setPressed(el, on) {
+  if (el.getAttribute('aria-pressed') !== String(on)) el.setAttribute('aria-pressed', String(on));
+}
 
 /** Larger for a moment, to be noticed. */
 export const bounce = (el, size = 1.2) =>

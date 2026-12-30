@@ -32,8 +32,8 @@ function wildlife({ name, spawn }) {
   const film = inventory.filmTotal;
   const can = film > 0 && !tooFast();
   const act = can ? W.photograph : film ? W.slowDown : W.noFilm;
-  const cost = can && film <= CONFIG.FILM.LOW ? { icon: 'ui:film', text: String(film) } : undefined;
-  return { art: `art:${spawn.entry.art}`, own: spawn.tint || spawn.entry.tint, name, rarity: spawn.entry.rarity, act, can, cost };
+  const more = film && !can ? { text: W.slowDown } : film <= CONFIG.FILM.LOW ? { icon: 'ui:film', text: String(film) } : undefined;
+  return { art: `art:${spawn.entry.art}`, own: spawn.tint || spawn.entry.tint, name, rarity: spawn.entry.rarity, act, sign: 'ui:camera', can, more };
 }
 
 function place(poi) {
@@ -47,12 +47,15 @@ function place(poi) {
     name: k.symbolic ? say(W.symbol, poi.name) : poi.name,
     dots: zone ? dotsOf(zone, CONFIG.CLEAR) : [],
   };
-  if (state === 'open') return { ...it, act: k.action, can: true, cost: heart };
-  if (state === 'cooldown') return { ...it, act: say(W.minutes, progress.minutesLeft(poi)) };
+  if (state === 'open') return { ...it, act: k.action, sign: k.act.icon, can: true, more: heart };
+  if (state === 'cooldown') {
+    const act = say(W.minutes, progress.minutesLeft(poi));
+    return { ...it, act, sign: 'ui:hourglass', more: { text: act } };
+  }
   if (state !== 'ready') return it;
   // One tap for each stop: with several in reach, show how many wait.
   const waiting = [...game.nearIds].map((id) => game.pois.get(id)).filter((q) => !q.spawn && progress.stateOf(q) === 'ready').length;
-  return { ...it, act: W.visit, can: true, cost: heart || (waiting > 1 ? { text: `×${waiting}` } : undefined) };
+  return { ...it, act: W.visit, sign: 'ui:gift', can: true, more: heart || (waiting > 1 ? { text: `×${waiting}` } : undefined) };
 }
 
 /** What waits in your bag, by its page. */

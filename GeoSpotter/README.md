@@ -66,25 +66,25 @@ Commit and push `GeoSpotter/` **and** `data/geospotter-farms/` (the farms file);
 
 ### A. On your computer (10 minutes)
 
-Open the demo URL above. Make the window tall and narrow, like a phone (or use the browser's phone view, 390 × 844). The debug panel's header should say **build 30**.
+Open the demo URL above. Make the window tall and narrow, like a phone (or use the browser's phone view, 390 × 844). The debug panel's header should say **build 31**.
 
 1. **The map.** Scroll out and in: trees, animals and places stand all the way to the horizon. Click the ground: you walk there. Click, click again and hold, slide down and up: the camera comes closer and goes away. The lake in Regent's Park is empty; ducks stand on its banks.
 2. **Who's that?** Animals further away than 100 m are dark shapes; walk towards one and it shows itself. A slim gold light stands over something rare, the wide lights over places where an animal waits.
-3. **A photo.** First **Debug → Tools → Fill the bag**. Click **Photograph**:
+3. **A photo.** First **Debug → Tools → Fill the bag**. Click the gold sign at the bottom when it shows a camera:
    - **Tap** when the ring lands on the line. The photo develops in steps: sharp, or *It moved!* with a tip.
    - **Colour:** turn the right-hand wheel fast to come closer: its heart fills up and the ring goes towards red. Click the canister for film 800 and 3200, or the round button on the right for a scent: greener. Turn the left-hand wheel to its gold: its lamp lights up (the sun is behind you).
    - **Draw a circle** round the animal with the mouse button down: a good one, a potato, one that closes as the ring lands, half of one, and a straight line (nothing happens, no film used).
    - **Miss a few times:** after each miss or smear the ring is greener, and it says *Surer now!*
    - Afterwards the card says how rare it is, who it is, a fact and where it lives, what you got and what's next. Photograph the same species again: another fact. Try a plant too: always sharp, a lot of pollen, and a Great or Perfect one gives a scent.
 4. **Stops, and what you earn.** Click a stop and swipe across its disc: what you get flies to the bag and the profile. Click something else while it flies: it lands at once and your click counts. **Film boxes** (small, plum) stand along the streets, also far from any park: put `lat=52.0370&lng=-2.4240` in the URL (Ledbury, a small town in England).
-5. **Rescue and care.** Click a light beam with a symbolic scene: **Walk there**, then press and hold its disc. **Bag → Care:** it says how many more you have room for (six in all). **Feed** the animal, **Debug → Walks, buddy & care → +1 km walked** a few times, and **Let it go**. A farm: **Debug → Go to → Umbria · two factory farms**; a captive place: the zoo next to the park.
+5. **Rescue and care.** Click a light beam with a symbolic scene: **Walk there**, then press and hold its disc. **Bag → Care:** the hand with a heart says how many of the six places are taken. **Feed** the animal, **Debug → Walks, buddy & care → +1 km walked** a few times, and **Free** it. A farm: **Debug → Go to → Umbria · two factory farms**; a captive place: the zoo next to the park.
 6. **Items and the shop.** **Bag → Items:** 200 pollen become 5 films at a tap, 400 become 5 of film 800, 150 a meal (after **Fill the bag** there's only room once you've used some); below it, what each thing is for and where it comes from. In a photo with a kind of film you've run out of, its grey canister sells you some.
-7. **The collection.** **Debug → Tools → Add 60 test photos** (**Reset collection** takes them out again, with your own). Type `fox`, `birds & rare`, `birds !swan`; click the filters; look at **Around here**. Open a species: a fact (click it for the next), then the tabs *Photos* and *You two*. Press **3D**: drag the animal round, give it a push, click it. Drag the page sideways for the next one. **Hold to the light** tilts its frame, a click turns it over.
+7. **The collection.** **Debug → Tools → Add 60 test photos** (**Reset collection** takes them out again, with your own). Type `fox`, `birds & rare`, `birds !swan`; click the filters; look at your region (the pin). Open a species: a fact (click it for the next), then the tabs *Photos* and *You two*. Press **3D**: drag the animal round, give it a push, click it. Drag the page sideways for the next one. **Hold to the light** tilts its frame, a click turns it over.
 8. **Pairs.** **Bag → Collection → Pairs**. Open one that's ready and **Put them together**. Open one under **Find the other half**, press **Look out for it**, and close the menu: a button at the top left points to one if it's around, under a blue light.
 9. **A wild corner.** Click the flower above the bag: what it costs, and who of the ones you look out for would come. **Let it grow**: an animal walks in at once and every three minutes.
 10. **A lost roll.** The gold button on top of the collection, with the sound on. Tear along the dotted line and pull the film up. Press **Show all** halfway: on the light table all five are developed, and only new ones have a golden flower.
 11. **Your profile.** **Me**, **Buddy** and **Walks**. Pick a buddy, then **+1 km walked** five times: a signpost per km (film, or a lost roll at the fifth), hearts, the weekly goal's card.
-12. **Elsewhere, another season, other weather.** **Debug → Go to → What lives in: Lapland**, then **Japan** and **East Africa**: other animals and trees each time. **Debug → World:** winter, −5 °C, rain, snow, fog, night; take a photo in each.
+12. **Elsewhere, another season, other weather.** **Debug → Go to → What lives in: Lapland**, then **Japan** and **East Africa**: other animals and trees each time. **Debug → World:** winter, −5 °C, rain, snow, fog, night; take a photo in each. Can you tell a path, a street, an animal and a gold ring from the ground in all of them, also with your screen dimmed?
 13. **Performance.** Raise **Decoys** until the frame rate drops. The same part of the panel shows how many things stand around you, and the draw calls (110 to 150).
 
 **Without playing:**
@@ -98,7 +98,7 @@ Open the demo URL above. Make the window tall and narrow, like a phone (or use t
 1. Open the portfolio → **Field tests** → **Play** → **Use my location**. Check the build number.
 2. **Is everything still there?** Your photos, stamps, film, animals in care, buddy, and the level you had.
 3. **The loading card:** how long does it stay on mobile data (7 s at most)? Does anything still pop in after it?
-4. **Outside:** can you read every screen in the sun, at arm's length? Do you find what to do without reading (it's gold)?
+4. **Outside:** can you read every screen in the sun, at arm's length? Do you find what to do without reading (it's gold)? The same after dark, with the screen dimmed. Which pictograms did you have to guess?
 5. **One finger:** tap, tap again and hold, slide your thumb. Swipe from tab to tab and from species to species. Does it go where you meant?
 6. **Is it smooth?** Walk a few hundred metres, then pan and zoom in a busy park. Note the FPS in the debug panel, and whether the phone gets hot. If it stutters: lower **Max drawn** or **Draw radius** and tell which value felt fine.
 7. **Really local?** Who stands there that you'd never see on that walk, and who is missing?

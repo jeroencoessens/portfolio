@@ -1,7 +1,7 @@
 // How the world looks now, in colours and numbers: the map, the light on it and on a photo, and the surroundings of a photo.
 // ctx: the world now (world.js contextAt). The tables are in data/world/atmosphere.js.
 
-import { hex, mix, mixHex, vivid } from '../base/colour.js';
+import { hex, hexOf, inLight, mix, mixHex, vivid } from '../base/colour.js';
 
 const isWet = (weather) => weather === 'rain' || weather === 'storm';
 
@@ -17,16 +17,17 @@ function circumstances(ctx) {
 
 const pick = (table, key) => table[key] ?? table.any;
 
-/** The colours of the map, '#rrggbb' by name, with the sky, horizon and fog; and where it fades (fogFrom, horizonFrom: 0…1). */
-export function paletteFor(ctx, { NATURE, MAP, MAP_IN, WET, DARK, SKY, WEATHER_SKY, WEATHER_SKY_DARKER, FOG_FROM, HORIZON_FROM }) {
+/** The colours of the map, '#rrggbb' by name, with the sky, horizon and fog; and where it fades (fogFrom, horizonFrom: 0…1; hazeFrom, hazeTo: metres). */
+export function paletteFor(ctx, { NATURE, MAP, MAP_IN, WET, LIT_BY, LAMPS, SKY, WEATHER_SKY, WEATHER_SKY_DARKER, FOG_FROM, HORIZON_FROM, HAZE }) {
   const { daylight = 'day', weather } = ctx;
   const now = circumstances(ctx);
   const colours = { ...MAP, ...now(NATURE), ...now({ any: {}, ...MAP_IN }) };
   if (isWet(weather)) for (const k of WET.OF_MAP) colours[k] = mixHex(colours[k], WET.INK, WET.MAP);
-  for (const k of Object.keys(colours)) colours[k] = mixHex(colours[k], DARK.INK, DARK.BY[daylight]);
+  for (const k of Object.keys(colours)) colours[k] = hexOf(inLight(hex(colours[k]), hex(LIT_BY[daylight])));
+  Object.assign(colours, now(LAMPS[daylight]));
   const own = WEATHER_SKY[weather];
   for (const [k, dark] of Object.entries(SKY[daylight])) colours[k] = own ? mixHex(own[k], dark, WEATHER_SKY_DARKER[daylight]) : dark;
-  return { ...colours, fogFrom: pick(FOG_FROM, weather), horizonFrom: pick(HORIZON_FROM, weather) };
+  return { ...colours, fogFrom: pick(FOG_FROM, weather), horizonFrom: pick(HORIZON_FROM, weather), hazeFrom: pick(HAZE.FROM, weather), hazeTo: pick(HAZE.TO, weather) };
 }
 
 /** The light on the map's models. grassColor: what comes back from below. */
@@ -43,7 +44,7 @@ export function mapLight({ daylight = 'day', weather, ground }, { LIGHT: L }) {
 }
 
 /**
- * The same for a photo, with the height the sun shines from (degrees; never too low) and the exposure.
+ * The same for a photo, with the height the sun shines from (degrees; never too low).
  * @param {{sun:{altitude:number}, sunUp:boolean, daylight?:string, weather?:string|null}} now  sunUp: false = moonlight
  */
 export function photoLight({ sun, sunUp, daylight, weather }, { PHOTO: { LIGHT: L, SUN } }) {
@@ -56,7 +57,6 @@ export function photoLight({ sun, sunUp, daylight, weather }, { PHOTO: { LIGHT: 
     skyColor: night ? L.NIGHT_SKY_COLOR : L.SKY_COLOR,
     grassColor: night ? L.NIGHT_GRASS_COLOR : L.GRASS_COLOR,
     altitude: Math.max(L.LEAST, sun.altitude),
-    exposure: sunUp ? 1 : L.EXPOSURE_AT_NIGHT,
   };
 }
 
@@ -85,7 +85,7 @@ export function skyOf({ sun, sunUp, daylight, weather }, horizon, { PHOTO: P }) 
 
 /** The surroundings of a photo. Its colours are [r, g, b], 0…1, but sky and horizon are '#rrggbb'. */
 export function backdropFor(biome, ctx, data) {
-  const { WET, DARK, PHOTO: P } = data;
+  const { WET, LIT_BY, PHOTO: P } = data;
   const { zone, daylight = 'day', weather, ground } = ctx;
   const now = circumstances(ctx);
   const season = seasonSeen(ctx);
@@ -97,7 +97,7 @@ export function backdropFor(biome, ctx, data) {
   const mixed = ({ FROM, TO, FAR }) => mix(named(FROM), named(TO), FAR);
   for (const [name, table] of Object.entries(P.COLORS)) c[name] = hex(now(table));
   for (const [name, { TO, FAR, IN_SNOW }] of Object.entries(P.GRASS_OF[biome] || {})) c[name] = mix(c[name], named(TO), snowy ? IN_SNOW : FAR);
-  c.water = vivid(hex(map.water), P.WATER_RICHER);
+  c.water = vivid(hex(paletteFor({ ...ctx, daylight: 'day' }, data).water), P.WATER_RICHER); // it gets the light of now with the rest
   for (const [name, table] of Object.entries(P.MIXED)) c[name] = mixed(now(table));
   c.hillNear = mixed(pick(P.HILL_NEAR, biome));
   if (isWet(weather)) {
@@ -110,10 +110,9 @@ export function backdropFor(biome, ctx, data) {
   for (const [name, colours] of Object.entries(lists)) lists[name] = colours.map(hex);
   if (ground === 'frost') lists.crowns = lists.crowns.map((crown) => mix(crown, hex(P.FROSTED_CROWNS.TO), P.FROSTED_CROWNS.FAR));
 
-  const dark = DARK.BY[daylight];
-  const ink = hex(DARK.INK);
-  for (const name of Object.keys(c)) c[name] = mix(c[name], ink, dark);
-  for (const name of Object.keys(lists)) lists[name] = lists[name].map((colour) => mix(colour, ink, name === 'flowers' ? dark * P.FLOWERS_IN_THE_DARK : dark));
+  const seen = (colour) => inLight(colour, hex(LIT_BY[daylight]));
+  for (const name of Object.keys(c)) c[name] = seen(c[name]);
+  for (const name of Object.keys(lists)) lists[name] = lists[name].map((colour) => (name === 'flowers' ? mix(colour, seen(colour), P.FLOWERS_IN_THE_DARK) : seen(colour)));
 
   const dry = daylight === 'day' && P.DEEPER_SKY[weather || 'clear'];
   return {

@@ -1,7 +1,7 @@
 /** The end of the tutorial: one look at the whole planet. */
 import { h, button } from './dom.js';
 import { approx } from './format.js';
-import { sourceLine } from './parts.js';
+import { sourceLine, toggle } from './parts.js';
 import { LIVESTOCK } from '../config/facts.js';
 
 const ENJOY = 2.3; // seconds for the moment itself
@@ -32,13 +32,7 @@ export class Reveal {
     app.panels.close();
     app.hud.notes.clear();
     app.globe.look();
-    let block = false;
     const go = button('Keep playing', { tone: 'go', icon: 'play', onclick: () => app.globe.leave() });
-    const compare = button('Show it as one block', { onclick: () => {
-      block = !block;
-      app.globe.compare(block);
-      compare.lastChild.textContent = block ? 'Show where it is' : 'Show it as one block';
-    } });
     this.el = h(
       'div.card.reveal',
       { role: 'dialog', 'aria-label': 'The whole planet' },
@@ -50,7 +44,8 @@ export class Reveal {
           'about as large as North and South America together.',
       ),
       sourceLine('land'),
-      h('div.row', {}, go, compare),
+      toggle('Show all farmland together', false, (on) => app.globe.compare(on)),
+      go,
     );
     app.root.append(this.el);
     app.layout.update();

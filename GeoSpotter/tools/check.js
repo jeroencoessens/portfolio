@@ -237,6 +237,19 @@ function looks() {
   const { COLORS: colours, MIXED, SCENERY, CROWNS, BLOSSOM, FLOWERS, BLOOM } = ATMOSPHERE.PHOTO;
   full(SCENERY, Object.keys(CONFIG.BIOMES), 'surroundings.js SCENERY');
   for (const [name, table] of Object.entries({ NATURE: ATMOSPHERE.NATURE, CROWNS, BLOSSOM, FLOWERS, BLOOM, ...MIXED, ...colours })) expect(table.any || SEASONS.every((s) => table[s]), `atmosphere: ${name} has nothing for some season`);
+
+  // What you look for and what you find your way by differ from the ground in how light they are, in every season and light. A street may also do so by its casing.
+  const LEAST = { day: { hidden: 2.8, path: 1.15, roadMinor: 1.3, roadMajor: 1.3 }, night: { hidden: 1.9, path: 1.8, roadMinor: 1.8, roadMajor: 1.8 } };
+  for (const season of SEASONS)
+    for (const daylight of DAYLIGHTS)
+      for (const [ground, weather] of [[null, null], [null, 'rain'], ['frost', null], ['snow', 'snow']]) {
+        const seen = paletteFor({ season, daylight, ground, weather }, ATMOSPHERE);
+        for (const [what, least] of Object.entries(LEAST[daylight] || LEAST.day))
+          for (const on of ['urban', 'land', 'park', 'meadow']) {
+            const is = Math.max(...[what, what.startsWith('road') && 'roadCasing'].filter(Boolean).map((colour) => contrast(seen[colour], seen[on])));
+            expect(is >= least, `atmosphere: ${what} on ${on} is hard to see (${is.toFixed(2)}, it takes ${least}): ${[season, daylight, ground, weather].filter(Boolean).join(', ')}`);
+          }
+      }
 }
 
 /** Every table that goes by rarity, biome, group… has something for each of them. */

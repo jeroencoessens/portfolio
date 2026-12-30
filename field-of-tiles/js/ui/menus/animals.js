@@ -2,7 +2,7 @@
 import { h } from '../dom.js';
 import { full, plural } from '../format.js';
 import { icon } from '../icons.js';
-import { cards, fold, meter, rarity, section, sourceLine, tabs, why } from '../parts.js';
+import { card, cards, figure, fold, hero, marked, meter, rarity, section, sourceLine, tabs, why } from '../parts.js';
 import { picture } from '../pictures.js';
 import { friendCard, later } from './cards.js';
 import { BUILDINGS, RESCUED, RESCUED_NAMES } from '../../config/content.js';
@@ -32,15 +32,10 @@ function rescued(app) {
     h(
       'section',
       {},
-      h('p.hero', {}, h('strong', {}, full(game.animalsFreed)), ' free', ask),
+      hero(full(game.animalsFreed), 'free', { icon: 'animals' }, ask),
       answer,
-      h('div.herd', {}, RESCUED.map((id) => h(
-        'figure',
-        {},
-        picture('animal', id),
-        h('strong', {}, full(game.rescued[id])),
-        h('figcaption', {}, RESCUED_NAMES[id]),
-      ))),
+      h('div.cards.numbers', {}, RESCUED.map((id) =>
+        figure(picture('animal', id), full(game.rescued[id]), RESCUED_NAMES[id]))),
     ),
     fold(fact.title, [h('p', {}, fact.text), sourceLine(fact.source)]),
   ];
@@ -60,21 +55,14 @@ function photos(app) {
     h(
       'section',
       {},
-      h(
-        'p.hero',
-        {},
-        icon('photo'),
-        h('strong', {}, String(photographed)),
-        ` / ${species}`,
-        h('span.soft', {}, icon('eye'), String(spotted)),
-        ask,
-      ),
+      hero(String(photographed), `/ ${species}`, { icon: 'photo' },
+        h('span.soft', { title: 'Spotted' }, marked('eye', String(spotted))), ask),
       meter(photographed / species),
       answer,
     ),
     ...areas.map((area) => {
       const count = h('span.tally', {}, `${area.photographed.size} / ${area.species.length}`);
-      const grid = () => h('div.species', {}, area.species.map((s) => shot(area, s)));
+      const grid = () => h('div.cards.species', {}, area.species.map((s) => shot(area, s)));
       const open = area.region.id === here;
       const el = fold([area.region.name, count], open && grid(), {
         name: 'photos', // unfolding one folds the others
@@ -89,18 +77,12 @@ function photos(app) {
   ];
 }
 
+/** An animal: its photo, what it likes once you have seen it, or only its shadow. */
 function shot({ photographed, spotted }, { id, name, rarity: rare, likes: [first] }) {
-  const state = photographed.has(id) ? 'photographed' : spotted.has(id) ? 'spotted' : 'unknown';
-  return h(
-    `figure.${state}`,
-    {},
-    picture('animal', id),
-    state === 'photographed' && h('span.done', {}, icon('check')),
-    h(
-      'figcaption',
-      {},
-      state !== 'unknown' && name,
-      state === 'spotted' ? h('span.effect.soft', {}, icon('heart'), BUILDINGS[first].name) : rarity(rare),
-    ),
-  );
+  const image = picture('animal', id);
+  if (photographed.has(id)) return card(image, name, rarity(rare), { sign: 'check', tone: 'go' });
+  if (!spotted.has(id)) return card(image, '?', rarity(rare), { kind: 'unknown' });
+  const { name: place } = BUILDINGS[first];
+  const home = h('span.likes', { title: `Likes: ${place}` }, icon('heart'), picture('building', first, place));
+  return card(image, name, home, { kind: 'spotted' });
 }

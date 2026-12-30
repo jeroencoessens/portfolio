@@ -2,7 +2,7 @@
 import { h } from '../dom.js';
 import { sharePicture } from '../browser.js';
 import { approx, full, plural } from '../format.js';
-import { card, cards, fold, iconButton, link, meter, section, sign, soft } from '../parts.js';
+import { cards, figure, fold, hero, iconButton, link, meter, section, sign, soft } from '../parts.js';
 import { fromSpace } from '../pictures.js';
 import { postcard } from '../postcard.js';
 import { impact as impactOf, largerThan } from '../../sim/impact.js';
@@ -27,15 +27,14 @@ export function impact(app) {
   const { freed, totalFarms } = app.game;
   const one = impactOf(1, totalFarms), all = impactOf(freed || 1, totalFarms);
   const { km2, animals, co2e, cars } = all;
-  const figure = (icon, value, what, like) =>
-    card(sign(icon), value, [h('span', {}, what), like && h('span.soft', {}, like)], { kind: 'figure' });
+  const gain = (icon, value, what, like) =>
+    figure(sign(icon), value, [h('span', {}, what), like && h('span.soft', {}, like)]);
   const size = largerThan(km2), sizeOfOne = largerThan(one.km2);
   return [
     h(
       'section',
       {},
-      h('p.hero', {}, h('strong', {}, full(freed)), ` ${freed === 1 ? 'tile' : 'tiles'} freed`,
-        h('span.soft', {}, `of ${full(totalFarms)}`)),
+      hero(full(freed), `/ ${full(totalFarms)} tiles freed`, { icon: 'liberate' }),
       meter(freed / totalFarms),
     ),
     freed > 0 && thenAndNow(app, { freed, km2 }),
@@ -43,9 +42,9 @@ export function impact(app) {
       freed ? `Your ${plural(freed, 'tile')} on the real Earth` : 'One tile on the real Earth',
       '',
       cards(
-        figure('leaf', approx(km2), 'km² of farmland given back', size && `more than ${size}`),
-        figure('animals', approx(animals), 'animals a year not killed for meat'),
-        figure('cloud', approx(co2e), 'tonnes of CO₂ less a year', `like ${approx(cars)} cars`),
+        gain('leaf', approx(km2), 'km² of farmland given back', size && `more than ${size}`),
+        gain('animals', approx(animals), 'animals a year not killed for meat'),
+        gain('cloud', approx(co2e), 'tonnes of CO₂ less a year', `like ${approx(cars)} cars`),
       ),
     ),
     fold('How we worked this out', [

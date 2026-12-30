@@ -7,7 +7,7 @@ import { dayKey } from '../../core/base/days.js';
 import { metresToRoll } from '../../core/walking/movement.js';
 import { WORDS } from '../../data/screens/words.js';
 import { cap, esc, km, say } from '../base/format.js';
-import { bar, facts, fold, gifts, pebble } from '../base/pieces.js';
+import { amount, bar, fold, gifts, leadsTo, pebble } from '../base/pieces.js';
 
 const W = WORDS.walks;
 
@@ -31,6 +31,7 @@ export function walksPage({ movement }) {
   const weekM = movement.weekM();
   const now = new Date();
   const todayM = movement.todayM();
+  const toRoll = km(metresToRoll(D, M));
   const most = M.WEEKLY_KM.at(-1);
   const biomes = Object.entries(D.biomes).sort((a, b) => b[1] - a[1]);
   const badge = (icon, text, on, hue) => `<li class="${on ? 'on' : ''}">${pebble(icon, { hue, size: 30 })}${text}</li>`;
@@ -40,15 +41,12 @@ export function walksPage({ movement }) {
       <p class="lead"><b class="huge">${km(weekM)}</b>${W.week}</p>
       ${bar(weekM / (most * 1000), W.week)}
       <ol class="columns week-goals">${M.WEEKLY_KM.map((g) => `<li class="${reached.includes(g) ? 'on' : ''}"><b>${g} km</b>${gifts(M.WEEKLY_REWARDS[g])}</li>`).join('')}</ol>
-      ${facts([
-        todayM > 0 && ['ui:footprints', say(W.today, km(todayM))],
-        ['ui:canister', say(W.roll, km(metresToRoll(D, M)))],
-      ])}
+      <div class="lead-line">${leadsTo(amount('ui:footprints', toRoll), svgIcon('ui:canister'), say(W.roll, toRoll))}${todayM ? `<span>${say(W.today, km(todayM))}</span>` : ''}</div>
     </div>
-    ${fold('month', cap(esc(now.toLocaleDateString(undefined, { month: 'long' }))), calendar(D.days, now, M))}
-    ${fold('badges', W.badges, `<p>${say(W.total, km(D.totalM))}</p><ul class="badges">
+    ${fold('month', 'ui:calendar', cap(esc(now.toLocaleDateString(undefined, { month: 'long' }))), calendar(D.days, now, M))}
+    ${fold('badges', 'ui:medal', W.badges, `<p>${say(W.total, km(D.totalM))}</p><ul class="badges">
       ${M.BADGES_KM.map((k) => badge('ui:medal', `${k} km`, D.badges.includes(`km${k}`), 'gold')).join('')}
       ${biomes.map(([b, m]) => badge(CONFIG.BIOMES[b].icon, km(m), D.badges.includes(`biome:${b}`), HUE_OF.biome[b])).join('')}
     </ul>`)}
-    ${fold('counts', W.how, `<p>${W.counts}</p>`)}`;
+    ${fold('counts', 'ui:info', W.how, `<p>${W.counts}</p>`)}`;
 }

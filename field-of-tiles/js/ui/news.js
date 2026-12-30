@@ -26,7 +26,7 @@ export class News {
       if (text) say(text, { seconds: 6, now: true });
       if (done) this.inviteIn = skipped ? 7 : 3;
       if (!skipped) return;
-      say('The rules are under <b>Help</b>', { icon: 'help', seconds: 6 });
+      say('The rules are under :help:Help', { seconds: 6 });
       this.app.hud.tools.bounce('menu');
     });
     game.on('species', ({ species }) => say(`<b>${species.name}</b>`, { icon: 'eye', minor: true }));
