@@ -46,9 +46,8 @@ export class Globe {
     if (panels.name === 'data') panels.close();
   }
   toggle() {
-    const { game, panels, walker } = this.app;
     if (this.open) this.leave();
-    else panels.open('data', { part: game.tutorial.done && game.laws.waiting(walker.tile) ? 'laws' : 'mine' });
+    else this.app.panels.open('data');
   }
 
   /** People and places on the globe, or only the planet. */

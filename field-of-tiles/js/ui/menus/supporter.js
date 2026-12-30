@@ -3,7 +3,7 @@ import { h } from '../dom.js';
 import { icon } from '../icons.js';
 import { section, soft, toggle } from '../parts.js';
 import { picture } from '../pictures.js';
-import { effect } from './rows.js';
+import { effect } from './cards.js';
 import { FRIENDS } from '../../config/daily.js';
 
 /** Icon, how many, and of what. */
@@ -22,7 +22,7 @@ const FOR_ALL = [
 export function supporter({ game }) {
   return {
     title: 'Supporter',
-    about: 'A preview. Nothing here is for sale.',
+    note: 'A preview. Nothing here is for sale.',
     body: [
       h('div.friends', {}, FRIENDS.map(({ animal, name }) => h('figure', {}, picture('animal', animal), name))),
       h('ul.results', {}, MORE(game.econ).map(([sign, n, what], i) =>

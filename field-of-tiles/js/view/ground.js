@@ -9,7 +9,7 @@ const C = Object.fromEntries(Object.entries(TILES).map(([k, v]) => [k, rgb(v)]))
 const deep = rgb(SEA.deep);
 
 /** Bits of the alpha byte, read by the planet shader. */
-export const FLAG = { LAND: 1, FARM: 2, FREED: 4, LEAF: 8, AMERICAS: 16 };
+export const FLAG = { LAND: 1, FARM: 2, FREED: 4, LEAF: 8, AMERICAS: 16, BARREN: 32 };
 
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const lift = (a, k) => a.map((v) => Math.min(255, v * k));
@@ -37,7 +37,8 @@ export class Ground {
       const land = world.kind[i] !== KIND.WATER;
       const color = earth.data.subarray(p, p + 3);
       this.earth.set(land || isSea(color) ? color : deep, i * 4);
-      this.earth[i * 4 + 3] = (land ? FLAG.LAND : 0) | (world.americas[i] ? FLAG.AMERICAS : 0);
+      this.earth[i * 4 + 3] = (land ? FLAG.LAND : 0) | (world.americas[i] ? FLAG.AMERICAS : 0) |
+        (world.kind[i] === KIND.BARREN ? FLAG.BARREN : 0);
     }
     /** 1 where a freed tile nearby brought the colours back. */
     this.healed = new Uint8Array(n);

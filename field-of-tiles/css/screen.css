@@ -25,7 +25,8 @@
   position: absolute; inset: var(--top) var(--edge) auto; display: flex; flex-wrap: wrap; align-items: start; gap: 8px;
   padding-right: var(--beside);
 }
-.resources { gap: 14px; padding-right: 2px; cursor: pointer; }
+.resources { gap: 14px; cursor: pointer; }
+.resources > .btn { margin-right: -12px; }
 .chip { position: relative; display: flex; align-items: center; gap: 6px; font-size: 17px; }
 .chip .icon { width: 20px; height: 20px; color: var(--tint); }
 .chip b { min-width: 2.4ch; }
@@ -183,7 +184,6 @@ kbd {
 }
 /* The resources go when a menu leaves no room for them. */
 @container hud (max-width: 360px) {
-  .resources { padding-right: 14px; }
   .resources .btn, .tip button:not(.btn) .icon { display: none; }
 }
 @container hud (max-width: 310px) { .resources { display: none; } }
@@ -212,7 +212,6 @@ kbd {
 }
 @media (max-width: 600px) and (orientation: landscape) {
   :root { --tool: 54px; }
-  .resources { padding-right: 14px; }
   .resources .btn { display: none; }
 }
 @media (max-width: 700px) and (orientation: landscape) { .top:has(.note) .mission { display: none; } }

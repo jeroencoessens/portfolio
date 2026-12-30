@@ -40,7 +40,7 @@ export class Pins {
   #purpose() {
     const { game, app: { globe, playing, reveal, start, trip, view } } = this;
     const { overview, closerNow } = view.rig;
-    if (globe.comparing || overview < (trip.open ? 0.6 : 0.85)) return '';
+    if (globe.comparing || view.farmland || overview < (trip.open ? 0.6 : 0.85)) return '';
     if (!this.on && !trip.open) return '';
     if (!playing) return start.choosing ? 'choose' : closerNow > CLOSER ? 'look' : '';
     if (trip.open) return `trip ${trip.tile}`;
@@ -62,8 +62,8 @@ export class Pins {
     const face = [picture('player', 'wolfer'), h('span', {}, 'You')];
     const you = () => this.#pin('wolfer', walker.tile, 'You are here', face, { go: () => trip.open || globe.leave() });
     const home = (o) => this.#pin('home', tutorial.home, 'Home', icon('home'), o);
-    const cities = (go) => atlas.cities.map((c) =>
-      this.#pin('city', c.tile, c.name, c.name, { dot: true, go: go && (() => go(c)) }));
+    const city = (go) => (c) => this.#pin('city', c.tile, c.name, c.name, { dot: true, go: go && (() => go(c)) });
+    const starts = atlas.cities.filter((c) => c.start);
     const waits = (who) => talks.waits(who);
     const person = (who) => this.#pin(
       waits(who) ? 'face' : 'face.done',
@@ -72,11 +72,11 @@ export class Pins {
       picture('person', who.look),
       { dot: true },
     );
-    if (map === 'choose') return [home({ go: null }), ...cities((c) => start.choose(c))];
-    if (map === 'look') return cities((c) => start.from(c));
+    if (map === 'choose') return [home({ go: null }), ...starts.map(city((c) => start.choose(c)))];
+    if (map === 'look') return starts.map(city((c) => start.from(c)));
     if (trip.open) {
       const { image, sign, where } = trip.place;
-      return [this.#pin('goal', trip.tile, where, image ? picture(...image) : icon(sign), { go: null }), you()];
+      return [this.#pin('there', trip.tile, where, image ? picture(...image) : icon(sign), { go: null }), you()];
     }
     return [
       you(),
@@ -85,7 +85,7 @@ export class Pins {
       ...guardians.list.filter((g) => !g.claimed).map((g) =>
         this.#pin('gift', g.tile, `${g.name}: ${VEHICLES[g.vehicle].name}`, icon(g.kind))),
       ...talks.people.filter((who) => !waits(who)).map(person),
-      ...cities(),
+      ...atlas.cities.map(city()),
       ...atlas.partners.slice(0, PARTNERS).map((p) =>
         this.#pin('partner', p.tile, `Your Partner, ${atlas.where(p.tile)}`, icon('partner'))),
     ];

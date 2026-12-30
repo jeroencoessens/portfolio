@@ -67,6 +67,7 @@ uniform vec3 uHaze;
 uniform float uHazeAmount;
 uniform float uOverview;  // 0 = walking, 1 = looking at the globe
 uniform float uCompare;   // 0 = where farms are, 1 = the same area as one block: the Americas
+uniform vec2 uFarmland;   // how much would be farmed: of the red land at the start, and of the rest. Below 0: as it is
 uniform float uTime;
 uniform vec3 uSun;        // the direction it shines from
 uniform vec3 uSunColor;
@@ -81,9 +82,13 @@ varying float vCloud;
 
 /** From far away: the colours of the Earth, with every farm in red. */
 vec3 fromFar( vec3 color, int flags, bool land ) {
-  vec3 far = vEarth.rgb * 1.12;
-  if ( ( flags & ${FLAG.FARM} ) != 0 ) far = uFarm;
-  else if ( ( flags & ${FLAG.FREED} ) != 0 ) far = uFreed;
+  bool farm = ( flags & ${FLAG.FARM} ) != 0, freed = ( flags & ${FLAG.FREED} ) != 0;
+  if ( uFarmland.x >= 0.0 && land && ( flags & ${FLAG.BARREN} ) == 0 ) {
+    bool red = farm || freed;
+    farm = vRandom < ( red ? uFarmland.x : uFarmland.y );
+    freed = red && ! farm;
+  }
+  vec3 far = farm ? uFarm : freed ? uFreed : vEarth.rgb * 1.12;
   // Tiles change over one by one, in random order.
   color = mix( color, far, smoothstep( vRandom * 0.7, vRandom * 0.7 + 0.3, uOverview ) );
   bool block = land && ( flags & ${FLAG.AMERICAS} ) != 0;
@@ -242,6 +247,7 @@ export class Planet {
       uHazeAmount: { value: SKY.hazeAmount },
       uOverview: { value: 0 },
       uCompare: { value: 0 },
+      uFarmland: { value: new THREE.Vector2(-1, 0) },
       uTime: shared.time,
       uSun: shared.sun,
       uSunColor: { value: new THREE.Color(LIGHT.sun) },
@@ -328,7 +334,7 @@ export class Planet {
   }
 
   /** Hide chunks behind the horizon. */
-  #cull(camera) {
+  cull(camera) {
     const distance = camera.position.length();
     const horizon = Math.acos(Math.min(1, this.sphere.radius / distance));
     for (const { mesh, direction, angle } of this.chunks) {
@@ -360,7 +366,7 @@ export class Planet {
 
   update(dt, camera) {
     this.#moveRing(dt);
-    this.#cull(camera);
+    this.cull(camera);
     this.#refresh();
   }
 

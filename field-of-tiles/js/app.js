@@ -115,7 +115,8 @@ export class App {
    */
   startAt(start, saved) {
     const { sphere, world } = this;
-    const game = this.game = new Game({ sphere, world, econ: economy, clock: new Clock(), start });
+    const home = saved?.tutorial?.home;
+    const game = this.game = new Game({ sphere, world, econ: economy, clock: new Clock(), start, home });
     if (saved) game.load(saved);
     this.walker = new Walker(game, saved ? game.here : game.tutorial.home);
     if (saved?.walker) this.walker.load(saved.walker);

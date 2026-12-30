@@ -25,15 +25,12 @@ export function help(app, { part }) {
     app.saveSettings();
     again.disabled = true;
   } });
-  const hints = section(
-    'Hints',
-    '',
-    Object.entries(HINTS).map(([id, { title }]) => fold(title, text(id))),
-    h('div.row', {}, again),
-  );
+  const hints = fold('Hints', [
+    ...Object.entries(HINTS).map(([id, { title }]) => fold(title, text(id))),
+    again,
+  ], { open: part === 'hints' });
   return {
     title: 'Help',
-    about: 'Free the planet, tile by tile.',
     body: [
       ...missed.map((id) => h('div.box.warn', {}, h('b', {}, HINTS[id].title), text(id))),
       section('How to play', '', h('ol.howto', {}, Object.entries(TUTORIAL).map(([step, o]) => h(
@@ -42,13 +39,13 @@ export function help(app, { part }) {
         h('b', {}, o.title),
         h('p', {}, rich(fill(o.text))),
       )))),
-      fold('Controls', h('table', {}, CONTROLS.map((row) => h('tr', {}, row.map((cell) => h('td', {}, cell)))))),
-      section('What you collect', '', h('ul.kinds', {}, Object.entries(RESOURCES).map(([type, o]) => h(
+      fold('What you collect', h('ul.kinds', {}, Object.entries(RESOURCES).map(([type, o]) => h(
         'li',
         { style: { '--tint': o.color } },
         icon(type),
         h('div', {}, h('b', {}, o.name), h('p', {}, o.about)),
       )))),
+      fold('Controls', h('table', {}, CONTROLS.map((row) => h('tr', {}, row.map((cell) => h('td', {}, cell)))))),
       hints,
     ],
     opened: () => part === 'hints' && hints.scrollIntoView(),

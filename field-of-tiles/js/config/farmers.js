@@ -11,7 +11,7 @@ const HAIR = {
   white: '#e9e6df',
 };
 
-/** With a story, in the order in which they know each other. */
+/** With a story. The first ones have a lot of red land around them. */
 export const FARMERS = [
   {
     id: 'anke', name: 'Anke', region: 'europe', place: 'Germany', lat: 51.3, lon: 9.5, animal: 'cow',

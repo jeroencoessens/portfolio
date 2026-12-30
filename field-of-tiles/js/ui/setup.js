@@ -1,28 +1,26 @@
 /** Where to begin on a new planet, and for who wants it the size and the seed. */
 import { h, button, setText, show } from './dom.js';
 import { full, plural } from './format.js';
-import { choice, soft } from './parts.js';
+import { choice, iconButton, soft } from './parts.js';
 import { picture } from './pictures.js';
-import { cityFor } from '../sim/atlas.js';
 import { seedFromText } from '../sim/rng.js';
-import { CITIES, PLANET_SIZES, REGIONS } from '../config/content.js';
+import { CITIES, PLANET_SIZES, REGIONS, START } from '../config/content.js';
 
 const DEFAULT_SIZE = 90;
 
 export class Setup {
   /**
    * @param {{slot:number, city?:{lat:number, lon:number}, back:(() => void)|null}} o
-   *   the city to start with, otherwise the one closest to you
+   *   the city to start with
    */
-  constructor(app, { slot, city: { lat, lon } = cityFor(), back }) {
+  constructor(app, { slot, city: { lat, lon } = START, back }) {
     const link = app.fromLink ?? {};
     this.app = app;
     this.planet = { divisions: link.divisions ?? DEFAULT_SIZE, seed: 0, start: { lat, lon } };
     this.random = Math.floor(Math.random() * 1e9);
     this.face = h('img', { alt: '' });
-    this.where = h('b');
-    this.region = h('span.extra');
-    this.meet = h('span');
+    this.meet = h('b');
+    this.where = soft('');
     this.city = this.#cities();
     this.options = this.#options(link);
     this.go = button('Start', { tone: 'go', icon: 'play', onclick: () => app.begin(slot, this.planet) });
@@ -31,9 +29,9 @@ export class Setup {
       {},
       h('div', {}, h('h2', {}, 'Where will you begin?'), soft('Tap the planet, or choose a city.')),
       this.city,
-      h('div.item', { role: 'status' }, this.face, h('div', {}, this.where, soft(this.region, this.meet))),
+      h('div.item', { role: 'status' }, this.face, h('div', {}, this.meet, this.where)),
       this.options,
-      h('div.row', {}, this.go, back && button('Back', { onclick: back }), this.#more()),
+      h('div.row', {}, back && iconButton('back', 'Back', { onclick: back }), this.go, this.#more()),
     );
   }
 
@@ -47,8 +45,10 @@ export class Setup {
       'select',
       { 'aria-label': 'Begin near a big city', onchange: pick },
       h('option', { value: '' }, 'Choose a city'),
-      REGIONS.filter((r) => r.id in CITIES).map(({ id, name }) =>
-        h('optgroup', { label: name }, CITIES[id].map((c) => h('option', { value: c.name }, c.name)))),
+      REGIONS.filter((r) => r.id in CITIES).map(({ id, name }) => {
+        const starts = CITIES[id].filter((c) => c.start);
+        return h('optgroup', { label: name }, starts.map((c) => h('option', { value: c.name }, c.name)));
+      }),
     );
   }
 
@@ -85,7 +85,7 @@ export class Setup {
     const { app: { layout }, options } = this;
     const label = 'Planet size and seed';
     const say = () => el.setAttribute('aria-expanded', String(!options.hidden));
-    const el = button('', { icon: 'settings', tone: 'plain', title: label, 'aria-label': label, onclick() {
+    const el = iconButton('settings', label, { tone: 'plain', onclick() {
       show(options, options.hidden);
       say();
       layout.update();
@@ -122,13 +122,13 @@ export class Setup {
     const { game, layout, pins, sphere, view, world: { counts } } = app;
     const { atlas, talks, tutorial: { home }, wildlife } = game;
     const { name, look } = talks.next(); // you meet them right after the tutorial
-    this.city.value = atlas.cities.find((c) => c.lat === start.lat && c.lon === start.lon)?.name ?? '';
+    const city = atlas.cities.find((c) => c.lat === start.lat && c.lon === start.lon);
+    this.city.value = city?.name ?? '';
     const face = picture('person', look);
     this.face.replaceWith(face);
     this.face = face;
-    setText(this.where, atlas.where(home));
-    setText(this.region, `${wildlife.regionOf(home).region.name}. `);
-    setText(this.meet, `You will meet ${name}.`);
+    setText(this.meet, `You will meet ${name}`);
+    setText(this.where, city ? wildlife.regionOf(home).region.name : atlas.where(home));
     setText(this.tiles, `${plural(counts.tiles, 'tile')}, ${full(counts.farms)} of them farms`);
     pins.attach(game);
     layout.update(); // the text may need another line

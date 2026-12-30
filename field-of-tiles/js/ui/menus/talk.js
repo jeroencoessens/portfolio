@@ -1,9 +1,9 @@
 /** A talk. It always shows everything that was said, so you can stop halfway, go on later and read it again. */
 import { h, button } from '../dom.js';
 import { plural } from '../format.js';
-import { amount, fold, section, sourceLine } from '../parts.js';
+import { amount, card, cards, fold, section, sign, sourceLine } from '../parts.js';
 import { picture } from '../pictures.js';
-import { lessonRow, personRow, wish } from './rows.js';
+import { lessonRow, personCard, wish } from './cards.js';
 
 /** What a talk changed, in one line. */
 function outcome({ name }, { partner, tiles }) {
@@ -60,18 +60,12 @@ export function talk(app, { id, from }) {
     h('div.row', {}, button(`Fly to ${name}`, { icon: 'plane', onclick: () => trip.goTo(tile) }));
 
   function next() {
-    const other = talks.next(who.worry ? undefined : who);
-    return section(
-      'Where to now?',
-      '',
-      other && personRow(app, other),
-      h(
-        'div.row',
-        {},
-        button('Travel', { icon: 'travel', onclick: () => panels.open('travel') }),
-        trip.last >= 0 && button('Fly back', { icon: 'back', onclick: () => trip.goTo(trip.last) }),
-      ),
-    );
+    const other = talks.next();
+    return section('Where to now?', '', cards(
+      other && personCard(app, other),
+      trip.last >= 0 && card(sign('back'), 'Fly back', null, { sign: 'plane', onclick: () => trip.goTo(trip.last) }),
+      card(sign('globe'), 'Travel', null, { sign: 'next', onclick: () => panels.open('travel') }),
+    ));
   }
 
   draw();

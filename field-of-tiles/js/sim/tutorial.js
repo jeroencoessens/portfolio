@@ -36,6 +36,7 @@ export class Tutorial {
     const { tutorial } = this.game.econ;
     if (step === 'liberate') this.game.give('SIGNUPS', tutorial.liberateReward, this.farm, 'tutorial');
     if (step === 'grow') this.game.give('SIGNUPS', tutorial.forestReward, this.farm, 'tutorial');
+    if (step === 'invest') this.game.give('PITY', tutorial.insightReward, -1, 'tutorial');
     this.step++;
     this.done = this.step >= STEPS.length;
     this.game.emit('tutorial', { finished: step, text: fill(TUTORIAL[step].done, this.game.econ), done: this.done });
@@ -55,7 +56,9 @@ export class Tutorial {
     }
     const first = [...g.partners.values()][0];
     if (first.reach < 2) g.grow(first, true);
-    g.resources.SIGNUPS = Math.max(g.resources.SIGNUPS, g.econ.tutorial.skipSignups);
+    const { skipSignups, insightReward } = g.econ.tutorial;
+    g.resources.SIGNUPS = Math.max(g.resources.SIGNUPS, skipSignups);
+    g.give('PITY', insightReward, -1, 'tutorial');
     g.emit('tutorial', { finished: null, text: '', done: true, skipped: true });
   }
 

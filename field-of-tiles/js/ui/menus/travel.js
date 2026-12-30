@@ -1,95 +1,41 @@
-/** Everyone you can talk with or did before, and every place you can go to. The one place to travel from. */
+/** Who wants to talk with you, and every region. The one place to travel from. */
 import { h, button } from '../dom.js';
 import { icon } from '../icons.js';
-import { fold, item, section, sign, soft, tabs } from '../parts.js';
-import { goButton, guardianRow, lessonRow, personRow } from './rows.js';
+import { cards, fold, marked, section } from '../parts.js';
+import { personCard, regionCard } from './cards.js';
 import { REGIONS } from '../../config/content.js';
 
-const PARTNERS = 8; // of your own in each region, the largest first
+const MOST = 3; // who want to talk. The others are in their region
 const HERE = 1.6; // steps
-const DEGREES = 180 / Math.PI;
 
-/** Whoever waits for you comes first, then the others in the order in which you would meet them. */
-function people(app) {
-  const { talks } = app.game;
+/** @param {{at?:string}} o somebody or a region to scroll to */
+export function travel(app, { at }) {
+  const { game: { atlas, stars, talks, tutorial }, trip, walker } = app;
   const { known, visitor } = talks;
-  const next = talks.next();
+  const next = talks.next(), here = atlas.region(walker.tile);
   const waiting = [visitor && !visitor.done && visitor, next, ...talks.farmers.filter((f) => !f.done && f !== next)];
-  const from = { menu: 'travel' };
-  return [
-    next && section('Want to talk', '', waiting.filter(Boolean).map((who) => personRow(app, who))),
-    known.length > 0 && section('You talked with', '', known.map((who) => personRow(app, who, { from }))),
-    soft('These people are made up. “In real life” is not.'),
-  ];
-}
-
-/** Everything about one region. */
-function inRegion(app, id) {
-  const { atlas, guardians, lessons, talks } = app.game;
-  const chips = (title, list) => list.length > 0 && h(
-    'div',
-    {},
-    soft(title),
-    h('div.places', {}, list.map(({ name, tile }) =>
-      button(name, { 'aria-label': `Go to ${name}`, onclick: () => app.trip.goTo(tile) }))),
-  );
-  const partners = atlas.partners.filter((p) => atlas.region(p.tile) === id).slice(0, PARTNERS);
-  const options = { from: { menu: 'travel', region: id }, teaches: false };
-  return [
-    lessonRow(app.game, id, !lessons.known.has(id) && 'Talk with a farmer here'),
-    talks.farmers.filter((f) => f.region === id).map((who) => personRow(app, who, options)),
-    guardians.list.filter((g) => g.region === id).map((g) => guardianRow(app, g)),
-    chips('Big cities', atlas.cities.filter((c) => c.region === id)),
-    chips('Your Partners', partners.map(({ tile }) => ({ name: atlas.where(tile), tile }))),
-  ].flat().filter(Boolean);
-}
-
-/** @param {string} first the region that is unfolded */
-function places(app, first) {
-  const { game: { atlas, lessons, tutorial }, trip, view: { rig }, walker } = app;
-  let shown = first;
-
-  function region({ id, name, lat, lon }) {
-    const learned = lessons.known.has(id) &&
-      h('span.learned', { role: 'img', 'aria-label': 'You learned from this region' }, icon('check'));
-    const el = fold([name, learned], id === first && inRegion(app, id), {
-      name: 'region', // unfolding one folds the others
-      open: id === first,
-      ontoggle() {
-        if (!el.open || id === shown) return;
-        shown = id;
-        if (!el.lastChild.firstChild) el.lastChild.append(...inRegion(app, id));
-        if (rig.globe) rig.face(lat, lon);
-        el.firstChild.scrollIntoView({ block: 'nearest' }); // the one that folded may have been above it
-      },
-    });
-    return el;
-  }
-
-  const spot = (name, tile, image) => trip.steps(tile) > HERE &&
-    item(sign(image), name, soft(atlas.where(tile)), { action: goButton(app, tile, atlas.where(tile)) });
-  const lands = REGIONS.filter((r) => r.land).sort((a, b) => (b.id === first) - (a.id === first));
-  return [
-    h('p.effect', {}, icon('travel'), atlas.where(walker.tile)),
-    trip.last >= 0 && trip.last !== tutorial.home && spot('Back to where you were', trip.last, 'back'),
-    spot('Home', tutorial.home, 'home'),
-    section('Regions', `${lessons.known.size} / ${lands.length}`, lands.map(region)),
-  ];
-}
-
-/**
- * @param {{tab?:'people'|'places', region?:string, at?:string}} o `region` is unfolded, otherwise the one you are in
- *   or look at. `at` is somebody to scroll to
- */
-export function travel(app, { tab = 'people', region, at }) {
-  const { game: { atlas }, sphere, view: { rig }, walker } = app;
-  const middle = () => (rig.globe ? sphere.tileAtLatLon(rig.lat * DEGREES, rig.lon * DEGREES) : walker.tile);
+  const people = waiting.filter(Boolean).slice(0, MOST);
+  const lands = REGIONS.filter((r) => r.land).sort((a, b) => (b.id === here) - (a.id === here));
+  const go = (name, sign, tile) => tile >= 0 && trip.steps(tile) > HERE &&
+    button(name, { icon: sign, onclick: () => trip.goTo(tile) });
+  const ways = [
+    go('Home', 'home', tutorial.home), trip.last !== tutorial.home && go('Fly back', 'plane', trip.last),
+  ].filter(Boolean);
   return {
     title: 'Travel',
-    body: tabs([
-      { id: 'people', name: 'People', make: () => people(app) },
-      { id: 'places', name: 'Places', make: () => places(app, region ?? atlas.region(middle())) },
-    ], region ? 'places' : tab),
-    opened: () => at && document.getElementById(`who-${at}`)?.scrollIntoView({ block: 'center' }),
+    note: h('span.effect', {}, icon('travel'), atlas.where(walker.tile)),
+    about: 'You can go anywhere, for free. The people are made up. “In real life” is not.',
+    body: [
+      ways.length > 0 && h('div.halves', {}, ways),
+      people.length > 0 && section('Want to talk', '', cards(people.map((who) => personCard(app, who)))),
+      section('Regions', stars.on && marked('star', `${stars.count} / ${stars.total}`),
+        cards(lands.map((region) => regionCard(app, region, region.id === here)))),
+      known.length > 0 && fold(
+        ['You talked with', h('span.tally', {}, String(known.length))],
+        cards(known.map((who) => personCard(app, who, { from: { menu: 'travel' } }))),
+        { open: known.some((who) => who.id === at) },
+      ),
+    ],
+    opened: (el) => at && el.querySelector(`#who-${at}, #region-${at}`)?.scrollIntoView({ block: 'center' }),
   };
 }

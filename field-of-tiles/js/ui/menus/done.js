@@ -29,8 +29,8 @@ export function done(app) {
       h('div.party', {}, picture('player', 'happy'), h('ul.results', {}, results.map((r) => r.el))),
       km2 > 0 && soft(`${approx(km2)} km² on the real Earth${size ? `, more than ${size}` : ''}`),
       h('p.soft', {}, 'You can stop here. Nature goes on without you.'),
-      button('Continue', { tone: 'go', onclick: () => panels.close() }),
     ],
+    foot: h('div', {}, button('Continue', { tone: 'go', onclick: () => panels.close() })),
     update(dt) {
       time += dt;
       for (const { n, i, value } of results) {

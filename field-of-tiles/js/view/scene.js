@@ -1,5 +1,6 @@
 /** The visible world. */
 import * as THREE from 'three';
+import { SKY } from '../config/look.js';
 import { KIND } from '../sim/worldgen.js';
 import { CameraRig } from './camera.js';
 import { Characters } from './characters.js';
@@ -19,6 +20,7 @@ import { react } from './reactions.js';
 import { Sky } from './sky.js';
 
 const COMPARE = 2.2; // seconds until all farmland is one block
+const FLIP = 5; // how fast the globe follows what would be farmed
 const CLOSE = 0.3; // up to here in the change to the globe view the player and the props show
 /** How far props show, in steps: close by, extra in portrait, extra when zoomed out. */
 const SIGHT = { high: [13, 2, 6], low: [10, 0, 5] };
@@ -35,7 +37,7 @@ const CHIMNEY = { at: new THREE.Vector3(1.2, 1.7, 0.35), sight: 7, most: 8, paus
 
 const { clamp } = THREE.MathUtils;
 const up = new THREE.Vector3(), heading = new THREE.Vector3(), side = new THREE.Vector3(), north = new THREE.Vector3();
-const axes = new THREE.Matrix4();
+const axes = new THREE.Matrix4(), wanted = new THREE.Vector2();
 
 export class WorldView {
   /** @param {HTMLCanvasElement} canvas @param {ImageData} earth the colours of the Earth */
@@ -43,6 +45,7 @@ export class WorldView {
     this.earth = earth;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // gamma space, see materials.js
+    this.renderer.setClearColor(SKY.space);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
@@ -64,6 +67,8 @@ export class WorldView {
     /** 1 = all farmland as one block. */
     this.compare = 0;
     this.compareWanted = 0;
+    /** What would be farmed: part of the land that was red at first, and of all other land. null = as it is now. */
+    this.farmland = null;
     this.width = this.height = 1;
     this.setQuality('high');
   }
@@ -181,7 +186,13 @@ export class WorldView {
     this.compare += clamp(this.compareWanted - this.compare, -step, step);
     planet.uniforms.uOverview.value = overview;
     planet.uniforms.uCompare.value = this.compare;
+    this.#showFarmland(dt, planet.uniforms.uFarmland.value);
     planet.update(dt, camera);
+  }
+  #showFarmland(dt, shown) {
+    if (!this.farmland) return shown.set(-1, 0);
+    if (shown.x < 0) shown.set(1, 0); // it begins with the real Earth of today
+    shown.lerp(wanted.set(...this.farmland), 1 - Math.exp(-FLIP * dt));
   }
 
   /** Everything that only shows when you are on the ground. */

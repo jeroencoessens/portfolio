@@ -1,5 +1,5 @@
 /** The pieces that menus and messages are made of. */
-import { h, button, enable } from './dom.js';
+import { h, button, enable, show } from './dom.js';
 import { short } from './format.js';
 import { icon } from './icons.js';
 import { RESOURCES } from '../config/content.js';
@@ -43,10 +43,10 @@ export const amount = (type, n, { sign = false } = {}) =>
 /** @param {Record<string, number>} list resource -> how much */
 export const amounts = (list, options) => Object.entries(list).map(([type, n]) => amount(type, n, options));
 
-/** One to three stars: how rare an animal is. */
+/** How rare an animal is: one to three gems. */
 export const rarity = (name) => {
   const n = 1 + ['common', 'uncommon', 'rare'].indexOf(name);
-  return h('span.stars', { role: 'img', 'aria-label': name }, Array.from({ length: n }, () => icon('star')));
+  return h('span.gems', { role: 'img', 'aria-label': name }, Array.from({ length: n }, () => icon('gem')));
 };
 
 // ── Buttons ───────────────────────────────────────────────────────────────
@@ -64,11 +64,11 @@ export function fill(el, part) {
 /**
  * A button that shows what it costs, and fills up until you can pay it.
  * @param {string} label what you get, for screen readers
- * @param {any[]} lines above the price
+ * @param {{tone?:string, lines?:any[]}} o `lines` come before the price
  */
-export function priceButton(label, onclick, ...lines) {
+export function priceButton(label, onclick, { tone = 'go', lines } = {}) {
   const price = h('span.row');
-  const el = h('button.btn.go.price', { type: 'button', onclick }, lines, price);
+  const el = h(`button.btn.price${tone ? `.${tone}` : ''}`, { type: 'button', onclick }, lines, price);
   let shown = '';
   /** @param {Record<string, number>} cost resource -> amount @param {Record<string, number>} stock what you have */
   function set(cost, stock, can) {
@@ -99,6 +99,16 @@ export const section = (title, note, ...children) => h(
 export const fold = (title, inside, props = {}) =>
   h('details', props, h('summary', {}, title), h('div.inside', {}, inside));
 
+/** A question mark, and the explanation that it unfolds. @returns {Element[]} place them where they fit */
+export function why(text, label = 'What is this?') {
+  const answer = h('p.small.soft.answer', { hidden: true }, rich(text));
+  const ask = button('', { icon: 'help', tone: 'plain.why', 'aria-label': label, 'aria-expanded': 'false', onclick() {
+    show(answer, answer.hidden);
+    ask.setAttribute('aria-expanded', String(!answer.hidden));
+  } });
+  return [ask, answer];
+}
+
 /** A sign where other rows have a picture. */
 export const sign = (name, kind) => h(`span.sign${kind ? `.${kind}` : ''}`, {}, icon(name));
 
@@ -114,6 +124,20 @@ export const item = (image, title, lines, { kind, action, ...props } = {}) => h(
   h('div', {}, h('b', {}, title), lines),
   action,
 );
+
+/**
+ * A card in a grid of them: a picture with a name.
+ * @param {{onclick?:() => void, sign?:string, tone?:string, kind?:string}} o
+ *   With `onclick` the whole card is a button, and `sign` in the corner says what it does
+ */
+export const card = (image, title, lines, { onclick, sign: does, tone, kind, ...props } = {}) => h(
+  `${onclick ? 'button' : 'div'}.tile${kind ? `.${kind}` : ''}`,
+  { type: onclick && 'button', onclick, ...props },
+  h('span.pic', {}, image, does && h(`span.does${tone ? `.${tone}` : ''}`, {}, icon(does))),
+  h('b', {}, title),
+  lines,
+);
+export const cards = (...list) => h('div.cards', {}, list);
 
 /** A bar that fills. @param {number} part 0 to 1 */
 export function meter(part = 0, props = {}) {

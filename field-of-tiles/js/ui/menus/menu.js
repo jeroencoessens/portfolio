@@ -32,7 +32,7 @@ export function menu(app) {
   );
   return {
     title: 'Menu',
-    about: `Paused. You played ${clock(game.playTime)}.`,
+    note: `Paused. You played ${clock(game.playTime)}.`,
     brief: true,
     pauses: true,
     body: [
@@ -40,12 +40,12 @@ export function menu(app) {
       entry('help', 'Help', settings.unread.length),
       entry('settings', 'Settings'),
       game.tutorial.done && h('div.box', {}, h('b', {}, 'Before you go'), h('p', {}, before(game))),
-      h(
-        'div.row',
-        {},
-        button('Continue', { tone: 'go', icon: 'play', onclick: () => panels.close() }),
-        button('Main menu', { icon: 'home', onclick: () => app.toMenu() }),
-      ),
     ],
+    foot: h(
+      'div',
+      {},
+      button('Main menu', { icon: 'home', onclick: () => app.toMenu() }),
+      button('Continue', { tone: 'go', icon: 'play', onclick: () => panels.close() }),
+    ),
   };
 }

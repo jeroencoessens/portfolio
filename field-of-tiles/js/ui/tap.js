@@ -5,8 +5,9 @@ export const REACH = 6; // steps away from you that you can still tap
 const HEAD = 2.7; // height of a person
 
 export function tap(app, x, y) {
-  const { game, globe, playing, start, trip, view, walker } = app;
+  const { game, globe, layout, panels, playing, start, trip, view, walker } = app;
   if (!playing) return start.tap(x, y);
+  if (panels.name && !layout.wide) return panels.close();
   if (globe.open) return;
   const person = personAt(app, x, y);
   if (person) return app.talk(person);

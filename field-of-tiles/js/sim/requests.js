@@ -1,9 +1,11 @@
 /** Somebody asks for something small. There is no hurry: it stays open until you did it. */
 import { REQUESTS } from '../config/requests.js';
-import { REGIONS } from '../config/content.js';
+import { REGIONS, STYLES } from '../config/content.js';
 import { list } from './save.js';
 
 const NEAR = 4; // steps around a farmer
+/** The kind of a building or a look. */
+const kindOf = (look) => Object.keys(STYLES).find((type) => STYLES[type].includes(look)) ?? look;
 const HOMES = Object.fromEntries(REGIONS.flatMap((r) => r.species.map((s) => [s.id, r.id]))); // animal -> region
 
 export class Requests {
@@ -59,9 +61,9 @@ export class Requests {
 
   /** Farmers you know and animals you spotted, unless it is there already. */
   #canAsk(request) {
-    const { buildings, wildlife } = this.game;
-    const { who } = request;
-    if (this.done.includes(who) || this.asks(who)) return false;
+    const { buildings, stars, wildlife } = this.game;
+    const { who, build } = request;
+    if (this.done.includes(who) || this.asks(who) || (build && !stars.opened(kindOf(build)))) return false;
     const known = this.farmer(who)?.done || wildlife.regions.get(HOMES[who])?.spotted.has(who);
     return known && this.place(who) !== undefined &&
       ![...buildings.keys()].some((t) => this.#isWished(request, t) && this.fits(who, t));

@@ -4,7 +4,6 @@
  * Texts are in config/laws.js, numbers in economy.js.
  */
 import { LAWS } from '../config/laws.js';
-import { KIND } from './worldgen.js';
 import { list } from './save.js';
 
 /** Laws that count for a kind of farm, and the buildings that earn more with another. */
@@ -18,18 +17,10 @@ export class Laws {
     this.game = game;
     /** region -> ids, in the order in which they were passed */
     this.passed = new Map();
-    /** region -> farms at the start */
-    this.farms = {};
-    const { kind } = game.world;
-    for (let t = 0; t < kind.length; t++) {
-      if (kind[t] !== KIND.FARM && kind[t] !== KIND.HUB) continue;
-      const region = this.#region(t);
-      this.farms[region] = (this.farms[region] ?? 0) + 1;
-    }
   }
 
   #region(tile) {
-    return this.game.wildlife.regionOf(tile).region.id;
+    return this.game.regions.of(tile);
   }
 
   // ── What they do ──────────────────────────────────────────────────────
@@ -77,12 +68,12 @@ export class Laws {
   /** Votes for a law in this region. */
   price(region) {
     const { perFarm, growth } = this.game.econ.laws;
-    return tidy(Math.max(1, (this.farms[region] ?? 0) * perFarm * (1 + growth) ** this.count));
+    return tidy(Math.max(1, this.game.regions.farms(region) * perFarm * (1 + growth) ** this.count));
   }
   /** Is there one that you can pay for here? */
   ready(region) {
-    return this.in(region).length < LAWS.length && this.game.resources.VOTES >= this.price(region) &&
-      this.regions.includes(region);
+    return this.regions.includes(region) && this.in(region).length < LAWS.length &&
+      this.game.resources.VOTES >= this.price(region);
   }
 
   /** Is there one for the region of this tile? */
@@ -111,7 +102,7 @@ export class Laws {
   }
   load(data) {
     this.passed.clear();
-    for (const region of Object.keys(this.farms)) {
+    for (const region of this.game.regions.ids) {
       const ids = [...new Set(list(data?.[region]))].filter((id) => LAWS.some((law) => law.id === id));
       if (ids.length) this.passed.set(region, ids);
     }

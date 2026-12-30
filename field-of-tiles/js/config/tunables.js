@@ -144,7 +144,7 @@ export const TUNABLES = [
         'As in Unity. Off pays each of them once a day.',
       ],
       ['liberation.activismSteps', 'Votes for one, at least this many farm steps', 0, 200, 5, 'Only once a day.'],
-      ['liberation.animals', 'Animals freed per farm', 0, 20, 1, 'Looks and codex only.'],
+      ['liberation.animals', 'Animals freed per farm', 0, 20, 1, 'Only for looks and your photos.'],
       ['liberation.hubAnimals', 'Animals freed per hub', 0, 30, 1, ''],
     ],
   },
@@ -153,6 +153,11 @@ export const TUNABLES = [
     items: [
       ['pity.perTick', `${Insight} per step`, 0, 20, 1, 'On farms outside your reach and on peaceful tiles.'],
       ['pity.interval', 'Seconds per step', 0.25, 10, 0.25, 'For every tile you touch.'],
+      [
+        'pity.lowSignups', 'Faster below this many signups', 0, 500, 5,
+        'So whoever runs out can soon found a new Partner. 0 is off, as in Unity.',
+      ],
+      ['pity.lowInterval', 'Seconds per step then', 0.25, 10, 0.25, ''],
       ['pity.whileAutoWalking', 'Also during auto-walk', 0, 1, 1, 'As in Unity.'],
       ['pity.autoWalkPerSecond', 'Auto-walk cost per second', 0, 10, 1, ''],
     ],
@@ -259,6 +264,19 @@ export const TUNABLES = [
     ],
   },
   {
+    id: 'stars',
+    title: 'Stars',
+    about: 'Up to five in every region. Each one opens a new kind of building. Not in Unity.',
+    items: [
+      ['stars.on', 'Stars in every region', 0, 1, 1, 'Off opens every building from the start, as in Unity.'],
+      ['stars.farmShare', 'First star: part of the farms', 0, 1, 0.01, '0.1 is a tenth of the region.'],
+      ['stars.farmsMost', 'First star: at most this many farms', 1, 500, 5, ''],
+      ['stars.species', 'Second star: kinds of animals', 1, 9, 1, 'Photographed in that region.'],
+      ['stars.wildPlaces', 'Fourth star: wild places side by side', 1, 20, 1, ''],
+      ['stars.credits', 'Mission credits per star', 0, 50, 1, ''],
+    ],
+  },
+  {
     id: 'talks',
     title: 'Talking with farmers',
     about: 'Sixteen have a story and become a Partner. Others come up to you now and then. The forecast plays without them. Not in Unity.',
@@ -338,6 +356,7 @@ export const TUNABLES = [
       ['tutorial.forestCost', 'First Forest: price in signups', 0, 200, 5, ''],
       ['tutorial.liberateReward', 'Signups for the first liberation', 0, 200, 5, ''],
       ['tutorial.forestReward', 'Signups for the first Forest', 0, 200, 5, ''],
+      ['tutorial.insightReward', `${Insight} for the first level`, 0, 200, 5, ''],
       ['tutorial.skipSignups', 'Signups when skipping', 0, 500, 5, ''],
     ],
   },

@@ -89,10 +89,9 @@ export class Talks {
     const far = (f) => sphere.angleBetween(home, f.tile) + (f.region === region ? 0 : Math.PI);
     return this.farmers.reduce((a, b) => (far(b) < far(a) ? b : a));
   }
-  /** Who to visit next, in the order of the list. */
-  next(after) {
-    const start = this.farmers.indexOf(after ?? this.neighbour) + (after ? 1 : 0);
-    return [...this.farmers.slice(start), ...this.farmers.slice(0, start)].find((f) => !f.done);
+  /** Who to visit next: your neighbour, and then in the order of the list. */
+  next() {
+    return [this.neighbour, ...this.farmers].find((f) => !f.done);
   }
   get met() {
     return this.farmers.filter((f) => f.done).length;

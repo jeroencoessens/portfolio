@@ -32,7 +32,7 @@ const PLAYING = {
   KeyV: (app) => app.game.tutorial.done && menu('travel')(app),
   KeyH: (app) => app.game.tutorial.done && menu('shop')(app),
   KeyR: menu('animals', { tab: 'rescued' }),
-  KeyC: menu('animals', { tab: 'codex' }),
+  KeyC: menu('animals', { tab: 'photos' }),
   KeyL: menu('lab'),
   Help: menu('help'),
 };
@@ -47,7 +47,7 @@ export const CONTROLS = [
   ['Auto-walk', 'Q'],
   ['Planet', 'M'],
   ['Travel', 'V'],
-  ['Animals', 'R, or C for the codex'],
+  ['Animals', 'R, or C for your photos'],
   ['Today', 'N'],
   ['Shop', 'H'],
   ['Economy lab', 'L'],

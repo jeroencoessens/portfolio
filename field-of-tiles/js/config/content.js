@@ -72,18 +72,15 @@ export const WILD = { MEADOW: 'common', THICKET: 'uncommon', WOODLAND: 'rare' };
 /** Buildings you walk around: distance from the middle of the tile, in world units. */
 export const SOLID = { hub: 1.55, city: 1.6, PARTNER: 1.5, ADVISOR: 1.5, NEW_TECH: 1.5, TOWNSHIP: 1.6 };
 
-/** Order in the build menu. */
-export const BUILD_ORDER = [
-  'MEADOW', 'THICKET', 'WOODLAND', 'FOREST', 'CROPS', 'TOWNSHIP', 'SANCTUARY', 'RESERVE', 'NEW_TECH', 'PARTNER',
-  'ADVISOR',
+/** Pictures in the build menu, in this order. Buildings that belong together share one. */
+export const KINDS = [
+  ['MEADOW', 'THICKET', 'WOODLAND'], ['FOREST'], ['CROPS'], ['PARTNER', 'ADVISOR'], ['SANCTUARY'], ['TOWNSHIP'],
+  ['RESERVE'], ['NEW_TECH'],
 ];
+export const BUILD_ORDER = KINDS.flat();
 
-export const TRADES = {
-  SAMPLE: { name: 'Gift of the day', icon: 'gift' },
-  CONVERT: { name: 'Signups into votes', icon: 'VOTES' },
-  BOX: { name: 'Box', icon: 'shop' },
-  CRATE: { name: 'Crate', icon: 'shop' },
-};
+/** The models are in view/things.js. */
+export const TRADES = { SAMPLE: 'Daily gift', CONVERT: 'Votes', BOX: 'Box', CRATE: 'Crates' };
 
 export const VEHICLE_KINDS = {
   boat: { name: 'Boat', about: 'Fast on water, when you sprint.' },
@@ -133,138 +130,66 @@ export const GUARDIANS = [
   { id: 'tundra', name: 'Guardian of the Tundra', region: 'polar', lat: 64.8, lon: -147.7, vehicle: 'skiplane' },
 ];
 
-/** Where a game starts when nobody chooses. */
-export const START = { lat: 49.24, lon: 7.29 };
-
-/** Stops on the globe and places to begin. The last part lists words from time zones that suggest this city. */
-const city = (name, lat, lon, clocks) => ({ name, lat, lon, clocks: clocks.split(' ') });
+/** Stops on the globe, and places to begin with a lot of red land around them. */
+const city = (name, lat, lon) => ({ name, lat, lon, start: true });
+/** Little red land here: only a stop. */
+const stop = (name, lat, lon) => ({ name, lat, lon, start: false });
 export const CITIES = {
+  europe: [
+    city('Vienna', 48.21, 16.37), city('Warsaw', 52.23, 21.01), city('Bern', 46.95, 7.45),
+    city('Copenhagen', 55.68, 12.57), city('Helsinki', 60.17, 24.94), stop('Dublin', 53.35, -6.26),
+    city('Lisbon', 38.72, -9.14), city('Madrid', 40.42, -3.7), city('Sofia', 42.7, 23.32),
+    city('Kyiv', 50.45, 30.52), city('Bursa', 40.19, 29.06), city('Kazan', 55.79, 49.12),
+  ],
   africa: [
-    city('Nairobi', -1.29, 36.82, 'Nairobi Kampala Dar_es_Salaam Addis_Ababa Mogadishu Djibouti Asmara Asmera Indian'),
-    city(
-      'Lagos',
-      6.52,
-      3.38,
-      'Lagos Accra Abidjan Dakar Porto-Novo Lome Niamey Ouagadougou Bamako Timbuktu Douala Libreville Ndjamena Conakry Freetown Monrovia Banjul Bissau Nouakchott Sao_Tome Cape_Verde',
-    ),
-    city('Kinshasa', -4.32, 15.31, 'Kinshasa Lubumbashi Brazzaville Luanda Bangui Malabo Kigali Bujumbura Juba'),
-    city('Johannesburg', -26.2, 28.05, 'Johannesburg Harare Maputo Lusaka Windhoek Gaborone Blantyre Maseru Mbabane'),
+    city('Kigali', -1.94, 30.06), city('Accra', 5.6, -0.19), city('Dakar', 14.72, -17.47),
+    city('Lusaka', -15.39, 28.32), city('Windhoek', -22.56, 17.07), stop('Antananarivo', -18.88, 47.51),
   ],
   mena: [
-    city(
-      'Cairo',
-      30.04,
-      31.24,
-      'Cairo Tripoli Khartoum Tunis Algiers Casablanca El_Aaiun Amman Beirut Jerusalem Gaza Hebron',
-    ),
-    city('Riyadh', 24.71, 46.68, 'Riyadh Aden Qatar Bahrain Kuwait Dubai Muscat'),
-    city('Baghdad', 33.31, 44.37, 'Baghdad Damascus'),
-    city('Tehran', 35.69, 51.39, 'Tehran Baku Yerevan Tbilisi'),
-  ],
-  europe: [
-    city('London', 51.51, -0.13, 'London Dublin Belfast Jersey Guernsey Isle_of_Man'),
-    city('Paris', 48.86, 2.35, 'Paris Brussels Luxembourg Monaco'),
-    city('Berlin', 52.52, 13.4, 'Berlin Amsterdam Copenhagen Prague Vienna Zurich Warsaw Budapest Europe'),
-    city('Madrid', 40.42, -3.7, 'Madrid Lisbon Gibraltar Andorra Ceuta Canary Azores Madeira'),
-    city(
-      'Rome',
-      41.9,
-      12.5,
-      'Rome Malta Vatican San_Marino Ljubljana Zagreb Sarajevo Belgrade Podgorica Tirane Skopje Athens Sofia Nicosia Famagusta',
-    ),
-    city('Stockholm', 59.33, 18.07, 'Stockholm Oslo Helsinki Tallinn Riga Vilnius Mariehamn'),
-    city('Kyiv', 50.45, 30.52, 'Kyiv Kiev Uzhgorod Zaporozhye Simferopol Chisinau Bucharest'),
-    city('Istanbul', 41.01, 28.98, 'Istanbul'),
-    city('Moscow', 55.76, 37.62, 'Moscow Minsk Kaliningrad Kirov Volgograd Saratov Samara Astrakhan Ulyanovsk'),
+    city('Khartoum', 15.5, 32.56), stop('Sanaa', 15.37, 44.19), stop('Amman', 31.95, 35.93),
+    city('Erbil', 36.19, 44.01), city('Tabriz', 38.08, 46.29),
   ],
   siberia: [
-    city(
-      'Novosibirsk',
-      55.03,
-      82.92,
-      'Novosibirsk Omsk Tomsk Barnaul Novokuznetsk Krasnoyarsk Yekaterinburg Irkutsk Chita Yakutsk Khandyga Vladivostok Ust-Nera Sakhalin Magadan Srednekolymsk Kamchatka Anadyr',
-    ),
-    city('Almaty', 43.24, 76.95, 'Almaty Qostanay Qyzylorda Aqtobe Aqtau Atyrau Oral Bishkek'),
-    city('Tashkent', 41.3, 69.24, 'Tashkent Samarkand Dushanbe Ashgabat'),
+    city('Astana', 51.17, 71.43), city('Bishkek', 42.87, 74.59), city('Ulan-Ude', 51.83, 107.58),
+    city('Yakutsk', 62.03, 129.73),
   ],
   eastasia: [
-    city('Shanghai', 31.23, 121.47, 'Shanghai Hong_Kong Macau Chongqing Harbin Urumqi'),
-    city('Tokyo', 35.68, 139.69, 'Tokyo'),
-    city('Seoul', 37.57, 126.98, 'Seoul Pyongyang'),
-    city('Ulaanbaatar', 47.89, 106.91, 'Ulaanbaatar Ulan_Bator Hovd Choibalsan'),
+    city('Ulaanbaatar', 47.89, 106.91), city('Chengdu', 30.57, 104.07), city('Harbin', 45.8, 126.53),
+    city('Kunming', 25.04, 102.72), stop('Daejeon', 36.35, 127.38), stop('Sendai', 38.27, 140.87),
   ],
   southasia: [
-    city('Delhi', 28.61, 77.21, 'Kolkata Calcutta Kathmandu Katmandu'),
-    city('Mumbai', 19.08, 72.88, 'Colombo Maldives Chagos'),
-    city('Dhaka', 23.81, 90.41, 'Dhaka Dacca Thimphu Yangon Rangoon'),
-    city('Karachi', 24.86, 67, 'Karachi Kabul'),
+    city('Kathmandu', 27.71, 85.32), city('Dhaka', 23.81, 90.41), city('Islamabad', 33.68, 73.05),
+    city('Jaipur', 26.91, 75.79), stop('Colombo', 6.93, 79.86),
   ],
   seasia: [
-    city('Jakarta', -6.2, 106.85, 'Jakarta Pontianak Makassar Jayapura Dili Christmas'),
-    city('Manila', 14.6, 120.98, 'Manila Taipei'),
-    city('Ho Chi Minh City', 10.82, 106.63, 'Ho_Chi_Minh Saigon Phnom_Penh Vientiane Bangkok'),
-    city('Kuala Lumpur', 3.14, 101.69, 'Kuala_Lumpur Singapore Kuching Brunei Cocos'),
+    city('Phnom Penh', 11.56, 104.93), city('Da Lat', 11.94, 108.44), city('Samarinda', -0.5, 117.15),
+    city('Bandar Seri Begawan', 4.9, 114.94), stop('Kuala Lumpur', 3.14, 101.69), stop('Cebu', 10.32, 123.9),
   ],
   oceania: [
-    city('Sydney', -33.87, 151.21, 'Australia Port_Moresby'),
-    city('Perth', -31.95, 115.86, 'Perth Eucla'),
-    city('Auckland', -36.85, 174.76, 'Pacific'),
+    city('Canberra', -35.28, 149.13), city('Adelaide', -34.93, 138.6), city('Perth', -31.95, 115.86),
+    city('Darwin', -12.46, 130.84), stop('Port Moresby', -9.44, 147.18), stop('Wellington', -41.29, 174.78),
   ],
   northamerica: [
-    city('New York', 40.71, -74.01, 'New_York Detroit Louisville Indianapolis Indiana Kentucky'),
-    city(
-      'Los Angeles',
-      34.05,
-      -118.24,
-      'Los_Angeles Phoenix Denver Boise Vancouver Edmonton Creston Dawson_Creek Fort_Nelson Whitehorse Dawson Tijuana Honolulu',
-    ),
-    city('Chicago', 41.88, -87.63, 'Chicago Menominee North_Dakota Winnipeg Regina Swift_Current'),
-    city(
-      'Toronto',
-      43.65,
-      -79.38,
-      'Toronto Montreal Halifax Moncton St_Johns Glace_Bay Goose_Bay Blanc-Sablon Miquelon',
-    ),
+    city('Ottawa', 45.42, -75.7), city('Edmonton', 53.55, -113.49), city('Denver', 39.74, -104.99),
+    city('Sacramento', 38.58, -121.49), city('Austin', 30.27, -97.74), city('Nashville', 36.16, -86.78),
   ],
   centralamerica: [
-    city(
-      'Mexico City',
-      19.43,
-      -99.13,
-      'Mexico_City Monterrey Merida Cancun Chihuahua Ciudad_Juarez Ojinaga Matamoros Hermosillo Mazatlan Bahia_Banderas',
-    ),
-    city('Guatemala City', 14.63, -90.51, 'Guatemala El_Salvador Tegucigalpa Managua Costa_Rica Belize Panama'),
-    city('Havana', 23.11, -82.37, 'Havana Nassau Jamaica Cayman Bermuda'),
-    city(
-      'Santo Domingo',
-      18.49,
-      -69.93,
-      'Santo_Domingo Port-au-Prince Puerto_Rico Port_of_Spain Martinique Guadeloupe Barbados Curacao Aruba Kralendijk Antigua Anguilla Dominica Grenada Grand_Turk Lower_Princes Marigot Montserrat St_Barthelemy St_Kitts St_Lucia St_Thomas St_Vincent Tortola',
-    ),
+    city('Guadalajara', 20.66, -103.35), city('Zacatecas', 22.77, -102.58), city('Oaxaca', 17.07, -96.73),
+    city('Panama City', 8.98, -79.52), stop('Guatemala City', 14.63, -90.51), stop('Managua', 12.11, -86.24),
+    stop('San José', 9.93, -84.08), stop('Santo Domingo', 18.49, -69.93),
   ],
   southamerica: [
-    city(
-      'São Paulo',
-      -23.55,
-      -46.63,
-      'Sao_Paulo Bahia Fortaleza Recife Belem Maceio Araguaina Santarem Cuiaba Campo_Grande Manaus Boa_Vista Porto_Velho Rio_Branco Eirunepe Noronha Asuncion Guyana Paramaribo Cayenne',
-    ),
-    city('Buenos Aires', -34.6, -58.38, 'Buenos_Aires Argentina Cordoba Mendoza Rosario Catamarca Jujuy Montevideo'),
-    city('Lima', -12.05, -77.04, 'Lima La_Paz Guayaquil Galapagos Bogota Caracas'),
-    city('Santiago', -33.45, -70.67, 'Santiago Coyhaique Punta_Arenas Easter'),
+    city('Montevideo', -34.9, -56.16), city('Asunción', -25.26, -57.58), city('La Paz', -16.49, -68.12),
+    city('Brasília', -15.79, -47.88), city('Paramaribo', 5.87, -55.17),
   ],
   polar: [
-    city('Reykjavík', 64.15, -21.94, 'Reykjavik Faroe Faeroe'),
-    city(
-      'Nuuk',
-      64.18,
-      -51.72,
-      'Nuuk Godthab Scoresbysund Danmarkshavn Thule Iqaluit Coral_Harbour Rankin_Inlet Resolute Cambridge_Bay Inuvik',
-    ),
-    city('Tromsø', 69.65, 18.96, 'Longyearbyen'),
-    city('Fairbanks', 64.84, -147.72, 'Anchorage Juneau Nome Sitka Yakutat Metlakatla Adak'),
+    city('Tromsø', 69.65, 18.96), city('Murmansk', 68.97, 33.08), city('Fairbanks', 64.84, -147.72),
+    stop('Iqaluit', 63.75, -68.52), stop('Reykjavík', 64.15, -21.94), stop('Nuuk', 64.18, -51.72),
   ],
 };
+
+/** Where a game starts when nobody chooses: Vienna. */
+export const [START] = CITIES.europe;
 
 export const PLANET_SIZES = [
   { divisions: 50, name: 'Small', tiles: 25002 },
@@ -326,7 +251,7 @@ export const HINTS = {
   },
   subject: {
     title: 'Wildlife! Take its picture',
-    text: '<b>Photograph</b> it before the time is up, and it joins the codex under <b>Animals</b>.',
+    text: '<b>Photograph</b> it before the time is up, and it joins your photos under <b>Animals</b>.',
   },
   species: {
     title: 'How to get its picture',
@@ -362,7 +287,7 @@ export const HINTS = {
   },
   law: {
     title: 'Your votes can pass a law',
-    text: 'Open <b>Planet</b> and choose <b>Laws</b>. A law works in its whole region, for good. Laws like these exist: each one tells you where.',
+    text: 'Open <b>Travel</b> and tap your region. A law works in the whole region, for good. Laws like these exist: each one tells you where.',
   },
   leave: {
     title: 'Let nature take over',
@@ -370,7 +295,7 @@ export const HINTS = {
   },
   grown: {
     title: 'Someone waits for you',
-    text: 'An animal lives in your wild place now. It waits as long as you need. Go there and <b>photograph</b> it for your codex.',
+    text: 'An animal lives in your wild place now. It waits as long as you need. Go there and <b>photograph</b> it.',
   },
   today: {
     title: 'Something new every day',
@@ -537,19 +462,22 @@ export const RESIDENTS = ['roedeer', 'tortoise', 'wolf', 'pig', 'dog', 'cat'];
 export const ACTIONS = [
   {
     id: 'schools',
-    title: 'Ask your school or office for more plant-based meals',
-    how: 'Copy the letter, make it yours, and send it to whoever runs the canteen.',
+    icon: 'talk',
+    title: 'Ask your school or office for plant-based meals',
+    how: 'Send this letter to whoever runs the canteen.',
     letter: true,
   },
   {
     id: 'local',
+    icon: 'heart',
     title: 'Join a local group for a day',
-    how: 'Look up a sanctuary, food bank or activist group near you and offer them an afternoon.',
+    how: 'A sanctuary, a food bank or activists near you.',
   },
   {
     id: 'learn',
+    icon: 'globe',
     title: 'Share one fact from this game',
-    how: 'Pick a number under Planet that surprised you, and tell someone about it.',
+    how: 'Pick one under Planet that surprised you.',
   },
 ];
 export const LETTER = `Hello,

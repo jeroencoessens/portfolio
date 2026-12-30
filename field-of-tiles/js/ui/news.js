@@ -1,12 +1,12 @@
 /** Messages about what just happened, and who wants to talk with you. */
-import { asker } from './menus/rows.js';
+import { asker } from './menus/cards.js';
 import { amounts, rich } from './parts.js';
 import { BUILDINGS, VEHICLES } from '../config/content.js';
 import { goalText } from '../config/daily.js';
 
 const LONG = 30 * 60; // seconds away after which you first see what happened
 const CLOSE = 18; // steps. From here the arrow shows the way to somebody
-const ENJOY = 2.5; // seconds between the last goal and the end of the day
+const ENJOY = 2.5; // seconds until a small menu opens by itself
 
 export class News {
   constructor(app) {
@@ -17,7 +17,9 @@ export class News {
     this.game = game;
     /** Seconds until somebody wants to talk, 0 = nobody. */
     this.inviteIn = game.tutorial.done && !game.talks.count ? 4 : 0;
-    this.doneIn = 0; // seconds until you see what you did today
+    /** Small menus that open by themselves, one after the other: [name, options]. */
+    this.next = [];
+    this.wait = 0; // seconds until the first one
     const say = (text, options) => this.app.hud.notes.say(rich(text), options);
 
     game.on('tutorial', ({ text, done, skipped }) => {
@@ -41,7 +43,8 @@ export class News {
     game.on('visitor', ({ who }) => this.#invite(who));
     game.on('gone', ({ who }) => this.app.compass.stop(who.tile));
     game.on('goal', ({ goal }) => say(`<b>${goalText(goal)}</b>`, { minor: true }));
-    game.on('daydone', () => { this.doneIn = ENJOY; });
+    game.on('daydone', () => this.#later('done'));
+    game.on('star', (star) => this.#later('star', star));
     const alone = (test) => [...game.partners.values()].filter(test).length === 1; // so it is news
     game.on('levelup', ({ partner: { reach, tile }, quiet }) => {
       const steps = game.hearing(tile), grew = reach === steps * game.econ.farm.waveEvery;
@@ -54,6 +57,11 @@ export class News {
     game.on('promoted', () => alone((p) => p.advisor) &&
       say('Your Partner is now an <b>Advisor</b>', { seconds: 8 }));
     game.on('today', (e) => this.#greet(e));
+  }
+
+  #later(name, options) {
+    if (!this.next.length) this.wait = ENJOY;
+    this.next.push([name, options]);
   }
 
   /** Somebody wants to talk: show the way when it is close, otherwise you can fly there. */
@@ -88,6 +96,8 @@ export class News {
     if (globe.open || panels.name || reveal.wait > 0) return;
     if (this.inviteIn > 0 && (this.inviteIn -= dt) <= 0) this.#invite(this.game.talks.next());
     const busy = walker.flying || this.game.wildlife.subject; // an animal does not wait
-    if (this.doneIn > 0 && !busy && (this.doneIn -= dt) <= 0) panels.open('done');
+    if (busy || !this.next.length || (this.wait -= dt) > 0) return;
+    this.wait = ENJOY;
+    panels.open(...this.next.shift());
   }
 }

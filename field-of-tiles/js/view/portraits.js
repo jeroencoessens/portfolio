@@ -6,6 +6,7 @@ import { ALL, Batch, instanced, solid, uniforms } from './materials.js';
 import { modelGeometry } from './models.js';
 import { Person } from './people.js';
 import { PlayerModel } from './player.js';
+import { thing } from './things.js';
 import { vehicle } from './vehicles.js';
 
 const SIZE = 192, FOV = 24;
@@ -26,6 +27,7 @@ const KINDS = {
     const object = vehicle(id, new THREE.Group());
     return { object, fill: object.propeller ? 0.75 : undefined }; // most of a plane is empty air
   } },
+  thing: { angle: 0.45, height: 0.42, draw: (id) => ({ object: new THREE.Mesh(thing(id), solid), fill: 1 }) },
   person: { angle: 0.38, height: 0.06, part: box([-0.56, 1.02, -0.45], [0.56, 2.42, 0.45]), draw(look) {
     const person = new Person(look);
     return { object: person.object, clean: () => person.dispose() };

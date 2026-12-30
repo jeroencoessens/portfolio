@@ -18,15 +18,20 @@ export const OUR_CHANGES = {
   'liberation.allowDebt': false,
   'liberation.pityCost': 2,
   'pity.interval': 2,
+  'pity.lowSignups': 30,
   'pity.whileAutoWalking': false,
   'income.perPartnerInsight': 0,
-  // Mission credits stay special: they mostly come from real life.
+  // An easy start: the first tiles do not have to wait for insight.
+  'tutorial.insightReward': 60,
+  // Mission credits stay special: they come from real life and from stars.
   'partner.creditsGrow': false,
   'liberation.activismPerTile': false,
   'liberation.activismSteps': 20,
   // You can build on every green tile, for less where you freed the land.
   'build.onlyFreed': false,
   'build.freedDiscount': 0.25,
+  // Something to work towards in every region, and new buildings one by one.
+  'stars.on': true,
 };
 
 /**
@@ -60,6 +65,8 @@ export const UNITY_ECONOMY = {
   pity: {
     perTick: 1, // every `interval`, on peaceful tiles and farms outside your reach
     interval: 0.5, // seconds
+    lowSignups: 0, // with fewer signups than this ...
+    lowInterval: 0.5, // ... it comes this fast, so you can found a new Partner
     whileAutoWalking: true,
     autoWalkPerSecond: 1,
   },
@@ -249,6 +256,16 @@ export const UNITY_ECONOMY = {
     rivers: 1, // more chance of an animal for a photo
   },
 
+  /** Up to five in a region. Each one opens a new kind of building, see config/stars.js. */
+  stars: {
+    on: false,
+    farmShare: 0.1, // of the farms of a region ...
+    farmsMost: 45, // ... but no more than this, for its first star
+    species: 4, // to photograph
+    wildPlaces: 5, // side by side
+    credits: 3, // reward
+  },
+
   /** Prices and gifts during the tutorial. */
   tutorial: {
     startPity: 10,
@@ -256,6 +273,7 @@ export const UNITY_ECONOMY = {
     forestCost: 25,
     liberateReward: 15,
     forestReward: 25,
+    insightReward: 0, // for the first level
     skipSignups: 25,
   },
 };

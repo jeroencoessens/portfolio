@@ -1,15 +1,17 @@
-/** What you can build on the tile you stand on. */
+/** What you can build on the tile you stand on: a picture for every kind, how it can look, and one button. */
 import { h, setText, show } from '../dom.js';
 import { duration } from '../format.js';
 import { icon } from '../icons.js';
-import { amount, choice, item, priceButton, rich } from '../parts.js';
+import { amount, choice, marked, priceButton, rich } from '../parts.js';
 import { picture } from '../pictures.js';
-import { asker } from './rows.js';
-import { BUILDINGS, BUILD_ORDER, STYLES, WILD } from '../../config/content.js';
+import { asker } from './cards.js';
+import { BUILDINGS, KINDS, STYLES, WILD } from '../../config/content.js';
 
 const percent = (part) => Math.round(100 * part);
 const less = (n) => h('span.tag', { title: 'Cheaper here' }, `−${n}%`);
-const order = ({ type }) => BUILD_ORDER.indexOf(type);
+
+/** The kind you built last, so the same again takes one tap. */
+let last = 'FOREST';
 
 /** What a building brings, every time it pays. */
 function gain(game, type, tile) {
@@ -18,9 +20,9 @@ function gain(game, type, tile) {
 }
 
 /** Who likes it like this. */
-function faces({ wildlife }, style, tile) {
+function faces({ wildlife }, look, tile) {
   const { photographed, spotted } = wildlife.regionOf(tile);
-  return wildlife.fans(style, tile).map(({ id, name }) => {
+  return wildlife.fans(look, tile).map(({ id, name }) => {
     if (!spotted.has(id)) return h('span', { title: 'You have not seen this one yet' }, '?');
     const img = picture('animal', id, `${name} likes this`);
     img.title = img.alt;
@@ -32,73 +34,102 @@ function faces({ wildlife }, style, tile) {
 export function build(app) {
   const { game, panels, walker } = app;
   const { tile } = walker;
-  const { wild } = game;
-  const options = game.buildOptions(tile).sort((a, b) => order(a) - order(b));
-  const wilds = options.filter((o) => o.type in WILD), others = options.filter((o) => !(o.type in WILD));
-  const outside = !game.reach[tile] && !game.tutorial.current;
-  const discount = Math.min(...options.map((o) => o.discount)); // on everything. One building can have more
-  const buttons = [];
-  const growing = h('span'), nextRoom = h('span.effect', {}, icon('clock'), h('span'));
-  /** building -> who asked for it here */
-  const wishes = new Map(game.requests.at(tile).map(({ who }) => [game.requests.about(who).build, who]));
-  const firstStyle = (type) => STYLES[type]?.find((id) => wishes.has(id)) ?? game.nextStyle(type);
-  const style = Object.fromEntries(options.map(({ type }) => [type, firstStyle(type)]));
+  const { requests, wild } = game;
+  let offers = game.buildOptions(tile); // every building, for each resource you can pay with
+  const discount = Math.min(...offers.map((o) => o.discount)); // on everything. One building can have more
+  /** building or look -> who asked for it here */
+  const wishes = new Map(requests.at(tile).map(({ who }) => [requests.about(who).build, who]));
 
-  function buy({ type, resource }, ...lines) {
-    const place = () => game.build(tile, type, resource, style[type]) && panels.close();
-    const button = priceButton(`Build ${BUILDINGS[type].name}`, place, ...lines);
-    buttons.push({ ...button, type, resource });
-    return button.el;
-  }
+  /** Buildings that share a picture are the looks of one kind, just like the styles of one building. */
+  const kinds = KINDS.map((all) => all.filter((type) => offers.some((o) => o.type === type))).filter((types) =>
+    types.length > 0).map((types) => {
+    const [first] = types;
+    const looks = types.length > 1 ? types : STYLES[first] ?? types;
+    const usual = types.length > 1 ? [...wild.places.values()].at(-1)?.type : game.nextStyle(first);
+    const look = [...wishes.keys(), usual].find((id) => looks.includes(id)) ?? first;
+    return { id: first, types, looks, look };
+  });
+  const typeOf = ({ types, look }) => (types.includes(look) ? look : types[0]);
+  const offersOf = (kind) => offers.filter((o) => o.type === typeOf(kind));
+  const can = (kind) => offersOf(kind).some((o) => o.affordable);
+  let kind = kinds.find((k) => wishes.has(k.look)) ?? kinds.find((k) => k.id === last && can(k)) ??
+    kinds.find(can) ?? kinds[0];
 
-  /** The picture of a style, with the face of whoever asked for it. */
-  function styled(id) {
+  /** A picture, with the face of whoever asked for it. */
+  function seen(id, ...below) {
     const who = wishes.has(id) && asker(game, wishes.get(id));
-    return [picture('building', id, BUILDINGS[id].name), who && h('span.asker', { title: who.name }, who.image)];
+    return [picture('building', id, BUILDINGS[id].name), who && h('span.asker', { title: who.name }, who.image), below];
   }
 
-  function card(type, action, own = discount) {
-    const styles = STYLES[type];
-    const extra = percent(1 - (1 - own) / (1 - discount));
-    const income = gain(game, type, tile), fans = h('span.faces'), about = h('p.about');
-    /** Words only where no number says it, about what you choose, and about what somebody asked for. */
-    const pick = (id, chosen) => {
-      style[type] = id;
-      fans.replaceChildren(...faces(game, id, tile));
-      const wanted = wishes.has(id) && game.requests.about(wishes.get(id)).ask;
-      const text = `${id === type ? '' : `<b>${BUILDINGS[id].name}.</b> `}${wanted || BUILDINGS[id].about}`;
-      about.replaceChildren(...(chosen || wanted || !income ? rich(text) : []));
-    };
-    pick(style[type]);
-    return item(
-      styles
-        ? choice(BUILDINGS[type].name, styles.map((id) => ({ id, name: styled(id) })), style[type],
-          (id) => pick(id, true), 'pictures')
-        : picture('building', type),
-      h('span.effect', {}, BUILDINGS[type].name, income, extra > 0 && less(extra), fans),
-      about,
-      { kind: styles ? 'building.styled' : 'building', action },
-    );
+  // ── The parts of the menu ─────────────────────────────────────────────
+
+  const costs = new Map(kinds.map((k) => [k, h('span')]));
+  const all = choice('Kinds', kinds.map((k) => ({ id: k, name: seen(k.look, costs.get(k)) })), kind, (k) => {
+    kind = k;
+    showKind();
+  }, 'pictures.offers');
+  // the next star opens one of these. A tap shows what it takes
+  if (offers.length > 1 && !game.tutorial.current) {
+    const region = game.atlas.region(tile);
+    all.append(...KINDS.flat().filter((type) => !game.stars.opened(type)).map((type) => h('button.closed', {
+      type: 'button', title: `Opens with star ${game.stars.needed(type)}`,
+      onclick: () => panels.open('region', { region, from: { menu: 'build' } }),
+    }, picture('building', type, BUILDINGS[type].name), marked('star', String(game.stars.needed(type))))));
+  }
+  const name = h('b'), brings = h('span.effect'), fans = h('span.faces'), about = h('p.small.soft');
+  const growing = h('span.soft'), nextRoom = h('span.effect', {}, icon('clock'), h('span'));
+  const looks = h('div'), foot = h('div');
+  let buttons = [];
+
+  const takes = (type) => duration(wild.total({ type, quick: wild.isQuick(type) }));
+
+  function showKind() {
+    const pictures = kind.looks.map((id) => ({
+      id, name: seen(id, id in WILD && h('span.effect', {}, icon('clock'), takes(id))),
+    }));
+    looks.replaceChildren(...(pictures.length > 1 ? [choice('Looks', pictures, kind.look, (id) => {
+      kind.look = id;
+      all.children[kinds.indexOf(kind)].replaceChildren(...seen(id, costs.get(kind)).flat().filter(Boolean));
+      showLook();
+    }, 'pictures.looks')] : []));
+    showLook();
+  }
+  function showLook() {
+    const { look } = kind, type = typeOf(kind), nature = type in WILD;
+    const extra = percent(1 - (1 - offersOf(kind)[0].discount) / (1 - discount));
+    const asked = wishes.has(look) && requests.about(wishes.get(look)).ask;
+    setText(name, BUILDINGS[look].name);
+    brings.replaceChildren(...[
+      gain(game, type, tile), extra > 0 && less(extra), nature && growing, nature && nextRoom,
+    ].filter(Boolean));
+    fans.replaceChildren(...faces(game, look, tile));
+    about.replaceChildren(...rich(asked || BUILDINGS[look].about));
+    buttons = offersOf(kind).map(({ resource }) => {
+      const place = () => {
+        last = kind.id;
+        if (game.build(tile, type, resource, look)) panels.close();
+      };
+      return { resource, ...priceButton(`Build ${BUILDINGS[look].name}`, place, { lines: icon('build') }) };
+    });
+    foot.replaceChildren(...buttons.map((b) => b.el));
+    refresh();
   }
 
-  /** One card for all wild places: you choose how much time nature gets. */
-  const wildCard = () => h(
-    'div.item.building',
-    {},
-    picture('building', 'WOODLAND'),
-    h(
-      'div',
-      {},
-      h('b.effect', {}, 'Wild place', h('span.soft', {}, growing), nextRoom),
-      h('p', {}, 'An animal moves in, also while you are away.'),
-    ),
-    h('div.choices', {}, wilds.map((o) => buy(
-      o,
-      h('b', {}, BUILDINGS[o.type].name),
-      h('span.effect', {}, icon('clock'), duration(wild.total({ type: o.type, quick: wild.isQuick(o.type) }))),
-    ))),
-  );
-  function showRoom() {
+  /** Prices, what you can pay, and how much room nature has. */
+  function refresh() {
+    const now = game.buildOptions(tile);
+    if (now.length !== offers.length) return panels.close(); // your influence reached this tile
+    offers = now;
+    for (const [k, el] of costs) {
+      const [{ resource, price }] = offersOf(k), key = `${resource}${price}`;
+      if (el.dataset.key !== key) el.replaceChildren(amount(resource, price));
+      el.dataset.key = key;
+      el.classList.toggle('short', !can(k));
+    }
+    for (const { set, resource } of buttons) {
+      const { affordable, price, room } = offersOf(kind).find((o) => o.resource === resource);
+      set({ [resource]: price }, room ? game.resources : {}, affordable);
+    }
     const { places, limit, room } = wild;
     setText(growing, `${places.size} / ${limit}`);
     show(nextRoom, !room);
@@ -107,25 +138,15 @@ export function build(app) {
     setText(nextRoom.lastChild, next > 0 ? duration(next) : 'Take a photo first');
   }
 
-  function refresh() {
-    const now = game.buildOptions(tile);
-    if (now.length !== options.length) return panels.close(); // your influence reached this tile
-    for (const { set, type, resource } of buttons) {
-      const { affordable, price, room } = now.find((o) => o.type === type && o.resource === resource);
-      set({ [resource]: price }, room ? game.resources : {}, affordable);
-    }
-    if (wilds.length) showRoom();
-  }
-
-  const body = outside
-    ? [card('PARTNER'), h('h3', {}, 'Found it with'), h('div.choices', {}, options.map((o) => buy(o)))]
-    : [wilds.length > 0 && wildCard(), others.map((o) => card(o.type, buy(o), o.discount))];
-  refresh();
+  showKind();
   return {
     title: 'Build',
     place: discount > 0 && less(percent(discount)),
-    about: outside && 'Your influence does not reach this land yet.',
-    body,
+    body: [
+      kinds.length > 1 && all,
+      h('div.box.chosen', {}, h('div.effect', {}, name, brings, fans), looks, about),
+    ],
+    foot,
     update() {
       if (walker.tile === tile && game.isSite(tile)) refresh();
       else panels.close();

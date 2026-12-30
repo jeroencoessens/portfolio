@@ -1,17 +1,16 @@
-/** What a day brings: income, nature, friends, somebody to talk with, and a few small things to do. */
-import { h, setText } from '../dom.js';
-import { duration } from '../format.js';
+/** What a day brings: a few goals, everybody who waits for you, what grows, and something for real life. */
+import { h } from '../dom.js';
+import { duration, full } from '../format.js';
 import { icon } from '../icons.js';
-import {
-  amounts, iconButton, item, marks, meter, section, setMarks, setMeter, sign, soft, sourceLine,
-} from '../parts.js';
+import { amounts, card, cards, marks, meter, section, setMarks, sign, soft } from '../parts.js';
 import { picture } from '../pictures.js';
-import { effect, friendRows, goButton, later, personRow, requestRow } from './rows.js';
-import { ACTIONS, BUILDINGS } from '../../config/content.js';
-import { GOALS, QUESTIONS, goalText } from '../../config/daily.js';
+import { effect, friendCard, later, personCard, requestCard, wildCard } from './cards.js';
+import { ACTIONS } from '../../config/content.js';
+import { GOALS, goalText } from '../../config/daily.js';
 
 const NEAR = 12; // steps to a tile for a wild place
 const REFRESH = 0.25; // seconds
+const FROM = { menu: 'today' };
 
 function away({ days }) {
   if (!days.away || !Object.keys(days.away.gain).length) return null;
@@ -25,45 +24,22 @@ function away({ days }) {
   );
 }
 
-/** @param {(() => void)[]} live what has to be called again and again */
-function nature(app, live) {
-  const { game, walker } = app;
-  const { days, econ, wild } = game;
-  const rows = [...wild.places.values()].sort((a, b) => wild.left(a) - wild.left(b)).map((place) => {
-    const { name } = BUILDINGS[place.type];
-    const image = picture('building', place.type);
-    if (place.guest) return item(image, name, effect('photo'), { action: goButton(app, place.tile, name, 'go') });
-    const bar = meter(), left = h('span.small.soft');
-    live.push(() => {
-      setText(left, duration(wild.left(place)));
-      setMeter(bar, wild.progress(place.tile));
-    });
-    return item(image, name, bar, { action: left });
-  });
-  if (wild.room) {
-    const site = game.nearest(walker.tile, (t) => game.isSite(t) && game.reach[t] > 0, NEAR);
-    rows.push(item(sign('leaf'), 'Leave a tile to nature', null, {
-      action: site !== undefined && goButton(app, site, 'a green tile', 'go'),
-    }));
-  }
-  const next = [econ.wild.thirdPlaceDay, econ.wild.fourthPlaceDay].find((day) => day > days.count);
-  return section('Wild places', `${wild.places.size} / ${wild.limit}`, rows, next && later(next));
-}
-
-/** Who asks for something, and somebody to talk with. */
-function people(app) {
-  const { requests, talks } = app.game;
-  const { visitor } = talks;
-  const waiting = [visitor && !visitor.done && visitor, talks.next()].filter(Boolean);
-  return section(
-    'They wait for you',
-    '',
-    requests.open.map((o) => requestRow(app, o)),
-    waiting.map((who) => personRow(app, who)),
+/** The next star here, which opens the page of the region. */
+function nextStar({ game: { atlas, stars }, panels, walker }) {
+  const region = atlas.region(walker.tile), next = stars.on && stars.next(region);
+  if (!next) return null;
+  const { icon: sign, progress, target } = next;
+  return h(
+    'button.goalrow',
+    { type: 'button', title: 'The next star', onclick: () => panels.open('region', { region, from: FROM }) },
+    picture('thing', 'STAR'),
+    icon(sign),
+    meter(progress / target),
+    h('span.small', {}, `${full(progress)} / ${full(target)}`),
   );
 }
 
-const goals = ({ days }) => section('Goals', '', h('div.box', {}, days.goals.map((goal) => {
+const goals = (app) => h('div.box', {}, app.game.days.goals.map((goal) => {
   const { kind, progress, target } = goal, done = progress >= target;
   return h(
     `div.goalrow${done ? '.done' : ''}`,
@@ -73,54 +49,58 @@ const goals = ({ days }) => section('Goals', '', h('div.box', {}, days.goals.map
     meter(progress / target),
     done ? icon('check') : h('span.small', {}, `${progress} / ${target}`),
   );
-})));
+}), nextStar(app));
 
-function question({ days }) {
-  const q = QUESTIONS.find(({ id }) => id === days.question?.id);
-  if (!q) return null;
-  const { choice } = days.question;
-  const open = choice === null;
-  const tone = (i) => (open ? '' : i === q.answer ? '.right' : i === choice ? '.wrong' : '');
-  return section(
-    'What do you think?',
-    '',
-    h('p', {}, q.ask),
-    h('div.answers', {}, q.options.map((text, i) => h(
-      `button.btn${tone(i)}`,
-      { type: 'button', disabled: !open, onclick: () => days.answer(i) },
-      text,
-    ))),
-    !open && h(
-      `div.box.${choice === q.answer ? 'right' : 'almost'}`,
-      {},
-      h('b', {}, choice === q.answer ? 'Yes!' : 'Almost!'),
-      h('p', {}, q.text),
-      sourceLine(q.source),
-    ),
-  );
+/** Everybody you can do something for right now. */
+function waiting(app) {
+  const { game: { days, requests, talks, wild }, panels } = app;
+  const { visitor } = talks;
+  const list = [
+    requests.open.map((o) => requestCard(app, o)),
+    [visitor && !visitor.done && visitor, talks.next()].filter(Boolean).map((who) => personCard(app, who)),
+    wild.guests.map((place) => wildCard(app, place)),
+    days.friends.filter((id) => days.canVisit(id)).map((id) => friendCard(app, id, FROM)),
+    days.question?.choice === null && card(sign('help'), 'What do you think?', null, {
+      kind: 'waits', sign: 'talk', tone: 'go', onclick: () => panels.open('question', { from: FROM }),
+    }),
+  ].flat().filter(Boolean);
+  return list.length > 0 && section('Waiting for you', '', cards(list));
+}
+
+/** @param {(() => void)[]} live what has to be called again and again */
+function nature(app, live) {
+  const { game, panels, trip, walker: { tile } } = app;
+  const { days, econ, wild } = game;
+  const growing = [...wild.places.values()].filter((p) => !p.guest).sort((a, b) => wild.left(a) - wild.left(b));
+  const list = growing.map((place) => wildCard(app, place, live));
+  if (wild.room) {
+    const site = game.nearest(tile, (t) => game.isSite(t) && game.reach[t] > 0, NEAR);
+    const go = site === tile ? () => panels.open('build') : () => trip.guideTo(site);
+    const plant = { sign: site === tile ? 'build' : 'walk', tone: 'go', onclick: go };
+    list.push(card(sign('plus'), 'Leave a tile to nature', null, site === undefined ? {} : plant));
+  }
+  const next = [econ.wild.thirdPlaceDay, econ.wild.fourthPlaceDay].find((day) => day > days.count);
+  if (next) list.push(later(next));
+  return section('Wild places', `${wild.places.size} / ${wild.limit}`, cards(list));
 }
 
 function realLife({ game: { days }, panels }) {
   const acted = marks();
   setMarks(acted, ACTIONS.length, days.acted.size);
-  return section(
-    'In real life',
-    '',
-    item(sign('leaf'), 'I ate plant-based', days.meals > 0 && effect('leaf', String(days.meals)), {
-      action: days.ate
-        ? h('span.passed', { role: 'img', 'aria-label': 'Done' }, icon('check'))
-        : iconButton('check', 'I had a plant-based meal today', { tone: 'go', onclick: () => days.eat() }),
-    }),
-    item(sign('VOTES'), 'Take action', acted, {
-      action: iconButton('next', 'Take action', { onclick: () => panels.open('board', { from: { menu: 'today' } }) }),
-    }),
-  );
+  const meals = days.meals > 0 && effect('leaf', String(days.meals));
+  return section('In real life', '', h(
+    'div.cards.two',
+    {},
+    card(sign('leaf'), 'I ate plant-based', meals, days.ate
+      ? { sign: 'check', tone: 'go' }
+      : { sign: 'plus', title: 'I had a plant-based meal today', onclick: () => days.eat() }),
+    card(sign('VOTES'), 'Take action', acted, { sign: 'next', onclick: () => panels.open('board', { from: FROM }) }),
+  ));
 }
 
 export function today(app) {
   const { game } = app;
   const { days, requests, talks, wild } = game;
-  const { count } = days;
   let held = false; // a finger is on a button, so leave that button where it is
   let live = [], drawn = '', wait = 0;
   const release = () => { held = false; };
@@ -134,15 +114,7 @@ export function today(app) {
   function draw() {
     const pressed = stack.contains(document.activeElement);
     live = [];
-    stack.replaceChildren(...[
-      away(game),
-      goals(game),
-      people(app),
-      nature(app, live),
-      section('Friends', '', friendRows(app, { menu: 'today' })),
-      question(game),
-      realLife(app),
-    ].filter(Boolean));
+    stack.replaceChildren(...[away(game), goals(app), waiting(app), nature(app, live), realLife(app)].filter(Boolean));
     if (pressed) stack.closest('.sheet')?.querySelector('h2').focus({ preventScroll: true }); // that button is gone
   }
 
@@ -163,7 +135,7 @@ export function today(app) {
   }
   update();
   return {
-    title: `Day ${count}`,
+    title: `Day ${days.count}`,
     body: stack,
     update,
     closed() {

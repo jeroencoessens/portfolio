@@ -52,8 +52,7 @@ export class Tools {
     show(this.walk.el, !learning);
     show(this.plane.el, game.vehicles.has('plane'));
     show(this.today.el, game.days.count > 0);
-    this.#count('planet', !learning && game.laws.waiting(walker.tile) ? 1 : 0);
-    this.#count('travel', visitor && !visitor.done ? 1 : 0);
+    this.#count('travel', learning ? 0 : (visitor && !visitor.done ? 1 : 0) + (game.laws.waiting(walker.tile) ? 1 : 0));
     this.#count('menu', settings.unread.length);
     this.#count('today', game.days.waiting);
     this.canWalk = game.resources.PITY >= 1 && !walker.flying &&

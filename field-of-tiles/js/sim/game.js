@@ -11,6 +11,8 @@ import { Wildlife } from './wildlife.js';
 import { Guardians } from './guardians.js';
 import { Lessons } from './lessons.js';
 import { Laws } from './laws.js';
+import { Regions } from './regions.js';
+import { Stars } from './stars.js';
 import { Atlas } from './atlas.js';
 import { Tutorial } from './tutorial.js';
 import { Wild } from './wild.js';
@@ -22,6 +24,7 @@ import { hash01 } from './rng.js';
 import { BUILD_ORDER, RESCUED, RESIDENTS, SOLID, START, STYLES, WILD } from '../config/content.js';
 
 const PEOPLE = new Set(['PARTNER', 'ADVISOR']);
+const START_STEPS = 4; // how far from the chosen place the first Partner can be
 
 export class Game {
   /**
@@ -32,8 +35,9 @@ export class Game {
    * @param {() => number} [o.random]
    * @param {import('./clock.js').Clock} [o.clock] without it, nothing happens in real time
    * @param {{lat:number, lon:number}} [o.start] where the player wants to begin
+   * @param {number} [o.home] the tile of the first Partner, in a game from before
    */
-  constructor({ sphere, world, econ, random = Math.random, clock = null, start }) {
+  constructor({ sphere, world, econ, random = Math.random, clock = null, start, home }) {
     Object.assign(this, { sphere, world, econ, random, clock });
     this.start = Number.isFinite(start?.lat) && Number.isFinite(start?.lon) ? { lat: start.lat, lon: start.lon } : null;
     this.listeners = new Map();
@@ -79,10 +83,12 @@ export class Game {
     this.missions = new Missions(this);
     this.wildlife = new Wildlife(this);
     this.guardians = new Guardians(this);
+    this.regions = new Regions(this);
     this.laws = new Laws(this);
-    const home = this.#startTile();
-    this.atlas = new Atlas(this, home);
-    this.tutorial = new Tutorial(this, home);
+    this.stars = new Stars(this);
+    const first = Number.isInteger(home) && this.isLand(home) ? home : this.#startTile();
+    this.atlas = new Atlas(this, first);
+    this.tutorial = new Tutorial(this, first);
     this.wild = new Wild(this);
     this.days = new Days(this);
     this.talks = new Talks(this);
@@ -212,24 +218,23 @@ export class Game {
     return Object.values(this.rescued).reduce((a, b) => a + b, 0);
   }
 
-  /** Where the first Partner goes: near the chosen place and in the same region, with farms around it. */
+  /** Where the first Partner goes: near the chosen place and in the same region, where most farms are close by. */
   #startTile() {
-    const { sphere, world, wildlife, guardians } = this;
+    const { guardians, sphere, wildlife } = this;
     const everywhere = 3 * sphere.divisions;
     const { lat, lon } = this.start ?? START;
     const from = this.nearest(sphere.tileAtLatLon(lat, lon), (t) => this.isLand(t), everywhere);
-    const region = (t) => wildlife.regionOf(t).region.id;
-    const farms = (t, steps) => sphere.within(t, steps).filter((m) => world.kind[m] === KIND.FARM).length;
-    const good = (t) => this.isOpen(t) && farms(t, 1) >= 2 && farms(t, 2) >= 5;
-    if (!this.start) return this.nearest(from, good, everywhere) ?? from;
-    const fair = (t) => this.isOpen(t) && farms(t, 1) >= 1 && farms(t, 4) >= 3;
-    const some = (t) => this.isOpen(t) && farms(t, 1) >= 1;
-    const free = (t) => region(t) === region(from) && !guardians.at(t);
-    const found = [good, fair, some].map((test, i) => {
-      const tile = this.nearest(from, (t) => test(t) && free(t), 40);
-      return { tile, cost: tile === undefined ? Infinity : sphere.steps(from, tile) + i * 2 };
-    });
-    return found.reduce((a, b) => (b.cost < a.cost ? b : a)).tile ?? this.nearest(from, good, everywhere) ?? from;
+    const region = wildlife.regionOf(from);
+    const fits = (t) => this.isOpen(t) && !guardians.at(t) && this.farmsAround(t, 1) > 0;
+    const near = [from, ...sphere.within(from, START_STEPS)].filter((t) => fits(t) && wildlife.regionOf(t) === region);
+    if (!near.length) return this.nearest(from, fits, everywhere) ?? from;
+    const score = (t) => 3 * this.farmsAround(t, 1) + 2 * this.farmsAround(t, 2) + this.farmsAround(t, 3) -
+      2 * sphere.steps(from, t);
+    return near.map((t) => [t, score(t)]).reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+  }
+  /** How many farms there were at the start, up to this many steps away. */
+  farmsAround(tile, steps) {
+    return this.sphere.within(tile, steps).filter((t) => this.world.kind[t] === KIND.FARM).length;
   }
 
   // ── Resources ─────────────────────────────────────────────────────────
@@ -288,7 +293,7 @@ export class Game {
         // The first step on a farm comes sooner.
         if (this.canChange(tile)) {
           this.#step(tile, dt, farm.hitInterval, farm.hitInterval - farm.firstHitDelay, tile === closest);
-        } else if (this.teaches(tile) && (pity.whileAutoWalking || !auto)) this.#step(tile, dt, pity.interval);
+        } else if (this.teaches(tile) && (pity.whileAutoWalking || !auto)) this.#step(tile, dt, this.learnEvery);
       }
     }
   }
@@ -313,6 +318,11 @@ export class Game {
   teaches(tile) {
     const state = this.state[tile];
     return !this.partners.has(tile) && (state === STATE.BUILT || (state === STATE.FARMED && !this.canChange(tile)));
+  }
+  /** Seconds until the next insight here. Shorter while you have few signups, so a new Partner is close. */
+  get learnEvery() {
+    const { interval, lowSignups, lowInterval } = this.econ.pity;
+    return this.resources.SIGNUPS < lowSignups ? Math.min(interval, lowInterval) : interval;
   }
   /** How much insight a step here brings. */
   insightAt(tile) {
@@ -476,8 +486,8 @@ export class Game {
     if (!this.reach[tile]) {
       return Object.entries(build.outside).map(([resource, o]) => ({ type: 'PARTNER', resource, ...o }));
     }
-    const inside = Object.entries(build.inside).map(([type, o]) => ({ type, ...o }));
-    return this.clock ? inside : inside.filter((o) => !(o.type in WILD));
+    const possible = ({ type }) => this.stars.opened(type) && (this.clock || !(type in WILD));
+    return Object.entries(build.inside).map(([type, o]) => ({ type, ...o })).filter(possible);
   }
 
   /** @param {string} [style] one of STYLES */
@@ -673,6 +683,7 @@ export class Game {
       lessons: this.lessons.toSave(),
       laws: this.laws.toSave(),
       requests: this.requests.toSave(),
+      stars: this.stars.toSave(),
       walker: this.walker?.toSave(), // set by the page
     };
   }
@@ -705,11 +716,8 @@ export class Game {
       this.#place(p.tile, p.advisor ? 'ADVISOR' : 'PARTNER');
       this.#spread(p);
     }
-    this.freed = 0;
-    for (let i = 0; i < this.state.length; i++) {
-      const wasFarm = this.world.kind[i] === KIND.FARM || this.world.kind[i] === KIND.HUB;
-      if (wasFarm && this.state[i] >= STATE.FREED) this.freed++;
-    }
+    this.regions.count();
+    this.freed = Object.values(this.regions.freed).reduce((a, b) => a + b, 0);
     this.missions.load(data.missions);
     this.wildlife.load(data.wildlife);
     this.guardians.load(data.guardians, data.looks);
@@ -720,6 +728,7 @@ export class Game {
     this.lessons.load(data.lessons);
     this.talks.load(data.talks);
     this.requests.load(data.requests);
+    this.stars.load(data.stars);
     return this;
   }
 }

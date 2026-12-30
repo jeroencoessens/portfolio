@@ -2,7 +2,7 @@
 import { h } from '../dom.js';
 import { amount, fold, soft, sourceLine } from '../parts.js';
 import { picture } from '../pictures.js';
-import { friendOf, hearts } from './rows.js';
+import { friendOf, hearts } from './cards.js';
 
 /** @param {{id:string}} o */
 export function friend(app, { id }) {

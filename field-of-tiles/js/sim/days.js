@@ -17,6 +17,7 @@ export class Days {
     this.tally = {}; // what you did today: kind of goal, or ANIMALS -> how many
     this.question = null; // { id, choice }, choice is null until you answer
     this.asked = []; // oldest first
+    this.guessed = new Set(); // ids of WHAT_IFS
     this.friends = []; // ids, in order of arrival
     this.trust = {}; // id -> days visited, up to the end of the story
     this.visited = new Set(); // ids, today
@@ -121,6 +122,14 @@ export class Days {
     this.game.emit('answered', { right: choice === QUESTIONS.find((q) => q.id === this.question.id).answer });
   }
 
+  /** You guessed a "What if", see config/whatif.js. @returns {boolean} true the first time */
+  guess(id) {
+    if (this.guessed.has(id)) return false;
+    this.guessed.add(id);
+    this.game.give('PITY', this.game.econ.daily.questionPity, -1, 'answer');
+    return true;
+  }
+
   // ── Friends ───────────────────────────────────────────────────────────
 
   #friendsBy(day) {
@@ -187,14 +196,15 @@ export class Days {
   }
 
   toSave() {
-    const { count, day, seen, away, goals, tally, question, asked, friends, trust, visited, meals, ate, acted } = this;
+    const { count, day, seen, away, goals, tally, question, asked, friends, trust, meals, ate } = this;
     return {
-      count, day, seen, away, goals, tally, question, asked, friends, trust, visited: [...visited], meals, ate,
-      acted: [...acted],
+      count, day, seen, away, goals, tally, question, asked, friends, trust, meals, ate,
+      visited: [...this.visited], acted: [...this.acted], guessed: [...this.guessed],
     };
   }
 
   load(data) {
+    this.guessed = new Set(list(data?.guessed));
     if (!Number.isInteger(data?.count)) return;
     const known = (id) => FRIENDS.some((f) => f.id === id);
     this.count = data.count;

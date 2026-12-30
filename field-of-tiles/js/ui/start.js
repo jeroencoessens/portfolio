@@ -167,7 +167,7 @@ const row = (sign, text, { main, ...props }, small) => h(
   small && h('small', {}, small),
 );
 
-const title = () => [h('h1', {}, GAME_TITLE), h('p.question', {}, GAME_QUESTION)];
+const title = () => [h('h1', {}, GAME_TITLE), h('p.tagline', {}, GAME_QUESTION)];
 
 /** @param {boolean} nothing is saved yet */
 const notes = (nothing) => [

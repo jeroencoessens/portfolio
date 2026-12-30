@@ -64,8 +64,8 @@ a { color: #9fd0ff; text-underline-offset: 3px; }
 button { font: inherit; }
 .small { font-size: 14px; line-height: 1.35; }
 .source { display: flex; gap: 7px; font-size: 14px; line-height: 1.35; }
-.stars { display: inline-flex; gap: 1px; }
-.stars .icon { width: 13px; height: 13px; }
+:is(.stars, .gems) { display: inline-flex; gap: 1px; }
+:is(.stars, .gems) .icon { width: 13px; height: 13px; }
 .soft { color: var(--soft); }
 .icon { width: 1.35em; height: 1.35em; flex: none; display: block; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
@@ -73,10 +73,10 @@ button { font: inherit; }
 
 /* ── What you can press ──────────────────────────────────── */
 /* It has an edge underneath, and sinks into it. Nothing else has one. */
-.btn, .entry, .pictures button, details:not([open]), button.label {
+.btn, .entry, .pictures button, details:not([open]), button:is(.label, .tile) {
   margin-bottom: var(--depth); box-shadow: 0 var(--depth) var(--lip); transition: transform .08s, box-shadow .08s;
 }
-:is(.btn, .entry, .pictures button, details:not([open]), button.label):active:not(:disabled) {
+:is(.btn, .entry, .pictures button, details:not([open]), button:is(.label, .tile)):active:not(:disabled) {
   transform: translateY(var(--depth)); box-shadow: 0 0 var(--lip);
 }
 .btn {
@@ -151,7 +151,6 @@ input[type='checkbox']:checked {
 /* ── Boxes and rows ──────────────────────────────────────── */
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .row.between { justify-content: space-between; }
-.row.titled { flex-wrap: nowrap; align-items: start; gap: 14px; }
 .card {
   display: grid; gap: 12px; padding: 16px; border-radius: 18px; background: var(--panel); box-shadow: 0 8px 32px #0006;
 }

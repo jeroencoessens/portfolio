@@ -18,6 +18,24 @@ export const SOURCES = {
     url: 'https://ourworldindata.org/land-use-diets',
     note: 'Based on Poore & Nemecek (2018).',
   },
+  halving: {
+    title: 'Reducing food’s environmental impacts through producers and consumers',
+    by: 'Joseph Poore and Thomas Nemecek, Science, 2018',
+    url: 'https://ora.ox.ac.uk/objects/uuid:b0b53649-5e93-4415-bf07-6b0b1227172f',
+    note: 'The study behind the diet figures of Our World in Data. Food only, for about 2010.',
+  },
+  waste: {
+    title: 'Global food loss and waste estimates show increasing nutritional and environmental pressures',
+    by: 'Alessandro Gatto and Maksym Chepeliev, Nature Food, 2024',
+    url: 'https://www.nature.com/articles/s43016-023-00915-6',
+    note: 'Figures for 2014: 20% of all farmland. The UN food agency FAO found 28% for 2007.',
+  },
+  countryDiets: {
+    title: 'Human appropriation of land for food: The role of diet',
+    by: 'Peter Alexander and others, Global Environmental Change, 2016',
+    url: 'https://www.pure.ed.ac.uk/ws/files/28108199/',
+    note: 'Diets and harvests of 2011.',
+  },
   biomass: {
     title: 'Almost all of the world’s mammal biomass is humans and livestock',
     by: 'Our World in Data',
@@ -594,8 +612,8 @@ export const FACTS = [
     text: 'If everyone ate plant-based, farmland could shrink from about 4.1 to 1 billion hectares. That is 75% less.',
   },
   {
-    id: 'crops', topic: 'land', when: 'CROPS', source: 'land', title: 'Would we need more cropland?',
-    text: 'Crops grown directly for people cover about 10 million km², roughly the size of China. Fields that grow animal feed are counted under livestock.',
+    id: 'crops', topic: 'land', when: 'CROPS', source: 'diets', title: 'Would we need more cropland?',
+    text: 'No, less. If everyone ate plant-based, about 10 million km² of cropland would be enough instead of 12. We would no longer grow feed for animals.',
   },
   {
     id: 'forest', topic: 'land', when: 'FOREST', source: 'land', title: 'How much forest is left?',

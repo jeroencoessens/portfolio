@@ -25,18 +25,23 @@ Source: `MyVeganWorld/` in the separate VeganWorld project (Unity 6000.5, URP, m
 ```
 js/config/   economy.js    every number that shapes pacing (start here)
              tunables.js   how the Economy Lab presents them, and the presets
-             content.js    buildings, regions, species, all texts of the tutorial and hints
+             content.js    buildings, regions, cities, species, all texts of the tutorial and hints
              facts.js      figures, facts and their sources
+             whatif.js     guesses about the land we need
              daily.js      friends and their stories, questions, goals of the day
+             requests.js   what farmers and animals ask for
              farmers.js    who you can talk with, and what is said
+             laws.js       laws and where they exist
+             stars.js      what to work towards in a region
              look.js       colours and light
 js/sim/      the rules: game, states, hexasphere, worldgen, rng, vector, walker, tutorial,
-             missions, wildlife, guardians, atlas (cities and regions), talks, lessons,
-             clock, wild and days (what goes on while the game is closed), impact, save,
-             bot (the automatic player behind the forecast)
+             missions, wildlife, guardians, atlas (cities), regions, talks, lessons, laws,
+             requests, stars, clock, wild and days (what goes on while the game is closed),
+             impact, save, bot (the automatic player behind the forecast)
 js/view/     scene puts everything together, reactions shows what happens in the game
              planet, ground, sky, life             the planet and what moves over it
-             props, models, shapes                 what stands on the tiles
+             space                                 small pictures of the planet for the menus
+             props, models, shapes, things         what stands on the tiles
              animals, bodies, creatures            animals
              people, characters, player, vehicles  people
              markers, particles, effects, camera, portraits, materials, place, motion, pace
@@ -45,7 +50,8 @@ js/ui/       hud puts the screen together: resources, quest, notes, tools, actio
              panels      opens the menus in menus/, one file for each
              labels, pins, globe, trip, compass    names, faces and travelling
              start, setup, reveal                  before and after the tutorial
-             input, keys, tap, layout, hints, news, sound, share, browser
+             input, keys, tap, swipe, layout, hints, news, sound, haptics
+             share, postcard, browser              what leaves the page
              parts, dom, format, icons, pictures   what the interface is made of
 js/app.js    connects the three, js/main.js starts it
 css/         base (colours, buttons), screen, world (labels), menus, start
@@ -130,7 +136,7 @@ Where it makes sense, each one has a number or switch in `config/economy.js`.
 17. **Tapping works up to six tiles away**, also during the tutorial. In Unity it works at any distance, but only after the tutorial.
 18. **Guardians stand on land without a farm.** They move to the nearest free tile when needed.
 19. **Two save problems are gone.** In Unity, buildings far away earn nothing after loading until you come near, and an unfinished mission is replaced by a new random one.
-20. **You begin where you like.** Unity always starts in Germany. Here the first screen is the planet: tap a place, or take the city the game suggests from the clock of the device. Planets from before this change keep their start.
+20. **You begin where you like.** Unity always starts in Germany. Here the first screen is the planet: tap a place, or pick a city. The game suggests Vienna, because there is a lot of red land around it. Planets from before this change keep their start.
 21. **Pity became insight.** You also get it at crops, at a forest and from a talk, and there nobody deserves pity. It is what you learn from people, animals and places. In the code and in saves it is still `PITY`, so older planets keep working.
 22. **More life on the planet.** The colours of the land are those of Unity. The coasts, the shadows of clouds, the sloping edges of the tiles, the light on the globe, and the birds and butterflies over freed land are ours. When you free a tile, the colours come back in a wave.
 23. **One quiet interface.** The Unity screens have a colour for every button. Here everything that is always there looks the same, and a colour means that something can be done now.
@@ -138,6 +144,8 @@ Where it makes sense, each one has a number or switch in `config/economy.js`.
 25. **A strong Partner is heard further away.** In Unity a higher level only makes the area larger. Here the farms around you take the step as well, and you free them in one wave (`farm.waveEvery`).
 26. **What you did in real life counts once a day.** In Unity it frees land as often as you press the button. Here each of the three actions brings votes and a credit, and frees the tiles that are ready (`liberation.activismPerTile`).
 27. **Labels wait until you come close.** Unity writes above everything in view. Here at most four things have words, and the rest is a small sign.
+28. **A quicker start.** With fewer than 30 signups, insight comes four times as fast, so you can always found a new Partner soon. After the tutorial you have 60 insight (`pity.lowSignups`, `tutorial.insightReward`).
+29. **Buildings open one by one.** Unity shows all of them at once. Here four of them wait for a star (`stars.on`).
 
 ## 7. Added after the move: people, and reasons to come back
 
@@ -146,12 +154,15 @@ The Unity game had no people to talk with, and one reason to come back: a free g
 | Part | Files | What it adds |
 |---|---|---|
 | Talking with farmers | `config/farmers.js`, `sim/talks.js`, `ui/menus/talk.js`, `ui/pins.js`, `view/people.js` | Sixteen farmers with a story, at least one in every land region. The right question frees the farm and makes a Partner, anywhere on the planet. Others come up to you now and then. You can read every talk again. |
-| Going anywhere | `sim/atlas.js`, `ui/menus/travel.js`, `ui/trip.js`, `ui/pins.js`, `ui/setup.js`, `view/vehicles.js` | You choose where to begin, and fly to farmers, 51 big cities, guardians and your own Partners for free. One menu lists them all, and every flight asks first. |
-| What freed land means | `sim/impact.js`, `config/facts.js`, `ui/menus/data.js` | The Planet menu turns your freed tiles into land, animals and greenhouse gas on the real Earth, with the sum and its sources. |
+| Going anywhere | `sim/atlas.js`, `ui/menus/travel.js`, `ui/menus/region.js`, `ui/trip.js`, `ui/pins.js`, `ui/setup.js`, `view/vehicles.js` | You choose where to begin, and fly to farmers, 75 cities, guardians and your own Partners for free. One menu shows who wants to talk and has a page for every region, and every flight asks first. |
+| Stars | `config/stars.js`, `sim/regions.js`, `sim/stars.js`, `ui/menus/star.js` | Something to work towards in every region: five in Europe, two in the others for now. The first four open a new kind of building. |
+| What freed land means | `sim/impact.js`, `config/facts.js`, `ui/menus/impact.js` | The Planet menu turns your freed tiles into land, animals and greenhouse gas on the real Earth, with the sum and its sources. |
+| What if | `config/whatif.js`, `ui/menus/whatif.js` | Five guesses about how much farmland we would need, for example if everybody ate plants. The planet shows your guess, then the answer from a study. |
+| Then and now | `view/space.js`, `ui/postcard.js` | Your planet on the first day next to today, also as a picture to share. |
 | Lessons | `sim/lessons.js`, `ui/menus/talk.js` | Every region has something that already works. Talk with a farmer there, and it works on the whole planet. |
 | Wild places | `sim/wild.js`, `sim/clock.js` | Freed land that grows in real time. The longer it takes, the rarer the animal that moves in. |
 | Hours away | `sim/days.js` | Buildings earn a little while the game is closed. |
-| Laws | `config/laws.js`, `sim/laws.js`, `ui/menus/laws.js` | Eight laws for every region, passed with votes. Each one changes a rule there and shows where something like it exists in real life. |
+| Laws | `config/laws.js`, `sim/laws.js`, `ui/menus/laws.js` | Eight laws for every region, passed with votes on its page. Each one changes a rule there and shows where something like it exists in real life. |
 | Small requests | `config/requests.js`, `sim/requests.js`, `ui/menus/today.js` | Farmers and animals you know ask for something to build or to free. There is no hurry. |
 | Friends | `config/daily.js`, `ui/menus/today.js`, `ui/menus/friend.js` | Three animals from the freed farms. Each visit tells the next part of a story, followed by a fact with its source. |
 | Goals and a question | `config/daily.js`, `ui/menus/today.js` | Three small goals a day, and a question to guess at before the answer opens. |
@@ -172,12 +183,14 @@ The rules behind them, worth keeping when you add something:
 12. **Nothing moves you without asking.** Every way to travel goes through the same card, which says where you go and stays until you are there.
 13. **What somebody told you stays.** A talk can be stopped, continued and read again.
 14. **A day has an end.** After the third goal the game says what you did, and that you can stop here.
+15. **A star is a reward, never a gate.** Every region has some, in any order, and nowhere do you need one to go on.
 
 ## 8. How it was checked
 
 - `tests/suite.js` compares the rules with the Unity numbers and with reference output of .NET's random generator. It runs in Node and in the browser.
 - After the build, the rules were compared with the Unity code once more, separately from the first reading. The base numbers matched. The touch distances, the rule for where you can build and a few timings did not, and were corrected. What still differs is in section 6.
 - `tests/play.js` plays the real page through its own buttons, talks included. The tutorial was completed this way on three planet sizes.
-- Starting was checked from all 51 cities on four planet sizes: always in the same region, and with the tutorial working. Planets from the version before were loaded without changes.
+- Starting was checked from all 75 cities on four planet sizes: always in the same region, and with the tutorial working. Planets from the version before were loaded without changes.
+- The first ten minutes were measured in the 57 cities that the game offers as a start, on twelve planets each. The README has the results.
 - Layouts were checked at 15 sizes from 320 × 568 to 2560 × 1440 pixels, upright and sideways, in an emulated viewport: nothing overlaps, nothing is cut off, and how much of the middle stays free.
 - The first minutes, the Today menu, a talk and the version on the home screen were also tried in Safari in the iPhone simulator (iOS 27). A real phone was not part of these checks.

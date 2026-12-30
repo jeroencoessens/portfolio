@@ -1,27 +1,33 @@
 /** Things to do in real life. */
-import { h, button, enable } from '../dom.js';
+import { h, button } from '../dom.js';
 import { copy } from '../browser.js';
-import { amount, iconButton, soft } from '../parts.js';
+import { amount, fold, iconButton, item, sign, soft } from '../parts.js';
 import { ACTIONS, LETTER } from '../../config/content.js';
+
+/** The letter to copy, which you can change first. */
+function letter() {
+  const text = h('textarea', { rows: 9, 'aria-label': 'Letter' });
+  text.value = LETTER;
+  return h(
+    'div.inside.letter',
+    {},
+    button('Copy the letter', { icon: 'copy', onclick: (e) => copy(text.value, e.currentTarget) }),
+    fold('Read it first', text),
+  );
+}
 
 export function board(app) {
   const { game } = app, { days } = game;
   const { activismPerTile, activismVotes, activismSteps, activismCredits } = game.econ.liberation;
   const gain = (type, n) => amount(type, n, { sign: true });
-  const buttons = ACTIONS.map(({ id }) =>
-    iconButton('check', 'I did this', { tone: 'go', onclick: () => days.act(id) && app.panels.close() }));
-  const cards = ACTIONS.map(({ title, how, letter }, i) => {
-    const text = letter && h('textarea', { rows: 9, 'aria-label': 'Letter' });
-    if (text) text.value = LETTER;
-    const copyIt = text && button('Copy letter', { icon: 'copy', onclick: (e) => copy(text.value, e.currentTarget) });
-    const head = h('div.row.between.titled', {}, h('h3', {}, title), buttons[i]);
-    return h('article.box', {}, head, soft(how), text, copyIt);
-  });
+  const buttons = ACTIONS.map(({ id, title }) => iconButton('check', `I did this: ${title}`, {
+    onclick: () => days.act(id) && app.panels.close(),
+  }));
   return {
     title: 'In real life',
     about: activismPerTile
       ? 'Do something real and earn more.'
-      : 'Once a day each. Also frees the purple tiles near you.',
+      : 'Once a day each. Also frees the purple tiles near you. Nobody checks this, it is up to you.',
     body: [
       h(
         'div.row',
@@ -30,12 +36,16 @@ export function board(app) {
         gain('CREDITS', activismCredits),
         activismPerTile && soft('per tile'),
       ),
-      ...cards,
-      soft('Nobody checks this. It is up to you.'),
+      ...ACTIONS.map(({ icon, title, how, letter: hasLetter }, i) => {
+        const row = item(sign(icon), title, h('p.soft', {}, how), { action: buttons[i] });
+        if (hasLetter) row.append(letter());
+        return row;
+      }),
     ],
     update: () => ACTIONS.forEach(({ id }, i) => {
-      enable(buttons[i], days.canAct(id));
-      buttons[i].classList.toggle('did', days.acted.has(id));
+      const done = days.acted.has(id);
+      buttons[i].disabled = !days.canAct(id);
+      buttons[i].classList.toggle('did', done);
     }),
   };
 }

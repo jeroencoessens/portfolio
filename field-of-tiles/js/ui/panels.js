@@ -1,5 +1,7 @@
 /** The sheet that every menu opens in: at the side, on a phone from below. */
 import { h, button } from './dom.js';
+import { why } from './parts.js';
+import { pullDown } from './swipe.js';
 import { animals } from './menus/animals.js';
 import { board } from './menus/board.js';
 import { build } from './menus/build.js';
@@ -10,8 +12,11 @@ import { help } from './menus/help.js';
 import { info } from './menus/info.js';
 import { lab } from './menus/lab.js';
 import { menu } from './menus/menu.js';
+import { question } from './menus/question.js';
+import { region } from './menus/region.js';
 import { settings } from './menus/settings.js';
 import { shop } from './menus/shop.js';
+import { star } from './menus/star.js';
 import { supporter } from './menus/supporter.js';
 import { talk } from './menus/talk.js';
 import { today } from './menus/today.js';
@@ -19,15 +24,18 @@ import { travel } from './menus/travel.js';
 
 /** Each one is a function (app, options) that returns a Menu. */
 const MENUS = {
-  animals, board, build, data, done, friend, help, info, lab, menu, settings, shop, supporter, talk, today, travel,
+  animals, board, build, data, done, friend, help, info, lab, menu, question, region, settings, shop, star, supporter,
+  talk, today, travel,
 };
 
 /**
  * @typedef {object} Menu
  * @property {string} title
  * @property {any} [place] small, next to the title
- * @property {string} [about] a line under the title
+ * @property {any} [note] a line under the title
+ * @property {string} [about] what this menu is for, behind a question mark
  * @property {any} body
+ * @property {any} [foot] what you do here most: always in the same place, under your thumb
  * @property {boolean} [wide]
  * @property {boolean} [brief] a small pop-up, which closes when you play on
  * @property {boolean} [pauses]
@@ -52,6 +60,7 @@ export class Panels {
     const content = MENUS[name](app, options);
     const from = options.from ?? content.from;
     const title = h('h2', { tabindex: '-1' }, content.title, content.place && h('small', {}, content.place));
+    const [ask, about] = content.about ? why(content.about) : [];
     this.name = name;
     this.content = content;
     this.el = h(
@@ -67,12 +76,16 @@ export class Panels {
           onclick: () => this.open(from.menu, from),
         }),
         title,
+        ask,
         button('', { tone: 'plain', icon: 'close', 'aria-label': 'Close', onclick: () => this.close() }),
-        content.about && h('p', {}, content.about),
+        content.note && h('p', {}, content.note),
+        about,
       ),
       h('div.scroll', {}, content.body),
+      content.foot && h('footer', {}, content.foot),
     );
     app.root.append(this.el);
+    if (!app.layout.wide) pullDown(this.el.firstChild, this.el, () => this.close());
     title.focus({ preventScroll: true });
     app.layout.update();
     this.size.observe(this.el);

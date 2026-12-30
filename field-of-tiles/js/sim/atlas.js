@@ -8,23 +8,6 @@ const closest = (list, distance) => list.reduce((a, b) => (distance(b) < distanc
 const EVERYWHERE = Object.values(CITIES).flat();
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 
-/**
- * The city a new game suggests, from the clock of this device.
- * @param {string} zone such as "Africa/Nairobi"
- * @param {number} minutes ahead of UTC
- */
-export function cityFor(
-  zone = Intl.DateTimeFormat().resolvedOptions().timeZone,
-  minutes = -new Date().getTimezoneOffset(),
-) {
-  // "Indian/Mauritius": first Mauritius, then anywhere in the Indian Ocean.
-  for (const word of (zone ?? '').split('/').reverse()) {
-    const city = EVERYWHERE.find((c) => c.clocks.includes(word));
-    if (city) return city;
-  }
-  return closest(EVERYWHERE, (c) => Math.abs(((c.lon - minutes / 4 + 540) % 360) - 180));
-}
-
 /** The closest city to a place on the map. */
 export function cityNear({ lat, lon }) {
   const rad = Math.PI / 180, { sin, cos } = Math;
