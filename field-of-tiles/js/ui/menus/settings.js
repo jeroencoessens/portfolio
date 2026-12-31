@@ -61,7 +61,7 @@ export function settings(app) {
         toggle('Sound', chosen.sound, set('sound')),
         canVibrate() && toggle('Vibration', chosen.vibration, set('vibration')),
         toggle('Animations', chosen.motion, set('motion')),
-        toggle('Show Today when I come back', chosen.greet, set('greet')),
+        app.game.levels.has('today') && toggle('Show Today when I come back', chosen.greet, set('greet')),
         toggle('Shadows', chosen.shadows, set('shadows')),
         toggle('North on top', chosen.north, (on) => {
           set('north')(on);

@@ -52,6 +52,8 @@ export class Sound {
       handed = 0;
       if (!quiet) this.#chord([0, 2, 4, 5, 7], 0.09, { gain: 0.2 });
     });
+    game.on('level', () => this.#isNew('level') && this.#chord([0, 2, 4, 5, 7, 9, 10], 0.09, { gain: 0.2 }));
+    game.on('lesson', ({ done }) => this.#chord(done ? [4, 7, 9] : [4, 7], 0.08, { gain: 0.14 }));
     game.on('income', () => this.#chord([4, 5], 0.06, { gain: 0.07 }));
     game.on('photo', ({ flash }) => {
       if (flash) for (const delay of [0, 0.09]) this.#noise(0.04, 3800, 0.3, delay);

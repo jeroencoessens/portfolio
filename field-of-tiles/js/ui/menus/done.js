@@ -26,7 +26,8 @@ export function done(app) {
     brief: true,
     body: [
       h('div.party', {}, picture('player', 'happy'), h('div.cards.numbers.turns', {}, results.map((r) => r.el)),
-        h('div.row.gains', {}, amounts({ CREDITS: game.econ.daily.goalCredits }, { sign: true }))),
+        game.levels.has('CREDITS') &&
+          h('div.row.gains', {}, amounts({ CREDITS: game.econ.daily.goalCredits }, { sign: true }))),
       km2 > 0 && soft(`${approx(km2)} km² on the real Earth${size ? `, more than ${size}` : ''}`),
       h('p.soft', {}, 'You can stop here. Nature goes on without you.'),
     ],

@@ -42,6 +42,7 @@ export class Talks {
     this.heard = []; // worries you heard, oldest first
     this.timer = 0;
     game.on('freed', () => { this.freed++; });
+    game.levels.onOpen('people', () => { this.freed = 0; });
   }
 
   /** A farm close to their place on the map, in the right region. */
@@ -60,7 +61,7 @@ export class Talks {
 
   /** Everyone you can see. */
   get people() {
-    if (!this.game.tutorial.done) return [];
+    if (!this.game.levels.has('people')) return [];
     return this.visitor ? [...this.farmers, this.visitor] : this.farmers;
   }
   who(id) {
@@ -81,6 +82,11 @@ export class Talks {
   near(tile) {
     const close = [tile, ...this.game.sphere.neighboursOf(tile)].map((t) => this.at(t)).filter(Boolean);
     return close.find((p) => this.waits(p)) ?? close[0];
+  }
+  /** Whoever has something new to say, at most this many steps from you. The closest first. */
+  closest(steps) {
+    const { here, sphere } = this.game, away = (p) => sphere.steps(here, p.tile);
+    return this.people.filter((p) => this.waits(p) && away(p) <= steps).sort((a, b) => away(a) - away(b))[0];
   }
   /** Whoever lives closest to the start, if possible in the same region. */
   get neighbour() {
@@ -155,6 +161,11 @@ export class Talks {
 
   // ── Someone comes up to you ───────────────────────────────────────────
 
+  /** As soon as there is a farm close by. */
+  invite() {
+    this.freed = this.game.econ.talks.every;
+  }
+
   update(dt, flying = false) {
     this.timer -= dt;
     if (this.timer > 0 || !this.game.clock) return;
@@ -167,7 +178,7 @@ export class Talks {
       this.visitor = null;
       game.emit('gone', { who: visitor });
     }
-    if (this.visitor || !next || flying || !game.tutorial.done) return;
+    if (this.visitor || !next || flying || !game.levels.has('people')) return;
     const close = new Set(sphere.within(here, NEAR - 1));
     const free = (t) => !close.has(t) && game.canChange(t) && !game.isHub(t) && !this.animals.has(t);
     const tile = sphere.within(here, FAR).find(free);

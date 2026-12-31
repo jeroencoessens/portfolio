@@ -2,6 +2,7 @@
 import { h, button } from '../dom.js';
 import { clock, moment } from '../format.js';
 import { entry } from '../parts.js';
+import { closed } from './cards.js';
 import { BUILDINGS } from '../../config/content.js';
 
 /** What grows while you are away. */
@@ -19,19 +20,21 @@ function before({ clock: time, wild }) {
 }
 
 export function menu(app) {
-  const { game, panels, settings } = app;
+  const { game: { guide, levels }, game, panels, settings } = app;
+  const from = { menu: 'menu' }, to = (name) => () => panels.open(name, { from });
+  const shop = entry('shop', 'Shop', to('shop'));
+  shop.classList.toggle('calls', guide.active === 'shop');
   app.save();
-  const to = (name) => () => panels.open(name, { from: { menu: 'menu' } });
   return {
     title: 'Menu',
     note: `Paused. You played ${clock(game.playTime)}.`,
     brief: true,
     pauses: true,
     body: [
-      game.tutorial.done && entry('shop', 'Shop', to('shop')),
+      levels.has('shop') ? shop : levels.soon('shop') && closed(app, 'shop', from),
       entry('help', 'Help', to('help'), settings.unread.length),
       entry('settings', 'Settings', to('settings')),
-      game.tutorial.done && h('div.box', {}, h('b', {}, 'Before you go'), h('p', {}, before(game))),
+      levels.has('wild') && h('div.box', {}, h('b', {}, 'Before you go'), h('p', {}, before(game))),
     ],
     foot: h(
       'div',

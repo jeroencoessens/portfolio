@@ -1,4 +1,4 @@
-/** What to do next: the steps of the tutorial, later the missions of your Partners. */
+/** What to do next: the steps of the tutorial and of the lessons after it, and the missions of your Partners. */
 import { h, button, setText, show } from './dom.js';
 import { icon } from './icons.js';
 import { amounts, marks, rich, setMarks } from './parts.js';
@@ -15,7 +15,11 @@ export class Quest {
       'div.bar.goal',
       {},
       this.goalText,
-      button('Skip', { tone: 'quiet', title: 'Skip the tutorial', onclick: () => app.game.tutorial.skip() }),
+      button('Skip', { tone: 'quiet', onclick() {
+        const { guide, tutorial } = app.game;
+        if (tutorial.done) guide.skip();
+        else tutorial.skip();
+      } }),
       this.steps,
     );
     this.sign = h('span.sign');
@@ -38,7 +42,7 @@ export class Quest {
   }
 
   update(dt) {
-    this.#showGoal(this.game.tutorial.goal());
+    this.#showGoal(this.game.tutorial.goal() ?? this.game.guide.goal);
     this.wordsFor -= dt;
     this.#showMission(this.game.missions.active);
   }
@@ -48,6 +52,7 @@ export class Quest {
     if (!goal || this.shown === goal.text) return;
     this.shown = goal.text;
     this.goalText.replaceChildren(...rich(goal.text));
+    show(this.steps, goal.total > 1);
     setMarks(this.steps, goal.total, goal.step);
   }
 

@@ -11,6 +11,8 @@ import { friend } from './menus/friend.js';
 import { help } from './menus/help.js';
 import { info } from './menus/info.js';
 import { lab } from './menus/lab.js';
+import { level } from './menus/level.js';
+import { levelup } from './menus/levelup.js';
 import { menu } from './menus/menu.js';
 import { question } from './menus/question.js';
 import { region } from './menus/region.js';
@@ -24,8 +26,8 @@ import { travel } from './menus/travel.js';
 
 /** Each one is a function (app, options) that returns a Menu. */
 const MENUS = {
-  animals, board, build, data, done, friend, help, info, lab, menu, question, region, settings, shop, star, supporter,
-  talk, today, travel,
+  animals, board, build, data, done, friend, help, info, lab, level, levelup, menu, question, region, settings, shop,
+  star, supporter, talk, today, travel,
 };
 
 /**
@@ -38,6 +40,7 @@ const MENUS = {
  * @property {any} [foot] what you do here most: always in the same place, under your thumb
  * @property {boolean} [wide]
  * @property {boolean} [brief] a small pop-up, which closes when you play on
+ * @property {Element} [crown] instead of the title: it opens in the middle, and only its own button closes it
  * @property {boolean} [pauses]
  * @property {{menu:string}} [from] the menu to go back to, with its options
  * @property {(el:HTMLElement) => void} [opened]
@@ -64,9 +67,9 @@ export class Panels {
     this.name = name;
     this.content = content;
     this.el = h(
-      `section.sheet${content.wide ? '.wide' : ''}${content.brief ? '.brief' : ''}`,
+      `section.sheet${['wide', 'brief', 'crown'].filter((key) => content[key]).map((key) => `.${key}`).join('')}`,
       { 'aria-label': content.title },
-      h(
+      content.crown ?? h(
         'header',
         {},
         from && button('', {
@@ -85,11 +88,13 @@ export class Panels {
       content.foot && h('footer', {}, content.foot),
     );
     app.root.append(this.el);
-    if (!app.layout.wide) pullDown(this.el.firstChild, this.el, () => this.close());
-    title.focus({ preventScroll: true });
+    if (!content.crown && !app.layout.wide) pullDown(this.el.firstChild, this.el, () => this.close());
+    (content.crown ? this.el.querySelector('footer .btn') : title).focus({ preventScroll: true });
     app.layout.update();
     this.size.observe(this.el);
+    this.el.querySelector('.calls')?.scrollIntoView({ block: 'nearest' });
     content.opened?.(this.el);
+    app.game.emit('opened', { menu: name });
   }
 
   close({ keepFocus = false } = {}) {

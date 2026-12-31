@@ -43,14 +43,14 @@ function rescued(app) {
 
 /** Region by region. The one you are in is unfolded. */
 function photos(app) {
-  const { wildlife } = app.game;
+  const { levels, wildlife } = app.game;
   const { photographed, species, spotted } = wildlife.totals();
   const here = wildlife.regionOf(app.walker.tile).region.id;
   const areas = [...wildlife.regions.values()]
     .filter((a) => a.region.land)
     .sort((a, b) => (b.region.id === here) - (a.region.id === here));
-  const [ask, answer] = why('Build what they like, or let a tile grow wild. Then they come out for a photo.',
-    'How to get a photo');
+  const wild = levels.has('wild') ? ', or let a tile grow wild' : '';
+  const [ask, answer] = why(`Build what they like${wild}. Then they come out for a photo.`, 'How to get a photo');
   return [
     h(
       'section',

@@ -5,7 +5,7 @@
 import { STYLES } from '../config/content.js';
 import { list } from './save.js';
 
-const POWER = 100; // per level, for a planet from before there were levels
+const POWER = 100; // per level, for a planet from before buildings had them
 const SPARE = 20; // tiles you can still free after making a building better
 
 export class Workshop {
@@ -29,7 +29,8 @@ export class Workshop {
   /** Insight for the next level, or null when there is none. */
   price(type) {
     const { [type]: first, growth, levels } = this.game.econ.workshop, level = this.level(type);
-    return first && level < levels ? Math.round(first * growth ** (level - 1)) : null;
+    const possible = first && level < levels && this.game.levels.has('better');
+    return possible ? Math.round(first * growth ** (level - 1)) : null;
   }
   canImprove(type) {
     const price = this.price(type);
@@ -55,9 +56,14 @@ export class Workshop {
     const { on, [look]: offer } = this.game.econ.looks;
     return on && offer && !this.looks.has(look) ? offer : null;
   }
+  /** Do you know about this look? Its price can be in something you have never seen. */
+  knows(look) {
+    const { levels } = this.game, offer = this.offer(look);
+    return !offer || (levels.has('looks') && levels.has(offer.resource));
+  }
   canUnlock(look) {
     const offer = this.offer(look);
-    return offer !== null && this.game.resources[offer.resource] >= offer.cost;
+    return offer !== null && this.knows(look) && this.game.resources[offer.resource] >= offer.cost;
   }
   unlock(look) {
     if (!this.canUnlock(look)) return false;

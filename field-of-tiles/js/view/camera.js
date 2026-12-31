@@ -98,6 +98,11 @@ export class CameraRig {
     if (!calm() && !this.globe) Object.assign(this.look, { radius, stay });
   }
 
+  /** Is it showing you around right now? */
+  get showing() {
+    return this.look.stay > 0 || this.look.part > 0.02;
+  }
+
   /** Turn the globe by dragging. */
   drag(dx, dy) {
     const k = 1.4 / Math.min(this.size.x, this.size.y) / this.closerNow;

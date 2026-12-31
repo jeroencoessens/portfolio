@@ -2,10 +2,11 @@
 import { h, setText } from '../dom.js';
 import { duration } from '../format.js';
 import { icon } from '../icons.js';
-import { card, item, meter, rich, setMeter, sign, soft } from '../parts.js';
+import { badge, card, item, meter, rich, setMeter, sign, soft } from '../parts.js';
 import { fromSpace, picture } from '../pictures.js';
 import { BUILDINGS, LESSONS, VEHICLES } from '../../config/content.js';
 import { FRIENDS } from '../../config/daily.js';
+import { UNLOCKS, levelOf } from '../../config/levels.js';
 
 const NEAR = 6; // steps
 
@@ -13,12 +14,22 @@ const NEAR = 6; // steps
 export const effect = (name, ...text) => h('p.effect', {}, icon(name), h('span', {}, text));
 
 /** A tap brings you to a place: with the arrow when it is close by, otherwise by plane. */
-export const going = ({ trip }, tile, name) => (trip.isClose(tile)
+export const going = ({ game: { levels }, trip }, tile, name) => (trip.isClose(tile) || !levels.has('travel')
   ? { sign: 'walk', title: `Walk to ${name}`, onclick: () => trip.guideTo(tile) }
   : { sign: 'plane', title: `Fly to ${name}`, onclick: () => trip.goTo(tile) });
 
+/** One of these lessons is about it. */
+const calls = ({ guide }, ...ids) => (ids.includes(guide.active) ? '.calls' : '');
+
 /** Something more comes on a later day. */
 export const later = (day) => card(sign('lock'), `Day ${day}`, null, { kind: 'later' });
+
+/** What opens a few levels from now has its place already. A tap tells more. @param {{menu:string}} from */
+export function closed({ panels }, id, from) {
+  const { icon: name, name: title } = UNLOCKS.find((o) => o.id === id);
+  const props = { type: 'button', onclick: () => panels.open('level', { from }) };
+  return h('button.item.entry.closed', props, sign(name), h('b', {}, title), badge(levelOf(id)));
+}
 
 // ── People ────────────────────────────────────────────────────────────────
 
@@ -59,10 +70,10 @@ export function requestCard(app, request) {
 }
 
 /** What a region teaches. */
-export const lessonRow = ({ lessons }, region, note) => item(
+export const lessonRow = ({ lessons, levels }, region, note) => item(
   sign(lessons.known.has(region) ? 'check' : 'gift'),
   LESSONS[region].title,
-  [h('p', {}, rich(lessons.text(region))), note && soft(note)],
+  [levels.has(LESSONS[region].about) && h('p', {}, rich(lessons.text(region))), note && soft(note)],
   { kind: lessons.known.has(region) ? 'lesson.known' : 'lesson' },
 );
 
@@ -97,10 +108,11 @@ const starRow = (stars) => h(
 
 /** A region from space. Its ring is gold when you can pass a law or fetch a vehicle there. */
 export function regionCard({ game, panels, view }, { id, name }, here) {
-  const { guardians, laws, regions, stars } = game;
-  const waits = laws.ready(id) || guardians.list.some((g) => g.region === id && !g.claimed && !g.left);
-  return card(fromSpace(view, regions.view(id)), name, stars.on && starRow(stars.of(id)), {
-    id: `region-${id}`, kind: waits ? 'region.waits' : 'region', sign: here && 'travel',
+  const { guardians, laws, levels, regions, stars } = game;
+  const gift = levels.has('guardians') && guardians.list.some((g) => g.region === id && !g.claimed && !g.left);
+  const lesson = here ? calls(game, 'guardians', 'laws', 'stars') : '';
+  return card(fromSpace(view, regions.view(id)), name, stars.open && starRow(stars.of(id)), {
+    id: `region-${id}`, kind: `region${gift || laws.ready(id) ? '.waits' : ''}${lesson}`, sign: here && 'travel',
     onclick: () => panels.open('region', { region: id }),
   });
 }
@@ -123,5 +135,5 @@ export function guardianCard(app, { name, vehicle, claimed, left, tile }) {
   const lines = claimed ? null : left ? effect('liberate', String(left)) : effect('gift');
   return card(picture('vehicle', vehicle), VEHICLES[vehicle].name, lines, claimed
     ? { sign: 'check', tone: 'go' }
-    : { kind: left ? 'ahead' : 'waits', ...going(app, tile, `the ${name}`) });
+    : { kind: (left ? 'ahead' : 'waits') + calls(app.game, 'guardians'), ...going(app, tile, `the ${name}`) });
 }

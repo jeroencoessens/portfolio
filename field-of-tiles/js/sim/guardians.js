@@ -14,6 +14,7 @@ export class Guardians {
     }));
     this.looks = {}; // kind -> the vehicle in use
     this.refresh();
+    game.levels.onOpen('guardians', () => this.list.forEach((g) => g.claimed || g.left || this.#ready(g)));
   }
 
   /** Nearest dry tile without a farm. */
@@ -42,14 +43,18 @@ export class Guardians {
     for (const g of this.list) {
       if (g.claimed || !g.left) continue;
       g.left = this.farmsLeft(g).length;
-      if (!g.left) this.game.emit('guardian', { guardian: g, change: 'ready' });
+      if (!g.left && this.game.levels.has('guardians')) this.#ready(g);
     }
+  }
+  #ready(guardian) {
+    this.game.emit('guardian', { guardian, change: 'ready' });
   }
 
   /** The guardian on this tile who has something to give, if any. */
   readyAt(tile) {
-    return this.list.find((g) =>
-      !g.claimed && !g.left && (g.tile === tile || this.game.sphere.neighboursOf(g.tile).includes(tile)));
+    const { levels, sphere } = this.game;
+    const beside = (g) => g.tile === tile || sphere.neighboursOf(g.tile).includes(tile);
+    return levels.has('guardians') ? this.list.find((g) => !g.claimed && !g.left && beside(g)) : undefined;
   }
 
   claim(guardian) {

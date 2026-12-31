@@ -58,7 +58,7 @@ export class Pins {
 
   /** The most important first: where they are too close together you see those. */
   #list(map) {
-    const { game: { atlas, guardians, talks, tutorial }, app: { globe, start, trip, walker } } = this;
+    const { game: { atlas, guardians, levels, talks, tutorial }, app: { globe, start, trip, walker } } = this;
     const face = [picture('player', 'wolfer'), h('span', {}, 'You')];
     const you = () => this.#pin('wolfer', walker.tile, 'You are here', face, { go: () => trip.open || globe.leave() });
     const home = (o) => this.#pin('home', tutorial.home, 'Home', icon('home'), o);
@@ -78,11 +78,12 @@ export class Pins {
       const { image, sign, where } = trip.place;
       return [this.#pin('there', trip.tile, where, image ? picture(...image) : icon(sign), { go: null }), you()];
     }
+    if (!levels.has('travel')) return [you(), home()];
     return [
       you(),
       ...talks.people.filter(waits).map(person),
       home(),
-      ...guardians.list.filter((g) => !g.claimed).map((g) =>
+      ...guardians.list.filter((g) => levels.has('guardians') && !g.claimed).map((g) =>
         this.#pin('gift', g.tile, `${g.name}: ${VEHICLES[g.vehicle].name}`, icon(g.kind))),
       ...talks.people.filter((who) => !waits(who)).map(person),
       ...atlas.cities.map(city()),

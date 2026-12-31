@@ -32,6 +32,7 @@ export class Days {
     game.on('built', () => this.#step('BUILD'));
     game.on('levelup', ({ quiet }) => quiet || this.#step('GROW'));
     game.on('photo', () => this.#step('PHOTO'));
+    game.levels.onOpen('questions', () => this.#ask());
   }
 
   update(dt) {
@@ -44,7 +45,7 @@ export class Days {
     this.seen = now;
     if (!game.tutorial.done) return;
     const { today } = game;
-    const isNew = today !== this.day;
+    const isNew = game.levels.has('today') && today !== this.day;
     const wasAway = seconds > BREAK;
     if (wasAway) this.away = { seconds, gain: this.#earnAway(seconds) };
     if (isNew) this.#begin(today);
@@ -74,17 +75,18 @@ export class Days {
   }
 
   #begin(day) {
-    const { daily } = this.game.econ;
+    const { econ: { daily }, levels, requests } = this.game;
     this.day = day;
     this.count++;
     this.tally = {};
     this.visited.clear();
     this.ate = false;
     this.acted.clear();
-    this.game.requests.ask();
-    const kinds = [DAILY, ...TURNS[(this.count - 1) % TURNS.length]];
+    requests.ask();
+    const turns = TURNS.filter((kinds) => levels.has('photos') || !kinds.includes('PHOTO'));
+    const kinds = [DAILY, ...turns[(this.count - 1) % turns.length]];
     this.goals = kinds.map((kind) => ({ kind, progress: 0, target: daily[GOALS[kind].number] }));
-    if (!this.question || this.question.choice !== null) this.question = { id: this.#nextQuestion(), choice: null };
+    this.#ask();
     while (this.friends.length < this.#friendsBy(this.count)) this.#arrive();
   }
 
@@ -109,10 +111,12 @@ export class Days {
 
   // ── Question of the day ───────────────────────────────────────────────
 
-  #nextQuestion() {
+  /** A new one, unless the last one still waits for an answer. */
+  #ask() {
+    if (!this.game.levels.has('questions') || this.question?.choice === null) return;
     const fresh = QUESTIONS.find((q) => !this.asked.includes(q.id));
     const oldest = QUESTIONS.find((q) => q.id === this.asked[0]);
-    return (fresh ?? oldest ?? QUESTIONS[0]).id;
+    this.question = { id: (fresh ?? oldest ?? QUESTIONS[0]).id, choice: null };
   }
 
   /** Every answer earns the same. */
@@ -122,6 +126,7 @@ export class Days {
     this.asked = [...this.asked.filter((id) => id !== this.question.id), this.question.id];
     this.game.give('PITY', this.game.econ.daily.questionPity, -1, 'answer');
     this.game.emit('answered', { right: choice === QUESTIONS.find((q) => q.id === this.question.id).answer });
+    this.game.emit('learned');
   }
 
   /** You guessed a "What if", see config/whatif.js. @returns {boolean} true the first time */
@@ -129,6 +134,7 @@ export class Days {
     if (this.guessed.has(id)) return false;
     this.guessed.add(id);
     this.game.give('PITY', this.game.econ.daily.questionPity, -1, 'answer');
+    this.game.emit('learned');
     return true;
   }
 
@@ -161,6 +167,7 @@ export class Days {
     this.visited.add(id);
     this.trust[id] = Math.min(FRIENDS.find((f) => f.id === id).story.length, this.trust[id] + 1);
     this.game.give('PITY', this.game.econ.daily.visitPity, -1, 'visit');
+    this.game.emit('learned');
     return true;
   }
 
@@ -168,21 +175,24 @@ export class Days {
 
   /** A plant-based meal in real life. */
   eat() {
-    if (this.ate) return;
+    if (this.ate || !this.game.levels.has('real')) return;
     this.ate = true;
     this.meals++;
     this.game.give('CREDITS', this.game.econ.daily.mealCredits, -1, 'meal');
+    this.game.emit('acted');
   }
 
   /** Can this action still count today? */
   canAct(id) {
-    return this.game.econ.liberation.activismPerTile ? this.game.readyNear().length > 0 : !this.acted.has(id);
+    const { econ: { liberation }, levels } = this.game;
+    return levels.has('real') && (liberation.activismPerTile ? this.game.readyNear().length > 0 : !this.acted.has(id));
   }
   /** Something else you did, see ACTIONS. It also frees the purple tiles here. */
   act(id) {
     const { game } = this;
     const { activismPerTile, activismSteps, activismVotes, activismCredits } = game.econ.liberation;
     if (!this.canAct(id)) return false;
+    game.emit('acted');
     if (activismPerTile) return game.liberate(game.readyNear(), 'action') > 0;
     this.acted.add(id);
     game.give('VOTES', Math.max(activismVotes, game.worth(activismSteps)), -1, 'action');

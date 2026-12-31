@@ -1,6 +1,6 @@
 /**
  * Going somewhere. What is close you can walk to, following the arrow. Every flight asks first: a card says
- * where you would go, and it stays until you stand on the ground again.
+ * where you would go, and it stays until you stand on the ground again. Until you can fly there is always the arrow.
  */
 import { h, button } from './dom.js';
 import { full, plural } from './format.js';
@@ -48,8 +48,12 @@ export class Trip {
 
   // ── Where to ──────────────────────────────────────────────────────────
 
+  get #canFly() {
+    return this.game.levels.has('travel');
+  }
+
   goTo(tile) {
-    if (this.steps(tile) > THERE) return this.#ask(tile);
+    if (this.steps(tile) > THERE) return this.#canFly ? this.#ask(tile) : this.guideTo(tile);
     this.#prepare();
     const who = this.game.talks.at(tile);
     if (who) this.app.talk(who);
@@ -58,7 +62,7 @@ export class Trip {
 
   /** The arrow leads the way. */
   guideTo(tile) {
-    if (this.steps(tile) > FAR) return this.goTo(tile);
+    if (this.steps(tile) > FAR && this.#canFly) return this.goTo(tile);
     this.close();
     this.#prepare();
     this.app.compass.lead(tile);
@@ -209,6 +213,7 @@ export class Trip {
   /** Whoever you came for starts to talk, otherwise it says where you are. */
   #arrive({ at, who }) {
     const { app } = this;
+    app.game.emit('landed');
     if (who && app.game.talks.waits(who)) return app.talk(who);
     const action = { label: 'Fly back', go: () => this.goTo(this.last) };
     app.hud.notes.say(['You are ', h('b', {}, at)], { icon: 'travel', seconds: 8, now: true, action });

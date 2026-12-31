@@ -1,9 +1,9 @@
 /**
  * Stars that you earn in a region, in any order. They are a reward: no region waits for them.
- * All of them together open new kinds of buildings. Goals are in config/stars.js, numbers in economy.js.
+ * Goals are in config/stars.js, numbers in economy.js.
  */
 import { WILD } from '../config/content.js';
-import { COMPLETE, FIRST, OPENS, STARS } from '../config/stars.js';
+import { COMPLETE, FIRST, STARS } from '../config/stars.js';
 import { list } from './save.js';
 
 /** How far a goal is in a region, and what it takes. */
@@ -37,11 +37,16 @@ export class Stars {
     this.game = game;
     /** region -> ids, in the order in which you earned them */
     this.earned = new Map();
-    for (const [event, ids] of Object.entries(CHANGES)) game.on(event, (e) => this.on && this.#check(e, ids));
+    for (const [event, ids] of Object.entries(CHANGES)) game.on(event, (e) => this.open && this.#check(e, ids));
+    game.levels.onOpen('stars', () => this.on && game.regions.ids.forEach((region) => this.#check({ region })));
   }
 
   get on() {
     return this.game.econ.stars.on;
+  }
+  /** Do you know about them? */
+  get open() {
+    return this.on && this.game.levels.has('stars');
   }
 
   // ── What a region has ─────────────────────────────────────────────────
@@ -67,34 +72,16 @@ export class Stars {
     return this.game.regions.ids.reduce((sum, id) => sum + (COMPLETE.includes(id) ? STARS.length : FIRST), 0);
   }
 
-  // ── What they open ────────────────────────────────────────────────────
-
-  /** The number of stars that opens this kind of building, 0 for what is there from the start. */
-  needed(type) {
-    return this.on ? OPENS.indexOf(type) + 1 : 0;
-  }
-  /** What the next star opens, wherever you earn it, or null. */
-  get opening() {
-    const type = this.on ? OPENS[this.count] : undefined;
-    return type && !this.opened(type) ? type : null;
-  }
-  /** What you built before always stays open. */
-  opened(type) {
-    return this.count >= this.needed(type) || Object.keys(this.game.bought).some((key) => key.split(':')[0] === type);
-  }
-
   // ── Earning one ───────────────────────────────────────────────────────
 
+  /** @param {string[]} [ids] what can have changed. Without it you reached them before you knew about stars */
   #check({ tile, region = this.game.regions.of(tile) }, ids) {
     for (const star of this.of(region)) {
-      if (ids.includes(star.id) && !star.earned && star.progress >= star.target) this.#earn(region, star);
+      if (star.earned || star.progress < star.target || (ids && !ids.includes(star.id))) continue;
+      this.earned.set(region, [...this.in(region), star.id]);
+      this.game.give('CREDITS', this.game.econ.stars.credits, -1, 'star');
+      this.game.emit('star', { region, star: { ...star, earned: true }, quiet: !ids });
     }
-  }
-  #earn(region, star) {
-    const opens = this.opening;
-    this.earned.set(region, [...this.in(region), star.id]);
-    this.game.give('CREDITS', this.game.econ.stars.credits, -1, 'star');
-    this.game.emit('star', { region, star: { ...star, earned: true }, opens });
   }
 
   toSave() {

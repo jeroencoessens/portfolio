@@ -46,6 +46,7 @@
   --radius: 14px;
   --outer: 20px;
   --pill: 99px;
+  --hex: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); /* a tile */
   /* An arrow down, for lists of the browser. */
   --open: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 9 7 7 7-7' fill='none' stroke='%23bfc3ae' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   /* Sizes. */
@@ -127,6 +128,15 @@ button { font: inherit; }
 .amount .icon { width: 1.2em; height: 1.2em; color: var(--tint); }
 .btn:is(.go, .ready, .gold, :disabled) :is(.icon, .soft) { color: inherit; }
 
+/* A level of the player. */
+.badge {
+  display: grid; place-content: center; width: 27px; height: 31px; clip-path: var(--hex); background: #6b735d;
+  color: var(--ink); font-size: var(--small); line-height: 1; text-align: center;
+}
+/* It opens at a later level. */
+.closed :is(img, .sign) { filter: grayscale(1) brightness(.65); }
+.closed > b { color: var(--soft); }
+
 .count {
   min-width: 22px; padding: 1px 7px; border-radius: var(--pill); background: var(--gold); color: var(--gold-ink);
   font: 900 var(--small)/20px Lato, sans-serif; text-align: center;
@@ -199,6 +209,11 @@ input[type='checkbox']:checked {
 
 @media (hover: none) { kbd { display: none; } }
 /* ── Movement ────────────────────────────────────────────── */
+/* A lesson is about this. */
+.calls { animation: pulse 1.1s infinite; }
+@keyframes pulse { 50% { transform: scale(1.05); } }
+:is(.sheet, .calm) .calls:not(.xp) { outline: 3px solid var(--gold); outline-offset: 2px; }
+.calm :is(.calls, .rays) { animation: none; }
 @keyframes pop { from { opacity: 0; transform: scale(.7); } }
 /* Less of it, see motion.js. */
 .calm :is(*, *::before, *::after) { animation-duration: .01s !important; transition: none !important; }

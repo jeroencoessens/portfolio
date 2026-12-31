@@ -22,9 +22,19 @@ function steer(tile) {
   input.vector = far < 0.003 ? null : { x: x / far, y: y / far, boost: false, slow: false };
 }
 
+/** What the lesson is about, or the button that it begins with. */
+function learnToBuild() {
+  const { panels } = app;
+  (panels.el.querySelector('.calls') ?? panels.el.querySelector('footer .price:not(:disabled)'))?.click();
+  run(0.3);
+  if (app.game.guide.goal) app.game.guide.skip();
+  panels.close();
+}
+
 /** Pick something in the build menu: the cheapest for a mission, otherwise something that earns. */
 function build() {
   const { panels, game } = app;
+  if (game.guide.goal) return learnToBuild();
   const price = (b) => Number(b.ariaLabel.match(/, (\d+)/)[1]);
   const options = [...panels.el.querySelectorAll('footer .price:not(:disabled)')];
   const choice = game.missions.active?.kind === 'BUILD'
@@ -41,6 +51,24 @@ function talk() {
   const answer = panels.el.querySelector('.answers .btn');
   if (answer) answer.click();
   else panels.close();
+  run(0.3);
+}
+
+/** A new level. Its button works after a moment. */
+function levelup() {
+  run(0.6);
+  app.panels.el.querySelector('footer .btn').click();
+  run(0.3);
+}
+
+/** Open what the lesson points at. */
+function follow({ tool }) {
+  const { game: { guide }, globe, panels } = app;
+  document.querySelector('.tool.calls, .question .calls')?.click();
+  run(0.3);
+  panels.close();
+  globe.leave();
+  if (guide.goal?.tool === tool) guide.skip(); // it takes more than a look
   run(0.3);
 }
 
@@ -75,7 +103,7 @@ export function play(minutes, until = () => false) {
   const events = {};
   for (const type of [
     'built', 'freed', 'levelup', 'promoted', 'mission', 'species', 'photo', 'guardian', 'ready', 'blocked', 'visitor',
-    'talked',
+    'talked', 'level', 'lesson',
   ]) {
     game.on(type, (e) => {
       const name = [type, e.change, e.type].filter(Boolean).join(' ');
@@ -86,10 +114,14 @@ export function play(minutes, until = () => false) {
   while (game.playTime < end && !until()) {
     app.reveal.el?.querySelector('.go').click();
     if (app.panels.name) {
-      ({ build, talk }[app.panels.name] ?? look)();
+      ({ build, levelup, talk }[app.panels.name] ?? look)();
       continue;
     }
-    const goal = game.tutorial.goal();
+    const goal = game.tutorial.goal() ?? game.guide.goal;
+    if (goal?.tool) {
+      follow(goal);
+      continue;
+    }
     const can = (id) => app.hud.actions.list.some((b) => b.id === id && !b.disabled);
     if (can('photo')) app.act('photo');
     if (can('guardian')) app.act('guardian');
@@ -105,7 +137,8 @@ export function play(minutes, until = () => false) {
   }
   app.input.vector = null;
   return {
-    seconds: Math.round(game.playTime), freed: game.freed, buildings: game.buildings.size, ...game.resources,
+    seconds: Math.round(game.playTime), level: game.levels.level, freed: game.freed, buildings: game.buildings.size,
+    ...game.resources,
     partners: [...game.partners.values()].map((p) => `${p.advisor ? 'Advisor' : 'Partner'} ${p.reach}`), events,
   };
 }

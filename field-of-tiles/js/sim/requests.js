@@ -16,6 +16,7 @@ export class Requests {
     game.on('freed', ({ tile }) => {
       for (const o of [...this.open]) if (this.about(o.who).free && this.fits(o.who, tile)) this.#step(o);
     });
+    game.levels.onOpen('requests', () => this.ask());
   }
 
   /** What they ask for. */
@@ -66,16 +67,16 @@ export class Requests {
 
   /** Farmers you know and animals you spotted, unless it is there already. */
   #canAsk(request) {
-    const { buildings, stars, wildlife } = this.game;
+    const { buildings, levels, wildlife } = this.game;
     const { who, build } = request;
-    if (this.done.includes(who) || this.asks(who) || (build && !stars.opened(kindOf(build)))) return false;
+    if (this.done.includes(who) || this.asks(who) || (build && !levels.has(kindOf(build)))) return false;
     const known = this.farmer(who)?.done || wildlife.regions.get(HOMES[who])?.spotted.has(who);
     return known && this.place(who) !== undefined &&
       ![...buildings.keys()].some((t) => this.#isWished(request, t) && this.fits(who, t));
   }
   /** A new day: one more, if there is room. */
   ask() {
-    if (this.open.length >= this.game.econ.requests.open) return;
+    if (!this.game.levels.has('requests') || this.open.length >= this.game.econ.requests.open) return;
     const next = REQUESTS.find((r) => this.#canAsk(r));
     if (next) this.open.push({ who: next.who, progress: 0 });
   }

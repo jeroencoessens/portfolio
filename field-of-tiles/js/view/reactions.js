@@ -27,7 +27,7 @@ export function react(view, game) {
 
   const reactions = {
     resource({ type, amount, tile, reason }) {
-      if (tile < 0 || amount <= 0 || !GATHERED.has(reason)) return;
+      if (tile < 0 || amount <= 0 || !GATHERED.has(reason) || !game.levels.has(type)) return;
       const insight = type === 'PITY';
       const n = Math.min(4, 1 + Math.floor(Math.log2(amount)));
       for (let i = 0; i < n; i++) {

@@ -1,10 +1,10 @@
-/** The end of the tutorial: one look at the whole planet. */
+/** One look at the whole planet, after the tutorial. */
 import { h, button } from './dom.js';
 import { approx } from './format.js';
 import { sourceLine, toggle } from './parts.js';
 import { LIVESTOCK } from '../config/facts.js';
 
-const ENJOY = 2.3; // seconds for the moment itself
+const ENJOY = 2.3; // seconds for the moment itself, when there is no level that shows it
 
 export class Reveal {
   constructor(app) {
@@ -17,17 +17,17 @@ export class Reveal {
     this.close();
     this.wait = 0;
     game.on('tutorial', ({ done, skipped }) => {
-      if (done && !skipped) this.wait = ENJOY;
+      if (done && !skipped && !game.levels.on) this.wait = ENJOY;
     });
   }
 
   update(dt) {
     if (this.wait <= 0) return;
     this.wait -= dt;
-    if (this.wait <= 0) this.#show();
+    if (this.wait <= 0) this.show();
   }
 
-  #show() {
+  show() {
     const { app } = this;
     app.panels.close();
     app.hud.notes.clear();
@@ -57,5 +57,6 @@ export class Reveal {
     this.el.remove();
     this.el = null;
     this.app.layout.update();
+    this.app.hud.tools.bounce('planet'); // where you find it again
   }
 }

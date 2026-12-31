@@ -40,7 +40,7 @@ export class Questions {
   /** Ask what belongs to a moment, `delay` seconds from now. @param {string} when see facts.js */
   offer(when, delay = 0) {
     const fact = FACTS.find((f) => f.when === when);
-    if (!fact || !this.game.tutorial.done) return;
+    if (!fact || !this.game.levels.has('questions')) return;
     if (this.offered.has(fact.id) || this.app.settings.facts.includes(fact.id)) return;
     if (!this.next || delay <= this.next.delay) this.next = { fact, delay };
   }
@@ -55,16 +55,31 @@ export class Questions {
     this.fact = null;
   }
   #read() {
-    const { app, fact } = this;
+    const { app: { panels }, fact } = this;
     this.#close();
-    app.settings.facts.push(fact.id);
+    this.read(fact.id);
+    panels.open('info', { ...fact, fact: fact.id });
+  }
+  /** You read this answer, here or in the Planet menu. */
+  read(id) {
+    const { app, game } = this, { facts } = app.settings;
+    if (facts.includes(id)) return;
+    facts.push(id);
     app.saveSettings();
-    app.panels.open('info', { ...fact, fact: fact.id });
+    game.emit('learned');
+  }
+
+  /** The lesson about questions brings one that you did not read yet. */
+  #teach() {
+    const { facts } = this.app.settings;
+    this.#open({ fact: FACTS.find((f) => f.when && !facts.includes(f.id)) ?? FACTS[0] });
   }
 
   update(dt) {
-    const { app: { globe, panels } } = this;
-    const quiet = !globe.open && !panels.name;
+    const { app: { globe, panels }, game: { guide } } = this;
+    const quiet = !globe.open && !panels.name, called = guide.goal?.tool === 'question';
+    if (called && quiet) this.#teach();
+    this.button.classList.toggle('calls', called);
     if (this.next && quiet && (this.next.delay -= dt) <= 0 && !this.fact) {
       this.#open(this.next);
       this.next = null;

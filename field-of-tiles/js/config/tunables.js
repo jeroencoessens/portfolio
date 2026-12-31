@@ -1,6 +1,7 @@
 /** The numbers of economy.js in the Economy Lab: [path, label, min, max, step, help]. */
 import { OUR_CHANGES, UNITY_ECONOMY } from './economy.js';
 import { BUILDINGS, BUILD_ORDER, REGIONS, RESOURCES, STYLES, TRADES, WILD } from './content.js';
+import { EARNS } from './levels.js';
 
 const { build, income, looks, trades, wildlife } = UNITY_ECONOMY;
 const called = (resource) => RESOURCES[resource].name.toLowerCase();
@@ -16,6 +17,21 @@ const lesson = (region, label, max, step, help = '') => [
 ];
 
 export const TUNABLES = [
+  {
+    id: 'levels',
+    title: 'Levels',
+    about: 'What you do brings XP, and every level opens something new. Not in Unity.',
+    items: [
+      ['levels.on', 'Open one thing at a time', 0, 1, 1, 'Off opens everything after the tutorial, as in Unity.'],
+      ['levels.first', 'XP from level 2 to 3', 1, 1000, 1, ''],
+      ['levels.more', 'More XP for each level after it', 0, 200, 1, ''],
+      ['levels.growth', 'Cost multiplier per level at the end', 1, 3, 0.05, 'Once everything is open.'],
+      ['levels.steps', 'Gift with every level, in farm steps', 0, 500, 5, ''],
+      ['levels.pity', `Gift with every level: ${insight}`, 0, 500, 5, ''],
+      ['levels.credits', 'Mission credits per level at the end', 0, 20, 1, 'Once everything is open.'],
+      ...EARNS.map(([id, , name]) => [`xp.${id}`, `XP: ${name}`, 0, 500, 1, '']),
+    ],
+  },
   {
     id: 'farm', title: 'Winning over farms', about: 'The core action: standing on a red tile.',
     items: [
@@ -283,9 +299,9 @@ export const TUNABLES = [
   {
     id: 'stars',
     title: 'Stars',
-    about: 'Up to five in every region. Each one opens a new kind of building. Not in Unity.',
+    about: 'Up to five in every region. Not in Unity.',
     items: [
-      ['stars.on', 'Stars in every region', 0, 1, 1, 'Off opens every building from the start, as in Unity.'],
+      ['stars.on', 'Stars in every region', 0, 1, 1, ''],
       ['stars.farmShare', 'First star: part of the farms', 0, 1, 0.01, '0.1 is a tenth of the region.'],
       ['stars.farmsMost', 'First star: at most this many farms', 1, 500, 5, ''],
       ['stars.species', 'Second star: kinds of animals', 1, 9, 1, 'Photographed in that region.'],
@@ -389,6 +405,9 @@ export const TUNABLES = [
   },
 ];
 
+/** Everything at once, for whoever only has a moment. */
+const OPEN = Object.fromEntries(Object.entries(OUR_CHANGES).filter(([path]) => path !== 'levels.on'));
+
 /** Each lists what differs from Unity. */
 export const PRESETS = [
   {
@@ -401,7 +420,7 @@ export const PRESETS = [
     name: 'Quick demo',
     about: 'For showing the whole loop in ten minutes.',
     changes: {
-      ...OUR_CHANGES, 'farm.hits': 3, 'farm.hitInterval': 0.35, 'pity.interval': 1, 'liberation.pityCost': 1,
+      ...OPEN, 'farm.hits': 3, 'farm.hitInterval': 0.35, 'pity.interval': 1, 'liberation.pityCost': 1,
       'partner.baseCost': 15, 'partner.levelDelay': 1.5, 'income.interval': 10, 'build.inside.ADVISOR.cost': 300,
       'build.inside.PARTNER.cost': 150, 'missions.build': 2, 'missions.liberate': 3, 'movement.sprint': 8.5,
       'movement.farSprint': 13,

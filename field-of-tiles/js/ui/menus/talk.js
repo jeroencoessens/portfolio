@@ -13,10 +13,11 @@ function outcome({ name }, { partner, tiles }) {
 
 /** @param {{id:string, from?:{menu:string}}} o with a menu to go back to you only came to read */
 export function talk(app, { id, from }) {
-  const { game: { lessons, requests, talks }, panels, trip } = app;
+  const { game: { lessons, levels, requests, talks }, panels, trip } = app;
   const who = talks.who(id), asked = requests.asks(id);
   const { name, place, region, open, answers, change, fact, source, look, tile } = who;
-  const body = h('div.talk');
+  const body = h('div.talk'), foot = h('div');
+  const travels = levels.has('travel'); // what a region teaches and where to go next is for later
 
   function say(i) {
     const result = talks.say(who, i);
@@ -39,6 +40,9 @@ export function talk(app, { id, from }) {
     body.replaceChildren(...(asked && !result
       ? [meet(requests.about(id).ask), wish(app.game, asked), old()]
       : [meet(open), ...before]));
+    if (who.done && !from && !travels) {
+      foot.replaceChildren(button('Continue', { tone: 'go', onclick: () => panels.close() }));
+    }
   }
 
   const questions = () => h('div.answers.column', {}, answers.map(({ say: text }, i) =>
@@ -48,11 +52,10 @@ export function talk(app, { id, from }) {
     const lesson = result ? result.lesson : lessons.known.has(region) && region;
     return [
       result && h('div.row.result', {}, amount('PITY', result.pity, { sign: true }), h('b', {}, outcome(who, result))),
-      lesson &&
-        lessonRow(app.game, lesson, result && 'Now it works everywhere'),
+      travels && lesson && lessonRow(app.game, lesson, result && 'Now it works everywhere'),
       change && h('p', {}, change),
       fact && h('div.box', {}, h('b', {}, 'In real life'), h('p', {}, fact), sourceLine(source)),
-      from ? back() : next(),
+      from ? back() : travels && next(),
     ];
   }
 
@@ -69,5 +72,5 @@ export function talk(app, { id, from }) {
   }
 
   draw();
-  return { title: name, place, brief: true, body };
+  return { title: name, place, brief: true, body, foot };
 }

@@ -13,6 +13,8 @@ import { Lessons } from './lessons.js';
 import { Laws } from './laws.js';
 import { Regions } from './regions.js';
 import { Stars } from './stars.js';
+import { Levels } from './levels.js';
+import { Guide } from './guide.js';
 import { Atlas } from './atlas.js';
 import { Tutorial } from './tutorial.js';
 import { Wild } from './wild.js';
@@ -80,6 +82,7 @@ export class Game {
     this.contact = new Map(); // tile -> seconds since its last step
     this.autoTimer = 0; // seconds until auto-walk costs insight again
 
+    this.levels = new Levels(this);
     this.lessons = new Lessons(this);
     this.missions = new Missions(this);
     this.wildlife = new Wildlife(this);
@@ -95,6 +98,11 @@ export class Game {
     this.talks = new Talks(this);
     this.requests = new Requests(this);
     this.workshop = new Workshop(this);
+    this.guide = new Guide(this);
+    this.levels.onOpen('missions', () => {
+      const [first] = [...this.partners.values()].filter((p) => !p.hadMission).sort((a, b) => b.reach - a.reach);
+      if (first) this.#giveMission(first);
+    });
   }
 
   // ── Events ────────────────────────────────────────────────────────────
@@ -278,6 +286,7 @@ export class Game {
     this.days.update(dt);
     this.wild.update(dt);
     this.talks.update(dt, player.flying);
+    this.guide.update(dt);
     if (player.auto && player.moving) {
       this.autoTimer -= dt;
       if (this.autoTimer <= 0) {
@@ -498,15 +507,16 @@ export class Game {
 
   /** The same with the numbers from the economy file. */
   #choices(tile) {
-    const { build, tutorial } = this.econ;
+    const { econ: { build, tutorial }, levels } = this;
     if (this.tutorial.current === 'partner') {
       return [{ type: 'PARTNER', resource: 'PITY', cost: tutorial.partnerCost, growth: 0 }];
     }
     if (this.tutorial.current) return [{ type: 'FOREST', resource: 'SIGNUPS', cost: tutorial.forestCost, growth: 0 }];
     if (!this.reach[tile]) {
-      return Object.entries(build.outside).map(([resource, o]) => ({ type: 'PARTNER', resource, ...o }));
+      return Object.entries(build.outside).filter(([resource]) => levels.has(resource))
+        .map(([resource, o]) => ({ type: 'PARTNER', resource, ...o }));
     }
-    const possible = ({ type }) => this.stars.opened(type) && (this.clock || !(type in WILD));
+    const possible = ({ type }) => levels.has(type) && (this.clock || !(type in WILD));
     return Object.entries(build.inside).map(([type, o]) => ({ type, ...o })).filter(possible);
   }
 
@@ -622,7 +632,7 @@ export class Game {
     if (!learning) {
       if (p.resource === 'SIGNUPS') this.give('VOTES', this.powers.SIGNUPS, p.tile, 'levelup');
       else this.give('CREDITS', this.econ.partner.creditsGrow ? this.powers.VOTES : 1, p.tile, 'levelup');
-      if (!p.hadMission) this.#giveMission(p);
+      if (!p.hadMission && this.levels.has('missions')) this.#giveMission(p);
     }
     this.emit('levelup', { partner: p, quiet });
   }
@@ -663,7 +673,7 @@ export class Game {
     return this.econ.trades[id].daily && this.traded[id] === today;
   }
   canTrade(id, today = this.today) {
-    if (!this.econ.trades[id].on || this.isTaken(id, today)) return false;
+    if (!this.econ.trades[id].on || !this.levels.has('shop') || this.isTaken(id, today)) return false;
     return Object.entries(this.offer(id).give).every(([type, n]) => this.resources[type] >= n);
   }
 
@@ -718,6 +728,8 @@ export class Game {
       requests: this.requests.toSave(),
       stars: this.stars.toSave(),
       workshop: this.workshop.toSave(),
+      levels: this.levels.toSave(),
+      guide: this.guide.toSave(),
       walker: this.walker?.toSave(), // set by the page
     };
   }
@@ -756,6 +768,8 @@ export class Game {
     this.wildlife.load(data.wildlife);
     this.guardians.load(data.guardians, data.looks);
     if (data.tutorial) this.tutorial.load(data.tutorial);
+    this.levels.load(data.levels);
+    this.guide.load(data.guide);
     if (this.clock) this.clock.ahead = Number(data.ahead) || 0;
     this.days.load(data.days);
     this.wild.load(data.wild);

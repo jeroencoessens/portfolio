@@ -43,6 +43,9 @@ export const amount = (type, n, { sign = false } = {}) =>
 /** @param {Record<string, number>} list resource -> how much */
 export const amounts = (list, options) => Object.entries(list).map(([type, n]) => amount(type, n, options));
 
+/** A level of the player, in the shape of a tile. */
+export const badge = (level) => h('b.badge', { title: `Level ${level}` }, String(level));
+
 /** How rare an animal is: one to three gems. */
 export const rarity = (name) => {
   const n = 1 + ['common', 'uncommon', 'rare'].indexOf(name);
@@ -222,6 +225,7 @@ export const choice = (label, options, chosen, pick, kind = 'seg') => h(
 
 /**
  * Parts of a menu behind tabs, of which you see one at a time. A part is made when you open it.
+ * A single one has no tab.
  * @param {{id:string, name:string, make:() => any[]}[]} parts
  */
 export function tabs(parts, shown) {
@@ -237,5 +241,5 @@ export function tabs(parts, shown) {
     parts.map(({ id, name }) => h('button', { type: 'button', role: 'tab', onclick: () => open(id) }, name)),
   );
   open(shown);
-  return [bar, inside];
+  return parts.length > 1 ? [bar, inside] : inside;
 }

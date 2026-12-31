@@ -154,6 +154,7 @@ export class Characters {
   }
 
   #updateGuardians(dt, player) {
+    if (!this.game.levels.has('guardians')) return;
     for (const g of this.guardians) {
       const { guardian } = g;
       const at = this.place.position(guardian.tile), near = at.distanceTo(player) < NEAR;

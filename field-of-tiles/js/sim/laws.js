@@ -72,8 +72,9 @@ export class Laws {
   }
   /** Is there one that you can pay for here? */
   ready(region) {
-    return this.regions.includes(region) && this.in(region).length < LAWS.length &&
-      this.game.resources.VOTES >= this.price(region);
+    const { levels, resources } = this.game;
+    return levels.has('laws') && this.regions.includes(region) && this.in(region).length < LAWS.length &&
+      resources.VOTES >= this.price(region);
   }
 
   /** Is there one for the region of this tile? */

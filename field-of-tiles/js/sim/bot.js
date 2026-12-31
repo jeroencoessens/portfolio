@@ -128,7 +128,7 @@ export class Bot {
 
   /** Something to buy once: a better kind of building, or a look. */
   #shop() {
-    const { game: { econ, resources, stars, workshop }, game } = this;
+    const { game: { econ, levels, resources, workshop }, game } = this;
     const cheap = ({ resource, cost }) => resource === 'CREDITS' || cost * 3 < resources[resource];
     const better = Object.keys(STYLES).find((type) => {
       if (!workshop.canSpare(type) || !game.count(type)) return false;
@@ -137,7 +137,7 @@ export class Bot {
       return cheap({ resource: 'PITY', cost }) || this.#pays(cost, 'PITY', more, type);
     });
     if (better) return workshop.improve(better);
-    const look = Object.keys(STYLES).filter((type) => stars.opened(type)).flatMap((type) => STYLES[type])
+    const look = Object.keys(STYLES).filter((type) => levels.has(type)).flatMap((type) => STYLES[type])
       .find((id) => workshop.canUnlock(id) && cheap(workshop.offer(id)));
     return look !== undefined && workshop.unlock(look);
   }
@@ -163,6 +163,8 @@ export class Bot {
     const { game } = this;
     const { econ, sphere } = game;
     const here = this.tile;
+
+    if (game.levels.up()) return this.wait(REACTION);
 
     const next = game.readyNear()[0] ?? game.nearest(here, (t) => game.state[t] === STATE.READY, 6);
     if (next !== undefined) {

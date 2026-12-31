@@ -14,10 +14,16 @@ const GAINS = {
       action: Math.max(activismVotes, game.worth(activismSteps)),
     };
   },
-  CREDITS: ({ econ: { daily, liberation, missions, stars } }) => ({
+  CREDITS: ({ econ: { daily, levels, liberation, missions, stars } }) => ({
     mission: missions.credits, star: stars.on ? stars.credits : 0, goal: daily.goalCredits, meal: daily.mealCredits,
-    action: liberation.activismCredits, levelup: 1,
+    action: liberation.activismCredits, levelup: 1, level: levels.on ? levels.credits : 0,
   }),
+};
+
+/** Reason -> what has to be open for it, see config/levels.js. */
+const NEEDS = {
+  talk: 'people', visit: 'today', goal: 'today', wild: 'wild', improve: 'better', walk: 'walk', law: 'laws',
+  look: 'looks', mission: 'missions', star: 'stars', meal: 'real', action: 'real', level: 'real',
 };
 
 /**
@@ -27,11 +33,12 @@ const GAINS = {
 
 /** @param {string} type a key of RESOURCES @returns {{from:Way[], to:Way[]}} */
 export function ways(game, type) {
-  const { econ: { income, looks, workshop }, stars } = game, { from, to } = WAYS[type];
+  const { econ: { income, looks, workshop }, levels } = game, { from, to } = WAYS[type];
+  const known = ([, , reason]) => levels.has(NEEDS[reason]);
   const earnings = game.earnings(), gains = GAINS[type](game);
   const off = { look: !looks.on, improve: workshop.levels < 2 };
-  const buildings = Object.keys(STYLES).filter((id) => income[id]?.resource === type && stars.opened(id));
-  const moments = from.filter(([, , reason]) => gains[reason] !== 0);
+  const buildings = Object.keys(STYLES).filter((id) => income[id]?.resource === type && levels.has(id));
+  const moments = from.filter(known).filter(([, , reason]) => gains[reason] !== 0);
   return {
     from: [
       ...buildings.map((building) => ({
@@ -39,6 +46,6 @@ export function ways(game, type) {
       })),
       ...moments.map(([icon, name, reason]) => ({ icon, name, reason, n: gains[reason] })),
     ],
-    to: to.filter(([, , reason]) => !off[reason]).map(([icon, name, reason]) => ({ icon, name, reason })),
+    to: to.filter(known).filter(([, , reason]) => !off[reason]).map(([icon, name, reason]) => ({ icon, name, reason })),
   };
 }

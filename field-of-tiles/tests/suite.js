@@ -9,18 +9,21 @@ import { packSave, parseSave, SaveStore } from '../js/sim/save.js';
 import { Walker } from '../js/sim/walker.js';
 import { Clock, HOUR } from '../js/sim/clock.js';
 import { ways } from '../js/sim/ways.js';
+import { STEPS } from '../js/sim/guide.js';
 import {
   OUR_CHANGES, STANDARD, UNITY_ECONOMY, applyChanges, differences, fill, getChanges, getPath, standardEconomy,
 } from '../js/config/economy.js';
 import {
-  ACTIONS, BUILDINGS, BUILD_ORDER, CITIES, FILLER_SPECIES, GUARDIANS, HINTS, LESSONS, PLANET_SIZES, REGIONS, RESCUED,
+  ACTIONS, BUILDINGS, BUILD_ORDER, CITIES, FILLER_SPECIES, GUARDIANS, HINTS, KINDS, LESSONS, PLANET_SIZES, REGIONS,
+  RESCUED,
   RESOURCES, SOLID, STYLES, TUTORIAL, VEHICLES, WAYS, WILD,
 } from '../js/config/content.js';
 import { FRIENDS, GOALS, QUESTIONS } from '../js/config/daily.js';
 import { DAY, HOURS } from '../js/config/look.js';
 import { FARMERS, LOCALS, WORRIES } from '../js/config/farmers.js';
 import { LAWS } from '../js/config/laws.js';
-import { COMPLETE, OPENS, STARS } from '../js/config/stars.js';
+import { COMPLETE, STARS } from '../js/config/stars.js';
+import { EARNS, LAST, UNLOCKS, levelOf } from '../js/config/levels.js';
 import { REQUESTS } from '../js/config/requests.js';
 import { PRESETS, TUNABLES } from '../js/config/tunables.js';
 import { Pace } from '../js/view/pace.js';
@@ -52,10 +55,10 @@ function newGame({ e = econ(), skip = true, seed = 7 } = {}) {
   return g;
 }
 /** A game with its own clock. `later(hours)` closes it and opens it again after that time. */
-function dailyGame() {
+function dailyGame(e = econ()) {
   let time = new Date(2026, 5, 1, 9).getTime();
   const clock = new Clock(() => time);
-  const g = new Game({ sphere, world, econ: econ(), random: mulberry32(7), clock });
+  const g = new Game({ sphere, world, econ: e, random: mulberry32(7), clock });
   g.tutorial.skip();
   g.resources.SIGNUPS = 10000;
   const later = (hours) => {
@@ -1435,7 +1438,7 @@ export const tests = [
   ['The shop names every way to earn and to use a resource', () => {
     const types = Object.keys(RESOURCES), used = new Set();
     // What your buildings bring, first steps and small extras are not in the lists.
-    const small = ['income', 'away', 'trade', 'tutorial', 'request', 'answer', 'wild', 'mission'];
+    const small = ['income', 'away', 'trade', 'tutorial', 'request', 'answer', 'wild', 'mission', 'level'];
     for (const e of [standardEconomy, econ()]) {
       const g = newGame({ e: structuredClone(e), skip: false });
       g.on('resource', ({ type, amount, reason }) => used.add(`${type} ${amount > 0 ? 'from' : 'to'} ${reason}`));
@@ -1457,9 +1460,9 @@ export const tests = [
     equal([...used].filter((way) => !named.includes(way) && !small.includes(way.split(' ')[2])), [], 'not named');
   }],
 
-  ['What a star opens costs a lot more than the one before', () => {
-    const { build: { inside }, income, looks, workshop } = standardEconomy;
-    const kinds = ['FOREST', ...OPENS], insight = 15; // signups that one insight is worth
+  ['What opens later costs a lot more than the one before', () => {
+    const { build: { inside }, income, looks, workshop } = standardEconomy, insight = 15; // signups that one is worth
+    const kinds = Object.keys(STYLES).filter((type) => type !== 'CROPS').sort((a, b) => levelOf(a) - levelOf(b));
     const price = ({ cost, resource }) => cost * (resource === 'PITY' ? insight : 1);
     const steps = (list) => list.slice(1).map((n, i) => n / list[i]);
     const ladders = {
@@ -1617,7 +1620,7 @@ export const tests = [
     equal(open({ africa: ['cages', 'cages', 'gone', null] }), { africa: ['cages'] });
   }],
 
-  ['Stars come in any order, and open new buildings one by one', () => {
+  ['Stars come in any order and any region', () => {
     const e = econ();
     e.stars.on = true;
     const g = newGame({ e });
@@ -1626,9 +1629,8 @@ export const tests = [
     equal([here, stars.of(here).length, stars.of(other).length], ['europe', STARS.length, 2]);
     equal(stars.total, STARS.length + 2 * (regions.ids.length - COMPLETE.length));
     const site = freeSite(g);
-    const open = () => OPENS.filter((type) => g.buildOptions(site).some((o) => o.type === type)).length;
     const news = [];
-    g.on('star', ({ region, star, opens }) => news.push([region, star.id, opens]));
+    g.on('star', ({ region, star }) => news.push([region, star.id]));
     const free = (region, n) => {
       const left = regions.tiles[region].filter((t) => g.state[t] < STATE.FREED).slice(0, n);
       for (const t of left) g.state[t] = STATE.READY;
@@ -1639,18 +1641,18 @@ export const tests = [
       wildlife.photograph();
     });
 
-    equal([open(), stars.next(here).id], [0, 'farms'], 'the rest you can build from the start');
-    const { target } = stars.next(here);
+    const { id, target } = stars.next(here);
+    equal(id, 'farms', 'the first one');
     equal(target, Math.min(e.stars.farmsMost, Math.ceil(regions.farms(here) * e.stars.farmShare)));
     free(here, target - regions.freed[here] - 1);
     equal([news.length, stars.next(here).progress], [0, target - 1], 'almost');
     free(here, 1);
-    equal([news, open(), resources.CREDITS], [[[here, 'farms', OPENS[0]]], 1, e.stars.credits]);
+    equal([news, resources.CREDITS], [[[here, 'farms']], e.stars.credits]);
     meet(other);
-    equal([news.at(-1), open(), stars.count], [[other, 'photos', OPENS[1]], 2, 2], 'in any order and any region');
+    equal([news.at(-1), stars.count], [[other, 'photos'], 2], 'in any order and any region');
     resources.VOTES = 1e6;
     g.laws.pass(here, 'cages');
-    equal([news.at(-1), open()], [[here, 'law', OPENS[2]], 3]);
+    equal(news.at(-1), [here, 'law']);
 
     const group = [site];
     for (const t of group) {
@@ -1665,16 +1667,169 @@ export const tests = [
     });
     regions.count();
     free(here, Infinity);
-    equal([news.at(-1), stars.next(here).id, open()], [[here, 'all', null], 'photos', OPENS.length], 'all are open');
+    equal([news.at(-1), stars.next(here).id], [[here, 'all'], 'photos']);
 
-    const again = (stars, more) => new Game({ sphere, world, econ: e }).load({ ...saved(g), stars, ...more }).stars;
+    const again = (stars) => new Game({ sphere, world, econ: e }).load({ ...saved(g), stars }).stars;
     equal(again(saved(g).stars).toSave(), stars.toSave(), 'after loading');
     equal(again(undefined).count, 4, 'an older planet has what it earned, except for wild places without a clock');
     const broken = [{}, [1], { europe: 'farms', nowhere: ['farms'], africa: ['law', 'gone'] }];
     for (const data of broken) equal(again(data).count, 0);
-    const built = again({}, { bought: { 'TOWNSHIP:SIGNUPS': 1 } });
-    equal(built.opened('TOWNSHIP'), true, 'what you built before stays open');
-    equal([newGame().stars.opened('NEW_TECH'), newGame().stars.needed('NEW_TECH')], [true, 0], 'off in Unity');
+  }],
+
+  ['Every level opens something, and everything has one level', () => {
+    const all = UNLOCKS.flatMap(({ id, also = [], opens = [] }) => [id, ...also, ...opens]);
+    equal(new Set(all).size, all.length, 'once');
+    equal([LAST, levelOf(UNLOCKS[0].id), levelOf(UNLOCKS.at(-1).id)], [UNLOCKS.length + 1, 2, LAST]);
+    for (const { id, icon, name, text, lesson = [], also = [] } of UNLOCKS) {
+      ok(icon in ICONS && name && text, `${id} needs an icon, a name and a text`);
+      equal(lesson.length, STEPS[id]?.steps.length ?? 0, `steps of ${id}`);
+      ok(also.every((type) => type in BUILDINGS), `${id}: ${also}`);
+    }
+    const start = [...KINDS.flat(), ...Object.keys(RESOURCES)].filter((id) => levelOf(id) === 1);
+    equal(start, ['FOREST', 'SIGNUPS', 'PITY'], 'from the start');
+    ok(levelOf('VOTES') < levelOf('CREDITS'), 'the rarest comes last');
+    equal(EARNS.map(([id]) => id).sort(), Object.keys(UNITY_ECONOMY.xp).sort());
+    for (const [id, icon, , needs] of EARNS) ok(icon in ICONS && (!needs || all.includes(needs)), id);
+  }],
+
+  ['What you do brings XP, and a level waits until somebody looks', () => {
+    const e = structuredClone(standardEconomy), g = newGame({ e, skip: false }), { levels, resources } = g;
+    const seen = [];
+    g.on('level', ({ level, opens }) => seen.push([level, opens[0]]));
+    const farm = farmInReach(newGame({ e }));
+    g.state[farm] = STATE.READY;
+    g.liberate([farm], 'gift');
+    equal([levels.due, levels.up(), levels.xp], [false, null, 0], 'not in the tutorial');
+    g.tutorial.skip();
+    equal([levels.level, levels.due, levels.has('planet')], [1, true, false], 'it waits');
+    const before = { ...resources };
+    equal([levels.up().opens, levels.up()], [['planet'], null]);
+    equal([levels.has('planet'), levels.has('photos')], [true, false]);
+    equal([resources.SIGNUPS - before.SIGNUPS, resources.PITY - before.PITY],
+      [g.worth(e.levels.steps), e.levels.pity], 'a gift');
+
+    const xp = (act) => {
+      const had = levels.xp;
+      act();
+      return levels.xp - had;
+    };
+    const spot = freeSite(g);
+    g.state[spot] = STATE.READY;
+    equal(xp(() => g.liberate([spot], 'gift')), e.xp.free);
+    resources.SIGNUPS = 1e6;
+    equal(xp(() => g.build(spot, 'FOREST', 'SIGNUPS')), e.xp.build);
+    equal(xp(() => g.grow([...g.partners.values()][0])), e.xp.grow);
+    equal(xp(() => g.emit('photo', { isNew: false })), 0, 'the same animal again');
+    levels.xp = levels.need - 1;
+    equal(levels.due, false);
+    xp(() => g.emit('photo', { isNew: true }));
+    equal([levels.due, levels.up().level, levels.xp], [true, 3, e.xp.photo - 1], 'the rest is kept');
+    equal(levels.need, e.levels.first + e.levels.more, 'and the next one takes more');
+
+    const again = reopened(g).levels;
+    equal([again.level, again.xp], [levels.level, levels.xp], 'after loading');
+    levels.skipTo(LAST);
+    equal(seen, UNLOCKS.map(({ id }, i) => [i + 2, id]), 'all of them, in order');
+    levels.xp = levels.need;
+    const { CREDITS } = resources, { gift, level, opens } = levels.up();
+    equal([level, opens, resources.CREDITS - CREDITS], [LAST + 1, [], gift.CREDITS], 'it goes on');
+    ok(levels.need > e.levels.first + e.levels.more * (LAST - 2), 'and gets slower');
+  }],
+
+  ['Without levels everything is open after the tutorial, and an older planet keeps what it has', () => {
+    const ids = UNLOCKS.map(({ id }) => id), open = ({ levels }) => ids.filter((id) => levels.has(id)).length;
+    equal([open(newGame({ skip: false })), open(newGame())], [0, ids.length], 'as in Unity');
+    const old = saved(newGame({ e: structuredClone(standardEconomy) }));
+    const load = (levels) =>
+      new Game({ sphere, world, econ: structuredClone(standardEconomy) }).load({ ...old, levels });
+    equal([open(load(undefined)), load(undefined).levels.due], [ids.length, false], 'an older planet');
+    equal([open(load({ level: 4, xp: 3 })), load({ level: 4, xp: 3 }).levels.xp], [3, 3]);
+    for (const bad of [null, 'x', { level: 'x' }, { level: -1 }, [4]]) equal(open(load(bad)), ids.length);
+    const fresh = saved(newGame({ e: structuredClone(standardEconomy), skip: false }));
+    const { levels } = new Game({ sphere, world, econ: structuredClone(standardEconomy) }).load(fresh);
+    equal([levels.level, levels.due], [1, false], 'in the tutorial');
+  }],
+
+  ['Nothing shows up before its level', () => {
+    const { g } = dailyGame(structuredClone(standardEconomy));
+    const { levels } = g, needs = {
+      species: 'photos', subject: 'photos', photo: 'photos', visitor: 'people', talked: 'people', today: 'today',
+      goal: 'today', grown: 'wild', mission: 'missions', guardian: 'guardians', law: 'laws', star: 'stars',
+      request: 'requests', improved: 'better', unlocked: 'looks',
+    };
+    const early = [], seen = new Set(), offered = {};
+    for (const [event, id] of Object.entries(needs)) {
+      g.on(event, () => {
+        seen.add(event);
+        if (!levels.has(id)) early.push(`${event} at level ${levels.level}`);
+      });
+    }
+    const outside = freeSite(newGame());
+    g.on('level', ({ level }) => {
+      const site = freeSite(g);
+      for (const { type } of g.buildOptions(site)) offered[type] ??= level;
+      g.reach[outside] = 0;
+      const pay = g.buildOptions(outside).map(({ resource }) => resource);
+      ok(pay.includes('PITY') && pay.every((type) => levels.has(type)), `a Partner further out: ${pay}`);
+      g.reach[outside] = 1;
+      equal([g.canTrade('SAMPLE'), g.days.canAct(ACTIONS[0].id)], [levels.has('shop'), levels.has('real')]);
+      equal(g.stars.open, levels.has('stars'));
+      for (const type of Object.keys(RESOURCES).filter((id) => levels.has(id))) {
+        const { from, to } = ways(g, type);
+        ok(from.length && to.length, `${type} at level ${level}: nowhere to get or to use it`);
+      }
+    });
+    const bot = new Bot(g, 5400);
+    while (!bot.over && levels.level < LAST) bot.act();
+    equal(levels.level, LAST, 'everything is open');
+    equal(early, [], 'too early');
+    ok(['subject', 'today', 'mission', 'law'].every((event) => seen.has(event)), `seen: ${[...seen]}`);
+    equal(offered, Object.fromEntries(Object.keys(offered).map((type) => [type, Math.max(2, levelOf(type))])));
+    equal(Object.keys(offered).length, BUILD_ORDER.length, 'every building');
+  }],
+
+  ['A lesson waits until it is possible, and ends when you did it', () => {
+    const { g } = dailyGame(structuredClone(standardEconomy));
+    const { guide, levels, resources } = g, news = [];
+    const pass = (seconds) => {
+      for (let t = 0; t < seconds; t += 0.25) g.update(0.25, { tile: g.here, touching: [] });
+    };
+    g.on('lesson', ({ id, done }) => news.push([id, done]));
+    levels.skipTo(3);
+    pass(0.5);
+    equal([guide.active, guide.goal.button, guide.goal.target], ['photos', 'photo', g.wildlife.subject.tile]);
+    ok(sphere.steps(g.here, guide.goal.target) < 3, 'it comes to you');
+    g.wildlife.photograph();
+    equal([guide.goal.step, guide.goal.tool, guide.goal.button], [2, 'animals', undefined], 'the next step');
+    g.emit('opened', { menu: 'data' });
+    equal(guide.goal.step, 2, 'another menu');
+    g.emit('opened', { menu: 'animals' });
+    equal([guide.goal, guide.active, news], [null, null, [['photos', false], ['photos', true]]]);
+
+    levels.skipTo(4);
+    pass(10);
+    const who = g.talks.closest(12);
+    equal([guide.active, guide.goal.target, guide.goal.button], ['people', who.tile, null], 'walk there first');
+    ok(guide.goal.text.includes(who.name), guide.goal.text);
+    g.here = who.tile;
+    pass(0.5);
+    equal([guide.goal.button, reopened(g).guide.waiting], ['talk', ['people']], 'and it is saved');
+    guide.skip();
+    equal([guide.goal, guide.waiting], [null, []], 'enough');
+
+    guide.waiting = ['looks', 'better'];
+    Object.assign(resources, { VOTES: 0, PITY: 0 });
+    g.here = freeSite(g);
+    pass(10);
+    equal([guide.goal, guide.waiting.length], [null, 2], 'not possible yet');
+    levels.skipTo(levelOf('better'));
+    guide.waiting = ['looks', 'better'];
+    g.build(freeSite(g), 'FOREST', 'SIGNUPS');
+    resources.PITY = 1e4;
+    pass(10);
+    equal([guide.active, guide.goal.button], ['better', 'build'], 'the first one that is possible');
+    pass(100);
+    equal([guide.waiting, guide.active], [['looks'], null], 'and it does not wait forever');
   }],
 
   ['Somebody you know asks for something small, and it stays open until you did it', () => {

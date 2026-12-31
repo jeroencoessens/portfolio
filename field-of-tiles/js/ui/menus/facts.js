@@ -13,16 +13,10 @@ const LISTS = {
 
 /** @param {string} [opened] the question to unfold */
 export function facts(app, opened) {
-  const { settings } = app;
-  const read = (id) => {
-    if (settings.facts.includes(id)) return;
-    settings.facts.push(id);
-    app.saveSettings();
-  };
   const question = ({ id, title, text, source }) => fold(title, [h('p', {}, text), sourceLine(source)], {
     open: id === opened,
     'data-fact': id,
-    ontoggle: (e) => e.target.open && read(id),
+    ontoggle: (e) => e.target.open && app.hud.questions.read(id),
   });
   const sources = (about) => h('ul.sources', {}, Object.values(SOURCES)
     .filter((s) => (s.about ?? 'all') === about)

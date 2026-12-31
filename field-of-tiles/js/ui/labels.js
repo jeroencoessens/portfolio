@@ -43,7 +43,7 @@ export class Labels {
     this.list = [];
     this.obstacles = [];
     this.wait = 0;
-    game.on('resource', ({ type, tile, reason, amount: n }) => FLOATING.has(reason) &&
+    game.on('resource', ({ type, tile, reason, amount: n }) => FLOATING.has(reason) && game.levels.has(type) &&
       this.#sum(`${type} ${reason}`, tile, n, (all) => all && amount(type, all, { sign: true })));
     game.on('levelup', ({ partner: { reach, tile }, quiet }) => !quiet &&
       this.#float(tile, h('b.level', {}, reach), { height: 3, seconds: 2.2, big: true }));
@@ -96,7 +96,7 @@ export class Labels {
   /** The most important first: those get their place first. */
   #choose() {
     const { app, game } = this;
-    const { atlas, guardians, partners, talks, tutorial, wild, wildlife: { subject } } = game;
+    const { atlas, guardians, levels, partners, talks, tutorial, wild, wildlife: { subject } } = game;
     const steps = (tile) => app.trip.steps(tile);
     const list = [];
     /** `sign` and `near` are the steps from which there is a sign, and a label. */
@@ -126,7 +126,7 @@ export class Labels {
         add(`partner ${p.tile}`, p.tile, p.advisor ? 3.6 : 3, () => this.#partner(p), { sign: SEEN });
       }
     }
-    for (const g of tutorial.done ? guardians.list : []) {
+    for (const g of levels.has('guardians') ? guardians.list : []) {
       if (!g.claimed) add(g.id, g.tile, 3.5, () => this.#guardian(g), { sign: g.left ? 0 : FAR, near: BESIDE });
     }
     for (const c of atlas.cities) {

@@ -33,10 +33,12 @@ js/config/   economy.js    every number that shapes pacing (start here)
              farmers.js    who you can talk with, and what is said
              laws.js       laws and where they exist
              stars.js      what to work towards in a region
+             levels.js     what opens at which level, and what is said about it
              look.js       colours and light
 js/sim/      the rules: game, states, hexasphere, worldgen, rng, vector, walker, tutorial,
              missions, wildlife, guardians, atlas (cities), regions, talks, lessons, laws,
-             requests, stars, clock, wild and days (what goes on while the game is closed),
+             requests, stars, levels and guide (what is open, and the lesson that comes with it),
+             clock, wild and days (what goes on while the game is closed),
              workshop (better buildings, and looks), ways (what brings and takes a resource),
              impact, save, bot (the automatic player behind the forecast)
 js/view/     scene puts everything together, reactions shows what happens in the game
@@ -109,9 +111,11 @@ The web version teaches the core loop **in the real world, by doing it**, in fiv
 | 4 | Give the land back: grow a **Forest** | A building earns for you | The Build button |
 | 5 | Bring signups to your **Partner** | Investing grows your reach | An arrow points the way |
 
-Then the camera pulls back to show the whole planet in red: *this is what is left*. That is the point of the game, so it is where the tutorial ends.
+Then comes the second level. Its button pulls the camera back to show the whole planet in red: *this is what is left*. That is the point of the game, so it is where the tutorial ends.
 
-Everything else (hubs, insight, talks, missions, wildlife, wild places, guardians, auto-walk, water, far-away Partners) gets one hint the first time the player meets it. Only its title appears, for six seconds, and a tap opens the explanation. After that the hint moves to the Menu button, which counts the ones nobody opened. Help keeps them all, next to a summary of the five steps, the resources and the controls.
+Everything after that opens one by one, with a level for each: the animals, the farmers, wild places, flying and so on. A level-up screen says what is new, and its button starts a lesson of one or two steps that looks like the tutorial. Until then the button, the menu or the resource is not there.
+
+What is not a feature but a situation, such as water, an industrial hub or a tile that nobody listens on yet, gets one hint the first time the player meets it. Only its title appears, for six seconds, and a tap opens the explanation. After that it waits under Help, which counts the ones nobody opened. Help also keeps the five steps, every level with its lesson, the resources and the controls.
 
 A small button in the bottom left corner sometimes offers background information, such as "What do we get back for it?". The answer opens only if the player is curious.
 
@@ -126,7 +130,7 @@ Where it makes sense, each one has a number or switch in `config/economy.js`.
 5. **Discount on freed land.** Unity has a 25% discount, but it is gone while you stand on the freed tile itself, which is where you build. Here it works, so freed land stays the best place to build (`build.freedDiscount`).
 6. **New Tech does something.** In Unity it takes the payment and builds nothing. Here it is a food lab that earns votes.
 7. **Vehicles are earned, and every region has its own.** The Unity scene has all three unlocked by debug settings. Here fourteen guardians hand them out. A second bus or boat is not faster, it is another look. The lab has a button that gives them all.
-8. **All four resources stay in the top bar**, in order from common to rare. During the first steps there are only two. A tap tells where a resource comes from and what it is for, and a mission shows the credit that it brings.
+8. **The resources stay in the top bar**, in order from common to rare. The first two are always there, votes and mission credits join at a level. A tap tells where a resource comes from and what it is for, and a mission shows the credit that it brings.
 9. **CO₂ became CO₂e.** The 7.2 billion tonnes are CO₂ equivalents and our own calculation from published shares. The game says so.
 10. **North stays on top**, on the globe and while you walk, also after a flight. So the stick always means the same. A setting lets the camera turn freely.
 11. **Ocean layer left out.** It is switched off in the shipped scene.
@@ -147,11 +151,11 @@ Where it makes sense, each one has a number or switch in `config/economy.js`.
 26. **What you did in real life counts once a day.** In Unity it frees land as often as you press the button. Here each of the three actions brings votes and a credit, and frees the tiles that are ready (`liberation.activismPerTile`).
 27. **Labels wait until you come close.** Unity writes above everything in view. Here at most four things have words, and the rest is a small sign.
 28. **A quicker start.** With fewer than 30 signups, insight comes four times as fast, so you can always find a new Partner soon. After the tutorial you have 60 insight (`pity.lowSignups`, `tutorial.insightReward`).
-29. **Buildings open one by one.** Unity shows all of them at once. Here four of them wait for a star (`stars.on`).
+29. **The player has a level, and everything opens one by one.** Unity shows every button, menu, building and price from the first minute. Here a level opens one thing at a time and teaches it (`levels.on`). Places never wait for a level.
 30. **Where nobody helps you, there is one button.** Outside your reach a Partner is all you can build, for one of four prices. Here the menu says so, shows what this Partner would open, and has one green button.
 31. **Every climate looks like itself.** In Unity the land under a farm is red and nothing else. Here you also see where on Earth it stands: snow, tundra, desert or jungle, each with its own plants.
 32. **Day and night.** Unity has a sun that can turn, but it is switched off in the shipped scene. Here it goes around the planet, a day takes ten minutes, and at night the windows are lit. It changes nothing in the rules.
-33. **Buildings keep their price, and get better.** In Unity the next one of a kind costs 10% more, so whoever builds a lot pays a lot. Here it always costs the same, and what the next star opens costs four or five times as much. Every Partner looks after a few of each kind (`income.X.care`), and insight makes all of a kind better at once (`workshop`).
+33. **Buildings keep their price, and get better.** In Unity the next one of a kind costs 10% more, so whoever builds a lot pays a lot. Here it always costs the same, and what opens later costs four or five times as much. Every Partner looks after a few of each kind (`income.X.care`), and insight makes all of a kind better at once (`workshop`).
 34. **Every mission brings a mission credit, and the shop trades one way**: signups for votes, and votes for one credit a day. So the rarest resource has a source that everybody meets (`missions.credits`, `trades`).
 35. **Pollution reaches two tiles.** The brown land around a farm is an idea from Unity, where it is one tile wide. Here it gets stronger with every farm around, and you also see it on the globe.
 36. **A factory you freed stays standing.** It loses the red, the fence and the smoke, and nature grows around it.
@@ -164,7 +168,8 @@ The Unity game had no people to talk with, and one reason to come back: a free g
 |---|---|---|
 | Talking with farmers | `config/farmers.js`, `sim/talks.js`, `ui/menus/talk.js`, `ui/pins.js`, `view/people.js` | Sixteen farmers with a story, at least one in every land region. The right question frees the farm and makes a Partner, anywhere on the planet. Others come up to you now and then. You can read every talk again. |
 | Going anywhere | `sim/atlas.js`, `ui/menus/travel.js`, `ui/menus/region.js`, `ui/trip.js`, `ui/pins.js`, `ui/setup.js`, `view/vehicles.js` | You choose where to begin, and fly to farmers, 75 cities, guardians and your own Partners for free. One menu shows who wants to talk and has a page for every region, and every flight asks first. |
-| Stars | `config/stars.js`, `sim/regions.js`, `sim/stars.js`, `ui/menus/star.js` | Something to work towards in every region: five in Europe, two in the others for now. The first four open a new kind of building. |
+| Levels | `config/levels.js`, `sim/levels.js`, `sim/guide.js`, `ui/menus/level.js`, `ui/menus/levelup.js` | What you do brings XP. Sixteen levels open one thing each, with a screen, a gift and a short lesson. What is still closed is hidden, or grey in a menu that you already use. |
+| Stars | `config/stars.js`, `sim/regions.js`, `sim/stars.js`, `ui/menus/star.js` | Something to work towards in every region: five in Europe, two in the others for now. |
 | What freed land means | `sim/impact.js`, `config/facts.js`, `ui/menus/impact.js` | The Planet menu turns your freed tiles into land, animals and greenhouse gas on the real Earth, with the sum and its sources. |
 | What if | `config/whatif.js`, `ui/menus/whatif.js` | Five guesses about how much farmland we would need, for example if everybody ate plants. The planet shows your guess, then the answer from a study. |
 | Then and now | `view/space.js`, `ui/postcard.js` | Your planet on the first day next to today, also as a picture to share. |
@@ -193,6 +198,7 @@ The rules behind them, worth keeping when you add something:
 13. **What somebody told you stays.** A talk can be stopped, continued and read again.
 14. **A day has an end.** After the third goal the game says what you did, and that you can stop here.
 15. **A star is a reward, never a gate.** Every region has some, in any order, and nowhere do you need one to go on.
+16. **A level opens what you can do, never where you can go.** Whoever is in a hurry can skip every lesson, and nobody has to pay or wait for a day to go by.
 
 ## 8. How it was checked
 
@@ -201,6 +207,7 @@ The rules behind them, worth keeping when you add something:
 - `tests/play.js` plays the real page through its own buttons, talks included. The tutorial was completed this way on three planet sizes.
 - Starting was checked from all 75 cities on four planet sizes: always in the same region, and with the tutorial working. Planets from the version before were loaded without changes.
 - The first ten minutes were measured in the 57 cities that the game offers as a start, on several planets each. The README has the results.
+- Every level-up screen and every lesson was played with real touches at four sizes. The first three days were simulated for seven kinds of players, slow and fast, to time the levels. How it feels to people was not tested yet.
 - Layouts were checked at 15 sizes from 320 × 568 to 2560 × 1440 pixels, upright and sideways, in an emulated viewport: nothing overlaps, nothing is cut off, every text fits its button, also with very high prices, and how much of the middle stays free.
 - The colours of the land were looked at in 26 places, and the light at nine hours of the day. Through a dark filter, farms still show at once by day, at dusk and at night, in four climates. While the sun moves, less than 1% of the picture flickers.
 - The first minutes, the Today menu, a talk and the version on the home screen were also tried in Safari in the iPhone simulator (iOS 27). A real phone was not part of these checks.

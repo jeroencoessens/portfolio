@@ -7,6 +7,7 @@ const HEAD = 2.7; // height of a person
 export function tap(app, x, y) {
   const { game, globe, layout, panels, playing, start, trip, view, walker } = app;
   if (!playing) return start.tap(x, y);
+  if (panels.content?.crown) return;
   if (panels.name && !layout.wide) return panels.close();
   if (globe.open) return;
   const person = personAt(app, x, y);

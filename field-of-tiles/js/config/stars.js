@@ -13,6 +13,3 @@ export const STARS = [
 /** Regions with all of them. The others have the first ones. */
 export const COMPLETE = ['europe'];
 export const FIRST = 2;
-
-/** What you can build after each star, wherever you earn it. Everything else is there from the start. */
-export const OPENS = ['SANCTUARY', 'TOWNSHIP', 'RESERVE', 'NEW_TECH'];

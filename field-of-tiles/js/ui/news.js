@@ -1,4 +1,4 @@
-/** Messages about what just happened, and who wants to talk with you. */
+/** Messages about what just happened, who wants to talk with you, and when a new level comes. */
 import { asker } from './menus/cards.js';
 import { amounts, rich } from './parts.js';
 import { BUILDINGS, VEHICLES } from '../config/content.js';
@@ -7,6 +7,9 @@ import { goalText } from '../config/daily.js';
 const LONG = 30 * 60; // seconds away after which you first see what happened
 const CLOSE = 18; // steps. From here the arrow shows the way to somebody
 const ENJOY = 2.5; // seconds until a small menu opens by itself
+const SECOND = 2.3; // seconds from the end of the tutorial to the second level
+const SETTLE = 1.2; // seconds for what you just did, before a new level
+const REST = 60; // seconds to play with something new, before the next level comes by itself
 
 export class News {
   constructor(app) {
@@ -16,7 +19,9 @@ export class News {
   attach(game) {
     this.game = game;
     /** Seconds until somebody wants to talk, 0 = nobody. */
-    this.inviteIn = game.tutorial.done && !game.talks.count ? 4 : 0;
+    this.inviteIn = this.#greets && !game.talks.count ? 4 : 0;
+    this.due = 0; // seconds that a new level waits
+    this.rest = 0; // seconds until it may come
     /** Small menus that open by themselves, one after the other: [name, options]. */
     this.next = [];
     this.wait = 0; // seconds until the first one
@@ -24,11 +29,13 @@ export class News {
 
     game.on('tutorial', ({ text, done, skipped }) => {
       if (text) say(text, { seconds: 6, now: true });
-      if (done) this.inviteIn = skipped ? 7 : 3;
+      if (done) this.rest = SECOND;
+      if (done && this.#greets) this.inviteIn = skipped ? 7 : 3;
       if (!skipped) return;
       say('The rules are under :help:Help', { seconds: 6 });
       this.app.hud.tools.bounce('menu');
     });
+    for (const type of ['level', 'lesson']) game.on(type, () => { this.rest = REST; });
     game.on('species', ({ species }) => say(`<b>${species.name}</b>`, { icon: 'eye', minor: true }));
     game.on('photo', ({ species, isNew, flash }) => {
       const { photographed, species: all } = game.wildlife.totals();
@@ -40,11 +47,11 @@ export class News {
     });
     game.on('grown', ({ type }) => this.app.panels.name !== 'today' &&
       say(`An animal moved into your <b>${BUILDINGS[type].name.toLowerCase()}</b>`, { icon: 'leaf', seconds: 7 }));
-    game.on('visitor', ({ who }) => this.#invite(who));
+    game.on('visitor', ({ who }) => this.#greets && this.#invite(who));
     game.on('gone', ({ who }) => this.app.compass.stop(who.tile));
     game.on('goal', ({ goal }) => say(`<b>${goalText(goal)}</b>`, { minor: true }));
     game.on('daydone', () => this.#later('done'));
-    game.on('star', (star) => this.#later('star', star));
+    game.on('star', (star) => star.quiet || this.#later('star', star));
     const alone = (test) => [...game.partners.values()].filter(test).length === 1; // so it is news
     game.on('levelup', ({ partner: { reach, tile }, quiet }) => {
       const steps = game.hearing(tile), grew = reach === steps * game.econ.farm.waveEvery;
@@ -64,26 +71,31 @@ export class News {
     this.next.push([name, options]);
   }
 
+  /** You know that people talk with you: the first one comes with a lesson. */
+  get #greets() {
+    const { guide, levels } = this.game;
+    return levels.has('people') && !guide.waiting.includes('people');
+  }
+
   /** Somebody wants to talk: show the way when it is close, otherwise you can fly there. */
   #invite(who) {
-    const { compass, hints, hud, trip, walker } = this.app;
+    const { compass, hud, trip, walker } = this.app;
     if (!who || walker.flying) return;
     const { name, place, tile } = who, close = trip.steps(tile) < CLOSE;
+    if (!close && !this.game.levels.has('travel')) return;
     hud.notes.say(rich(close ? `Follow the arrow to <b>${name}</b>` : `<b>${name}</b>, ${place}`), {
       icon: 'talk',
       seconds: close ? 6 : 9,
       action: !close && { label: 'Visit', go: () => trip.goTo(tile) },
     });
-    if (!close) return;
-    hints.skip('talk'); // the arrow is enough
-    if (!walker.auto) compass.lead(tile);
+    if (close && !walker.auto) compass.lead(tile);
   }
 
   /** Back after a while, or on a new day: see what happened. A short break only gets a message. */
   #greet({ isNew, seconds, gain }) {
     const { globe, hud, panels, settings } = this.app;
-    const long = seconds >= LONG || (isNew && this.game.days.count > 1);
-    if (long && settings.greet && !panels.name && !globe.open) {
+    const { days, levels } = this.game, long = seconds >= LONG || (isNew && days.count > 1);
+    if (long && levels.has('today') && settings.greet && !panels.name && !globe.open) {
       hud.notes.clear(); // the menu tells it all
       panels.open('today');
     } else if (Object.keys(gain).length) {
@@ -92,12 +104,23 @@ export class News {
   }
 
   update(dt) {
-    const { globe, panels, reveal, walker } = this.app;
-    if (globe.open || panels.name || reveal.wait > 0) return;
-    if (this.inviteIn > 0 && (this.inviteIn -= dt) <= 0) this.#invite(this.game.talks.next());
-    const busy = walker.flying || this.game.wildlife.subject; // an animal does not wait
-    if (busy || !this.next.length || (this.wait -= dt) > 0) return;
+    const { globe, hud, panels, reveal, trip, view: { rig }, walker } = this.app;
+    const { guide, levels, talks, wildlife: { subject } } = this.game;
+    if (globe.open || panels.name || trip.open || reveal.wait > 0) return;
+    this.rest -= dt;
+    this.due = levels.due ? this.due + dt : 0;
+    if (this.inviteIn > 0 && (this.inviteIn -= dt) <= 0) this.#invite(talks.next());
+    // an animal does not wait, and what your Partner reached is worth a look
+    if (walker.flying || rig.showing || subject || guide.goal || hud.notes.hint) return;
+    if (this.due > SETTLE && this.rest <= 0) return this.levelUp();
+    if (!this.next.length || (this.wait -= dt) > 0) return;
     this.wait = ENJOY;
     panels.open(...this.next.shift());
+  }
+
+  /** The next level, if there is enough for it. */
+  levelUp() {
+    const news = this.game.levels.up();
+    if (news) this.app.panels.open('levelup', news);
   }
 }

@@ -67,6 +67,7 @@ export class Wildlife {
     const found = this.#pick(area.species, weight);
     if (area.spotted.has(found.id)) return;
     area.spotted.add(found.id);
+    if (!this.game.levels.has('photos')) return;
     this.game.emit('species', { tile, species: found, region: area.region, change: 'spotted' });
   }
 
@@ -94,14 +95,20 @@ export class Wildlife {
   /** @param {object} [guest] an animal that surely comes */
   onBuilt(tile, type, guest) {
     this.photograph(false); // the previous photo is taken
-    if (type in WILD) return; // see wild.js
-    const area = this.regionOf(tile);
-    if (!guest && (!area.region.land || this.game.random() > this.chance(type, tile))) return;
-    const species = guest ?? this.#visitor(tile);
-    if (!species) return;
-    const spot = this.#freeSpot(tile);
+    if (type in WILD || !this.game.levels.has('photos')) return; // see wild.js
+    if (!guest && (!this.regionOf(tile).region.land || this.game.random() > this.chance(type, tile))) return;
+    this.#comeOut(tile, guest ?? this.#visitor(tile), this.game.econ.wildlife.photoSeconds);
+  }
+  /** One comes to you, for a lesson. @param {number} seconds that it waits */
+  invite(seconds) {
+    if (this.subject) return;
+    const { here } = this.game, { species } = this.regionOf(here);
+    this.#comeOut(here, this.#visitor(here) ?? species.find((s) => s.rarity === 'common'), seconds);
+  }
+  #comeOut(tile, species, left) {
+    const spot = species ? this.#freeSpot(tile) : -1;
     if (spot < 0) return;
-    this.subject = { tile: spot, region: area.region.id, species, left: this.game.econ.wildlife.photoSeconds };
+    this.subject = { tile: spot, region: this.regionOf(tile).region.id, species, left };
     this.game.emit('subject', { subject: this.subject });
   }
 

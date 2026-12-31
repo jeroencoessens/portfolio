@@ -1,4 +1,4 @@
-/** What you collect, what you can trade it for, and your vehicles. */
+/** What you collect, what you can trade it for, and your vehicles. Before the shop opens only the first part. */
 import { h } from '../dom.js';
 import { amounts, card, link, priceButton, section, soft, why } from '../parts.js';
 import { picture } from '../pictures.js';
@@ -9,7 +9,7 @@ import { DONATE_URL, TRADES, VEHICLES, VEHICLE_KINDS } from '../../config/conten
 /** @param {{chosen?:string}} o what to explain first, a key of RESOURCES */
 export function shop(app, { chosen = 'SIGNUPS' }) {
   const { game } = app;
-  const { atlas, econ, guardians } = game;
+  const { atlas, econ, guardians, levels } = game, open = levels.has('shop');
   const { body: collected, choose } = purse(app, chosen);
 
   const trades = Object.keys(econ.trades).filter((id) => econ.trades[id].on).map((id) => {
@@ -54,12 +54,12 @@ export function shop(app, { chosen = 'SIGNUPS' }) {
   }
   update();
   return {
-    title: 'Shop',
+    title: open ? 'Shop' : 'What you collect',
     body: [
       ...collected,
-      h('div.cards', {}, trades.map((t) => t.el)),
-      section('Vehicles', ask, about, garage),
-      section('Help for real', '', soft('Nothing here costs real money. ', link(DONATE_URL, 'FarmKind'),
+      open && h('div.cards', {}, trades.map((t) => t.el)),
+      levels.has('guardians') && section('Vehicles', ask, about, garage),
+      open && section('Help for real', '', soft('Nothing here costs real money. ', link(DONATE_URL, 'FarmKind'),
         ' helps you give to charities that work for farmed animals.')),
     ],
     choose,

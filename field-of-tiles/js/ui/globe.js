@@ -100,7 +100,7 @@ export class Globe {
     show(this.el, this.open && !reveal.el && !trip.open && !layout.cramped);
     this.el.classList.toggle('title', !playing);
     show(this.back, playing);
-    const learning = game.tutorial.done && !settings.hints.includes('globe');
+    const learning = game.levels.has('travel') && !settings.hints.includes('globe');
     show(this.tip, pins.on && (playing ? learning : pins.map === 'look'));
     show(this.eye, !pins.on || pins.map !== '');
     const text = playing ? 'Tap a face or place to visit' : 'Tap a city to begin there';

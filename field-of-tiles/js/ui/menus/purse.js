@@ -28,7 +28,7 @@ export function purse({ game }, chosen) {
     const list = (title, all) => h('div', {}, h('p.soft', {}, title), h('ul', {}, all.map(row)));
     box.replaceChildren(h('h3', {}, name), list('From', from), list('For', to));
   }
-  const types = Object.keys(RESOURCES);
+  const types = Object.keys(RESOURCES).filter((type) => game.levels.has(type));
   const all = choice('What you collect', types.map((id) => {
     const { name, color } = RESOURCES[id];
     return { id, name: h('span', { role: 'img', 'aria-label': name, style: { '--tint': color } }, icon(id)) };

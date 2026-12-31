@@ -27,7 +27,7 @@ export const RESOURCES = {
   CREDITS: {
     name: 'Mission credits',
     color: '#c4a5f5',
-    about: 'Rare: for missions, stars and what you do in real life. Unlock special looks, and find a Partner anywhere.',
+    about: 'Rare: from missions, stars and what you do in real life. For special looks, and a Partner anywhere.',
   },
 };
 
@@ -64,7 +64,7 @@ export const WAYS = {
     from: [
       ['mission', 'Missions', 'mission'], ['star', 'Stars', 'star'], ['today', 'All daily goals', 'goal'],
       ['leaf', 'Plant-based meals', 'meal'], ['act', 'Real actions', 'action'],
-      ['partner', 'Advisor levels', 'levelup'],
+      ['partner', 'Advisor levels', 'levelup'], ['up', 'New levels', 'level'],
     ],
     to: [['unlock', 'Special looks', 'look'], ['partner', 'New Partners', 'build']],
   },
@@ -267,51 +267,26 @@ export const TUTORIAL = {
   },
 };
 
-/** Shown once, the first time the situation comes up. The help menu keeps them all. */
+/**
+ * Shown once, the first time the situation comes up. The help menu keeps them all.
+ * `needs` is what has to be open for it, see levels.js.
+ */
 export const HINTS = {
   noReach: {
     title: `You earn ${insight} here`,
-    text: `Your influence does not reach this tile yet. Until it does, you learn how things are here. That <b>${insight}</b> pays for freeing tiles, for auto-walk and for new Partners.`,
+    text: `Your influence does not reach this tile yet. Until it does, you learn how things are here. That <b>${insight}</b> pays for freeing tiles, and for a Partner here.`,
   },
   short: {
     title: `How to get ${insight}`,
-    text: `Every tile costs :PITY:{liberation.pityCost}. You get it at peaceful places such as a forest, at farms that do not listen yet, from talks with farmers, and from your friends in :today:Today.`,
-  },
-  talk: {
-    title: 'Talking can free a farm',
-    text: 'Few farmers chose it to be like this. <b>Ask what matters to them</b>, and listen. The right words free the farm at once. There are no wrong ones: you can always try again. What they tell you stays in :travel:Travel.',
+    text: `Every tile costs :PITY:{liberation.pityCost}. You get it at peaceful places such as a forest, and at farms that do not listen yet. Tap :PITY: at the top to see every way.`,
   },
   hub: {
-    title: 'This is an industrial hub',
+    needs: 'missions', title: 'This is an industrial hub',
     text: 'Only an <b>Advisor</b> can change these dark red tiles. Finish a Partner\'s mission to promote it.',
   },
-  mission: {
-    title: 'Your first mission',
-    text: 'Finish it and your Partner becomes an <b>Advisor</b>, who can change industrial hubs. Every mission also brings :CREDITS:, the rarest thing you collect. It unlocks <b>special looks</b> for your buildings.',
-  },
-  subject: {
-    title: 'Wildlife! Take its picture',
-    text: '<b>Photograph</b> it before the time is up, and it joins your photos under :animals:Animals.',
-  },
-  species: {
-    title: 'How to get its picture',
-    text: 'Build something near the place where it was spotted. Then it may come out for a <b>photo</b>.',
-  },
   water: {
-    title: 'You can only paddle here',
-    text: 'With a <b>boat</b> you cross oceans fast. Several guardians have one for you, see Vehicles in the :shop:shop. Or fly to another place with :travel:Travel.',
-  },
-  guardian: {
-    title: 'A guardian is near',
-    text: 'Free every farm around the <b>guardian</b> and you get a vehicle. Every region has its own.',
-  },
-  travel: {
-    title: 'Fly to any place',
-    text: 'Open :travel:Travel or tap a face on the globe. You can fly to farmers, to big cities and to your own Partners, for free. Every region has something that already works. <b>Talk with a farmer there</b>, and it works on your whole planet.',
-  },
-  autoWalk: {
-    title: 'Tired of walking?',
-    text: ':walk:Auto-walk takes you to the next red tile. It costs :PITY:{pity.autoWalkPerSecond} per second.',
+    needs: 'guardians', title: 'You can only paddle here',
+    text: 'With a <b>boat</b> you cross oceans fast. Several guardians have one for you. Or fly to another place with :travel:Travel.',
   },
   outside: {
     title: 'Nobody helps you here yet',
@@ -325,26 +300,6 @@ export const HINTS = {
     title: 'Word gets around',
     text: 'From level {farm.waveEvery} on, a Partner makes your words travel. The farms <b>around the one you stand at</b> hear them too, and further away with every {farm.waveEvery} levels.',
   },
-  law: {
-    title: 'Your votes can pass a law',
-    text: 'Open :travel:Travel and tap your region. A law works in the whole region, for good. Laws like these exist: each one tells you where. Votes also unlock <b>other looks</b> for your buildings.',
-  },
-  better: {
-    title: 'Make your buildings better',
-    text: 'With :PITY: you make all buildings of a kind better at once, wherever they are. Look for :up: under :build:Build. A Partner looks after a few of each kind, so for more income you make them better, or find another Partner.',
-  },
-  leave: {
-    title: 'Let nature take over',
-    text: 'Press :build:Build on a green tile and choose a <b>wild place</b>. It keeps growing while the game is closed. Then an animal moves in.',
-  },
-  grown: {
-    title: 'Someone waits for you',
-    text: 'An animal lives in your wild place now. It waits as long as you need. Go there and <b>photograph</b> it.',
-  },
-  today: {
-    title: 'Something new every day',
-    text: ':today:Today, at the bottom right, shows what grows, who you can visit and three small goals. You never lose anything by skipping a day.',
-  },
 };
 
 /**
@@ -352,21 +307,21 @@ export const HINTS = {
  * The numbers are in economy.js, the rules in js/sim/lessons.js.
  */
 export const LESSONS = {
-  europe: { title: 'Nobody changes alone', text: 'Missions :VOTES:+{lessons.europe%}' },
+  europe: { title: 'Nobody changes alone', text: 'Missions :VOTES:+{lessons.europe%}', about: 'missions' },
   africa: { title: 'Trees from old roots', text: 'Wild places :clock:−{lessons.africa%}' },
   southasia: {
     title: 'A price you can count on',
     text: 'Your land earns {lessons.southasia} hours longer while you are away',
   },
   southamerica: { title: 'Trees bring back the water', text: 'Forests cost {lessons.southamerica%} less' },
-  oceania: { title: 'Ask who knows the land', text: 'Reserves :VOTES:+{lessons.oceania%}' },
+  oceania: { title: 'Ask who knows the land', text: 'Reserves :VOTES:+{lessons.oceania%}', about: 'RESERVE' },
   eastasia: { title: 'Grandmother’s recipe', text: 'Every step on Crops :PITY:+{lessons.eastasia}' },
   northamerica: { title: 'New life for old barns', text: 'Building on freed land costs {lessons.northamerica%} less' },
   centralamerica: {
     title: 'A forest is worth something',
     text: 'Forests :SIGNUPS:+{lessons.centralamerica%}',
   },
-  mena: { title: 'Live with the water there is', text: 'Townships :PITY:+{lessons.mena%}' },
+  mena: { title: 'Live with the water there is', text: 'Townships :PITY:+{lessons.mena%}', about: 'TOWNSHIP' },
   seasia: { title: 'A kitchen full of neighbours', text: 'Farmers nearby want to talk {lessons.seasia} farms sooner' },
   siberia: { title: 'Make room, and they return', text: 'Animals for a photo :photo:+{lessons.siberia%}' },
   polar: { title: 'Birches climb the hill again', text: 'Wild places +{lessons.polar}' },

@@ -12,7 +12,7 @@ export const OUR_CHANGES = {
   'build.inside.ADVISOR.growth': 0.1,
   'build.outside.SIGNUPS.growth': 0.1,
   'build.outside.VOTES.growth': 0.1,
-  // What you build often keeps its price. Whatever the next star opens costs four or five times as much.
+  // What you build often keeps its price. What opens later costs four or five times as much.
   'build.inside.FOREST.growth': 0,
   'build.inside.SANCTUARY.cost': 250,
   'build.inside.SANCTUARY.growth': 0,
@@ -62,8 +62,10 @@ export const OUR_CHANGES = {
   // You can build on every green tile, for less where you freed the land.
   'build.onlyFreed': false,
   'build.freedDiscount': 0.25,
-  // Something to work towards in every region, and new buildings one by one.
+  // Something to work towards in every region.
   'stars.on': true,
+  // One new thing at a time.
+  'levels.on': true,
 };
 
 /**
@@ -324,7 +326,7 @@ export const UNITY_ECONOMY = {
     rivers: 1, // more chance of an animal for a photo
   },
 
-  /** Up to five in a region. Each one opens a new kind of building, see config/stars.js. */
+  /** Up to five in a region, see config/stars.js. */
   stars: {
     on: false,
     farmShare: 0.1, // of the farms of a region ...
@@ -332,6 +334,34 @@ export const UNITY_ECONOMY = {
     species: 4, // to photograph
     wildPlaces: 5, // side by side
     credits: 3, // reward
+  },
+
+  /** The level of the player. What it opens is in config/levels.js. */
+  levels: {
+    on: false, // otherwise everything is open after the tutorial
+    first: 30, // XP from the second level to the third ...
+    more: 3, // ... and this much more for each one after it
+    growth: 1.1, // price factor per level once everything is open
+    steps: 45, // a gift with every level
+    pity: 30,
+    credits: 1, // once everything is open
+  },
+  /** What brings XP. */
+  xp: {
+    free: 1, // a tile
+    build: 2,
+    partner: 5, // a new one
+    grow: 3, // one more level for a Partner
+    photo: 5, // of somebody new, or in a wild place
+    talk: 10,
+    goal: 5, // of the day
+    mission: 10,
+    learn: 3, // a question, or a visit to a friend
+    vehicle: 10,
+    request: 10,
+    law: 15,
+    star: 20,
+    real: 5, // something you did outside the game
   },
 
   /** Prices and gifts during the tutorial. */

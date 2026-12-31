@@ -4,7 +4,7 @@ import { duration, full } from '../format.js';
 import { icon } from '../icons.js';
 import { amount, amounts, card, cards, marks, meter, section, setMarks, sign, soft } from '../parts.js';
 import { picture } from '../pictures.js';
-import { effect, friendCard, later, personCard, requestCard, wildCard } from './cards.js';
+import { closed, effect, friendCard, later, personCard, requestCard, wildCard } from './cards.js';
 import { ACTIONS } from '../../config/content.js';
 import { GOALS, goalText } from '../../config/daily.js';
 
@@ -26,7 +26,7 @@ function away({ days }) {
 
 /** The next star here, which opens the page of the region. */
 function nextStar({ game: { atlas, stars }, panels, walker }) {
-  const region = atlas.region(walker.tile), next = stars.on && stars.next(region);
+  const region = atlas.region(walker.tile), next = stars.open && stars.next(region);
   if (!next) return null;
   const { icon: sign, progress, target } = next;
   return h(
@@ -58,15 +58,16 @@ function prize({ days: { goals }, econ: { daily } }) {
   return h('div.goalrow.prize', { title: 'For all goals of today' }, icon('today'), steps, done < goals.length
     ? amount('CREDITS', daily.goalCredits, { sign: true }) : icon('check'));
 }
-const goals = (app) => h('div.box', {}, app.game.days.goals.map(goalRow), prize(app.game), nextStar(app));
+const goals = (app) => h('div.box', {}, app.game.days.goals.map(goalRow),
+  app.game.levels.has('CREDITS') && prize(app.game), nextStar(app));
 
 /** Everybody you can do something for right now. */
 function waiting(app) {
-  const { game: { days, requests, talks, wild }, panels } = app;
-  const { visitor } = talks;
+  const { game: { days, levels, requests, talks, wild }, panels } = app;
+  const { visitor } = talks, next = levels.has('travel') && talks.next(); // that one lives far away
   const list = [
     requests.open.map((o) => requestCard(app, o)),
-    [visitor && !visitor.done && visitor, talks.next()].filter(Boolean).map((who) => personCard(app, who)),
+    [visitor && !visitor.done && visitor, next].filter(Boolean).map((who) => personCard(app, who)),
     wild.guests.map((place) => wildCard(app, place)),
     days.friends.filter((id) => days.canVisit(id)).map((id) => friendCard(app, id, FROM)),
     days.question?.choice === null && card(sign('help'), 'What do you think?', null, {
@@ -112,7 +113,7 @@ function realLife({ game: { days, econ }, panels }) {
 
 export function today(app) {
   const { game } = app;
-  const { days, requests, talks, wild } = game;
+  const { days, levels, requests, talks, wild } = game;
   let held = false; // a finger is on a button, so leave that button where it is
   let live = [], drawn = '', wait = 0;
   const release = () => { held = false; };
@@ -126,7 +127,11 @@ export function today(app) {
   function draw() {
     const pressed = stack.contains(document.activeElement);
     live = [];
-    stack.replaceChildren(...[away(game), goals(app), waiting(app), nature(app, live), realLife(app)].filter(Boolean));
+    /** Its own part, or its place until it opens. */
+    const part = (id, make) => (levels.has(id) ? make() : levels.soon(id) && closed(app, id, FROM));
+    stack.replaceChildren(...[
+      away(game), goals(app), waiting(app), part('wild', () => nature(app, live)), part('real', () => realLife(app)),
+    ].filter(Boolean));
     if (pressed) stack.closest('.sheet')?.querySelector('h2').focus({ preventScroll: true }); // that button is gone
   }
 

@@ -28,7 +28,7 @@ export class Compass {
   /** @returns {{goal?:number, target:number}} the arrow points at `goal`, the edge is around `target` */
   read(dt) {
     const { game, app: { trip, walker } } = this;
-    const goal = game.tutorial.goal()?.target ?? this.guide;
+    const goal = (game.tutorial.goal() ?? game.guide.goal)?.target ?? this.guide;
     if (goal >= 0) {
       if (goal !== this.guide || trip.steps(goal) > THERE) return { goal, target: goal };
       this.stop();

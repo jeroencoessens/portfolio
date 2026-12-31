@@ -2,11 +2,12 @@
 import { h, bounce, setText, show } from '../dom.js';
 import { duration, short } from '../format.js';
 import { icon } from '../icons.js';
-import { amount, choice, iconButton, marked, priceButton, rich, why } from '../parts.js';
+import { amount, badge, choice, iconButton, priceButton, rich, why } from '../parts.js';
 import { picture } from '../pictures.js';
 import { asker } from './cards.js';
 import { partner } from './partner.js';
 import { BUILDINGS, KINDS, STYLES, WILD } from '../../config/content.js';
+import { levelOf } from '../../config/levels.js';
 
 const percent = (part) => Math.round(100 * part);
 const less = (n) => h('span.tag', { title: 'Cheaper here' }, `−${n}%`);
@@ -36,10 +37,11 @@ function faces({ wildlife }, look, tile) {
 /** @param {{look?:string}} o what to show first */
 export const build = (app, o) => (app.game.reach[app.walker.tile] ? buildings(app, o) : partner(app));
 
-function buildings(app, { look: wanted }) {
+function buildings(app, { look: asked }) {
   const { game, panels, walker } = app;
   const { tile } = walker;
-  const { requests, wild, workshop } = game;
+  const { guide, levels, requests, wild, workshop } = game;
+  const wanted = asked ?? guide.goal?.what;
   const learning = Boolean(game.tutorial.current);
   let offers = game.buildOptions(tile);
   const discount = Math.min(...offers.map((o) => o.discount)); // on everything. One building can have more
@@ -52,7 +54,8 @@ function buildings(app, { look: wanted }) {
   const kinds = KINDS.map((all) => all.filter((type) => offers.some((o) => o.type === type))).filter((types) =>
     types.length > 0).map((types) => {
     const [first] = types;
-    const looks = types.length > 1 ? types : (STYLES[first] ?? types).filter((id) => !learning || isOpen(id));
+    const known = (id) => isOpen(id) || (!learning && workshop.knows(id));
+    const looks = types.length > 1 ? types : (STYLES[first] ?? types).filter(known);
     const usual = types.length > 1 ? [...wild.places.values()].at(-1)?.type : game.nextStyle(first);
     const look = [wanted, ...wishes.keys(), usual].find((id) => looks.includes(id)) ?? first;
     return { id: first, types, looks, look, isFull: count(first) >= game.care(first) };
@@ -81,14 +84,13 @@ function buildings(app, { look: wanted }) {
     kind = k;
     showKind();
   }, 'pictures.offers');
-  // the next star opens one of these. A tap shows what it takes
-  if (offers.length > 1 && !learning) {
-    const region = game.atlas.region(tile);
-    all.append(...KINDS.flat().filter((type) => !game.stars.opened(type)).map((type) => h('button.closed', {
-      type: 'button', title: `Opens with star ${game.stars.needed(type)}`,
-      onclick: () => panels.open('region', { region, from: { menu: 'build' } }),
-    }, picture('building', type, BUILDINGS[type].name), marked('star', String(game.stars.needed(type))))));
-  }
+  // what comes next. A tap shows how far that is
+  const soon = KINDS.map(([first]) => first).filter((type) => levels.soon(type))
+    .sort((a, b) => levelOf(a) - levelOf(b));
+  all.append(...soon.map((type) => h('button.closed', {
+    type: 'button', title: `${BUILDINGS[type].name}, level ${levelOf(type)}`,
+    onclick: () => panels.open('level', { from: { menu: 'build' } }),
+  }, picture('building', type, BUILDINGS[type].name), badge(levelOf(type)))));
 
   // ── The chosen kind ───────────────────────────────────────────────────
 
@@ -145,7 +147,7 @@ function buildings(app, { look: wanted }) {
       locked && !workshop.canUnlock(look) && help(look), !known && fans);
     fill(second, known && [level, brings, fans]);
     fill(answer, more);
-    fill(fans, faces(game, look, tile));
+    fill(fans, levels.has('photos') && faces(game, look, tile));
     if (known) showLevel(type);
     else show(better, false);
     about.replaceChildren(...rich(asked || BUILDINGS[look].about));
@@ -188,6 +190,7 @@ function buildings(app, { look: wanted }) {
       button.set({ [pay]: cost }, resources, workshop.canUnlock(look));
     }
     if (!better.hidden) setBetter({ PITY: workshop.price(type) }, resources, workshop.canImprove(type));
+    better.classList.toggle('calls', guide.active === 'better');
     const { places, limit, room } = wild;
     setText(growing, `${places.size} / ${limit}`);
     show(nextRoom, !room);
@@ -201,7 +204,7 @@ function buildings(app, { look: wanted }) {
     title: 'Build',
     place: discount > 0 && less(percent(discount)),
     body: [
-      kinds.length > 1 && all,
+      kinds.length + soon.length > 1 && all,
       h('div.box.chosen', {}, h('div.head', {}, first, second, better), answer, looks, about),
     ],
     foot,

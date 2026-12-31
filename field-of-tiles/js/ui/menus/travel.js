@@ -10,11 +10,11 @@ const HERE = 1.6; // steps
 
 /** @param {{at?:string}} o somebody or a region to scroll to */
 export function travel(app, { at }) {
-  const { game: { atlas, stars, talks, tutorial }, trip, walker } = app;
+  const { game: { atlas, levels, stars, talks, tutorial }, trip, walker } = app;
   const { known, visitor } = talks;
   const next = talks.next(), here = atlas.region(walker.tile);
   const waiting = [visitor && !visitor.done && visitor, next, ...talks.farmers.filter((f) => !f.done && f !== next)];
-  const people = waiting.filter(Boolean).slice(0, MOST);
+  const people = levels.has('people') ? waiting.filter(Boolean).slice(0, MOST) : [];
   const lands = REGIONS.filter((r) => r.land).sort((a, b) => (b.id === here) - (a.id === here));
   const go = (name, sign, tile) => tile >= 0 && trip.steps(tile) > HERE &&
     button(name, { icon: sign, onclick: () => trip.goTo(tile) });
@@ -28,7 +28,7 @@ export function travel(app, { at }) {
     body: [
       ways.length > 0 && h('div.halves', {}, ways),
       people.length > 0 && section('Want to talk', '', cards(people.map((who) => personCard(app, who)))),
-      section('Regions', stars.on && marked('star', `${stars.count} / ${stars.total}`),
+      section('Regions', stars.open && marked('star', `${stars.count} / ${stars.total}`),
         cards(lands.map((region) => regionCard(app, region, region.id === here)))),
       known.length > 0 && fold(
         ['You talked with', h('span.tally', {}, String(known.length))],

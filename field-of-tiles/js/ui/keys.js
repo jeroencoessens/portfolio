@@ -6,6 +6,8 @@ const main = (app) => {
   if (button) app.act(button.id);
 };
 const when = (id, otherwise) => (app) => (app.hud.actions.has(id) ? app.act(id) : otherwise?.(app));
+/** Only once it is open, see config/levels.js. */
+const opened = (id, run) => (app) => app.game.levels.has(id) && run(app);
 
 const ALWAYS = {
   Equal: ({ globe }) => globe.zoom(0.8),
@@ -25,18 +27,19 @@ const PLAYING = {
   KeyG: when('talk'),
   KeyP: when('photo', when('meet')),
   KeyT: when('board'),
-  KeyQ: (app) => app.autoWalk(),
+  KeyQ: opened('walk', (app) => app.autoWalk()),
   KeyF: (app) => app.fly(),
-  KeyM: ({ globe }) => globe.toggle(),
+  KeyM: opened('planet', ({ globe }) => globe.toggle()),
   KeyN: (app) => app.game.days.count && menu('today')(app),
-  KeyV: (app) => app.game.tutorial.done && menu('travel')(app),
-  KeyH: (app) => app.game.tutorial.done && menu('shop')(app),
-  KeyR: menu('animals', { tab: 'rescued' }),
-  KeyC: menu('animals', { tab: 'photos' }),
+  KeyV: opened('travel', menu('travel')),
+  KeyH: opened('shop', menu('shop')),
+  KeyR: opened('photos', menu('animals', { tab: 'rescued' })),
+  KeyC: opened('photos', menu('animals', { tab: 'photos' })),
   KeyL: menu('lab'),
   Help: menu('help'),
 };
 
+/** What it does, how, and what has to be open for it. */
 export const CONTROLS = [
   ['Move', 'Drag anywhere, or W A S D'],
   ['Sprint', 'Drag further, or hold Shift'],
@@ -44,18 +47,19 @@ export const CONTROLS = [
   ['Build, talk, photograph', 'B, G, P'],
   ['Zoom', 'Scroll or pinch, or + and −'],
   ['Turn the camera', 'Two fingers or the right mouse button, or Z and X'],
-  ['Auto-walk', 'Q'],
-  ['Planet', 'M'],
-  ['Travel', 'V'],
-  ['Animals', 'R, or C for your photos'],
-  ['Today', 'N'],
-  ['Shop', 'H'],
+  ['Auto-walk', 'Q', 'walk'],
+  ['Planet', 'M', 'planet'],
+  ['Travel', 'V', 'travel'],
+  ['Animals', 'R, or C for your photos', 'photos'],
+  ['Today', 'N', 'today'],
+  ['Shop', 'H', 'shop'],
   ['Economy lab', 'L'],
   ['Help', '?'],
 ];
 
 /** @param {string} code of the key, or 'Help' @returns {boolean} true when it means something */
 export function pressKey(app, code) {
+  if (app.panels.content?.crown) return false;
   if (app.trip.open) { // it waits for an answer
     if (code === 'Escape') app.trip.cancel();
     return true;

@@ -25,7 +25,7 @@ export class Layout {
     const { hud, input, panels, reveal: { el: card }, root, start, view } = this.app;
     const { innerWidth: width, innerHeight: height } = window;
     const { wide } = this, low = LOW.matches;
-    const panel = panels.el, title = start.el;
+    const panel = panels.content?.crown ? null : panels.el, title = start.el; // one in the middle covers nothing
     const covered = { left: 0, right: 0, bottom: 0 };
     // you want to see who you talk with
     const beside = panels.content?.brief && panels.name !== 'talk' && width >= ROOMY;

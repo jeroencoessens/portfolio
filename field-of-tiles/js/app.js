@@ -259,8 +259,10 @@ export class App {
   }
 
   autoWalk() {
-    if (this.walker.auto) this.walker.auto = false;
-    else this.walker.startAuto();
+    const { game, walker } = this;
+    if (walker.auto) walker.auto = false;
+    else walker.startAuto();
+    if (walker.auto) game.emit('autowalk');
   }
   fly() {
     const { walker } = this;

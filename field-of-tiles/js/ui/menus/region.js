@@ -6,9 +6,9 @@ import {
   amounts, cards, choice, fold, hero, iconButton, meter, priceButton, section,
 } from '../parts.js';
 import { fromSpace, picture } from '../pictures.js';
-import { guardianCard, lessonRow, personCard } from './cards.js';
+import { closed, guardianCard, lessonRow, personCard } from './cards.js';
 import { laws as lawPart } from './laws.js';
-import { BUILDINGS, REGIONS } from '../../config/content.js';
+import { REGIONS } from '../../config/content.js';
 import { LAWS } from '../../config/laws.js';
 
 const PARTNERS = 5; // of your own, the largest first
@@ -18,16 +18,14 @@ const SPACE = 320; // pixels of the picture
 function starPart({ game: { econ, stars } }, id) {
   const box = h('div.box.aim');
   function tell(star) {
-    const { earned, goal, done, progress, target } = star, opens = !earned && stars.opening;
+    const { earned, goal, done, progress, target } = star;
     const text = (earned ? done : goal).replace('{n}', full(target));
     box.replaceChildren(...[
       h('div.row.between', {}, h('b', {}, text), earned
         ? h('span.passed', { role: 'img', 'aria-label': 'Done' }, icon('check'))
         : h('span.small', {}, `${full(progress)} / ${full(target)}`)),
       !earned && meter(progress / target),
-      !earned && h('div.row.gains', {}, amounts({ CREDITS: econ.stars.credits }, { sign: true }), opens && h(
-        'span.opens', {}, picture('building', opens), BUILDINGS[opens].name,
-      )),
+      !earned && h('div.row', {}, amounts({ CREDITS: econ.stars.credits }, { sign: true })),
     ].filter(Boolean));
   }
   const all = stars.of(id), first = stars.next(id) ?? all[0];
@@ -43,7 +41,7 @@ function starPart({ game: { econ, stars } }, id) {
 /** @param {{region:string, law?:string}} o */
 export function region(app, { region: id, law }) {
   const { game, trip, view, walker } = app;
-  const { atlas, guardians, laws, lessons, regions, resources, stars, talks, tutorial } = game;
+  const { atlas, guardians, laws, lessons, levels, regions, resources, stars, talks, tutorial } = game;
   const { name } = REGIONS.find((r) => r.id === id);
   const here = atlas.region(walker.tile) === id;
   const inHere = (tile) => atlas.region(tile) === id;
@@ -52,7 +50,7 @@ export function region(app, { region: id, law }) {
   // ── Who and what is there ─────────────────────────────────────────────
 
   const people = talks.people.filter((who) => (who.region ?? atlas.region(who.tile)) === id);
-  const found = guardians.list.filter((g) => g.region === id);
+  const found = levels.has('guardians') ? guardians.list.filter((g) => g.region === id) : [];
   const place = (what, sign, tile) =>
     button(what, { icon: sign, 'aria-label': `Go to ${what}`, onclick: () => trip.goTo(tile) });
   const places = [
@@ -112,13 +110,14 @@ export function region(app, { region: id, law }) {
         h('div', {}, hero(full(freed), `/ ${full(all)}`, { icon: 'liberate', title: 'Tiles freed' }),
           meter(all ? freed / all : 0)),
       ),
-      stars.on && h('section', {}, starPart(app, id)),
+      stars.open && h('section', {}, starPart(app, id)),
       lawful && section('Laws', part.tally, part.body),
       (people.length > 0 || found.length > 0) && section('Who lives here', '', cards(
         people.map((who) => personCard(app, who, { from })), found.map((g) => guardianCard(app, g)),
       )),
       section('Places', '', h('div.places', {}, places)),
-      !lawful && fold(['Laws', part.tally], part.body),
+      !lawful && levels.has('laws') && fold(['Laws', part.tally], part.body),
+      ['laws', 'stars'].filter((what) => levels.soon(what)).map((what) => closed(app, what, from)),
       lessonRow(game, id, !lessons.known.has(id) && 'Talk with a farmer here'),
     ],
     foot,

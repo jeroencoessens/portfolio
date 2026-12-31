@@ -7,7 +7,7 @@ import { whatIf } from './whatif.js';
 
 /** @param {{fact?:string, part?:'impact'|'whatif'}} o the question to unfold, or what to begin with */
 export function data(app, { fact, part = 'impact' }) {
-  const { globe, view } = app;
+  const { game: { levels }, globe, view } = app;
   const foot = h('div');
   const tab = (id, name, make) => ({ id, name, make() {
     view.farmland = null;
@@ -18,8 +18,10 @@ export function data(app, { fact, part = 'impact' }) {
     title: 'Planet',
     body: tabs([
       tab('impact', 'Impact', () => impact(app)),
-      tab('whatif', 'What if', () => whatIf(app, foot)),
-      tab('questions', 'Questions', () => facts(app, fact)),
+      ...(levels.has('questions') ? [
+        tab('whatif', 'What if', () => whatIf(app, foot)),
+        tab('questions', 'Questions', () => facts(app, fact)),
+      ] : []),
     ], fact ? 'questions' : part),
     foot,
     opened(el) {
