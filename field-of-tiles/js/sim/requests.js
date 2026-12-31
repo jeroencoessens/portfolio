@@ -59,6 +59,11 @@ export class Requests {
     return this.open.filter((o) => this.about(o.who).build && this.fits(o.who, tile));
   }
 
+  /** Does somebody ask for this here? */
+  wants(look, tile) {
+    return this.at(tile).some(({ who }) => this.about(who).build === look);
+  }
+
   /** Farmers you know and animals you spotted, unless it is there already. */
   #canAsk(request) {
     const { buildings, stars, wildlife } = this.game;

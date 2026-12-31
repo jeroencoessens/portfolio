@@ -26,9 +26,13 @@ export class Missions {
     }
   }
 
-  /** Votes for finishing it. */
+  /** What finishing it brings. */
   reward({ votes }) {
-    return Math.round(votes * (1 + this.game.lessons.value('europe')) * this.game.bonus);
+    const { bonus, econ: { missions }, lessons } = this.game;
+    return {
+      CREDITS: missions.credits, VOTES: Math.round(votes * (1 + lessons.value('europe')) * bonus),
+      PITY: missions.pityBonus,
+    };
   }
 
   update(dt) {
@@ -36,11 +40,10 @@ export class Missions {
     if (m?.doneIn !== undefined) {
       m.doneIn -= dt;
       if (m.doneIn > 0) return;
-      const { rewardDelay, nextDelay, pityBonus } = this.game.econ.missions;
+      const { rewardDelay, nextDelay } = this.game.econ.missions;
       this.active = null;
       this.wait = Math.max(0, nextDelay - rewardDelay);
-      this.game.give('VOTES', this.reward(m), -1, 'mission');
-      this.game.give('PITY', pityBonus, -1, 'mission');
+      for (const [type, amount] of Object.entries(this.reward(m))) this.game.give(type, amount, -1, 'mission');
       this.game.emit('mission', { mission: m, change: 'rewarded' });
     } else {
       this.wait = Math.max(0, this.wait - dt);

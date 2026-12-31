@@ -88,9 +88,9 @@ varying float vCloud;
 ${LAMPLIGHT}${AIR}
 /** From far away: the colours of the Earth, deeper than on the ground, with every farm in bright red. */
 vec3 fromFar( vec3 color, int flags, bool land ) {
-  vec3 earth = pow( vEarth.rgb, vec3( 1.8 ) );
-  bool farm = ( flags & ${FLAG.FARM} ) != 0, freed = ( flags & ${FLAG.FREED} ) != 0;
-  if ( uFarmland.x >= 0.0 && land && ( flags & ${FLAG.BARREN} ) == 0 ) {
+  bool farm = ( flags & ${FLAG.FARM} ) != 0, freed = ( flags & ${FLAG.FREED} ) != 0, now = uFarmland.x < 0.0;
+  vec3 earth = pow( now && ! farm ? color : vEarth.rgb, vec3( 1.8 ) );
+  if ( ! now && land && ( flags & ${FLAG.BARREN} ) == 0 ) {
     bool red = farm || freed;
     farm = vRandom < ( red ? uFarmland.x : uFarmland.y );
     freed = red && ! farm;
@@ -116,21 +116,13 @@ vec3 sea( vec3 color, float close ) {
   return mix( color, uFoam, smoothstep( foam, foam + 0.03, vLocal.w ) * 0.55 * close );
 }
 
-/** The land goes on around the yard of a farm. */
-vec3 yard( vec3 color, float close ) {
-  float bend = 0.02 * sin( atan( vLocal.y, vLocal.x ) * 5.0 + vRandom * 40.0 );
-  return mix( color, vEarth.rgb, smoothstep( 0.73, 0.78, length( vLocal.xy ) + bend ) * close );
-}
-
 vec3 ground( vec3 color, int flags, float close ) {
-  bool farm = ( flags & ${FLAG.FARM} ) != 0;
-  if ( farm ) color = yard( color, close );
   if ( ( flags & ${FLAG.LEAF} ) != 0 ) {
     float a = vRandom * 40.0;
     vec2 uv = mat2( cos( a ), - sin( a ), sin( a ), cos( a ) ) * vLocal.xy * 0.62 + 0.5;
     color *= 1.0 - texture2D( uLeaf, uv ).r * 0.12 * close;
   }
-  float beach = farm ? 0.0 : smoothstep( 0.78, 0.84, vLocal.w );
+  float beach = ( flags & ${FLAG.FARM} ) != 0 ? 0.0 : smoothstep( 0.78, 0.84, vLocal.w );
   return mix( color, max( color, uSand ), beach * 0.7 * close );
 }
 

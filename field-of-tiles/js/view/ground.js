@@ -7,7 +7,7 @@ import { CLIMATES, LAND, SEA, TILES } from '../config/look.js';
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const read = (colors) => Object.fromEntries(Object.entries(colors).map(([k, v]) =>
   [k, typeof v === 'string' ? rgb(v) : v]));
-const C = read({ ...TILES, ...LAND, deep: SEA.deep, meadow: CLIMATES.meadow.land });
+const C = read({ ...TILES, deep: SEA.deep, dirt: LAND.dirt.color, meadow: CLIMATES.meadow.land });
 const climates = Object.entries(CLIMATES).map(([name, colors]) => ({ name, ...read(colors) }));
 const LEAFY = new Set(['taiga', 'meadow', 'jungle', 'savanna']);
 const BORDER = 6; // degrees over which one climate turns into the next, tile by tile
@@ -40,16 +40,21 @@ function climateOf(color, degrees, chance) {
 }
 
 const USUAL = lightness(C.meadow);
-/** The ground of a farm: lighter on sand and snow, darker in the jungle. So it stands out everywhere. */
-function yard(color, land) {
-  const { tint, light } = LAND.yard;
+/** The colour of a farm: lighter on sand and snow, darker in the jungle. So it stands out everywhere. */
+function farmed(color, land, { tint, light }) {
   return lit(mix(color, land, tint), lightness(color) * (1 + light * (lightness(land) - USUAL)));
 }
 
 /** From the picture taken in space to ground in daylight. */
 function daylight(color, { land, lean }) {
   const light = lightness(color), dark = (1 - light) ** 2;
-  return mix(lit(color, light + C.lift * dark), land, lean);
+  return mix(lit(color, light + LAND.lift * dark), land, lean);
+}
+
+/** Browner and darker. @param {number} dirt 0 to 1 */
+function spoiled(color, dirt) {
+  const { tint, dark } = LAND.dirt;
+  return dirt ? lit(mix(color, C.dirt, tint * dirt), lightness(color) * (1 - dark * dirt)) : color;
 }
 
 export class Ground {
@@ -125,14 +130,23 @@ export class Ground {
     this.changed = true;
   }
 
-  #nextToFarm(i) {
+  /** How much a tile spoils the land around it. */
+  #spoils(i) {
+    const kind = i < 0 ? 0 : this.world.kind[i];
+    if (kind < KIND.FARM || this.game?.state[i] >= STATE.FREED) return 0;
+    return kind === KIND.HUB ? LAND.dirt.hub : 1;
+  }
+  /** How spoiled this land is, 0 to 1. Farms two steps away count for a third. */
+  dirt(i) {
     const { neighbours } = this.sphere;
+    let sum = 0;
     for (let k = i * 6; k < i * 6 + 6; k++) {
-      const m = neighbours[k];
-      if (m < 0 || this.world.kind[m] < KIND.FARM) continue;
-      if (!this.game || this.game.state[m] < STATE.FREED) return true;
+      const next = neighbours[k];
+      if (next < 0) continue;
+      sum += this.#spoils(next) / 2;
+      for (let n = next * 6; n < next * 6 + 6; n++) sum += this.#spoils(neighbours[n]) / 4;
     }
-    return false;
+    return Math.min(1, sum / LAND.dirt.full);
   }
 
   #paint(i) {
@@ -149,10 +163,10 @@ export class Ground {
       else if (farm) flags |= FLAG.FREED;
 
       if (state === STATE.FARMED) {
-        const hub = kind === KIND.HUB;
-        if (!reach) color = yard(hub ? C.hubOutside : C.farmOutside, color);
+        const hub = kind === KIND.HUB, { outside, inReach } = LAND.farm, land = spoiled(color, 1);
+        if (!reach) color = farmed(hub ? C.hubOutside : C.farmOutside, land, outside);
         else if (hub) color = game.advisorReach[i] ? C.hub : C.hubLocked;
-        else color = C.farm;
+        else color = farmed(C.farm, land, inReach);
       } else if (state === STATE.READY) {
         color = C.ready;
       } else if (game?.partners.has(i)) {
@@ -160,8 +174,8 @@ export class Ground {
       } else if (state === STATE.BUILT) {
         color = mix(color, game?.typeAt(i) === 'CROPS' || !game ? C.crops : C.grown, 0.55);
       } else {
-        if (kind !== KIND.BARREN && !this.healed[i] && this.#nextToFarm(i)) color = mix(color, C.dust, 0.22);
-        if (reach || this.healed[i]) color = mix(color, this.climates[i].fresh, reach && this.healed[i] ? 0.7 : 0.45);
+        const dirt = this.dirt(i), care = (reach ? 0.35 : 0) + (this.healed[i] ? 0.35 : 0);
+        color = spoiled(mix(color, this.climates[i].fresh, care * (1 - dirt / 2)), dirt);
         if (LEAFY.has(this.climate(i)) && state === STATE.NONE && hash01(i, 1) < 0.2) flags |= FLAG.LEAF;
       }
     }

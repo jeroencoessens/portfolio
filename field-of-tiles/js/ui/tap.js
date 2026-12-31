@@ -29,7 +29,7 @@ function personAt(app, x, y) {
   const { game, view } = app;
   return game.talks.people.find((who) => {
     if (!app.canTalk(who)) return false;
-    const [feet, head] = [0, HEAD].map((height) => view.project(view.place.doorstep(who.tile, height)));
+    const [feet, head] = [0, HEAD].map((height) => view.project(view.characters.at(who, height)));
     const size = Math.hypot(feet.x - head.x, feet.y - head.y);
     return feet.visible && Math.hypot(x - (feet.x + head.x) / 2, y - (feet.y + head.y) / 2) < size * 0.6;
   });

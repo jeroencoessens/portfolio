@@ -259,12 +259,12 @@ export class Sky {
   }
 
   /**
-   * @param {{camera:THREE.PerspectiveCamera, player:THREE.Vector3, north:THREE.Vector3}} o
+   * @param {{camera:THREE.PerspectiveCamera, player:THREE.Vector3, forward:THREE.Vector3}} o
    * @param {{overview:number, dt:number, time:number, ratio:number}} o `ratio`: pixels of the screen per CSS pixel
    * @param {{daytime:import('./daytime.js').Daytime, real:boolean, night:boolean}} o for the globe: `real` if the sun
    *   stands where it is, not behind the camera, and whether there is a night side
    */
-  update({ camera, player, north, overview, dt, time, ratio, daytime, real, night }) {
+  update({ camera, player, forward, overview, dt, time, ratio, daytime, real, night }) {
     const height = camera.position.length() - this.radius, space = smoothstep(height, 70, 420);
     const dome = this.dome.material.uniforms, stars = this.stars.material.uniforms;
     dome.up.value.copy(camera.position).normalize();
@@ -286,7 +286,7 @@ export class Sky {
     this.specks.quaternion.setFromUnitVectors(UP, up);
     this.specks.material.uniforms.scale.value = camera.projectionMatrix.elements[5] * ratio * 500;
 
-    this.#light(daytime, player, north);
+    this.#light(daytime, player, forward);
     this.sun.shadow.intensity = daytime.light.shadow * (1 - smoothstep(height, 40, 75));
     if (real) onGlobe.copy(daytime.sun);
     else onGlobe.copy(OVER_THE_SHOULDER).transformDirection(camera.matrixWorld);
@@ -295,7 +295,7 @@ export class Sky {
     uniforms.sun.value.copy(this.from).lerp(toLight, 1 - overview).normalize();
   }
 
-  #light({ light, from }, player, north) {
+  #light({ light, from }, player, forward) {
     this.sun.color.copy(light.sun);
     this.sun.intensity = light.sunPower * Math.PI; // three.js divides by PI
     this.shade.color.copy(light.shade).multiplyScalar(FROM_ABOVE);
@@ -303,7 +303,7 @@ export class Sky {
     this.shade.intensity = light.shadePower * Math.PI;
     this.shade.position.copy(up);
     if (Math.abs(up.y) < POLE) ahead.copy(UP).addScaledVector(up, -up.y).normalize();
-    else ahead.copy(north);
+    else ahead.copy(forward);
     toLight.copy(from).transformDirection(axes.makeBasis(side.crossVectors(ahead, up), ahead, up));
     this.sun.position.copy(toLight);
     this.shadows.update(player, up, ahead, toLight);

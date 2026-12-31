@@ -2,15 +2,25 @@
 import { KIND } from './worldgen.js';
 import { add, cross, dot, flatten, length, rotate, scale, turn, unit } from './vector.js';
 
-const PAST = 0.5; // radians between your direction and the camera, see meet()
+/** Where you stand when you meet somebody, in units to the right and forward: the first with room for you. */
+const BESIDE = [[1.9, -1.3], [-1.9, -1.3], [0, -2.4]];
+const PAST = 0.5; // radians between your direction and the camera, see face()
 const EASE = 0.08; // seconds to reach the requested speed
+/** How the camera turns back to north: this part of the way per second, and at most so many radians. */
+const BACK = { part: 5, most: 1.5 };
+const CAP = 0.9945; // within 6 degrees of a pole north is somewhere else after every step
 const VEHICLES = new Set(['plane', 'boat', 'raft']);
+
+/** The way to the north pole, or some way from the pole itself. */
+const northOf = (up) => unit(flatten(Math.abs(up[1]) > 0.99999 ? [0, 0, 1] : [0, 1, 0], up));
 
 export class Walker {
   /** @param {import('./game.js').Game} game */
   constructor(game, tile) {
     this.game = game;
     this.sphere = game.sphere;
+    /** North stays at the top of the screen. Otherwise the camera stays as you turn it. */
+    this.northUp = true;
     /** True while the plane is in use. */
     this.flying = false;
     /** True while auto-walk steers. */
@@ -18,13 +28,11 @@ export class Walker {
     this.place(tile);
   }
 
-  /** Put the player in the middle of a tile, camera facing north. */
-  place(tile) {
+  /** Put the player on a tile, camera facing north. @param {number[]} [up] where exactly */
+  place(tile, up = this.sphere.centerOf(tile)) {
     this.tile = tile;
-    this.up = this.sphere.centerOf(tile);
-    const pole = Math.abs(this.up[1]) > 0.98 ? [0, 0, 1] : [0, 1, 0];
-    this.north = unit(flatten(pole, this.up)); // the direction the camera counts from, carried along while walking
-    this.yaw = 0; // camera rotation chosen by the player
+    this.up = up;
+    this.forward = northOf(this.up); // up on the screen
     this.facing = Math.PI; // towards the camera
     this.velocity = [0, 0]; // right, forward
     this.speed = 0;
@@ -38,16 +46,28 @@ export class Walker {
     const to = flatten(point, this.up);
     this.facing = Math.atan2(dot(to, this.right), dot(to, this.forward));
   }
-  /** The same, with the camera behind your shoulder. */
-  meet(point) {
-    this.yaw = 0;
+  /** The same, with the camera behind your shoulder if it is free to turn. */
+  face(point) {
     this.lookAt(point);
-    this.turn(this.facing - PAST);
+    if (!this.northUp) this.turn(this.facing - PAST);
+  }
+  /**
+   * Go and stand next to somebody, so that both of you show.
+   * @param {number} tile @param {number[]} point where they are
+   * @returns {boolean} false if there is no room
+   */
+  meet(tile, point) {
+    const { game } = this;
+    const stand = (fits) => BESIDE.some(([x, y]) => {
+      this.place(tile, point);
+      const way = add(scale(this.right, x), this.forward, y);
+      this.#roll(unit(cross(this.up, way)), length(way) / this.sphere.radius);
+      this.face(point);
+      return fits(this.tile);
+    });
+    return stand((t) => game.isOpen(t)) || stand((t) => game.isLand(t) && !game.solidAt(t)); // better not on a farm
   }
 
-  get forward() {
-    return this.yaw ? rotate(this.north, this.up, -this.yaw) : this.north;
-  }
   get right() {
     return cross(this.forward, this.up);
   }
@@ -74,9 +94,11 @@ export class Walker {
 
   /**
    * @param {number} dt seconds
-   * @param {{x:number, y:number, boost?:boolean, slow?:boolean}} input x = right, y = forward, length up to 1
+   * @param {{x:number, y:number, boost?:boolean, slow?:boolean, turning?:boolean}} input x = right, y = forward,
+   *   length up to 1. turning = the player holds the camera
    */
   update(dt, input) {
+    if (this.northUp && !input.turning) this.#straighten(dt);
     let { x, y } = input;
     let speedLimit = Infinity;
     if (Math.hypot(x, y) > 0.01) this.auto = false;
@@ -108,7 +130,7 @@ export class Walker {
   /** Move along the surface. */
   #roll(axis, angle) {
     this.up = unit(rotate(this.up, axis, angle));
-    this.north = unit(flatten(rotate(this.north, axis, angle), this.up));
+    this.forward = unit(flatten(rotate(this.forward, axis, angle), this.up));
     this.tile = this.sphere.tileAt(...this.up, this.tile);
   }
 
@@ -130,10 +152,17 @@ export class Walker {
     }
   }
 
-  /** Turn the camera around the player. */
+  /** Turn the camera around the player, to the right. */
   turn(angle) {
-    this.yaw += angle;
+    this.forward = rotate(this.forward, this.up, -angle);
     this.facing -= angle;
+  }
+  /** Turn it back to north. Close to a pole only while you stand still, or it would keep on turning. */
+  #straighten(dt) {
+    if (this.moving && Math.abs(this.up[1]) > CAP) return;
+    const north = northOf(this.up);
+    const off = Math.atan2(dot(north, this.right), dot(north, this.forward));
+    this.turn(Math.sign(off) * Math.min(Math.abs(off) * BACK.part, BACK.most) * dt);
   }
 
   // ── Auto-walk ─────────────────────────────────────────────────────────
@@ -172,13 +201,15 @@ export class Walker {
   }
 
   toSave() {
-    return { up: this.up.map((v) => +v.toFixed(6)), north: this.north.map((v) => +v.toFixed(6)) };
+    const short = (v) => +v.toFixed(6);
+    return { up: this.up.map(short), forward: this.forward.map(short) };
   }
 
   load(data) {
-    if (!data?.up?.every(Number.isFinite) || !data.north?.every(Number.isFinite)) return;
-    this.up = unit(data.up);
-    this.north = unit(flatten(data.north, this.up));
+    const { up, forward = data?.north } = data ?? {}; // it had another name before
+    if (![up, forward].every((v) => Array.isArray(v) && v.every(Number.isFinite))) return;
+    this.up = unit(up);
+    this.forward = unit(flatten(forward, this.up));
     this.tile = this.sphere.tileAt(...this.up, this.tile);
   }
 }

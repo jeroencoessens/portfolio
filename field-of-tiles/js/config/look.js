@@ -4,7 +4,7 @@
  * screen and for whoever sees red and green alike.
  */
 export const TILES = {
-  farm: '#f5333a', // farm in reach
+  farm: '#ee2d35', // farm in reach
   farmOutside: '#b84f42',
   hub: '#b3121f', // hub in reach of an Advisor
   hubLocked: '#8a1b26', // hub in reach of a Partner only
@@ -20,9 +20,10 @@ export const TILES = {
 /** The picture of the Earth was taken from space, so its land is dark. This makes it ground to walk on. */
 export const LAND = {
   lift: 0.42, // how much lighter black land gets, 0 to 1. Sand and snow stay as they are
-  dust: '#bf9f62', // land next to a farm
-  /** How much the ground of a farm takes over from the land around it, 0 to 1: its colour, and how light it is. */
-  yard: { tint: 0.1, light: 1 },
+  /** How much the colour of a farm takes over from the land around it, 0 to 1: its hue, and how light it is. */
+  farm: { outside: { tint: 0.1, light: 1 }, inReach: { tint: 0, light: 0.5 } },
+  /** What farms do to the land around them: its colour, how much of it, and how much darker the land gets. */
+  dirt: { color: '#8a5f33', tint: 0.5, dark: 0.1, full: 5, hub: 2 }, // full = farms next to a tile that spoil it all
 };
 
 /**

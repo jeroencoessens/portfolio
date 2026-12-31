@@ -4,15 +4,19 @@ import { Shape } from './shapes.js';
 
 const GOLD = '#ffc62e', PLANK = '#c98d52', BEAM = '#a56b3a', PAPER = '#f7f4e9';
 
-/** A thick star with round edges, standing on its two feet. */
+/** Something flat made thick, with round edges. */
+function thick(s, outline, color) {
+  const edge = { depth: 0.24, bevelThickness: 0.16, bevelSize: 0.13, bevelSegments: 2, curveSegments: 6 };
+  s.add(new THREE.ExtrudeGeometry(outline, edge).translate(0, 1, -0.12), color, { vary: 0.03 });
+}
+/** Standing on its two feet. */
 function star(s, color) {
   const outline = new THREE.Shape();
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2, r = i % 2 ? 0.52 : 1;
     outline[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r);
   }
-  const edge = { depth: 0.24, bevelThickness: 0.16, bevelSize: 0.13, bevelSegments: 2 };
-  s.add(new THREE.ExtrudeGeometry(outline, edge).translate(0, 1, -0.12), color, { vary: 0.03 });
+  thick(s, outline, color);
 }
 
 /** A box of planks with beams along its edges. */
@@ -45,6 +49,15 @@ const THINGS = {
     for (const [long, turn] of [[0.36, 0.8], [0.7, -0.6]]) { // a tick
       s.box(0.14, long, 0.05, PAPER, { at: [-0.1, 0.28, 0.61], turn: [0, 0, turn] });
     }
+  },
+  /** The same as its icon: four points with hollow sides. */
+  CREDIT(s) {
+    const outline = new THREE.Shape().moveTo(0, 1);
+    for (let i = 1; i <= 4; i++) {
+      const a = (i / 2) * Math.PI, between = a - Math.PI / 4;
+      outline.quadraticCurveTo(Math.sin(between) * 0.24, Math.cos(between) * 0.24, Math.sin(a), Math.cos(a));
+    }
+    thick(s, outline, '#b088ee');
   },
   BOX(s) {
     crate(s, 1.5, 1, 1.1);

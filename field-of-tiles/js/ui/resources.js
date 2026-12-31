@@ -1,14 +1,14 @@
-/** What you have. Press it for the shop. The line underneath fills until the next income. */
+/** What you have. A tap tells where it comes from. The line underneath fills until the next income. */
 import { h, bounce, button, setText, show } from './dom.js';
 import { full, short } from './format.js';
 import { icon } from './icons.js';
 import { RESOURCES } from '../config/content.js';
 
 const FROM_THE_START = ['SIGNUPS', 'PITY'];
+/** What you do in a menu. */
+const BY_HAND = ['trade', 'build', 'improve', 'look', 'law', 'visit', 'answer', 'meal', 'action'];
 /** Changes that are shown as a number. The others already fly in from the world. */
-const COUNTED = new Set([
-  'income', 'mission', 'levelup', 'tutorial', 'trade', 'build', 'away', 'goal', 'visit', 'answer', 'meal', 'request',
-]);
+const COUNTED = new Set(['income', 'mission', 'levelup', 'tutorial', 'away', 'goal', 'request', 'star', ...BY_HAND]);
 
 /** One step from the amount on screen to the real one. */
 function closer(from, to, dt) {
@@ -22,32 +22,31 @@ export class Resources {
     this.app = app;
     this.chips = Object.entries(RESOURCES).map(([type, { color }]) => {
       const value = h('b');
-      return { type, value, el: h('span.chip', { style: { '--tint': color } }, icon(type), value) };
+      const el = h('span.chip', { style: { '--tint': color }, onclick: () => this.#explain(type) }, icon(type), value);
+      return { type, value, el };
     });
-    const toShop = () => app.game.tutorial.done && app.panels.toggle('shop');
     this.shop = button('', {
-      tone: 'plain',
-      icon: 'plus',
-      title: 'Shop (H)',
-      'aria-label': 'Shop',
-      onclick: (e) => {
-        e.stopPropagation();
-        toShop();
-      },
+      tone: 'plain', icon: 'plus', title: 'Shop (H)', 'aria-label': 'Shop', onclick: () => app.panels.toggle('shop'),
     });
     this.line = h('i.line');
-    this.el = h('div.bar.resources', { onclick: toShop }, this.chips.map((c) => c.el), this.shop, this.line);
+    this.el = h('div.bar.resources', {}, this.chips.map((c) => c.el), this.shop, this.line);
+  }
+
+  #explain(type) {
+    const { game, panels } = this.app;
+    if (!game.tutorial.done) return;
+    if (panels.name === 'shop') panels.content.choose(type);
+    else panels.open('shop', { chosen: type });
   }
 
   attach(game) {
     this.game = game;
     for (const c of this.chips) {
-      Object.assign(c, { shown: game.resources[c.type], change: 0, seen: false });
+      Object.assign(c, { shown: game.resources[c.type], change: 0 });
       setText(c.value, short(c.shown));
     }
     game.on('resource', ({ type, amount, reason }) => {
-      // Behind a menu only the number changes, unless you trade there.
-      if (this.app.panels.name && reason !== 'trade') return;
+      if (this.app.panels.name && !BY_HAND.includes(reason)) return; // then only the number changes
       const c = this.chips.find((one) => one.type === type);
       if (amount > 0) bounce(c.el.firstChild, 1.3);
       if (COUNTED.has(reason)) c.change += amount;
@@ -61,8 +60,7 @@ export class Resources {
     const learning = !game.tutorial.done;
     show(shop, !learning);
     for (const c of this.chips) {
-      c.seen ||= game.resources[c.type] > 0 || FROM_THE_START.includes(c.type) || (c.type === 'VOTES' && !learning);
-      show(c.el, c.seen);
+      show(c.el, !learning || FROM_THE_START.includes(c.type));
       const { name, about } = RESOURCES[c.type];
       const more = income[c.type] ? ` You get ${full(income[c.type])} every ${interval} seconds.` : '';
       const title = `${name}: ${about}${more}`;
@@ -87,11 +85,12 @@ export class Resources {
 
   /** A change covers the amount for a moment. */
   #cover(chip) {
-    const { change, delta, el } = chip;
+    const { change, delta, el, value } = chip;
     delta?.remove();
     const text = `${change > 0 ? '+' : '−'}${short(Math.abs(change))}`;
     chip.delta = h(`span.delta${change < 0 ? '.minus' : ''}`, { onanimationend: (e) => e.target.remove() }, text);
     el.append(chip.delta);
+    for (const fading of value.getAnimations()) fading.currentTime = 0; // the amount makes room again
     chip.change = 0;
   }
 }

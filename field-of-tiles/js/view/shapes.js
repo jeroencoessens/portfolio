@@ -163,7 +163,7 @@ export class Shape {
    * @param {{color?:string, size?:number, pool?:number}} [o] `pool`: how far it lights the ground, in units
    */
   lamp(at, { color = LAMP, size = 0.07, pool = 0 } = {}) {
-    this.lamps.push({ at, color, size, pool });
+    this.lamps.push({ at, color, size, pool, piece: Math.floor(this.current) });
     return this.ball(size, '#fff1cf', { at, glow: color, detail: 0, vary: 0 });
   }
 

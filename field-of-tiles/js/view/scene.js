@@ -14,7 +14,7 @@ import { Markers } from './markers.js';
 import { uniforms } from './materials.js';
 import { calm } from './motion.js';
 import { Particles } from './particles.js';
-import { Place, spinOf } from './place.js';
+import { Place } from './place.js';
 import { Planet } from './planet.js';
 import { PlayerModel } from './player.js';
 import { Props } from './props.js';
@@ -38,8 +38,8 @@ const WALKING = { every: 0.85, effect: EFFECTS.walking };
 const CHIMNEY = { at: new THREE.Vector3(1.2, 1.7, 0.35), sight: 7, most: 8, pause: 0.55 };
 
 const { clamp } = THREE.MathUtils;
-const up = new THREE.Vector3(), heading = new THREE.Vector3(), side = new THREE.Vector3(), north = new THREE.Vector3();
-const axes = new THREE.Matrix4(), wanted = new THREE.Vector2();
+const up = new THREE.Vector3(), heading = new THREE.Vector3(), side = new THREE.Vector3();
+const forward = new THREE.Vector3(), axes = new THREE.Matrix4(), wanted = new THREE.Vector2();
 
 export class WorldView {
   /** @param {HTMLCanvasElement} canvas @param {ImageData} earth the colours of the Earth */
@@ -176,8 +176,8 @@ export class WorldView {
     this.#updatePlanet(dt);
     this.lamps.update(this, close);
     this.sky.update({
-      camera, overview, dt, player: this.at, north: north.set(...walker.north), time: this.time, ratio: this.ratio,
-      daytime: this.daytime, real: this.inside, night: !this.farmland && !this.compareWanted,
+      camera, overview, dt, player: this.at, forward: forward.set(...walker.forward), time: this.time,
+      ratio: this.ratio, daytime: this.daytime, real: this.inside, night: !this.farmland && !this.compareWanted,
     });
     this.renderer.render(this.scene, camera);
   }
@@ -213,7 +213,7 @@ export class WorldView {
   #updateNearby(dt, walker, { goal = -1, target = -1 }) {
     if (walker.tile !== this.tile) {
       this.tile = walker.tile;
-      this.#findChimneys();
+      this.findChimneys();
       if (!walker.flying) this.props.pop(walker.tile);
     }
     this.sinceGrowth += dt;
@@ -246,12 +246,12 @@ export class WorldView {
     this.sinceSmoke = 0;
     this.particles.burst(chimneys[Math.floor(Math.random() * chimneys.length)], EFFECTS.smoke);
   }
-  #findChimneys() {
+  findChimneys() {
     const { game, place, sphere, tile } = this;
     this.chimneys = [tile, ...sphere.within(tile, CHIMNEY.sight)]
       .filter((t) => game.world.kind[t] === KIND.HUB && game.isHub(t))
       .slice(0, CHIMNEY.most)
-      .map((t) => CHIMNEY.at.clone().applyMatrix4(place.matrix(t, { spin: spinOf(t) })));
+      .map((t) => CHIMNEY.at.clone().applyMatrix4(place.matrix(t, { spin: place.spin(t) })));
   }
 
   // ── Between screen and world ──────────────────────────────────────────

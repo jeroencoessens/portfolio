@@ -45,6 +45,8 @@ export class Sound {
       this.#tone(150, { to: 90, time: 0.16, gain: 0.3 });
       this.#chord([2, 5], 0.09, { delay: 0.55 });
     });
+    game.on('improved', () => this.#chord([0, 2, 4, 7], 0.08, { gain: 0.18 }));
+    game.on('unlocked', () => this.#chord([4, 7, 9, 10], 0.08, { gain: 0.16 }));
     game.on('invest', () => this.#coin(handed++ % 9));
     game.on('levelup', ({ quiet }) => {
       handed = 0;

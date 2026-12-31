@@ -6,12 +6,15 @@ import { PlayerModel } from './player.js';
 
 const NEAR = 90; // units: further away nobody is drawn
 const TALL = 1.12; // the same as Wolfer
+/** Where on their tile a farmer stands, and how large: at the gate of a farm, or in the garden of a Partner. */
+const GATE = { x: 0.6, z: 1.5, size: 1 }, GARDEN = { x: 0.95, z: 0.72, size: 0.85 };
 const GUARDIANS = {
   boat: { jumper: '#0f9f88', cuffs: '#0b7867', diamonds: '#8fe0d0' },
   bus: { jumper: '#ee8a2a', cuffs: '#c46a14', diamonds: '#ffd08f' },
   plane: { jumper: '#cf3f3a', cuffs: '#9f2a27', diamonds: '#ffb0a8' },
 };
 const GUARDIAN = '#3fe0ea'; // the colour of their circle
+const { clamp, damp } = THREE.MathUtils;
 const STANDING = { speed: 0, mode: 'idle', facing: 0, walked: 0 };
 
 /** The glowing circle around somebody. With a wave: this one waits for you. */
@@ -51,6 +54,7 @@ const WANTS_TO_TALK = circle('#ffd000', 1), KNOWN = circle('#7ee06a', 0);
 const GUARDS = circle(GUARDIAN, 0), HAS_A_GIFT = circle(GUARDIAN, 1);
 
 const up = new THREE.Vector3(), front = new THREE.Vector3(), side = new THREE.Vector3(), scale = new THREE.Vector3();
+const spot = new THREE.Vector3(), matrix = new THREE.Matrix4();
 
 /** Stand at a point and look at the player. */
 function face(object, at, player, size = 1) {
@@ -104,14 +108,32 @@ export class Characters {
     farmer.person = null;
   }
 
+  #spot({ tile }) {
+    const { game, place } = this, visitor = !game.talks.animals.has(tile);
+    const { x, z, size } = game.partners.has(tile) && !visitor ? GARDEN : GATE;
+    spot.setFromMatrixPosition(place.matrix(tile, { x, z, spin: place.spin(tile, { vary: visitor }) }, matrix));
+    return size;
+  }
+  #farmer(who) {
+    if (!this.farmers.has(who)) {
+      this.#spot(who);
+      this.farmers.set(who, { at: spot.clone(), size: 0, person: null });
+    }
+    return this.farmers.get(who);
+  }
+  /** Where somebody stands, or a point above that. */
+  at(who, height = 0) {
+    const { at } = this.#farmer(who);
+    return at.clone().addScaledVector(up.copy(at).normalize(), height);
+  }
+
   #updateFarmers(dt, player) {
     const { talks } = this.game, { people } = talks;
-    for (const who of people) {
-      if (!this.farmers.has(who)) this.farmers.set(who, { at: this.place.doorstep(who.tile), size: 0, person: null });
-    }
+    for (const who of people) this.#farmer(who);
     for (const [who, farmer] of this.farmers) {
-      const stays = people.includes(who);
-      farmer.size = stays ? Math.min(1, farmer.size + dt * 4) : farmer.size - dt * 4;
+      const stays = people.includes(who), size = stays ? this.#spot(who) : 0;
+      farmer.size += clamp(size - farmer.size, -dt * 4, dt * 4);
+      if (stays) farmer.at.lerp(spot, damp(0, 1, 5, dt));
       const gone = farmer.size <= 0 && !stays;
       if (gone) this.farmers.delete(who);
       if (gone || farmer.at.distanceTo(player) > NEAR) {

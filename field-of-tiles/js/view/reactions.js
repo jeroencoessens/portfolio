@@ -10,8 +10,9 @@ const GATHERED = new Set(['gather', 'learn', 'liberate', 'action', 'wild', 'talk
 const RING = 12; // units that colours run when a tile is freed
 const REGION = 60; // units that light runs over a region with a new law
 const REACH_SPARKS = 140; // tiles that sparkle when a Partner reaches further
+const SIGHT = 9; // steps in which you see that your buildings got better
 /** Seconds per tile for what spreads over the land. */
-const SPREAD = { word: 0.06, freedom: 0.13, green: 0.2, reach: 0.12 };
+const SPREAD = { word: 0.06, freedom: 0.13, green: 0.2, reach: 0.12, better: 0.1 };
 
 /** @param {import('./scene.js').WorldView} view @param {import('../sim/game.js').Game} game */
 export function react(view, game) {
@@ -66,6 +67,7 @@ export function react(view, game) {
       arrive(from, tile, SPREAD.freedom, () => {
         const healed = ground.freed(tile);
         life.refresh();
+        view.findChimneys();
         props.touch(tile);
         creatures.release(tile, animal, amount);
         burst(tile, 0.8, first ? EFFECTS.freed : EFFECTS.freedToo);
@@ -73,6 +75,7 @@ export function react(view, game) {
         for (const t of healed) {
           view.after(spreading(tile, t, SPREAD.green), () => {
             ground.repaint(t);
+            props.touch(t);
             props.pop(t);
             burst(t, 0.1, EFFECTS.healed);
           });
@@ -90,6 +93,14 @@ export function react(view, game) {
       view.after(0.7, () => burst(tile, 1.2, EFFECTS.built));
       shake(0.12);
       player.celebrate();
+    },
+    improved({ type }) {
+      for (const t of sphere.within(game.here, SIGHT).filter((t) => game.typeAt(t) === type)) {
+        view.after(spreading(game.here, t, SPREAD.better), () => {
+          props.pop(t);
+          burst(t, 1.2, EFFECTS.built);
+        });
+      }
     },
     grown({ tile }) {
       props.touch(tile);

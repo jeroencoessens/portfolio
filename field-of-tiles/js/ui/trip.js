@@ -194,16 +194,12 @@ export class Trip {
     const { game, tile, app: { compass, globe, sphere, view, walker } } = this;
     const who = game.talks.at(tile);
     if (!who && game.isOpen(tile) && !game.guardians.at(tile)) walker.place(tile);
-    else {
-      const point = (who ? view.place.doorstep(tile) : view.place.position(tile)).normalize().toArray();
-      const away = (t) => Math.hypot(...sphere.centerOf(t).map((v, i) => v - point[i]));
-      const beside = sphere.neighboursOf(tile)
-        .filter((t) => game.isLand(t) && !game.solidAt(t))
-        .sort((a, b) => away(a) - away(b));
-      // in front of somebody, otherwise not on a farm
-      const spot = (who ? undefined : beside.find((t) => game.isOpen(t))) ?? beside[0];
+    else if (!who || !walker.meet(tile, view.characters.at(who).normalize().toArray())) {
+      const south = (a, b) => sphere.latLon(a)[0] - sphere.latLon(b)[0]; // that is where fronts are
+      const beside = sphere.neighboursOf(tile).filter((t) => game.isLand(t) && !game.solidAt(t)).sort(south);
+      const spot = beside.find((t) => game.isOpen(t)) ?? beside[0];
       walker.place(spot ?? game.nearest(tile, (t) => t !== tile && game.isOpen(t), 4) ?? tile);
-      walker.meet(point);
+      walker.face(sphere.centerOf(tile));
     }
     if (this.steps(tile) > THERE) compass.lead(tile);
     else compass.stop();

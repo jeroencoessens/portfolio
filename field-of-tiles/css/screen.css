@@ -36,8 +36,8 @@
 }
 .chip:has(.delta) b { animation: under 1.1s both; }
 .delta.minus { color: #ffa29c; }
-@keyframes over { from, to { opacity: 0; } 12%, 80% { opacity: 1; } }
-@keyframes under { from, to { opacity: 1; } 12%, 80% { opacity: 0; } }
+@keyframes over { from, 8%, 92%, to { opacity: 0; } 16%, 84% { opacity: 1; } }
+@keyframes under { from, to { opacity: 1; } 8%, 92% { opacity: 0; } }
 button.bar { border: 0; color: inherit; cursor: pointer; }
 .mission { gap: 0; white-space: nowrap; }
 .mission .sign { width: auto; height: auto; margin-right: 10px; background: none; color: var(--gold); }
@@ -45,6 +45,8 @@ button.bar { border: 0; color: inherit; cursor: pointer; }
   max-width: 180px; margin-right: 10px; overflow: hidden; transition: max-width .4s var(--slide), margin .4s;
 }
 .mission:is(.brief, .done) .words { max-width: 0; margin: 0; }
+.mission .prize { display: flex; gap: 10px; }
+.mission span:not([hidden]) + .prize { margin-left: 10px; }
 .mission .line { background: var(--gold); }
 .mission.done { background: var(--gold); color: var(--gold-ink); }
 .mission.done :is(.sign, .icon) { color: inherit; }

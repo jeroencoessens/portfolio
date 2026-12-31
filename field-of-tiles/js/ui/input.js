@@ -2,11 +2,13 @@
 import { h } from './dom.js';
 import { pressKey } from './keys.js';
 import { tap } from './tap.js';
+import { turn } from '../sim/vector.js';
 
 const STICK = 56; // pixels to full tilt
 const TAP = 9; // pixels a finger may move during a tap
 const SHORT = 500; // milliseconds a tap may take
 const TURN = 1.8; // radians per second, with the keys
+const TWIST = 0.2; // radians that two fingers may turn while they zoom
 const MOVES = {
   KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1],
   KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
@@ -20,6 +22,7 @@ export class Input {
     this.keys = new Set();
     this.pointers = new Map();
     this.vector = null; // { x, y, boost, slow } while the joystick is used
+    this.twisting = false; // two fingers turn the camera
     this.knob = h('i');
     this.stick = h('div.stick', { hidden: true }, this.knob);
     app.root.append(this.stick);
@@ -39,21 +42,29 @@ export class Input {
     this.pad.style.bottom = `${bottom}px`;
   }
 
+  /** Does the player hold the camera? */
+  get turning() {
+    return this.twisting || this.keys.has('KeyX') || this.keys.has('KeyZ') ||
+      [...this.pointers.values()].some((p) => p.turn);
+  }
+
   /** What the player wants right now. */
   read() {
-    if (this.vector) return this.vector;
+    const { turning } = this;
+    if (this.vector) return { ...this.vector, turning };
     let x = 0, y = 0;
     for (const key of this.keys) {
       x += MOVES[key]?.[0] ?? 0;
       y += MOVES[key]?.[1] ?? 0;
     }
     const size = Math.hypot(x, y) || 1;
-    return { x: x / size, y: y / size, boost: this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'), slow: false };
+    const boost = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+    return { x: x / size, y: y / size, boost, slow: false, turning };
   }
 
   update(dt) {
-    const turn = Number(this.keys.has('KeyX')) - Number(this.keys.has('KeyZ'));
-    if (turn) this.app.walker.turn(turn * dt * TURN);
+    const way = Number(this.keys.has('KeyX')) - Number(this.keys.has('KeyZ'));
+    if (way) this.app.walker.turn(way * dt * TURN);
   }
 
   // ── Keyboard ──────────────────────────────────────────────────────────
@@ -120,7 +131,8 @@ export class Input {
       moved: false,
     });
     if (this.pointers.size !== 2) return;
-    this.pinch = this.#spread();
+    this.pair = this.#pair();
+    this.twist = 0;
     this.#release();
   }
 
@@ -150,13 +162,15 @@ export class Input {
     setTimeout(() => window.removeEventListener('click', stop, true), 350);
   }
 
-  #spread() {
-    const [a, b] = [...this.pointers.values()];
-    return Math.hypot(a.x - b.x, a.y - b.y);
+  /** Two fingers: their middle, how far they are apart, and at what angle. */
+  #pair() {
+    const [a, b] = [...this.pointers.values()], dx = b.x - a.x, dy = b.y - a.y;
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, apart: Math.hypot(dx, dy), angle: Math.atan2(dy, dx) };
   }
 
   #release() {
     this.vector = null;
+    this.twisting = false;
     this.stick.hidden = true;
   }
 
@@ -177,12 +191,15 @@ export class Input {
     else if (playing) this.#steer(p, x, y, far);
   }
 
+  /** Zoom, and turn the camera with the fingers. */
   #pinch() {
     for (const p of this.pointers.values()) p.pinched = true;
-    const [a, b] = [...this.pointers.values()];
-    const now = this.#spread();
-    if (this.pinch > 0 && now > 0) this.app.globe.zoom(this.pinch / now, (a.x + b.x) / 2, (a.y + b.y) / 2);
-    this.pinch = now;
+    const { globe, playing, walker } = this.app, before = this.pair, now = this.pair = this.#pair();
+    if (before.apart > 0 && now.apart > 0) globe.zoom(before.apart / now.apart, now.x, now.y);
+    const angle = turn(before.angle, now.angle);
+    this.twist += angle;
+    this.twisting ||= Math.abs(this.twist) > TWIST;
+    if (this.twisting && playing && !globe.open) walker.turn(-angle);
   }
 
   #steer({ x0, y0 }, x, y, far) {

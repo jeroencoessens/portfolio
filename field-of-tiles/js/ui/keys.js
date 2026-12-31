@@ -43,7 +43,7 @@ export const CONTROLS = [
   ['The coloured button', 'E or Space'],
   ['Build, talk, photograph', 'B, G, P'],
   ['Zoom', 'Scroll or pinch, or + and −'],
-  ['Turn the camera', 'Right mouse button, or Z and X'],
+  ['Turn the camera', 'Two fingers or the right mouse button, or Z and X'],
   ['Auto-walk', 'Q'],
   ['Planet', 'M'],
   ['Travel', 'V'],

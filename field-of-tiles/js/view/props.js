@@ -5,7 +5,6 @@ import { KIND } from '../sim/worldgen.js';
 import { ALL, Batch, GONE } from './materials.js';
 import { MODELS, modelGeometry } from './models.js';
 import { calm } from './motion.js';
-import { SIXTH, spinOf } from './place.js';
 import { DETAIL } from './shapes.js';
 
 const CAPACITY = 1700; // copies of one model: more than there are tiles in sight
@@ -13,6 +12,8 @@ const DETAILED = 9; // steps around the player: further away models are simple a
 /** Change per second of each value of a look, see materials.js. */
 const SPEED = [16, 1.6, 1.4, 5];
 const GROWN = [ALL, 1, 1, 1];
+/** A farmer who joined you still lives there, so that building is small and at the back. */
+const SMALL = { x: -0.5, z: -0.62, scale: 0.7 };
 /** A little jump: how much smaller, and how fast it swings and fades. */
 const POP = { size: 0.3, swing: 15, fade: 8, seconds: 0.6 };
 
@@ -84,39 +85,48 @@ export class Props {
     const { game } = this;
     const kind = game.world.kind[t], state = game.state[t];
     if (kind === KIND.WATER) return [];
-    if (state === STATE.BUILT) return [this.#building(t)];
+    if (state === STATE.BUILT) return this.#building(t);
     if (state === STATE.FARMED || state === STATE.READY || kind >= KIND.FARM) return this.#farm(t, kind, state);
-    if (game.atlas.at(t)) return [{ model: 'city', look: GROWN, spin: spinOf(t) }];
+    if (game.atlas.at(t)) return [{ model: 'city', look: GROWN, spin: this.place.spin(t, { vary: false }) }];
     return this.#nature(t);
   }
 
   #farm(t, kind, state) {
     const { game } = this;
     const hub = kind === KIND.HUB, freed = state === STATE.FREED, model = hub ? 'hub' : 'farm';
-    const spin = spinOf(t);
+    const spin = this.place.spin(t, { vary: !game.talks.animals.has(t) });
+    if (hub && freed) { // the building stays, and nature moves in around it
+      return [
+        { model: 'hub', look: [0, 0, 0, 1], spin },
+        { model: 'overgrown', look: [this.#pieces('overgrown') + 1, 1, 1, 1], spin },
+      ];
+    }
     const left = state === STATE.FARMED ? game.hitsLeft(t) / game.econ.farm.hits : 0;
     const green = hash01(t, 7) * 0.3; // where the plants start
-    // The halls of a freed hub stay.
-    const pieces = freed && !hub ? GONE : Math.ceil(left * this.#pieces(model));
+    const pieces = freed ? GONE : Math.ceil(left * this.#pieces(model));
     const list = [{ model, spin, look: [pieces, green + (1 - left) * (1 - green), freed ? 1 : 0, 1] }];
-    if (freed) list.push({ model: 'sprout', look: GROWN, spin, ...(hub && { x: -0.24, y: 0.42, z: -0.25 }) });
-    else list.push({ model: `herd-${game.farmAnimal(t)}`, look: [ALL, 0, 0, 1], spin: spin + 1 });
-    if (state === STATE.READY) list.push({ model: 'arrow', look: [ALL, 0, 0, 1], spin });
+    if (freed) list.push({ model: 'sprout', look: GROWN, spin });
+    else list.push({ model: `herd-${game.farmAnimal(t)}`, look: [ALL, 0, 1, 1], spin: spin + 1 });
+    if (state === STATE.READY) list.push({ model: 'arrow', look: [ALL, 0, 1, 1], spin });
     return list;
   }
 
   #building(t) {
-    const { game } = this;
+    const { game, place } = this;
     const style = game.styleAt(t), model = MODELS[style] ? style : 'PARTNER';
     const grown = Math.max(0.12, game.wild.progress(t)); // only wild places take their time
     const look = [(this.#pieces(model) + 1) * grown, 1, 1, 1];
-    return game.partners.has(t) ? { model, look, scale: 1.12 } : { model, look, spin: spinOf(t) + SIXTH / 2 };
+    if (!game.partners.has(t)) return [{ model, look, spin: place.spin(t, { corner: true }) }];
+    const spin = place.spin(t, { vary: false });
+    if (!game.talks.animals.has(t)) return [{ model, look, spin, scale: 1.12 }];
+    return [{ model, look, spin, ...SMALL }, { model: 'garden', look: GROWN, spin }];
   }
 
   #nature(t) {
     const found = NATURE[this.ground.climate(t)].find(([chance]) => hash01(t, 8) < chance);
     if (!found) return [];
-    return [{ model: found[1], look: GROWN, spin: hash01(t, 9) * Math.PI * 2, scale: 0.8 + hash01(t, 10) * 0.45 }];
+    const look = [ALL, 1, 1 - this.ground.dirt(t), 1];
+    return [{ model: found[1], look, spin: hash01(t, 9) * Math.PI * 2, scale: 0.8 + hash01(t, 10) * 0.45 }];
   }
 
   // ── Changes ───────────────────────────────────────────────────────────
@@ -203,8 +213,9 @@ export class Props {
   /** Everything with lamps. What is still being built has none. */
   *lit() {
     for (const list of this.tiles.values()) for (const entry of list) {
-      const { matrix, batch: { lamps } } = entry;
-      if (lamps.length && !this.moving.has(entry)) yield { matrix, lamps };
+      const { matrix, look: [pieces], batch: { lamps } } = entry;
+      if (!lamps.length || this.moving.has(entry)) continue;
+      yield { matrix, lamps: lamps.filter(({ piece }) => piece <= pieces) };
     }
   }
 

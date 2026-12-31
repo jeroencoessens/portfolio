@@ -2,7 +2,7 @@
 import { h } from '../dom.js';
 import { duration, full } from '../format.js';
 import { icon } from '../icons.js';
-import { amounts, card, cards, marks, meter, section, setMarks, sign, soft } from '../parts.js';
+import { amount, amounts, card, cards, marks, meter, section, setMarks, sign, soft } from '../parts.js';
 import { picture } from '../pictures.js';
 import { effect, friendCard, later, personCard, requestCard, wildCard } from './cards.js';
 import { ACTIONS } from '../../config/content.js';
@@ -39,8 +39,9 @@ function nextStar({ game: { atlas, stars }, panels, walker }) {
   );
 }
 
-const goals = (app) => h('div.box', {}, app.game.days.goals.map((goal) => {
-  const { kind, progress, target } = goal, done = progress >= target;
+const isDone = ({ progress, target }) => progress >= target;
+function goalRow(goal) {
+  const { kind, progress, target } = goal, done = isDone(goal);
   return h(
     `div.goalrow${done ? '.done' : ''}`,
     { title: goalText(goal) },
@@ -49,7 +50,15 @@ const goals = (app) => h('div.box', {}, app.game.days.goals.map((goal) => {
     meter(progress / target),
     done ? icon('check') : h('span.small', {}, `${progress} / ${target}`),
   );
-}), nextStar(app));
+}
+/** What all of them bring together. */
+function prize({ days: { goals }, econ: { daily } }) {
+  const steps = marks(), done = goals.filter(isDone).length;
+  setMarks(steps, goals.length, done);
+  return h('div.goalrow.prize', { title: 'For all goals of today' }, icon('today'), steps, done < goals.length
+    ? amount('CREDITS', daily.goalCredits, { sign: true }) : icon('check'));
+}
+const goals = (app) => h('div.box', {}, app.game.days.goals.map(goalRow), prize(app.game), nextStar(app));
 
 /** Everybody you can do something for right now. */
 function waiting(app) {
@@ -84,17 +93,20 @@ function nature(app, live) {
   return section('Wild places', `${wild.places.size} / ${wild.limit}`, cards(list));
 }
 
-function realLife({ game: { days }, panels }) {
+function realLife({ game: { days, econ }, panels }) {
   const acted = marks();
   setMarks(acted, ACTIONS.length, days.acted.size);
-  const meals = days.meals > 0 && effect('leaf', String(days.meals));
+  const credits = (n) => amount('CREDITS', n, { sign: true });
+  const meals = days.ate ? effect('leaf', String(days.meals)) : credits(econ.daily.mealCredits);
   return section('In real life', '', h(
     'div.cards.two',
     {},
     card(sign('leaf'), 'I ate plant-based', meals, days.ate
       ? { sign: 'check', tone: 'go' }
       : { sign: 'plus', title: 'I had a plant-based meal today', onclick: () => days.eat() }),
-    card(sign('VOTES'), 'Take action', acted, { sign: 'next', onclick: () => panels.open('board', { from: FROM }) }),
+    card(sign('act'), 'Take action', [credits(econ.liberation.activismCredits), acted], {
+      sign: 'next', onclick: () => panels.open('board', { from: FROM }),
+    }),
   ));
 }
 

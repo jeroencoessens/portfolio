@@ -100,10 +100,10 @@ export class Labels {
     const steps = (tile) => app.trip.steps(tile);
     const list = [];
     /** `sign` and `near` are the steps from which there is a sign, and a label. */
-    const add = (key, tile, height, make, { sign = 0, near = NEAR, person = false } = {}) => {
+    const add = (key, tile, height, make, { sign = 0, near = NEAR, who = null } = {}) => {
       const away = steps(tile);
       if (away < Math.max(sign, near)) {
-        list.push({ key, tile, height, make, person, sign: away < sign, full: away < near });
+        list.push({ key, tile, height, make, who, sign: away < sign, full: away < near });
       }
     };
 
@@ -114,7 +114,7 @@ export class Labels {
     const beside = app.hud.actions.has('talk') && talks.near(app.walker.tile); // the button is enough
     const people = app.panels.name === 'talk' ? [] : talks.people.filter((who) => who !== beside);
     for (const who of people) {
-      if (talks.waits(who)) add(who.id, who.tile, 3.3, () => this.#person(who), { sign: FAR, person: true });
+      if (talks.waits(who)) add(who.id, who.tile, 3.3, () => this.#person(who), { sign: FAR, who });
     }
     for (const place of wild.places.values()) {
       if (place.guest) add(`guest ${place.tile}`, place.tile, 4, () => this.#guest(place), { sign: FAR });
@@ -214,7 +214,7 @@ export class Labels {
   }
 
   #placeLabels(visible) {
-    const { place } = this.app.view;
+    const { characters, place } = this.app.view;
     const list = visible ? this.list : [];
     const keys = new Set(list.map((l) => l.key));
     for (const [key, { el }] of this.labels) {
@@ -223,11 +223,10 @@ export class Labels {
       this.labels.delete(key);
     }
     const taken = [];
-    for (const { key, tile, height, person, full, make } of list) {
+    for (const { key, tile, height, who, full, make } of list) {
       let label = this.labels.get(key);
       if (!label) {
         label = make();
-        label.point = person ? place.doorstep(tile, height) : place.position(tile, height);
         this.labels.set(key, label);
         this.el.append(label.el);
       }
@@ -236,6 +235,7 @@ export class Labels {
         label.el.classList.toggle('small', !full);
         this.wait = 0; // measure it in the next frame
       }
+      if (who || !label.point) label.point = who ? characters.at(who, height) : place.position(tile, height);
       label.update?.();
       this.#fit(label, taken);
     }

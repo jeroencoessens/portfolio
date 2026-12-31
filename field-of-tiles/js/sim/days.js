@@ -98,11 +98,13 @@ export class Days {
     const goal = this.goals.find((g) => g.kind === kind && g.progress < g.target);
     if (!goal || ++goal.progress < goal.target) return;
     const { game } = this;
-    const { goalPity, goalSteps } = game.econ.daily;
+    const { goalCredits, goalPity, goalSteps } = game.econ.daily;
     game.give('SIGNUPS', game.worth(goalSteps), -1, 'goal');
     game.give('PITY', goalPity, -1, 'goal');
     game.emit('goal', { goal });
-    if (this.goals.every((g) => g.progress >= g.target)) game.emit('daydone');
+    if (this.goals.some((g) => g.progress < g.target)) return;
+    game.give('CREDITS', goalCredits, -1, 'goal');
+    game.emit('daydone');
   }
 
   // ── Question of the day ───────────────────────────────────────────────

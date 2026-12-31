@@ -1,8 +1,8 @@
 /** Sound, graphics, the save, and the way to the economy lab. */
-import { h, button, setText } from '../dom.js';
+import { h, button, setText, show } from '../dom.js';
 import { copy, forgets } from '../browser.js';
 import { canVibrate } from '../haptics.js';
-import { entry, fold, toggle } from '../parts.js';
+import { entry, fold, soft, toggle } from '../parts.js';
 
 const QUALITY = { auto: 'Automatic', high: 'High', low: 'Low' };
 const TIME = { moves: 'Day and night', day: 'Always day', evening: 'Always evening', night: 'Always night' };
@@ -47,6 +47,8 @@ export function settings(app) {
     return h('div.row.between', {}, label, field);
   };
   const warn = warning(app);
+  const free = soft('Turn the view with two fingers, or with the right mouse button.');
+  show(free, !chosen.north);
   return {
     title: 'Settings',
     from: { menu: 'menu' },
@@ -61,6 +63,11 @@ export function settings(app) {
         toggle('Animations', chosen.motion, set('motion')),
         toggle('Show Today when I come back', chosen.greet, set('greet')),
         toggle('Shadows', chosen.shadows, set('shadows')),
+        toggle('North on top', chosen.north, (on) => {
+          set('north')(on);
+          show(free, !on);
+        }),
+        free,
         select('Time of day', 'time', TIME),
         select('Graphics', 'quality', QUALITY),
       ),

@@ -3,11 +3,15 @@ import { Game } from './game.js';
 import { STATE } from './states.js';
 import { mulberry32 } from './rng.js';
 import { add, length } from './vector.js';
+import { STYLES } from '../config/content.js';
 import { LAWS } from '../config/laws.js';
 
 const STEP = 0.1; // seconds per simulation step
 const REACTION = 0.4; // seconds to decide or press a button
 const FLIGHT = 12; // seconds to fly to a Partner and walk on from there
+const PATIENCE = 4000; // seconds in which something has to earn itself back: two days of a few short sessions
+/** Signups that one of the others is worth. */
+const WORTH = { SIGNUPS: 1, VOTES: 10, PITY: 15 };
 
 export class Bot {
   constructor(game, limit) {
@@ -117,6 +121,43 @@ export class Bot {
     return true;
   }
 
+  /** Does this earn itself back soon enough? @param {string} pay the resource @param {number} more per second */
+  #pays(price, pay, more, type) {
+    return price * WORTH[pay] < more * WORTH[this.game.econ.income[type]?.resource] * PATIENCE;
+  }
+
+  /** Something to buy once: a better kind of building, or a look. */
+  #shop() {
+    const { game: { econ, resources, stars, workshop }, game } = this;
+    const cheap = ({ resource, cost }) => resource === 'CREDITS' || cost * 3 < resources[resource];
+    const better = Object.keys(STYLES).find((type) => {
+      if (!workshop.canSpare(type) || !game.count(type)) return false;
+      const cost = workshop.price(type);
+      const more = Math.min(game.count(type), game.care(type)) * econ.income[type].perSecond * econ.workshop.more;
+      return cheap({ resource: 'PITY', cost }) || this.#pays(cost, 'PITY', more, type);
+    });
+    if (better) return workshop.improve(better);
+    const look = Object.keys(STYLES).filter((type) => stars.opened(type)).flatMap((type) => STYLES[type])
+      .find((id) => workshop.canUnlock(id) && cheap(workshop.offer(id)));
+    return look !== undefined && workshop.unlock(look);
+  }
+
+  /** What to build close by: the cheapest for a mission, otherwise what earns itself back. */
+  #building() {
+    const { game } = this;
+    const spot = game.nearest(this.tile, (t) => game.isSite(t) && game.reach[t] > 0, 8);
+    if (spot === undefined) return null;
+    const spare = ({ price, resource }) => resource !== 'PITY' || game.resources.PITY > 2 * price;
+    const earns = ({ price, resource, type }) => type in STYLES && type !== 'CROPS' &&
+      game.count(type) < game.care(type) && spare({ price, resource }) &&
+      this.#pays(price, resource, game.earns(type, spot).perSecond, type);
+    const wanted = game.missions.active?.kind === 'BUILD';
+    const [best] = game.buildOptions(spot)
+      .filter((o) => o.affordable && o.type !== 'PARTNER' && o.type !== 'ADVISOR' && (wanted || earns(o)))
+      .sort((a, b) => a.price * WORTH[a.resource] - b.price * WORTH[b.resource]);
+    return best ? { ...best, spot, wanted } : null;
+  }
+
   /** One decision of normal play. */
   act() {
     const { game } = this;
@@ -147,31 +188,24 @@ export class Bot {
       return;
     }
 
-    // Grow a Partner that can be paid in one visit.
+    if (this.#shop()) return this.wait(REACTION);
+
+    // A Partner that can grow in one visit, or a building: what is cheaper comes first.
     const affordable = [...game.partners.values()]
       .filter((p) => game.resources[p.resource] >= p.left && sphere.steps(here, p.tile) < 40)
       .sort((a, b) => a.left - b.left || a.reach - b.reach)[0];
+    const building = this.#building();
+    if (building && (building.wanted || !affordable || building.price < affordable.left)) {
+      this.go(building.spot);
+      this.wait(REACTION);
+      game.build(building.spot, building.type, building.resource);
+      return;
+    }
     if (affordable) {
       const { reach } = affordable;
       this.go(affordable.tile);
       for (let i = 0; i < 120 && affordable.reach === reach && !this.over; i++) this.wait(0.25);
       return;
-    }
-
-    // Build for a mission, or when it pays back within ten minutes.
-    const spot = game.nearest(here, (t) => game.isSite(t) && game.reach[t] > 0, 8);
-    if (spot !== undefined) {
-      const wanted = game.missions.active?.kind === 'BUILD';
-      const best = game.buildOptions(spot)
-        .filter((o) => o.affordable && o.type !== 'PARTNER' && o.type !== 'ADVISOR')
-        .map((o) => ({ ...o, seconds: o.price / Math.max(1e-6, game.earns(o.type, spot).perSecond) }))
-        .sort((a, b) => (wanted ? a.price - b.price : a.seconds - b.seconds))[0];
-      if (best && (wanted || (best.resource === 'SIGNUPS' && best.seconds < 600))) {
-        this.go(spot);
-        this.wait(REACTION);
-        game.build(spot, best.type, best.resource);
-        return;
-      }
     }
 
     const farm = game.nearest(here, (t) => game.canChange(t), 14);
@@ -186,9 +220,9 @@ export class Bot {
     const byFarm = (t) => sphere.neighboursOf(t).some((m) => game.state[m] === STATE.FARMED);
     const outside = game.nearest(here, (t) => game.isOpen(t) && !game.reach[t] && byFarm(t), 40);
     if (outside !== undefined) {
-      const option = game.buildOptions(outside)
-        .filter((o) => o.affordable)
-        .sort((a, b) => (a.resource === 'PITY' ? -1 : 1))[0];
+      // It pays with what it has most of.
+      const part = ({ price, resource }) => price / game.resources[resource];
+      const [option] = game.buildOptions(outside).filter((o) => o.affordable).sort((a, b) => part(a) - part(b));
       if (option) {
         this.go(outside);
         this.wait(REACTION);

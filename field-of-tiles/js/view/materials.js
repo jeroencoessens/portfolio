@@ -4,7 +4,7 @@
  * Props have a "look" per copy:
  * look.x  number of visible pieces: ALL of them, or GONE to hide the main building too
  * look.y  growth of the plants, 0 to 1
- * look.z  0 = dry, 1 = fresh
+ * look.z  0 = dry and dirty, 1 = fresh
  * look.w  size
  */
 import * as THREE from 'three';
@@ -118,7 +118,8 @@ vAt = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
 `;
 const COLOR = /* glsl */ `
 #include <color_vertex>
-if ( isPlant() ) vColor.rgb *= mix( vec3( 0.80, 0.51, 0.24 ), vec3( 0.71, 0.81, 0.25 ), look.z );
+vColor.rgb *= isPlant() ? mix( vec3( 0.80, 0.51, 0.24 ), vec3( 0.71, 0.81, 0.25 ), look.z )
+  : mix( vec3( 0.88, 0.74, 0.60 ), vec3( 1.0 ), look.z );
 `;
 const SHINING = {
   common: /* glsl */ `

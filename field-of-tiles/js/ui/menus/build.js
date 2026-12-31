@@ -1,8 +1,8 @@
 /** What you can build on the tile you stand on: a picture for every kind, how it can look, and one button. */
-import { h, setText, show } from '../dom.js';
-import { duration } from '../format.js';
+import { h, bounce, setText, show } from '../dom.js';
+import { duration, short } from '../format.js';
 import { icon } from '../icons.js';
-import { amount, choice, marked, priceButton, rich } from '../parts.js';
+import { amount, choice, iconButton, marked, priceButton, rich, why } from '../parts.js';
 import { picture } from '../pictures.js';
 import { asker } from './cards.js';
 import { partner } from './partner.js';
@@ -10,122 +10,184 @@ import { BUILDINGS, KINDS, STYLES, WILD } from '../../config/content.js';
 
 const percent = (part) => Math.round(100 * part);
 const less = (n) => h('span.tag', { title: 'Cheaper here' }, `−${n}%`);
+/** Put these inside, and nothing else. */
+const fill = (el, ...parts) => el.replaceChildren(...parts.flat(3).filter(Boolean));
 
 /** The kind you built last, so the same again takes one tap. */
 let last = 'FOREST';
 
-/** What a building brings, every time it pays. */
-function gain(game, type, tile) {
-  const { resource, perSecond } = game.earns(type, tile);
-  return resource && amount(resource, Math.floor(perSecond * game.econ.income.interval + 1e-9), { sign: true });
+/** What a building brings every time it pays. @param {number} [level] of its kind, otherwise the one it has */
+function gain(game, type, tile, level) {
+  const { resource, perSecond } = game.earns(type, tile, level);
+  return { resource, n: Math.floor(perSecond * game.econ.income.interval + 1e-9) };
 }
+const shown = ({ resource, n }) => resource && amount(resource, n, { sign: true });
 
 /** Who likes it like this. */
 function faces({ wildlife }, look, tile) {
   const { photographed, spotted } = wildlife.regionOf(tile);
   return wildlife.fans(look, tile).map(({ id, name }) => {
-    if (!spotted.has(id)) return h('span', { title: 'You have not seen this one yet' }, '?');
-    const img = picture('animal', id, `${name} likes this`);
-    img.title = img.alt;
-    img.classList.toggle('spotted', !photographed.has(id));
-    return img;
+    const known = spotted.has(id) ? 'spotted' : 'unknown';
+    const title = known === 'unknown' ? 'You have not seen this one yet' : `${name} likes this`;
+    return h(photographed.has(id) ? 'span' : `span.${known}`, { title }, picture('animal', id, title));
   });
 }
 
-export const build = (app) => (app.game.reach[app.walker.tile] ? buildings(app) : partner(app));
+/** @param {{look?:string}} o what to show first */
+export const build = (app, o) => (app.game.reach[app.walker.tile] ? buildings(app, o) : partner(app));
 
-function buildings(app) {
+function buildings(app, { look: wanted }) {
   const { game, panels, walker } = app;
   const { tile } = walker;
-  const { requests, wild } = game;
+  const { requests, wild, workshop } = game;
+  const learning = Boolean(game.tutorial.current);
   let offers = game.buildOptions(tile);
   const discount = Math.min(...offers.map((o) => o.discount)); // on everything. One building can have more
   /** building or look -> who asked for it here */
   const wishes = new Map(requests.at(tile).map(({ who }) => [requests.about(who).build, who]));
+  const isOpen = (look) => workshop.open(look, tile);
+  const count = (type) => (learning ? 0 : game.count(type));
 
   /** Buildings that share a picture are the looks of one kind, just like the styles of one building. */
   const kinds = KINDS.map((all) => all.filter((type) => offers.some((o) => o.type === type))).filter((types) =>
     types.length > 0).map((types) => {
     const [first] = types;
-    const looks = types.length > 1 ? types : STYLES[first] ?? types;
+    const looks = types.length > 1 ? types : (STYLES[first] ?? types).filter((id) => !learning || isOpen(id));
     const usual = types.length > 1 ? [...wild.places.values()].at(-1)?.type : game.nextStyle(first);
-    const look = [...wishes.keys(), usual].find((id) => looks.includes(id)) ?? first;
-    return { id: first, types, looks, look };
+    const look = [wanted, ...wishes.keys(), usual].find((id) => looks.includes(id)) ?? first;
+    return { id: first, types, looks, look, isFull: count(first) >= game.care(first) };
   });
   const offerOf = ({ types, look }) => offers.find((o) => o.type === (types.includes(look) ? look : types[0]));
   const can = (kind) => offerOf(kind).affordable;
-  let kind = kinds.find((k) => wishes.has(k.look)) ?? kinds.find((k) => k.id === last && can(k)) ??
+  let kind = kinds.find((k) => k.look === wanted || wishes.has(k.look)) ?? kinds.find((k) => k.id === last && can(k)) ??
     kinds.find(can) ?? kinds[0];
 
+  // ── Every kind ────────────────────────────────────────────────────────
+
+  const signs = new Map(kinds.map((k) => [k, {
+    price: h('span'),
+    better: h('span.better', { title: 'You can make these better' }, icon('up')),
+    full: k.isFull && h('span.passed', { title: 'Your Partners look after no more of these' }, icon('check')),
+  }]));
+
   /** A picture, with the face of whoever asked for it. */
-  function seen(id, ...below) {
+  function seen(id, ...more) {
     const who = wishes.has(id) && asker(game, wishes.get(id));
-    return [picture('building', id, BUILDINGS[id].name), who && h('span.asker', { title: who.name }, who.image), below];
+    return [picture('building', id, BUILDINGS[id].name), who && h('span.asker', { title: who.name }, who.image), more];
   }
+  const tileOf = (k) => seen(k.look, Object.values(signs.get(k)));
 
-  // ── The parts of the menu ─────────────────────────────────────────────
-
-  const costs = new Map(kinds.map((k) => [k, h('span')]));
-  const all = choice('Kinds', kinds.map((k) => ({ id: k, name: seen(k.look, costs.get(k)) })), kind, (k) => {
+  const all = choice('Kinds', kinds.map((k) => ({ id: k, name: tileOf(k) })), kind, (k) => {
     kind = k;
     showKind();
   }, 'pictures.offers');
   // the next star opens one of these. A tap shows what it takes
-  if (offers.length > 1 && !game.tutorial.current) {
+  if (offers.length > 1 && !learning) {
     const region = game.atlas.region(tile);
     all.append(...KINDS.flat().filter((type) => !game.stars.opened(type)).map((type) => h('button.closed', {
       type: 'button', title: `Opens with star ${game.stars.needed(type)}`,
       onclick: () => panels.open('region', { region, from: { menu: 'build' } }),
     }, picture('building', type, BUILDINGS[type].name), marked('star', String(game.stars.needed(type))))));
   }
-  const name = h('b'), brings = h('span.effect'), fans = h('span.faces'), about = h('p.small.soft');
+
+  // ── The chosen kind ───────────────────────────────────────────────────
+
+  const name = h('b'), about = h('p.small.soft'), looks = h('div'), foot = h('div');
+  const first = h('div.effect'), second = h('div.effect'), answer = h('div'), fans = h('span.faces');
   const growing = h('span.soft'), nextRoom = h('span.effect', {}, icon('clock'), h('span'));
-  const looks = h('div'), foot = h('div');
+  const level = h('span.level'), brings = h('span.effect');
+  const { el: better, set: setBetter } = priceButton('Make all of them better', () => {
+    const { type } = offerOf(kind);
+    if (!workshop.improve(type)) return;
+    showLevel(type);
+    bounce(level, 1.5);
+  }, { tone: '', lines: icon('up') });
   let button;
 
+  /** The level of a kind, what each of them brings, and the same after the next one. */
+  function showLevel(type) {
+    const now = workshop.level(type), next = workshop.price(type) !== null;
+    setText(level, String(now));
+    fill(brings, shown(gain(game, type, tile)), next && [
+      icon('next'), h('b', {}, `+${short(gain(game, type, tile, now + 1).n)}`),
+    ]);
+    show(better, next);
+  }
+
   const takes = (type) => duration(wild.total({ type, quick: wild.isQuick(type) }));
+  /** What stands on the picture of a look. */
+  function note(id) {
+    if (id in WILD) return h('span.effect', {}, icon('clock'), takes(id));
+    const { resource, cost } = (!isOpen(id) && workshop.offer(id)) || {};
+    return resource && h('span.locked', {}, icon('lock'), amount(resource, cost));
+  }
 
   function showKind() {
-    const pictures = kind.looks.map((id) => ({
-      id, name: seen(id, id in WILD && h('span.effect', {}, icon('clock'), takes(id))),
-    }));
-    looks.replaceChildren(...(pictures.length > 1 ? [choice('Looks', pictures, kind.look, (id) => {
+    const pictures = kind.looks.map((id) => ({ id, name: seen(id, note(id)) }));
+    fill(looks, pictures.length > 1 && choice('Looks', pictures, kind.look, (id) => {
       kind.look = id;
-      all.children[kinds.indexOf(kind)].replaceChildren(...seen(id, costs.get(kind)).flat().filter(Boolean));
+      fill(all.children[kinds.indexOf(kind)], tileOf(kind));
       showLook();
-    }, 'pictures.looks')] : []));
+    }, 'pictures.looks'));
     showLook();
   }
   function showLook() {
-    const { look } = kind, offer = offerOf(kind), { type, resource } = offer, nature = type in WILD;
-    const extra = percent(1 - (1 - offer.discount) / (1 - discount));
+    const { look } = kind, { discount: here, resource, type } = offerOf(kind);
+    const extra = percent(1 - (1 - here) / (1 - discount)), nature = type in WILD, locked = !isOpen(look);
     const asked = wishes.has(look) && requests.about(wishes.get(look)).ask;
+    const built = count(type), care = game.care(type);
+    const known = built > 0 && !locked && (workshop.level(type) > 1 || workshop.price(type) !== null);
+    const [ask, more] = known && care < Infinity
+      ? why(`Every Partner looks after ${care / game.partners.size} of these. More are only nice to look at.`) : [];
     setText(name, BUILDINGS[look].name);
-    brings.replaceChildren(...[
-      gain(game, type, tile), extra > 0 && less(extra), nature && growing, nature && nextRoom,
-    ].filter(Boolean));
-    fans.replaceChildren(...faces(game, look, tile));
+    fill(first, name, known && care < Infinity && h('span.soft', {}, `${built} / ${care}`), ask,
+      !known && !locked && shown(gain(game, type, tile)), extra > 0 && less(extra), nature && [growing, nextRoom],
+      locked && !workshop.canUnlock(look) && help(look), !known && fans);
+    fill(second, known && [level, brings, fans]);
+    fill(answer, more);
+    fill(fans, faces(game, look, tile));
+    if (known) showLevel(type);
+    else show(better, false);
     about.replaceChildren(...rich(asked || BUILDINGS[look].about));
-    const place = () => {
-      last = kind.id;
-      if (game.build(tile, type, resource, look)) panels.close();
-    };
-    button = priceButton(`Build ${BUILDINGS[look].name}`, place, { lines: icon('build') });
-    foot.replaceChildren(button.el);
+    show(about, Boolean(asked) || locked || !built);
+    button = locked
+      ? priceButton(`Unlock ${BUILDINGS[look].name}`, () => unlock(look), { lines: icon('unlock') })
+      : priceButton(`Build ${BUILDINGS[look].name}`, () => {
+        last = kind.id;
+        if (game.build(tile, type, resource, look)) panels.close();
+      }, { lines: icon('build') });
+    fill(foot, button.el);
     refresh();
+  }
+  /** Where you get what it takes. */
+  const help = (look) => iconButton('help', 'How to get these', { tone: 'plain.why', onclick() {
+    panels.open('shop', { chosen: workshop.offer(look).resource, from: { menu: 'build', look } });
+  } });
+  function unlock(look) {
+    if (!workshop.unlock(look)) return;
+    showKind();
+    button.el.focus({ preventScroll: true });
+    bounce(looks.querySelector('[aria-pressed="true"] img'), 1.25);
   }
 
   /** Prices, what you can pay, and how much room nature has. */
   function refresh() {
     offers = game.buildOptions(tile);
-    for (const [k, el] of costs) {
-      const { resource, price } = offerOf(k), key = `${resource}${price}`;
+    const { resources } = game;
+    for (const [k, { better: up, price: el }] of signs) {
+      const { price, resource, type } = offerOf(k), key = `${resource}${price}`;
       if (el.dataset.key !== key) el.replaceChildren(amount(resource, price));
       el.dataset.key = key;
       el.classList.toggle('short', !can(k));
+      show(up, !learning && workshop.canSpare(type) && game.count(type) > 0);
     }
-    const { affordable, price, resource, room: allowed } = offerOf(kind);
-    button.set({ [resource]: price }, allowed ? game.resources : {}, affordable);
+    const { affordable, price, resource, room: allowed, type } = offerOf(kind), { look } = kind;
+    if (isOpen(look)) button.set({ [resource]: price }, allowed ? resources : {}, affordable);
+    else {
+      const { cost, resource: pay } = workshop.offer(look);
+      button.set({ [pay]: cost }, resources, workshop.canUnlock(look));
+    }
+    if (!better.hidden) setBetter({ PITY: workshop.price(type) }, resources, workshop.canImprove(type));
     const { places, limit, room } = wild;
     setText(growing, `${places.size} / ${limit}`);
     show(nextRoom, !room);
@@ -140,7 +202,7 @@ function buildings(app) {
     place: discount > 0 && less(percent(discount)),
     body: [
       kinds.length > 1 && all,
-      h('div.box.chosen', {}, h('div.effect', {}, name, brings, fans), looks, about),
+      h('div.box.chosen', {}, h('div.head', {}, first, second, better), answer, looks, about),
     ],
     foot,
     update() {

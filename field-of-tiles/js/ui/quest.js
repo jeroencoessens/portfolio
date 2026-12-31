@@ -1,7 +1,7 @@
 /** What to do next: the steps of the tutorial, later the missions of your Partners. */
 import { h, button, setText, show } from './dom.js';
 import { icon } from './icons.js';
-import { amount, marks, rich, setMarks } from './parts.js';
+import { amounts, marks, rich, setMarks } from './parts.js';
 import { GOALS, goalText } from '../config/daily.js';
 
 const WORDS = 6; // seconds that a mission says in words what to do
@@ -21,11 +21,12 @@ export class Quest {
     this.sign = h('span.sign');
     this.words = h('span.words');
     this.count = h('span');
+    this.prize = h('span.prize');
     this.line = h('i.line');
     this.mission = h(
       'button.bar.mission',
       { type: 'button', onclick: () => { this.wordsFor = this.wordsFor > 0 ? 0 : WORDS; } },
-      this.sign, this.words, this.count, this.line,
+      this.sign, this.words, this.count, this.prize, this.line,
     );
   }
 
@@ -59,9 +60,10 @@ export class Quest {
     if (done !== this.mission.classList.contains('done')) {
       this.mission.classList.toggle('done', done);
       this.sign.replaceChildren(icon(done ? 'check' : GOALS[KINDS[kind]].icon));
-      if (done) this.count.replaceChildren(amount('VOTES', this.game.missions.reward(mission), { sign: true }));
+      this.#showPrize(mission, done);
     }
-    if (!done) setText(this.count, `${progress} / ${target}`);
+    show(this.count, !done);
+    setText(this.count, `${progress} / ${target}`);
     this.line.style.transform = `scaleX(${progress / target})`;
   }
 
@@ -73,5 +75,11 @@ export class Quest {
     this.mission.classList.remove('done');
     this.mission.title = `Mission: ${text}`;
     setText(this.words, text);
+    this.#showPrize(mission);
+  }
+  /** What it brings: the rarest while you are at it, everything at the end. */
+  #showPrize(mission, all = false) {
+    const prizes = Object.entries(this.game.missions.reward(mission)).filter(([, n]) => n > 0);
+    this.prize.replaceChildren(...amounts(Object.fromEntries(all ? prizes : prizes.slice(0, 1)), { sign: true }));
   }
 }

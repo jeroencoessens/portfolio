@@ -3,7 +3,8 @@ const TAP = 8; // milliseconds
 /** Event -> how long, or [on, off, on …]. */
 const PATTERNS = {
   ready: 14, photo: 14, goal: 20, answered: 14, request: [14, 40, 24], freed: [14, 40, 24], guardian: [18, 40, 30],
-  levelup: [18, 40, 18, 40, 34], law: [18, 40, 18, 40, 34], daydone: [18, 40, 18, 40, 18, 40, 40],
+  improved: [14, 40, 24], unlocked: [14, 40, 24], levelup: [18, 40, 18, 40, 34], law: [18, 40, 18, 40, 34],
+  daydone: [18, 40, 18, 40, 18, 40, 40],
 };
 
 /** No iPhone does this from a web page. */

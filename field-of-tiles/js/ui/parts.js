@@ -70,14 +70,19 @@ export function priceButton(label, onclick, { tone = 'go', lines } = {}) {
   const price = h('span.row');
   const el = h(`button.btn.price${tone ? `.${tone}` : ''}`, { type: 'button', onclick }, lines, price);
   let shown = '';
-  /** @param {Record<string, number>} cost resource -> amount @param {Record<string, number>} stock what you have */
-  function set(cost, stock, can) {
-    const entries = Object.entries(cost), key = JSON.stringify(cost);
+  /**
+   * @param {Record<string, number>} cost resource -> amount
+   * @param {Record<string, number>} stock what you have
+   * @param {boolean} [done] you had it, so a tick replaces the price
+   */
+  function set(cost, stock, can, done = false) {
+    const entries = Object.entries(cost), key = done ? 'done' : JSON.stringify(cost);
     if (key !== shown) {
       shown = key;
-      price.replaceChildren(...(entries.length ? amounts(cost) : [icon('gift')]));
+      price.replaceChildren(...(done ? [icon('check')] : entries.length ? amounts(cost) : [icon('gift')]));
       const names = entries.map(([type, n]) => `${n} ${RESOURCES[type].name.toLowerCase()}`);
-      el.setAttribute('aria-label', `${label}, ${names.join(' and ') || 'free'}`);
+      el.setAttribute('aria-label', `${label}, ${done ? 'done' : names.join(' and ') || 'free'}`);
+      el.classList.toggle('did', done);
     }
     fill(el, Math.min(...entries.map(([type, n]) => (stock[type] ?? 0) / n)));
     enable(el, can);

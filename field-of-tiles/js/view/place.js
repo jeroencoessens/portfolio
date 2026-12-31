@@ -4,10 +4,7 @@ import { hash01 } from '../sim/rng.js';
 
 const up = new THREE.Vector3(), front = new THREE.Vector3(), side = new THREE.Vector3(), size = new THREE.Vector3();
 
-/** One side of a tile further, in radians. */
-export const SIXTH = Math.PI / 3;
-/** How far the farm on a tile is turned. */
-export const spinOf = (tile) => Math.floor(hash01(tile, 6) * 6) * SIXTH;
+const SIXTH = Math.PI / 3; // one side of a tile further, in radians
 
 export class Place {
   /** @param {import('../sim/hexasphere.js').Hexasphere} sphere */
@@ -42,10 +39,20 @@ export class Place {
     return out.set(c[tile * 3], c[tile * 3 + 1], c[tile * 3 + 2]).multiplyScalar(radius + height);
   }
 
-  /** In front of the farm, at the edge of the tile: where people stand. */
-  doorstep(tile, height = 0) {
-    return new THREE.Vector3().setFromMatrixPosition(
-      this.matrix(tile, { x: 0.6, y: height, z: 1.55, spin: spinOf(tile) }),
-    );
+  /**
+   * How far a tile is turned, so that its front looks at the camera when north is on top.
+   * @param {{corner?:boolean, vary?:boolean}} o corner: the front is a corner of the tile, not a side.
+   *   vary: one side to the left or right for some, so they do not all look the same
+   */
+  spin(tile, { corner = false, vary = true } = {}) {
+    const { centers: c, neighbours } = this.sphere;
+    const n = neighbours[tile * 6] * 3;
+    up.set(c[tile * 3], c[tile * 3 + 1], c[tile * 3 + 2]);
+    front.set(c[n], c[n + 1], c[n + 2]);
+    front.addScaledVector(up, -front.dot(up)).normalize();
+    side.crossVectors(up, front);
+    const south = Math.atan2(-side.y, -front.y), start = corner ? SIXTH / 2 : 0;
+    const more = vary ? Math.floor(hash01(tile, 6) * 3) - 1 : 0;
+    return (Math.round((south - start) / SIXTH) + more) * SIXTH + start;
   }
 }

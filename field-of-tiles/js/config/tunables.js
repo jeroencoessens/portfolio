@@ -1,9 +1,10 @@
 /** The numbers of economy.js in the Economy Lab: [path, label, min, max, step, help]. */
 import { OUR_CHANGES, UNITY_ECONOMY } from './economy.js';
-import { BUILDINGS, BUILD_ORDER, REGIONS, RESOURCES, WILD } from './content.js';
+import { BUILDINGS, BUILD_ORDER, REGIONS, RESOURCES, STYLES, TRADES, WILD } from './content.js';
 
-const { build, income, wildlife } = UNITY_ECONOMY;
-const currency = (type) => RESOURCES[build.inside[type].resource].name.toLowerCase();
+const { build, income, looks, trades, wildlife } = UNITY_ECONOMY;
+const called = (resource) => RESOURCES[resource].name.toLowerCase();
+const currency = (type) => called(build.inside[type].resource);
 const Insight = RESOURCES.PITY.name, insight = Insight.toLowerCase();
 const lesson = (region, label, max, step, help = '') => [
   `lessons.${region}`,
@@ -77,24 +78,19 @@ export const TUNABLES = [
       ['income.interval', 'Seconds between payouts', 2, 120, 1, ''],
       ['income.perPartner', 'Bonus per Partner', 0, 20, 1, 'Per payout, for the signups and votes you produce.'],
       ['income.perPartnerInsight', `Bonus per Partner in ${insight}`, 0, 20, 1, 'The same for Townships.'],
-      [
-        'income.perPower', 'More for each point of power', 0, 0.05, 0.001,
-        '0.005 is 0.5% more signups and votes from buildings, missions and the shop.',
-      ],
-      ...BUILD_ORDER.filter((t) => income[t]).map((t) => [
-        `income.${t}.perSecond`,
-        `${BUILDINGS[t].name}: income per second`,
-        0,
-        5,
-        0.05,
-        '',
+      ...BUILD_ORDER.filter((t) => income[t]).flatMap((t) => [
+        [`income.${t}.perSecond`, `${BUILDINGS[t].name}: income per second`, 0, 5, 0.05, ''],
+        [
+          `income.${t}.care`, `${BUILDINGS[t].name}: how many for each Partner`, 0, 50, 1,
+          'More of them earn nothing. 0 is no limit, as in Unity.',
+        ],
       ]),
     ],
   },
   {
     id: 'cost', title: 'Building prices', about: 'Inside your reach. Growth raises the price with each one you buy.',
     items: BUILD_ORDER.flatMap((t) => [
-      [`build.inside.${t}.cost`, `${BUILDINGS[t].name}: price in ${currency(t)}`, 1, 2000, 5, ''],
+      [`build.inside.${t}.cost`, `${BUILDINGS[t].name}: price in ${currency(t)}`, 1, 20000, 5, ''],
       [
         `build.inside.${t}.growth`,
         `${BUILDINGS[t].name}: price growth`,
@@ -115,19 +111,36 @@ export const TUNABLES = [
     ]),
   },
   {
+    id: 'workshop',
+    title: 'Better buildings and looks',
+    about: 'You pay once, for all buildings of a kind. Not in Unity.',
+    items: [
+      ['workshop.levels', 'Highest level', 1, 20, 1, '1 is off.'],
+      ['workshop.more', 'More income per level', 0, 3, 0.05, '0.5 is half of what the first level earns.'],
+      ['workshop.growth', 'Cost multiplier per level', 1, 10, 0.1, ''],
+      ...BUILD_ORDER.filter((t) => income[t]).map((t) => [
+        `workshop.${t}`, `${BUILDINGS[t].name}: second level, in ${insight}`, 0, 100000, 10, '',
+      ]),
+      ['looks.on', 'Looks have to be unlocked', 0, 1, 1, 'Off opens all of them.'],
+      ...Object.values(STYLES).flat().filter((look) => looks[look]).map((look) => [
+        `looks.${look}.cost`, `${BUILDINGS[look].name}: price in ${called(looks[look].resource)}`, 0, 100000, 1, '',
+      ]),
+    ],
+  },
+  {
     id: 'outside',
     title: 'Finding Partners far away',
     about: 'Outside your reach a Partner is the only thing you can build.',
     items: ['PITY', 'SIGNUPS', 'VOTES', 'CREDITS'].flatMap((r) => [
       [
         `build.outside.${r}.cost`,
-        `Price in ${RESOURCES[r].name.toLowerCase()}`,
+        `Price in ${called(r)}`,
         1,
         r === 'CREDITS' ? 20 : 1000,
         r === 'CREDITS' ? 1 : 5,
         '',
       ],
-      [`build.outside.${r}.growth`, `Growth of the ${RESOURCES[r].name.toLowerCase()} price`, 0, 1, 0.01, ''],
+      [`build.outside.${r}.growth`, `Growth of the ${called(r)} price`, 0, 1, 0.01, ''],
     ]),
   },
   {
@@ -170,23 +183,26 @@ export const TUNABLES = [
       ['missions.buildChance', 'Chance of a build mission', 0, 1, 0.05, ''],
       ['missions.votes', 'Reward in votes', 0, 500, 5, ''],
       ['missions.pityBonus', `Reward in ${insight}`, 0, 100, 5, ''],
+      ['missions.credits', 'Reward in mission credits', 0, 20, 1, ''],
       ['missions.startDelay', 'Seconds before a mission starts', 0, 10, 0.5, 'After the level-up.'],
       ['missions.rewardDelay', 'Seconds until the reward', 0, 5, 0.25, 'After finishing one.'],
       ['missions.nextDelay', 'Seconds until the next mission', 0, 30, 0.5, 'After finishing one.'],
     ],
   },
   {
-    id: 'trades', title: 'Shop trades', about: '',
+    id: 'trades', title: 'Rewards and the shop', about: '',
     items: [
-      ['trades.SAMPLE.get.SIGNUPS', 'Daily sample: signups', 0, 2000, 10, ''],
-      ['trades.CONVERT.give.SIGNUPS', 'Convert: pay signups', 10, 5000, 10, ''],
-      ['trades.CONVERT.get.VOTES', 'Convert: get votes', 1, 2000, 5, ''],
-      ['trades.BOX.give.CREDITS', 'Box: pay credits', 1, 50, 1, ''],
-      ['trades.BOX.get.SIGNUPS', 'Box: get signups', 0, 20000, 100, ''],
-      ['trades.BOX.get.VOTES', 'Box: get votes', 0, 10000, 50, ''],
-      ['trades.CRATE.give.CREDITS', 'Crate: pay credits', 1, 100, 1, ''],
-      ['trades.CRATE.get.SIGNUPS', 'Crate: get signups', 0, 100000, 500, ''],
-      ['trades.CRATE.get.VOTES', 'Crate: get votes', 0, 50000, 250, ''],
+      [
+        'rewards.perPower', 'Growth for each point of power', 0, 1, 0.01,
+        '0.1 is 10% more from missions, and larger trades in the shop.',
+      ],
+      ...Object.entries(trades).flatMap(([id, trade]) => [
+        [`trades.${id}.on`, `${TRADES[id]}: in the shop`, 0, 1, 1, ''],
+        ...['give', 'get'].flatMap((way) => Object.keys(trade[way]).map((type) => [
+          `trades.${id}.${way}.${type}`, `${TRADES[id]}: you ${way} ${called(type)}`,
+          0, type === 'CREDITS' ? 100 : 100000, 1, '',
+        ])),
+      ]),
     ],
   },
   {
@@ -221,7 +237,7 @@ export const TUNABLES = [
       ['away.hours', 'Hours that earn while closed', 0, 48, 1, 'After that it stops.'],
       [
         'away.share', 'Part of the normal income', 0, 0.5, 0.01,
-        '0.02 means 2%. It adds up: 8 hours are 1,440 payouts.',
+        '0.01 means 1%. It adds up: 8 hours are 1,440 payouts.',
       ],
       ['daily.startHour', 'A new day starts at', 0, 12, 1, 'Hour of the night, so a late evening is still today.'],
       ['daily.secondFriendDay', 'Second friend arrives on day', 1, 30, 1, ''],
@@ -235,6 +251,7 @@ export const TUNABLES = [
       ['daily.photoGoal', 'Goal: photos', 1, 20, 1, ''],
       ['daily.goalSteps', 'Reward per goal in farm steps', 0, 500, 5, ''],
       ['daily.goalPity', `Reward per goal in ${insight}`, 0, 500, 5, ''],
+      ['daily.goalCredits', 'Mission credits for all goals of a day', 0, 20, 1, ''],
     ],
   },
   {
@@ -396,7 +413,7 @@ export const PRESETS = [
     changes: {
       ...OUR_CHANGES, 'farm.hits': 5, 'farm.signupsPerHit': 0, 'income.interval': 15, 'income.FOREST.perSecond': 0.5,
       'income.SANCTUARY.perSecond': 2, 'income.RESERVE.perSecond': 0.5, 'income.TOWNSHIP.perSecond': 0.3,
-      'build.inside.FOREST.growth': 0.06, 'liberation.pityCost': 1,
+      'liberation.pityCost': 1,
     },
   },
   {
@@ -404,7 +421,7 @@ export const PRESETS = [
     about: 'Growth costs more, and so does freeing a tile.',
     changes: {
       ...OUR_CHANGES, 'farm.hits': 10, 'liberation.pityCost': 3, 'partner.growth': 2.3, 'partner.freeLevels': 1,
-      'build.inside.FOREST.growth': 0.15,
+      'workshop.growth': 4,
     },
   },
 ];

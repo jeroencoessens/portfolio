@@ -12,8 +12,37 @@ export const OUR_CHANGES = {
   'build.inside.ADVISOR.growth': 0.1,
   'build.outside.SIGNUPS.growth': 0.1,
   'build.outside.VOTES.growth': 0.1,
-  // Buildings, missions and the shop keep up with your power.
-  'income.perPower': 0.005,
+  // What you build often keeps its price. Whatever the next star opens costs four or five times as much.
+  'build.inside.FOREST.growth': 0,
+  'build.inside.SANCTUARY.cost': 250,
+  'build.inside.SANCTUARY.growth': 0,
+  'build.inside.TOWNSHIP.cost': 1000,
+  'build.inside.TOWNSHIP.growth': 0,
+  'build.inside.RESERVE.cost': 5000,
+  'build.inside.RESERVE.growth': 0,
+  'build.inside.NEW_TECH.cost': 1500,
+  'build.inside.NEW_TECH.growth': 0,
+  // Every Partner looks after a few of each, and they bring more than in Unity. For more income you find another
+  // Partner, or make a kind better.
+  'income.FOREST.perSecond': 0.4,
+  'income.FOREST.care': 3,
+  'income.SANCTUARY.perSecond': 2,
+  'income.SANCTUARY.care': 2,
+  'income.TOWNSHIP.care': 2,
+  'income.RESERVE.perSecond': 0.4,
+  'income.RESERVE.care': 1,
+  'income.NEW_TECH.perSecond': 0.75,
+  'income.NEW_TECH.care': 1,
+  'workshop.levels': 10,
+  'looks.on': true,
+  // Trading goes one way: from what you have a lot of to what is rare.
+  'trades.CONVERT.give.SIGNUPS': 1000,
+  'trades.CREDIT.on': true,
+  'trades.BOX.on': false,
+  'trades.CRATE.on': false,
+  // Missions and the shop keep up with your power. What you do yourself brings more than hours away.
+  'rewards.perPower': 0.1,
+  'away.share': 0.01,
   // Insight is a real limit. It comes slowly, so freeing a tile costs less of it.
   'liberation.allowDebt': false,
   'liberation.pityCost': 2,
@@ -23,7 +52,10 @@ export const OUR_CHANGES = {
   'income.perPartnerInsight': 0,
   // An easy start: the first tiles do not have to wait for insight.
   'tutorial.insightReward': 60,
-  // Mission credits stay special: they come from real life and from stars.
+  // Mission credits are rare: a few from missions, stars and real life.
+  'missions.credits': 1,
+  'build.outside.CREDITS.cost': 3,
+  'build.outside.CREDITS.growth': 0.1,
   'partner.creditsGrow': false,
   'liberation.activismPerTile': false,
   'liberation.activismSteps': 20,
@@ -104,12 +136,12 @@ export const UNITY_ECONOMY = {
     interval: 20,
     perPartner: 1,
     perPartnerInsight: 1, // the same for insight
-    perPower: 0, // more signups and votes for each point of power. 0.005 is 0.5%
-    FOREST: { resource: 'SIGNUPS', perSecond: 0.2 },
-    SANCTUARY: { resource: 'SIGNUPS', perSecond: 1 },
-    RESERVE: { resource: 'VOTES', perSecond: 0.2 },
-    TOWNSHIP: { resource: 'PITY', perSecond: 0.1 },
-    NEW_TECH: { resource: 'VOTES', perSecond: 0.1 },
+    // `care`: how many each Partner looks after. The others earn nothing. 0 is no limit
+    FOREST: { resource: 'SIGNUPS', perSecond: 0.2, care: 0 },
+    SANCTUARY: { resource: 'SIGNUPS', perSecond: 1, care: 0 },
+    RESERVE: { resource: 'VOTES', perSecond: 0.2, care: 0 },
+    TOWNSHIP: { resource: 'PITY', perSecond: 0.1, care: 0 },
+    NEW_TECH: { resource: 'VOTES', perSecond: 0.1, care: 0 },
   },
 
   /** Price = cost x (1 + growth) ^ number bought before. */
@@ -146,17 +178,23 @@ export const UNITY_ECONOMY = {
     buildChance: 0.5,
     votes: 25,
     pityBonus: 10,
+    credits: 0,
     startDelay: 2, // seconds after the level
     rewardDelay: 1.25, // seconds after finishing
     nextDelay: 3, // seconds after finishing
   },
 
+  /** `daily`: once a day. */
   trades: {
-    SAMPLE: { give: {}, get: { SIGNUPS: 200 }, daily: true },
-    CONVERT: { give: { SIGNUPS: 400 }, get: { VOTES: 100 } },
-    BOX: { give: { CREDITS: 5 }, get: { SIGNUPS: 4000, VOTES: 1000 } },
-    CRATE: { give: { CREDITS: 20 }, get: { SIGNUPS: 20000, VOTES: 5000 } },
+    SAMPLE: { on: true, daily: true, give: {}, get: { SIGNUPS: 200 } },
+    CONVERT: { on: true, daily: false, give: { SIGNUPS: 400 }, get: { VOTES: 100 } },
+    CREDIT: { on: false, daily: true, give: { VOTES: 250 }, get: { CREDITS: 1 } }, // not in Unity
+    BOX: { on: true, daily: false, give: { CREDITS: 5 }, get: { SIGNUPS: 4000, VOTES: 1000 } },
+    CRATE: { on: true, daily: false, give: { CREDITS: 20 }, get: { SIGNUPS: 20000, VOTES: 5000 } },
   },
+
+  /** How much more missions and the shop give for each point of power. 0.1 is 10%. */
+  rewards: { perPower: 0 },
 
   /** World units per second. */
   movement: { walk: 4.25, sprint: 6.25, farSprint: 10, bus: 1.75, boat: 2.5, plane: 2.5 },
@@ -173,6 +211,35 @@ export const UNITY_ECONOMY = {
   guardians: { radius: 4 },
 
   // From here on nothing comes from Unity. A reward in steps is worth that many steps on a farm.
+
+  /** Every building of a kind gets better at once. Paid with insight. */
+  workshop: {
+    levels: 1, // the highest one. 1 is off
+    more: 0.5, // each level adds this part of what it earns at first
+    growth: 3, // price factor per level
+    FOREST: 100, // for the second level
+    SANCTUARY: 300,
+    TOWNSHIP: 1000,
+    RESERVE: 3000,
+    NEW_TECH: 10000,
+  },
+
+  /** Unlocked once, then they cost the same as the building itself. The rarest take mission credits. */
+  looks: {
+    on: false, // otherwise all of them are open
+    SUNFLOWERS: { resource: 'VOTES', cost: 25 },
+    BLOSSOM: { resource: 'VOTES', cost: 100 },
+    DUCK_POND: { resource: 'VOTES', cost: 400 },
+    SCHOOL: { resource: 'VOTES', cost: 1500 },
+    WETLAND: { resource: 'VOTES', cost: 6000 },
+    VERTICAL_FARM: { resource: 'VOTES', cost: 25000 },
+    RICE: { resource: 'CREDITS', cost: 5 },
+    AUTUMN: { resource: 'CREDITS', cost: 10 },
+    MUD_BATH: { resource: 'CREDITS', cost: 15 },
+    MARKET: { resource: 'CREDITS', cost: 20 },
+    OLD_TREE: { resource: 'CREDITS', cost: 30 },
+    FERMENTERS: { resource: 'CREDITS', cost: 40 },
+  },
 
   /** Freed land left to nature. It grows in real time, then an animal moves in. */
   wild: {
@@ -210,6 +277,7 @@ export const UNITY_ECONOMY = {
     photoGoal: 1,
     goalSteps: 10, // per goal
     goalPity: 25,
+    goalCredits: 1, // for all of them
   },
 
   /** Small requests from farmers and animals, a new one every day. */

@@ -1,6 +1,6 @@
 /** One hint, the first time a new situation comes up. The help menu keeps them all. */
 import { rich } from './parts.js';
-import { HINTS } from '../config/content.js';
+import { HINTS, STYLES } from '../config/content.js';
 
 const PAUSE = 8; // seconds between two hints
 const TODAY = 360; // seconds you played before the hint about the daily things
@@ -82,7 +82,7 @@ export class Hints {
     if (!game.tutorial.done || here === this.lastTile) return;
     this.lastTile = here;
     this.walked++;
-    const { days, guardians, playTime, talks, wild } = game;
+    const { days, guardians, playTime, talks, wild, workshop } = game;
     const near = ({ tile }) => trip.steps(tile) < CLOSE;
     if (walker.onWater && !walker.flying && !game.vehicles.has('boat')) this.hint('water');
     if (guardians.list.some((g) => !g.claimed && near(g))) this.hint('guardian');
@@ -90,6 +90,7 @@ export class Hints {
     if (game.freed > 2 && !wild.grown && !wild.places.size && game.reach[here] && game.isSite(here)) this.hint('leave');
     if (days.count && playTime > TODAY) this.hint('today');
     if (game.laws.waiting(here)) this.hint('law');
+    if (Object.keys(STYLES).some((type) => workshop.canSpare(type) && game.count(type))) this.hint('better');
     if (talks.met || playTime > TRAVEL) this.hint('travel');
     if (this.walked > FAR && game.resources.PITY >= 10 && !walker.auto) this.hint('autoWalk');
     if (game.isOpen(here) && !game.reach[here] && game.buildOptions(here).some((o) => o.affordable)) {

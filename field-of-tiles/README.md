@@ -35,8 +35,14 @@ The standard is `OUR_CHANGES`, at the top of [`js/config/economy.js`](js/config/
 | **A Partner level** | never more than 6,400 | keeps getting dearer until 1,000,000 |
 | **A new Partner** | the same price every time | 10% dearer each time |
 | **A strong Partner** | touches the same farms as a weak one | is heard one tile further for every 5 levels, 3 at most. A step on one farm then also counts for the farms around it |
-| **Buildings, missions, the shop** | the same on every day | 0.5% more for every point of power, so they keep up with you |
-| **Votes** | pile up, because there is little to buy | also pass [laws](#laws) |
+| **Buildings** | 10% dearer with every one you build | keep their price. What a star opens costs four or five times as much as the kind before it |
+| **What buildings earn** | the same for every one | about twice as much, but every Partner looks after a few of each kind: 3 Forests, 2 Sanctuaries, 2 Townships, 1 Reserve and 1 New Tech |
+| **Better buildings** | do not exist | insight makes all buildings of a kind better at once, ten levels for each |
+| **Looks** | one for each building | three. You unlock the second with votes and the third with mission credits, once |
+| **Missions and the shop** | the same on every day | 10% more for every point of power, so they keep up with you |
+| **Votes** | pile up, because there is little to buy | also pass [laws](#laws), and unlock looks |
+| **Mission credits** | come from real actions, and from levels paid with votes | also come from missions, stars and the goals of a day |
+| **The shop** | also sells signups for mission credits | trades one way only, towards what is rarer |
 | **Insight** | may go below zero, 5 for each tile | a real limit, 2 for each tile |
 | **Standing still** | 2 insight a second for each tile | 1 every 2 seconds, and none while auto-walk steers |
 | **Fewer than 30 signups** | insight comes as always | four times as fast, so the next Partner is 15 seconds away instead of a minute |
@@ -51,21 +57,21 @@ To make your own numbers the standard, press "Copy JSON" and paste the result th
 
 ### What the forecast says about the Unity numbers
 
-Tiles freed after 20 minutes. Each row is the average of 12 automatic runs on four planets, and chance alone can move it by about 5%. All of them begin in Vienna. The automatic player never hesitates, so compare the numbers with each other and not with real players.
+Tiles freed after 20 minutes. Each row is the average of 12 automatic runs on four planets, and chance alone can move it by about 6%. All of them begin in Vienna. The automatic player never hesitates, so compare the numbers with each other and not with real players.
 
 | Change | Tiles freed | Compared with Unity |
 |---|---|---|
-| Unity as shipped | 215 | |
-| No insight debt | 146 | −32% |
-| No insight debt, and 10 insight per tile | 114 | −47% |
-| 10 insight per tile, debt allowed | 212 | −2% |
-| No signup power from Partner levels | 150 | −30% |
-| Only one farm at a time (touch distance 1.08) | 186 | −14% |
-| 10 steps per farm instead of 7 | 216 | 0% |
-| Each Partner level 1.6× as expensive, instead of 2× | 267 | +24% |
-| Preset Full game, the standard here | 157 | −27% |
+| Unity as shipped | 202 | |
+| No insight debt | 194 | −4% |
+| No insight debt, and 10 insight per tile | 167 | −17% |
+| 10 insight per tile, debt allowed | 191 | −5% |
+| No signup power from Partner levels | 172 | −15% |
+| Only one farm at a time (touch distance 1.08) | 192 | −5% |
+| 10 steps per farm instead of 7 | 186 | −8% |
+| Each Partner level 1.6× as expensive, instead of 2× | 217 | +7% |
+| Preset Full game, the standard here | 188 | −7% |
 
-**Insight is not a real cost in Unity**, where it is called pity. Liberating may push it below zero without limit: the automatic player ends up hundreds of points in debt and nothing happens. That is why doubling the price hardly matters, while switching debt off slows the game down by a third. The standard switches it off, so insight and the real-world actions are a real choice. A talk brings 20 or 40 insight, a visit to a friend 50, and an animal in a wild place up to 100. That is far more than you get by standing still.
+**Insight is not a real cost in Unity**, where it is called pity. Liberating may push it below zero without limit: you can end up hundreds of points in debt and nothing happens. That is why doubling the price hardly matters there. Without debt the same price takes 17% of the land. The standard switches debt off, so insight and the real-world actions are a real choice. A talk brings 20 or 40 insight, a visit to a friend 50, and an animal in a wild place up to 100. That is far more than you get by standing still.
 
 To make this table again, or to compare sets of your own, edit the list at the top of [`tools/compare.mjs`](tools/compare.mjs) and run:
 
@@ -85,30 +91,41 @@ Examples for other days, sessions and numbers are at the top of [`tools/days.mjs
 
 | Numbers | Tiles freed |
 |---|---|
-| Unity (add `28 3 4 '{}'` to the command) | 542, all in the first two weeks |
-| The standard (add `28`) | 4,844 |
+| Unity (add `28 3 4 '{}'` to the command) | 388, almost all in the first two weeks |
+| The standard (add `28`) | 5,099 |
 
 In Unity a Partner level never costs more than 6,400. After a while another level is always the best buy, so the automatic player hardly frees land any more. With the standard numbers the price keeps rising, so land stays worth the walk.
 
-### Where everything comes from, and where it goes
+### Four things to collect, one job for each
 
-Measured in the second week, with automatic players who also talk and do small requests:
+From what you use all the time to what you save for something special. All four are always at the top of the screen. A tap on one opens the shop, which tells where it comes from and what it is for. On the first day somebody who plays three times earns about 42,000 signups, 1,300 insight, 1,200 votes and 14 mission credits.
 
-| | Comes from | Goes to |
-|---|---|---|
-| **Signups** | steps on farms 48%, hours away 26%, wild places 13%, buildings 11% | Partner levels, almost all of it. In the first week also buildings |
-| **Votes** | hours away 51%, Partner levels 27%, buildings 22% | laws |
-| **Insight** | hours away 41%, talks 18%, Townships 17%, wild places 15%, visits 5% | freeing land first, later New Tech |
-| **Mission credits** | stars, 3 each and 81 in all, things you did in real life, and levels of an Advisor that takes votes | a Partner outside your reach, and the shop |
+Measured over four weeks, with twelve automatic players who also talk and do small requests:
 
-There is no shortcut. Players who put everything into Partners, into Advisors or into the shop freed less land in four weeks than players who do a bit of everything, or just as much.
+| | Its job | Comes from | Goes to |
+|---|---|---|---|
+| **Signups** | more places | hours away 38%, buildings 32%, steps on farms 22%, wild places 7% | Partner levels 99%. In the first week buildings take 5% |
+| **Insight** | better places | hours away 53%, Townships 45%. In the first days also talks, friends and peaceful tiles | better buildings 90%, New Tech and new Partners 9%, freeing land 1% |
+| **Votes** | the rules of a region | hours away 47%, buildings 41%, Partner levels 10%, missions 2% | laws 99%, looks 1% |
+| **Mission credits** | something special | stars 44%, missions 40%, the goals of a day 15%. Meals, real actions and the shop come on top | special looks |
+
+The rules behind them, worth keeping when you add something:
+
+1. **What you build often keeps its price.** What you buy once gets a lot dearer each time: a level, a law, a look.
+2. **Every resource needs a use that gets dearer each time.** Without one it piles up, as votes did in Unity.
+3. **Trading goes one way**, from what you have a lot of to what is rare, and at a bad rate. Votes become one mission credit, once a day.
+4. **A look never makes you stronger.** So it can be expensive without making the game harder for whoever leaves it.
+5. **Nothing comes from nowhere.** The shop names every source and every use, from the list `WAYS` in `js/config/content.js`. A test fails when one is missing.
+
+There is no shortcut. Players who put everything into Partners, into Advisors or into the shop free 9% to 48% less land in four weeks than players who do a bit of everything.
 
 ### What the numbers do not do well yet
 
-- **The land runs out.** With three visits of four minutes a day the whole planet is free after about six weeks. After that only the wild places, the friends, the photos and the requests go on.
-- **The numbers grow, the pace does not.** After four weeks a step on a farm brings 50 times as many signups as after the first day, but you still free 80 to 240 tiles a day.
-- **Insight is only tight at the start.** Whoever talks with many farmers has more than enough after the first week, until New Tech uses it up.
-- **About 40% of the time is walking.** Other numbers do not change that. The requests give the walk a reason.
+- **The land runs out.** With three visits of four minutes a day almost the whole planet is free after about six weeks. After that only the wild places, the friends, the photos and the requests go on.
+- **The numbers grow, the pace does not.** After four weeks a step on a farm brings 36 times as many signups as after the first day, but you still free 80 to 230 tiles a day.
+- **Buildings hardly make you faster.** Somebody who never builds more than people ask for frees only 3% less land, because walking sets the pace. Buildings bring votes, animals and something to look at.
+- **Mission credits run out of uses.** After about two weeks an eager player has all six special looks. More looks to choose from would help.
+- **Half of the time is walking.** Other numbers do not change that. The requests give the walk a reason.
 
 ## The whole planet is open
 
@@ -138,20 +155,20 @@ Nothing is locked, and no part of the world is finished.
 
 The numbers are under `lessons` in `js/config/economy.js`, and under "What regions teach" in the lab. With all twelve from the first minute, automatic players freed just as much land in four weeks. So a lesson is a nice extra, and nobody has to travel to keep up.
 
-**Some places are quieter.** Islands and deserts have fewer farms, so a game there starts more slowly. 18 cities with little red land are only stops, but whoever taps the planet can still begin there. Below is what a slow beginner frees, somebody who walks, hesitates and looks around first. Each number is the average of twelve planets.
+**Some places are quieter.** Islands and deserts have fewer farms, so a game there starts more slowly. 18 cities with little red land are only stops, but whoever taps the planet can still begin there. Below is what a slow beginner frees, somebody who walks, hesitates and looks around first. Each number is the average of six planets.
 
 | Begin in | Tiles after 5 minutes | After 10 minutes |
 |---|---|---|
-| Vienna | 40 | 71 |
-| 51 others, such as Kyiv, Brasília and Kathmandu | 34 to 42 | 58 to 77 |
-| Lisbon, Tabriz, Oaxaca, Erbil, Panama City | 30 to 35 | 53 to 56 |
+| Vienna | 43 | 81 |
+| 53 others, such as Kyiv, Brasília and Kathmandu | 34 to 45 | 62 to 82 |
+| Lisbon, Oaxaca, Panama City | 29 to 34 | 55 to 60 |
 
 ## Talking with farmers
 
 Sixteen farmers have a story: five in Europe, and one in each of the eleven other land regions. They live near the same place on every planet, they wave at you, and the globe shows their faces. Whoever wants to talk stands in a golden circle, whoever you talked with in a green one. Next to one, press the Talk button.
 
 - **A talk is one question back.** You choose from three answers. One asks about what matters to this person. The other two do not help yet, but they spoil nothing: you try again, and every talk ends well.
-- **The farm is free at once**, and the farmer becomes a Partner on the spot. The first talk in a region also teaches you something that works everywhere.
+- **The farm is free at once**, and the farmer becomes a Partner on the spot. Their building is a small one at the back of the tile, so you keep seeing who helps you. The first talk in a region also teaches you something that works everywhere.
 - **Then comes what changed, and a fact with its source.** The people are made up, the facts are not.
 - **Others come up to you.** After every 15 farms you free, somebody nearby wants to talk. There are 12 of these short talks. The farm and its neighbours can then be freed at once.
 - **Nothing that was said gets lost.** You can stop halfway and go on later. You can read every talk again, next to the person or under Travel, also when somebody who came up to you has left. The game keeps the last 40 of those.
@@ -173,7 +190,7 @@ Votes pass laws, on the page of a region under Travel (V). A law works in its wh
 | No new mega farms | Industrial hubs listen without an Advisor |
 | A river has rights | Animals come out for a photo twice as often |
 
-A law costs 2.5 votes for every farm in the region, and each one makes the next 15% dearer. So a quiet region is a cheap place to begin, and a busy one is something to save for. Every law shows where something like it exists in real life: 31 examples from eight parts of the world, each with its source. After four weeks an automatic player has passed about 45 of the 96.
+A law costs 2.5 votes for every farm in the region, and each one makes the next 15% dearer. So a quiet region is a cheap place to begin, and a busy one is something to save for. Every law shows where something like it exists in real life: 31 examples from eight parts of the world, each with its source. After four weeks an automatic player has passed about 50 of the 96.
 
 ## Stars
 
@@ -234,7 +251,7 @@ These parts are our own, Unity only had a free gift once a day. All their number
 | What | How it works | Numbers |
 |---|---|---|
 | **Wild places** | Leave a free tile to nature. A meadow takes 15 minutes, a thicket 4 hours, a woodland 20 hours, also while the game is closed. Then an animal moves in and waits for its photo. | `wild` |
-| **Hours away** | Your buildings earn 2% of their normal income while the game is closed, for 8 hours at most. | `away` |
+| **Hours away** | Your buildings earn 1% of their normal income while the game is closed, for 8 hours at most. | `away` |
 | **Today** | What came in, what grows, friends whose story goes on every day, small requests, three goals and a question. After the third goal you see what you did today, so there is a good moment to stop. | `daily`, `requests` |
 
 **To try it without waiting:** build a Meadow, and press "1 day" under "Skip time" in the lab's test tools. The game then says hello as if you had been away.
@@ -256,8 +273,8 @@ These parts are our own, Unity only had a free gift once a day. All their number
 
 1. `js/config/economy.js`: a price under `build.inside`, and optionally what it earns under `income`.
    ```js
-   ORCHARD: { resource: 'SIGNUPS', cost: 80, growth: 0.1 },    // in build.inside
-   ORCHARD: { resource: 'SIGNUPS', perSecond: 0.3 },           // in income
+   ORCHARD: { resource: 'SIGNUPS', cost: 80, growth: 0 },          // in build.inside
+   ORCHARD: { resource: 'SIGNUPS', perSecond: 0.3, care: 3 },      // in income, 3 of them for every Partner
    ```
 2. `js/config/content.js`: its name in `BUILDINGS`, and its place in `KINDS`, the order of the build menu.
    ```js
@@ -270,7 +287,7 @@ These parts are our own, Unity only had a free gift once a day. All their number
    },
    ```
 
-**Another look for a building**: a name and a text in `BUILDINGS`, its id in the list `STYLES` right below it, and a model with the same id in `js/view/models.js`. The build menu shows it as one more picture. All looks of a building cost and earn the same. Animals that live there go in `RESIDENTS` in `js/view/creatures.js`.
+**Another look for a building**: a name and a text in `BUILDINGS`, its id in the list `STYLES` right below it, and a model with the same id in `js/view/models.js`. The build menu shows it as one more picture. What unlocks it stands under `looks` in `economy.js`. All looks of a building cost and earn the same. Animals that live there go in `RESIDENTS` in `js/view/creatures.js`.
 
 **An animal**: add it to a region in `js/config/content.js`, for example `u('otter', 'Eurasian Otter', 'DUCK_POND WETLAND')`, where `c`, `u` and `r` mean common, uncommon and rare. The last part lists the looks of buildings that it likes. Then describe it in `js/view/animals.js`: `otter: rodent({ color: '#7a5a40', len: 1.0, leg: 0.15, tail: ['long', 0.6] })`.
 
@@ -299,6 +316,8 @@ These parts are our own, Unity only had a free gift once a day. All their number
 
 **Another word for insight**: change `INSIGHT` in `js/config/content.js`. Every text in the game follows.
 
+**A way to earn or to use a resource**: one entry in `WAYS` in `content.js`, with the reason that the rules give it in `game.give()`. The number beside it comes from `js/sim/ways.js`.
+
 **Numbers and icons in a text**: `{laws.cages%}` becomes the number from `economy.js`, so a text never falls behind. `:SIGNUPS:+50%` becomes the icon with its number.
 
 **Texts, facts and colours**: tutorial and hints are in `content.js`, figures and sources in `facts.js`, colours and light in `look.js`. The Help menu shows the same tutorial and hints, so there is only one place to edit.
@@ -311,7 +330,7 @@ The planet is what people come for, and they drag and tap in the middle of the s
 
 | Place | What | File in `js/ui/` |
 |---|---|---|
-| Top left | Resources and the mission, which folds to an icon and its number. Below them one short message at a time | `resources.js`, `quest.js`, `notes.js` |
+| Top left | The four resources, and the mission, which folds to an icon, its number and what it brings. Below them one short message at a time | `resources.js`, `quest.js`, `notes.js` |
 | Top right | The four menus | `tools.js` |
 | Bottom middle | What you can do here: one coloured button, the rest as small tools beside it | `situation.js`, `actions.js` |
 | Bottom right | What you use while walking: Fly, Auto-walk, Today | `tools.js` |
@@ -357,8 +376,9 @@ A calm, light country, in which only what matters is bright. All its colours are
 
 - **The land comes from a picture taken in space**, which is far too dark to walk on. `LAND` makes daylight of it: the darker a tile was, the lighter it gets, so sand and snow stay as they are and every region keeps its own colour.
 - **Every climate has its own land and plants**: ice, tundra, taiga, meadow, jungle, savanna, steppe and desert. The game finds them in the same picture, together with how far north or south a tile lies. `CLIMATES` says what each one looks like, and how much of the picture still shows.
-- **A farm stands on that land too.** It is a red yard, and around it you see what was there before: snow in the north, sand in the desert.
-- **What you do shows.** Dust next to farms, and the fresh colour of the climate in your reach and around land you freed.
+- **A farm colours its whole tile**: brown where nobody helps you yet, red in your reach, purple when it is ready. The red is a little lighter or darker with the climate, so it stands out on snow and on sand.
+- **Pollution shows.** The land next to farms is browner, up to two tiles away, and most where many of them stand together. Free them, and it turns bright and green again. `LAND.dirt` says how much.
+- **A factory you freed stays a factory**, without the red, the fence and the smoke. Trees and bushes grow around it and up its walls.
 - **What you have to tell apart differs in how light it is, not only in its hue.** That is what makes it readable at night, on a dimmed screen, and for whoever sees red and green alike. From light to dark: land, farms, hubs. The sea is about as dark as a farm, and blue.
 - **The line around a tile is a darker shade of its own colour**, never black.
 - **From far away the same colours are deeper**, so every red tile stands out on the globe, and the sea on the dark sky.
@@ -404,7 +424,7 @@ fieldOfTiles.view.daytime.always = 18
 | Build, talk, photograph, take action | B, G, P, T | The buttons in the middle |
 | Act on a tile, or talk with somebody | Click it | Tap it |
 | Zoom, out to the globe and in on a part of it | Scroll, + and − | Pinch, or + and − on the globe |
-| Turn the camera | Right mouse button, Z and X | |
+| Look around | Right mouse button, Z and X | Turn two fingers |
 | Fly, auto-walk, today | F, Q, N | Bottom right |
 | Planet: what you changed, What if, questions | M | Top right |
 | Travel: people and regions | V | Top right |
@@ -412,6 +432,8 @@ fieldOfTiles.view.daytime.always = 18
 | Close a menu | Esc | Pull it down, or tap beside it |
 | Menu: pause, shop, help, settings | Esc | Top right |
 | Straight to the shop, help or Economy Lab | H, ?, L | In the menu |
+
+**North stays on top**, as on a map and on the globe. So the same push always takes you the same way, also after a flight. When you look around, the camera turns back as soon as you let go. Only next to a pole it waits until you walk away. Under Settings you can switch this off, and then it stays as you turn it.
 
 ## Tests
 

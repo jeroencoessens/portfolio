@@ -37,6 +37,7 @@ js/config/   economy.js    every number that shapes pacing (start here)
 js/sim/      the rules: game, states, hexasphere, worldgen, rng, vector, walker, tutorial,
              missions, wildlife, guardians, atlas (cities), regions, talks, lessons, laws,
              requests, stars, clock, wild and days (what goes on while the game is closed),
+             workshop (better buildings, and looks), ways (what brings and takes a resource),
              impact, save, bot (the automatic player behind the forecast)
 js/view/     scene puts everything together, reactions shows what happens in the game
              planet, ground, life                  the planet and what moves over it
@@ -77,7 +78,7 @@ gallery.html every model on one page
 | `SaveLoad`, `PlayerData` | `sim/save.js` | 3 slots in browser storage, versioned. Saves can be copied as text to another device. |
 | `TutorialSteps`, onboarding world | `sim/tutorial.js`, `ui/quest.js`, `ui/hints.js`, `ui/menus/help.js` | **Redesigned**, see section 5. |
 | `TouchInputController.QuickZoom` | `view/camera.js`, `view/markers.js` | When a Partner grows, the camera pulls back, the new land lights up, and the camera returns to where it was. It stays put while a menu is open and when the device asks for less motion. |
-| `UnityGmail`, `IAP/` | Not ported | The mail script contains a personal address, and the purchases were simulated. The shop keeps its resource trades and the donation link. |
+| `UnityGmail`, `IAP/` | Not ported | The mail script contains a personal address, and the purchases were simulated. The shop keeps its trades and the donation link. The two boxes that sold signups for mission credits are only in the preset Unity. |
 | Third-party `A_*` packs | Not ported | Replaced by our own primitives, so the build does not redistribute paid assets. |
 
 ## 4. The economy as shipped in Unity
@@ -125,9 +126,9 @@ Where it makes sense, each one has a number or switch in `config/economy.js`.
 5. **Discount on freed land.** Unity has a 25% discount, but it is gone while you stand on the freed tile itself, which is where you build. Here it works, so freed land stays the best place to build (`build.freedDiscount`).
 6. **New Tech does something.** In Unity it takes the payment and builds nothing. Here it is a food lab that earns votes.
 7. **Vehicles are earned, and every region has its own.** The Unity scene has all three unlocked by debug settings. Here fourteen guardians hand them out. A second bus or boat is not faster, it is another look. The lab has a button that gives them all.
-8. **Votes and mission credits appear in the top bar once you have earned some**, so a new player sees only two resources.
+8. **All four resources stay in the top bar**, in order from common to rare. During the first steps there are only two. A tap tells where a resource comes from and what it is for, and a mission shows the credit that it brings.
 9. **CO₂ became CO₂e.** The 7.2 billion tonnes are CO₂ equivalents and our own calculation from published shares. The game says so.
-10. **The globe view keeps north up.**
+10. **North stays on top**, on the globe and while you walk, also after a flight. So the stick always means the same. A setting lets the camera turn freely.
 11. **Ocean layer left out.** It is switched off in the shipped scene.
 12. **An economy that lasts for weeks.** In Unity, liberating can push pity below zero, a Partner level never costs more than 6,400, and votes, credits and pity pile up. All of that takes the choice out of the game after a while. The README lists what is different here and what it does. `OUR_CHANGES` holds our numbers, the preset Unity has the old ones.
 13. **You can build on every free green tile.** Unity only allows it on land you freed, which is hard to tell apart from wild land there. Here a sprout marks what you freed, and `build.onlyFreed` brings the old rule back.
@@ -141,7 +142,7 @@ Where it makes sense, each one has a number or switch in `config/economy.js`.
 21. **Pity became insight.** You also get it at crops, at a forest and from a talk, and there nobody deserves pity. It is what you learn from people, animals and places. In the code and in saves it is still `PITY`, so older planets keep working.
 22. **More life on the planet, and more light.** The land has the colours of the same picture of the Earth as in Unity, brought up to daylight, because on a phone the originals were almost black. The coasts, the shadows of clouds, the sloping edges of the tiles, the light on the globe, and the birds and butterflies over freed land are ours. When you free a tile, the colours come back in a wave.
 23. **One quiet interface.** The Unity screens have a colour for every button. Here everything that is always there looks the same and has an icon instead of a word, and a colour means that something can be done now.
-24. **Every building has three looks.** They cost and earn the same. The build menu shows them as pictures, and suggests another one each time. Animals have their favourites, and those come to see it first.
+24. **Every building has three looks.** They cost and earn the same. You unlock the second with votes and the third with mission credits, once (`looks`). Whoever asks you for a look brings it along. The build menu shows them as pictures, and suggests another one each time. Animals have their favourites, and those come to see it first.
 25. **A strong Partner is heard further away.** In Unity a higher level only makes the area larger. Here the farms around you take the step as well, and you free them in one wave (`farm.waveEvery`).
 26. **What you did in real life counts once a day.** In Unity it frees land as often as you press the button. Here each of the three actions brings votes and a credit, and frees the tiles that are ready (`liberation.activismPerTile`).
 27. **Labels wait until you come close.** Unity writes above everything in view. Here at most four things have words, and the rest is a small sign.
@@ -150,6 +151,10 @@ Where it makes sense, each one has a number or switch in `config/economy.js`.
 30. **Where nobody helps you, there is one button.** Outside your reach a Partner is all you can build, for one of four prices. Here the menu says so, shows what this Partner would open, and has one green button.
 31. **Every climate looks like itself.** In Unity the land under a farm is red and nothing else. Here you also see where on Earth it stands: snow, tundra, desert or jungle, each with its own plants.
 32. **Day and night.** Unity has a sun that can turn, but it is switched off in the shipped scene. Here it goes around the planet, a day takes ten minutes, and at night the windows are lit. It changes nothing in the rules.
+33. **Buildings keep their price, and get better.** In Unity the next one of a kind costs 10% more, so whoever builds a lot pays a lot. Here it always costs the same, and what the next star opens costs four or five times as much. Every Partner looks after a few of each kind (`income.X.care`), and insight makes all of a kind better at once (`workshop`).
+34. **Every mission brings a mission credit, and the shop trades one way**: signups for votes, and votes for one credit a day. So the rarest resource has a source that everybody meets (`missions.credits`, `trades`).
+35. **Pollution reaches two tiles.** The brown land around a farm is an idea from Unity, where it is one tile wide. Here it gets stronger with every farm around, and you also see it on the globe.
+36. **A factory you freed stays standing.** It loses the red, the fence and the smoke, and nature grows around it.
 
 ## 7. Added after the move: people, and reasons to come back
 
@@ -176,7 +181,7 @@ The rules behind them, worth keeping when you add something:
 1. **Waiting ends in something that stays**: an animal in the codex, a place that is healed, a part of a story.
 2. **Missing a day costs nothing.** Days are counted, never streaks. An animal waits as long as you need.
 3. **The longest wait is 20 hours, not 24**, so nobody has to come back later every day.
-4. **Hours away earn very little.** Eight hours are 1,440 payouts, so even 2% is worth almost ten minutes of normal income.
+4. **Hours away earn very little.** Eight hours are 1,440 payouts, so even 1% is worth almost five minutes of normal income.
 5. **The stories are made up, the facts are not.** They are shown apart, and every fact has a source.
 6. **Time follows the clock of the device.** Whoever changes it only skips their own waiting, because nothing is shared between players.
 7. **Nobody is the enemy.** Every farmer has a good reason to go on. The answer that helps is about that reason, never about winning an argument.
@@ -195,7 +200,7 @@ The rules behind them, worth keeping when you add something:
 - After the build, the rules were compared with the Unity code once more, separately from the first reading. The base numbers matched. The touch distances, the rule for where you can build and a few timings did not, and were corrected. What still differs is in section 6.
 - `tests/play.js` plays the real page through its own buttons, talks included. The tutorial was completed this way on three planet sizes.
 - Starting was checked from all 75 cities on four planet sizes: always in the same region, and with the tutorial working. Planets from the version before were loaded without changes.
-- The first ten minutes were measured in the 57 cities that the game offers as a start, on twelve planets each. The README has the results.
+- The first ten minutes were measured in the 57 cities that the game offers as a start, on several planets each. The README has the results.
 - Layouts were checked at 15 sizes from 320 × 568 to 2560 × 1440 pixels, upright and sideways, in an emulated viewport: nothing overlaps, nothing is cut off, every text fits its button, also with very high prices, and how much of the middle stays free.
 - The colours of the land were looked at in 26 places, and the light at nine hours of the day. Through a dark filter, farms still show at once by day, at dusk and at night, in four climates. While the sun moves, less than 1% of the picture flickers.
 - The first minutes, the Today menu, a talk and the version on the home screen were also tried in Safari in the iPhone simulator (iOS 27). A real phone was not part of these checks.

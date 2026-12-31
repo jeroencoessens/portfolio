@@ -19,6 +19,7 @@ import { Wild } from './wild.js';
 import { Days } from './days.js';
 import { Talks } from './talks.js';
 import { Requests } from './requests.js';
+import { Workshop } from './workshop.js';
 import { dayOf } from './clock.js';
 import { hash01 } from './rng.js';
 import { BUILD_ORDER, RESCUED, RESIDENTS, SOLID, START, STYLES, WILD } from '../config/content.js';
@@ -71,7 +72,7 @@ export class Game {
     this.freed = 0;
     this.incomeTimer = 0;
     this.playTime = 0;
-    this.sampleDay = '';
+    this.traded = {}; // trade -> the last day, for those you can make once a day
     this.supporter = false;
 
     this.here = 0; // where the player stands
@@ -93,6 +94,7 @@ export class Game {
     this.days = new Days(this);
     this.talks = new Talks(this);
     this.requests = new Requests(this);
+    this.workshop = new Workshop(this);
   }
 
   // ── Events ────────────────────────────────────────────────────────────
@@ -139,11 +141,14 @@ export class Game {
   styleAt(t) {
     return this.styles.get(t) ?? this.typeAt(t);
   }
-  /** Another one every time, so a planet gets variety by itself. */
+  /** Another one of yours every time, so a planet gets variety by itself. */
   nextStyle(type) {
-    const styles = STYLES[type] ?? [type];
-    const built = [...this.buildings.values()].filter((other) => other === type).length;
-    return styles[built % styles.length];
+    const styles = (STYLES[type] ?? [type]).filter((style) => !this.workshop.offer(style));
+    return styles[this.count(type) % styles.length];
+  }
+  /** How many of these you have. */
+  count(type) {
+    return [...this.buildings.values()].filter((other) => other === type).length;
   }
   /** How far you stay away from the middle of this tile, or undefined. */
   solidAt(t) {
@@ -245,9 +250,9 @@ export class Game {
     this.emit('resource', { type, amount, tile, reason });
   }
 
-  /** How much more than at the start buildings, missions and the shop give. */
+  /** How much more than at the start missions and the shop give. */
   get bonus() {
-    return 1 + this.econ.income.perPower * (this.powers.SIGNUPS + this.powers.VOTES);
+    return 1 + this.econ.rewards.perPower * (this.powers.SIGNUPS + this.powers.VOTES);
   }
 
   /** What this many steps on a farm bring in at your current power. */
@@ -354,21 +359,36 @@ export class Game {
     return Object.fromEntries(rates.map(([type, rate]) => [type, Math.floor(rate * interval + 1e-9) + extra(type)]));
   }
 
+  /** How many of these your Partners look after. The others are only nice to look at. */
+  care(type) {
+    return this.partners.size * (this.econ.income[type]?.care ?? 0) || Infinity;
+  }
+  /** Kind of building -> what all of them earn per second. */
+  earnings() {
+    const kinds = {};
+    for (const [tile, type] of this.buildings) {
+      if (this.econ.income[type]) (kinds[type] ??= []).push(this.earns(type, tile).perSecond);
+    }
+    return Object.fromEntries(Object.entries(kinds).map(([type, all]) => {
+      const best = all.sort((a, b) => b - a).slice(0, this.care(type));
+      return [type, best.reduce((sum, perSecond) => sum + perSecond, 0)];
+    }));
+  }
   /** Resource -> amount per second. */
   incomeRates() {
     const rates = {};
-    for (const [tile, type] of this.buildings) {
-      const { resource, perSecond } = this.earns(type, tile);
-      if (perSecond) rates[resource] = (rates[resource] ?? 0) + perSecond;
+    for (const [type, perSecond] of Object.entries(this.earnings())) {
+      const { resource } = this.econ.income[type];
+      rates[resource] = (rates[resource] ?? 0) + perSecond;
     }
     return rates;
   }
   /** What a building of this type earns on this tile. @returns {{resource:string, perSecond:number}} */
-  earns(type, tile) {
-    const { lessons, laws } = this;
+  earns(type, tile, level = this.workshop.level(type)) {
+    const { lessons, laws, workshop } = this;
     const { resource, perSecond } = this.econ.income[type] ?? { perSecond: 0 };
-    const more = lessons.income(type) * laws.income(type, tile) * (resource === 'PITY' ? 1 : this.bonus);
-    return { resource, perSecond: perSecond * more };
+    const factor = lessons.income(type) * laws.income(type, tile) * workshop.factor(level);
+    return { resource, perSecond: perSecond * factor };
   }
 
   // ── Farms ─────────────────────────────────────────────────────────────
@@ -501,8 +521,8 @@ export class Game {
   }
 
   /** @param {string} [style] one of STYLES */
-  build(tile, type, resource, style) {
-    if (!this.isSite(tile)) return false;
+  build(tile, type, resource, style = type) {
+    if (!this.isSite(tile) || !this.workshop.open(style, tile)) return false;
     const option = this.buildOptions(tile).find((o) => o.type === type && o.resource === resource);
     if (!option?.affordable) return false;
     this.give(resource, -option.price, tile, 'build');
@@ -638,16 +658,19 @@ export class Game {
     return { give: now(give), get: now(get), daily };
   }
 
+  /** Only once a day, and you had it. */
+  isTaken(id, today = this.today) {
+    return this.econ.trades[id].daily && this.traded[id] === today;
+  }
   canTrade(id, today = this.today) {
-    const { give, daily } = this.offer(id);
-    if (daily && this.sampleDay === today) return false;
-    return Object.entries(give).every(([type, n]) => this.resources[type] >= n);
+    if (!this.econ.trades[id].on || this.isTaken(id, today)) return false;
+    return Object.entries(this.offer(id).give).every(([type, n]) => this.resources[type] >= n);
   }
 
   trade(id, today = this.today) {
     if (!this.canTrade(id, today)) return false;
     const { give, get, daily } = this.offer(id);
-    if (daily) this.sampleDay = today;
+    if (daily) this.traded[id] = today;
     for (const [type, n] of Object.entries(give)) this.give(type, -n, -1, 'trade');
     for (const [type, n] of Object.entries(get)) this.give(type, n, -1, 'trade');
     this.emit('traded', { id });
@@ -675,7 +698,7 @@ export class Game {
       bought: { ...this.bought },
       rescued: { ...this.rescued },
       freed: this.freed,
-      sampleDay: this.sampleDay,
+      traded: { ...this.traded },
       supporter: this.supporter,
       tiles,
       buildings: [...this.buildings],
@@ -694,6 +717,7 @@ export class Game {
       laws: this.laws.toSave(),
       requests: this.requests.toSave(),
       stars: this.stars.toSave(),
+      workshop: this.workshop.toSave(),
       walker: this.walker?.toSave(), // set by the page
     };
   }
@@ -706,7 +730,7 @@ export class Game {
     this.bought = { ...data.bought };
     this.laws.load(data.laws);
     this.playTime = data.playTime ?? 0;
-    this.sampleDay = data.sampleDay ?? '';
+    this.traded = { SAMPLE: data.sampleDay, ...data.traded }; // `sampleDay` is from before there were more
     this.supporter = Boolean(data.supporter);
     this.here = data.here ?? this.here;
     const valid = (t) => Number.isInteger(t) && t >= 0 && t < this.state.length && this.isLand(t);
@@ -739,6 +763,7 @@ export class Game {
     this.talks.load(data.talks);
     this.requests.load(data.requests);
     this.stars.load(data.stars);
+    this.workshop.load(data.workshop);
     return this;
   }
 }

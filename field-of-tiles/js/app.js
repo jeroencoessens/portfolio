@@ -121,6 +121,7 @@ export class App {
     if (saved) game.load(saved);
     this.walker = new Walker(game, saved ? game.here : game.tutorial.home);
     if (saved?.walker) this.walker.load(saved.walker);
+    this.walker.northUp = this.settings.north;
     for (const part of [this.view, this.compass, this.trip]) part.attach(game);
   }
 
@@ -185,13 +186,14 @@ export class App {
     this.store.saveSettings(this.settings);
   }
   applySettings() {
-    const { sound, vibration, motion, shadows, quality, time } = this.settings;
+    const { sound, vibration, motion, shadows, north, quality, time } = this.settings;
     this.sound.on = sound;
     this.haptics.on = vibration;
     setCalm(!motion);
     this.view.setShadows(shadows);
     this.view.setQuality(quality === 'low' ? 'low' : 'high');
     this.view.daytime.always = ALWAYS[time] ?? null;
+    if (this.walker) this.walker.northUp = north;
     this.pace.restart();
     this.saveSettings();
   }
@@ -251,7 +253,7 @@ export class App {
     if (!this.canTalk(who)) return this.trip.goTo(who.tile);
     const { hud, panels, view, walker } = this;
     walker.auto = false;
-    if (!walker.moving) walker.lookAt(view.place.doorstep(who.tile).normalize().toArray());
+    if (!walker.moving) walker.lookAt(view.characters.at(who).normalize().toArray());
     hud.notes.drop('message'); // it said who wants to talk
     panels.open('talk', { id: who.id });
   }

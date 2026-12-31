@@ -8,12 +8,13 @@ import { Bot, forecast } from '../js/sim/bot.js';
 import { packSave, parseSave, SaveStore } from '../js/sim/save.js';
 import { Walker } from '../js/sim/walker.js';
 import { Clock, HOUR } from '../js/sim/clock.js';
+import { ways } from '../js/sim/ways.js';
 import {
-  OUR_CHANGES, STANDARD, UNITY_ECONOMY, applyChanges, differences, fill, getChanges, getPath,
+  OUR_CHANGES, STANDARD, UNITY_ECONOMY, applyChanges, differences, fill, getChanges, getPath, standardEconomy,
 } from '../js/config/economy.js';
 import {
   ACTIONS, BUILDINGS, BUILD_ORDER, CITIES, FILLER_SPECIES, GUARDIANS, HINTS, LESSONS, PLANET_SIZES, REGIONS, RESCUED,
-  SOLID, STYLES, TUTORIAL, VEHICLES, WILD,
+  RESOURCES, SOLID, STYLES, TUTORIAL, VEHICLES, WAYS, WILD,
 } from '../js/config/content.js';
 import { FRIENDS, GOALS, QUESTIONS } from '../js/config/daily.js';
 import { DAY, HOURS } from '../js/config/look.js';
@@ -508,6 +509,17 @@ export const tests = [
     );
     ok(g.trade('CONVERT') && g.trade('BOX') && g.trade('CRATE') && !g.trade('BOX'), 'trades');
     equal(g.resources, { SIGNUPS: 800 - 400 + 4000 + 20000, VOTES: 100 + 1000 + 5000, CREDITS: 0, PITY: 0 });
+
+    const { CREDIT } = g.econ.trades;
+    ok(!g.trade('CREDIT', 'monday') && !g.isTaken('CREDIT', 'monday'), 'not in Unity');
+    CREDIT.on = true;
+    equal(['monday', 'monday', 'tuesday'].map((day) => g.trade('CREDIT', day)), [true, false, true], 'once a day');
+    equal([g.resources.VOTES, g.resources.CREDITS], [6100 - 2 * CREDIT.give.VOTES, 2]);
+    equal(['CREDIT', 'CONVERT'].map((id) => g.isTaken(id, 'tuesday')), [true, false], 'taken today');
+    const again = (data) => new Game({ sphere, world, econ: g.econ }).load(data);
+    const save = saved(g), { traded: _, ...older } = save;
+    equal(['SAMPLE', 'CREDIT'].map((id) => again(save).canTrade(id, 'tuesday')), [false, false], 'also after loading');
+    equal(again({ ...older, sampleDay: 'tuesday' }).canTrade('SAMPLE', 'tuesday'), false, 'a save from before');
   }],
 
   ['The tutorial can be finished by doing only what it says', () => {
@@ -818,8 +830,9 @@ export const tests = [
       g.liberate([farm], 'gift');
     }
     equal([days.tally.FREE, over], [20, 0], 'one goal is left');
+    equal(g.resources.CREDITS, 1, 'only for the meal');
     for (let i = 0; i < 3; i++) g.emit('photo', {});
-    equal([reached, over], [3, 1], 'all three');
+    equal([reached, over, g.resources.CREDITS], [3, 1, 2], 'all three, and a mission credit');
     const save = saved(g);
     equal(new Game({ sphere, world, econ: econ() }).load(save).days.tally, days.tally, 'after loading');
     later(12);
@@ -1159,7 +1172,7 @@ export const tests = [
       return [old, read()];
     };
     const mission = { kind: 'LIBERATE', target: 1, progress: 0, votes: 25, partner: -1 };
-    equal(change('europe', () => missions.reward(mission)), [25, 35], 'votes for a mission');
+    equal(change('europe', () => missions.reward(mission).VOTES), [25, 35], 'votes for a mission');
     g.resources.VOTES = 0;
     missions.add('LIBERATE', 1, 25);
     for (let i = 0; i < 200 && !g.resources.VOTES; i++) {
@@ -1316,30 +1329,150 @@ export const tests = [
     equal([g.liberate(g.payable()), new Set(freed).size, freed[0]], [ready.length, 1, farm], 'in one wave');
   }],
 
-  ['Buildings, missions and the shop keep up with your power, and insight does not', () => {
+  ['Missions and the shop keep up with your power, and mission credits stay rare', () => {
     const e = econ();
-    Object.assign(e.income, { perPower: 0.01, perPartnerInsight: 0 });
+    e.rewards.perPower = 0.01;
+    e.missions.credits = 1;
     const g = newGame({ e });
-    const n = g.partners.size;
-    ['SANCTUARY', 'RESERVE', 'TOWNSHIP'].forEach((type, i) => g.buildings.set(g.tutorial.home + i, type));
-    const all = () => [g.payout(), g.missions.reward({ votes: 25 }), g.offer('CONVERT'), g.offer('BOX')];
+    const all = () => [g.missions.reward({ votes: 25 }), g.offer('CONVERT'), g.offer('BOX')]
+      .map(({ daily: _, ...offer }) => offer);
     Object.assign(g.powers, { SIGNUPS: 0, VOTES: 0 });
     equal(all(), [
-      { SIGNUPS: 20 + n, VOTES: 4 + n, PITY: 2 },
-      25,
+      { CREDITS: 1, VOTES: 25, PITY: 10 },
       { give: { SIGNUPS: 400 }, get: { VOTES: 100 } },
       { give: { CREDITS: 5 }, get: { SIGNUPS: 4000, VOTES: 1000 } },
     ], 'at the start');
     Object.assign(g.powers, { SIGNUPS: 60, VOTES: 40 });
     equal(all(), [
-      { SIGNUPS: 40 + n, VOTES: 8 + n, PITY: 2 },
-      50,
+      { CREDITS: 1, VOTES: 50, PITY: 10 },
       { give: { SIGNUPS: 800 }, get: { VOTES: 200 } },
       { give: { CREDITS: 5 }, get: { SIGNUPS: 8000, VOTES: 2000 } },
     ], 'twice as much, for the same credits');
     Object.assign(g.resources, { SIGNUPS: 799, VOTES: 0 });
     equal([g.trade('CONVERT'), g.give('SIGNUPS', 1), g.trade('CONVERT')], [false, null, true], 'the price counts too');
     equal([g.resources.SIGNUPS, g.resources.VOTES], [0, 200]);
+  }],
+
+  ['Each Partner looks after a few buildings of a kind, the best ones', () => {
+    const g = newGame(), { income } = g.econ;
+    const place = (type, n) => {
+      for (let i = 0; i < n; i++) g.build(freeSite(g), type, g.econ.build.inside[type].resource);
+    };
+    Object.assign(g.resources, { SIGNUPS: 1e9, PITY: 1e9 });
+    place('FOREST', 7);
+    place('SANCTUARY', 1);
+    near(g.incomeRates().SIGNUPS, 7 * 0.2 + 1, 1e-9, 'without a limit, as in Unity');
+    income.FOREST.care = 5;
+    near(g.incomeRates().SIGNUPS, 5 * 0.2 + 1, 1e-9, 'five forests, and the other kind as before');
+    equal([g.count('FOREST'), g.care('FOREST'), g.care('SANCTUARY')], [7, 5, Infinity]);
+    g.foundPartner(freeSite(g), 'SIGNUPS', false);
+    near(g.incomeRates().SIGNUPS, 7 * 0.2 + 1, 1e-9, 'a second Partner looks after the rest');
+  }],
+
+  ['A better kind of building earns more everywhere, for a steep price', () => {
+    const e = econ();
+    const g = newGame({ e }), { workshop } = g;
+    equal([workshop.price('FOREST'), workshop.improve('FOREST')], [null, false], 'not in Unity');
+    Object.assign(e.workshop, { levels: 4, more: 0.5, growth: 3, FOREST: 100 });
+    g.resources.SIGNUPS = 1e6;
+    for (let i = 0; i < 3; i++) g.build(freeSite(g), 'FOREST', 'SIGNUPS');
+    const events = [];
+    g.on('improved', ({ type }) => events.push(type));
+    g.resources.PITY = 100 + 300 + 899;
+    equal([workshop.improve('FOREST'), workshop.improve('FOREST'), workshop.improve('FOREST')], [true, true, false]);
+    equal([workshop.level('FOREST'), g.resources.PITY, workshop.price('FOREST'), events.length], [3, 899, 900, 2]);
+    near(g.incomeRates().SIGNUPS, 3 * 0.2 * 2, 1e-9, 'twice as much at level 3');
+    near(g.earns('SANCTUARY', g.tutorial.home).perSecond, 1, 1e-9, 'others stay as they are');
+    g.resources.PITY = 1e6;
+    ok(workshop.improve('FOREST') && !workshop.improve('FOREST'), 'up to the highest level');
+    equal([workshop.price('FOREST'), workshop.price('CROPS'), workshop.improve('CROPS')], [null, null, false]);
+
+    const load = (data) => new Game({ sphere, world, econ: e }).load({ ...saved(g), workshop: data }).workshop;
+    equal(load(workshop.toSave()).levels, { FOREST: 4 }, 'after loading');
+    const broken = { levels: { FOREST: 'x', PARTNER: 3, more: 2, TOWNSHIP: 1e9 }, looks: 5 };
+    equal(load(broken).level('TOWNSHIP'), 4, 'damaged');
+    equal(load({ levels: { FOREST: 'x', PARTNER: 3, more: 2 } }).levels, {});
+    g.powers.SIGNUPS = 250;
+    equal(load(undefined).levels, { FOREST: 3 }, 'a planet from before starts at the level of its power');
+  }],
+
+  ['A look is unlocked once, and whoever asks for it brings it along', () => {
+    const e = econ();
+    const g = newGame({ e }), { resources, workshop } = g, [, second, third] = STYLES.FOREST;
+    const looks = Object.values(STYLES).flatMap(([, ...others]) => others);
+    equal(looks.filter((look) => !e.looks[look]), [], 'each has a price');
+    equal(looks.filter((look) => workshop.offer(look)), [], 'all of them are open in Unity');
+    e.looks.on = true;
+    equal(looks.filter((look) => !workshop.offer(look)), [], 'and closed here');
+    equal(Object.keys(STYLES).filter((type) => workshop.offer(type)), [], 'but never the building itself');
+    for (const [, votes, credits] of Object.values(STYLES)) {
+      equal([votes, credits].map((look) => e.looks[look].resource), ['VOTES', 'CREDITS'], votes);
+    }
+
+    const { cost } = workshop.offer(second);
+    Object.assign(resources, { SIGNUPS: 1e6, VOTES: cost - 1, CREDITS: 0 });
+    const build = (look) => g.build(freeSite(g), 'FOREST', 'SIGNUPS', look);
+    equal([workshop.unlock(second), build(second), g.nextStyle('FOREST')], [false, false, 'FOREST'], 'too few votes');
+    resources.VOTES = cost;
+    equal([workshop.unlock(second), workshop.unlock(second), resources.VOTES], [true, false, 0], 'you pay once');
+    ok(build(second) && build(second) && !build(third), 'then it costs the same as the building');
+    build('FOREST');
+    equal([0, 1].map(() => { const look = g.nextStyle('FOREST'); build(look); return look; }), [second, 'FOREST']);
+
+    const { who } = REQUESTS.find((ask) => ask.build === third);
+    const site = freeSite(g);
+    g.requests.fits = () => true;
+    g.requests.open = [{ who, progress: 0 }];
+    ok(workshop.offer(third) && workshop.open(third, site) && g.build(site, 'FOREST', 'SIGNUPS', third), 'asked for');
+    ok(!workshop.open(third, freeSite(g)), 'only there');
+
+    const load = (data) => new Game({ sphere, world, econ: e }).load({ ...saved(g), workshop: data }).workshop;
+    equal([...load(workshop.toSave()).looks], [second], 'after loading');
+    equal([...load({ looks: ['x', 7, second] }).looks], [second], 'damaged');
+    equal([...load(undefined).looks].sort(), [second, third].sort(), 'a planet from before keeps what stands there');
+  }],
+
+  ['The shop names every way to earn and to use a resource', () => {
+    const types = Object.keys(RESOURCES), used = new Set();
+    // What your buildings bring, first steps and small extras are not in the lists.
+    const small = ['income', 'away', 'trade', 'tutorial', 'request', 'answer', 'wild', 'mission'];
+    for (const e of [standardEconomy, econ()]) {
+      const g = newGame({ e: structuredClone(e), skip: false });
+      g.on('resource', ({ type, amount, reason }) => used.add(`${type} ${amount > 0 ? 'from' : 'to'} ${reason}`));
+      const bot = new Bot(g, 900);
+      bot.playTutorial();
+      Object.assign(g.resources, { PITY: 1e4, VOTES: 1e6, CREDITS: 100 });
+      bot.play();
+      g.powers.SIGNUPS = 30;
+      for (const type of types) {
+        const { from, to } = ways(g, type);
+        ok(from.length && to.length, `${type} needs a source and a use`);
+        for (const { name, n } of from) ok(n === undefined || Number.isInteger(n * 100), `${type}, ${name}: ${n}`);
+        for (const { icon, name } of [...from, ...to]) ok(!icon || icon in ICONS, `${name}: no icon ${icon}`);
+      }
+    }
+    const named = types.flatMap((type) => ['from', 'to'].flatMap((way) => (
+      WAYS[type][way].map(([, , reason]) => `${type} ${way} ${reason}`)
+    )));
+    equal([...used].filter((way) => !named.includes(way) && !small.includes(way.split(' ')[2])), [], 'not named');
+  }],
+
+  ['What a star opens costs a lot more than the one before', () => {
+    const { build: { inside }, income, looks, workshop } = standardEconomy;
+    const kinds = ['FOREST', ...OPENS], insight = 15; // signups that one insight is worth
+    const price = ({ cost, resource }) => cost * (resource === 'PITY' ? insight : 1);
+    const steps = (list) => list.slice(1).map((n, i) => n / list[i]);
+    const ladders = {
+      buildings: kinds.map((type) => price(inside[type])), levels: kinds.map((type) => workshop[type]),
+      votes: kinds.map((type) => looks[STYLES[type][1]].cost),
+      credits: kinds.map((type) => looks[STYLES[type][2]].cost),
+    };
+    for (const name of ['buildings', 'levels', 'votes']) {
+      ok(steps(ladders[name]).every((step) => step >= 3 && step <= 5), `${name}: ${ladders[name]}`);
+    }
+    ok(steps(ladders.credits).every((step) => step > 1), `credits: ${ladders.credits}`);
+    equal(kinds.map((type) => income[type].care), [3, 2, 2, 1, 1], 'and you need fewer of them');
+    equal(kinds.map((type) => inside[type].growth), [0, 0, 0, 0, 0], 'the next one costs the same');
   }],
 
   ['Real actions count once a day, and a level paid with votes can bring a single credit', () => {
@@ -1815,6 +1948,56 @@ export const tests = [
     ok(g.resources.PITY >= 0 && g.resources.PITY < 60, `pity ${g.resources.PITY}`);
   }],
 
+  ['North stays at the top of the screen, except when you turn the camera yourself', () => {
+    const g = newGame();
+    const w = new Walker(g, sphere.tileAtLatLon(62, 40));
+    const north = () => [-w.up[0] * w.up[1], 1 - w.up[1] ** 2, -w.up[2] * w.up[1]];
+    const off = () => {
+      const way = north(), along = (v) => v[0] * way[0] + v[1] * way[1] + v[2] * way[2];
+      return Math.abs(Math.atan2(along(w.right), along(w.forward)));
+    };
+    walk(g, w, 25, { x: 1, y: 0, boost: true });
+    ok(off() < 0.03, `${off()} after a walk to the east`);
+    w.face(sphere.centerOf(sphere.neighboursOf(w.tile)[2]));
+    ok(off() < 0.03, 'you meet somebody');
+    w.turn(2);
+    walk(g, w, 0.5, { x: 0, y: 0, turning: true });
+    near(off(), 2, 0.03, 'you hold the camera');
+    walk(g, w, 3);
+    near(off(), 0, 0.001, 'you let go');
+
+    let turned = 0;
+    w.place(sphere.tileAtLatLon(87, 10));
+    for (let i = 0; i < 1500; i++) {
+      const before = w.forward;
+      walk(g, w, 1 / 60, { x: 0, y: 1 });
+      turned += Math.acos(Math.min(1, before[0] * w.forward[0] + before[1] * w.forward[1] + before[2] * w.forward[2]));
+    }
+    ok(turned < 9, `turned ${turned} around the pole`);
+
+    w.northUp = false;
+    w.place(sphere.tileAtLatLon(48, 16));
+    w.turn(1);
+    walk(g, w, 3);
+    near(off(), 1, 0.001, 'a camera that is free');
+    w.face(sphere.centerOf(sphere.neighboursOf(w.tile)[1]));
+    near(w.facing, 0.5, 0.001, 'and looks over your shoulder at who you meet');
+  }],
+
+  ['You land next to somebody, on free land', () => {
+    const g = newGame();
+    const w = new Walker(g, g.tutorial.home);
+    let beside = 0;
+    for (const { tile } of g.talks.farmers) {
+      const at = sphere.centerOf(tile);
+      if (!w.meet(tile, at)) continue; // an island: js/ui/trip.js finds another place
+      beside++;
+      ok(g.isLand(w.tile) && !g.solidAt(w.tile), `${tile}: no room`);
+      near(gap(w, tile), 2.35, 0.1, `${tile}: distance`);
+    }
+    ok(beside > g.talks.farmers.length / 2, `${beside} of ${g.talks.farmers.length}`);
+  }],
+
   ['A walker returns to the exact spot', () => {
     const g = newGame();
     const w = new Walker(g, g.tutorial.home);
@@ -1823,8 +2006,11 @@ export const tests = [
     other.load(saved(w));
     equal(other.tile, w.tile, 'tile');
     near(Math.hypot(...other.up.map((v, i) => v - w.up[i])) * sphere.radius, 0, 0.01, 'distance');
-    other.load({ up: [null], north: 3 });
+    near(Math.hypot(...other.forward.map((v, i) => v - w.forward[i])), 0, 0.001, 'direction');
+    other.load({ up: [null], forward: 3 });
     equal(other.tile, w.tile, 'broken data is ignored');
+    other.load({ up: [0, 0, 1], north: [0, 1, 0] });
+    equal(other.forward, [0, 1, 0], 'a save from before');
   }],
 
   ['The Economy Lab shows every number, and every preset is valid', () => {

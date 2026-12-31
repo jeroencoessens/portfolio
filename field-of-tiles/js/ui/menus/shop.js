@@ -1,18 +1,21 @@
-/** Trading, and your vehicles. */
+/** What you collect, what you can trade it for, and your vehicles. */
 import { h } from '../dom.js';
-import { amounts, card, cards, link, priceButton, section, why } from '../parts.js';
+import { amounts, card, link, priceButton, section, soft, why } from '../parts.js';
 import { picture } from '../pictures.js';
 import { guardianCard } from './cards.js';
+import { purse } from './purse.js';
 import { DONATE_URL, TRADES, VEHICLES, VEHICLE_KINDS } from '../../config/content.js';
 
-export function shop(app) {
+/** @param {{chosen?:string}} o what to explain first, a key of RESOURCES */
+export function shop(app, { chosen = 'SIGNUPS' }) {
   const { game } = app;
   const { atlas, econ, guardians } = game;
+  const { body: collected, choose } = purse(app, chosen);
 
-  const trades = Object.keys(econ.trades).map((id) => {
-    const deal = h('span.deal'), name = TRADES[id];
-    const { el, set } = priceButton(name, () => game.trade(id), { tone: econ.trades[id].daily ? 'go' : '' });
-    return { id, set, deal, el: card(picture('thing', id), name, [deal, el]) };
+  const trades = Object.keys(econ.trades).filter((id) => econ.trades[id].on).map((id) => {
+    const deal = h('span.deal');
+    const { el, set } = priceButton(TRADES[id], () => game.trade(id), { tone: econ.trades[id].daily ? 'go' : '' });
+    return { id, set, deal, el: card(picture('thing', id), deal, el) };
   });
   let bonus; // what the offers were drawn for
   function drawOffers() {
@@ -47,18 +50,19 @@ export function shop(app) {
 
   function update() {
     if (bonus !== game.bonus) drawOffers();
-    for (const { id, set } of trades) set(game.offer(id).give, game.resources, game.canTrade(id));
+    for (const { id, set } of trades) set(game.offer(id).give, game.resources, game.canTrade(id), game.isTaken(id));
   }
   update();
   return {
     title: 'Shop',
-    note: 'Nothing here costs real money.',
     body: [
-      h('div.cards.two', {}, trades.map((t) => t.el)),
+      ...collected,
+      h('div.cards', {}, trades.map((t) => t.el)),
       section('Vehicles', ask, about, garage),
-      section('Help for real', '', h('p.small.soft', {}, link(DONATE_URL, 'FarmKind'),
+      section('Help for real', '', soft('Nothing here costs real money. ', link(DONATE_URL, 'FarmKind'),
         ' helps you give to charities that work for farmed animals.')),
     ],
+    choose,
     update,
   };
 }

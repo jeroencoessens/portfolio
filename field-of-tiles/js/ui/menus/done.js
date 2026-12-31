@@ -1,7 +1,7 @@
 /** All goals of today are done: what you did, and how much that is on the real Earth. */
 import { h, button, setText } from '../dom.js';
 import { approx, full } from '../format.js';
-import { figure, sign, soft } from '../parts.js';
+import { amounts, figure, sign, soft } from '../parts.js';
 import { picture } from '../pictures.js';
 import { impact, largerThan } from '../../sim/impact.js';
 
@@ -25,7 +25,8 @@ export function done(app) {
     title: `Day ${count} is done!`,
     brief: true,
     body: [
-      h('div.party', {}, picture('player', 'happy'), h('div.cards.numbers.turns', {}, results.map((r) => r.el))),
+      h('div.party', {}, picture('player', 'happy'), h('div.cards.numbers.turns', {}, results.map((r) => r.el)),
+        h('div.row.gains', {}, amounts({ CREDITS: game.econ.daily.goalCredits }, { sign: true }))),
       km2 > 0 && soft(`${approx(km2)} km² on the real Earth${size ? `, more than ${size}` : ''}`),
       h('p.soft', {}, 'You can stop here. Nature goes on without you.'),
     ],

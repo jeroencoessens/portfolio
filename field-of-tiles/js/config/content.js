@@ -7,30 +7,70 @@ export const GAME_QUESTION = 'How would you use the land on Earth?';
 const INSIGHT = 'Insight';
 const insight = INSIGHT.toLowerCase();
 
+/** From what you use all the time to what you save. WAYS below says how you get and use them. */
 export const RESOURCES = {
   SIGNUPS: {
     name: 'Signups',
     color: '#6db3ff',
-    about: 'Support from residents. Spend them on buildings and on growing your Partners.',
-  },
-  VOTES: {
-    name: 'Votes',
-    color: '#ff9a5c',
-    about: 'Political support. Pass laws, find Partners anywhere and grow your Advisors.',
-  },
-  CREDITS: {
-    name: 'Mission credits',
-    color: '#c4a5f5',
-    about: 'Earned with real-world actions. Trade them in the shop.',
+    about: 'Support from residents. Builds places and grows your Partners.',
   },
   PITY: {
     name: INSIGHT,
     color: '#ffdb4d',
-    about: 'What you learn from people, animals and places. Frees tiles, finds Partners and powers auto-walk.',
+    about: 'What you learn from people, animals and places. Frees tiles, finds Partners and makes buildings better.',
+  },
+  VOTES: {
+    name: 'Votes',
+    color: '#ff9a5c',
+    about: 'Political support. Passes laws, unlocks other looks and grows your Advisors.',
+  },
+  CREDITS: {
+    name: 'Mission credits',
+    color: '#c4a5f5',
+    about: 'Rare: for missions, stars and what you do in real life. Unlock special looks, and find a Partner anywhere.',
   },
 };
 
-/** Everything you can build, in every style. The keys are also the models in view/models.js. */
+/**
+ * How you get each of them and what it is for, the most important first: [icon, name, reason]. The reason is the one
+ * in js/sim. The buildings that bring something come first by themselves.
+ */
+export const WAYS = {
+  SIGNUPS: {
+    from: [['tile', 'Red tiles', 'gather'], ['leaf', 'Wild places', 'wild'], ['today', 'Daily goals', 'goal']],
+    to: [['build', 'Buildings', 'build'], ['partner', 'Partners', 'invest']],
+  },
+  PITY: {
+    from: [
+      ['talk', 'Talks', 'talk'], ['heart', 'Friends', 'visit'], ['today', 'Daily goals', 'goal'],
+      ['tile', 'Peaceful tiles', 'learn'],
+    ],
+    to: [
+      ['liberate', 'Free tiles', 'liberate'], ['up', 'Better buildings', 'improve'],
+      ['partner', 'New Partners', 'build'], ['walk', 'Auto-walk', 'walk'],
+    ],
+  },
+  VOTES: {
+    from: [
+      ['partner', 'Partner levels', 'levelup'], ['mission', 'Missions', 'mission'],
+      ['liberate', 'Freed tiles', 'liberate'], ['act', 'Real actions', 'action'],
+    ],
+    to: [
+      ['VOTES', 'Laws', 'law'], ['unlock', 'Other looks', 'look'], ['partner', 'New Partners', 'build'],
+      ['partner', 'Advisor levels', 'invest'],
+    ],
+  },
+  CREDITS: {
+    from: [
+      ['mission', 'Missions', 'mission'], ['star', 'Stars', 'star'], ['today', 'All daily goals', 'goal'],
+      ['leaf', 'Plant-based meals', 'meal'], ['act', 'Real actions', 'action'],
+      ['partner', 'Advisor levels', 'levelup'],
+    ],
+    to: [['unlock', 'Special looks', 'look'], ['partner', 'New Partners', 'build']],
+  },
+};
+
+/** Everything you can build, in every look. The keys are also the models in view/models.js. */
 export const BUILDINGS = {
   PARTNER: { name: 'Partner', about: 'Spreads your influence. Grows with :SIGNUPS:' },
   ADVISOR: { name: 'Advisor', about: 'Changes industrial hubs too. Grows with :VOTES:' },
@@ -56,7 +96,7 @@ export const BUILDINGS = {
   THICKET: { name: 'Thicket', about: 'Shrubs and berries.' },
   WOODLAND: { name: 'Woodland', about: 'Young trees, close together.' },
 };
-/** The styles of a building. They cost and earn the same, so you choose what you like to look at. */
+/** The looks of a building. They cost and earn the same. What unlocks them is in economy.js. */
 export const STYLES = {
   FOREST: ['FOREST', 'BLOSSOM', 'AUTUMN'],
   CROPS: ['CROPS', 'SUNFLOWERS', 'RICE'],
@@ -80,7 +120,7 @@ export const KINDS = [
 export const BUILD_ORDER = KINDS.flat();
 
 /** The models are in view/things.js. */
-export const TRADES = { SAMPLE: 'Daily gift', CONVERT: 'Votes', BOX: 'Box', CRATE: 'Crates' };
+export const TRADES = { SAMPLE: 'Daily gift', CONVERT: 'Votes', CREDIT: 'Mission credit', BOX: 'Box', CRATE: 'Crates' };
 
 export const VEHICLE_KINDS = {
   boat: { name: 'Boat', about: 'Fast on water, when you sprint.' },
@@ -247,7 +287,7 @@ export const HINTS = {
   },
   mission: {
     title: 'Your first mission',
-    text: 'Finish it and your Partner becomes an <b>Advisor</b>, who can change industrial hubs.',
+    text: 'Finish it and your Partner becomes an <b>Advisor</b>, who can change industrial hubs. Every mission also brings :CREDITS:, the rarest thing you collect. It unlocks <b>special looks</b> for your buildings.',
   },
   subject: {
     title: 'Wildlife! Take its picture',
@@ -287,7 +327,11 @@ export const HINTS = {
   },
   law: {
     title: 'Your votes can pass a law',
-    text: 'Open :travel:Travel and tap your region. A law works in the whole region, for good. Laws like these exist: each one tells you where.',
+    text: 'Open :travel:Travel and tap your region. A law works in the whole region, for good. Laws like these exist: each one tells you where. Votes also unlock <b>other looks</b> for your buildings.',
+  },
+  better: {
+    title: 'Make your buildings better',
+    text: 'With :PITY: you make all buildings of a kind better at once, wherever they are. Look for :up: under :build:Build. A Partner looks after a few of each kind, so for more income you make them better, or find another Partner.',
   },
   leave: {
     title: 'Let nature take over',
