@@ -2,7 +2,7 @@
  * The level of the player. What you do brings XP, and every level opens something: one new thing at a time.
  * What opens when is in config/levels.js, numbers in economy.js.
  */
-import { LAST, UNLOCKS, levelOf } from '../config/levels.js';
+import { LAST, PURSE, UNLOCKS, levelOf } from '../config/levels.js';
 
 const SOON = 3; // levels ahead
 
@@ -91,6 +91,14 @@ export class Levels {
   skipTo(level) {
     this.xp = 0;
     while (this.level < level) this.#reach(this.level + 1);
+  }
+  /** Everything at once, to show the game to somebody: without the tutorial and the lessons. */
+  openAll() {
+    const { game } = this;
+    game.tutorial.skip();
+    this.skipTo(LAST);
+    game.guide.load([]);
+    for (const [type, n] of Object.entries(PURSE)) game.give(type, Math.max(0, n - game.resources[type]), -1, 'level');
   }
   #reach(level) {
     const { game } = this, gift = this.gift(level), { id, also = [], opens = [] } = UNLOCKS[level - 2] ?? {};

@@ -23,7 +23,7 @@ import { DAY, HOURS } from '../js/config/look.js';
 import { FARMERS, LOCALS, WORRIES } from '../js/config/farmers.js';
 import { LAWS } from '../js/config/laws.js';
 import { COMPLETE, STARS } from '../js/config/stars.js';
-import { EARNS, LAST, UNLOCKS, levelOf } from '../js/config/levels.js';
+import { EARNS, LAST, PURSE, UNLOCKS, levelOf } from '../js/config/levels.js';
 import { REQUESTS } from '../js/config/requests.js';
 import { PRESETS, TUNABLES } from '../js/config/tunables.js';
 import { Pace } from '../js/view/pace.js';
@@ -1748,6 +1748,67 @@ export const tests = [
     const fresh = saved(newGame({ e: structuredClone(standardEconomy), skip: false }));
     const { levels } = new Game({ sphere, world, econ: structuredClone(standardEconomy) }).load(fresh);
     equal([levels.level, levels.due], [1, false], 'in the tutorial');
+  }],
+
+  ['For a demo everything opens at once, at any moment, with enough to try it', () => {
+    const e = structuredClone(standardEconomy);
+    const begin = () => new Game({ sphere, world, econ: e, random: mulberry32(7), clock: new Clock() });
+    const wait = (g) => {
+      for (let t = 0; t < 3; t += 0.25) g.update(0.25, { tile: g.tutorial.home, touching: [] });
+    };
+    const moments = {
+      'a new planet': () => {},
+      'halfway the tutorial': (g) => {
+        g.resources.PITY = 100;
+        ok(g.build(g.tutorial.home, 'PARTNER', 'PITY'), 'the first Partner');
+        g.work(farmInReach(g));
+        equal([g.tutorial.done, g.partners.size], [false, 1]);
+      },
+      'the end of the tutorial': (g) => {
+        g.tutorial.skip();
+        equal(g.levels.due, true, 'a level waits');
+      },
+      'in a lesson': (g) => {
+        g.tutorial.skip();
+        g.levels.skipTo(3);
+        wait(g);
+        equal(g.guide.active, 'photos');
+      },
+      'much later': (g) => {
+        g.tutorial.skip();
+        g.levels.skipTo(LAST - 1);
+        Object.assign(g.resources, { SIGNUPS: 1e6, VOTES: 1e5, CREDITS: 300, PITY: 1e4 });
+      },
+    };
+    for (const [when, prepare] of Object.entries(moments)) {
+      const g = begin();
+      wait(g);
+      prepare(g);
+      const { days, guide, laws, levels, missions, partners, regions, resources, tutorial, workshop } = g;
+      const had = { ...resources };
+      levels.openAll();
+      equal([tutorial.done, levels.level, levels.xp, levels.due], [true, LAST, 0, false], when);
+      const all = UNLOCKS.flatMap(({ id, also = [], opens = [] }) => [id, ...also, ...opens]);
+      equal(all.filter((id) => !levels.has(id)), [], `closed, ${when}`);
+      for (const type in PURSE) ok(resources[type] >= Math.max(PURSE[type], had[type]), `${type}, ${when}`);
+
+      const options = g.buildOptions(freeSite(g)), sum = (type) =>
+        options.filter((o) => o.resource === type).reduce((n, o) => n + o.price, 0);
+      equal(options.length, BUILD_ORDER.length, `every building, ${when}`);
+      ok(sum('SIGNUPS') <= resources.SIGNUPS && sum('PITY') <= resources.PITY, `one of each, ${when}`);
+      ok(regions.ids.every((id) => laws.price(id) <= resources.VOTES) && laws.ready(laws.regions[0]), `a law, ${when}`);
+      for (const type of ['VOTES', 'CREDITS']) {
+        ok(Object.keys(e.looks).some((look) => e.looks[look].resource === type && workshop.canUnlock(look)), type);
+      }
+      ok(workshop.canSpare('FOREST'), `better buildings, ${when}`);
+
+      wait(g);
+      equal([guide.goal, guide.waiting, partners.size > 0], [null, [], true], `no lesson, ${when}`);
+      equal([days.count, days.goals.length], [1, 3], `today, ${when}`);
+      ok(days.question && missions.active, `a question and a mission, ${when}`);
+      const again = reopened(g);
+      equal([again.levels.level, again.guide.waiting, again.resources], [LAST, [], resources], `loaded, ${when}`);
+    }
   }],
 
   ['Nothing shows up before its level', () => {

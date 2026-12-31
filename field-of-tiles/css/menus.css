@@ -30,12 +30,14 @@
 
 .scroll {
   flex: 1; min-height: 0; padding: 8px 20px 20px; overflow-y: auto; overscroll-behavior: contain;
+  scroll-padding: 8px 0 20px;
   will-change: scroll-position; scrollbar-color: #5a604d transparent;
 }
 .scroll, .part, .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
 .stack { gap: 20px; }
 .sheet section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .tabs { position: sticky; top: 0; z-index: 3; background: #181a15; box-shadow: 0 0 0 8px var(--panel); }
+.scroll:has(> .tabs) { scroll-padding-top: 68px; } /* below them */
 .tabs button { font-size: var(--text); }
 
 .box { display: grid; gap: 8px; padding: 14px; border-radius: var(--radius); background: var(--raised); }

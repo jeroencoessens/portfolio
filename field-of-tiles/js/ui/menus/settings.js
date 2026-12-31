@@ -3,6 +3,7 @@ import { h, button, setText, show } from '../dom.js';
 import { copy, forgets } from '../browser.js';
 import { canVibrate } from '../haptics.js';
 import { entry, fold, soft, toggle } from '../parts.js';
+import { LAST } from '../../config/levels.js';
 
 const QUALITY = { auto: 'Automatic', high: 'High', low: 'Low' };
 const TIME = { moves: 'Day and night', day: 'Always day', evening: 'Always evening', night: 'Always night' };
@@ -33,8 +34,24 @@ function moveSave(app) {
   ];
 }
 
+/** For a demo. The first tap only tells what it does, because there is no way back. */
+function unlockAll({ game, hud, panels, walker }) {
+  const go = () => {
+    game.levels.openAll();
+    // Away from the Partner, which takes your signups while you stand there, to where you can build
+    const free = game.nearest(walker.tile, (t) => game.isSite(t) && game.reach[t] > 0 && !game.solidAt(t));
+    if (game.partnerNear() && free !== undefined) walker.place(free);
+    panels.close();
+    hud.notes.say('Everything is open', { icon: 'unlock', now: true });
+  };
+  return fold('Unlock everything', [
+    soft('To show the game to somebody, with enough of everything to try it. You cannot undo this.'),
+    button(`Go to level ${LAST}`, { tone: 'go', icon: 'unlock', onclick: go }),
+  ]);
+}
+
 export function settings(app) {
-  const { settings: chosen } = app;
+  const { game: { levels }, settings: chosen } = app;
   app.save();
   const set = (key) => (value) => {
     chosen[key] = value;
@@ -61,7 +78,7 @@ export function settings(app) {
         toggle('Sound', chosen.sound, set('sound')),
         canVibrate() && toggle('Vibration', chosen.vibration, set('vibration')),
         toggle('Animations', chosen.motion, set('motion')),
-        app.game.levels.has('today') && toggle('Show Today when I come back', chosen.greet, set('greet')),
+        levels.has('today') && toggle('Show Today when I come back', chosen.greet, set('greet')),
         toggle('Shadows', chosen.shadows, set('shadows')),
         toggle('North on top', chosen.north, (on) => {
           set('north')(on);
@@ -72,6 +89,7 @@ export function settings(app) {
         select('Graphics', 'quality', QUALITY),
       ),
       entry('lab', 'Economy lab', () => app.panels.open('lab')),
+      levels.on && levels.level < LAST && unlockAll(app),
       fold('Move your save to another device', moveSave(app)),
     ],
   };

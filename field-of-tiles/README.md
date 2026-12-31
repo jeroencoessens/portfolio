@@ -26,7 +26,7 @@ Press **L** in the game, or open it under Menu, Settings. The Economy Lab lets y
 - **see the effect before you play.** An automatic player runs 10 to 60 minutes in a moment and compares your numbers with the standard. It plays without talking to farmers.
 - **start from a preset**: Full game (the standard), Unity, Quick demo with everything open at once, Builder or Long haul.
 - **share it.** "Copy link" gives a link that opens the game with your numbers and the same planet.
-- **skip the waiting** with the test tools: free resources, the next level or all of them, 10× speed, an hour or a day later, all vehicles, everything the regions teach.
+- **skip the waiting** with the test tools: free resources, the next level, 10× speed, an hour or a day later, all vehicles, everything the regions teach.
 
 The standard is `OUR_CHANGES`, at the top of [`js/config/economy.js`](js/config/economy.js). It lists only what differs from Unity, and that is the preset Full game:
 
@@ -198,6 +198,7 @@ What you do brings XP, and every level opens one thing. Until then its button is
 - **What is closed is hidden or grey.** A button, a resource or a whole menu is hidden, because you would only wonder what it is. Inside a menu that you already use, whatever opens in the next three levels is grey and shows its level, so there is something to look forward to.
 - **No place waits for a level.** You can walk anywhere from the first minute.
 - **An older planet keeps everything open.** The preset Quick demo opens everything right after the tutorial. So does the lab, when you switch off “Open one thing at a time”.
+- **To show the game to somebody**, open Menu, Settings, “Unlock everything”. It skips the tutorial and the lessons, goes to level 17 and gives you enough of everything to try it: `PURSE` in `js/config/levels.js`. You cannot undo it on that planet.
 
 The level at the end of a day, for four kinds of automatic players who take their time like people do:
 
@@ -407,7 +408,7 @@ The planet is what people come for, and they drag and tap in the middle of the s
 | `hero` | the one big number of a menu |
 | `card` | something with a picture, to tap or to look at |
 | `figure` | a number and what it means |
-| `fold` | a row that opens in place |
+| `fold` | a row that opens in place, and comes into view |
 | `entry` | a row that opens another menu |
 
 An arrow at the end of a row always means that it opens something. A text always fits its button, also with a high price on a phone of 320 pixels.

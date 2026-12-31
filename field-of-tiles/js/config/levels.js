@@ -94,6 +94,8 @@ export const UNLOCKS = [
 
 /** The level at which everything is open. */
 export const LAST = UNLOCKS.length + 1;
+/** What you have at least when you open everything at once: enough to show each of them. */
+export const PURSE = { SIGNUPS: 20000, VOTES: 5000, CREDITS: 20, PITY: 3000 };
 
 const LEVELS = new Map(UNLOCKS.flatMap(({ id, also = [], opens = [] }, i) =>
   [id, ...also, ...opens].map((one) => [one, i + 2])));

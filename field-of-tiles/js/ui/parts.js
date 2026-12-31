@@ -4,6 +4,7 @@ import { short } from './format.js';
 import { icon } from './icons.js';
 import { RESOURCES } from '../config/content.js';
 import { SOURCES } from '../config/facts.js';
+import { calm } from '../view/motion.js';
 
 // ── Texts ─────────────────────────────────────────────────────────────────
 
@@ -103,10 +104,26 @@ export const section = (title, note, ...children) => h(
   children,
 );
 
-/** Something you can unfold. @param {any} title or [title, what stands at the end of the row] */
+/**
+ * Something you can unfold. What is in it comes into view.
+ * @param {any} title or [title, what stands at the end of the row]
+ */
 export function fold(title, inside, props = {}) {
   const [name, end] = [title].flat();
-  return h('details', props, h('summary', {}, h('span', {}, name), end, icon('next')), h('div.inside', {}, inside));
+  let tapped = false; // otherwise it was open from the start
+  const onclick = () => { tapped = true; };
+  const el = h(
+    'details',
+    props,
+    h('summary', { onclick }, h('span', {}, name), end, icon('next')),
+    h('div.inside', {}, inside),
+  );
+  el.addEventListener('toggle', () => {
+    if (!tapped || !el.open) return;
+    el.firstChild.scrollIntoView({ block: 'nearest' }); // another one that folded can have moved it
+    el.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+  });
+  return el;
 }
 
 /** A row that leads to another menu. @param {number} [count] of what waits there */
