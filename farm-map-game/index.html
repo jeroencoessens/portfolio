@@ -11,6 +11,8 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      box-sizing: border-box;
+      height: auto; /* it grows with the box: centred in a fixed height, the top falls off a small phone */
       min-height: 100vh;
       background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
       padding: 20px;
@@ -20,8 +22,9 @@
       background: white;
       border-radius: 20px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.12);
-      padding: 40px;
-      max-width: 600px;
+      box-sizing: border-box; /* without it the box is wider than a phone */
+      padding: clamp(20px, 6vw, 40px);
+      max-width: 680px;
       width: 100%;
     }
 

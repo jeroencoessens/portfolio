@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <title>About Me</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#3a6b35">
 
   <!-- Global styles -->
   <link rel="stylesheet" href="../styles.css" />
@@ -14,28 +15,25 @@
   <link rel="icon" type="image/png" href="../favicon-16.png" sizes="16x16">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 </head>
-<body>
+<body ontouchstart="">
 
 <header class="site-header">
   <div class="header-inner">
+    <img class="site-logo" src="../logo_reversed.png" alt="" width="512" height="512">
     <div class="header-text">
-      <h1>About Me</h1>
-      <p>
-        Who I am, how I work, and why I build technology
-        focused on animals and ethics.
-      </p>
-
-      <a href="../index.html" class="btn btn-outline">
-        ← Back to projects
-      </a>
+      <h1>About me</h1>
+      <p>Who I am, how I work, and why I build for animals.</p>
+      <nav aria-label="Primary">
+        <a class="btn" href="../index.html">← Back to projects</a>
+      </nav>
     </div>
   </div>
 </header>
 
 <main>
-  <section class="projects">
+  <section class="texts">
 
-    <div class="card">
+    <article class="card">
       <h2>Background</h2>
       <p>
         Write a short introduction about yourself here.
@@ -45,9 +43,9 @@
         <br><br>
         Keep this human and reflective rather than promotional.
       </p>
-    </div>
+    </article>
 
-    <div class="card">
+    <article class="card">
       <h2>How I Work</h2>
       <p>
         Describe how you approach projects: your principles,
@@ -57,7 +55,7 @@
         This is a good place to explain why you prefer certain
         tools, scopes, or levels of simplicity.
       </p>
-    </div>
+    </article>
 
   </section>
 </main>

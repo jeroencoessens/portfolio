@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Future Project Ideas</title>
+  <title>Ideas</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#3a6b35">
 
   <!-- Global styles -->
   <link rel="stylesheet" href="../styles.css" />
@@ -14,40 +15,26 @@
   <link rel="icon" type="image/png" href="../favicon-16.png" sizes="16x16">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 </head>
-<body>
+<body ontouchstart="">
 
 <header class="site-header">
   <div class="header-inner">
-    <img
-      src="../logo_reversed.png"
-      alt="Compassionate Tech for Animals logo"
-      class="site-logo"
-      width="512"
-      height="512"
-    >
+    <img class="site-logo" src="../logo_reversed.png" alt="" width="512" height="512">
     <div class="header-text">
-      <h1>Future Project Ideas</h1>
-      <p>
-        Early-stage concepts and reflections.
-        These ideas are not products yet — they are spaces
-        for exploration before building.
-      </p>
-
-      <a href="../index.html" class="btn btn-outline">
-        ← Back to projects
-      </a>
+      <h1>Ideas</h1>
+      <p>Early concepts, not products yet.</p>
+      <nav aria-label="Primary">
+        <a class="btn" href="../index.html">← Back to projects</a>
+      </nav>
     </div>
   </div>
 </header>
 
 <main>
-  <section class="projects">
+  <section class="texts">
 
     <!-- Idea 1 -->
-    <div class="card">
-      <div class="card-image placeholder">
-        <span>Image coming later</span>
-      </div>
+    <article class="card">
 
       <h2>Idea Title One</h2>
 
@@ -59,16 +46,11 @@
         in public without committing to implementation.
       </p>
 
-      <a class="btn btn-green" href="#" onclick="return false;">
-        Not started
-      </a>
-    </div>
+      <p class="status">Not started</p>
+    </article>
 
     <!-- Idea 2 -->
-    <div class="card">
-      <div class="card-image placeholder">
-        <span>Image coming later</span>
-      </div>
+    <article class="card">
 
       <h2>Idea Title Two</h2>
 
@@ -78,10 +60,8 @@
         become a project.
       </p>
 
-      <a class="btn btn-green" href="#" onclick="return false;">
-        In exploration
-      </a>
-    </div>
+      <p class="status">In exploration</p>
+    </article>
 
   </section>
 </main>

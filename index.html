@@ -1,12 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8">
   <title>Compassionate Tech for Animals</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Games, maps and tools for animal rights.">
+  <meta name="theme-color" content="#3a6b35">
 
-  <!-- Styles -->
-  <link rel="stylesheet" href="styles.css" />
+  <!-- The letters of the header (styles.css has them too) -->
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="https://cdn.jsdelivr.net/npm/@fontsource/lato@6.0.0/files/lato-latin-900-normal.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="https://cdn.jsdelivr.net/npm/@fontsource/lato@6.0.0/files/lato-latin-400-normal.woff2">
+  <link rel="stylesheet" href="styles.css">
 
   <!-- Favicons -->
   <link rel="icon" href="favicon.ico" sizes="any">
@@ -14,242 +18,124 @@
   <link rel="icon" type="image/png" href="favicon-16.png" sizes="16x16">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
-<body>
+<body ontouchstart="">
 
 <header class="site-header">
   <div class="header-inner">
-    <img
-      src="logo_reversed.png"
-      alt="Compassionate Tech for Animals logo"
-      class="site-logo"
-      width="512"
-      height="512"
-    >
+    <img class="site-logo" src="logo_reversed.png" alt="" width="512" height="512">
     <div class="header-text">
       <h1>Compassionate Tech for Animals</h1>
-      <p>
-        Building practical, ethical tools that support animal rights,
-        transparency, and informed activism — one project at a time.
-      </p>
-
-      <!-- Simple menu -->
+      <p>Games, maps and tools for animal rights.</p>
       <nav aria-label="Primary">
-        <a class="btn btn-outline" href="./ideas/index.html">
-          Ideas
-        </a>
-        <a class="btn btn-outline" href="./aboutme/index.html">
-          About me
-        </a>
-        <a class="btn btn-outline" href="./resume/index.html">
-          Resume
-        </a>
+        <a class="btn" href="./ideas/index.html">Ideas</a>
+        <a class="btn" href="./aboutme/index.html">About me</a>
+        <a class="btn" href="./resume/index.html">Resume</a>
       </nav>
     </div>
   </div>
 </header>
 
 <main>
-  <section class="projects">
+  <section aria-labelledby="projects-title">
+    <h2 id="projects-title" class="section-title">Projects</h2>
 
-    <!-- Farm Verification Map -->
-    <div class="card">
-      <div class="card-image">
-        <img
-          src="images/farm-map.png"
-          alt="Farm Verification Map preview"
-          width="720"
-          height="480"
-          loading="lazy"
-        >
-      </div>
-      <h2>Farm Verification Map</h2>
-      <p>
-        A collaborative map that helps activists verify and improve
-        data about industrial animal farms using community input.
-      </p>
-      <a class="btn btn-green" href="./farm-map-game/index.html">
-        Open map
-      </a>
+    <!-- A card: a picture, a name, one or two short sentences, and buttons. The first button is the main one: pressing
+         anywhere on the card presses it. Any others get btn-soft. Pictures in images/small are 1120 pixels wide. -->
+    <div class="projects">
+      <article class="card">
+        <div class="card-image">
+          <img src="images/small/farm-map.jpg" alt="A satellite image with a possible factory farm outlined, and the question whether that is correct" width="1120" height="625">
+        </div>
+        <h3>Farm Verification Map</h3>
+        <p>A map where activists check and improve data on factory farms.</p>
+        <div class="btn-row">
+          <a class="btn" href="./farm-map-game/index.html">Open map</a>
+        </div>
+      </article>
+
+      <!-- A static copy; the game itself lives in its own repository -->
+      <article class="card">
+        <div class="card-image">
+          <img src="images/small/farm-spotter.jpg" alt="Long farm sheds seen from above, marked with a target" width="1120" height="625">
+        </div>
+        <h3>Farm Spotter</h3>
+        <p>Short daily games: check what an AI model found on satellite images, and spot the farms it missed.</p>
+        <div class="btn-row">
+          <a class="btn" href="./farm-spotter/index.html">Play</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-image">
+          <img src="images/mobile-game.jpg" alt="A planet of hexagon tiles, many of them red" width="1397" height="895" loading="lazy">
+        </div>
+        <h3>Mobile Game</h3>
+        <p>A phone game about the land used for animal farming, and what could be there instead.</p>
+        <div class="btn-row">
+          <a class="btn" href="https://youtu.be/PNtdI77nCpk" target="_blank" rel="noopener noreferrer">Watch video</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-image">
+          <img src="images/small/animal_product_scanner.jpg" alt="A sheep between a sweater and a woollen hat" width="1120" height="625" loading="lazy">
+        </div>
+        <h3>Ethical Product Scanner</h3>
+        <p>Finds animal materials in a photo of clothes or textiles, with Gemini AI.</p>
+        <div class="btn-row">
+          <a class="btn" href="./animal_product_scanner/index.html">Open</a>
+          <a class="btn btn-soft" href="https://jeroencoessens.github.io/productscanner/">Unity version</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-image">
+          <img src="images/small/animal_rolling_2.jpg" alt="A pig running along a round board next to a large die" width="1120" height="625" loading="lazy">
+        </div>
+        <h3>Animal Escape</h3>
+        <p>A dice game about farm animals on their way to freedom.</p>
+        <div class="btn-row">
+          <a class="btn" href="./prototypes/rolling_v3/index.html">Play</a>
+          <a class="btn btn-soft" href="./prototypes/rolling_v2/index.html" aria-label="Play version 2">V2</a>
+          <a class="btn btn-soft" href="./prototypes/rolling_v1/index.html" aria-label="Play version 1">V1</a>
+        </div>
+      </article>
     </div>
-
-    <!-- Farm Spotter (static test copy; the game itself lives in its own repository) -->
-    <div class="card">
-      <div class="card-image">
-        <img
-          src="images/farm-spotter.jpg"
-          alt="Farm Spotter: a satellite view of long farm sheds with the question 'Is this an animal farm?'"
-          width="800"
-          height="450"
-          loading="lazy"
-        >
-      </div>
-      <h2>Farm Spotter</h2>
-      <p>
-        Short daily games that check what a machine learning model found
-        on satellite images: is it a farm, which animals, and where did
-        the model miss one? A test version with farms in Southeast Asia
-        and Brazil.
-      </p>
-      <a class="btn btn-green" href="./farm-spotter/index.html">
-        Play
-      </a>
-    </div>
-
-    <!-- Mobile Game -->
-    <div class="card youtube-card">
-      <div class="card-image">
-        <img
-          src="images/mobile-game.jpg"
-          alt="Mobile game preview"
-          width="720"
-          height="480"
-          loading="lazy"
-        >
-      </div>
-      <h2>Mobile Game</h2>
-      <p>
-        I made a game about the land we use for animal agriculture.
-        <br>In the game you are confronted with the visualisation of the
-        amount of wasted land and invited to reimagine what else we
-        could do with that land.
-      </p>
-      <a
-        class="btn btn-youtube"
-        href="https://youtu.be/PNtdI77nCpk"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Check it on YouTube
-      </a>
-
-      <a class="btn btn-black" href="#" onclick="return false;">
-        Download on iOS & Android
-      </a>
-    </div>
-
-    <!-- Animal Product Scanner -->
-    <div class="card">
-      <div class="card-image">
-        <img
-          src="images/animal_product_scanner.png"
-          alt="Animal Product Scanner preview"
-          width="720"
-          height="480"
-          loading="lazy"
-        >
-      </div>
-      <h2>Ethical Product Scanner</h2>
-      <p>
-        Upload a photo to identify animal-derived materials in clothing &amp; textiles using Gemini AI.
-      </p>
-      <div class="btn-row">
-        <a class="btn btn-green" href="./animal_product_scanner/index.html">Web</a>
-        <a class="btn btn-green" href="https://jeroencoessens.github.io/productscanner/">Unity</a>
-      </div>
-    </div>
-
-    <!-- Animal Escape Game Prototypes -->
-    <div class="card">
-      <div class="card-image">
-        <img
-          src="images/animal_rolling_2.png"
-          alt="Animal Escape: Run to Freedom preview"
-          width="720"
-          height="480"
-          loading="lazy"
-        >
-      </div>
-      <h2>Animal Escape: Run to Freedom</h2>
-      <p>
-        Play as a farm animal fighting for freedom. Roll dice to advance
-        along the escape track, dodge the farmer, collect food and coins,
-        and reach the wild — before your luck runs out.
-      </p>
-      <div class="btn-row">
-        <a class="btn btn-green" href="./prototypes/rolling_v1/index.html">V1</a>
-        <a class="btn btn-green" href="./prototypes/rolling_v2/index.html">V2</a>
-        <a class="btn btn-green" href="./prototypes/rolling_v3/index.html">V3</a>
-      </div>
-    </div>
-
-    <!-- Future Project -->
-    <div class="card">
-      <div class="card-image placeholder">
-        <span>Coming soon</span>
-      </div>
-      <h2>Future Project</h2>
-      <p>
-        A second tool focused on education, awareness, or positive
-        action for animals. Coming soon.
-      </p>
-      <a class="btn btn-green" href="#" onclick="return false;">
-        Coming soon
-      </a>
-    </div>
-
   </section>
 
-  <!-- Field tests: early prototypes, kept apart from the finished projects above -->
+  <!-- Field tests: early prototypes, kept apart from the projects above -->
   <section class="field-tests" aria-labelledby="field-tests-title">
     <h2 id="field-tests-title" class="section-title">Field tests</h2>
-    <p class="section-intro">
-      Early prototypes I'm testing outside. Expect rough edges.
-    </p>
+    <p class="section-intro">Early prototypes. Expect rough edges.</p>
 
     <div class="projects">
-      <!-- GeoSpotter -->
-      <div class="card">
+      <article class="card">
         <div class="card-image">
-          <img
-            src="images/geospotter.jpg"
-            alt="GeoSpotter: a tilted game map with an avatar next to a freed animal and a heart, surrounded by zoo cages"
-            width="800"
-            height="450"
-            loading="lazy"
-          >
+          <img src="images/geospotter.jpg" alt="GeoSpotter: a deer, a crow and an osprey around the player on a map of a park with a lake" width="1120" height="630" loading="lazy">
         </div>
-        <h2>GeoSpotter</h2>
-        <p>
-          A location-based game prototype: walk your city for the animals.
-          Visit parks, sanctuaries and vegan spots for points, and walk up to
-          zoos, factory farms and symbolic scenes to free an animal (in the game).
-          Uses your phone's GPS, or a demo mode to explore anywhere.
-        </p>
+        <h3>GeoSpotter</h3>
+        <p>A walking game: photograph the wildlife that really lives around you, and free captive animals. Uses your phone's GPS.</p>
         <div class="btn-row">
-          <a class="btn btn-green" href="./GeoSpotter/index.html">Play</a>
-          <a class="btn btn-outline" href="./GeoSpotter/index.html?sim=1&amp;debug=1">Demo + debug</a>
+          <a class="btn" href="./GeoSpotter/index.html">Play</a>
+          <a class="btn btn-soft" href="./GeoSpotter/index.html?sim=1&amp;debug=1">Demo</a>
         </div>
-      </div>
+      </article>
 
-      <!-- Field of Tiles -->
-      <div class="card">
+      <article class="card">
         <div class="card-image">
-          <img
-            src="images/field-of-tiles.jpg"
-            alt="Field of Tiles: a small wolf on a planet of hexagon tiles, with freed green land and crops next to red animal farms"
-            width="800"
-            height="450"
-            loading="lazy"
-          >
+          <img src="images/field-of-tiles.jpg" alt="Field of Tiles: a small wolf on a planet of hexagon tiles, with freed green land and crops next to red animal farms" width="800" height="450" loading="lazy">
         </div>
-        <h2>Field of Tiles</h2>
-        <p>
-          The web prototype of my mobile game about the land we use for animal
-          agriculture. Walk around a hexagon planet where every red tile is
-          farmland in true proportion, win people over, free the land and decide
-          what grows there instead.
-        </p>
+        <h3>Field of Tiles</h3>
+        <p>The mobile game, rebuilt for the browser. Red is land used for farmed animals, in true proportion: free it and choose what grows there.</p>
         <div class="btn-row">
-          <a class="btn btn-green" href="./field-of-tiles/index.html">Play</a>
+          <a class="btn" href="./field-of-tiles/index.html">Play</a>
         </div>
-      </div>
+      </article>
     </div>
   </section>
 </main>
 
-<footer>
-  Built with care for animals and the people protecting them.
-</footer>
+<footer>Built with care for animals and the people protecting them.</footer>
 
 </body>
 </html>

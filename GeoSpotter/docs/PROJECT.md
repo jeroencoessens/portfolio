@@ -245,7 +245,7 @@ What's worked out of these is in [IDEAS.md](IDEAS.md).
 - [ ] The animal pack out of the app, or its licence checked.
 - [ ] Open-Meteo's paid plan if money is involved; our own extract of places instead of public Overpass servers.
 - [ ] App icon, launch screen, Apple's privacy manifest and answers, the health purpose in the store text.
-- [ ] The card on the portfolio page (text and picture) and the game's own description: they still show the first version.
+- [ ] The game's own description (`index.html`): it still shows the first version. The card on the portfolio page has the current text and picture.
 
 ## 8. Decisions for the owner
 

@@ -1,306 +1,422 @@
-:root {
-  --green: #2e7d32;
-  --youtube: #b7220e;
-  --soft-green: #e8f5e9;
-  --dark: #263238;
-  --muted: #607d8b;
+/* The look of the main page, and of Ideas, About me and Resume.
+   Borrowed from the games, only calmer: leaf green and paper from GeoSpotter, the letters and thick buttons of
+   Field of Tiles, the big rounded tiles of Farm Spotter.
+   Phones come first. What a wider screen does differently is in the two @media blocks at the bottom. */
+
+@font-face {
+  font-family: Lato;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://cdn.jsdelivr.net/npm/@fontsource/lato@6.0.0/files/lato-latin-400-normal.woff2) format("woff2");
+}
+@font-face {
+  font-family: Lato;
+  font-weight: 900;
+  font-display: swap;
+  src: url(https://cdn.jsdelivr.net/npm/@fontsource/lato@6.0.0/files/lato-latin-900-normal.woff2) format("woff2");
 }
 
-/* Global box-sizing */
+:root {
+  /* Greens, from dark to light */
+  --deep: #223d1e;
+  --leaf: #3a6b35; /* the header; images/fields.svg is drawn on this colour */
+  --leaf-light: #4d8046;
+  --soft: #d9e5c9;
+  --band: #e0e9d2;
+  --ground: #eff3e7;
+  --paper: #fffdf7;
+  /* Words */
+  --ink: #20291d;
+  --quiet: #536049;
+  --on-leaf: #fffdf7;
+  --on-leaf-quiet: #e3ecd7;
+  /* Sizes */
+  --wide: 1056px; /* of the page, on a wide screen */
+  --side: 20px; /* from the side of the screen */
+  --pad: 20px; /* inside a card */
+  --gap: 18px; /* between cards */
+  --round: 20px;
+  --press: 4px; /* the edge under what you can press */
+}
+
 * {
   box-sizing: border-box;
 }
-
-/* Body */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: var(--dark);
-  background: #ffffff;
-  line-height: 1.5;
+  background: var(--leaf); /* a phone shows it behind the clock, and where you pull past the top */
+  color: var(--ink);
+  font: 400 1.0625rem/1.5 Lato, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent; /* the button sinks, that's enough */
 }
-
-/* Header */
-header {
-  background: var(--soft-green);
-  padding: 64px 20px;
-  text-align: center;
-}
-
-header h1 {
-  font-size: 32px;
-  margin-bottom: 12px;
-  color: var(--green);
-}
-
-header p {
-  max-width: 620px;
-  margin: 0 auto;
-  font-size: 16px;
-  color: var(--muted);
-}
-
-/* Header layout with logo */
-.site-header {
-  background: var(--soft-green);
-  padding: 64px 20px;
-}
-
-.site-logo {
-  width: 128px;
-  height: 128px;
-  flex-shrink: 0;
-}
-
-.header-text h1 {
-  font-size: 32px;
-  margin: 0 0 12px;
-  color: var(--green);
-}
-
-.header-text p {
-  max-width: 620px;
+h1,
+h2,
+h3,
+p {
   margin: 0;
-  font-size: 16px;
-  color: var(--muted);
+}
+h1,
+h2,
+h3,
+strong {
+  font-weight: 900;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
 }
 
-/* Header layout with logo */
+/* ── Header ─────────────────────────────────────────────── */
+
+/* Farmland from above. On a phone it stays beside the logo, never behind the words. */
+.site-header {
+  padding: 28px var(--side) 32px;
+  background: var(--leaf) url(images/fields.svg) no-repeat left calc(100vw - 300px) top -148px / auto 262px;
+  color: var(--on-leaf);
+}
 .header-inner {
-  max-width: 960px;
+  display: grid;
+  gap: 18px;
+  max-width: var(--wide);
   margin: 0 auto;
+}
+.site-logo {
+  --logo: 92px;
+  display: block;
+  width: var(--logo);
+  height: auto;
+  margin: calc(-0.15 * var(--logo)); /* the picture has an empty rim */
+  filter: brightness(0) invert(1); /* it is green, and so is the header */
+}
+.site-header h1 {
+  font-size: clamp(2.125rem, 10.4vw, 2.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+.site-header p {
+  max-width: 28rem;
+  margin-top: 12px;
+  color: var(--on-leaf-quiet);
+  font-size: 1.1875rem;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.site-header nav {
   display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.site-header :focus-visible {
+  outline-color: var(--on-leaf);
+}
+
+/* ── Buttons ────────────────────────────────────────────── */
+
+/* What you can press has an edge underneath, and sinks into it. An iPhone only shows that when the page listens for
+   touches: that's what ontouchstart is for, on every <body>.
+   It moves by its margins: with a transform, the ::after of a card's main button would shrink while you press. */
+.btn {
+  --edge: var(--deep);
+  display: inline-flex;
   align-items: center;
-  justify-content: center;  /* centers horizontally on desktop */
-  gap: 24px;
-  flex-wrap: wrap;
-  padding: 0 20px;          /* ensure padding on very small screens */
+  justify-content: center;
+  min-height: 46px;
+  margin-bottom: var(--press);
+  padding: 9px clamp(13px, 4.4vw, 18px); /* on the smallest phones three still fit next to each other */
+  border-radius: 13px;
+  background: var(--leaf);
+  box-shadow: 0 var(--press) var(--edge);
+  color: var(--on-leaf);
+  font-weight: 900;
+  font-size: 1rem;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s;
 }
-
-.header-text {
+.btn:active {
+  margin-top: var(--press);
+  margin-bottom: 0;
+  box-shadow: none;
+}
+.btn-soft {
+  --edge: #b3c49c;
+  background: var(--soft);
+  color: var(--deep);
+}
+.site-header .btn {
+  --edge: var(--deep);
+  background: var(--leaf-light);
+  color: var(--on-leaf);
+}
+.btn-row {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;  /* desktop: text left-aligned */
-  text-align: left;
-  flex: 1;                  /* allow text to take available space */
-  min-width: 0;             /* prevents overflow on narrow screens */
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
-/* Mobile: stack and center */
-@media (max-width: 600px) {
-  .header-inner {
-    flex-direction: column;
-    align-items: center;     /* center logo and text */
-    text-align: center;
-  }
-  .header-text {
-    align-items: center;
-    text-align: center;
-  }
-  .site-logo {
-    width: 56px;
-    height: 56px;
-  }
-}
+/* ── Sections and cards ─────────────────────────────────── */
 
-
-/* Main content */
 main {
-  max-width: 960px;
+  --floor: var(--ground);
+  max-width: calc(var(--wide) + 2 * var(--side));
   margin: 0 auto;
-  padding: 48px 20px;
+}
+/* Field tests lie on a band of their own. */
+.field-tests {
+  --floor: var(--band);
+}
+/* The colour runs on to both edges of the screen. */
+main,
+.field-tests {
+  background: var(--floor);
+  box-shadow: 0 0 0 100vmax var(--floor);
+  clip-path: inset(0 -100vmax);
+}
+section {
+  padding: 32px var(--side) 40px;
+}
+.section-title {
+  font-size: 1.625rem;
+}
+.section-intro {
+  margin-top: 2px;
+  color: var(--quiet);
 }
 
 .projects {
   display: grid;
-  gap: 24px;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); /* better for mobile */
-  justify-content: center;  /* centers grid on small screens */
+  gap: var(--gap);
+  margin-top: 18px;
 }
-
-/* Optional: for very small screens (<350px), stack cards fully */
-@media (max-width: 350px) {
-  .projects {
-    grid-template-columns: 1fr;
-    padding: 0 12px;
-  }
-}
-
-
-/* Cards */
 .card {
-  border: 1px solid #e0e0e0;
-  border-radius: 12px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  background: #ffffff;
-  transition: box-shadow 0.2s ease;
-}
-
-.card:hover {
-  box-shadow: 0 8px 24px rgba(0,0,0,0.08);
-}
-
-/* Card headings */
-.card h2 {
-  margin-top: 0;
-  font-size: 20px;
-  color: var(--green);
-}
-
-/* Card paragraphs */
-.card p {
-  font-size: 14px;
-  color: var(--muted);
-  flex-grow: 1;
-}
-
-/* Card images (16:9 enforced) */
-.card-image {
-  width: 100%;
-  aspect-ratio: 16 / 9;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto; /* picture, title, words, buttons: so buttons side by side line up */
+  gap: 8px;
+  padding: var(--pad);
+  border-radius: var(--round);
+  background: var(--paper);
   overflow: hidden;
-  border-radius: 8px;
-  margin-bottom: 16px;
-  background: #f2f2f2;
 }
-
+.card h2,
+.projects .card h3 {
+  font-size: 1.375rem;
+}
+.card p {
+  color: var(--quiet);
+}
+.card .btn-row {
+  margin-top: 10px;
+}
+.card .btn {
+  flex: 1; /* on a phone they fill the row, under your thumb */
+}
+.card-image {
+  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 10px;
+  aspect-ratio: 16 / 9;
+  background: var(--soft);
+  overflow: hidden;
+}
 .card-image img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
+}
+/* The whole card presses its main button; a second button lies on top of that. */
+.card .btn:not(.btn-soft)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.card .btn-soft {
+  position: relative;
+  z-index: 1;
 }
 
-/* Placeholder state (optional) */
-.card-image.placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--muted);
-  font-size: 14px;
-  background: #fafafa;
-  border: 1px dashed #ddd;
-}
-
-.youtube-card .card-image {
-  outline: 2px solid rgba(183, 34, 14, 0.15);
-}
-
-/* Buttons: base style */
-.btn {
-  display: inline-block;
-  margin-top: 16px;
-  text-align: center;
-  text-decoration: none;
-  padding: 10px 14px;
-  border-radius: 6px;
-  color: white;
-  font-weight: 500;
-  transition: background 0.2s ease;
-}
-
-/* Button variants */
-.btn-green {
-  background: var(--green);
-}
-
-.btn-green:hover {
-  background: #27632a;
-}
-
-.btn-youtube {
-  background: var(--youtube);
-}
-
-.btn-youtube:hover {
-  background: #9f1b0d;
-}
-
-/* Card-specific modifiers */
-.youtube-card h2 {
-  color: var(--youtube);
-}
-
-.youtube-card a {
-  background: var(--youtube);
-}
-
-/* 1. Adjust projects grid to 2 per row on desktop */
-.projects {
+/* Pages with words only: one column, short lines. */
+.texts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
-  gap: 24px;
+  gap: var(--gap);
+  max-width: calc(48rem + 2 * var(--side));
+}
+.texts .card {
+  grid-template-rows: none;
+  gap: 10px;
+}
+.texts h3 {
+  margin-top: 8px;
+  font-size: 1.125rem;
+}
+.texts a {
+  color: var(--leaf);
+  font-weight: 900;
+}
+.texts hr {
+  width: 100%;
+  margin: 8px 0;
+  border: 0;
+  border-top: 2px solid var(--soft);
 }
 
-/* 2. Black (dark gray) button variant inside youtube-card */
-.youtube-card .btn-black {
-  background: #111111;
+.status {
+  justify-self: start;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: var(--soft);
+  font-size: 0.9375rem;
 }
 
-.youtube-card .btn-black:hover {
-  background: #333333;
-}
+/* ── Footer ─────────────────────────────────────────────── */
 
-/* Footer */
 footer {
+  padding: 28px var(--side) calc(28px + env(safe-area-inset-bottom));
+  background: var(--deep);
+  color: var(--on-leaf-quiet);
+  font-size: 0.9375rem;
   text-align: center;
-  padding: 32px 20px;
-  font-size: 13px;
-  color: var(--muted);
+  text-wrap: balance;
+}
+/* A short page still ends at the bottom of the screen. */
+@media screen {
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  main {
+    flex: 1;
+    width: 100%;
+  }
 }
 
-/* =========================
-   ADDITION: utility button
-   ========================= */
+/* ── Hover, only where there is a mouse ─────────────────── */
 
-.btn-outline {
-  background: transparent;
-  color: var(--green);
-  border: 1px solid var(--green);
+@media (hover: hover) {
+  .btn:hover,
+  .card:hover .btn:not(.btn-soft) {
+    background: #437a3d;
+  }
+  .btn-soft:hover {
+    background: #cddcb9;
+  }
+  .site-header .btn:hover {
+    background: #5b9053;
+  }
+  .card-image img {
+    transition: scale 0.35s ease-out;
+  }
+  .card:hover .card-image img {
+    scale: 1.03;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+  .card:hover .card-image img {
+    scale: none;
+  }
 }
 
-.btn-outline:hover {
-  background: var(--soft-green);
+/* ── Tablets, and phones on their side ──────────────────── */
+
+@media (min-width: 640px) {
+  :root {
+    --side: 32px;
+    --pad: 24px;
+    --gap: 22px;
+  }
+  .site-header {
+    padding-block: 48px 52px;
+    background-position: left calc(50vw + 200px) center;
+    background-size: auto 476px;
+  }
+  .header-inner {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 32px;
+  }
+  .header-text:only-child {
+    grid-column: 1 / -1;
+  }
+  .site-logo {
+    --logo: 168px;
+  }
+  .site-header h1 {
+    max-width: 10.5em; /* two lines, so it ends before the landscape begins */
+    font-size: 3rem;
+  }
+  .site-header p {
+    max-width: min(28rem, 50vw); /* and so does this */
+  }
+  section {
+    padding-block: 44px 56px;
+  }
+  .section-title {
+    font-size: 1.875rem;
+  }
+  .projects {
+    grid-template-columns: 1fr 1fr;
+    margin-top: 22px;
+  }
+  .card .btn {
+    flex: none;
+  }
 }
 
-/* Button row for multiple inline buttons */
-.btn-row {
-  display: flex;
-  gap: 8px;
-  margin-top: 16px;
+/* An odd number of cards on a tablet: the first lies across, so no row has a gap. */
+@media (min-width: 640px) and (max-width: 979px) {
+  .projects .card:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+    grid-template: auto 1fr auto / 1.15fr 1fr;
+    column-gap: var(--pad);
+  }
+  .projects .card:first-child:nth-last-child(odd) .card-image {
+    grid-row: 1 / -1;
+    margin: calc(-1 * var(--pad)) 0 calc(-1 * var(--pad)) calc(-1 * var(--pad));
+  }
 }
 
-.btn-row .btn {
-  flex: 1;
-  margin-top: 0;
-}
+/* ── Computers ──────────────────────────────────────────── */
 
-/* =========================
-   Field tests (prototypes), kept apart from the main projects
-   ========================= */
-
-.field-tests {
-  margin-top: 64px;
-  padding-top: 40px;
-  border-top: 1px dashed #cfd8dc;
-}
-
-.section-title {
-  margin: 0 0 4px;
-  font-size: 22px;
-  color: var(--dark);
-}
-
-.section-intro {
-  margin: 0 0 24px;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-/* A single card in its own grid shouldn't stretch across the full width. */
-.field-tests .projects {
-  grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr));
+@media (min-width: 980px) {
+  .site-header {
+    padding-block: 64px 68px;
+    background-position: left calc(50vw + 150px) center;
+  }
+  .site-header h1 {
+    font-size: 3.75rem;
+  }
+  /* Rows of two large or three smaller cards, whichever leaves no gap: 5 = 2 + 3, 6 = 3 + 3, 7 = 2 + 2 + 3. */
+  .projects {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .projects .card {
+    grid-column: span 2;
+  }
+  .projects .card:first-child:nth-last-child(3n + 2),
+  .projects .card:first-child:nth-last-child(3n + 2) + .card,
+  .projects .card:first-child:nth-last-child(3n + 4),
+  .projects .card:first-child:nth-last-child(3n + 4) ~ .card:nth-child(-n + 4) {
+    grid-column: span 3;
+  }
 }
