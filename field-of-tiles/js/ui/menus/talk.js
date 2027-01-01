@@ -1,8 +1,8 @@
 /** A talk. It always shows everything that was said, so you can stop halfway, go on later and read it again. */
-import { h, button } from '../dom.js';
-import { plural } from '../format.js';
-import { amount, card, cards, fold, section, sign, sourceLine } from '../parts.js';
-import { picture } from '../pictures.js';
+import { h, button } from '../kit/dom.js';
+import { plural } from '../kit/format.js';
+import { amount, card, cards, fold, section, sign, sourceLine } from '../kit/parts.js';
+import { picture } from '../kit/pictures.js';
 import { going, lessonRow, personCard, wish } from './cards.js';
 
 /** What a talk changed, in one line. */
@@ -46,7 +46,7 @@ export function talk(app, { id, from }) {
   }
 
   const questions = () => h('div.answers.column', {}, answers.map(({ say: text }, i) =>
-    !who.said.includes(i) && h('button.btn', { type: 'button', onclick: () => say(i) }, text)));
+    !who.said.includes(i) && h('button.btn', { onclick: () => say(i) }, text)));
 
   function ending(result) {
     const lesson = result ? result.lesson : lessons.known.has(region) && region;

@@ -21,7 +21,11 @@ button.label.small::after { content: ''; position: absolute; inset: -8px; border
 /* The level of a Partner, and how far the next one is. */
 .label.partner { padding: 4px 11px 4px 4px; gap: 8px; }
 .label.partner.small { padding: 0; }
-.label .meter { --size: 9px; margin-top: 4px; }
+.label.partner > span {
+  display: grid; grid-template-columns: minmax(40px, 1fr) auto; align-items: center; gap: 3px 9px;
+}
+.label .meter { --size: 9px; grid-column: 1 / -1; }
+.label.partner small { color: var(--gold); }
 .label .meter i { background: var(--tint); }
 .level {
   display: grid; place-items: center; min-width: 32px; height: 32px; border-radius: var(--pill);

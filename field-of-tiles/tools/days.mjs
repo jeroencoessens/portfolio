@@ -5,12 +5,12 @@
  *   tools/node.sh tools/days.mjs 14 2 10   14 days, 2 sessions of 10 minutes
  *   tools/node.sh tools/days.mjs 7 3 4 '{"away.share": 0.05}'   with other numbers, as copied from the lab
  */
-import { Hexasphere } from '../js/sim/hexasphere.js';
-import { generateWorld } from '../js/sim/worldgen.js';
+import { Hexasphere } from '../js/sim/planet/hexasphere.js';
+import { generateWorld } from '../js/sim/planet/worldgen.js';
 import { Game } from '../js/sim/game.js';
 import { Bot } from '../js/sim/bot.js';
 import { Clock } from '../js/sim/clock.js';
-import { mulberry32 } from '../js/sim/rng.js';
+import { mulberry32 } from '../js/sim/planet/rng.js';
 import { applyChanges, economy } from '../js/config/economy.js';
 
 const PLAYERS = [1, 2, 3, 4];
@@ -40,11 +40,11 @@ function plant(bot) {
   const { game } = bot;
   while (game.wild.room) {
     const type = [...game.wild.places.values()].some((p) => p.type === 'WOODLAND') ? 'THICKET' : 'WOODLAND';
-    const site = game.nearest(bot.tile, (t) => game.isSite(t) && game.reach[t] > 0, 12);
+    const site = game.nearest(bot.tile, (t) => game.buildings.isSite(t) && game.reach[t] > 0, 12);
     if (site === undefined || game.resources.SIGNUPS < game.econ.build.inside[type].cost) return;
     bot.go(site);
     bot.wait(0.4);
-    if (!game.build(site, type, 'SIGNUPS')) return;
+    if (!game.buildings.build(site, type, 'SIGNUPS')) return;
   }
 }
 
@@ -79,8 +79,8 @@ function run(seed) {
     }
     rows.push({
       ...row,
-      freed: game.freed, power: game.powers.SIGNUPS, laws: game.laws.count, photos: game.wildlife.totals().photos,
-      rolls: game.rolls.developed, signups: game.resources.SIGNUPS, votes: game.resources.VOTES,
+      freed: game.freed, step: game.income.worth(1), laws: game.laws.count, photos: game.wildlife.totals().photos,
+      rolls: game.rolls.opened, signups: game.resources.SIGNUPS, votes: game.resources.VOTES,
       credits: game.resources.CREDITS, pity: game.resources.PITY,
     });
   }
@@ -94,7 +94,7 @@ const row = (...cells) => console.log(`| ${cells.join(' | ')} |`);
 
 const SHARES = { playing: 'Playing', buildings: 'Buildings', away: 'Hours away', waiting: 'Waiting for you' };
 const COUNTS = {
-  freed: 'Tiles freed', power: 'Signups per step', laws: 'Laws', photos: 'Photos', rolls: 'Film rolls',
+  freed: 'Tiles freed', step: 'Signups per step', laws: 'Laws', photos: 'Photos', rolls: 'Film rolls',
   signups: 'Signups left', votes: 'Votes left', credits: 'Credits left', pity: 'Insight left',
 };
 const titles = ['Day', ...Object.values(SHARES), ...Object.values(COUNTS)];

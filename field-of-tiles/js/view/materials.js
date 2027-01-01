@@ -9,7 +9,7 @@
  */
 import * as THREE from 'three';
 import { LANTERN } from '../config/look.js';
-import { FLOAT, PLANT, PLANTS } from './shapes.js';
+import { FLOAT, PLANT, PLANTS, Shape } from './models/shapes.js';
 
 export const ALL = 99;
 export const GONE = -5;
@@ -172,6 +172,17 @@ export const instanced = patch(new THREE.MeshLambertMaterial({ vertexColors: tru
 const instancedDepth = patch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'props-shadow', {
   common: GLOW + DECLARE, begin_vertex: MOVE,
 });
+
+/** One piece of something larger. @param {(s:Shape) => void} draw @param {THREE.Object3D} parent */
+export function part(draw, parent, at = [0, 0, 0]) {
+  const shape = new Shape();
+  draw(shape);
+  const mesh = new THREE.Mesh(shape.build(), solid);
+  mesh.castShadow = true;
+  mesh.position.set(...at);
+  parent.add(mesh);
+  return mesh;
+}
 
 /** Many copies of one shape. An owner is any object with a `slot`: the number of its copy. */
 export class Batch {

@@ -1,0 +1,52 @@
+/* The Economy Lab: numbers to change, and the forecast. */
+.verdict {
+  position: sticky; top: -4px; z-index: 3; margin: 0 -20px; padding: 6px 20px 10px; background: var(--panel);
+  line-height: 1.3;
+}
+.tune {
+  display: grid; grid-template-columns: 1fr 104px; align-items: center; gap: 0 12px; padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.tune:first-child { padding-top: 0; border-top: 0; }
+.tune label { line-height: 1.3; }
+.tune small { display: block; color: var(--soft); font-size: var(--small); }
+.tune [type='number'] { width: 104px; padding: 6px 8px; text-align: right; }
+.tune [type='checkbox'] { justify-self: end; }
+.tune [type='range'], .was { grid-column: 1 / -1; }
+.was {
+  display: flex; align-items: center; justify-content: space-between; color: var(--gold); font-size: var(--small);
+}
+.tune:has(.was:not([hidden])) [type='number'] { border-color: var(--gold); color: var(--gold); }
+input[type='range'] {
+  --track: #0006;
+  appearance: none; -webkit-appearance: none; width: 100%; min-height: 40px; padding: 0; border: 0; background: none;
+  cursor: pointer;
+}
+/* Each browser needs its own rule. */
+input[type='range']::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--track); }
+input[type='range']::-moz-range-track { height: 6px; border-radius: 3px; background: var(--track); }
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: var(--ink);
+}
+input[type='range']::-moz-range-thumb {
+  width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--ink);
+}
+
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: 210px; overflow: visible; touch-action: pan-y; }
+.chart text { fill: var(--soft); font: 700 var(--small) Lato, sans-serif; font-variant-numeric: tabular-nums; }
+.chart .end { fill: var(--ink); font-weight: 900; }
+.chart line { stroke-width: 1; }
+.chart .grid { stroke: #3d4234; }
+.chart .axis { stroke: #5d6350; }
+.chart .cross { stroke: var(--soft); }
+.chart path { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.chart circle { stroke: var(--raised); stroke-width: 2; }
+.chart svg:not(.reading) :is(.cross, .at) { visibility: hidden; }
+.chart.busy { opacity: .55; }
+.tooltip {
+  position: absolute; left: 0; top: 0; z-index: 2; padding: 8px 11px; border-radius: var(--inner); background: #0f110d;
+  box-shadow: 0 4px 14px #0008; font-size: var(--small); white-space: nowrap; pointer-events: none;
+}
+.tooltip div { display: flex; align-items: center; gap: 7px; }
+.tooltip i { width: 14px; height: 3px; border-radius: 2px; }

@@ -1,0 +1,63 @@
+/* Animals, their photos, and the film rolls they are on. */
+.species :is(.gems, .likes) { margin-top: auto; }
+.species .unknown { color: var(--soft); }
+.species :is(.unknown, .spotted) .pic { border-radius: var(--radius); background: #ffffff1a; }
+.species :is(.unknown, .spotted) .pic img { background: none; }
+.species .unknown .pic img { filter: brightness(0); opacity: .6; }
+.species .spotted .pic img { filter: grayscale(1); }
+/* What it likes, with the picture from the build menu. */
+.likes { display: flex; align-items: center; gap: 5px; color: var(--soft); }
+.likes img { width: 28px; height: 28px; border-radius: 50%; background: var(--grass); }
+.closed .likes img { filter: grayscale(1); }
+/* An animal with its first photo. */
+.taken .pic { width: 80px; }
+.taken .pic img {
+  width: 80px; height: auto; aspect-ratio: 1 / 1.25; border: 4px solid #fff; border-radius: 5px; object-fit: cover;
+}
+.gap {
+  display: grid; place-items: center; width: 100%; aspect-ratio: 1 / 1.25; border: 2px dashed #ffffff3d;
+  border-radius: 6px; color: #ffffff73;
+}
+.gap .icon { width: 46%; height: auto; }
+/* All photos of an animal: one large, the others below. */
+.shown { justify-self: center; width: min(240px, 66%); text-align: center; }
+.shown > img { display: block; width: 100%; aspect-ratio: 1 / 1.25; border: 7px solid #fff; border-radius: 8px; }
+.shown figcaption { margin-top: 8px; }
+.pictures.prints { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.prints button { padding: 4px; }
+.prints button > img { aspect-ratio: 1 / 1.25; object-fit: cover; }
+
+/* ── A film roll ─────────────────────────────────────────── */
+/* Everything in em, so it is as large as its text. */
+.pouch { position: relative; display: block; flex: none; width: 10em; height: 13.4em; }
+.roll .pic { display: grid; justify-items: center; }
+.pic .pouch { font-size: 5.4px; }
+.note .pouch { font-size: 2.7px; }
+.pouch > *, .edge { position: absolute; }
+.mouth { inset: 1.2em .4em auto; height: 4em; border-radius: .6em; background: #120c07; }
+.foil {
+  inset: 2.1em 0 0; display: grid; place-items: center; overflow: hidden; border-radius: 0 0 .7em .7em;
+  background: linear-gradient(112deg, #fff0 6%, #fff6 26%, #fff1 42%, #fff0 58%, #fff4 80%, #fff0), var(--foil);
+  box-shadow: inset 0 -.5em #0003;
+}
+.seal {
+  display: grid; place-items: center; width: 6em; height: 6.9em; margin-top: -.5em; clip-path: var(--hex);
+  background: #0007; color: #fff;
+}
+.seal .icon { width: 3.6em; height: 3.6em; }
+.edge {
+  inset: 0 0 auto; height: 2.3em; border-radius: .5em .5em 0 0;
+  background: repeating-linear-gradient(90deg, #0003 0 .16em, #0000 0 .55em) 0 0 / 100% 1.5em no-repeat,
+    linear-gradient(#fff5, #fff0 70%), var(--foil);
+}
+/* The place for the next one. It fills up. */
+.outline {
+  display: block; width: 54px; height: 72px; border: 2px dashed #ffffff3d; border-radius: 5px;
+  background: linear-gradient(to top, #ffffff2e calc(100% * var(--part, 0)), #0000 0);
+}
+
+/* ── What an animal does ─────────────────────────────────── */
+.doing { display: inline-flex; align-items: center; gap: 5px; }
+.doing .icon { width: 1.1em; height: 1.1em; }
+
+@media (max-height: 520px) and (orientation: landscape) { .shown { width: 130px; } } /* on its side */

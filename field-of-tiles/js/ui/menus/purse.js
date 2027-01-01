@@ -1,11 +1,11 @@
 /** What you collect: where it comes from, and what it is for. A part of the shop. */
-import { h } from '../dom.js';
-import { short } from '../format.js';
-import { icon } from '../icons.js';
-import { choice, press } from '../parts.js';
-import { picture } from '../pictures.js';
+import { h } from '../kit/dom.js';
+import { short } from '../kit/format.js';
+import { icon } from '../kit/icons.js';
+import { choice, press } from '../kit/parts.js';
+import { picture } from '../kit/pictures.js';
 import { ways } from '../../sim/ways.js';
-import { RESOURCES } from '../../config/content.js';
+import { RESOURCES } from '../../config/resources.js';
 import { CLIMATES, TILES } from '../../config/look.js';
 
 /** Tiles have the colour that they have on the planet. */

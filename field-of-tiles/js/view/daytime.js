@@ -11,7 +11,6 @@ const HIGH = 52, LOW = 14; // degrees above the ground: at noon, and at sunset, 
 /** At noon the sun stands in the south, behind you, and at midnight the moon in the north, over the water ahead. */
 const LEAN = -0.5;
 const SOFT = 0.5; // how much of a low sun still falls on flat ground, 0 to 1
-const QUICK = 4.5; // hours per second, when you wait for another light
 /** From when until when the moon takes over, and gives back. */
 const DUSK = [18.7, 19.3], DAWN = [4.7, 5.3];
 
@@ -65,8 +64,6 @@ export class Daytime {
     this.hour = MORNING;
     /** The hour at which time stands still for the player, or null. */
     this.always = null;
-    /** The light you wait for, see DAY, or null. */
-    this.until = null;
     /** Where it is noon, in radians to the east. null: the day still has to begin. */
     this.noon = null;
     /** Like an entry of HOURS. */
@@ -91,8 +88,7 @@ export class Daytime {
     const hour = this.always ?? (this.noon === null ? MORNING : null);
     if (hour !== null) this.noon = here - (hour - 12) * HOUR;
     this.hour = euclideanModulo((here - this.noon) / HOUR + 12, 24);
-    if ([null, this.until].includes(this.forPhotos)) this.until = null;
-    if (hour === null) this.noon -= (this.until ? QUICK : speedAt(this.hour)) * HOUR * dt;
+    if (hour === null) this.noon -= speedAt(this.hour) * HOUR * dt;
     this.sun.set(Math.sin(this.noon), 0, Math.cos(this.noon));
 
     const light = lightAt(this.hour, this.light);

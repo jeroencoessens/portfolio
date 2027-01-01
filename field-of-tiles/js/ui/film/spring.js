@@ -5,7 +5,7 @@ const STEP = 1 / 120; // seconds
 
 export class Spring {
   /** @param {number} stiff how fast it goes @param {number} damp 1 = it stops without swinging */
-  constructor(at, stiff = 12, damp = 0.8) {
+  constructor(at, stiff, damp) {
     Object.assign(this, { at, to: at, stiff, damp, speed: 0, left: 0 });
   }
   /** Go on from here, for example while a finger holds it. */

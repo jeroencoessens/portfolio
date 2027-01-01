@@ -1,5 +1,6 @@
 /** Starts the game. */
 import { App } from './app.js';
+import { keepCopy } from './ui/device/browser.js';
 
 const LONGEST = 0.05; // seconds the game moves on in one frame, also after a hiccup
 
@@ -37,7 +38,8 @@ try {
   boot.remove();
   window.fieldOfTiles = app; // handy in the browser console
   run(app);
+  keepCopy();
 } catch (error) {
   console.error(error);
-  boot.textContent = 'The planet could not be drawn. This game needs WebGL 2 and an internet connection for three.js.';
+  boot.textContent = 'The planet could not be drawn. This game needs WebGL 2.';
 }

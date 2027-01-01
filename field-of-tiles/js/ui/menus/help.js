@@ -1,10 +1,11 @@
 /** How to play, what you unlocked, what you collect, the controls, and every hint to read again. */
-import { h, button } from '../dom.js';
-import { icon } from '../icons.js';
-import { CONTROLS } from '../keys.js';
-import { fold, rich, section } from '../parts.js';
+import { h, button } from '../kit/dom.js';
+import { icon } from '../kit/icons.js';
+import { CONTROLS } from '../device/keys.js';
+import { fold, rich, section } from '../kit/parts.js';
 import { fill } from '../../config/economy.js';
-import { HINTS, RESOURCES, TUTORIAL } from '../../config/content.js';
+import { RESOURCES } from '../../config/resources.js';
+import { HINTS, TUTORIAL } from '../../config/texts.js';
 import { UNLOCKS } from '../../config/levels.js';
 import { CLIMATES, TILES } from '../../config/look.js';
 

@@ -1,6 +1,6 @@
 /** The question of the day. Every answer earns the same. */
-import { h, button } from '../dom.js';
-import { amount, sourceLine } from '../parts.js';
+import { h, button } from '../kit/dom.js';
+import { amount, sourceLine } from '../kit/parts.js';
 import { QUESTIONS } from '../../config/daily.js';
 
 export function question({ game: { days, econ }, panels }) {
@@ -20,7 +20,7 @@ export function question({ game: { days, econ }, panels }) {
       h('p', {}, q.ask),
       h('div.answers', {}, q.options.map((text, i) => h(
         `button.btn${tone(i)}`,
-        { type: 'button', disabled: !open, onclick: () => pick(i) },
+        { disabled: !open, onclick: () => pick(i) },
         text,
       ))),
     );

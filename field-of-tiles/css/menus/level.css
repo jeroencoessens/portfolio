@@ -1,0 +1,84 @@
+/* Your level, and the help that goes with it. */
+.climb { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; }
+.climb .row { grid-column: 1 / -1; }
+.climb .row > .icon { color: var(--soft); }
+.climb .meter { grid-row: 1; }
+.climb .badge { grid-row: 1 / span 2; grid-column: 2; width: 42px; height: 48px; font-size: var(--large); }
+.earns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; font-size: var(--small); }
+.earns li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.earns .icon { color: var(--soft); }
+
+/* ── A new level ─────────────────────────────────────────── */
+/* It opens in the middle, on top of everything. */
+.sheet.crown {
+  --above: 54px; /* what the hexagon sticks out */
+  inset: var(--above) 0 0; width: min(340px, calc(100% - 40px)); height: fit-content;
+  max-height: calc(100% - var(--above) - 24px); margin: auto;
+  padding: 0; border-radius: var(--outer); background: none; box-shadow: none; isolation: isolate;
+  animation: pop .35s var(--pop);
+}
+.crown::before { content: ''; position: absolute; inset: -100vmax; z-index: -2; background: #0b1a36b3; }
+.crown::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--panel);
+  box-shadow: 0 8px 32px #0009;
+}
+.crown .scroll { gap: 14px; text-align: center; }
+.medal { position: relative; display: grid; place-items: center; height: 74px; }
+.medal .badge {
+  position: absolute; bottom: 0; width: 112px; height: 128px;
+  background: linear-gradient(#ffe27a, #ffcf33 45%, #f2b407); color: var(--gold-ink); font-size: var(--hero);
+  animation: pop .5s .1s both var(--pop);
+}
+.medal small { font-size: var(--small); }
+.rays {
+  position: absolute; bottom: -96px; z-index: -1; width: 320px; height: 320px; border-radius: 50%;
+  background: repeating-conic-gradient(#ffcf3366 0 12deg, #ffcf3300 0 30deg);
+  -webkit-mask: radial-gradient(#000 25%, #0000 70%); mask: radial-gradient(#000 25%, #0000 70%);
+  animation: turn 24s linear infinite;
+}
+@keyframes turn { to { transform: rotate(1turn); } }
+.confetti { position: absolute; bottom: 64px; }
+.confetti i {
+  position: absolute; width: 13px; height: 15px; clip-path: var(--hex); background: var(--go);
+  animation: burst 1s .2s both var(--slide);
+}
+.confetti i:nth-child(3n) { background: var(--gold); }
+.confetti i:nth-child(3n + 1) { background: var(--ready); }
+@keyframes burst {
+  from { transform: rotate(var(--turn)) translateY(-40px) scale(.4); }
+  60% { opacity: 1; }
+  to { opacity: 0; transform: rotate(var(--turn)) translateY(calc(-1 * var(--far))) rotate(200deg); }
+}
+.news { display: grid; justify-items: center; gap: 6px; }
+.news .sign { color: var(--ink); font-size: var(--figure); }
+.also { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.also span {
+  display: flex; align-items: center; gap: 9px; padding: 5px 14px 5px 5px; border-radius: var(--radius);
+  background: var(--raised);
+}
+.also img { width: 44px; height: 44px; border-radius: var(--inner); background: var(--grass); }
+.also .icon { color: var(--go); }
+
+/* ── Help ────────────────────────────────────────────────── */
+/* Hints you missed: gold until you open them. */
+.unread { display: grid; gap: calc(var(--depth) + 4px); }
+.unread details:not([open]) summary, .unread summary > .icon { color: var(--gold); }
+.howto { display: grid; gap: 14px; counter-reset: step; }
+.howto li { counter-increment: step; display: grid; grid-template-columns: 38px 1fr; gap: 0 12px; }
+.howto li::before {
+  content: counter(step); grid-row: span 2; display: grid; place-items: center; width: 38px; height: 43px;
+  background: var(--tile); clip-path: var(--hex); color: #16180f;
+  font-weight: 900; font-size: var(--large);
+}
+.kinds { display: grid; gap: 12px; }
+.kinds .icon { width: 24px; height: 24px; color: var(--tint); }
+.kinds li { display: grid; grid-template-columns: auto 1fr; gap: 12px; }
+:is(.howto, .kinds) p { color: var(--soft); line-height: 1.35; }
+
+@media (max-height: 520px) and (orientation: landscape) { /* on its side */
+  .sheet.crown { width: min(520px, calc(100% - 140px)); }
+  .medal { height: 44px; }
+  .medal .badge { width: 84px; height: 96px; font-size: var(--figure); }
+  .crown .scroll { gap: 10px; }
+  .news .sign { display: none; }
+}

@@ -1,0 +1,64 @@
+/* Today, talks, and the animals you know by name. */
+.goalrow { display: grid; grid-template-columns: 20px 50px 1fr 46px; align-items: center; gap: 10px; min-height: 30px; }
+.goalrow > :last-child { justify-self: end; }
+.goalrow.done > .icon { color: var(--go); }
+button.goalrow {
+  width: 100%; min-height: 44px; margin: -7px 0; padding: 0; border: 0; background: none; color: inherit;
+  font: inherit; text-align: left; cursor: pointer;
+}
+button.goalrow img { width: 30px; height: 30px; margin: -5px; }
+/* A friend, and how well you know each other. */
+.hearts { display: flex; gap: 3px; margin-top: 4px; color: #ffffff30; }
+.hearts .on { color: #ff7d8a; }
+.hearts .icon { width: 17px; height: 17px; }
+.tile .hearts { gap: 1px; margin-top: 1px; }
+.tile .hearts .icon { width: 14px; height: 14px; }
+.friends { display: flex; justify-content: center; gap: 14px; font-weight: 900; text-align: center; }
+.friends img {
+  display: block; width: 84px; height: 84px; margin-bottom: 4px; border-radius: 50%; background: var(--grass);
+}
+/* The day is done, or you earned a star. */
+.party { display: grid; justify-items: center; gap: 12px; }
+.party > img { width: 130px; height: 130px; border-radius: 50%; background: var(--grass); animation: hop .45s .2s 2; }
+.party .cards { width: 100%; }
+.gains { justify-content: center; gap: 6px 14px; }
+
+/* ── A question, and what you can say ────────────────────── */
+.answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.answers .btn { padding: 6px; }
+.answers .right { background: var(--go); color: var(--go-ink); animation: pop .3s var(--pop); }
+.answers .wrong { background: #6a4a22; color: #ffe0b5; }
+.box.right { background: var(--go-deep); color: var(--go-soft); }
+.box.almost { background: #43301b; color: #ffe0b5; }
+.answers.column { grid-template-columns: minmax(0, 1fr); }
+.answers.column .btn { justify-content: start; padding: 9px 14px; text-align: left; }
+
+/* ── A talk ──────────────────────────────────────────────── */
+.talk { display: grid; gap: 12px; }
+.meet { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 16px; }
+.meet img { width: 100%; aspect-ratio: 1; border-radius: var(--radius); background: var(--grass); animation: hop .45s; }
+.brings { display: grid; gap: 6px; }
+@keyframes hop {
+  30% { transform: translateY(-9%) scale(.97, 1.05); }
+  65% { transform: translateY(0) scale(1.05, .95); }
+}
+.says {
+  position: relative; justify-self: start; padding: 10px 14px; border-radius: var(--radius); background: var(--ink);
+  color: var(--paper-ink);
+}
+.meet .says::before {
+  content: ''; position: absolute; right: 100%; top: 50%; border: solid #0000; border-width: 8px 9px 8px 0;
+  border-right-color: var(--ink); transform: translateY(-50%);
+}
+.you { justify-self: end; max-width: 88%; padding: 9px 14px; border-radius: var(--radius); background: var(--button); }
+.result { padding: 10px 14px; border-radius: var(--radius); }
+
+@media (max-height: 520px) and (orientation: landscape) { /* on its side */
+  .sheet.brief:has(.talk) { width: min(460px, 62%); }
+  .talk { gap: 8px; }
+  .talk .meet { grid-template-columns: 64px minmax(0, 1fr); }
+}
+@media (max-width: 350px) {
+  .sheet.brief:has(.talk) { max-height: 84%; }
+  .talk .meet { grid-template-columns: 64px minmax(0, 1fr); }
+}

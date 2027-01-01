@@ -1,7 +1,7 @@
 /** What a supporter could get. Only a preview, with a switch to feel how it plays. */
-import { h } from '../dom.js';
-import { figure, section, sign, soft, toggle } from '../parts.js';
-import { picture } from '../pictures.js';
+import { h } from '../kit/dom.js';
+import { figure, section, sign, soft, toggle } from '../kit/parts.js';
+import { picture } from '../kit/pictures.js';
 import { effect } from './cards.js';
 import { FRIENDS } from '../../config/daily.js';
 

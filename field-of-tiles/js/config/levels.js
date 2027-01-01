@@ -4,7 +4,7 @@
  *
  * The rules and the menus ask for an `id`: game.levels.has('photos'). It stands on the level-up screen, with the
  * buildings in `also`. What is in `opens` comes along without a word. `lesson` has the first steps with it, see
- * js/sim/guide.js. {name} is somebody you go to. What is in none of these lines is there from the start.
+ * guide.js. {name} is somebody you go to. What is in none of these lines is there from the start.
  */
 export const UNLOCKS = [
   {
@@ -14,7 +14,7 @@ export const UNLOCKS = [
   {
     id: 'photos', icon: 'animals', name: 'Animals', also: ['CROPS'],
     text: 'When you build something, an animal may come out. <b>Take its photo</b> to collect it.',
-    lesson: ['Take its <b>photo</b>', 'See it under :animals:Animals'],
+    lesson: ['Take its <b>photo</b>', 'It is in your <b>photobook</b> under :animals:Animals'],
   },
   {
     id: 'people', icon: 'talk', name: 'Farmers', also: ['PARTNER'],
@@ -44,9 +44,7 @@ export const UNLOCKS = [
   },
   {
     id: 'rolls', icon: 'film', name: 'Film rolls',
-    text: 'Animals do more than say hello: they play, yawn and fall asleep. A film roll asks for <b>five of these ' +
-      'moments</b>. Take your time.',
-    lesson: ['Open your <b>film roll</b> under :animals:Animals', 'Take its photo when you see :film:'],
+    text: 'A small camera watches the land you freed. See <b>who comes by when nobody is there</b>.',
   },
   {
     id: 'looks', icon: 'unlock', name: 'New looks', opens: ['CREDITS'],
@@ -92,11 +90,6 @@ export const UNLOCKS = [
     text: 'A <b>gift every day</b>, and you can trade what you have a lot of. Nothing costs real money.',
     lesson: ['Open the <b>Shop</b> under :menu:Menu'],
   },
-  {
-    id: 'real', icon: 'act', name: 'In real life',
-    text: 'A plant-based meal, a letter, a good talk. What you do <b>outside the game</b> counts here too.',
-    lesson: ['Open :today:Today'],
-  },
 ];
 
 /** The level at which everything is open. */
@@ -125,5 +118,5 @@ export const EARNS = [
   ['request', 'heart', 'Help somebody', 'requests'],
   ['law', 'VOTES', 'A law', 'laws'],
   ['star', 'star', 'A star', 'stars'],
-  ['real', 'act', 'In real life', 'real'],
+  ['real', 'act', 'Activism'],
 ];

@@ -1,0 +1,51 @@
+/* The planet: its regions, where you can go, and how much land is free. */
+.space { grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: 16px; }
+.space canvas { width: 104px; height: 104px; border-radius: 50%; }
+.space .meter { margin-top: 6px; }
+.stars i { color: #ffffff38; }
+.stars .on { color: var(--gold); }
+.region .stars { gap: 0; }
+.lesson.known .sign { color: #9be08c; }
+.places { display: flex; flex-wrap: wrap; gap: 8px; }
+.places .btn { padding: 6px 13px; font-size: var(--small); }
+.places .btn .icon { width: 16px; height: 16px; color: var(--soft); }
+.pictures.medals {
+  grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 76px);
+  justify-content: center;
+}
+.medals button { padding: 4px 4px 7px; }
+.medals img { max-width: 56px; background: none; }
+.medals .icon { color: var(--soft); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } /* the first day, and now */
+.pair canvas { width: 100%; border-radius: 50%; }
+.pair figure { text-align: center; }
+.pair figcaption { margin-top: 2px; color: var(--soft); font-size: var(--small); }
+
+/* ── How the land is used ────────────────────────────────── */
+.share { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; }
+.share .meter { grid-column: 1 / -1; }
+.share .meter i { background: #f0434f; } /* red as the farms on the planet */
+.landbar { display: flex; gap: 2px; height: 28px; }
+.landbar button { min-width: 2px; padding: 0; border: 0; border-radius: 4px; cursor: default; }
+.landbar button:is(:hover, :focus-visible) { filter: brightness(1.2); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--soft); font-size: var(--small); }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; }
+.legend .line { position: static; width: 18px; height: 3px; }
+.legend b { color: var(--ink); }
+.sources { display: grid; gap: 12px; font-size: var(--small); }
+
+/* ── A guess ─────────────────────────────────────────────── */
+/* With the mark of the answer on the same line. */
+.track { position: relative; margin: 0 10px; }
+.track [type='range'] { display: block; width: calc(100% + 20px); margin: 0 -10px; min-height: 48px; }
+.track input:disabled { opacity: .55; }
+.mark { position: absolute; top: 50%; width: 32px; height: 32px; margin: -16px; animation: pop .3s var(--pop); }
+.guess .hero { align-items: center; font-size: var(--text); line-height: 1.15; }
+.guess .hero > span:not(.amount) { width: 5.2em; }
+.told .hero strong { color: var(--go); }
+.guess .hero .amount { margin-left: auto; }
+.guess .source { flex: 1; }
+.guess .why { margin: -8px -10px -8px 0; }
+
+@media (max-width: 350px) { .space .hero > .icon { display: none; } }

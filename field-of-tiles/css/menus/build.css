@@ -1,0 +1,83 @@
+/* Build and shop: what there is, how it can look, and what it costs. */
+.price { flex-direction: column; gap: 3px; min-width: 78px; padding: 8px 6px; }
+.price .row { justify-content: center; gap: 0 8px; }
+footer .price img { width: 34px; height: 34px; border-radius: var(--inner); background: var(--grass); }
+.tag { padding: 0 8px; border-radius: var(--pill); background: var(--go); color: var(--go-ink); } /* cheaper here */
+.deal { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 9px; font-size: var(--large); }
+/* Who likes a building, and who asked for it. */
+.faces { display: inline-flex; margin-left: auto; padding-left: 8px; }
+.faces span {
+  width: 28px; height: 28px; margin-left: -8px; border-radius: 50%; overflow: hidden; background: var(--grass);
+  box-shadow: 0 0 0 2px var(--raised);
+}
+.faces :is(.spotted, .unknown) { background: #4a4f42; }
+.faces img { display: block; width: 100%; }
+.faces .spotted img { filter: grayscale(1); }
+.faces .unknown img { filter: brightness(0); opacity: .6; }
+.pictures .asker { position: absolute; right: -5px; top: -5px; }
+.pictures .asker img {
+  display: block; width: 34px; height: 34px; border-radius: 50%; box-shadow: 0 0 0 3px var(--gold);
+}
+/* The chosen kind: how many you have, their level, and a button for the next one. */
+.head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; }
+.head > .effect { grid-column: 1; }
+.head > .effect:empty, .chosen > div:empty { display: none; }
+.head > .btn { grid-area: 1 / 2 / span 2; flex-direction: row; padding: 8px 12px; }
+.head .why { margin: -12px -10px; }
+.head .level { min-width: 28px; height: 28px; }
+.head .effect .effect > .icon { width: 14px; height: 14px; color: var(--soft); }
+
+/* ── Pictures to choose from ─────────────────────────────── */
+.pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.pictures button {
+  position: relative; display: grid; justify-items: center; align-content: start; gap: 5px; padding: 6px 6px 8px;
+  border: 2px solid #0000; border-radius: var(--radius); background: var(--card, var(--deep)); color: var(--ink);
+  font-weight: 900; font-size: var(--small); line-height: 1.15; cursor: pointer;
+}
+.nature { --card: var(--nature-deep); --scene: var(--nature); }
+.people { --card: var(--people-deep); --scene: var(--people); }
+.pictures button[aria-pressed='true'] { border-color: var(--ink); }
+.pictures img {
+  width: 100%; max-width: 104px; aspect-ratio: 1; border-radius: var(--inner); background: var(--scene, var(--grass));
+}
+.pictures :is(.passed, .better) { position: absolute; right: -6px; top: -6px; z-index: 1; }
+.pictures .better { right: auto; left: -6px; }
+/* Every kind of building with its price, and how the chosen one can look. */
+.pictures.offers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.offers button { gap: 3px; padding: 4px 4px 6px; }
+.offers .short { opacity: .5; }
+.offers button:has(.short) > img { filter: saturate(.35) brightness(.8); }
+.offers button:has(.passed) img { filter: saturate(.5); }
+.offers :is(.passed, .better) { width: 23px; height: 23px; }
+.offers :is(.passed, .better) .icon { width: 15px; height: 15px; }
+.offers .closed .badge { margin-top: -17px; }
+.pictures.looks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.looks button { padding-bottom: 6px; }
+.looks img { aspect-ratio: 1.3; object-fit: cover; }
+.looks .locked {
+  position: absolute; left: 50%; bottom: 3px; display: flex; align-items: center; gap: 5px; padding: 2px 9px;
+  border-radius: var(--pill); background: var(--surface); transform: translateX(-50%);
+}
+.locked > .icon { width: 14px; height: 14px; color: var(--soft); }
+.looks button:has(.locked):not([aria-pressed='true']) > img { filter: saturate(.7) brightness(.6); }
+
+/* ── What you collect ────────────────────────────────────── */
+/* Where it comes from, and what it is for. */
+.pictures.purse { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.purse button { padding: 9px 0; }
+.purse .icon { width: 32px; height: 32px; color: var(--tint); }
+.ways { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 6px 16px; font-size: var(--small); }
+.ways h3 { grid-column: 1 / -1; color: var(--tint); }
+.ways ul { display: grid; }
+.ways li {
+  display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 30px;
+  line-height: 1.05;
+}
+.ways li > :is(img, .icon) { width: 24px; height: 24px; border-radius: 6px; }
+.ways li > .icon { padding: 2px; color: var(--sign); }
+.ways li > img { background: var(--grass); }
+.ways li b { display: flex; align-items: center; gap: 4px; }
+.ways b .icon { width: 14px; height: 14px; color: var(--soft); }
+@media (max-width: 350px) {
+  .ways { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 6px 10px; }
+}

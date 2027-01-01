@@ -1,27 +1,26 @@
 /** A new level: what it opens, which buildings come with it, and a gift. */
-import { h, button } from '../dom.js';
-import { icon } from '../icons.js';
-import { amounts, rich, sign } from '../parts.js';
-import { picture } from '../pictures.js';
-import { BUILDINGS } from '../../config/content.js';
+import { h, button } from '../kit/dom.js';
+import { icon } from '../kit/icons.js';
+import { amounts, confetti, rich, sign } from '../kit/parts.js';
+import { picture } from '../kit/pictures.js';
+import { BUILDINGS } from '../../config/buildings.js';
 import { fill } from '../../config/economy.js';
 import { UNLOCKS } from '../../config/levels.js';
 
 const LOOK = 0.5; // seconds before the button works. A tap that was meant for the planet does nothing
-const PIECES = 16; // of confetti
+/** What opens at once. The others have a lesson, see guide.js. */
+const SHOWS = { planet: ({ reveal }) => reveal.show(), rolls: ({ film }) => film.tear() };
 
-const confetti = () => h('div.confetti', {}, Array.from({ length: PIECES }, (_, i) =>
-  h('i', { style: { '--turn': `${(360 * i) / PIECES}deg`, '--far': `${90 + 45 * (i % 3)}px` } })));
-
-/** @param {{level:number, gift:object, opens:string[]}} o see js/sim/levels.js */
-export function levelup({ game: { guide }, panels, reveal }, { level, gift, opens: [id] }) {
+/** @param {{level:number, gift:object, opens:string[]}} o see sim/player/levels.js */
+export function levelup(app, { level, gift, opens: [id] }) {
+  const { game: { guide }, panels } = app;
   const news = UNLOCKS.find((o) => o.id === id), { also = [] } = news ?? {};
-  const shows = id === 'planet' || (!guide.goal && guide.can(id)); // after the lesson you are in
+  const shows = id in SHOWS || (!guide.goal && guide.can(id)); // after the lesson you are in
   let time = 0;
   function go() {
     if (time < LOOK) return;
     panels.close();
-    if (id === 'planet') reveal.show();
+    SHOWS[id]?.(app);
   }
   return {
     title: `Level ${level}`,

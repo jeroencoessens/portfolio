@@ -1,8 +1,8 @@
 /** All goals of today are done: what you did, and how much that is on the real Earth. */
-import { h, button, setText } from '../dom.js';
-import { approx, full } from '../format.js';
-import { amounts, figure, sign, soft } from '../parts.js';
-import { picture } from '../pictures.js';
+import { h, button, setText } from '../kit/dom.js';
+import { approx, full } from '../kit/format.js';
+import { amounts, figure, sign, soft } from '../kit/parts.js';
+import { picture } from '../kit/pictures.js';
 import { impact, largerThan } from '../../sim/impact.js';
 
 const APART = 0.35, COUNT = 0.6; // seconds between two results, and to count one

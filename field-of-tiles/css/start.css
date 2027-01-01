@@ -14,7 +14,7 @@
   text-shadow: 0 3px 24px var(--night);
 }
 .start .tagline {
-  display: block; margin-bottom: 8px; color: #dfe7f5; font-size: var(--large); line-height: 1.3;
+  margin-bottom: 8px; color: #dfe7f5; font-size: var(--large); line-height: 1.3;
   text-shadow: 0 1px 12px var(--night);
 }
 .start > .soft { text-shadow: 0 1px 6px var(--night); }
@@ -46,6 +46,7 @@
 .slot > .btn:not(.main, .plain) { margin: 8px; }
 
 .start .card .go { flex: 1; }
+.start .card .plain { margin-bottom: 4px; } /* on one line with the raised ones */
 .options, .options > div { display: grid; gap: 6px; }
 .options { gap: 12px; }
 

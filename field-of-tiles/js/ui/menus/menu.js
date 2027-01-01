@@ -1,9 +1,9 @@
 /** The pause menu: the way to everything you do not need while you walk. */
-import { h, button } from '../dom.js';
-import { clock, moment } from '../format.js';
-import { entry } from '../parts.js';
+import { h, button } from '../kit/dom.js';
+import { clock, moment } from '../kit/format.js';
+import { entry } from '../kit/parts.js';
 import { closed } from './cards.js';
-import { BUILDINGS } from '../../config/content.js';
+import { BUILDINGS } from '../../config/buildings.js';
 
 /** What grows while you are away. */
 function before({ clock: time, wild }) {

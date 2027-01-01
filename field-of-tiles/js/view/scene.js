@@ -1,25 +1,24 @@
 /** The visible world. */
 import * as THREE from 'three';
 import { SPACE } from '../config/look.js';
-import { KIND } from '../sim/worldgen.js';
 import { CameraRig } from './camera.js';
-import { Characters } from './characters.js';
-import { Creatures } from './creatures.js';
+import { Characters } from './world/characters.js';
+import { Creatures } from './world/creatures.js';
 import { Daytime } from './daytime.js';
-import { EFFECTS } from './effects.js';
-import { Ground } from './ground.js';
-import { Lamps } from './lamps.js';
-import { Life } from './life.js';
-import { Markers } from './markers.js';
+import { EFFECTS } from './world/effects.js';
+import { Ground } from './world/ground.js';
+import { Lamps } from './world/lamps.js';
+import { Life } from './world/life.js';
+import { Markers } from './world/markers.js';
 import { uniforms } from './materials.js';
 import { calm } from './motion.js';
-import { Particles } from './particles.js';
+import { Particles } from './world/particles.js';
 import { Place } from './place.js';
-import { Planet } from './planet.js';
-import { PlayerModel } from './player.js';
-import { Props } from './props.js';
-import { react } from './reactions.js';
-import { Sky } from './sky.js';
+import { Planet } from './world/planet.js';
+import { PlayerModel } from './world/player.js';
+import { Props } from './world/props.js';
+import { react } from './world/reactions.js';
+import { Sky } from './world/sky.js';
 
 const COMPARE = 2.2; // seconds until all farmland is one block
 const FLIP = 5; // how fast the globe follows what would be farmed
@@ -98,23 +97,19 @@ export class WorldView {
 
   // ── Worlds and games ──────────────────────────────────────────────────
 
-  /** A planet without a game. */
+  /** Another planet, for the game that comes right after. */
   setWorld(sphere, world) {
-    this.world = world;
-    this.game = null;
-    this.delayed = [];
-    for (const part of [this.props, this.creatures, this.characters, this.life]) part.clear();
     if (this.planet) {
       this.scene.remove(this.planet.object);
       this.planet.dispose();
     }
+    this.world = world;
     this.sphere = sphere;
     this.place = new Place(sphere);
     this.ground = new Ground(sphere, world, this.earth);
     this.planet = new Planet(sphere, this.ground);
     this.scene.add(this.planet.object);
     this.sky.setPlanet(sphere.radius);
-    this.lamps.changed = true;
   }
 
   /** Show a game on the current planet. */
@@ -152,7 +147,7 @@ export class WorldView {
 
   /**
    * @param {number} dt
-   * @param {import('../sim/walker.js').Walker} walker
+   * @param {import('../sim/player/walker.js').Walker} walker
    * @param {{goal?:number, target?:number}} signs tiles, see markers.js
    */
   update(dt, walker, signs = {}) {
@@ -162,14 +157,13 @@ export class WorldView {
     this.#updatePlayer(dt, walker);
     this.daytime.update(dt, this.at);
     this.rig.update(dt, walker, this.sphere.radius);
-    const { camera, overview } = this.rig;
-    const playing = Boolean(this.game), close = playing && overview < CLOSE;
+    const { camera, overview } = this.rig, close = overview < CLOSE;
     for (const object of [this.player.object, this.particles.points, this.life.object]) object.visible = close;
-    if (playing) this.#runDelayed();
+    this.#runDelayed();
     if (close) this.#updateNearby(dt, walker, signs);
     else this.markers.hide();
     this.props.show(close);
-    if (playing) for (const part of [this.creatures, this.characters]) {
+    for (const part of [this.creatures, this.characters]) {
       part.update(dt, { tile: walker.tile, player: this.at, visible: close });
     }
     this.particles.update(dt, camera, this);
@@ -249,7 +243,7 @@ export class WorldView {
   findChimneys() {
     const { game, place, sphere, tile } = this;
     this.chimneys = [tile, ...sphere.within(tile, CHIMNEY.sight)]
-      .filter((t) => game.world.kind[t] === KIND.HUB && game.isHub(t))
+      .filter((t) => game.isHub(t))
       .slice(0, CHIMNEY.most)
       .map((t) => CHIMNEY.at.clone().applyMatrix4(place.matrix(t, { spin: place.spin(t) })));
   }
@@ -277,6 +271,6 @@ export class WorldView {
     const hit = ray.ray.intersectSphere(new THREE.Sphere(new THREE.Vector3(), this.sphere.radius), new THREE.Vector3());
     if (!hit) return -1;
     hit.normalize();
-    return this.sphere.tileAt(hit.x, hit.y, hit.z, Math.max(0, this.tile ?? 0));
+    return this.sphere.tileAt(hit.x, hit.y, hit.z, Math.max(0, this.tile));
   }
 }

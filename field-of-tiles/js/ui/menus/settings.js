@@ -1,8 +1,8 @@
 /** Sound, graphics, the save, and the way to the economy lab. */
-import { h, button, setText, show } from '../dom.js';
-import { copy, forgets } from '../browser.js';
-import { canVibrate } from '../haptics.js';
-import { entry, fold, soft, toggle } from '../parts.js';
+import { h, button, setText, show } from '../kit/dom.js';
+import { copy, forgets, hasCopy } from '../device/browser.js';
+import { canVibrate } from '../device/haptics.js';
+import { entry, fold, marked, soft, toggle } from '../kit/parts.js';
 import { LAST } from '../../config/levels.js';
 
 const QUALITY = { auto: 'Automatic', high: 'High', low: 'Low' };
@@ -39,8 +39,8 @@ function unlockAll({ game, hud, panels, walker }) {
   const go = () => {
     game.levels.openAll();
     // Away from the Partner, which takes your signups while you stand there, to where you can build
-    const free = game.nearest(walker.tile, (t) => game.isSite(t) && game.reach[t] > 0 && !game.solidAt(t));
-    if (game.partnerNear() && free !== undefined) walker.place(free);
+    const free = game.nearest(walker.tile, (t) => game.buildings.isSite(t) && game.reach[t] > 0 && !game.solidAt(t));
+    if (game.partners.near() && free !== undefined) walker.place(free);
     panels.close();
     hud.notes.say('Everything is open', { icon: 'unlock', now: true });
   };
@@ -66,6 +66,8 @@ export function settings(app) {
   const warn = warning(app);
   const free = soft('Turn the view with two fingers, or with the right mouse button.');
   show(free, !chosen.north);
+  const offline = h('div.small.soft', { hidden: true }, marked('check', 'Also plays without internet'));
+  hasCopy().then((has) => show(offline, has));
   return {
     title: 'Settings',
     from: { menu: 'menu' },
@@ -91,6 +93,7 @@ export function settings(app) {
       entry('lab', 'Economy lab', () => app.panels.open('lab')),
       levels.on && levels.level < LAST && unlockAll(app),
       fold('Move your save to another device', moveSave(app)),
+      offline,
     ],
   };
 }

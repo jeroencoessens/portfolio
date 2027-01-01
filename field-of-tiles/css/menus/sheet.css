@@ -1,0 +1,148 @@
+/* The sheet that every menu opens in, and what is inside. Neutral, so the pictures have the colours. */
+.sheet {
+  position: absolute; right: 12px; top: 12px; bottom: 12px; display: flex; flex-direction: column;
+  width: min(420px, calc(100% - 24px)); border-radius: var(--outer); background: var(--panel);
+  box-shadow: 0 8px 32px #0009;
+  user-select: text; -webkit-user-select: text; animation: slide .35s var(--slide);
+  transition: translate .25s var(--slide);
+}
+.sheet.pulled { transition: none; }
+.sheet.wide { width: min(480px, calc(100% - 24px)); }
+.sheet.brief { bottom: auto; width: min(350px, calc(100% - 24px)); max-height: calc(100% - 24px); }
+@keyframes slide { from { transform: translateX(70px); opacity: 0; } }
+@keyframes slideup { from { transform: translateY(90px); opacity: 0; } }
+
+.sheet > header { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; padding: 8px 8px 8px 20px; }
+.sheet > header:has(> .btn:first-child) { padding-left: 8px; } /* with a way back */
+.sheet > header h2 { flex: 1; }
+.sheet > header small { margin-left: 8px; color: var(--soft); font-weight: 700; font-size: var(--text); }
+.sheet > header small .row { display: inline-flex; vertical-align: bottom; }
+.sheet > header p {
+  flex: 1 0 100%; padding: 0 12px 4px 0; color: var(--soft); font-size: var(--text); line-height: 1.35;
+}
+.sheet > header:has(> .btn:first-child) p { padding-left: 12px; }
+
+.sheet > footer { padding: 10px 20px 14px; box-shadow: 0 -1px var(--line); }
+.sheet > footer > div { display: flex; gap: 8px; }
+.sheet > footer .btn { flex: 1 1 0; min-width: 0; padding-inline: 12px; }
+.sheet > footer .price { flex-direction: row; gap: 12px; }
+.sheet > footer:has(> div:empty) { display: none; }
+.why[aria-expanded='true'] { color: var(--gold); }
+.answer { white-space: pre-line; }
+
+.scroll {
+  flex: 1; min-height: 0; padding: 8px 20px 20px; overflow-y: auto; overscroll-behavior: contain;
+  scroll-padding: 8px 0 20px;
+  will-change: scroll-position; scrollbar-color: #5a604d transparent;
+}
+.scroll, .part, .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+.stack { gap: 20px; }
+.sheet section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.tabs { position: sticky; top: 0; z-index: 3; background: #181a15; box-shadow: 0 0 0 8px var(--panel); }
+.scroll:has(> .tabs) { scroll-padding-top: 68px; } /* below them */
+.tabs button { font-size: var(--text); }
+
+/* ── Boxes and rows ──────────────────────────────────────── */
+.box { display: grid; gap: 8px; padding: 14px; border-radius: var(--radius); background: var(--raised); }
+:is(.box.warn, .box.fact, .result) { background: var(--gold-deep); color: var(--gold-soft); }
+.box.fact { animation: pop .3s var(--pop); }
+/* Rows that open something: what is below them, or another menu. */
+details { border-radius: var(--radius); background: var(--raised); }
+summary {
+  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px 8px 14px; font-weight: 900;
+  line-height: 1.25; list-style: none; cursor: pointer;
+}
+summary::-webkit-details-marker { display: none; }
+summary > :first-child { flex: 1; }
+:is(summary, .entry) > .icon { width: 20px; height: 20px; color: var(--soft); transition: transform .2s; }
+[open] > summary > .icon { transform: rotate(90deg); }
+.entry {
+  grid-template-columns: auto minmax(0, 1fr) auto auto; border: 0; color: inherit; text-align: left; cursor: pointer;
+}
+:is(summary, .entry):hover { filter: brightness(1.12); }
+.entry .sign { width: 44px; height: 44px; color: var(--ink); }
+.tally { color: var(--soft); font-weight: 700; font-size: var(--small); }
+.inside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 14px 14px; }
+:is(.inside, .box) :is(.item, .tile, details) { background: var(--deep); }
+.item p { font-size: var(--small); line-height: 1.35; }
+.effect { display: flex; flex-wrap: wrap; align-items: center; gap: 0 7px; font-weight: 900; }
+p.effect { flex-wrap: nowrap; align-items: start; }
+.btn.did:disabled { background: var(--go-deep); color: var(--go); }
+
+/* What it is about: a large number, with what belongs to it at the end. */
+.hero { display: flex; align-items: baseline; gap: 8px; font-size: var(--large); line-height: 1.2; }
+.hero strong { font-size: var(--hero); line-height: 1; }
+.hero > .icon { align-self: center; color: var(--soft); }
+.hero .end { display: flex; align-items: center; gap: 4px; margin-left: auto; font-size: var(--text); }
+.hero .why { gap: 0; margin: -10px -10px -10px 0; }
+.hero .why::before { content: '\200b'; } /* a letter without width, so it stands on the same line as the text */
+.sheet section > .row > .soft > .btn { margin: -10px -10px -10px 0; }
+
+table { width: 100%; border-collapse: collapse; font-size: var(--small); font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 4px; border-top: 1px solid var(--line); font-weight: 700; text-align: right; }
+th { border-top: 0; color: var(--soft); }
+:is(th, td):first-child { text-align: left; }
+
+/* ── Cards ───────────────────────────────────────────────── */
+/* In a grid: a picture with a name. */
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.halves { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.tile {
+  position: relative; display: grid; justify-items: center; align-content: start; gap: 3px; min-width: 0;
+  padding: 10px 6px 9px; border: 0; border-radius: var(--radius); background: var(--raised); color: inherit;
+  font-size: var(--small); line-height: 1.25; text-align: center;
+}
+.tile b { overflow-wrap: anywhere; }
+.tile .effect { justify-content: center; gap: 0 5px; }
+.tile .meter { --size: 8px; width: 100%; margin-top: 3px; }
+.tile .steps { width: 80%; margin-top: 5px; }
+.tile .badge { position: absolute; right: -9px; bottom: -8px; }
+.tile > .btn { width: 100%; margin-top: 5px; }
+.pic { position: relative; display: block; width: 66px; margin-bottom: 4px; }
+.pic :is(img, canvas, .sign) {
+  display: grid; width: 66px; height: 66px; border-radius: var(--radius); background: var(--grass);
+}
+.pic .sign { background: var(--deep); }
+.pic canvas { background: var(--night); }
+:is(.person, .region) .pic :is(img, canvas) { border-radius: 50%; }
+.waits .pic > :first-child { box-shadow: 0 0 0 3px var(--gold); }
+.ahead .pic img { filter: grayscale(1) brightness(.8); }
+.later { color: var(--soft); }
+/* A round sign: what a tap does, what you have all of, or what can be better. */
+:is(.does, .passed, .better, .mark) {
+  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--go);
+  color: var(--go-ink); font-size: var(--small);
+}
+.better { background: var(--gold); color: var(--gold-ink); }
+.does { position: absolute; right: -9px; bottom: -5px; width: 28px; height: 28px; box-shadow: 0 0 0 3px var(--raised); }
+.does:not(.go) { background: var(--button); color: inherit; }
+/* To choose from. */
+.picks :is(.pic, .sign) { width: 50px; height: 50px; }
+.tile[aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--ready), 0 var(--depth) var(--lip); }
+.tile[aria-pressed='true'] .does { background: var(--ready); color: var(--ready-ink); }
+/* A number, and what it counts. */
+.figure b { font-size: var(--large); }
+.figure .sign { color: #9be08c; }
+.numbers b { font-size: var(--figure); line-height: 1.1; }
+.turns .tile { animation: pop .3s calc(var(--turn) * .35s) both var(--pop); }
+
+/* ── Smaller screens ─────────────────────────────────────── */
+@media (max-width: 719px) and (orientation: portrait) { /* upright: from below */
+  .sheet, .sheet:is(.wide, .brief) {
+    inset: auto 0 0; width: 100%; max-height: 72%; padding-bottom: env(safe-area-inset-bottom);
+    border-radius: var(--outer) var(--outer) 0 0; animation-name: slideup;
+  }
+  .sheet > header { padding-top: 13px; touch-action: none; }
+  .sheet > header::before { /* you can pull it down */
+    content: ''; position: absolute; left: calc(50% - 20px); top: 6px; width: 40px; height: 4px; border-radius: 2px;
+    background: #ffffff38;
+  }
+}
+@media (max-height: 700px) and (orientation: portrait) { .sheet { max-height: 84%; } }
+@media (max-height: 520px) and (orientation: landscape) { /* on its side */
+  .scroll { gap: 10px; padding-block: 4px 12px; }
+  .box { padding-block: 10px; }
+  .sheet > footer { padding-block: 8px 10px; }
+  .sheet.wide { width: min(480px, calc(100% - 150px)); }
+}
+@media (max-width: 350px) { .sheet > footer { padding-inline: 14px; } }

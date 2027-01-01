@@ -1,7 +1,7 @@
 /** A visit to a friend: the next part of the story, and something true about animals like this one. */
-import { h } from '../dom.js';
-import { amount, fold, soft, sourceLine } from '../parts.js';
-import { picture } from '../pictures.js';
+import { h } from '../kit/dom.js';
+import { amount, fold, soft, sourceLine } from '../kit/parts.js';
+import { picture } from '../kit/pictures.js';
 import { friendOf, hearts } from './cards.js';
 
 /** @param {{id:string}} o */

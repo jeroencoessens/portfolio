@@ -5,8 +5,11 @@
  * OUR_CHANGES: what differs from Unity. This is the preset "Full game".
  */
 export const OUR_CHANGES = {
-  // A growing Partner is heard further away. Every level and every new Partner costs more.
-  'farm.waveEvery': 5,
+  // A Partner grows in stages, each for its own land. Every level and every new Partner costs more.
+  'stages.on': true,
+  'farm.hits': 5,
+  'farm.maxFirstHitBonus': 0,
+  'partner.votes': 5,
   'partner.maxCost': 1000000,
   'build.inside.PARTNER.growth': 0.1,
   'build.inside.ADVISOR.growth': 0.1,
@@ -22,11 +25,10 @@ export const OUR_CHANGES = {
   'build.inside.RESERVE.growth': 0,
   'build.inside.NEW_TECH.cost': 1500,
   'build.inside.NEW_TECH.growth': 0,
-  // Every Partner looks after a few of each, and they bring more than in Unity. For more income you find another
-  // Partner, or make a kind better.
-  'income.FOREST.perSecond': 0.4,
+  // Every Partner looks after a few of each. For more income you find another Partner, or make a kind better. What you
+  // do yourself stays worth it next to what they bring.
   'income.FOREST.care': 3,
-  'income.SANCTUARY.perSecond': 2,
+  'income.SANCTUARY.perSecond': 0.5,
   'income.SANCTUARY.care': 2,
   'income.TOWNSHIP.care': 2,
   'income.RESERVE.perSecond': 0.4,
@@ -34,14 +36,17 @@ export const OUR_CHANGES = {
   'income.NEW_TECH.perSecond': 0.75,
   'income.NEW_TECH.care': 1,
   'workshop.levels': 10,
+  'workshop.more': 0.25,
   'looks.on': true,
   // Trading goes one way: from what you have a lot of to what is rare.
+  'trades.SAMPLE.steps': 100,
   'trades.CONVERT.give.SIGNUPS': 1000,
   'trades.CREDIT.on': true,
   'trades.BOX.on': false,
   'trades.CRATE.on': false,
-  // Missions and the shop keep up with your power. What you do yourself brings more than hours away.
+  // What you are given keeps up with what you earn. What you do yourself brings more than hours away.
   'rewards.perPower': 0.1,
+  'rewards.seconds': 1,
   'away.share': 0.01,
   // Insight is a real limit. It comes slowly, so freeing a tile costs less of it.
   'liberation.allowDebt': false,
@@ -52,26 +57,32 @@ export const OUR_CHANGES = {
   'income.perPartnerInsight': 0,
   // An easy start: the first tiles do not have to wait for insight.
   'tutorial.insightReward': 60,
+  // What you did in real life counts once a day, and is worth more than anything you can tap.
+  'activism.perTile': false,
+  'activism.steps': 20,
+  'activism.pity': 25,
+  'activism.long': 3,
   // Mission credits are rare: a few from missions, stars and real life.
   'missions.credits': 1,
+  'missions.steps': 20,
+  'missions.together': true,
   'build.outside.CREDITS.cost': 3,
   'build.outside.CREDITS.growth': 0.1,
   'partner.creditsGrow': false,
-  'liberation.activismPerTile': false,
-  'liberation.activismSteps': 20,
   // You can build on every green tile, for less where you freed the land.
   'build.onlyFreed': false,
   'build.freedDiscount': 0.25,
   // Something to work towards in every region, and for every animal.
   'stars.on': true,
   'rolls.every': 15,
+  'rolls.more': 5,
   // One new thing at a time.
   'levels.on': true,
 };
 
 /**
  * The numbers of the Unity project, used by the preset "Unity" and the tests.
- * PITY is called Insight on screen, see content.js.
+ * PITY is called Insight on screen, see resources.js.
  */
 export const UNITY_ECONOMY = {
   /** Share of land types, based on data. Needs a new planet. */
@@ -88,10 +99,8 @@ export const UNITY_ECONOMY = {
     firstHitDelay: 0.25, // seconds before the first step
     signupsPerHit: 1,
     signupsWhenReady: 5, // on the last step
-    maxFirstHitBonus: 2, // steps that signup power skips on a fresh farm, at most
+    maxFirstHitBonus: 2, // steps that power skips on a fresh farm, at most
     contact: 1.42, // touch distance, 1 is the edge of a tile
-    waveEvery: 0, // Partner levels per tile around you that hears along, 0 = nobody does
-    waveMost: 3, // tiles
   },
   /** Industrial farms, which need an Advisor in reach. */
   hub: { signupsPerHit: 5, signupsWhenReady: 25 },
@@ -110,13 +119,19 @@ export const UNITY_ECONOMY = {
     pityCost: 5, // per tile
     votes: 1, // plus your vote power
     hubVotes: 5,
-    activismVotes: 50, // for a real-world action
-    activismCredits: 1,
-    activismPerTile: true, // otherwise each of the actions counts once a day
-    activismSteps: 0, // and is worth at least this many steps on a farm
     animals: 2, // rescued per tile
     hubAnimals: 6,
     allowDebt: true, // insight below zero
+  },
+
+  /** What you did in real life frees land too, without insight. See activism.js. */
+  activism: {
+    perTile: true, // it pays for every tile. Otherwise each of them counts once a day, also without one
+    votes: 50,
+    steps: 0, // at least as many votes as this many steps on a farm bring signups
+    pity: 0,
+    credits: 1, // if it does not pay per tile, only for the first one of a day
+    long: 1, // times as much for what takes an hour or more
   },
 
   /** Partners turn signups or votes into reach. */
@@ -126,7 +141,8 @@ export const UNITY_ECONOMY = {
     growth: 2, // cost factor per level ...
     freeLevels: 2, // ... after this level: 25, 25, 50, 100, 200 ...
     maxCost: 6400,
-    powerPerLevel: 1, // added to every signup or vote you earn
+    powerPerLevel: 1, // added to every signup or vote you earn, unless `stages` are on
+    votes: 1, // a level paid with signups brings this many votes for each point of power
     creditsGrow: true, // a level paid with votes brings your vote power in credits, otherwise one
     transferInterval: 0.07, // seconds between two handovers
     firstDelay: 2, // seconds before a new Partner accepts anything
@@ -180,8 +196,10 @@ export const UNITY_ECONOMY = {
     liberate: 5,
     buildChance: 0.5,
     votes: 25,
+    steps: 0, // at least as many votes as this many steps on a farm bring signups
     pityBonus: 10,
     credits: 0,
+    together: false, // what you do counts for all of them
     startDelay: 2, // seconds after the level
     rewardDelay: 1.25, // seconds after finishing
     nextDelay: 3, // seconds after finishing
@@ -189,15 +207,18 @@ export const UNITY_ECONOMY = {
 
   /** `daily`: once a day. */
   trades: {
-    SAMPLE: { on: true, daily: true, give: {}, get: { SIGNUPS: 200 } },
+    SAMPLE: { on: true, daily: true, give: {}, get: { SIGNUPS: 200 }, steps: 0 }, // worth at least these steps
     CONVERT: { on: true, daily: false, give: { SIGNUPS: 400 }, get: { VOTES: 100 } },
     CREDIT: { on: false, daily: true, give: { VOTES: 250 }, get: { CREDITS: 1 } }, // not in Unity
     BOX: { on: true, daily: false, give: { CREDITS: 5 }, get: { SIGNUPS: 4000, VOTES: 1000 } },
     CRATE: { on: true, daily: false, give: { CREDITS: 20 }, get: { SIGNUPS: 20000, VOTES: 5000 } },
   },
 
-  /** How much more missions and the shop give for each point of power. 0.1 is 10%. */
-  rewards: { perPower: 0 },
+  /** How what you are given and what you trade grow with you. */
+  rewards: {
+    perPower: 0, // trades, for each point of power. 0.1 is 10%
+    seconds: 0, // a step of a reward is worth at least what your buildings earn in this time
+  },
 
   /** World units per second. */
   movement: { walk: 4.25, sprint: 6.25, farSprint: 10, bus: 1.75, boat: 2.5, plane: 2.5 },
@@ -213,16 +234,28 @@ export const UNITY_ECONOMY = {
 
   guardians: { radius: 4 },
 
-  // From here on nothing comes from Unity. A reward in steps is worth that many steps on a farm.
+  // From here on nothing comes from Unity. A reward in steps is worth that many steps on a farm, see `rewards`.
 
-  /** Film rolls, each with five photos to take. */
+  /**
+   * A Partner grows in stages. From level `from` on, every signup and every vote on its land gets this much more, and
+   * farms up to this many `tiles` away take a step along with you. Off, all levels of all Partners count everywhere.
+   */
+  stages: {
+    on: false,
+    1: { SIGNUPS: 1, VOTES: 0, tiles: 0 },
+    2: { from: 3, SIGNUPS: 3, VOTES: 1, tiles: 0 },
+    3: { from: 6, SIGNUPS: 6, VOTES: 2, tiles: 1 },
+    4: { from: 9, SIGNUPS: 9, VOTES: 3, tiles: 2 },
+    5: { from: 12, SIGNUPS: 14, VOTES: 4, tiles: 3 },
+    6: { from: 15, SIGNUPS: 20, VOTES: 5, tiles: 3 },
+  },
+
+  /** Film rolls, each with a few photos that you do not have yet. */
   rolls: {
-    every: 0, // tiles you free until you find one. 0 is off
+    every: 0, // tiles you free for the first one. 0 is off
+    more: 0, // and for each after it on top of that
     most: 3, // closed ones at the same time
-    visit: 6, // tiles you free until somebody on it comes by
-    chance: 0.6, // that who comes out after building is on it
-    pity: 50, // reward
-    credits: 1,
+    pity: 50, // what each of them brings
   },
 
   /** Every building of a kind gets better at once. Paid with insight. */
@@ -283,7 +316,6 @@ export const UNITY_ECONOMY = {
     thirdFriendDay: 4,
     visitPity: 50,
     questionPity: 25,
-    mealCredits: 1,
     freeGoal: 10, // tiles
     buildGoal: 3,
     growGoal: 1, // levels
@@ -308,7 +340,7 @@ export const UNITY_ECONOMY = {
     around: 1, // steps in which farms listen along
   },
 
-  /** What a region teaches works on the whole planet, see LESSONS in content.js. */
+  /** What a region teaches works on the whole planet, see LESSONS in regions.js. */
   lessons: {
     europe: 0.4, // more votes from missions
     africa: 0.2, // off the time of wild places
@@ -364,7 +396,7 @@ export const UNITY_ECONOMY = {
     partner: 5, // a new one
     grow: 3, // one more level for a Partner
     photo: 5, // a new one, or in a wild place
-    roll: 15, // developed
+    roll: 15, // opened
     talk: 10,
     goal: 5, // of the day
     mission: 10,
@@ -428,7 +460,7 @@ export function getChanges(source = economy) {
 
 /** Unity plus a set of changes. @returns {string[]} the entries that do not exist */
 export function applyChanges(changes, target = economy) {
-  resetEconomy(target);
+  Object.assign(target, structuredClone(UNITY_ECONOMY));
   const ignored = [];
   for (const [path, value] of Object.entries(changes ?? {})) {
     const original = getPath(UNITY_ECONOMY, path);
@@ -439,10 +471,6 @@ export function applyChanges(changes, target = economy) {
     else ignored.push(path);
   }
   return ignored;
-}
-
-function resetEconomy(target = economy) {
-  for (const k of Object.keys(UNITY_ECONOMY)) target[k] = structuredClone(UNITY_ECONOMY[k]);
 }
 
 const unknown = applyChanges(OUR_CHANGES);

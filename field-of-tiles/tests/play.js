@@ -61,23 +61,22 @@ function levelup() {
   run(0.3);
 }
 
-/** Film rolls: open the next one, or develop the one in your camera. */
+/** Open a film roll, or go on with the one that is open. */
 function rolls() {
-  const { film, panels } = app;
-  panels.open('animals', { tab: 'photos' });
-  panels.el.querySelector('.strip .btn').click();
-  for (let i = 0; i < 20 && film.open; i++) {
-    if (!film.el.querySelector('.go')) film.key('Space');
-    else film.el.querySelector('.go').click();
-    run(1.5);
+  const { film } = app;
+  if (!film.open) film.tear();
+  for (let i = 0; i < 30 && film.open; i++) {
+    const go = film.el.querySelector('.go');
+    if (go) go.click();
+    else film.key('Space');
+    run(0.7);
   }
-  panels.close();
+  app.panels.close();
 }
 
 /** Open what the lesson points at. */
 function follow({ tool }) {
-  const { game: { guide, rolls: { waiting } }, globe, panels } = app;
-  if (tool === 'animals' && waiting) return rolls();
+  const { game: { guide }, globe, panels } = app;
   document.querySelector('.tool.calls, .question .calls')?.click();
   run(0.3);
   panels.close();
@@ -103,8 +102,8 @@ function nextTarget() {
     .filter((p) => resources[p.resource] >= p.left && sphere.angleBetween(here, p.tile) < sphere.spacing * 25)
     .sort((a, b) => a.left - b.left)[0];
   return partner?.tile
-    ?? game.nearest(here, (t) => game.canChange(t), 14)
-    ?? game.nearest(here, (t) => game.isSite(t) && game.reach[t] > 0, 8)
+    ?? game.nearest(here, (t) => game.farms.canChange(t), 14)
+    ?? game.nearest(here, (t) => game.buildings.isSite(t) && game.reach[t] > 0, 8)
     ?? here;
 }
 
@@ -117,7 +116,7 @@ export function play(minutes, until = () => false) {
   const events = {};
   for (const type of [
     'built', 'freed', 'levelup', 'promoted', 'mission', 'species', 'photo', 'guardian', 'ready', 'blocked', 'visitor',
-    'talked', 'level', 'lesson', 'roll', 'developed',
+    'talked', 'level', 'lesson', 'roll', 'rollopened',
   ]) {
     game.on(type, (e) => {
       const name = [type, e.change, e.type].filter(Boolean).join(' ');
@@ -136,11 +135,11 @@ export function play(minutes, until = () => false) {
       follow(goal);
       continue;
     }
-    if (game.rolls.waiting) {
+    if (app.film.open || game.rolls.bag.length) {
       rolls();
       continue;
     }
-    const can = (id) => app.hud.actions.list.some((b) => b.id === id && !b.disabled && b.tone !== 'early');
+    const can = (id) => app.hud.actions.list.some((b) => b.id === id && !b.disabled);
     if (can('photo')) app.act('photo');
     if (can('meet')) app.act('meet');
     if (can('guardian')) app.act('guardian');

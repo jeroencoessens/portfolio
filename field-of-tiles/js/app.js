@@ -3,29 +3,29 @@ import { OUR_CHANGES, applyChanges, differences, economy, getChanges } from './c
 import { ALWAYS } from './config/look.js';
 import { Clock } from './sim/clock.js';
 import { Game } from './sim/game.js';
-import { Hexasphere } from './sim/hexasphere.js';
+import { Hexasphere } from './sim/planet/hexasphere.js';
 import { SLOTS, SaveStore } from './sim/save.js';
-import { Walker } from './sim/walker.js';
-import { generateWorld } from './sim/worldgen.js';
-import { Compass } from './ui/compass.js';
-import { Film } from './ui/film.js';
-import { Globe } from './ui/globe.js';
-import { Haptics } from './ui/haptics.js';
-import { Hints } from './ui/hints.js';
-import { Hud } from './ui/hud.js';
-import { Input } from './ui/input.js';
-import { Labels } from './ui/labels.js';
-import { Layout } from './ui/layout.js';
-import { News } from './ui/news.js';
-import { Panels } from './ui/panels.js';
-import { drawPictures } from './ui/pictures.js';
-import { Pins } from './ui/pins.js';
-import { Reveal } from './ui/reveal.js';
-import { readLink } from './ui/share.js';
-import { Sound } from './ui/sound.js';
-import { Start } from './ui/start.js';
-import { REACH } from './ui/tap.js';
-import { Trip } from './ui/trip.js';
+import { Walker } from './sim/player/walker.js';
+import { generateWorld } from './sim/planet/worldgen.js';
+import { Compass } from './ui/globe/compass.js';
+import { Film } from './ui/film/film.js';
+import { Globe } from './ui/globe/globe.js';
+import { Haptics } from './ui/device/haptics.js';
+import { Hints } from './ui/hud/hints.js';
+import { Hud } from './ui/hud/hud.js';
+import { Input } from './ui/device/input.js';
+import { Labels } from './ui/hud/labels.js';
+import { Layout } from './ui/hud/layout.js';
+import { News } from './ui/hud/news.js';
+import { Panels } from './ui/menus/panels.js';
+import { drawPictures } from './ui/kit/pictures.js';
+import { Pins } from './ui/globe/pins.js';
+import { Reveal } from './ui/globe/reveal.js';
+import { readLink } from './ui/menus/lab/share.js';
+import { Sound } from './ui/device/sound.js';
+import { Start } from './ui/start/start.js';
+import { REACH } from './ui/device/tap.js';
+import { Trip } from './ui/globe/trip.js';
 import { setCalm } from './view/motion.js';
 import { Pace } from './view/pace.js';
 import { WorldView } from './view/scene.js';
@@ -228,7 +228,7 @@ export class App {
 
   // ── What you can do ───────────────────────────────────────────────────
 
-  /** @param {string} id of a button, see ui/situation.js */
+  /** @param {string} id of a button, see situation.js */
   act(id) {
     const { game, walker, panels } = this;
     if (!this.playing) return;
@@ -237,9 +237,9 @@ export class App {
       meet: () => this.meet(game.wild.waiting(walker.tile)?.tile),
       talk: () => this.talk(game.talks.near(walker.tile)),
       guardian: () => game.guardians.claim(game.guardians.readyAt(walker.tile)),
-      liberate: () => game.liberate(game.payable()),
+      liberate: () => game.farms.liberate(game.farms.payable()),
       build: () => panels.open('build'),
-      board: () => panels.open('board'),
+      activism: () => panels.open('activism'),
     };
     actions[id]();
   }

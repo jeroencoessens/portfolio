@@ -1,24 +1,23 @@
 /** The farmed animals you freed, and the wildlife that comes back. */
-import { h, button } from '../dom.js';
-import { frame, pouch, themeOf } from '../film/pieces.js';
-import { full, plural } from '../format.js';
-import { icon } from '../icons.js';
+import { h } from '../kit/dom.js';
+import { photo } from '../film/pieces.js';
+import { full, plural } from '../kit/format.js';
+import { icon } from '../kit/icons.js';
 import {
-  card, cards, figure, fold, hero, iconButton, marked, marks, meter, rarity, section, setMarks, soft, sourceLine, tabs,
-  why,
-} from '../parts.js';
-import { picture } from '../pictures.js';
-import { friendCard, later } from './cards.js';
-import { BUILDINGS, REGIONS, RESCUED, RESCUED_NAMES } from '../../config/content.js';
+  card, cards, figure, fold, hero, marked, marks, meter, rarity, section, sourceLine, tabs, why,
+} from '../kit/parts.js';
+import { picture } from '../kit/pictures.js';
+import { friendCard, later, rollCard } from './cards.js';
+import { BUILDINGS } from '../../config/buildings.js';
+import { RESCUED, RESCUED_NAMES } from '../../config/regions.js';
 import { FACTS } from '../../config/facts.js';
-import { FRAMES } from '../../config/photos.js';
 
 /** @param {{tab?:'rescued'|'photos', at?:string}} o at = the animal that you looked at */
 export const animals = (app, { tab = 'rescued', at }) => ({
   title: 'Animals',
   body: tabs([
     { id: 'rescued', name: 'Rescued', make: () => rescued(app) },
-    { id: 'photos', name: 'Photos', make: () => photos(app, at) },
+    { id: 'photos', name: 'Photobook', make: () => photobook(app, at) },
   ], tab),
   opened: (el) => at && el.querySelector(`#photo-${at}`)?.scrollIntoView({ block: 'center' }),
 });
@@ -48,29 +47,21 @@ function rescued(app) {
 }
 
 /** Region by region. The one you are in is unfolded, or the one of the animal that you looked at. */
-function photos(app, at) {
-  const { levels, rolls, wildlife } = app.game;
-  const { all, photos: taken, spotted } = wildlife.totals();
+function photobook(app, at) {
+  const { levels, rolls, wildlife } = app.game, { all, photos } = wildlife.totals();
   const lives = (area) => area.species.some(({ id }) => id === at);
-  const here = [...wildlife.regions.values()].find(lives) ?? wildlife.regionOf(app.walker.tile);
-  const areas = [...wildlife.regions.values()].filter((a) => a.region.land).sort((a, b) => (b === here) - (a === here));
+  const here = wildlife.areas.find(lives) ?? wildlife.regionOf(app.walker.tile);
+  const areas = wildlife.areas.filter((a) => a.region.land).sort((a, b) => (b === here) - (a === here));
   const wild = levels.has('wild') ? ', or let a tile grow wild' : '';
-  const alone = rolls.on ? ' Who is on your film roll also comes by on its own.' : '';
-  const [ask, answer] = why(`Build what they like${wild}. Then they come out for a photo.${alone}`,
-    'How to get a photo');
+  const more = rolls.on ? ' Every time it does something new.' : '';
+  const how = `Build what an animal likes${wild}. Then it comes out for a photo.${more}`;
+  const [ask, answer] = why(how, 'How to get a photo');
   return [
-    rolls.on && strip(app),
-    h(
-      'section',
-      {},
-      hero(String(taken), `/ ${all}`, { icon: 'photo' },
-        h('span.soft', { title: 'Animals you spotted' }, marked('eye', String(spotted))), ask),
-      meter(taken / all),
-      answer,
-    ),
+    rolls.on && rolls.room > 0 && shelf(app),
+    h('section', {}, hero(String(photos), `/ ${all}`, { icon: 'photo' }, ask), meter(photos / all), answer),
     ...areas.map((area) => {
       const have = wildlife.totals([area]), count = h('span.tally', {}, `${have.photos} / ${have.all}`);
-      const grid = () => h('div.cards.species', {}, area.species.map((s) => shot(app, area, s)));
+      const grid = () => h('div.cards.species', {}, area.species.map((s) => page(app, area, s)));
       const open = area === here;
       const el = fold([area.region.name, count], open && grid(), {
         name: 'photos', // unfolding one folds the others
@@ -85,62 +76,31 @@ function photos(app, at) {
   ];
 }
 
-/** Your film roll: how far the next one is, one to open, or the one in your camera. */
-function strip({ film, game: { econ, guide, levels, rolls }, panels }) {
-  const { bag, current, full: ready, left, taken, where } = rolls, calls = guide.active === 'rolls' ? '.calls' : '';
-  if (current) {
-    const { name } = REGIONS.find((r) => r.id === current.region);
-    return h(
-      `${ready ? 'div' : 'button'}.box.strip`,
-      ready ? {} : { type: 'button', onclick: () => film.look() },
-      h('div', {}, h('b', {}, themeOf(current)), soft(name)),
-      h('span.tally', {}, `${taken} / ${FRAMES}`),
-      h('span.frames', {}, current.frames.map((f) => frame({ ...f, region: current.region }, rolls.took(f)))),
-      ready && button('Develop', { icon: 'film', tone: 'go', onclick: () => film.develop() }),
-    );
-  }
-  if (rolls.canOpen) {
-    return h(
-      'div.box.strip.bag',
-      {},
-      pouch(),
-      h('b', {}, plural(bag, 'film roll')),
-      button('Open', { tone: `go${calls}`, onclick: () => film.tear() }),
-    );
-  }
-  if (!where) return null;
-  if (where === 'elsewhere') {
-    return h(
-      `div.box.strip.bag${bag ? '' : '.empty'}`,
-      {},
-      pouch(),
-      h('div', {}, h('b', {}, 'Nearly all taken here'), soft('Find a Partner in another region')),
-      levels.has('travel') && iconButton('travel', 'Travel', { tone: 'go', onclick: () => panels.open('travel') }),
-    );
-  }
-  return h(
-    'div.box.strip.bag.empty',
-    { title: `Free ${plural(left, 'tile')} to find a film roll` },
-    pouch(),
-    meter(1 - left / econ.rolls.every),
-    marked('liberate', String(left)),
-  );
+/** The film rolls that wait for you, and how far the next one is. */
+function shelf(app) {
+  const { bag, every, left, room } = app.game.rolls;
+  const [ask, answer] = why('A small camera watches the land you freed, and takes photos when nobody is there. Free ' +
+    'more land to get the next roll. Every new day one comes from far away.', 'What is a film roll?');
+  const next = h('div.tile.roll', { title: `Free ${plural(left, 'tile')} for the next one` },
+    h('span.pic', {}, h('i.outline', { style: { '--part': 1 - left / every } })), marked('liberate', String(left)));
+  const empty = () => h('div.tile.roll', {}, h('span.pic', {}, h('i.outline')));
+  return h('section', {}, h('div.row.between', {}, h('h3', {}, 'Film rolls'), ask), answer, cards(
+    bag.map((roll) => rollCard(app, roll)),
+    bag.length < room && next,
+    Array.from({ length: room - bag.length - 1 }, empty),
+  ));
 }
 
-/** An animal: its photos, what it likes once you have seen it, or only its shadow. */
-function shot({ game: { rolls, wildlife }, panels }, area, { id, name, rarity: rare, likes: [first] }) {
-  const image = picture('animal', id), taken = area.photographed.get(id)?.size ?? 0;
-  if (taken && !rolls.on) return card(image, name, rarity(rare), { sign: 'check', tone: 'go' });
-  if (taken) {
-    const all = wildlife.momentsIn(area).length, have = marks(), done = taken >= all;
-    setMarks(have, all, taken);
-    return card(image, name, have, {
-      id: `photo-${id}`, sign: done ? 'check' : 'photo', tone: done && 'go',
-      onclick: () => panels.open('animal', { region: area.region.id, id }),
-    });
-  }
-  if (!area.spotted.has(id)) return card(image, '?', rarity(rare), { kind: 'unknown' });
-  const { name: place } = BUILDINGS[first];
+/** An animal: your first photo of it and how many there are, and what it likes until you meet it. */
+function page({ game: { rolls, wildlife }, panels }, area, { id, name, rarity: rare, likes: [first] }) {
+  const { photographed, region: { id: region }, spotted } = area, have = [...photographed.get(id) ?? []];
+  const { name: place } = BUILDINGS[first], all = wildlife.moments.length, done = have.length === all;
   const home = h('span.likes', { title: `Likes: ${place}` }, icon('heart'), picture('building', first, place));
-  return card(image, name, home, { kind: 'spotted' });
+  if (!spotted.has(id)) return card(picture('animal', id), rarity(rare), home, { kind: 'unknown' });
+  if (!have.length) return card(picture('animal', id), name, home, { kind: 'spotted' });
+  const count = marks(all, have.length);
+  return card(photo({ region, id, moment: have[0] }), name, [rolls.on && count, !wildlife.met(area, id) && home], {
+    id: `photo-${id}`, kind: 'taken', sign: done && 'check', tone: done && 'go',
+    onclick: rolls.on ? () => panels.open('animal', { region, id }) : undefined,
+  });
 }

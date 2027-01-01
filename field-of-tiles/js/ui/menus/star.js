@@ -1,11 +1,11 @@
 /** A star you just earned. */
-import { h, button } from '../dom.js';
-import { full } from '../format.js';
-import { amounts } from '../parts.js';
-import { fromSpace, picture } from '../pictures.js';
-import { REGIONS } from '../../config/content.js';
+import { h, button } from '../kit/dom.js';
+import { full } from '../kit/format.js';
+import { amounts } from '../kit/parts.js';
+import { fromSpace, picture } from '../kit/pictures.js';
+import { REGIONS } from '../../config/regions.js';
 
-/** @param {{region:string, star:object}} o see js/sim/stars.js */
+/** @param {{region:string, star:object}} o see sim/player/stars.js */
 export function star({ game, panels, view }, { region, star: { id, done, target } }) {
   const { name } = REGIONS.find((r) => r.id === region);
   const show = game.regions.view(region);

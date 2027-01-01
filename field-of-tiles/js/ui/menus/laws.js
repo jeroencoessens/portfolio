@@ -1,8 +1,8 @@
 /** The laws of a region: a part of its page. */
-import { h, show } from '../dom.js';
-import { icon } from '../icons.js';
-import { choice, rich, soft, sourceLine } from '../parts.js';
-import { picture } from '../pictures.js';
+import { h, show } from '../kit/dom.js';
+import { icon } from '../kit/icons.js';
+import { choice, rich, soft, sourceLine } from '../kit/parts.js';
+import { picture } from '../kit/pictures.js';
 import { fill } from '../../config/economy.js';
 import { LAWS } from '../../config/laws.js';
 
@@ -27,14 +27,12 @@ export function laws({ game: { laws } }, region, first, pick) {
 
   /** @param {string|null} id the chosen one */
   function draw(id) {
-    const law = LAWS.find((l) => l.id === id), passed = laws.in(region);
-    tally.textContent = `${passed.length} / ${LAWS.length}`;
+    tally.textContent = `${laws.in(region).length} / ${LAWS.length}`;
     grid.replaceChildren(choice('Laws', LAWS.map(image), id, (chosen) => {
       tell(chosen);
       pick(chosen);
     }, 'pictures.offers'));
-    show(box, Boolean(law));
-    if (law) tell(id);
+    if (id) tell(id);
   }
   function tell(id) {
     const law = LAWS.find((l) => l.id === id);

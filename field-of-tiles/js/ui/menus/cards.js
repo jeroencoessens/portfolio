@@ -1,10 +1,13 @@
 /** People, animals, vehicles and places as cards, the same in every menu. */
-import { h, setText } from '../dom.js';
-import { duration } from '../format.js';
-import { icon } from '../icons.js';
-import { badge, card, item, meter, rich, setMeter, sign, soft } from '../parts.js';
-import { fromSpace, picture } from '../pictures.js';
-import { BUILDINGS, LESSONS, VEHICLES } from '../../config/content.js';
+import { h, setText } from '../kit/dom.js';
+import { duration } from '../kit/format.js';
+import { placeOf, pouch, themeOf } from '../film/pieces.js';
+import { icon } from '../kit/icons.js';
+import { badge, card, meter, rich, setMeter, sign, soft } from '../kit/parts.js';
+import { fromSpace, picture } from '../kit/pictures.js';
+import { BUILDINGS } from '../../config/buildings.js';
+import { VEHICLES } from '../../config/guardians.js';
+import { LESSONS } from '../../config/regions.js';
 import { FRIENDS } from '../../config/daily.js';
 import { UNLOCKS, levelOf } from '../../config/levels.js';
 
@@ -27,8 +30,8 @@ export const later = (day) => card(sign('lock'), `Day ${day}`, null, { kind: 'la
 /** What opens a few levels from now has its place already. A tap tells more. @param {{menu:string}} from */
 export function closed({ panels }, id, from) {
   const { icon: name, name: title } = UNLOCKS.find((o) => o.id === id);
-  const props = { type: 'button', onclick: () => panels.open('level', { from }) };
-  return h('button.item.entry.closed', props, sign(name), h('b', {}, title), badge(levelOf(id)));
+  const onclick = () => panels.open('level', { from });
+  return h('button.item.entry.closed', { onclick }, sign(name), h('b', {}, title), badge(levelOf(id)));
 }
 
 // ── People ────────────────────────────────────────────────────────────────
@@ -62,7 +65,8 @@ export function wish({ requests }, { who, progress }) {
 export function requestCard(app, request) {
   const { game, panels, walker: { tile } } = app, { reach, requests } = game, { who } = request;
   const { build } = requests.about(who), { name, image } = asker(game, who);
-  const helps = (t) => requests.fits(who, t) && (build ? reach[t] > 0 && game.isSite(t) : game.canChange(t));
+  const helps = (t) => requests.fits(who, t) &&
+    (build ? reach[t] > 0 && game.buildings.isSite(t) : game.farms.canChange(t));
   const action = build && helps(tile)
     ? { sign: 'build', tone: 'go', title: `Build it here for ${name}`, onclick: () => panels.open('build') }
     : going(app, game.nearest(tile, helps, NEAR) ?? requests.place(who), name);
@@ -70,23 +74,30 @@ export function requestCard(app, request) {
 }
 
 /** What a region teaches. */
-export const lessonRow = ({ lessons, levels }, region, note) => item(
-  sign(lessons.known.has(region) ? 'check' : 'gift'),
-  LESSONS[region].title,
-  [levels.has(LESSONS[region].about) && h('p', {}, rich(lessons.text(region))), note && soft(note)],
-  { kind: lessons.known.has(region) ? 'lesson.known' : 'lesson' },
-);
+export function lessonRow({ lessons, levels }, region, note) {
+  const { about, title } = LESSONS[region], known = lessons.known.has(region);
+  return h(known ? 'div.item.lesson.known' : 'div.item.lesson', {}, sign(known ? 'check' : 'gift'), h(
+    'div', {}, h('b', {}, title), levels.has(about) && h('p', {}, rich(lessons.text(region))), note && soft(note),
+  ));
+}
 
 // ── Animals ───────────────────────────────────────────────────────────────
 
+/** A closed film roll. A tap opens it. */
+export const rollCard = ({ film }, roll) => card(pouch(roll), themeOf(roll).roll, h('span.soft', {}, placeOf(roll)), {
+  kind: 'roll', title: 'Open this film roll', onclick: () => film.tear(roll),
+});
+
 export const friendOf = (id) => FRIENDS.find((f) => f.id === id);
 
-/** One heart for every day you visited. */
-export const hearts = (n, all) => h(
-  'span.hearts',
-  { role: 'img', 'aria-label': `${n} of ${all} hearts` },
-  Array.from({ length: all }, (_, i) => h(i < n ? 'i.on' : 'i', {}, icon('heart'))),
+/** A row of signs, of which some are there already. @param {boolean[]} on */
+const score = (name, mark, on) => h(
+  `span.${name}`,
+  { role: 'img', 'aria-label': `${on.filter(Boolean).length} of ${on.length} ${name}` },
+  on.map((there) => h(there ? 'i.on' : 'i', {}, icon(mark))),
 );
+/** One heart for every day you visited. */
+export const hearts = (n, all) => score('hearts', 'heart', Array.from({ length: all }, (_, i) => i < n));
 
 /** A friend from the farms. @param {{menu:string}} from the menu to come back to */
 export function friendCard({ game: { days }, panels }, id, from) {
@@ -99,19 +110,13 @@ export function friendCard({ game: { days }, panels }, id, from) {
 
 // ── Places and vehicles ───────────────────────────────────────────────────
 
-/** The stars of a region. @param {{earned:boolean}[]} stars */
-const starRow = (stars) => h(
-  'span.stars',
-  { role: 'img', 'aria-label': `${stars.filter((s) => s.earned).length} of ${stars.length} stars` },
-  stars.map(({ earned }) => h(earned ? 'i.on' : 'i', {}, icon('star'))),
-);
-
 /** A region from space. Its ring is gold when you can pass a law or fetch a vehicle there. */
 export function regionCard({ game, panels, view }, { id, name }, here) {
   const { guardians, laws, levels, regions, stars } = game;
   const gift = levels.has('guardians') && guardians.list.some((g) => g.region === id && !g.claimed && !g.left);
   const lesson = here ? calls(game, 'guardians', 'laws', 'stars') : '';
-  return card(fromSpace(view, regions.view(id)), name, stars.open && starRow(stars.of(id)), {
+  const medals = stars.open && score('stars', 'star', stars.of(id).map(({ earned }) => earned));
+  return card(fromSpace(view, regions.view(id)), name, medals, {
     id: `region-${id}`, kind: `region${gift || laws.ready(id) ? '.waits' : ''}${lesson}`, sign: here && 'travel',
     onclick: () => panels.open('region', { region: id }),
   });

@@ -1,9 +1,9 @@
 /** Who wants to talk with you, and every region. The one place to travel from. */
-import { h, button } from '../dom.js';
-import { icon } from '../icons.js';
-import { cards, fold, marked, section } from '../parts.js';
+import { h, button } from '../kit/dom.js';
+import { icon } from '../kit/icons.js';
+import { cards, fold, marked, section } from '../kit/parts.js';
 import { personCard, regionCard } from './cards.js';
-import { REGIONS } from '../../config/content.js';
+import { REGIONS } from '../../config/regions.js';
 
 const MOST = 3; // who want to talk. The others are in their region
 const HERE = 1.6; // steps

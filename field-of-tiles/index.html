@@ -14,7 +14,13 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/screen.css">
 <link rel="stylesheet" href="css/world.css">
-<link rel="stylesheet" href="css/menus.css">
+<link rel="stylesheet" href="css/menus/sheet.css">
+<link rel="stylesheet" href="css/menus/build.css">
+<link rel="stylesheet" href="css/menus/people.css">
+<link rel="stylesheet" href="css/menus/level.css">
+<link rel="stylesheet" href="css/menus/planet.css">
+<link rel="stylesheet" href="css/menus/photos.css">
+<link rel="stylesheet" href="css/menus/lab.css">
 <link rel="stylesheet" href="css/film.css">
 <link rel="stylesheet" href="css/start.css">
 <script type="importmap">{"imports":{"three":"https://cdnjs.cloudflare.com/ajax/libs/three.js/0.180.0/three.module.min.js"}}</script>
@@ -22,6 +28,6 @@
 <body>
 <canvas id="world" aria-label="The planet"></canvas>
 <div id="ui"><div class="boot" id="boot" role="status">Loading planet…</div></div>
-<script type="module" src="js/main.js" onerror="document.getElementById('boot').textContent = 'The game could not load. It needs an internet connection for three.js, its 3D library.'"></script>
+<script type="module" src="js/main.js" onerror="document.getElementById('boot').textContent = 'The game could not load. The first time it needs an internet connection.'"></script>
 </body>
 </html>

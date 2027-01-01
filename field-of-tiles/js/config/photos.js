@@ -1,37 +1,39 @@
-/** Photos: what an animal can be doing when you take one, and the film rolls that ask for it. */
+/** Photos: what an animal can be doing on one, and the film rolls that show it. */
 
 /**
- * Every animal has the first one, also before there are film rolls. `roll` is what a film roll full of them is called.
- * With `light` it only happens then, see DAY in look.js.
+ * The first one you take yourself, when you meet. `roll` is what a film roll full of the others is called, and `foil`
+ * its colour. With `light` you only see it then, see DAY in look.js.
  */
 export const MOMENTS = {
-  HELLO: { icon: 'hello', name: 'Says hello', roll: 'New faces' },
-  DRINK: { icon: 'drink', name: 'Drinking', roll: 'At the water' },
-  PLAY: { icon: 'butterfly', name: 'Playing', roll: 'Free to play' },
-  SLEEP: { icon: 'sleep', name: 'Asleep', roll: 'Sleepyheads' },
-  YAWN: { icon: 'yawn', name: 'Yawning', roll: 'Big yawns' },
-  YOUNG: { icon: 'young', name: 'Little ones', roll: 'Growing up' },
-  GOLDEN: { icon: 'golden', name: 'Golden light', roll: 'The golden hour', light: 'golden' },
-  NIGHT: { icon: 'night', name: 'By night', roll: 'After dark', light: 'night' },
+  HELLO: { icon: 'hello', name: 'Says hello' },
+  DRINK: { icon: 'drink', name: 'Drinking', roll: 'At the water', foil: '#1f9fc4' },
+  PLAY: { icon: 'butterfly', name: 'Playing', roll: 'Free to play', foil: '#ee7d2f' },
+  SLEEP: { icon: 'sleep', name: 'Asleep', roll: 'Sleepyheads', foil: '#6558cf' },
+  YAWN: { icon: 'yawn', name: 'Yawning', roll: 'Big yawns', foil: '#d9506f' },
+  YOUNG: { icon: 'young', name: 'Little ones', roll: 'Growing up', foil: '#5fae33' },
+  GOLDEN: { icon: 'golden', name: 'Golden light', roll: 'The golden hour', foil: '#efb01c', light: 'golden' },
+  NIGHT: { icon: 'night', name: 'By night', roll: 'After dark', foil: '#2c4391', light: 'night' },
 };
 export const HELLO = 'HELLO';
-/** What a roll with different moments is called. */
-export const MIX = 'Everyday life';
+/** A roll with different moments. */
+export const MIX = { icon: 'film', roll: 'Everyday life', foil: '#2f9c7c' };
+/** What the first roll shows: where land is free, somebody can sleep. */
+export const FIRST = 'SLEEP';
 /** Photos on a roll. */
-export const FRAMES = 5;
+export const FRAMES = 3;
 
-/** What the animals of a region show you, and the land in their pictures: a key of CLIMATES in look.js. */
-export const SETS = {
-  europe: { climate: 'meadow', moments: Object.keys(MOMENTS) },
-  africa: { climate: 'savanna', moments: [HELLO, 'DRINK', 'YOUNG'] },
-  mena: { climate: 'desert', moments: [HELLO, 'SLEEP', 'GOLDEN'] },
-  siberia: { climate: 'taiga', moments: [HELLO, 'PLAY', 'NIGHT'] },
-  eastasia: { climate: 'meadow', moments: [HELLO, 'DRINK', 'PLAY'] },
-  southasia: { climate: 'savanna', moments: [HELLO, 'SLEEP', 'YOUNG'] },
-  seasia: { climate: 'jungle', moments: [HELLO, 'DRINK', 'YAWN'] },
-  oceania: { climate: 'steppe', moments: [HELLO, 'PLAY', 'SLEEP'] },
-  northamerica: { climate: 'steppe', moments: [HELLO, 'YAWN', 'YOUNG'] },
-  centralamerica: { climate: 'jungle', moments: [HELLO, 'DRINK', 'NIGHT'] },
-  southamerica: { climate: 'jungle', moments: [HELLO, 'PLAY', 'GOLDEN'] },
-  polar: { climate: 'ice', moments: [HELLO, 'YOUNG', 'NIGHT'] },
+/** The land in the pictures of a region: a key of CLIMATES in look.js. */
+export const LANDS = {
+  europe: 'meadow',
+  africa: 'savanna',
+  mena: 'desert',
+  siberia: 'taiga',
+  eastasia: 'meadow',
+  southasia: 'savanna',
+  seasia: 'jungle',
+  oceania: 'steppe',
+  northamerica: 'steppe',
+  centralamerica: 'jungle',
+  southamerica: 'jungle',
+  polar: 'ice',
 };

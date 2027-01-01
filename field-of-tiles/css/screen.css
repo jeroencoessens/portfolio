@@ -7,13 +7,13 @@
 }
 .hud.open { --beside: 0px; }
 .hud.away { opacity: 0; visibility: hidden; }
-.hud:is(.globe, .cramped) :is(.middle, .bottom, .mission), .hud.open :is(.notes, .rail) { display: none; }
+.hud:is(.globe, .cramped) :is(.middle, .bottom, .missions), .hud.open :is(.notes, .rail) { display: none; }
 
 .bar {
   position: relative; display: flex; align-items: center; gap: 10px; min-height: var(--row); padding: 0 14px;
   border-radius: var(--radius); background: var(--surface); font-weight: 900; line-height: 1.25;
 }
-:is(.resources, .tools, .tip) { box-shadow: 0 var(--depth) var(--lip); }
+:is(.resources, .tools, .tip) { margin-bottom: var(--depth); box-shadow: 0 var(--depth) var(--lip); }
 /* Fills with time or progress. */
 .line {
   position: absolute; left: 14px; right: 14px; bottom: 5px; height: 2px; border-radius: 1px; background: var(--soft);
@@ -29,9 +29,9 @@
 /* Your level: a tile with a ring that fills. */
 @property --xp { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
 .corner {
-  position: relative; display: grid; place-items: center; width: 48px; height: 54px; margin: -3px 0; padding: 0;
-  border: 0; background: none; color: inherit; cursor: pointer; filter: drop-shadow(0 var(--depth) 0 var(--lip));
-  transition: --xp .6s var(--slide);
+  position: relative; display: grid; place-items: center; width: 48px; height: 54px; padding: 0;
+  margin: -3px 0 calc(var(--depth) - 3px); border: 0; background: none; color: inherit; cursor: pointer;
+  filter: drop-shadow(0 var(--depth) 0 var(--lip)); transition: --xp .6s var(--slide);
 }
 .corner::before, .ring { position: absolute; inset: 0; clip-path: var(--hex); background: var(--lip); }
 .corner::before { content: ''; }
@@ -49,22 +49,29 @@
 @keyframes over { from, 8%, 92%, to { opacity: 0; } 16%, 84% { opacity: 1; } }
 @keyframes under { from, to { opacity: 1; } 8%, 92% { opacity: 0; } }
 button.bar { border: 0; color: inherit; cursor: pointer; }
-.mission { gap: 0; white-space: nowrap; }
-.mission .sign { width: auto; height: auto; margin-right: 10px; background: none; color: var(--gold); }
-.mission .words {
-  max-width: 180px; margin-right: 10px; overflow: hidden; transition: max-width .4s var(--slide), margin .4s;
-}
-.mission:is(.brief, .done) .words { max-width: 0; margin: 0; }
+/* What your Partners ask for. A tap unfolds it: first in words, then all of them. */
+.missions { position: relative; display: grid; gap: 4px; }
+.mission { white-space: nowrap; }
+.mission .sign { width: auto; height: auto; background: none; color: var(--gold); }
+.mission .words { max-width: 180px; overflow: hidden; transition: max-width .4s var(--slide), margin .4s; }
 .mission .prize { display: flex; gap: 10px; }
-.mission span:not([hidden]) + .prize { margin-left: 10px; }
 .mission .line { background: var(--gold); }
+:is(.brief .mission, .mission.done) .words { max-width: 0; margin-right: -10px; }
 .mission.done { background: var(--gold); color: var(--gold-ink); }
 .mission.done :is(.sign, .icon) { color: inherit; }
+/* The rarest prize while you are at it. At the end all of them, with a check. */
+.mission:not(.done) :is(.sign > :last-child, .prize > :nth-child(n + 2)) { display: none; }
+.mission.done :is(.sign > :first-child, .words + span) { display: none; }
+.missions:not(.open) .mission + .mission { display: none; }
+.many:not(.open) .mission { margin-bottom: 5px; box-shadow: 0 5px 0 -2px #4a5140; } /* more of them below */
+.open .words + span { margin-left: auto; }
+.missions .count { position: absolute; right: -7px; top: -7px; box-shadow: 0 0 0 2px #1d201a; }
 
 .middle { position: absolute; inset: calc(100% + 8px) 0 auto; display: grid; justify-items: center; gap: 8px; }
 .goal {
-  width: min(420px, 100%); display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 4px 6px 10px 16px;
+  width: min(420px, 100%); display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 4px 6px 4px 14px;
 }
+.goal:has(.steps:not([hidden])) { padding-bottom: 10px; }
 .goal p { font-size: var(--large); }
 .goal b { color: var(--gold); }
 .goal .steps { grid-column: 1 / -1; padding-right: 10px; }
@@ -97,8 +104,7 @@ button.bar { border: 0; color: inherit; cursor: pointer; }
 .tool:disabled { background: none; color: #8d917f; cursor: default; }
 /* On the corner of the icon, which stays in view. */
 .tool .count {
-  position: absolute; right: 1px; top: 1px; min-width: 20px; padding: 0 5px; line-height: 20px;
-  box-shadow: 0 0 0 2px #1d201a;
+  position: absolute; right: 1px; top: 1px; min-width: 20px; padding: 0 5px; box-shadow: 0 0 0 2px #1d201a;
 }
 .rail { position: absolute; top: var(--top); right: var(--edge); }
 
@@ -109,7 +115,8 @@ button.bar { border: 0; color: inherit; cursor: pointer; }
   grid-template-columns: minmax(var(--tool), 1fr) minmax(0, auto) minmax(min-content, 1fr);
 }
 .dock { grid-column: 3; justify-self: end; }
-.question { grid-column: 1; container-type: inline-size; }
+.left { grid-column: 1; }
+.question { container-type: inline-size; }
 .question .icon { color: var(--gold); }
 .question .tool { grid-template-columns: auto auto; align-items: center; }
 .question span { display: none; }
@@ -120,23 +127,23 @@ button.bar { border: 0; color: inherit; cursor: pointer; }
 .actions { grid-column: 2; display: grid; gap: 8px; justify-items: center; }
 .status { --row: 38px; font-size: var(--small); }
 .status .steps { flex: 0 1 120px; min-width: 60px; }
-.status .steps i { height: 8px; }
 .status > .icon { display: none; width: 17px; height: 17px; }
 .status.blocked { background: var(--gold-deep); color: var(--gold-soft); }
 .status.blocked > .icon { display: block; }
 .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.buttons .btn {
-  --depth: 5px;
-  padding: 6px 20px; animation: pop .25s var(--pop);
-}
-.buttons .btn > .icon { width: 24px; height: 24px; }
+:is(.buttons, .other) .btn { padding: 6px 20px; animation: pop .25s var(--pop); }
+:is(.buttons, .other) .btn > .icon { width: 24px; height: 24px; }
+:is(.buttons, .other) .btn > span { display: grid; justify-items: start; line-height: 1.15; } /* the price is below */
 .buttons .btn:disabled { background-color: var(--surface); color: var(--ink); }
 .buttons .btn :is(.amount, small) { font-size: var(--text); }
+.other .btn { min-height: var(--big); padding: 4px 12px 4px 10px; }
+.other .amount { font-size: var(--small); }
 .buttons .pulse { animation: pulse 1.1s infinite; }
 kbd {
   min-width: 24px; padding: 2px 6px; border-radius: 6px; background: #0000002e; text-align: center;
   font: 900 var(--small)/18px Lato, sans-serif;
 }
+@media (hover: none) { kbd { display: none; } }
 
 .stick {
   position: absolute; width: 128px; height: 128px; margin: -64px; border: 3px solid #ffffff40; border-radius: 50%;
@@ -154,7 +161,7 @@ kbd {
 .orbit .back { grid-column: 2; display: grid; justify-items: center; gap: 8px; }
 .orbit .bar { min-height: 34px; font-size: var(--small); }
 .orbit .tools { grid-column: 3; justify-self: end; }
-.orbit .plain { width: 48px; background: none; }
+.orbit .plain { width: 48px; }
 .orbit.title { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .orbit.title .back { grid-column: 1; justify-self: end; }
 .orbit.title .tools { grid-column: 2; }
@@ -190,9 +197,9 @@ kbd {
 /* ── Smaller screens ─────────────────────────────────────── */
 /* What you can do gets a row of its own. */
 @container hud (max-width: 719px) and (orientation: portrait) {
-  .bottom { grid-template-columns: minmax(var(--tool), 1fr) auto; }
+  .bottom { grid-template: auto calc(var(--row) + var(--depth)) / minmax(var(--tool), 1fr) auto; }
   .actions { grid-column: 1 / -1; }
-  .question, .dock { grid-row: 2; }
+  .left, .dock { grid-row: 2; }
   .dock { grid-column: 2; }
 }
 @container hud (max-width: 360px) {
@@ -203,10 +210,13 @@ kbd {
 @media (max-width: 719px) and (orientation: portrait) { /* upright: a menu comes from below */
   .hud { --beside: 0px; }
   .top { display: grid; grid-template-columns: auto minmax(0, 1fr) var(--tool); justify-items: start; }
-  .resources { grid-column: 1 / -1; justify-self: stretch; justify-content: space-between; gap: 8px; }
+  .resources { grid-column: 1 / -1; justify-self: stretch; justify-content: space-evenly; gap: 6px; padding: 0 8px; }
   .corner:not([hidden]) + .resources { grid-column: 2 / -1; }
   .top > :not(.corner, .resources) { grid-column: 1 / -2; max-width: 100%; }
-  .rail { top: calc(var(--top) + var(--row) + 8px); width: var(--tool); flex-direction: column; padding: 4px 0; }
+  .rail {
+    top: calc(var(--top) + var(--row) + var(--depth) + 8px); width: var(--tool); flex-direction: column;
+    padding: 4px 0;
+  }
   .middle { position: static; justify-self: stretch; justify-items: start; }
   .hud.globe.open .top { display: none; } /* the globe needs the space */
   .orbit { grid-template-columns: minmax(0, 1fr) auto; }
@@ -214,8 +224,9 @@ kbd {
   .orbit .tools { grid-column: 2; }
   kbd { display: none; }
 }
+@container hud (max-width: 340px) { .missions:not(.brief) .mission:not(.done) .prize { display: none; } }
 @container hud (max-width: 380px) { /* four amounts next to your level */
-  .resources { gap: 4px; padding: 0 10px; }
+  .resources { gap: 4px; padding: 0 6px; }
   .chip { gap: 4px; font-size: var(--text); }
   .chip .icon { width: 17px; height: 17px; }
   .delta { left: 21px; }
@@ -232,6 +243,6 @@ kbd {
 @media (max-width: 600px) and (orientation: landscape) {
   :root { --tool: 48px; }
 }
-@media (max-width: 700px) and (orientation: landscape) { .top:has(.note) .mission { display: none; } }
+@media (max-width: 700px) and (orientation: landscape) { .top:has(.note) .missions { display: none; } }
 .calm :is(.delta, .chip b) { animation-duration: 1.1s !important; }
 .calm .buttons .pulse { animation: none; outline: 3px solid var(--gold); outline-offset: 3px; }

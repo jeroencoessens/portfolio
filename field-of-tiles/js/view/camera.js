@@ -1,6 +1,6 @@
 /** Follows the player, zooms out and turns into a globe you can spin. */
 import * as THREE from 'three';
-import { turn } from '../sim/vector.js';
+import { turn } from '../sim/planet/vector.js';
 import { calm } from './motion.js';
 
 const CLOSEST = 7, DEFAULT = 13.6, FURTHEST = 75; // units from the player

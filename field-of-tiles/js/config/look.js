@@ -6,9 +6,9 @@
 export const TILES = {
   farm: '#ee2d35', // farm in reach
   farmOutside: '#b84f42',
-  hub: '#b3121f', // hub in reach of an Advisor
-  hubLocked: '#8a1b26', // hub in reach of a Partner only
-  hubOutside: '#7a3a37',
+  hub: '#d4222c', // one you can change: almost as bright
+  hubLocked: '#3a0e14', // it still needs an Advisor
+  hubOutside: '#4c2625',
   ready: '#be7ad6',
   partner: '#6fdd28',
   overviewFarm: '#ff2d35', // every farm on the globe

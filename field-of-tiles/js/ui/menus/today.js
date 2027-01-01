@@ -1,11 +1,10 @@
 /** What a day brings: a few goals, everybody who waits for you, what grows, and something for real life. */
-import { h } from '../dom.js';
-import { duration, full } from '../format.js';
-import { icon } from '../icons.js';
-import { amount, amounts, card, cards, marks, meter, section, setMarks, sign, soft } from '../parts.js';
-import { picture } from '../pictures.js';
-import { closed, effect, friendCard, later, personCard, requestCard, wildCard } from './cards.js';
-import { ACTIONS } from '../../config/content.js';
+import { h, put } from '../kit/dom.js';
+import { duration, full } from '../kit/format.js';
+import { icon } from '../kit/icons.js';
+import { amount, amounts, card, cards, entry, marks, meter, section, sign, soft } from '../kit/parts.js';
+import { picture } from '../kit/pictures.js';
+import { closed, friendCard, later, personCard, requestCard, rollCard, wildCard } from './cards.js';
 import { GOALS, goalText } from '../../config/daily.js';
 
 const NEAR = 12; // steps to a tile for a wild place
@@ -31,7 +30,7 @@ function nextStar({ game: { atlas, stars }, panels, walker }) {
   const { icon: sign, progress, target } = next;
   return h(
     'button.goalrow',
-    { type: 'button', title: 'The next star', onclick: () => panels.open('region', { region, from: FROM }) },
+    { title: 'The next star', onclick: () => panels.open('region', { region, from: FROM }) },
     picture('thing', 'STAR'),
     icon(sign),
     meter(progress / target),
@@ -53,19 +52,19 @@ function goalRow(goal) {
 }
 /** What all of them bring together. */
 function prize({ days: { goals }, econ: { daily } }) {
-  const steps = marks(), done = goals.filter(isDone).length;
-  setMarks(steps, goals.length, done);
-  return h('div.goalrow.prize', { title: 'For all goals of today' }, icon('today'), steps, done < goals.length
-    ? amount('CREDITS', daily.goalCredits, { sign: true }) : icon('check'));
+  const done = goals.filter(isDone).length, steps = marks(goals.length, done);
+  return h('div.goalrow', { title: 'For all goals of today' }, icon('today'), h('b', {}, 'All'), steps,
+    done < goals.length ? amount('CREDITS', daily.goalCredits, { sign: true }) : icon('check'));
 }
 const goals = (app) => h('div.box', {}, app.game.days.goals.map(goalRow),
   app.game.levels.has('CREDITS') && prize(app.game), nextStar(app));
 
 /** Everybody you can do something for right now. */
 function waiting(app) {
-  const { game: { days, levels, requests, talks, wild }, panels } = app;
+  const { game: { days, levels, requests, rolls, talks, wild }, panels } = app;
   const { visitor } = talks, next = levels.has('travel') && talks.next(); // that one lives far away
   const list = [
+    rolls.bag.slice(-1).map((roll) => rollCard(app, roll)), // the newest
     requests.open.map((o) => requestCard(app, o)),
     [visitor && !visitor.done && visitor, next].filter(Boolean).map((who) => personCard(app, who)),
     wild.guests.map((place) => wildCard(app, place)),
@@ -84,7 +83,7 @@ function nature(app, live) {
   const growing = [...wild.places.values()].filter((p) => !p.guest).sort((a, b) => wild.left(a) - wild.left(b));
   const list = growing.map((place) => wildCard(app, place, live));
   if (wild.room) {
-    const site = game.nearest(tile, (t) => game.isSite(t) && game.reach[t] > 0, NEAR);
+    const site = game.nearest(tile, (t) => game.buildings.isSite(t) && game.reach[t] > 0, NEAR);
     const go = site === tile ? () => panels.open('build') : () => trip.guideTo(site);
     const plant = { sign: site === tile ? 'build' : 'walk', tone: 'go', onclick: go };
     list.push(card(sign('plus'), 'Leave a tile to nature', null, site === undefined ? {} : plant));
@@ -94,26 +93,12 @@ function nature(app, live) {
   return section('Wild places', `${wild.places.size} / ${wild.limit}`, cards(list));
 }
 
-function realLife({ game: { days, econ }, panels }) {
-  const acted = marks();
-  setMarks(acted, ACTIONS.length, days.acted.size);
-  const credits = (n) => amount('CREDITS', n, { sign: true });
-  const meals = days.ate ? effect('leaf', String(days.meals)) : credits(econ.daily.mealCredits);
-  return section('In real life', '', h(
-    'div.cards.two',
-    {},
-    card(sign('leaf'), 'I ate plant-based', meals, days.ate
-      ? { sign: 'check', tone: 'go' }
-      : { sign: 'plus', title: 'I had a plant-based meal today', onclick: () => days.eat() }),
-    card(sign('act'), 'Take action', [credits(econ.liberation.activismCredits), acted], {
-      sign: 'next', onclick: () => panels.open('board', { from: FROM }),
-    }),
-  ));
-}
+const realLife = ({ panels }) =>
+  section('In real life', '', entry('act', 'Activism', () => panels.open('activism', { from: FROM })));
 
 export function today(app) {
   const { game } = app;
-  const { days, levels, requests, talks, wild } = game;
+  const { days, levels, requests, rolls, talks, wild } = game;
   let held = false; // a finger is on a button, so leave that button where it is
   let live = [], drawn = '', wait = 0;
   const release = () => { held = false; };
@@ -129,9 +114,7 @@ export function today(app) {
     live = [];
     /** Its own part, or its place until it opens. */
     const part = (id, make) => (levels.has(id) ? make() : levels.soon(id) && closed(app, id, FROM));
-    stack.replaceChildren(...[
-      away(game), goals(app), waiting(app), part('wild', () => nature(app, live)), part('real', () => realLife(app)),
-    ].filter(Boolean));
+    put(stack, away(game), goals(app), waiting(app), part('wild', () => nature(app, live)), realLife(app));
     if (pressed) stack.closest('.sheet')?.querySelector('h2').focus({ preventScroll: true }); // that button is gone
   }
 
@@ -141,8 +124,8 @@ export function today(app) {
     wait = REFRESH;
     const state = JSON.stringify([
       [...wild.places.values()].map((p) => [p.tile, Boolean(p.guest)]), wild.limit,
-      days.count, [...days.visited], days.goals, days.question, days.ate, days.acted.size,
-      requests.open, talks.visitor?.id, talks.count,
+      days.count, [...days.visited], days.goals, days.question,
+      requests.open, rolls.bag, talks.visitor?.id, talks.count,
     ]);
     if (state !== drawn && !held) {
       drawn = state;

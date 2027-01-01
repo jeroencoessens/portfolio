@@ -1,47 +1,68 @@
-/** What film rolls look like, small in a menu and large in the dark room. */
-import { h } from '../dom.js';
-import { icon } from '../icons.js';
-import { picture } from '../pictures.js';
+/** What film rolls and photos look like: small in a menu, and on the whole screen. */
+import { h } from '../kit/dom.js';
+import { icon } from '../kit/icons.js';
+import { picture } from '../kit/pictures.js';
+import { REGIONS } from '../../config/regions.js';
 import { MIX, MOMENTS } from '../../config/photos.js';
 
 export const RATIO = 1.25; // height of a photo by its width
 const GAP = 12, LARGEST = 300; // pixels
 const TAP = 9, SHORT = 450; // pixels that a finger may move during a tap, and milliseconds it may take
+const PETALS = 8;
 
-/** A closed roll. Its size follows from the size of its text. @param {Element} [edge] what you tear off */
-export const pouch = (edge = h('i.edge')) =>
-  h('span.pouch', {}, h('i.mouth'), h('span.foil', {}, h('span.seal', {}, icon('film'))), edge);
+// ── A roll ────────────────────────────────────────────────────────────────
 
-export const themeOf = ({ moment }) => MOMENTS[moment]?.roll ?? MIX;
-
-/** A photo as it will be. @param {{region:string, id:string, moment:string}} photo */
-export const photo = ({ region, id, moment }, alt = '') => picture('photo', { region, id, moment }, alt);
-
-/** A place on the film: the shadow of who you look for, or what you took of it. It is not developed yet. */
-export const frame = ({ region, id, moment }, taken) => h(
-  `span.frame${taken ? '.taken' : ''}`,
-  {},
-  taken ? photo({ region, id, moment }) : picture('animal', id),
-  h('i', {}, icon(taken ? 'check' : MOMENTS[moment].icon)),
-);
-
-/** What an animal does. */
-export const doing = (moment) => h('span.doing', {}, icon(MOMENTS[moment].icon), MOMENTS[moment].name);
-/** Who is on a photo, and what it does. */
-export const caption = (name, moment) => h('figcaption', {}, name && h('b', {}, name), moment && doing(moment));
+/** Its name, sign and colour. */
+export const themeOf = ({ moment }) => MOMENTS[moment] ?? MIX;
+export const placeOf = ({ region }) => REGIONS.find(({ id }) => id === region).name;
 
 /**
- * Places for a few photos in a box, as large as they fit. x and y are in pixels from the middle.
- * @param {number} label pixels under each
+ * A closed roll. Its size follows from the size of its text.
+ * @param {{art?:any, edge?:Element}} [o] what is on it, and what you tear off
  */
-export function spread(n, width, height, label = 0) {
+export const pouch = (roll, { art, edge = h('i.edge') } = {}) => h(
+  'span.pouch',
+  { style: { '--foil': themeOf(roll).foil } },
+  h('i.mouth'),
+  h('span.foil', {}, art ?? h('span.seal', {}, icon(themeOf(roll).icon))),
+  edge,
+);
+/** What is in it, with the film. */
+export const can = (roll) => h(
+  'span.can', { style: { '--foil': themeOf(roll).foil } }, icon(themeOf(roll).icon), h('b', {}, themeOf(roll).roll),
+);
+
+// ── A photo ───────────────────────────────────────────────────────────────
+
+/** @param {{region:string, id:string, moment:string}} photo */
+export const photo = ({ region, id, moment }, alt = '') => picture('photo', { region, id, moment }, alt);
+/** The same one before you know who is on it. */
+export const cover = ({ region, id, moment }) => picture('cover', { region, id, moment });
+/** The place for a photo that you do not have yet. */
+export const gap = (moment) => h('span.gap', { title: MOMENTS[moment].name }, icon(MOMENTS[moment].icon));
+
+/** Who is on a photo and what it does, or only that. */
+export const caption = (name, moment) => h(
+  'figcaption',
+  {},
+  name && h('b', {}, name),
+  h('span.doing', {}, icon(MOMENTS[moment].icon), MOMENTS[moment].name),
+);
+/** A golden flower: it is new in your photobook. */
+export const flower = () => h('i.flower', {}, Array.from({ length: PETALS }, (_, i) =>
+  h('i', { style: { '--turn': `${(360 * i) / PETALS}deg` } })));
+
+// ── On the screen ─────────────────────────────────────────────────────────
+
+/** Places for a few photos in a box, as large as they fit. x and y are in pixels from the middle. */
+export function spread(n, width, height) {
   let best = { w: 0 };
   for (let columns = 1; columns <= n; columns++) {
-    const rows = Math.ceil(n / columns), high = (height - GAP * (rows - 1)) / rows - label;
+    const rows = Math.ceil(n / columns), high = (height - GAP * (rows - 1)) / rows;
     const w = Math.min((width - GAP * (columns - 1)) / columns, high / RATIO, LARGEST);
     if (w > best.w) best = { w, columns, rows };
   }
-  const { w, columns, rows } = best, high = w * RATIO + label;
+  const { w, columns, rows } = best, high = w * RATIO;
   const places = Array.from({ length: n }, (_, i) => {
     const row = Math.floor(i / columns), inRow = Math.min(columns, n - row * columns);
     return {
@@ -50,7 +71,7 @@ export function spread(n, width, height, label = 0) {
       turn: ((i * 37) % 7) * 0.7 - 2.1, // degrees, as if by hand
     };
   });
-  return { w, high, places };
+  return { w, places };
 }
 
 /**
