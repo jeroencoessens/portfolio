@@ -1,0 +1,199 @@
+/* Film rolls: small in the album, and on the whole screen to open and develop them. */
+/* ── A closed roll ───────────────────────────────────────── */
+/* Everything in em, so it is as large as its text. */
+.pouch { position: relative; display: block; flex: none; width: 10em; height: 13em; }
+.pouch > *, .edge { position: absolute; }
+.mouth { inset: 1.1em .5em auto; height: 4em; border-radius: .6em; background: #2b2118; }
+.foil {
+  inset: 2.3em 0 0; display: grid; place-items: center; border-radius: 0 0 .7em .7em;
+  background: linear-gradient(112deg, #f4bd14, #ffcf33 24%, #ffe894 38%, #ffcf33 50%, #f6c01c 72%, #e0a300);
+  box-shadow: inset 0 -.5em #c39200;
+}
+.seal {
+  display: grid; place-items: center; width: 5.4em; height: 6.2em; margin-top: -.5em; clip-path: var(--hex);
+  background: var(--gold-ink); color: var(--gold);
+}
+.seal .icon { width: 3.1em; height: 3.1em; }
+.edge {
+  inset: 0 0 auto; height: 2.3em; border-radius: .5em .5em 0 0; border-bottom: .14em dashed #8f6a00;
+  background: repeating-linear-gradient(90deg, #c3920080 0 .16em, #0000 0 .55em), #f4bd14;
+}
+
+/* ── On film ─────────────────────────────────────────────── */
+/* It has holes along its sides. Who you look for is a shadow, and a photo is a negative until you develop it. */
+.frame, .negative {
+  --hole: #f0d3a64d;
+  position: relative; display: block; aspect-ratio: 1 / 1.25;
+  background:
+    repeating-linear-gradient(#0000 0 3.5%, var(--hole) 0 9%, #0000 0 12.5%) left / 6.5% 100% no-repeat,
+    repeating-linear-gradient(#0000 0 3.5%, var(--hole) 0 9%, #0000 0 12.5%) right / 6.5% 100% no-repeat, #1b120d;
+}
+.frame { overflow: hidden; border-radius: 7%; }
+.frame::before {
+  content: ''; position: absolute; inset: 4% 11%; border-radius: 6%; background: linear-gradient(#b27a48, #6f4527);
+}
+:is(.frame, .negative) > img {
+  position: absolute; left: 11%; top: 4%; width: 78%; max-width: none; height: 92%; border-radius: 5%;
+  background: none; object-fit: cover;
+}
+.frame > img { object-fit: contain; filter: brightness(0); opacity: .5; }
+.frame.taken > img, .negative > img:first-child {
+  object-fit: cover; opacity: 1; filter: invert(1) sepia(.35) saturate(1.4) hue-rotate(-12deg) brightness(.8);
+}
+.frame i {
+  position: absolute; right: 13%; bottom: 6%; display: grid; place-items: center; width: 36%; aspect-ratio: 1;
+  border-radius: 50%; background: #1b120dd9; color: #ffe2b3;
+}
+.frame i .icon { width: 68%; height: 68%; }
+.frame.taken i { background: var(--go); color: var(--go-ink); }
+
+/* What an animal does. */
+.doing { display: inline-flex; align-items: center; gap: 5px; }
+.doing .icon { width: 1.1em; height: 1.1em; }
+
+/* ── The whole screen ────────────────────────────────────── */
+.film {
+  position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; overflow: hidden;
+  padding: var(--top) var(--edge) var(--bottom);
+  background: radial-gradient(circle at 50% 42%, var(--glow), var(--dusk));
+  pointer-events: auto; touch-action: none; animation: dusk .3s;
+}
+@keyframes dusk { from { opacity: 0; } }
+.film:is(.pouched, .wishes) { --glow: #57432b; --dusk: #17110a; }
+.film.dark { --glow: #5c1a12; --dusk: #0d0505; }
+.film.table { --glow: #7b6a4e; --dusk: #2a2217; }
+.film > header { display: flex; align-items: center; gap: 8px; min-height: 46px; padding-left: 8px; }
+.film > header div { flex: 1; }
+.film > header p { display: flex; gap: 4px 12px; color: #e6d9c0; font-size: var(--text); }
+.film > header p:empty { display: none; }
+.stage { position: relative; flex: 1; min-height: 0; margin: 8px 0; }
+.room { position: absolute; inset: 0; }
+.film > footer { display: grid; gap: 10px; width: min(420px, 100%); margin: 0 auto; }
+.film > footer > .btn { min-height: var(--big); font-size: var(--large); }
+.film > footer > .quiet { min-height: 46px; color: #d9cdb6; font-size: var(--text); }
+.film > footer > p { display: flex; align-items: center; justify-content: center; gap: 6px; color: #d9cdb6; }
+.film figcaption {
+  display: grid; justify-items: center; font-size: var(--small); line-height: 1.2; text-align: center;
+}
+.film figcaption .doing { color: #e6d9c0; }
+/* Where to pull. */
+.pull { display: grid; color: #fff; pointer-events: none; animation: pull 1.3s infinite ease-in-out; }
+.pull .icon { width: 34px; height: 34px; filter: drop-shadow(0 2px 3px #000a); }
+
+/* Tear it open. */
+.pouched .room { display: grid; place-items: center; }
+.pouched .pouch {
+  font-size: min(27px, 4.3vh, 6.4vw); filter: drop-shadow(0 .5em .7em #0008); cursor: grab;
+  animation: pop .4s var(--pop);
+}
+.edges { --cut: calc(100% * var(--torn, 0)); inset: 0 0 auto; height: 2.3em; }
+.edges.back { transform: scaleX(-1); }
+.edges .edge:first-child { clip-path: inset(-1em -1em -1em var(--cut)); }
+.edges .edge:last-child {
+  border-bottom-color: #0000; clip-path: inset(-1em calc(100% - var(--cut)) -1em -1em);
+  transform: translateY(calc(-.5em * var(--torn, 0))) rotate(calc(32deg * var(--torn, 0)));
+  transform-origin: var(--cut) 100%;
+}
+.pouched .pull { left: -.2em; top: 1.15em; animation-name: along; animation-duration: 1.9s; }
+.pouched .pull .icon { margin: -17px 0; }
+.open :is(.foil, .mouth) {
+  translate: 0 8em; rotate: -7deg; opacity: 0;
+  transition: translate .5s ease-in, rotate .5s ease-in, opacity .5s ease-in;
+}
+.open .edges { translate: 3em -9em; rotate: 40deg; opacity: 0; transition: translate .5s, rotate .5s, opacity .5s; }
+@keyframes along { 15% { opacity: 1; } 75% { opacity: 1; } from { opacity: 0; } to { left: 80%; opacity: 0; } }
+
+/* What it asks for. */
+.shot { position: absolute; left: 50%; top: 50%; width: var(--w); }
+.shot figcaption { align-content: start; height: var(--label); padding-top: 7px; }
+.shot .frame:not(.taken) i { display: none; } /* its name has it already */
+
+/* Develop it. */
+.above { position: absolute; inset: 0 0 58px; overflow: hidden; } /* the rest is still in the can */
+.reel { position: absolute; left: 50%; top: 0; display: grid; gap: var(--space); margin-top: calc(var(--w) * -.625); }
+.reel::before { /* the film goes on between the photos */
+  content: ''; position: absolute; inset: -1.6em 0 -60vh; border-radius: 10px 10px 0 0; background: #1b120d;
+}
+.negative { width: var(--w); }
+.negative > img:last-of-type {
+  -webkit-mask: radial-gradient(#000 48%, #0000 70%) center / 0% 0% no-repeat;
+  mask: radial-gradient(#000 48%, #0000 70%) center / 0% 0% no-repeat;
+  transition: -webkit-mask-size 1s ease-in, mask-size 1s ease-in;
+}
+.negative.clear > img:last-of-type { -webkit-mask-size: 320% 320%; mask-size: 320% 320%; }
+.negative figcaption {
+  position: absolute; inset: auto 11% 4%; padding: 16px 6px 8px; border-radius: 0 0 8px 8px;
+  background: linear-gradient(#0000, #000c); opacity: 0; transition: opacity .4s .9s;
+}
+.negative.clear figcaption { opacity: 1; }
+.lamp {
+  position: absolute; left: 50%; top: var(--middle); width: calc(var(--w) * 2.3); aspect-ratio: 1;
+  background: radial-gradient(#ffdca0b3, #ff9a4a4d 38%, #0000 70%); transform: translate(-50%, -50%);
+  transition: opacity .25s;
+}
+.can {
+  position: absolute; left: 50%; bottom: 0; width: calc(var(--w) * 1.35); height: 64px; border-radius: 14px;
+  background:
+    linear-gradient(#2b2200, #2b2200) center 6px / 78% 9px no-repeat,
+    linear-gradient(90deg, #c39200, #ffcf33 20%, #ffe894 32%, #ffcf33 46%, #d9a200);
+  box-shadow: 0 -5px 0 #14160f, 0 10px 30px #0009; transform: translateX(-50%);
+}
+.dark .pull { position: absolute; left: 50%; bottom: 84px; margin-left: -17px; }
+@keyframes pull { 50% { transform: translateY(-16px); } }
+
+/* All of them together. */
+.print { position: absolute; left: 50%; top: 50%; width: var(--w); cursor: pointer; }
+.print img {
+  display: block; width: 100%; aspect-ratio: 1 / 1.25; border: calc(var(--w) * .035) solid #fffaf0; border-radius: 3%;
+  object-fit: cover; box-shadow: 0 6px 16px #0008;
+}
+.print figcaption {
+  position: absolute; inset: auto calc(var(--w) * .035) calc(var(--w) * .035); padding: 1.6em .5em .6em;
+  background: linear-gradient(#0000, #000c); font-size: calc(var(--w) * .07); opacity: 0; transition: opacity .2s;
+}
+.print.close figcaption { opacity: 1; }
+/* A golden flower: it is new in your album. */
+.flower { position: absolute; right: -7%; top: -6%; width: 32%; aspect-ratio: 1; filter: drop-shadow(0 2px 2px #0006); }
+.flower i {
+  position: absolute; left: 50%; top: 35%; width: 48%; height: 30%; border-radius: 50%; background: var(--gold);
+  box-shadow: inset 0 0 0 1px #c3920066; transform: rotate(var(--turn)); transform-origin: 0 50%;
+}
+.flower::after { content: ''; position: absolute; inset: 35%; border-radius: 50%; background: #fff3bd; }
+.sum { display: grid; gap: 8px; }
+.sum .meter i { transition: width .3s; }
+.sum .gains { min-height: 28px; font-size: var(--title); opacity: 0; }
+.sum.done .gains { opacity: 1; animation: pop .4s var(--pop); }
+.calm .film { animation: none; }
+
+/* On its side: what you can do stands next to it. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .film { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 230px; gap: 0 14px; }
+  .film > header { grid-column: 1 / -1; }
+  .stage { margin: 0; }
+  .film > footer { align-content: center; }
+  .shown { width: 130px; }
+}
+
+/* ── In the album ────────────────────────────────────────── */
+/* The roll in your camera, or how far the next one is. */
+.strip { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; }
+.strip .frames { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.strip > .btn { grid-column: 1 / -1; }
+.strip > .tally { font-size: var(--text); }
+.strip.bag { grid-template-columns: auto minmax(0, 1fr) auto; }
+.strip.bag > .btn { grid-column: auto; }
+.strip.bag > .btn:not(.square) { min-width: 96px; }
+.strip .pouch { font-size: 4.6px; }
+.strip.empty .pouch { filter: grayscale(1) brightness(.6); }
+button.strip { width: 100%; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.note .pouch { font-size: 2.6px; }
+
+/* All photos of an animal: one large, the others below. */
+.shown { justify-self: center; width: min(240px, 66%); text-align: center; }
+.shown > img { display: block; width: 100%; aspect-ratio: 1 / 1.25; border: 7px solid #fffaf0; border-radius: 8px; }
+.shown figcaption { margin-top: 8px; }
+.shown .frame i { width: 26%; }
+.pictures.prints { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.prints button { padding: 4px; }
+.prints button > img { aspect-ratio: 1 / 1.25; object-fit: cover; }
+.prints .frame { width: 100%; }

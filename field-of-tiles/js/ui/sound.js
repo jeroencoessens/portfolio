@@ -58,6 +58,8 @@ export class Sound {
     game.on('photo', ({ flash }) => {
       if (flash) for (const delay of [0, 0.09]) this.#noise(0.04, 3800, 0.3, delay);
     });
+    game.on('roll', () => this.#chord([2, 5, 7], 0.09, { gain: 0.14, delay: 0.5 }));
+    game.on('rollfull', () => this.#chord([2, 4, 7, 9], 0.08, { gain: 0.16, delay: 0.15 }));
     game.on('subject', () => this.#chord([5, 7, 5], 0.09, { gain: 0.12 }));
     game.on('mission', ({ change }) => {
       if (change === 'start') this.#chord([4, 2], 0.12, { gain: 0.12 });
@@ -80,6 +82,31 @@ export class Sound {
   flight() {
     this.#noise(1.6, 900, 0.08);
     this.#tone(196, { to: 392, time: 1.4, gain: 0.05 });
+  }
+  /** A bit further through the foil, and then it is open. */
+  tear() {
+    this.#noise(0.07, 2600 + Math.random() * 1600, 0.22);
+  }
+  torn() {
+    this.#noise(0.22, 1900, 0.3);
+    this.#chord([2, 4, 7], 0.07, { gain: 0.16, delay: 0.1 });
+  }
+  /** The film turns in its can. */
+  wind() {
+    for (let i = 0; i < 4; i++) this.#noise(0.02, 1500 + i * 250, 0.22, i * 0.045);
+  }
+  /** A photo appears. */
+  develop() {
+    this.#tone(262, { to: 523, time: 0.7, gain: 0.05 });
+    this.#chord([5, 7, 9], 0.1, { gain: 0.08, delay: 0.55 });
+  }
+  slide() {
+    this.#noise(0.12, 900, 0.14);
+  }
+  /** Every sticker is a note higher. @param {number} n */
+  stick(n) {
+    this.#noise(0.04, 1200, 0.16);
+    this.#tone(note(n + 3), { time: 0.16, type: 'triangle', gain: 0.16 });
   }
   /** Crickets, now and then. @param {number} dark 0 to 1 */
   night(dt, dark) {

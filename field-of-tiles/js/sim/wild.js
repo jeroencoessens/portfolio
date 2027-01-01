@@ -77,13 +77,21 @@ export class Wild {
     }
   }
 
-  /** Someone new if possible. Slower places bring rarer animals. */
+  /** What the animal here does right now. */
+  moment({ tile, guest }) {
+    const { playTime, wildlife } = this.game;
+    return wildlife.actAt(wildlife.acts(wildlife.regionOf(tile), guest, tile), playTime);
+  }
+
+  /** Someone on your film roll, or someone new if possible. Slower places bring rarer animals. */
   #guest({ tile, type }) {
-    const { wildlife, random } = this.game;
-    const { species, photographed } = wildlife.regionOf(tile);
-    const here = new Set(this.guests.map((p) => p.guest.id));
-    const isNew = (s) => !photographed.has(s.id) && !here.has(s.id);
-    for (const choice of [species.filter(isNew), species]) {
+    const { wildlife, random, rolls } = this.game;
+    const area = wildlife.regionOf(tile), { species, photographed } = area;
+    const here = new Set(this.guests.map((p) => p.guest.id)), others = species.filter((s) => !here.has(s.id));
+    const wanted = new Set(rolls.wants(area).map(({ id }) => id));
+    for (const choice of [
+      others.filter((s) => wanted.has(s.id)), others.filter((s) => !photographed.has(s.id)), others, species,
+    ]) {
       for (const rarity of RARITIES.slice(RARITIES.indexOf(WILD[type]))) {
         const fitting = choice.filter((s) => s.rarity === rarity);
         if (fitting.length) return fitting[Math.floor(random() * fitting.length)];
@@ -97,16 +105,12 @@ export class Wild {
     const { game } = this;
     const place = this.places.get(tile);
     if (!place?.guest) return false;
-    const { region, spotted, photographed } = game.wildlife.regionOf(tile);
-    const { id } = place.guest;
-    const isNew = !photographed.has(id);
-    spotted.add(id);
-    photographed.add(id);
+    const photo = game.wildlife.take(game.wildlife.regionOf(tile), place.guest, this.moment(place));
     this.places.delete(tile);
     const { steps, pity } = game.econ.wild[place.type];
     game.give('SIGNUPS', game.worth(steps), tile, 'wild');
     game.give('PITY', pity, tile, 'wild');
-    game.emit('photo', { tile, region: region.id, species: place.guest, flash: true, isNew, wild: true });
+    game.emit('photo', { tile, flash: true, wild: true, ...photo });
     return true;
   }
 

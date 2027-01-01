@@ -59,8 +59,26 @@ export class Shape {
     this.pieces = 0;
     this.faces = 0;
     this.detail = detail;
-    /** Places everything that follows as a group. */
-    this.frame = null;
+    this.frame = null; // of the group we are in
+  }
+
+  /**
+   * Places everything that `draw` adds as a group.
+   * @param {{at?:number[], turn?:number[], size?:number, around?:number[]}} o as in add(). It turns and grows around
+   *   a point of the group
+   * @param {(shape:Shape) => void} draw
+   */
+  group({ at = [0, 0, 0], turn = [0, 0, 0], size = 1, around = [0, 0, 0] }, draw) {
+    const outer = this.frame, [x, y, z] = around;
+    const own = new THREE.Matrix4().compose(
+      new THREE.Vector3(at[0] + x, at[1] + y, at[2] + z),
+      new THREE.Quaternion().setFromEuler(euler.set(...turn)),
+      new THREE.Vector3(size, size, size),
+    ).multiply(new THREE.Matrix4().makeTranslation(-x, -y, -z));
+    this.frame = outer ? outer.clone().multiply(own) : own;
+    draw(this);
+    this.frame = outer;
+    return this;
   }
 
   /**

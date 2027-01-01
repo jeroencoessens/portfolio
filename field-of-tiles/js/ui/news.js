@@ -1,15 +1,16 @@
 /** Messages about what just happened, who wants to talk with you, and when a new level comes. */
+import { pouch } from './film/pieces.js';
 import { asker } from './menus/cards.js';
 import { amounts, rich } from './parts.js';
 import { BUILDINGS, VEHICLES } from '../config/content.js';
 import { goalText } from '../config/daily.js';
+import { FRAMES } from '../config/photos.js';
 
 const LONG = 30 * 60; // seconds away after which you first see what happened
 const CLOSE = 18; // steps. From here the arrow shows the way to somebody
 const ENJOY = 2.5; // seconds until a small menu opens by itself
 const SECOND = 2.3; // seconds from the end of the tutorial to the second level
-const SETTLE = 1.2; // seconds for what you just did, before a new level
-const REST = 60; // seconds to play with something new, before the next level comes by itself
+const SETTLE = 1.2; // seconds for what you just did, before any other level
 
 export class News {
   constructor(app) {
@@ -21,7 +22,6 @@ export class News {
     /** Seconds until somebody wants to talk, 0 = nobody. */
     this.inviteIn = this.#greets && !game.talks.count ? 4 : 0;
     this.due = 0; // seconds that a new level waits
-    this.rest = 0; // seconds until it may come
     /** Small menus that open by themselves, one after the other: [name, options]. */
     this.next = [];
     this.wait = 0; // seconds until the first one
@@ -29,18 +29,16 @@ export class News {
 
     game.on('tutorial', ({ text, done, skipped }) => {
       if (text) say(text, { seconds: 6, now: true });
-      if (done) this.rest = SECOND;
       if (done && this.#greets) this.inviteIn = skipped ? 7 : 3;
       if (!skipped) return;
       say('The rules are under :help:Help', { seconds: 6 });
       this.app.hud.tools.bounce('menu');
     });
-    for (const type of ['level', 'lesson']) game.on(type, () => { this.rest = REST; });
     game.on('species', ({ species }) => say(`<b>${species.name}</b>`, { icon: 'eye', minor: true }));
-    game.on('photo', ({ species, isNew, flash }) => {
-      const { photographed, species: all } = game.wildlife.totals();
-      if (flash && isNew) say(`<b>${species.name}</b> ${photographed} / ${all}`, { icon: 'photo' });
-    });
+    game.on('photo', (e) => e.flash && e.isNew && this.#photo(e));
+    game.on('roll', () => game.guide.active === 'rolls' || say('You found a <b>film roll</b>', {
+      icon: pouch(), seconds: 7, action: game.rolls.canOpen && { label: 'Open', go: () => this.app.film.tear() },
+    }));
     game.on('guardian', ({ guardian, change }) => {
       const { kind, name } = VEHICLES[guardian.vehicle], ready = change === 'ready';
       say(`<b>${ready ? guardian.name : name}</b>`, { icon: ready ? 'gift' : kind, seconds: 8 });
@@ -64,6 +62,18 @@ export class News {
     game.on('promoted', () => alone((p) => p.advisor) &&
       say('Your Partner is now an <b>Advisor</b>', { seconds: 8 }));
     game.on('today', (e) => this.#greet(e));
+  }
+
+  /** One more for your album, or for your film roll. */
+  #photo({ region, species: { id, name }, moment }) {
+    const { film, hud: { notes } } = this.app, { rolls, wildlife } = this.game;
+    if (!rolls.includes(region, id, moment)) {
+      const { all, photos } = wildlife.totals();
+      return notes.say(rich(`<b>${name}</b> ${photos} / ${all}`), { icon: 'photo' });
+    }
+    if (!rolls.full) return notes.say(rich(`<b>${name}</b> ${rolls.taken} / ${FRAMES}`), { icon: 'film' });
+    const action = { label: 'Develop', go: () => film.develop() };
+    notes.say(rich('Your <b>film roll</b> is full'), { icon: 'film', seconds: 10, now: true, action });
   }
 
   #later(name, options) {
@@ -107,12 +117,11 @@ export class News {
     const { globe, hud, panels, reveal, trip, view: { rig }, walker } = this.app;
     const { guide, levels, talks, wildlife: { subject } } = this.game;
     if (globe.open || panels.name || trip.open || reveal.wait > 0) return;
-    this.rest -= dt;
-    this.due = levels.due ? this.due + dt : 0;
     if (this.inviteIn > 0 && (this.inviteIn -= dt) <= 0) this.#invite(talks.next());
-    // an animal does not wait, and what your Partner reached is worth a look
-    if (walker.flying || rig.showing || subject || guide.goal || hud.notes.hint) return;
-    if (this.due > SETTLE && this.rest <= 0) return this.levelUp();
+    if (rig.showing) return; // what your Partner reached is worth a look
+    this.due = levels.due ? this.due + dt : 0;
+    if (this.due > (levels.level > 1 ? SETTLE : SECOND)) return this.levelUp();
+    if (walker.flying || subject || guide.goal || hud.notes.hint) return; // an animal does not wait
     if (!this.next.length || (this.wait -= dt) > 0) return;
     this.wait = ENJOY;
     panels.open(...this.next.shift());

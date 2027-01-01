@@ -26,14 +26,17 @@
   padding-right: var(--beside);
 }
 .resources { gap: 14px; cursor: pointer; }
-/* Your level, in a ring that fills. */
-@property --xp { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
-.xp {
-  display: grid; place-items: center; width: 40px; height: 45px; margin: 0 -2px 0 -8px; padding: 0; border: 0;
-  clip-path: var(--hex); background: conic-gradient(var(--go) var(--xp), #ffffff30 0); color: inherit; cursor: pointer;
+/* Your level: a tile with a ring that fills. */
+@property --xp { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+.corner {
+  position: relative; display: grid; place-items: center; width: 48px; height: 54px; margin: -3px 0; padding: 0;
+  border: 0; background: none; color: inherit; cursor: pointer; filter: drop-shadow(0 var(--depth) 0 var(--lip));
   transition: --xp .6s var(--slide);
 }
-.xp .badge { width: 31px; height: 35px; background: #14160f; font-size: var(--text); }
+.corner::before, .ring { position: absolute; inset: 0; clip-path: var(--hex); background: var(--lip); }
+.corner::before { content: ''; }
+.ring { inset: 3px; background: conic-gradient(var(--go) var(--xp), #4a5140 0); }
+.corner .badge { position: relative; width: 31px; height: 35px; background: var(--lip); font-size: var(--text); }
 .chip { position: relative; display: flex; align-items: center; gap: 6px; font-size: var(--large); }
 .chip .icon { width: 20px; height: 20px; color: var(--tint); }
 .chip b { min-width: 2.4ch; }
@@ -192,16 +195,17 @@ kbd {
   .question, .dock { grid-row: 2; }
   .dock { grid-column: 2; }
 }
-/* The resources go when a menu leaves no room for them. */
 @container hud (max-width: 360px) {
   .tip button:not(.btn) .icon { display: none; }
 }
-@container hud (max-width: 310px) { .resources { display: none; } }
+/* The resources go when a menu leaves no room for them. */
+@container hud (max-width: 310px) { :is(.corner, .resources) { display: none; } }
 @media (max-width: 719px) and (orientation: portrait) { /* upright: a menu comes from below */
   .hud { --beside: 0px; }
-  .top { display: grid; grid-template-columns: minmax(0, 1fr) var(--tool); justify-items: start; }
+  .top { display: grid; grid-template-columns: auto minmax(0, 1fr) var(--tool); justify-items: start; }
   .resources { grid-column: 1 / -1; justify-self: stretch; justify-content: space-between; gap: 8px; }
-  .top > :not(.resources) { grid-column: 1; }
+  .corner:not([hidden]) + .resources { grid-column: 2 / -1; }
+  .top > :not(.corner, .resources) { grid-column: 1 / -2; max-width: 100%; }
   .rail { top: calc(var(--top) + var(--row) + 8px); width: var(--tool); flex-direction: column; padding: 4px 0; }
   .middle { position: static; justify-self: stretch; justify-items: start; }
   .hud.globe.open .top { display: none; } /* the globe needs the space */
@@ -209,6 +213,12 @@ kbd {
   .orbit .back { grid-column: 1; justify-items: start; }
   .orbit .tools { grid-column: 2; }
   kbd { display: none; }
+}
+@container hud (max-width: 380px) { /* four amounts next to your level */
+  .resources { gap: 4px; padding: 0 10px; }
+  .chip { gap: 4px; font-size: var(--text); }
+  .chip .icon { width: 17px; height: 17px; }
+  .delta { left: 21px; }
 }
 @media (max-height: 520px) and (orientation: landscape) { /* on its side */
   .middle { position: static; flex: 0 1 300px; justify-items: start; }

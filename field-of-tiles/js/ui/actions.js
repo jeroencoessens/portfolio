@@ -39,7 +39,8 @@ export class Actions {
 
   /** One large button for the most important thing. The rest are tools next to it. */
   #showButtons() {
-    const look = this.list.map((b) => [b.id, b.label, b.main, b.cost?.n, b.disabled, b.pulse].join()).join('|');
+    const look = this.list.map((b) => [b.id, b.label, b.icon, b.tone, b.main, b.cost?.n, b.disabled, b.pulse].join())
+      .join('|');
     if (look !== this.drawn) {
       this.drawn = look;
       const others = this.list.filter((b) => !b.main);

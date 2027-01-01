@@ -84,7 +84,8 @@ export class Quest {
   }
   /** What it brings: the rarest while you are at it, everything at the end. */
   #showPrize(mission, all = false) {
-    const prizes = Object.entries(this.game.missions.reward(mission)).filter(([, n]) => n > 0);
+    const { levels, missions } = this.game;
+    const prizes = Object.entries(missions.reward(mission)).filter(([type, n]) => n > 0 && levels.has(type));
     this.prize.replaceChildren(...amounts(Object.fromEntries(all ? prizes : prizes.slice(0, 1)), { sign: true }));
   }
 }

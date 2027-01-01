@@ -79,8 +79,9 @@ function run(seed) {
     }
     rows.push({
       ...row,
-      freed: game.freed, power: game.powers.SIGNUPS, laws: game.laws.count, photos: game.wildlife.totals().photographed,
-      signups: game.resources.SIGNUPS, votes: game.resources.VOTES, pity: game.resources.PITY,
+      freed: game.freed, power: game.powers.SIGNUPS, laws: game.laws.count, photos: game.wildlife.totals().photos,
+      rolls: game.rolls.developed, signups: game.resources.SIGNUPS, votes: game.resources.VOTES,
+      credits: game.resources.CREDITS, pity: game.resources.PITY,
     });
   }
   return rows;
@@ -93,8 +94,8 @@ const row = (...cells) => console.log(`| ${cells.join(' | ')} |`);
 
 const SHARES = { playing: 'Playing', buildings: 'Buildings', away: 'Hours away', waiting: 'Waiting for you' };
 const COUNTS = {
-  freed: 'Tiles freed', power: 'Signups per step', laws: 'Laws', photos: 'Photos', signups: 'Signups left',
-  votes: 'Votes left', pity: 'Insight left',
+  freed: 'Tiles freed', power: 'Signups per step', laws: 'Laws', photos: 'Photos', rolls: 'Film rolls',
+  signups: 'Signups left', votes: 'Votes left', credits: 'Credits left', pity: 'Insight left',
 };
 const titles = ['Day', ...Object.values(SHARES), ...Object.values(COUNTS)];
 row(...titles);

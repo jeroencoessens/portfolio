@@ -19,9 +19,10 @@ import {
   RESOURCES, SOLID, STYLES, TUTORIAL, VEHICLES, WAYS, WILD,
 } from '../js/config/content.js';
 import { FRIENDS, GOALS, QUESTIONS } from '../js/config/daily.js';
-import { DAY, HOURS } from '../js/config/look.js';
+import { CLIMATES, DAY, HOURS } from '../js/config/look.js';
 import { FARMERS, LOCALS, WORRIES } from '../js/config/farmers.js';
 import { LAWS } from '../js/config/laws.js';
+import { FRAMES, HELLO, MOMENTS, SETS } from '../js/config/photos.js';
 import { COMPLETE, STARS } from '../js/config/stars.js';
 import { EARNS, LAST, PURSE, UNLOCKS, levelOf } from '../js/config/levels.js';
 import { REQUESTS } from '../js/config/requests.js';
@@ -1750,6 +1751,23 @@ export const tests = [
     equal([levels.level, levels.due], [1, false], 'in the tutorial');
   }],
 
+  ['A planet keeps what was open when the levels change, and hears about what is new', () => {
+    const e = structuredClone(standardEconomy), ids = UNLOCKS.map(({ id }) => id), old = saved(newGame({ e }));
+    const load = (levels) => new Game({ sphere, world, econ: e }).load({ ...old, levels });
+    const g = load({ level: 7, xp: 3 }), { levels } = g; // from when Travel was sixth, and Missions ninth
+    equal([levels.level, levels.xp, levels.has('travel'), levels.has('missions')], [7, 3, true, true]);
+    equal([levels.soon('travel'), reopened(g).levels.has('travel')], [false, true], 'it stays open');
+    const news = [];
+    g.on('level', ({ opens }) => news.push(...opens));
+    levels.skipTo(LAST);
+    equal([news.includes('travel'), news.includes('guardians')], [false, true], 'nothing opens twice');
+
+    const open = ids.filter((id) => id !== 'rolls' && levelOf(id) < 15), before = load({ level: 13, xp: 0, open });
+    equal([before.levels.level, before.levels.has('rolls'), before.guide.waiting], [14, true, ['rolls']]);
+    const buttons = KINDS.map(([type]) => levelOf(type));
+    equal(buttons, [...buttons].sort((a, b) => a - b), 'the build menu only grows at its end');
+  }],
+
   ['For a demo everything opens at once, at any moment, with enough to try it', () => {
     const e = structuredClone(standardEconomy);
     const begin = () => new Game({ sphere, world, econ: e, random: mulberry32(7), clock: new Clock() });
@@ -1961,6 +1979,148 @@ export const tests = [
     equal([free(farms[2]), thanks.length], ['done', 3]);
   }],
 
+  ['Every region has its own moments to photograph, and land to do it in', () => {
+    const ids = Object.keys(MOMENTS), parts = DAY.map(({ light }) => light);
+    for (const { icon, name, roll, light = 'day' } of Object.values(MOMENTS)) {
+      ok(icon in ICONS && name && roll && parts.includes(light), name);
+    }
+    equal(Object.keys(SETS).sort(), REGIONS.filter((r) => r.land).map((r) => r.id).sort());
+    for (const [region, { climate, moments }] of Object.entries(SETS)) {
+      ok(climate in CLIMATES && moments[0] === HELLO && moments.every((m) => ids.includes(m)), region);
+      equal(moments.length, region === 'europe' ? ids.length : 3, region);
+    }
+  }],
+
+  ['With film rolls animals show you more, something new first', () => {
+    const { g } = dailyGame(structuredClone(standardEconomy)), { levels, rolls, wildlife } = g;
+    const area = wildlife.regionOf(g.tutorial.home), [fox] = area.species;
+    const acts = () => [...new Set(Array.from({ length: 8 }, (_, i) => wildlife.acts(area, fox, i)).flat())].sort();
+    const all = ({ region: { id }, species }) => species.length * (SETS[id]?.moments.length ?? 0);
+    levels.skipTo(levelOf('rolls') - 1);
+    const { photos, all: simple, species } = wildlife.totals();
+    equal([rolls.on, acts(), photos, simple], [false, [HELLO], 0, species], 'before');
+    levels.skipTo(levelOf('rolls'));
+    equal([acts().length, wildlife.acts(area, fox, 6).length], [area.species.length && 8, 3], 'three in one visit');
+    equal(wildlife.totals().all, wildlife.areas.reduce((n, one) => n + all(one), 0));
+    g.light = 'day';
+    ok(!acts().some((m) => MOMENTS[m].light), 'not in the golden hour or at night');
+    g.light = 'night';
+    ok(acts().includes('NIGHT') && !acts().includes('GOLDEN'), 'now it is');
+
+    const taken = [];
+    g.on('photo', ({ moment, isNew, first }) => taken.push([moment, isNew, first]));
+    for (const moment of SETS.europe.moments.slice(0, 6)) wildlife.take(area, fox, moment);
+    equal(acts(), ['NIGHT'], 'only what you do not have');
+    wildlife.invite({ id: fox.id });
+    wildlife.photograph();
+    equal([taken, acts().length], [[['NIGHT', true, false]], 7], 'and then everything again, in this light');
+
+    const data = saved(g), again = (wild) =>
+      new Game({ sphere, world, econ: g.econ }).load({ ...data, wildlife: wild }).wildlife.totals();
+    equal([again(data.wildlife).photos, again(data.wildlife).photographed], [7, 1], 'after loading');
+    equal(again({ europe: { s: [fox.id, 'wolf'], p: [fox.id] } }).photos, 1, 'one each from before');
+    const broken = { europe: { p: [fox.id, 'gone'], m: { [fox.id]: ['FLY', 'YAWN', 3], gone: ['YAWN'] } } };
+    equal([again(broken).photos, again({ europe: { p: [fox.id], m: 'x' } }).photos], [1, 1], 'damaged');
+  }],
+
+  ['You find film rolls while you play, and each asks for five new photos', () => {
+    const { g } = dailyGame(structuredClone(standardEconomy)), { levels, resources, rolls, wildlife } = g, news = [];
+    const { every, most } = g.econ.rolls, home = wildlife.regionOf(g.tutorial.home), { weights } = g.econ.wildlife;
+    for (const event of ['roll', 'rollopened', 'rollfull', 'developed']) g.on(event, () => news.push(event));
+    const free = (n) => {
+      for (let i = 0; i < n; i++) {
+        const farm = farmInReach(g);
+        g.state[farm] = STATE.READY;
+        g.liberate([farm], 'gift');
+      }
+    };
+    free(every);
+    equal([rolls.bag, rolls.canOpen], [0, false], 'not before its level');
+    levels.skipTo(levelOf('rolls'));
+    free(every - 1);
+    equal([rolls.bag, rolls.left], [0, 1]);
+    free(1);
+    equal([rolls.bag, rolls.canOpen, news.splice(0)], [1, true, ['roll']]);
+    free(every * (most + 1));
+    equal(rolls.bag, most, 'your bag has room for a few');
+
+    wildlife.take(home, home.species[0], 'SLEEP');
+    const themes = new Set();
+    g.light = 'day';
+    for (let i = 0; i < 40; i++) {
+      ok(!MOMENTS[rolls.open().moment]?.light, 'the first one you can do right away');
+      rolls.putBack();
+    }
+    rolls.developed = 1;
+    for (let i = 0; i < 80; i++) {
+      const { frames, moment, region } = rolls.open();
+      ok(region === 'europe' && frames.length === FRAMES, 'from here');
+      ok(frames.every((f) => wildlife.isNew(home, f.id, f.moment)), 'all new');
+      equal(rolls.waitsFor, MOMENTS[moment]?.light ?? null, 'another light');
+      ok(!moment || frames.every((f) => f.moment === moment), 'one theme');
+      equal(new Set(frames.map(({ id }) => id)).size, FRAMES, 'different animals');
+      const rare = frames.map(({ id }) => weights[home.species.find((s) => s.id === id).rarity]);
+      equal(rare, [...rare].sort((a, b) => b - a), 'the rarest one last');
+      themes.add(moment);
+      rolls.putBack();
+    }
+    equal([themes.size, rolls.bag, rolls.current], [8, most, null], 'every theme comes up, and you can put one back');
+    g.light = null;
+
+    // Somebody on it comes by, and shows what you need.
+    wildlife.photograph(false);
+    const roll = rolls.open(), { frames } = roll, on = ({ id, moment }) => id === wildlife.subject?.species.id &&
+      wildlife.subject.acts.includes(moment);
+    ok(frames.some(on), 'at once');
+    wildlife.photograph(false);
+    free(g.econ.rolls.visit);
+    ok(wildlife.subject, 'and again after a while');
+    wildlife.photograph(false);
+    g.emit('landed');
+    ok(wildlife.subject, 'and when you land');
+    for (const frame of frames) {
+      wildlife.subject = null;
+      wildlife.invite({ id: frame.id });
+      ok(rolls.took(frame) || on(frame), frame.moment);
+      for (let t = 0; t < 30; t += 0.5) wildlife.update(0.5); // nobody looks: it is taken anyway
+    }
+    equal([rolls.full, rolls.canOpen, news.filter((event) => event === 'rollfull').length], [true, false, 1]);
+    equal(reopened(g).rolls.toSave(), rolls.toSave(), 'after loading');
+    const before = { ...resources }, { reward } = rolls.develop();
+    for (const [type, n] of Object.entries(reward)) equal(resources[type] - before[type], n, type);
+    equal([rolls.current, rolls.developed, rolls.develop(), news.at(-1)], [null, 2, null, 'developed']);
+
+    rolls.current = { region: 'europe', moment: 'NIGHT', frames: home.species.slice(0, FRAMES)
+      .map(({ id }) => ({ id, moment: 'NIGHT' })) };
+    const comes = ['day', 'golden', 'night'].map((light) => {
+      wildlife.subject = null;
+      g.update(0, { tile: g.tutorial.home, touching: [], light });
+      return wildlife.subject?.acts.includes('NIGHT') ?? false;
+    });
+    equal([comes, rolls.waitsFor], [[false, false, true], null], 'when the night comes');
+
+    const data = saved(g), load = (bad) => new Game({ sphere, world, econ: g.econ }).load({ ...data, rolls: bad });
+    const nothing = { bag: 0, current: null, developed: 0, searched: 0 }, [one] = frames;
+    const short = { region: 'europe', frames: [one] }, strange = Array(FRAMES).fill({ id: 'gone', moment: 'YAWN' });
+    for (const bad of [undefined, 'x', [3], { bag: -1, current: 7 }, { current: short }, {
+      current: { region: 'europe', frames: strange },
+    }, { current: { region: 'nowhere', frames } }]) equal(load(bad).rolls.toSave(), nothing, JSON.stringify(bad));
+  }],
+
+  ['A film roll waits when you have nearly every photo around you', () => {
+    const { g } = dailyGame(structuredClone(standardEconomy)), { levels, rolls, wildlife } = g;
+    const fill = (area) => {
+      for (const moment of wildlife.momentsIn(area)) for (const one of area.species) wildlife.take(area, one, moment);
+    };
+    levels.skipTo(levelOf('rolls'));
+    rolls.find();
+    equal([rolls.where, rolls.canOpen], ['here', true]);
+    fill(wildlife.regionOf(g.tutorial.home));
+    equal([rolls.where, rolls.canOpen, rolls.open(), rolls.bag], ['elsewhere', false, null, 1]);
+    wildlife.areas.forEach(fill);
+    equal(rolls.where, null, 'every photo there is');
+  }],
+
   ['Requests and the taste of animals are complete', () => {
     const looks = Object.values(STYLES).flat();
     const animals = REGIONS.flatMap((r) => r.species.map((s) => ({ ...s, region: r.id })));
@@ -1994,6 +2154,7 @@ export const tests = [
     };
     const guests = (look, n) => [...new Set(Array.from({ length: n }, () => visitor(look)))].sort();
     equal(guests('AUTUMN', 40), ['boar', 'hedgehog', 'wolf'], 'all three that like autumn');
+    g.wildlife.photograph();
     area.spotted.delete('hedgehog');
     equal(guests('AUTUMN', 40), ['boar', 'wolf'], 'only if you spotted them');
     for (const id of ['boar', 'wolf']) area.spotted.delete(id);

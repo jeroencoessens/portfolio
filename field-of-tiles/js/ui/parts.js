@@ -223,14 +223,14 @@ export function press(button) {
 
 /**
  * Buttons of which one is chosen.
- * @param {{id:any, name:any}[]} options the name can also be a picture
+ * @param {{id:any, name:any, tone?:string}[]} options the name can also be a picture
  * @param {(id:any) => void} pick
  * @param {'seg'|'pictures'} kind
  */
 export const choice = (label, options, chosen, pick, kind = 'seg') => h(
   `div.${kind}`,
   { role: 'group', 'aria-label': label },
-  options.map(({ id, name }) => h('button', {
+  options.map(({ id, name, tone }) => h(tone ? `button.${tone}` : 'button', {
     type: 'button',
     'aria-pressed': String(id === chosen),
     onclick: (e) => {

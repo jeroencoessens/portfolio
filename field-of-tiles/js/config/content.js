@@ -32,8 +32,8 @@ export const RESOURCES = {
 };
 
 /**
- * How you get each of them and what it is for, the most important first: [icon, name, reason]. The reason is the one
- * in js/sim. The buildings that bring something come first by themselves.
+ * How you get each of them and what it is for, the most important first: [icon, name, reason, what has to be open].
+ * The reason is the one in js/sim. The buildings that bring something come first by themselves.
  */
 export const WAYS = {
   SIGNUPS: {
@@ -42,8 +42,8 @@ export const WAYS = {
   },
   PITY: {
     from: [
-      ['talk', 'Talks', 'talk'], ['heart', 'Friends', 'visit'], ['today', 'Daily goals', 'goal'],
-      ['tile', 'Peaceful tiles', 'learn'],
+      ['talk', 'Talks', 'talk'], ['film', 'Film rolls', 'roll'], ['heart', 'Friends', 'visit'],
+      ['today', 'Daily goals', 'goal'], ['tile', 'Peaceful tiles', 'learn'],
     ],
     to: [
       ['liberate', 'Free tiles', 'liberate'], ['up', 'Better buildings', 'improve'],
@@ -57,14 +57,14 @@ export const WAYS = {
     ],
     to: [
       ['VOTES', 'Laws', 'law'], ['unlock', 'Other looks', 'look'], ['partner', 'New Partners', 'build'],
-      ['partner', 'Advisor levels', 'invest'],
+      ['partner', 'Advisor levels', 'invest', 'ADVISOR'],
     ],
   },
   CREDITS: {
     from: [
       ['mission', 'Missions', 'mission'], ['star', 'Stars', 'star'], ['today', 'All daily goals', 'goal'],
-      ['leaf', 'Plant-based meals', 'meal'], ['act', 'Real actions', 'action'],
-      ['partner', 'Advisor levels', 'levelup'], ['up', 'New levels', 'level'],
+      ['film', 'Film rolls', 'roll'], ['leaf', 'Plant-based meals', 'meal'], ['act', 'Real actions', 'action'],
+      ['partner', 'Advisor levels', 'levelup', 'ADVISOR'], ['up', 'New levels', 'level'],
     ],
     to: [['unlock', 'Special looks', 'look'], ['partner', 'New Partners', 'build']],
   },
@@ -112,10 +112,15 @@ export const WILD = { MEADOW: 'common', THICKET: 'uncommon', WOODLAND: 'rare' };
 /** Buildings you walk around: distance from the middle of the tile, in world units. */
 export const SOLID = { hub: 1.55, city: 1.6, PARTNER: 1.5, ADVISOR: 1.5, NEW_TECH: 1.5, TOWNSHIP: 1.6 };
 
-/** Pictures in the build menu, in this order. Buildings that belong together share one. */
+/** They bring people together, and everything else grows or earns. */
+export const PEOPLE = new Set(['PARTNER', 'ADVISOR']);
+
+/**
+ * Pictures in the build menu, in the order in which they open, so nothing there ever moves. Buildings that belong
+ * together share one.
+ */
 export const KINDS = [
-  ['MEADOW', 'THICKET', 'WOODLAND'], ['FOREST'], ['CROPS'], ['PARTNER', 'ADVISOR'], ['SANCTUARY'], ['TOWNSHIP'],
-  ['RESERVE'], ['NEW_TECH'],
+  ['FOREST'], ['CROPS'], [...PEOPLE], ['SANCTUARY'], Object.keys(WILD), ['TOWNSHIP'], ['RESERVE'], ['NEW_TECH'],
 ];
 export const BUILD_ORDER = KINDS.flat();
 

@@ -8,6 +8,7 @@ import { SLOTS, SaveStore } from './sim/save.js';
 import { Walker } from './sim/walker.js';
 import { generateWorld } from './sim/worldgen.js';
 import { Compass } from './ui/compass.js';
+import { Film } from './ui/film.js';
 import { Globe } from './ui/globe.js';
 import { Haptics } from './ui/haptics.js';
 import { Hints } from './ui/hints.js';
@@ -54,13 +55,14 @@ export class App {
     this.pins = new Pins(this);
     this.globe = new Globe(this);
     this.trip = new Trip(this);
+    this.film = new Film(this);
     this.compass = new Compass(this);
     this.reveal = new Reveal(this);
     this.news = new News(this);
     this.hints = new Hints(this);
     this.start = new Start(this);
     this.layout = new Layout(this);
-    root.append(this.labels.el, this.hud.el, this.globe.el, this.trip.el);
+    root.append(this.labels.el, this.hud.el, this.globe.el, this.trip.el, this.film.el);
     this.input = new Input(this, canvas);
     /** Only used with automatic graphics. */
     this.pace = new Pace([
@@ -82,6 +84,7 @@ export class App {
     window.addEventListener('resize', () => {
       this.view.resize(window.innerWidth, window.innerHeight);
       this.layout.update();
+      this.film.resize();
     });
     window.addEventListener('hashchange', () => readLink(location.hash) && location.reload());
     document.addEventListener('visibilitychange', () => this.save());
@@ -128,6 +131,7 @@ export class App {
   #enter() {
     const { game, hud, labels, pins, reveal, news, hints, sound, haptics } = this;
     this.start.hide();
+    this.film.close({ play: true });
     this.panels.close({ keepFocus: true });
     for (const part of [hud, labels, pins, reveal, news, hints, sound, haptics]) part.attach(game);
     game.on('levelup', ({ partner, quiet }) => !quiet && this.#showReach(partner));
@@ -168,6 +172,7 @@ export class App {
     if (this.playing) this.view.rig.closer = 1; // the whole planet again
     this.playing = this.view.inside = false;
     this.store.playing = null;
+    this.film.close({ play: true });
     this.panels.close({ keepFocus: true });
     this.reveal.close();
     const saves = Array.from({ length: SLOTS }, (_, i) => this.store.read(i)).filter(Boolean);
@@ -293,6 +298,7 @@ export class App {
         flying: walker.flying,
         moving: walker.moving,
         auto: walker.auto,
+        light: this.view.daytime.forPhotos,
       });
     }
     game.clock.ahead += (this.speed - 1) * dt * 1000; // nature keeps up with the test tool
@@ -302,7 +308,11 @@ export class App {
   }
 
   frame(dt) {
-    const { globe, hud, panels, playing, view } = this;
+    const { film, globe, hud, panels, playing, view } = this;
+    if (film.open) { // it covers the world, which waits
+      film.update(dt);
+      return drawPictures();
+    }
     if (playing && !panels.content?.pauses) this.#play(dt);
     if (playing && !globe.open) this.sound.night(dt, view.daytime.light.lamps);
     if (panels.name) view.rig.shake = 0; // the world keeps still behind a menu

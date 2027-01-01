@@ -2,6 +2,7 @@
 import { h, button } from './dom.js';
 import { why } from './parts.js';
 import { pullDown } from './swipe.js';
+import { animal } from './menus/animal.js';
 import { animals } from './menus/animals.js';
 import { board } from './menus/board.js';
 import { build } from './menus/build.js';
@@ -26,8 +27,8 @@ import { travel } from './menus/travel.js';
 
 /** Each one is a function (app, options) that returns a Menu. */
 const MENUS = {
-  animals, board, build, data, done, friend, help, info, lab, level, levelup, menu, question, region, settings, shop,
-  star, supporter, talk, today, travel,
+  animal, animals, board, build, data, done, friend, help, info, lab, level, levelup, menu, question, region, settings,
+  shop, star, supporter, talk, today, travel,
 };
 
 /**

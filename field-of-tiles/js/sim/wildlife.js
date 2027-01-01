@@ -1,13 +1,21 @@
 /** Freeing land reveals species of that region, building brings one out for a photo. */
 import { REGIONS, FILLER_SPECIES, MIN_SPECIES, WILD } from '../config/content.js';
+import { HELLO, MOMENTS, SETS } from '../config/photos.js';
 import { latLonToUnit } from './hexasphere.js';
+import { list } from './save.js';
 import { dot } from './vector.js';
 import { KIND } from './worldgen.js';
+
+const ACTS = 3; // things an animal does during a visit
 
 export class Wildlife {
   constructor(game) {
     this.game = game;
-    /** @type {Map<string, {region:object, species:object[], spotted:Set<string>, photographed:Set<string>}>} */
+    /**
+     * `photographed`: animal -> the moments you have of it.
+     * @type {Map<string, {region:object, species:object[], spotted:Set<string>,
+     *   photographed:Map<string, Set<string>>}>}
+     */
     this.regions = new Map();
     for (const region of REGIONS) {
       const species = [...region.species];
@@ -17,11 +25,12 @@ export class Wildlife {
           species.push(extra);
         }
       }
-      this.regions.set(region.id, { region, species, spotted: new Set(), photographed: new Set() });
+      this.regions.set(region.id, { region, species, spotted: new Set(), photographed: new Map() });
     }
     this.areas = [...this.regions.values()];
     this.area = this.#divide(); // tile -> index of its region
-    this.subject = null; // the animal waiting for its photo: { tile, region, species, left }
+    /** The animal waiting for its photo: { tile, region, species, left, acts, moment }. */
+    this.subject = null;
   }
 
   /** Every tile belongs to the nearest region centre, land to land and sea to sea. */
@@ -83,12 +92,14 @@ export class Wildlife {
     return this.regionOf(tile).species.filter((s) => s.likes.includes(style));
   }
 
-  /** Who comes to look: somebody who likes it here, or else anybody you spotted in this region. */
+  /** Who comes to look: somebody on your film roll, somebody who likes it here, or else anybody you spotted. */
   #visitor(tile) {
-    const { species, spotted } = this.regionOf(tile);
+    const { econ, random, rolls } = this.game, { weights } = econ.wildlife;
+    const area = this.regionOf(tile), { species, spotted } = area;
+    const wanted = rolls.wants(area).map(({ id }) => species.find((s) => s.id === id));
+    if (wanted.length && random() < econ.rolls.chance) return wanted[Math.floor(random() * wanted.length)];
     const known = species.filter((s) => spotted.has(s.id));
     const fans = known.filter((s) => s.likes.includes(this.game.styleAt(tile)));
-    const { weights } = this.game.econ.wildlife;
     return this.#pick(fans.length ? fans : known, (s) => Math.max(1, Math.round(weights[s.rarity])));
   }
 
@@ -99,68 +110,133 @@ export class Wildlife {
     if (!guest && (!this.regionOf(tile).region.land || this.game.random() > this.chance(type, tile))) return;
     this.#comeOut(tile, guest ?? this.#visitor(tile), this.game.econ.wildlife.photoSeconds);
   }
-  /** One comes to you, for a lesson. @param {number} seconds that it waits */
-  invite(seconds) {
+  /** One comes to you, if nobody is there. @param {{id?:string, seconds?:number}} [o] who, and how long it waits */
+  invite({ id, seconds = this.game.econ.wildlife.photoSeconds } = {}) {
     if (this.subject) return;
     const { here } = this.game, { species } = this.regionOf(here);
-    this.#comeOut(here, this.#visitor(here) ?? species.find((s) => s.rarity === 'common'), seconds);
+    const guest = id ? species.find((s) => s.id === id) : this.#visitor(here);
+    this.#comeOut(here, guest ?? species.find((s) => s.rarity === 'common'), seconds);
   }
   #comeOut(tile, species, left) {
     const spot = species ? this.#freeSpot(tile) : -1;
     if (spot < 0) return;
-    this.subject = { tile: spot, region: this.regionOf(tile).region.id, species, left };
+    const area = this.regionOf(tile), acts = this.acts(area, species, Math.floor(this.game.random() * 8));
+    this.subject = { tile: spot, region: area.region.id, species, left, acts, age: 0, moment: acts[0] };
     this.game.emit('subject', { subject: this.subject });
   }
 
+  /** To the south if possible: you look from there, so nothing stands in front of it. */
   #freeSpot(tile) {
-    const { guardians, random, sphere } = this.game;
+    const { guardians, random, sphere } = this.game, north = (t) => sphere.latLon(t)[0];
     for (const steps of [1, 2]) {
       const free = sphere.within(tile, steps).filter((t) => this.game.isOpen(t) && !guardians.at(t));
-      if (free.length) return free[Math.floor(random() * free.length)];
+      const front = free.filter((t) => north(t) < north(tile)), choice = front.length ? front : free;
+      if (choice.length) return choice[Math.floor(random() * choice.length)];
     }
     return -1;
   }
 
+  // ── What it does ──────────────────────────────────────────────────────
+
+  /** What the animals of a region can be doing. Before there are film rolls they only say hello. */
+  momentsIn({ region }) {
+    return this.game.rolls.on ? SETS[region.id]?.moments ?? [] : [HELLO];
+  }
+  /** Is there enough light for it, or little enough? */
+  isLit(moment) {
+    const { light } = MOMENTS[moment];
+    return !light || !this.game.light || light === this.game.light;
+  }
+  isNew({ photographed }, id, moment) {
+    return !photographed.get(id)?.has(moment);
+  }
+  /**
+   * What an animal shows you, one thing after the other: always something new if there is, and soon what your film
+   * roll asks for.
+   * @param {number} from where it begins
+   */
+  acts(area, { id }, from) {
+    const { rolls } = this.game, all = this.momentsIn(area).filter((m) => this.isLit(m));
+    const fresh = all.filter((m) => this.isNew(area, id, m)), choice = fresh.length ? fresh : all;
+    const wanted = rolls.wanted(area, id);
+    const acts = choice.map((_, i) => choice[(from + i) % choice.length]).filter((m) => m !== wanted);
+    if (wanted) acts.splice(from % 2, 0, wanted);
+    return acts.slice(0, ACTS);
+  }
+  /** What it does now. @param {number} age seconds since it began */
+  actAt(acts, age) {
+    return acts[Math.floor((age / this.game.econ.wildlife.photoSeconds) * ACTS) % acts.length];
+  }
+
+  // ── Photos ────────────────────────────────────────────────────────────
+
+  /** Add one to your collection. @returns {object} what the event about it says */
+  take({ photographed, region, spotted }, species, moment) {
+    const { id } = species, first = !photographed.has(id);
+    if (first) photographed.set(id, new Set());
+    const isNew = !photographed.get(id).has(moment);
+    photographed.get(id).add(moment);
+    spotted.add(id);
+    return { region: region.id, species, moment, isNew, first };
+  }
+
   /** @param {boolean} flash with the effect of a camera */
-  photograph(flash = true) {
-    const s = this.subject;
+  photograph(flash = true, moment = this.subject?.moment) {
+    const { subject: s } = this;
     if (!s) return false;
     this.subject = null;
-    const area = this.regions.get(s.region);
-    const isNew = !area.photographed.has(s.species.id);
-    area.spotted.add(s.species.id);
-    area.photographed.add(s.species.id);
-    this.game.emit('photo', { ...s, flash, isNew });
+    this.game.emit('photo', { tile: s.tile, flash, ...this.take(this.regions.get(s.region), s.species, moment) });
     return true;
+  }
+  /** Nobody took it in time: the best of what it did. */
+  #late({ acts, moment, region, species: { id } }) {
+    const area = this.regions.get(region), wanted = this.game.rolls.wanted(area, id);
+    const best = [wanted, ...acts.filter((m) => this.isNew(area, id, m))].find((m) => acts.includes(m));
+    this.photograph(true, best ?? moment);
   }
 
   update(dt) {
-    if (!this.subject) return;
-    this.subject.left -= dt;
-    if (this.subject.left <= 0) this.photograph(true);
+    const { subject: s } = this;
+    if (!s) return;
+    s.left -= dt;
+    s.age += dt;
+    s.moment = this.actAt(s.acts, s.age);
+    if (s.left <= 0) this.#late(s);
   }
 
-  totals() {
-    let species = 0, spotted = 0, photographed = 0;
-    for (const a of this.regions.values()) {
-      species += a.species.length;
-      spotted += a.spotted.size;
-      photographed += a.photographed.size;
-    }
-    return { species, spotted, photographed };
+  /** How many animals there are, and photos: `all` of them, and those you have. */
+  totals(areas = this.areas) {
+    const sum = (count) => areas.reduce((total, area) => total + count(area), 0);
+    return {
+      species: sum((a) => a.species.length),
+      spotted: sum((a) => a.spotted.size),
+      photographed: sum((a) => a.photographed.size),
+      photos: sum((a) => [...a.photographed.values()].reduce((n, moments) => n + moments.size, 0)),
+      all: sum((a) => a.species.length * this.momentsIn(a).length),
+    };
   }
 
+  /** `p` has who you photographed, `m` what they did, for who did more than say hello. */
   toSave() {
     const out = {};
-    for (const [id, a] of this.regions) if (a.spotted.size) out[id] = { s: [...a.spotted], p: [...a.photographed] };
+    for (const [id, { photographed, spotted }] of this.regions) {
+      if (!spotted.size) continue;
+      const more = [...photographed].filter(([, moments]) => moments.size > 1 || !moments.has(HELLO));
+      out[id] = { s: [...spotted], p: [...photographed.keys()] };
+      if (more.length) out[id].m = Object.fromEntries(more.map(([who, moments]) => [who, [...moments]]));
+    }
     return out;
   }
 
   load(data = {}) {
     for (const [id, a] of this.regions) {
-      const known = new Set(a.species.map((s) => s.id));
-      a.spotted = new Set((data[id]?.s ?? []).filter((s) => known.has(s)));
-      a.photographed = new Set((data[id]?.p ?? []).filter((s) => known.has(s)));
+      const { s, p, m } = data[id] ?? {}, known = new Set(a.species.map((one) => one.id));
+      const moments = (who) => list(m?.[who]).filter((one) => SETS[id]?.moments.includes(one));
+      a.spotted = new Set(list(s).filter((who) => known.has(who)));
+      a.photographed = new Map(list(p).filter((who) => known.has(who)).map((who) => {
+        const had = moments(who);
+        return [who, new Set(had.length ? had : [HELLO])];
+      }));
     }
   }
 }

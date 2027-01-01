@@ -5,6 +5,12 @@
 import { LAST, PURSE, UNLOCKS, levelOf } from '../config/levels.js';
 
 const SOON = 3; // levels ahead
+const IDS = UNLOCKS.map(({ id }) => id);
+/** The order from before a planet saved what it had open. */
+const BEFORE = [
+  'planet', 'photos', 'people', 'today', 'wild', 'travel', 'walk', 'looks', 'missions', 'questions', 'better',
+  'guardians', 'laws', 'stars', 'shop', 'real',
+];
 
 /** Event -> the entry under `xp` in economy.js, or nothing. */
 const EARNS = {
@@ -12,6 +18,7 @@ const EARNS = {
   built: ({ type }) => (type === 'PARTNER' || type === 'ADVISOR' ? 'partner' : 'build'),
   levelup: ({ quiet }) => !quiet && 'grow',
   photo: ({ isNew, wild }) => (isNew || wild) && 'photo',
+  developed: () => 'roll',
   talked: () => 'talk',
   goal: () => 'goal',
   mission: ({ change }) => change === 'rewarded' && 'mission',
@@ -28,6 +35,7 @@ export class Levels {
     this.game = game;
     this.level = 1; // the tutorial
     this.xp = 0; // since the last level
+    this.kept = new Set(); // open since before, although its level comes later by now
     for (const [event, what] of Object.entries(EARNS)) game.on(event, (e) => this.#earn(what(e)));
     game.on('tutorial', ({ done }) => { if (done && !this.on) this.level = LAST; });
   }
@@ -41,12 +49,12 @@ export class Levels {
   /** @param {string} id see config/levels.js */
   has(id) {
     const level = levelOf(id);
-    return level === 1 || (this.game.tutorial.done && (!this.on || this.level >= level));
+    return level === 1 || (this.game.tutorial.done && (!this.on || this.level >= level || this.kept.has(id)));
   }
   /** It opens in a few levels, so it has a place in the menus already. */
   soon(id) {
     const ahead = levelOf(id) - this.level;
-    return this.on && this.game.tutorial.done && ahead > 0 && ahead <= SOON;
+    return this.on && this.game.tutorial.done && ahead > 0 && ahead <= SOON && !this.kept.has(id);
   }
   /** Do something at the moment it opens. */
   onOpen(id, then) {
@@ -94,15 +102,16 @@ export class Levels {
   }
   /** Everything at once, to show the game to somebody: without the tutorial and the lessons. */
   openAll() {
-    const { game } = this;
+    const { game } = this, { rolls } = game;
     game.tutorial.skip();
     this.skipTo(LAST);
     game.guide.load([]);
     for (const [type, n] of Object.entries(PURSE)) game.give(type, Math.max(0, n - game.resources[type]), -1, 'level');
+    if (rolls.on && !rolls.bag && !rolls.current) rolls.find();
   }
   #reach(level) {
-    const { game } = this, gift = this.gift(level), { id, also = [], opens = [] } = UNLOCKS[level - 2] ?? {};
-    const news = { level, gift, opens: [id, ...also, ...opens].filter(Boolean) };
+    const { game, kept } = this, gift = this.gift(level), { id, also = [], opens = [] } = UNLOCKS[level - 2] ?? {};
+    const news = { level, gift, opens: [id, ...also, ...opens].filter((one) => one && !kept.delete(one)) };
     this.level = level;
     for (const [type, n] of Object.entries(gift)) game.give(type, n, -1, 'level');
     game.emit('level', news);
@@ -112,12 +121,20 @@ export class Levels {
   // ── Saving ────────────────────────────────────────────────────────────
 
   toSave() {
-    return { level: this.level, xp: this.xp };
+    return { level: this.level, xp: this.xp, open: IDS.filter((id) => this.has(id)) };
   }
-  /** On a planet from before there were levels everything is open. Needs the tutorial to be loaded. */
+  /**
+   * A planet keeps what it has, also when the order changed. On one from before there were levels everything is open.
+   * Needs the tutorial to be loaded.
+   * @returns {string[]} what is open now and was not then
+   */
   load(data) {
-    const { level, xp } = data ?? {};
+    const { level, xp, open } = data ?? {};
     this.level = Number.isInteger(level) && level > 0 ? level : this.game.tutorial.done ? LAST : 1;
     this.xp = Math.max(0, Number(xp) || 0);
+    const had = Array.isArray(open) ? open : BEFORE.slice(0, this.level - 1);
+    while (had.includes(IDS[this.level - 1])) this.level++;
+    this.kept = new Set(had.filter((id) => levelOf(id) > this.level));
+    return this.on ? IDS.filter((id) => this.has(id) && !had.includes(id)) : [];
   }
 }

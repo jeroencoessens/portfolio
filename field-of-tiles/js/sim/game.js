@@ -8,6 +8,7 @@ import { KIND } from './worldgen.js';
 import { STATE } from './states.js';
 import { Missions } from './missions.js';
 import { Wildlife } from './wildlife.js';
+import { Rolls } from './rolls.js';
 import { Guardians } from './guardians.js';
 import { Lessons } from './lessons.js';
 import { Laws } from './laws.js';
@@ -24,9 +25,8 @@ import { Requests } from './requests.js';
 import { Workshop } from './workshop.js';
 import { dayOf } from './clock.js';
 import { hash01 } from './rng.js';
-import { BUILD_ORDER, RESCUED, RESIDENTS, SOLID, START, STYLES, WILD } from '../config/content.js';
+import { BUILD_ORDER, PEOPLE, RESCUED, RESIDENTS, SOLID, START, STYLES, WILD } from '../config/content.js';
 
-const PEOPLE = new Set(['PARTNER', 'ADVISOR']);
 const START_STEPS = 4; // how far from the chosen place the first Partner can be
 
 export class Game {
@@ -78,6 +78,7 @@ export class Game {
     this.supporter = false;
 
     this.here = 0; // where the player stands
+    this.light = null; // there, for photos: see DAY in look.js, null is any
     this.touching = []; // [{ tile, distance }], nearest first. Distance 1 is the edge of the tile
     this.contact = new Map(); // tile -> seconds since its last step
     this.autoTimer = 0; // seconds until auto-walk costs insight again
@@ -86,6 +87,7 @@ export class Game {
     this.lessons = new Lessons(this);
     this.missions = new Missions(this);
     this.wildlife = new Wildlife(this);
+    this.rolls = new Rolls(this);
     this.guardians = new Guardians(this);
     this.regions = new Regions(this);
     this.laws = new Laws(this);
@@ -273,12 +275,17 @@ export class Game {
   /**
    * @param {number} dt seconds
    * @param {{tile:number, touching?:{tile:number,distance:number}[], flying?:boolean, moving?:boolean,
-   *   auto?:boolean}} player auto = auto-walk steers
+   *   auto?:boolean, light?:string|null}} player auto = auto-walk steers
    */
   update(dt, player) {
     this.playTime += dt;
     this.here = player.tile;
     this.touching = player.flying ? [] : (player.touching ?? [{ tile: player.tile, distance: 0 }]);
+    const { light = this.light } = player;
+    if (light !== this.light) {
+      this.light = light;
+      this.emit('light');
+    }
     this.#touchTiles(dt, player.auto);
     this.#earn(dt);
     this.missions.update(dt);
@@ -716,6 +723,7 @@ export class Game {
       partners: [...this.partners.values()].map(({ timer, delay, ...p }) => p),
       missions: this.missions.toSave(),
       wildlife: this.wildlife.toSave(),
+      rolls: this.rolls.toSave(),
       guardians: this.guardians.toSave(),
       looks: this.guardians.looks,
       tutorial: this.tutorial.toSave(),
@@ -766,10 +774,10 @@ export class Game {
     this.freed = Object.values(this.regions.freed).reduce((a, b) => a + b, 0);
     this.missions.load(data.missions);
     this.wildlife.load(data.wildlife);
+    this.rolls.load(data.rolls);
     this.guardians.load(data.guardians, data.looks);
     if (data.tutorial) this.tutorial.load(data.tutorial);
-    this.levels.load(data.levels);
-    this.guide.load(data.guide);
+    this.guide.load(data.guide, this.levels.load(data.levels));
     if (this.clock) this.clock.ahead = Number(data.ahead) || 0;
     this.days.load(data.days);
     this.wild.load(data.wild);

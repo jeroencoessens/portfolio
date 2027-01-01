@@ -42,6 +42,14 @@ export const uniforms = {
   night: { value: 0 }, // how much darker the other side of the globe is, 0 to 1
 };
 
+/** Draw something apart from the world. @param {object} values of some uniforms, only for this */
+export function apart(values, draw) {
+  const before = Object.keys(values).map((key) => [key, uniforms[key].value]);
+  for (const [key, value] of Object.entries(values)) uniforms[key].value = value;
+  draw();
+  for (const [key, value] of before) uniforms[key].value = value;
+}
+
 /** The light of lamps somewhere: of the lantern the player carries, and of everything that stands around. */
 export const LAMPLIGHT = /* glsl */ `
 uniform vec3 player;

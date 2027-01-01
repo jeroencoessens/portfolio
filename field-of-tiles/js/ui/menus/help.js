@@ -30,7 +30,7 @@ export function help(app, { part }) {
   /** What a level opened, with its lesson once more. */
   const unlocked = ({ id, icon: sign, name, text, lesson }) => fold(h('span.effect', {}, icon(sign), name), [
     h('p', {}, rich(fill(text))),
-    lesson && h('div.row', {}, button('Show me', { icon: 'play', onclick() {
+    lesson && h('div.row', {}, button('Show me', { icon: 'play', disabled: !guide.can(id), onclick() {
       guide.again(id);
       panels.close();
     } })),

@@ -1,5 +1,6 @@
 /**
- * What every level opens, from the second one on. Move a line, and it opens earlier or later.
+ * What every level opens, from the second one on. Move a line, and it opens earlier or later: a planet from before
+ * keeps what it has. First everything around your own home, then the whole planet.
  *
  * The rules and the menus ask for an `id`: game.levels.has('photos'). It stands on the level-up screen, with the
  * buildings in `also`. What is in `opens` comes along without a word. `lesson` has the first steps with it, see
@@ -32,10 +33,9 @@ export const UNLOCKS = [
     lesson: [{ go: 'Walk to a <b>green tile</b>', act: 'Build a <b>Meadow</b> here' }],
   },
   {
-    id: 'travel', icon: 'travel', name: 'Travel',
-    text: 'Fly to <b>any place on the planet</b>, for free. Talk with a farmer there, and what works in that ' +
-      'region works everywhere.',
-    lesson: ['Choose a place under :travel:Travel'],
+    id: 'missions', icon: 'mission', name: 'Missions', opens: ['VOTES'],
+    text: 'Help a Partner to become an <b>Advisor</b>, who can change industrial hubs too. Every mission brings ' +
+      ':VOTES:votes.',
   },
   {
     id: 'walk', icon: 'walk', name: 'Auto-walk',
@@ -43,15 +43,16 @@ export const UNLOCKS = [
     lesson: ['Tap :walk:Auto-walk'],
   },
   {
-    id: 'looks', icon: 'unlock', name: 'New looks', opens: ['VOTES'],
-    text: 'Every tile you set free brought you :VOTES:votes too. They unlock <b>other looks</b> for your ' +
-      'buildings.',
-    lesson: [{ go: 'Walk to a <b>green tile</b>', act: 'Unlock a look under :build:Build' }],
+    id: 'rolls', icon: 'film', name: 'Film rolls',
+    text: 'Animals do more than say hello: they play, yawn and fall asleep. A film roll asks for <b>five of these ' +
+      'moments</b>. Take your time.',
+    lesson: ['Open your <b>film roll</b> under :animals:Animals', 'Take its photo when you see :film:'],
   },
   {
-    id: 'missions', icon: 'mission', name: 'Missions', opens: ['CREDITS'],
-    text: 'Help a Partner to become an <b>Advisor</b>, who can change industrial hubs. Each mission brings ' +
-      ':CREDITS:credits, the rarest thing you collect.',
+    id: 'looks', icon: 'unlock', name: 'New looks', opens: ['CREDITS'],
+    text: ':VOTES:Votes unlock <b>other looks</b> for your buildings. The special ones take :CREDITS:credits, the ' +
+      'rarest thing you collect.',
+    lesson: [{ go: 'Walk to a <b>green tile</b>', act: 'Unlock a look under :build:Build' }],
   },
   {
     id: 'questions', icon: 'info', name: 'Questions',
@@ -63,6 +64,12 @@ export const UNLOCKS = [
     id: 'better', icon: 'up', name: 'Better buildings', also: ['TOWNSHIP'],
     text: 'With :PITY:insight you make <b>all buildings of a kind</b> better at once.',
     lesson: [{ go: 'Walk to a <b>green tile</b>', act: 'Tap :up: under :build:Build' }],
+  },
+  {
+    id: 'travel', icon: 'travel', name: 'Travel',
+    text: 'Fly to <b>any place on the planet</b>, for free. Talk with a farmer there, and what works in that ' +
+      'region works everywhere.',
+    lesson: ['Choose a place under :travel:Travel'],
   },
   {
     id: 'guardians', icon: 'gift', name: 'Guardians', opens: ['requests'],
@@ -109,8 +116,9 @@ export const EARNS = [
   ['partner', 'partner', 'Find a Partner'],
   ['grow', 'up', 'A Partner grows'],
   ['photo', 'photo', 'A new photo', 'photos'],
-  ['talk', 'talk', 'Talk with somebody', 'people'],
-  ['goal', 'today', 'A goal of the day', 'today'],
+  ['roll', 'film', 'A film roll', 'rolls'],
+  ['talk', 'talk', 'A good talk', 'people'],
+  ['goal', 'today', 'A daily goal', 'today'],
   ['mission', 'mission', 'A mission', 'missions'],
   ['learn', 'book', 'Learn something', 'today'],
   ['vehicle', 'gift', 'A vehicle', 'guardians'],

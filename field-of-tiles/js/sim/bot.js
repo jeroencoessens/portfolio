@@ -165,6 +165,7 @@ export class Bot {
     const here = this.tile;
 
     if (game.levels.up()) return this.wait(REACTION);
+    if (game.rolls.develop() || game.rolls.open()) return this.wait(REACTION);
 
     const next = game.readyNear()[0] ?? game.nearest(here, (t) => game.state[t] === STATE.READY, 6);
     if (next !== undefined) {

@@ -61,9 +61,23 @@ function levelup() {
   run(0.3);
 }
 
+/** Film rolls: open the next one, or develop the one in your camera. */
+function rolls() {
+  const { film, panels } = app;
+  panels.open('animals', { tab: 'photos' });
+  panels.el.querySelector('.strip .btn').click();
+  for (let i = 0; i < 20 && film.open; i++) {
+    if (!film.el.querySelector('.go')) film.key('Space');
+    else film.el.querySelector('.go').click();
+    run(1.5);
+  }
+  panels.close();
+}
+
 /** Open what the lesson points at. */
 function follow({ tool }) {
-  const { game: { guide }, globe, panels } = app;
+  const { game: { guide, rolls: { waiting } }, globe, panels } = app;
+  if (tool === 'animals' && waiting) return rolls();
   document.querySelector('.tool.calls, .question .calls')?.click();
   run(0.3);
   panels.close();
@@ -103,7 +117,7 @@ export function play(minutes, until = () => false) {
   const events = {};
   for (const type of [
     'built', 'freed', 'levelup', 'promoted', 'mission', 'species', 'photo', 'guardian', 'ready', 'blocked', 'visitor',
-    'talked', 'level', 'lesson',
+    'talked', 'level', 'lesson', 'roll', 'developed',
   ]) {
     game.on(type, (e) => {
       const name = [type, e.change, e.type].filter(Boolean).join(' ');
@@ -122,8 +136,13 @@ export function play(minutes, until = () => false) {
       follow(goal);
       continue;
     }
-    const can = (id) => app.hud.actions.list.some((b) => b.id === id && !b.disabled);
+    if (game.rolls.waiting) {
+      rolls();
+      continue;
+    }
+    const can = (id) => app.hud.actions.list.some((b) => b.id === id && !b.disabled && b.tone !== 'early');
     if (can('photo')) app.act('photo');
+    if (can('meet')) app.act('meet');
     if (can('guardian')) app.act('guardian');
     if (can('talk') && !game.talks.near(app.walker.tile)?.done) app.act('talk'); // you can always talk again
     if (can('liberate')) app.act('liberate');

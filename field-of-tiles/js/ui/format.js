@@ -1,11 +1,11 @@
 /** Numbers and times as text. */
 
-/** 950 → "950", 1234 → "1.2k" */
-export function short(n) {
+/** 950 → "950", 1234 → "1.2k", 12345 → "12.3k", or "12k" in two digits */
+export function short(n, digits = 3) {
   const size = Math.abs(n);
   if (size < 1000) return String(Math.round(n));
   const [value, unit] = size < 1e6 ? [n / 1e3, 'k'] : size < 1e9 ? [n / 1e6, 'M'] : [n / 1e9, 'B'];
-  return `${Math.abs(value) < 100 ? Math.trunc(value * 10) / 10 : Math.trunc(value)}${unit}`;
+  return `${Math.abs(value) < 10 ** (digits - 1) ? Math.trunc(value * 10) / 10 : Math.trunc(value)}${unit}`;
 }
 
 export const full = (n) => Math.round(n).toLocaleString('en-US');

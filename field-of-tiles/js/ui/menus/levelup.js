@@ -16,7 +16,7 @@ const confetti = () => h('div.confetti', {}, Array.from({ length: PIECES }, (_, 
 /** @param {{level:number, gift:object, opens:string[]}} o see js/sim/levels.js */
 export function levelup({ game: { guide }, panels, reveal }, { level, gift, opens: [id] }) {
   const news = UNLOCKS.find((o) => o.id === id), { also = [] } = news ?? {};
-  const shows = id === 'planet' || guide.can(id);
+  const shows = id === 'planet' || (!guide.goal && guide.can(id)); // after the lesson you are in
   let time = 0;
   function go() {
     if (time < LOOK) return;

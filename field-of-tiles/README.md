@@ -41,7 +41,7 @@ The standard is `OUR_CHANGES`, at the top of [`js/config/economy.js`](js/config/
 | **Looks** | one for each building | three. You unlock the second with votes and the third with mission credits, once |
 | **Missions and the shop** | the same on every day | 10% more for every point of power, so they keep up with you |
 | **Votes** | pile up, because there is little to buy | also pass [laws](#laws), and unlock looks |
-| **Mission credits** | come from real actions, and from levels paid with votes | also come from missions, stars, the goals of a day, and every level after the 17th |
+| **Mission credits** | come from real actions, and from levels paid with votes | also come from missions, stars, film rolls, the goals of a day, and every level after the 18th |
 | **The shop** | also sells signups for mission credits | trades one way only, towards what is rarer |
 | **Insight** | may go below zero, 5 for each tile | a real limit, 2 for each tile |
 | **Standing still** | 2 insight a second for each tile | 1 every 2 seconds, and none while auto-walk steers |
@@ -51,30 +51,31 @@ The standard is `OUR_CHANGES`, at the top of [`js/config/economy.js`](js/config/
 | **An Advisor that takes votes** | brings as many mission credits as you have vote power | brings 1 credit for each level |
 | **Something you did in real life** | frees land as often as you press the button | each of the three counts once a day |
 | **Where you build** | only on land you freed | on every free green tile, for 25% less on land you freed |
+| **Photos** | one of every animal | eight of every animal in Europe and three elsewhere, and [film rolls](#photos-and-film-rolls) that ask for them |
 | **What you can do** | everything at once | begins with walking, freeing and a Forest. The rest opens one by one, with your [level](#levels-one-new-thing-at-a-time) |
 
 To make your own numbers the standard, press "Copy JSON" and paste the result there. The Unity values stay below it as the reference, and the preset Unity plays them.
 
 ### What the forecast says about the Unity numbers
 
-Tiles freed after 20 minutes. Each row is the average of 12 automatic runs on four planets, and chance alone can move it by about 6%. All of them begin in Vienna. The automatic player never hesitates, so compare the numbers with each other and not with real players.
+Tiles freed after 20 minutes. Each row is the average of 12 automatic runs on four planets, and chance alone can move it by about 5%. All of them begin in Vienna. The automatic player never hesitates, so compare the numbers with each other and not with real players.
 
 | Change | Tiles freed | Compared with Unity |
 |---|---|---|
-| Unity as shipped | 202 | |
-| No insight debt | 194 | −4% |
-| No insight debt, and 10 insight per tile | 167 | −17% |
-| 10 insight per tile, debt allowed | 191 | −5% |
+| Unity as shipped | 201 | |
+| No insight debt | 199 | −1% |
+| No insight debt, and 10 insight per tile | 162 | −20% |
+| 10 insight per tile, debt allowed | 196 | −2% |
 | No signup power from Partner levels | 172 | −15% |
-| Only one farm at a time (touch distance 1.08) | 192 | −5% |
-| 10 steps per farm instead of 7 | 186 | −8% |
-| Each Partner level 1.6× as expensive, instead of 2× | 217 | +7% |
-| Preset Full game, the standard here | 259 | +28% |
-| The same without levels | 188 | −7% |
+| Only one farm at a time (touch distance 1.08) | 187 | −7% |
+| 10 steps per farm instead of 7 | 186 | −7% |
+| Each Partner level 1.6× as expensive, instead of 2× | 215 | +7% |
+| Preset Full game, the standard here | 259 | +29% |
+| The same without levels | 253 | +26% |
 
-Every level brings a gift, and the automatic player races through about 15 of them in this time. People take two or three days for that.
+The levels hardly change the forecast, because every level brings a gift. The automatic player goes through about 12 of them in this time, where people take two or three days.
 
-**Insight is not a real cost in Unity**, where it is called pity. Liberating may push it below zero without limit: you can end up hundreds of points in debt and nothing happens. That is why doubling the price hardly matters there. Without debt the same price takes 17% of the land. The standard switches debt off, so insight and the real-world actions are a real choice. A talk brings 20 or 40 insight, a visit to a friend 50, and an animal in a wild place up to 100. That is far more than you get by standing still.
+**Insight is not a real cost in Unity**, where it is called pity. Liberating may push it below zero without limit: you can end up hundreds of points in debt and nothing happens. That is why doubling the price hardly matters there. Without debt the same price takes 20% of the land. The standard switches debt off, so insight and the real-world actions are a real choice. A talk brings 20 or 40 insight, a visit to a friend 50, and an animal in a wild place up to 100. That is far more than you get by standing still.
 
 To make this table again, or to compare sets of your own, edit the list at the top of [`tools/compare.mjs`](tools/compare.mjs) and run:
 
@@ -94,23 +95,23 @@ Examples for other days, sessions and numbers are at the top of [`tools/days.mjs
 
 | Numbers | Tiles freed |
 |---|---|
-| Unity (add `28 3 4 '{}'` to the command) | 388, almost all in the first two weeks |
-| The standard (add `28`) | 4,832 |
+| Unity (add `28 3 4 '{}'` to the command) | 399, almost all in the first two weeks |
+| The standard (add `28`) | 5,105 |
 
 In Unity a Partner level never costs more than 6,400. After a while another level is always the best buy, so the automatic player hardly frees land any more. With the standard numbers the price keeps rising, so land stays worth the walk.
 
 ### Four things to collect, one job for each
 
-From what you use all the time to what you save for something special. They join the top of the screen one by one: signups and insight from the start, votes at level 9, mission credits at level 10. A tap on one tells where it comes from and what it is for. On the first day an automatic player who plays three times earns about 54,000 signups, 1,200 insight, 1,200 votes and 3 mission credits.
+From what you use all the time to what you save for something special. They join the top of the screen one by one: signups and insight from the start, votes at level 7, mission credits at level 10. A tap on one tells where it comes from and what it is for. On the first day an automatic player who plays three times earns about 49,000 signups, 1,100 insight, 1,400 votes and 5 mission credits.
 
 Measured over four weeks, with twelve automatic players who also talk and do small requests:
 
 | | Its job | Comes from | Goes to |
 |---|---|---|---|
 | **Signups** | more places | hours away 37%, buildings 32%, steps on farms 22%, wild places 7%, levels 1% | Partner levels 99%. In the first week buildings take 5% |
-| **Insight** | better places | hours away 53%, Townships 45%. In the first days also talks, friends and peaceful tiles | better buildings 90%, New Tech and new Partners 9%, freeing land 1% |
+| **Insight** | better places | hours away 53%, Townships 45%. In the first days also talks, friends, film rolls and peaceful tiles | better buildings 90%, New Tech and new Partners 9%, freeing land 1% |
 | **Votes** | the rules of a region | hours away 47%, buildings 41%, Partner levels 10%, missions 2% | laws 99%, looks 1% |
-| **Mission credits** | something special | stars 37%, missions 34%, levels 15%, the goals of a day 13%. Meals, real actions and the shop come on top | special looks |
+| **Mission credits** | something special | stars 36%, missions 34%, the goals of a day 13%, levels 12%, film rolls 5%. Meals, real actions and the shop come on top | special looks |
 
 The rules behind them, worth keeping when you add something:
 
@@ -120,15 +121,15 @@ The rules behind them, worth keeping when you add something:
 4. **A look never makes you stronger.** So it can be expensive without making the game harder for whoever leaves it.
 5. **Nothing comes from nowhere.** The menu behind a resource names every source and every use that is open, from the list `WAYS` in `js/config/content.js`. A test fails when one is missing.
 
-There is no shortcut. Players who put everything into Partners, into Advisors or into the shop free 7% to 50% less land in four weeks than players who do a bit of everything.
+There is no shortcut. Players who put everything into Partners, into Advisors or into the shop free 6% to 39% less land in four weeks than players who do a bit of everything.
 
 ### What the numbers do not do well yet
 
 - **The land runs out.** With three visits of four minutes a day almost the whole planet is free after about six weeks. After that only the wild places, the friends, the photos and the requests go on.
-- **The numbers grow, the pace does not.** After four weeks a step on a farm brings 31 times as many signups as after the first day, but you still free 90 to 220 tiles a day.
+- **The numbers grow, the pace does not.** After four weeks a step on a farm brings about 30 times as many signups as after the first day, but you still free 95 to 230 tiles a day.
 - **Buildings hardly make you faster.** Somebody who never builds more than people ask for frees only 3% less land, because walking sets the pace. Buildings bring votes, animals and something to look at.
 - **Mission credits run out of uses.** After about ten days an eager player has all six special looks. More looks to choose from would help.
-- **Who plays a lot opens everything on the first day.** The levels are made for short visits. Somebody quick who plays on has all of them after about 18 minutes.
+- **Who plays a lot opens everything on the first day.** The levels are made for short visits. Somebody quick who plays on has all of them after about 27 minutes.
 - **Half of the time is walking.** Other numbers do not change that. The requests give the walk a reason.
 
 ## The whole planet is open
@@ -136,7 +137,7 @@ There is no shortcut. Players who put everything into Partners, into Advisors or
 No place is locked, and no part of the world is finished.
 
 - **You choose where to begin.** The first screen suggests Vienna, with a lot of red land around it. You can also pick one of 56 other cities or tap any place on the planet. They are mostly the less famous ones, such as Sofia, Kigali and Kathmandu. Your first Partner stands on the best free tile nearby, in the same region. A saved planet has the name of the city where it began, and on the title screen you can zoom in and begin somewhere else.
-- **You can go anywhere, for free.** You walk wherever you like from the first minute, and from level 7 you also fly. The menu Travel (V) shows who wants to talk, and every region as a picture from space. A tap on a region opens its page, with its stars and laws, who lives there, and where you can go: 75 cities in all, and your own Partners. On the globe you tap them. The eye there hides all names and faces, for a clear view of the planet.
+- **You can go anywhere, for free.** You walk wherever you like from the first minute, and from level 13 you also fly. The menu Travel (V) shows who wants to talk, and every region as a picture from space. A tap on a region opens its page, with its stars and laws, who lives there, and where you can go: 75 cities in all, and your own Partners. On the globe you tap them. The eye there hides all names and faces, for a clear view of the planet.
 - **Every flight asks first**, wherever you press it. A card then shows where you are going until you stand on the ground, and "Fly back" brings you back. What is close by you can also walk to: "Walk" gives you an arrow.
 - **Where nobody helps you yet, you look for a Partner.** It is all you can build there, so the green button says so. Its menu tells how many tiles you could build on and how many farms you could free, and a golden line on the planet shows the land this Partner would open.
 - **Every region has a guardian with a vehicle from there**, such as a felucca on the Nile or a school bus on the Great Plains. One bus is as fast as another, so this is about how they look. In the shop you choose between the ones you have.
@@ -163,9 +164,9 @@ The numbers are under `lessons` in `js/config/economy.js`, and under "What regio
 
 | Begin in | Tiles after 5 minutes | After 10 minutes |
 |---|---|---|
-| Vienna | 44 | 81 |
-| 53 others, such as Kyiv, Brasília and Kathmandu | 32 to 46 | 55 to 88 |
-| Lisbon, Oaxaca, Panama City | 29 to 34 | 52 to 54 |
+| Vienna | 44 | 79 |
+| 54 others, such as Kyiv, Brasília and Kathmandu | 30 to 46 | 55 to 83 |
+| Lisbon, Oaxaca | 31 to 33 | 52 |
 
 ## Levels: one new thing at a time
 
@@ -179,35 +180,40 @@ What you do brings XP, and every level opens one thing. Until then its button is
 | 4 | **Farmers** who talk with you | A Partner inside your reach |
 | 5 | **Today**: goals and a friend | Sanctuary |
 | 6 | **Wild places** | |
-| 7 | **Travel**: flying | |
+| 7 | **Missions**, Advisors and industrial hubs | Votes |
 | 8 | **Auto-walk** | |
-| 9 | **New looks** | Votes |
-| 10 | **Missions**, Advisors and industrial hubs | Mission credits |
+| 9 | **Film rolls**: animals in many more moments | |
+| 10 | **New looks** | Mission credits |
 | 11 | **Questions** and What if | |
 | 12 | **Better buildings** | Township |
-| 13 | **Guardians** and their vehicles | Small requests |
-| 14 | **Laws** | An Advisor to build |
-| 15 | **Stars** | Reserve |
-| 16 | **Shop** | New Tech |
-| 17 | **In real life**: what you do outside the game | |
-| 18 and up | nothing new, only the gift and a mission credit | |
+| 13 | **Travel**: flying | |
+| 14 | **Guardians** and their vehicles | Small requests |
+| 15 | **Laws** | An Advisor to build |
+| 16 | **Stars** | Reserve |
+| 17 | **Shop** | New Tech |
+| 18 | **In real life**: what you do outside the game | |
+| 19 and up | nothing new, only the gift and a mission credit | |
 
-- **The hexagon at the top left is your level.** Its edge fills with XP. A tap shows how far the next level is, what the next three open, and what brings XP.
-- **A level comes at a quiet moment.** One screen says what is new and gives you the signups of 45 steps on a farm and 30 insight. Then you play with it for at least a minute before the next one comes. Whoever cannot wait taps the hexagon.
+First comes everything around your own Partner, and flying to the rest of the planet only after that.
+
+- **The hexagon in the top left corner is your level.** Its edge fills with XP. A tap shows how far the next level is, what the next three open, and what brings XP.
+- **When the hexagon is full, the next level is there a second or two later.** It waits only while a menu is open, or while the camera shows you around. One screen says what is new and gives you the signups of 45 steps on a farm and 30 insight.
 - **Its button starts a short lesson**, in the game itself and with the same arrow as the tutorial: take this photo, walk to this farmer, build a Meadow here. A lesson waits until it is possible, gives up after a minute, and can be skipped. Under Menu, Help you can do each of them again.
 - **What is closed is hidden or grey.** A button, a resource or a whole menu is hidden, because you would only wonder what it is. Inside a menu that you already use, whatever opens in the next three levels is grey and shows its level, so there is something to look forward to.
 - **No place waits for a level.** You can walk anywhere from the first minute.
-- **An older planet keeps everything open.** The preset Quick demo opens everything right after the tutorial. So does the lab, when you switch off “Open one thing at a time”.
-- **To show the game to somebody**, open Menu, Settings, “Unlock everything”. It skips the tutorial and the lessons, goes to level 17 and gives you enough of everything to try it: `PURSE` in `js/config/levels.js`. You cannot undo it on that planet.
+- **A planet keeps what it had open**, also when you change the order of the levels. On a planet from before there were levels, everything is open. The preset Quick demo opens everything right after the tutorial. So does the lab, when you switch off “Open one thing at a time”.
+- **To show the game to somebody**, open Menu, Settings, “Unlock everything”. It skips the tutorial and the lessons, goes to level 18 and gives you enough of everything to try it: `PURSE` in `js/config/levels.js`. You cannot undo it on that planet.
 
 The level at the end of a day, for four kinds of automatic players who take their time like people do:
 
 | Plays | Day 1 | Day 2 | Day 3 |
 |---|---|---|---|
-| three times 4 minutes, slowly | 8 | 13 | 18 |
-| once 10 minutes, slowly | 7 | 12 | 16 |
-| three times 4 minutes, without photos and talks | 6 | 11 | 16 |
-| three times 4 minutes, quickly | 12 | 20 | 25 |
+| three times 4 minutes, slowly | 7 | 11 | 14 |
+| once 10 minutes, slowly | 6 | 9 | 13 |
+| three times 4 minutes, without photos and talks | 6 | 9 | 13 |
+| three times 4 minutes, quickly | 10 | 16 | 21 |
+
+Somebody slow reaches the missions after about 12 minutes of play, the film rolls after 18 and flying after 30. Somebody quick needs about half of that.
 
 To open something earlier or later, move its line in [`js/config/levels.js`](js/config/levels.js). How much XP everything brings is under `levels` and `xp` in `economy.js`, and in the lab.
 
@@ -222,6 +228,30 @@ Sixteen farmers have a story: five in Europe, and one in each of the eleven othe
 - **Nothing that was said gets lost.** You can stop halfway and go on later. You can read every talk again, next to the person or under Travel, also when somebody who came up to you has left. The game keeps the last 40 of those.
 
 The numbers are under `talks` in `js/config/economy.js` and under "Talking with farmers" in the lab. The Today menu says who to visit next: first somebody from your own region, then the others in the order of the list.
+
+## Photos and film rolls
+
+Animals do more than look into the camera. There are 277 photos of the 79 animals: eight of each in Europe, three of each everywhere else.
+
+| The animal | When |
+|---|---|
+| says hello | always the first photo of an animal |
+| drinks, plays, sleeps or yawns, or has little ones with it | at any time |
+| stands in golden light | around sunrise and sunset |
+| is out by night | when it is dark |
+
+The button at the bottom says what the animal is doing, so you know which photo you get. Every photo of an animal is on its own page under Animals (C), and a tap makes it large.
+
+- **From level 9 you find film rolls**, one for every 15 tiles you free, and never more than three at a time. They cannot be bought, and they never expire.
+- **A roll asks for five photos that you do not have yet**, with one theme, such as Sleepyheads or After dark. You see all five as soon as it is open, so there is no luck in it.
+- **You take every photo yourself.** Somebody on your roll comes by on its own: at once, after every 6 tiles you free, when you land, and when the light is right. For a photo by night, one button lets the sun hurry. Gold and a small film strip on the camera button tell you that it is one for your roll.
+- **You can put a roll back** and open another. The photos you took stay yours.
+- **The album shows where to go.** With nearly every photo around your Partners taken, the next roll waits for a Partner in another region.
+- **You do the best part with your finger.** You tear the roll open along its edge, pull the full film out photo by photo, and watch each one develop from a negative. A developed roll brings 50 insight, 1 mission credit and 15 XP.
+
+With three visits a day an automatic player has about 250 photos after four weeks, and with one visit a day about 210.
+
+The moments, the themes and what the animals of each region show are in `js/config/photos.js`, the rules in `js/sim/rolls.js`, the numbers under `rolls` in `economy.js`. Each picture is taken on a small stage the moment you look at it (`js/view/photos.js`), with land from that region and the right light. So the photos add nothing to what a player has to download.
 
 ## Laws
 
@@ -252,9 +282,9 @@ Every region has stars to earn, in any order. Europe has all five, the other ele
 | 4 | Grow 5 wild places side by side |
 | 5 | Free every red tile |
 
-Each star brings 3 mission credits and 20 XP. A star is a reward and never a gate, so nothing waits for one. You see them from level 15. What you reached before that counts at once and brings its credits.
+Each star brings 3 mission credits and 20 XP. A star is a reward and never a gate, so nothing waits for one. You see them from level 16. What you reached before that counts at once and brings its credits.
 
-An automatic player who comes three times a day has about 10 of the 27 stars after a week, or 17 when it also talks with people, and nearly all of them after five weeks. The stars hardly change the pace: with or without them, the same amount of land is free by then.
+An automatic player who comes three times a day has about 12 of the 27 stars after a week, or 18 when it also talks with people, and nearly all of them after five weeks. The stars hardly change the pace: with or without them, the same amount of land is free by then.
 
 The goals are in `js/config/stars.js`, the numbers under `stars` in `economy.js`. Today (N) shows the next star where you are.
 
@@ -306,7 +336,7 @@ These parts are our own, Unity only had a free gift once a day. All their number
 
 ## Share it
 
-- **One file:** the command below writes `dist/field-of-tiles.html` (3.5 MB), which opens with a double click and can be sent in a chat. Links that carry your numbers only work from a website, so the file offers "Copy JSON" instead.
+- **One file:** the command below writes `dist/field-of-tiles.html` (3.8 MB), which opens with a double click and can be sent in a chat. Links that carry your numbers only work from a website, so the file offers "Copy JSON" instead.
 
   ```bash
   python3 tools/build_single_file.py
@@ -337,7 +367,9 @@ These parts are our own, Unity only had a free gift once a day. All their number
 
 **Another look for a building**: a name and a text in `BUILDINGS`, its id in the list `STYLES` right below it, and a model with the same id in `js/view/models.js`. The build menu shows it as one more picture. What unlocks it stands under `looks` in `economy.js`. All looks of a building cost and earn the same. Animals that live there go in `RESIDENTS` in `js/view/creatures.js`.
 
-**An animal**: add it to a region in `js/config/content.js`, for example `u('otter', 'Eurasian Otter', 'DUCK_POND WETLAND')`, where `c`, `u` and `r` mean common, uncommon and rare. The last part lists the looks of buildings that it likes. Then describe it in `js/view/animals.js`: `otter: rodent({ color: '#7a5a40', len: 1.0, leg: 0.15, tail: ['long', 0.6] })`.
+**An animal**: add it to a region in `js/config/content.js`, for example `u('otter', 'Eurasian Otter', 'DUCK_POND WETLAND')`, where `c`, `u` and `r` mean common, uncommon and rare. The last part lists the looks of buildings that it likes. Then describe it in `js/view/animals.js`: `otter: rodent({ color: '#7a5a40', len: 1.0, leg: 0.15, tail: ['long', 0.6] })`. All its photos follow from that.
+
+**More photos**: add the name of a moment to a region in `SETS`, in `js/config/photos.js`. A new moment is one entry in `MOMENTS` there, with an icon, a name and what a roll full of them is called. How the animal stands, and what is around it, is one entry in `DOES` in `js/view/animals.js`.
 
 **A friend, a story or a question of the day**: all in `js/config/daily.js`. Every fact needs a source that people can open. Add it to `SOURCES` in `js/config/facts.js` first, then use its name. The tests fail when a source is missing.
 
@@ -380,18 +412,21 @@ The planet is what people come for, and they drag and tap in the middle of the s
 
 | Place | What | File in `js/ui/` |
 |---|---|---|
-| Top left | Your level and what you collect, and the mission, which folds to an icon, its number and what it brings. Below them one short message at a time | `resources.js`, `quest.js`, `notes.js` |
+| Top left | Your level, in a corner of its own | `level.js` |
+| Top | What you collect. Below it the mission, which folds to an icon, its number and what it brings, and one short message at a time | `resources.js`, `quest.js`, `notes.js` |
 | Top right | The menus, four at most | `tools.js` |
 | Bottom middle | What you can do here: one coloured button, the rest as small tools beside it | `situation.js`, `actions.js` |
 | Bottom right | What you use while walking: Fly, Auto-walk, Today | `tools.js` |
 | Bottom left | A question, for who is curious | `questions.js` |
 | On the planet | Names and numbers of what is close: four at most, the rest is a small sign until you come nearer | `labels.js` |
 
-**What you do not need yet is not there**, see [Levels](#levels-one-new-thing-at-a-time). A new feature opens at a level of its own.
+**What you do not need yet is not there**, see [Levels](#levels-one-new-thing-at-a-time). A new feature opens at a level of its own. Film rolls are the one thing that takes the whole screen (`film.js`, and the folder `film/`), and the game waits meanwhile.
 
 **A new feature gets a place inside a menu, not a button of its own.** What freed land means, What if and questions belong under Planet. People, and everything about one region, such as its stars and laws, belong under Travel. Wildlife is under Animals, what waits for you under Today, everything else under Menu.
 
 **A menu shows pictures you can tap.** What you tapped is explained in one box below them. The next step is one green button at the foot, always in the same place. Two menus deep is the most.
+
+**A button never moves.** The build menu shows the kinds in the order in which they open, so a new one comes after what you know. Wild places stand on turquoise and a Partner on violet, because they are not like the other buildings.
 
 **An explanation waits behind a question mark**, and lists that you rarely need are folded.
 

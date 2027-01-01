@@ -62,8 +62,9 @@ export const OUR_CHANGES = {
   // You can build on every green tile, for less where you freed the land.
   'build.onlyFreed': false,
   'build.freedDiscount': 0.25,
-  // Something to work towards in every region.
+  // Something to work towards in every region, and for every animal.
   'stars.on': true,
+  'rolls.every': 15,
   // One new thing at a time.
   'levels.on': true,
 };
@@ -214,6 +215,16 @@ export const UNITY_ECONOMY = {
 
   // From here on nothing comes from Unity. A reward in steps is worth that many steps on a farm.
 
+  /** Film rolls, each with five photos to take. */
+  rolls: {
+    every: 0, // tiles you free until you find one. 0 is off
+    most: 3, // closed ones at the same time
+    visit: 6, // tiles you free until somebody on it comes by
+    chance: 0.6, // that who comes out after building is on it
+    pity: 50, // reward
+    credits: 1,
+  },
+
   /** Every building of a kind gets better at once. Paid with insight. */
   workshop: {
     levels: 1, // the highest one. 1 is off
@@ -340,7 +351,7 @@ export const UNITY_ECONOMY = {
   levels: {
     on: false, // otherwise everything is open after the tutorial
     first: 30, // XP from the second level to the third ...
-    more: 3, // ... and this much more for each one after it
+    more: 8, // ... and this much more for each one after it
     growth: 1.1, // price factor per level once everything is open
     steps: 45, // a gift with every level
     pity: 30,
@@ -352,7 +363,8 @@ export const UNITY_ECONOMY = {
     build: 2,
     partner: 5, // a new one
     grow: 3, // one more level for a Partner
-    photo: 5, // of somebody new, or in a wild place
+    photo: 5, // a new one, or in a wild place
+    roll: 15, // developed
     talk: 10,
     goal: 5, // of the day
     mission: 10,

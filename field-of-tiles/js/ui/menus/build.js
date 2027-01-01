@@ -6,11 +6,13 @@ import { amount, badge, choice, iconButton, priceButton, rich, why } from '../pa
 import { picture } from '../pictures.js';
 import { asker } from './cards.js';
 import { partner } from './partner.js';
-import { BUILDINGS, KINDS, STYLES, WILD } from '../../config/content.js';
+import { BUILDINGS, KINDS, PEOPLE, STYLES, WILD } from '../../config/content.js';
 import { levelOf } from '../../config/levels.js';
 
 const percent = (part) => Math.round(100 * part);
 const less = (n) => h('span.tag', { title: 'Cheaper here' }, `−${n}%`);
+/** Nature and people are not like the other buildings, so they have a colour of their own. */
+const toneOf = (type) => (type in WILD ? 'nature' : PEOPLE.has(type) ? 'people' : '');
 /** Put these inside, and nothing else. */
 const fill = (el, ...parts) => el.replaceChildren(...parts.flat(3).filter(Boolean));
 
@@ -80,14 +82,13 @@ function buildings(app, { look: asked }) {
   }
   const tileOf = (k) => seen(k.look, Object.values(signs.get(k)));
 
-  const all = choice('Kinds', kinds.map((k) => ({ id: k, name: tileOf(k) })), kind, (k) => {
+  const all = choice('Kinds', kinds.map((k) => ({ id: k, name: tileOf(k), tone: toneOf(k.id) })), kind, (k) => {
     kind = k;
     showKind();
   }, 'pictures.offers');
   // what comes next. A tap shows how far that is
-  const soon = KINDS.map(([first]) => first).filter((type) => levels.soon(type))
-    .sort((a, b) => levelOf(a) - levelOf(b));
-  all.append(...soon.map((type) => h('button.closed', {
+  const soon = KINDS.map(([first]) => first).filter((type) => levels.soon(type));
+  all.append(...soon.map((type) => h(['button.closed', toneOf(type)].filter(Boolean).join('.'), {
     type: 'button', title: `${BUILDINGS[type].name}, level ${levelOf(type)}`,
     onclick: () => panels.open('level', { from: { menu: 'build' } }),
   }, picture('building', type, BUILDINGS[type].name), badge(levelOf(type)))));
@@ -125,7 +126,7 @@ function buildings(app, { look: asked }) {
   }
 
   function showKind() {
-    const pictures = kind.looks.map((id) => ({ id, name: seen(id, note(id)) }));
+    const pictures = kind.looks.map((id) => ({ id, name: seen(id, note(id)), tone: toneOf(kind.id) }));
     fill(looks, pictures.length > 1 && choice('Looks', pictures, kind.look, (id) => {
       kind.look = id;
       fill(all.children[kinds.indexOf(kind)], tileOf(kind));

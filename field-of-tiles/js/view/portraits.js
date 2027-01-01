@@ -2,14 +2,16 @@
 import * as THREE from 'three';
 import { NOON } from '../config/look.js';
 import { animalGeometry } from './animals.js';
-import { ALL, Batch, instanced, solid, uniforms } from './materials.js';
+import { ALL, Batch, apart, instanced, solid } from './materials.js';
 import { modelGeometry } from './models.js';
 import { Person } from './people.js';
+import { takePhoto } from './photos.js';
 import { PlayerModel } from './player.js';
 import { thing } from './things.js';
 import { vehicle } from './vehicles.js';
 
 const SIZE = 192, FOV = 24;
+const NOWHERE = new THREE.Vector3(1e6, 0, 0); // plants duck near the player, not here
 const box = (from, to) => new THREE.Box3(new THREE.Vector3(...from), new THREE.Vector3(...to));
 
 /**
@@ -40,7 +42,7 @@ const KINDS = {
 };
 
 const cache = new Map();
-const keyOf = (kind, id) => `${kind}:${kind === 'person' ? JSON.stringify(id) : id}`;
+const keyOf = (kind, id) => `${kind}:${typeof id === 'string' ? id : JSON.stringify(id)}`;
 export const drawn = (kind, id) => cache.has(keyOf(kind, id));
 
 let studio;
@@ -48,7 +50,8 @@ function openStudio() {
   if (studio) return studio;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-  renderer.setSize(SIZE, SIZE, false);
+  renderer.shadowMap.enabled = true; // only photos have them
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   const sun = new THREE.DirectionalLight(NOON.sun, Math.PI * 0.95);
   sun.position.set(-2, 4, 3);
@@ -57,13 +60,17 @@ function openStudio() {
 }
 
 /**
- * @param {keyof KINDS} kind
- * @param {string|object} id for a person: how they look, see people.js
+ * @param {keyof KINDS|'photo'} kind
+ * @param {string|object} id for a person: how they look, see people.js. For a photo, see photos.js
  * @returns {string} a data URL
  */
 export function portrait(kind, id) {
   const key = keyOf(kind, id);
-  if (cache.has(key)) return cache.get(key);
+  if (!cache.has(key)) cache.set(key, kind === 'photo' ? takePhoto(openStudio().renderer, id) : take(kind, id));
+  return cache.get(key);
+}
+
+function take(kind, id) {
   const { angle, height, part, draw } = KINDS[kind];
   const { object, fill = 0.86, clean } = draw(id);
   const { renderer, scene, camera } = openStudio();
@@ -76,17 +83,12 @@ export function portrait(kind, id) {
   const distance = (radius / Math.sin(THREE.MathUtils.degToRad(FOV / 2))) * fill;
   camera.position.copy(middle).addScaledVector(direction, distance);
   camera.lookAt(middle);
-  const player = uniforms.player.value.clone(), lamps = uniforms.lamps.value;
-  uniforms.player.value.set(1e6, 0, 0); // plants duck near the player, not here
-  uniforms.lamps.value = 0;
   scene.add(object);
-  renderer.render(scene, camera);
+  renderer.setSize(SIZE, SIZE, false);
+  apart({ player: NOWHERE, lamps: 0 }, () => renderer.render(scene, camera));
   scene.remove(object);
-  uniforms.player.value.copy(player);
-  uniforms.lamps.value = lamps;
   clean?.();
-  cache.set(key, renderer.domElement.toDataURL('image/png'));
-  return cache.get(key);
+  return renderer.domElement.toDataURL('image/png');
 }
 
 /** Free the graphics memory. Finished pictures stay. */

@@ -1,6 +1,7 @@
 /** The screen while you play. Every part has its own file, here they get their place. */
 import { h, animate } from './dom.js';
 import { Actions } from './actions.js';
+import { Level } from './level.js';
 import { Notes } from './notes.js';
 import { Quest } from './quest.js';
 import { Questions } from './questions.js';
@@ -12,16 +13,18 @@ const REFRESH = 0.25; // seconds, for what does not need to be right in every fr
 
 export class Hud {
   constructor(app) {
+    this.level = new Level(app);
     this.resources = new Resources(app);
     this.quest = new Quest(app);
     this.notes = new Notes(app);
     this.tools = new Tools(app);
     this.questions = new Questions(app);
     this.actions = new Actions(app);
-    this.parts = [this.resources, this.quest, this.notes, this.tools, this.questions, this.actions];
+    this.parts = [this.level, this.resources, this.quest, this.notes, this.tools, this.questions, this.actions];
     this.top = h(
       'div.top',
       {},
+      this.level.el,
       this.resources.el,
       this.quest.mission,
       h('div.middle', {}, this.quest.goal, this.notes.el),
@@ -43,6 +46,6 @@ export class Hud {
       this.wait = REFRESH;
       for (const part of this.parts) part.refresh?.();
     }
-    for (const part of this.parts) part.update(dt);
+    for (const part of this.parts) part.update?.(dt);
   }
 }

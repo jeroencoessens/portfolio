@@ -3,7 +3,7 @@ import { h, button } from '../dom.js';
 import { plural } from '../format.js';
 import { amount, card, cards, fold, section, sign, sourceLine } from '../parts.js';
 import { picture } from '../pictures.js';
-import { lessonRow, personCard, wish } from './cards.js';
+import { going, lessonRow, personCard, wish } from './cards.js';
 
 /** What a talk changed, in one line. */
 function outcome({ name }, { partner, tiles }) {
@@ -59,8 +59,11 @@ export function talk(app, { id, from }) {
     ];
   }
 
-  const back = () => region && !app.canTalk(who) &&
-    h('div.row', {}, button(`Fly to ${name}`, { icon: 'plane', onclick: () => trip.goTo(tile) }));
+  function back() {
+    if (!region || app.canTalk(who)) return null;
+    const { onclick, sign: icon, title } = going(app, tile, name);
+    return h('div.row', {}, button(title, { icon, onclick }));
+  }
 
   function next() {
     const other = talks.next();

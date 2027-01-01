@@ -61,12 +61,12 @@ export const LIFE = {
   firefly: '#dcff62',
 };
 
-/** How long a day takes where you are, in minutes: dawn, day, dusk and night, each from an hour. */
+/** A day where you are: dawn, day, dusk and night, with how many minutes each takes and its light for photos. */
 export const DAY = [
-  { from: 5, minutes: 1 },
-  { from: 7.5, minutes: 4.5 },
-  { from: 16.5, minutes: 1.5 },
-  { from: 19.5, minutes: 3 },
+  { from: 5, minutes: 1, light: 'golden' },
+  { from: 7.5, minutes: 4.5, light: 'day' },
+  { from: 16.5, minutes: 1.5, light: 'golden' },
+  { from: 19.5, minutes: 3, light: 'night' },
 ];
 /** The hour at which every visit begins. */
 export const MORNING = 8.5;

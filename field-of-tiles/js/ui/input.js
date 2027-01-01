@@ -86,7 +86,7 @@ export class Input {
       return;
     }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (HELD.has(code)) {
+    if (HELD.has(code) && !this.app.film.open) {
       const arrow = code.startsWith('Arrow');
       if (arrow && target.closest?.('.sheet, .start')) return; // arrows scroll a menu
       this.keys.add(code);

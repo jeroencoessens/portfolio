@@ -19,19 +19,21 @@ function site(game, what) {
 /** The kinds of buildings you have. */
 const mine = (game) => Object.keys(STYLES).filter((type) => game.count(type) > 0);
 const tool = (name) => () => ({ tool: name });
+/** The one that waits for its photo. */
+const animal = ({ wildlife: { subject } }) => subject && { target: subject.tile, button: 'photo' };
 /** You opened a menu. */
 const menu = (name) => ['opened', (e) => e.menu === name];
 
 /**
- * `begin` makes it possible. `show` is where to look: a tile for the arrow, a button at the bottom, or a tool at the
- * edge of the screen, and `what` to begin with in the build menu. It gives nothing when it is not possible. `until`
- * is the event that ends the step.
+ * Without `when` it always makes sense. `begin` makes it possible. `show` is where to look: a tile for the arrow, a
+ * button at the bottom, or a tool at the edge of the screen, and `what` to begin with in the build menu. It gives
+ * nothing when it is not possible. `until` is the event that ends the step.
  */
 export const STEPS = {
   photos: {
-    begin: ({ wildlife }) => wildlife.invite(PATIENCE - 5),
+    begin: ({ wildlife }) => wildlife.invite({ seconds: PATIENCE - 5 }),
     steps: [
-      { show: ({ wildlife: { subject } }) => subject && { target: subject.tile, button: 'photo' }, until: ['photo'] },
+      { show: animal, until: ['photo'] },
       { show: tool('animals'), until: menu('animals') },
     ],
   },
@@ -53,6 +55,14 @@ export const STEPS = {
     }],
   },
   travel: { steps: [{ show: tool('travel'), until: ['landed'] }] },
+  rolls: {
+    when: ({ rolls }) => !rolls.current,
+    begin: ({ rolls }) => rolls.bag || rolls.find(),
+    steps: [
+      { show: ({ rolls }) => rolls.canOpen && { tool: 'animals' }, until: ['rollopened'] },
+      { show: animal, until: ['photo'] },
+    ],
+  },
   walk: {
     steps: [{
       show: (game) => game.resources.PITY > 0 && !game.workingOn().length &&
@@ -123,7 +133,7 @@ export class Guide {
   /** The first one that is possible. */
   #next() {
     this.step = this.time = 0;
-    for (this.active of this.waiting) {
+    for (this.active of this.waiting.filter((id) => this.can(id))) {
       STEPS[this.active].begin?.(this.game);
       this.goal = this.look();
       if (this.goal) return;
@@ -142,8 +152,8 @@ export class Guide {
   }
   /** Is there a lesson about this that can begin right now? */
   can(id) {
-    const { begin, steps: [first] } = STEPS[id] ?? { steps: [] };
-    return Boolean(begin || first?.show(this.game));
+    const { when = () => true, begin, steps: [first] } = STEPS[id] ?? { steps: [] };
+    return Boolean(when(this.game) && (begin || first?.show(this.game)));
   }
   /** This one now, also when you had it before. */
   again(id) {
@@ -166,8 +176,9 @@ export class Guide {
   toSave() {
     return this.waiting;
   }
-  load(data) {
-    this.waiting = list(data).filter((id) => id in STEPS);
+  /** @param {string[]} [news] what opened since this planet was saved */
+  load(data, news = []) {
+    this.waiting = [...new Set([...list(data), ...news])].filter((id) => id in STEPS);
     this.active = this.goal = null;
   }
 }

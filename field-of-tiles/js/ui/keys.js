@@ -59,6 +59,7 @@ export const CONTROLS = [
 
 /** @param {string} code of the key, or 'Help' @returns {boolean} true when it means something */
 export function pressKey(app, code) {
+  if (app.film.open) return app.film.key(code);
   if (app.panels.content?.crown) return false;
   if (app.trip.open) { // it waits for an answer
     if (code === 'Escape') app.trip.cancel();

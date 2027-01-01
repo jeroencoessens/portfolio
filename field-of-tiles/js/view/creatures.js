@@ -9,6 +9,9 @@ const HOME = { near: 1.05, far: 1.65 }; // units from the middle of the tile whe
 const NEAR = 5; // steps around the player with residents
 const FAR = 25; // steps around the player with guests
 const MAX_RESIDENTS = 14;
+/** How whoever waits for a photo moves: hops per second, and how high. Without them it stays where it is. */
+const WAITS = { subject: [1.2, 0.25], guest: [0.7, 0.12], PLAY: [1.7, 0.45], DRINK: [0, 0], SLEEP: [0, 0] };
+const BREATH = 0.03; // how much somebody asleep grows with it
 /** Who lives at a building, by style. */
 const RESIDENTS = {
   SANCTUARY: ['cow', 'pig', 'chicken'],
@@ -26,6 +29,7 @@ const sideways = (up) => new THREE.Vector3(up.y, up.z, up.x);
 /** Something on the surface, looking in a direction. */
 class Creature {
   constructor(id, position, size = 1) {
+    this.id = id;
     this.mesh = new THREE.Mesh(animalGeometry(id), solid);
     this.mesh.castShadow = true;
     this.mesh.matrixAutoUpdate = false;
@@ -35,6 +39,13 @@ class Creature {
     this.up = position.clone().normalize();
     this.front = sideways(this.up);
     this.look(this.front);
+  }
+  /** @param {string} moment see config/photos.js */
+  does(moment) {
+    if (moment === this.moment) return;
+    this.moment = moment;
+    this.mesh.geometry = animalGeometry(this.id, moment);
+    this.scale *= 0.8;
   }
   look(direction) {
     this.front.copy(direction).addScaledVector(this.up, -direction.dot(this.up)).normalize();
@@ -184,13 +195,16 @@ export class Creatures {
     c.draw(this.radius, strolling ? Math.abs(Math.sin(c.hop)) * 0.06 : 0);
   }
 
-  /** Whoever waits for a photo hops and looks at you. */
-  #pose(c, dt, player, speed, height) {
+  /** Whoever waits for a photo looks at you, unless it is busy. */
+  #pose(c, dt, player, moment, usual) {
+    c.does(moment);
+    const [hops, height] = WAITS[moment] ?? WAITS[usual], fresh = c.scale === 0;
     c.scale = Math.min(1, c.scale + dt * 2.5);
     c.hop += dt;
-    const toPlayer = at.copy(player).addScaledVector(c.up, -this.radius);
-    if (toPlayer.lengthSq() > 1) c.look(toPlayer.normalize().lerp(c.front, Math.exp(-dt * 3)));
-    c.draw(this.radius, Math.abs(Math.sin(c.hop * Math.PI * speed)) * height);
+    const toPlayer = at.copy(player).addScaledVector(c.up, -this.radius), turning = fresh ? 1 : hops && dt * 3;
+    if (toPlayer.lengthSq() > 1) c.look(toPlayer.normalize().lerp(c.front, Math.exp(-turning)));
+    const breath = moment === 'SLEEP' ? 1 + Math.sin(c.hop * 2) * BREATH : 1;
+    c.draw(this.radius, Math.abs(Math.sin(c.hop * Math.PI * hops)) * height, breath);
   }
 
   /** @param {{tile:number, player:THREE.Vector3, visible:boolean}} o */
@@ -203,7 +217,8 @@ export class Creatures {
     this.#findGuests(tile);
     this.runners = this.runners.filter((c) => this.#run(c, dt));
     for (const c of this.residents.values()) this.#stroll(c, dt);
-    for (const c of this.guests.values()) this.#pose(c, dt, player, 0.7, 0.12);
-    if (this.subject) this.#pose(this.subject, dt, player, 1.2, 0.25);
+    const { wild, wildlife } = this.game;
+    for (const [t, c] of this.guests) this.#pose(c, dt, player, wild.moment(wild.places.get(t)), 'guest');
+    if (this.subject) this.#pose(this.subject, dt, player, wildlife.subject?.moment, 'subject');
   }
 }

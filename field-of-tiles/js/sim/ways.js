@@ -4,8 +4,9 @@ import { BUILDINGS, STYLES, WAYS } from '../config/content.js';
 /** Reason -> what it brings at once. 0 when these rules do not have it, nothing when it differs. */
 const GAINS = {
   SIGNUPS: (game) => ({ gather: game.worth(1), goal: game.worth(game.econ.daily.goalSteps) }),
-  PITY: ({ econ: { daily, pity, talks } }) => ({
+  PITY: ({ econ: { daily, pity, rolls, talks } }) => ({
     talk: talks.pity, visit: daily.visitPity, goal: daily.goalPity, learn: pity.perTick,
+    roll: rolls.every ? rolls.pity : 0,
   }),
   VOTES: (game) => {
     const { liberation: { activismSteps, activismVotes, votes }, missions } = game.econ;
@@ -14,16 +15,17 @@ const GAINS = {
       action: Math.max(activismVotes, game.worth(activismSteps)),
     };
   },
-  CREDITS: ({ econ: { daily, levels, liberation, missions, stars } }) => ({
+  CREDITS: ({ econ: { daily, levels, liberation, missions, rolls, stars } }) => ({
     mission: missions.credits, star: stars.on ? stars.credits : 0, goal: daily.goalCredits, meal: daily.mealCredits,
     action: liberation.activismCredits, levelup: 1, level: levels.on ? levels.credits : 0,
+    roll: rolls.every ? rolls.credits : 0,
   }),
 };
 
 /** Reason -> what has to be open for it, see config/levels.js. */
 const NEEDS = {
   talk: 'people', visit: 'today', goal: 'today', wild: 'wild', improve: 'better', walk: 'walk', law: 'laws',
-  look: 'looks', mission: 'missions', star: 'stars', meal: 'real', action: 'real', level: 'real',
+  look: 'looks', mission: 'missions', star: 'stars', meal: 'real', action: 'real', level: 'real', roll: 'rolls',
 };
 
 /**
@@ -34,7 +36,7 @@ const NEEDS = {
 /** @param {string} type a key of RESOURCES @returns {{from:Way[], to:Way[]}} */
 export function ways(game, type) {
   const { econ: { income, looks, workshop }, levels } = game, { from, to } = WAYS[type];
-  const known = ([, , reason]) => levels.has(NEEDS[reason]);
+  const known = ([, , reason, needs = NEEDS[reason]]) => levels.has(needs);
   const earnings = game.earnings(), gains = GAINS[type](game);
   const off = { look: !looks.on, improve: workshop.levels < 2 };
   const buildings = Object.keys(STYLES).filter((id) => income[id]?.resource === type && levels.has(id));

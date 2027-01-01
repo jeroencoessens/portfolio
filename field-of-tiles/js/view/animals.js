@@ -2,7 +2,6 @@
  * Every animal: a body plan plus the sizes and colours that make it special.
  * The keys of SPECIES are the ids in config/content.js.
  */
-import * as THREE from 'three';
 import { ape, bird, lizard, quad, tortoise, upright, walrus } from './bodies.js';
 import { Shape } from './shapes.js';
 
@@ -405,24 +404,91 @@ export const SPECIES = {
   }),
 };
 
+// ── What they do ────────────────────────────────────────────────────────
+
+/** Young ones have a big head, and no horns or mane yet. */
+const young = (p) => ({
+  ...p, horns: null, mane: null, beard: null, casque: null, comb: null, crest: null, hump: null,
+  head: 1.35 * (p.head ?? p.r * 0.6), tail: p.tail?.[0] === 'fan' ? ['short', 0.2] : p.tail,
+});
+const WATER = '#62b8cf', SHORE = '#d9c48d', ZZZ = '#ffffff';
+
+/** What a moment changes, see MOMENTS in config/photos.js: for the body, and what is around it. */
+const DOES = {
+  DRINK: {
+    body: { down: true },
+    around(s, { front }) {
+      const r = 0.17 + front * 0.25, flat = { at: [0, 0, front + r * 0.35], size: [1.15, 1, 0.8], sides: 14 };
+      s.tube(r * 1.2, r * 1.2, 0.012, SHORE, flat).tube(r, r, 0.02, WATER, { ...flat, vary: 0 });
+    },
+  },
+  /** Up on its hind legs, after a butterfly. */
+  PLAY: {
+    turn: [-0.34, 0, 0],
+    around(s, { front, top }) {
+      const at = [0.1, top + 0.04, front + 0.12];
+      s.limb([at[0], at[1] - 0.05, at[2]], [at[0], at[1] + 0.06, at[2]], 0.012, 0.012, '#4a3a2e', { sides: 4 });
+      for (const k of [-1, 1]) {
+        const wing = { size: [1, 1, 0.12], turn: [0, k * -0.5, 0] };
+        s.ball(0.075, '#ff9a5c', { ...wing, at: [at[0] + k * 0.07, at[1] + 0.04, at[2]] })
+          .ball(0.05, '#ffd23a', { ...wing, at: [at[0] + k * 0.055, at[1] - 0.04, at[2]] });
+      }
+    },
+  },
+  SLEEP: {
+    body: { lies: true, shut: true },
+    around(s, { front, top }) {
+      for (const [x, y, size] of [[0.1, 0.08, 0.13], [0.26, 0.28, 0.19]]) { // the letter z, twice
+        s.group({ at: [x, top + y, front * 0.5], turn: [0, 0.75, 0], size }, () => {
+          s.box(1, 0.2, 0.16, ZZZ, { at: [0, 0.8, 0] }).box(1, 0.2, 0.16, ZZZ)
+            .box(0.2, 1, 0.16, ZZZ, { at: [-0.3, 0.06, 0], turn: [0, 0, -0.62] });
+        });
+      }
+    },
+  },
+  YAWN: { body: { shut: true, yawns: true } },
+  YOUNG: {
+    around(s, { front }, p) {
+      for (const [x, z, spin] of [[0.62, 0.1, 0.3], [-0.5, 0.42, -0.45]]) {
+        s.group({ at: [x * (0.5 + front * 0.7), 0, z + front * 0.25], turn: [0, spin, 0], size: 0.46 }, () =>
+          p.draw(s, young(p)));
+      }
+    },
+  },
+};
+
+/** How high it is, and how far it reaches to the front. */
+function edges({ data: { position } }) {
+  let top = 0, front = 0;
+  for (let i = 0; i < position.length; i += 3) {
+    top = Math.max(top, position[i + 1]);
+    front = Math.max(front, position[i + 2]);
+  }
+  return { top, front };
+}
+
 /** Adds an animal to a shape. */
 export function addAnimal(shape, id, { x = 0, y = 0, z = 0, spin = 0, size = 1 } = {}) {
   const p = SPECIES[id];
   if (!p) throw new Error(`No model for animal "${id}"`);
-  const k = size * (p.size ?? 1);
-  shape.frame = new THREE.Matrix4().compose(
-    new THREE.Vector3(x, y, z),
-    new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), spin),
-    new THREE.Vector3(k, k, k),
-  );
-  p.draw(shape, p);
-  shape.frame = null;
-  return shape;
+  return shape.group({ at: [x, y, z], turn: [0, spin, 0], size: size * (p.size ?? 1) }, () => p.draw(shape, p));
+}
+
+/** One animal that does something, facing +z. @param {string} [moment] see config/photos.js */
+export function animalShape(id, moment) {
+  const p = SPECIES[id], { body, around, turn } = DOES[moment] ?? {};
+  const s = new Shape();
+  return s.group({ size: p.size ?? 1 }, () => {
+    s.group({ turn, around: [0, 0, -0.35 * (p.len ?? 0.3)] }, () => p.draw(s, { ...p, ...body }));
+    const { top, front } = edges(s), scale = p.size ?? 1;
+    around?.(s, { top: top / scale, front: front / scale }, p);
+  });
 }
 
 const cache = new Map();
-/** Geometry of one animal, facing +z. */
-export function animalGeometry(id) {
-  if (!cache.has(id)) cache.set(id, addAnimal(new Shape(), id).build());
-  return cache.get(id);
+/** Geometry of one animal. */
+export function animalGeometry(id, moment) {
+  const key = moment in DOES ? `${id} ${moment}` : id; // the others only differ in their light
+  if (!cache.has(key)) cache.set(key, animalShape(id, moment).build());
+  return cache.get(key);
 }

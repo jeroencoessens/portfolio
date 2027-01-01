@@ -382,6 +382,17 @@ export const TUNABLES = [
     ],
   },
   {
+    id: 'rolls', title: 'Film rolls', about: 'Each asks for five photos that you do not have yet.',
+    items: [
+      ['rolls.every', 'Tiles until you find one', 0, 100, 1, '0 turns them off. Then every animal has one photo.'],
+      ['rolls.most', 'Closed ones at the same time', 1, 10, 1, ''],
+      ['rolls.visit', 'Tiles until somebody on it comes by', 1, 50, 1, ''],
+      ['rolls.chance', 'Chance after building', 0, 1, 0.05, 'That the animal that comes out is on your roll.'],
+      ['rolls.pity', `Reward in ${insight}`, 0, 500, 5, ''],
+      ['rolls.credits', 'Reward in mission credits', 0, 20, 1, ''],
+    ],
+  },
+  {
     id: 'tutorial', title: 'Start and tutorial', about: 'Applies to a new game.',
     items: [
       ['tutorial.startPity', `${Insight} at the start`, 0, 200, 5, ''],

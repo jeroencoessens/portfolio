@@ -22,7 +22,7 @@
 
 .sheet > footer { padding: 10px 20px 14px; box-shadow: 0 -1px var(--line); }
 .sheet > footer > div { display: flex; gap: 8px; }
-.sheet > footer .btn { flex: 1; min-width: 0; }
+.sheet > footer .btn { flex: 1 1 auto; min-width: 0; padding-inline: 12px; }
 .sheet > footer .price { flex-direction: row; gap: 12px; }
 .sheet > footer:has(> div:empty) { display: none; }
 .why[aria-expanded='true'] { color: var(--gold); }
@@ -141,11 +141,15 @@ th { border-top: 0; color: var(--soft); }
 .pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .pictures button {
   position: relative; display: grid; justify-items: center; align-content: start; gap: 5px; padding: 6px 6px 8px;
-  border: 2px solid #0000; border-radius: var(--radius); background: var(--deep); color: var(--ink); font-weight: 900;
-  font-size: var(--small); line-height: 1.15; cursor: pointer;
+  border: 2px solid #0000; border-radius: var(--radius); background: var(--card, var(--deep)); color: var(--ink);
+  font-weight: 900; font-size: var(--small); line-height: 1.15; cursor: pointer;
 }
+.nature { --card: var(--nature-deep); --scene: var(--nature); }
+.people { --card: var(--people-deep); --scene: var(--people); }
 .pictures button[aria-pressed='true'] { border-color: var(--ink); }
-.pictures img { width: 100%; max-width: 104px; aspect-ratio: 1; border-radius: var(--inner); background: var(--grass); }
+.pictures img {
+  width: 100%; max-width: 104px; aspect-ratio: 1; border-radius: var(--inner); background: var(--scene, var(--grass));
+}
 /* Every kind of building with its price, and how the chosen one can look. */
 .pictures.offers { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .offers button { gap: 3px; padding: 4px 4px 6px; }
@@ -483,6 +487,7 @@ input[type='range']::-moz-range-thumb {
   .news .sign { display: none; }
 }
 @media (max-width: 350px) {
+  .sheet > footer { padding-inline: 14px; }
   .ways { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 6px 10px; }
   .space .hero > .icon { display: none; }
   .sheet.brief:has(.talk) { max-height: 84%; }

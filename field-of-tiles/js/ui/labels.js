@@ -4,6 +4,7 @@ import { duration, plural, short } from './format.js';
 import { icon } from './icons.js';
 import { amount, meter, setMeter } from './parts.js';
 import { RESOURCES } from '../config/content.js';
+import { MOMENTS } from '../config/photos.js';
 
 const FAR = 20, SEEN = 12; // steps from which there is a sign: of somebody, and of a Partner
 const NEAR = 6, BESIDE = 3; // and from which there is a label: of most things, and of a guardian
@@ -108,8 +109,8 @@ export class Labels {
     };
 
     if (subject) {
-      const { species, tile } = subject;
-      add(`subject ${tile}`, tile, 2.6, () => this.#animal(species.name, 'photo'), { near: FAR });
+      const { species, tile } = subject, take = () => app.act('photo');
+      add(`subject ${tile}`, tile, 2.6, () => this.#animal(species, tile, take), { near: FAR });
     }
     const beside = app.hud.actions.has('talk') && talks.near(app.walker.tile); // the button is enough
     const people = app.panels.name === 'talk' ? [] : talks.people.filter((who) => who !== beside);
@@ -117,7 +118,8 @@ export class Labels {
       if (talks.waits(who)) add(who.id, who.tile, 3.3, () => this.#person(who), { sign: FAR, who });
     }
     for (const place of wild.places.values()) {
-      if (place.guest) add(`guest ${place.tile}`, place.tile, 4, () => this.#guest(place), { sign: FAR });
+      const { guest, tile } = place, take = () => app.meet(tile);
+      if (guest) add(`guest ${tile}`, tile, 4, () => this.#animal(guest, tile, take), { sign: FAR });
       else add(`wild ${place.tile}`, place.tile, 2.2, () => this.#growing(place));
     }
     if (tutorial.done || tutorial.current === 'invest') {
@@ -141,11 +143,22 @@ export class Labels {
     });
   }
 
-  #animal(name, action) {
-    return { el: tag('photo', name, () => this.app.act(action)) };
-  }
-  #guest({ tile, guest }) {
-    return { el: tag('photo', guest.name, () => this.app.meet(tile)) };
+  /** Who it is. Is it on your film roll, then also what it still has to do. */
+  #animal({ id, name }, tile, take) {
+    const { rolls, wildlife } = this.game, area = wildlife.regionOf(tile), wish = h('small');
+    const el = tag('photo', name, take);
+    el.append(wish);
+    let shown = '';
+    const update = () => {
+      const moment = rolls.wanted(area, id);
+      if (moment === shown) return;
+      shown = moment;
+      el.firstChild.replaceWith(icon(moment ? 'film' : 'photo'));
+      wish.replaceChildren(...(moment ? [icon(MOMENTS[moment].icon)] : []));
+      show(wish, Boolean(moment));
+      this.wait = 0; // measure it again
+    };
+    return { el, update };
   }
   #person(who) {
     return { el: tag('talk', who.name, () => this.app.talk(who)) };
