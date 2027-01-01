@@ -90,7 +90,7 @@ What the app does next: `Docs/ROADMAP.md` in its repository. What still has to b
 |---|---|---|
 | `portfolio/GeoSpotter/` | the web version and its documents | **public**, and live on GitHub Pages |
 | `portfolio/data/geospotter-farms/`, `portfolio/tools/build_geospotter_farms.py` | the verified farms, and the script that makes the file | public |
-| `portfolio/index.html`, section **Field tests** | the link to the game | public |
+| `portfolio/index.html`, section **Extra projects** | the link to the game | public |
 | `geospotter_unity/GeoSpotter-Unity-v1/` | the app: `Unity/` (the project), `Docs/`, `References/` (an inbox for new art) | private |
 | Animal Farming Atlas | where the farms come from. Only what it has published may be used (`portfolio/data/README.md`) | private |
 

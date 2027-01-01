@@ -37,7 +37,7 @@
 
 <main>
   <section aria-labelledby="projects-title">
-    <h2 id="projects-title" class="section-title">Projects</h2>
+    <h2 id="projects-title" class="section-title">Main projects</h2>
 
     <!-- A card: a picture, a name, one or two short sentences, and buttons. The first button is the main one: pressing
          anywhere on the card presses it. Any others get btn-soft. Pictures in images/small are 1120 pixels wide. -->
@@ -67,12 +67,32 @@
 
       <article class="card">
         <div class="card-image">
-          <img src="images/mobile-game.jpg" alt="A planet of hexagon tiles, many of them red" width="1397" height="895" loading="lazy">
+          <img src="images/field-of-tiles.jpg" alt="Field of Tiles: a small wolf on a planet of hexagon tiles, with freed green land and crops next to red animal farms" width="800" height="450">
         </div>
-        <h3>Mobile Game</h3>
-        <p>A phone game about the land used for animal farming, and what could be there instead.</p>
+        <h3>Field of Tiles</h3>
+        <p>A planet where red is land used for farmed animals, in true proportion. Free it and choose what grows there.</p>
         <div class="btn-row">
-          <a class="btn" href="https://youtu.be/PNtdI77nCpk" target="_blank" rel="noopener noreferrer">Watch video</a>
+          <a class="btn" href="./field-of-tiles/index.html">Play</a>
+          <a class="btn btn-soft" href="https://youtu.be/PNtdI77nCpk" target="_blank" rel="noopener noreferrer" aria-label="Watch a video of the mobile version">Mobile video</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Everything else, below a clear divider -->
+  <section class="extra" aria-labelledby="extra-title">
+    <h2 id="extra-title" class="section-title">Extra projects</h2>
+
+    <div class="projects">
+      <article class="card">
+        <div class="card-image">
+          <img src="images/geospotter.jpg" alt="GeoSpotter: a deer, a crow and an osprey around the player on a map of a park with a lake" width="1120" height="630" loading="lazy">
+        </div>
+        <h3>GeoSpotter</h3>
+        <p>A walking game, still a prototype: photograph the wildlife that really lives around you, and free captive animals. Uses your phone's GPS.</p>
+        <div class="btn-row">
+          <a class="btn" href="./GeoSpotter/index.html">Play</a>
+          <a class="btn btn-soft" href="./GeoSpotter/index.html?sim=1&amp;debug=1">Demo</a>
         </div>
       </article>
 
@@ -98,37 +118,6 @@
           <a class="btn" href="./prototypes/rolling_v3/index.html">Play</a>
           <a class="btn btn-soft" href="./prototypes/rolling_v2/index.html" aria-label="Play version 2">V2</a>
           <a class="btn btn-soft" href="./prototypes/rolling_v1/index.html" aria-label="Play version 1">V1</a>
-        </div>
-      </article>
-    </div>
-  </section>
-
-  <!-- Field tests: early prototypes, kept apart from the projects above -->
-  <section class="field-tests" aria-labelledby="field-tests-title">
-    <h2 id="field-tests-title" class="section-title">Field tests</h2>
-    <p class="section-intro">Early prototypes. Expect rough edges.</p>
-
-    <div class="projects">
-      <article class="card">
-        <div class="card-image">
-          <img src="images/geospotter.jpg" alt="GeoSpotter: a deer, a crow and an osprey around the player on a map of a park with a lake" width="1120" height="630" loading="lazy">
-        </div>
-        <h3>GeoSpotter</h3>
-        <p>A walking game: photograph the wildlife that really lives around you, and free captive animals. Uses your phone's GPS.</p>
-        <div class="btn-row">
-          <a class="btn" href="./GeoSpotter/index.html">Play</a>
-          <a class="btn btn-soft" href="./GeoSpotter/index.html?sim=1&amp;debug=1">Demo</a>
-        </div>
-      </article>
-
-      <article class="card">
-        <div class="card-image">
-          <img src="images/field-of-tiles.jpg" alt="Field of Tiles: a small wolf on a planet of hexagon tiles, with freed green land and crops next to red animal farms" width="800" height="450" loading="lazy">
-        </div>
-        <h3>Field of Tiles</h3>
-        <p>The mobile game, rebuilt for the browser. Red is land used for farmed animals, in true proportion: free it and choose what grows there.</p>
-        <div class="btn-row">
-          <a class="btn" href="./field-of-tiles/index.html">Play</a>
         </div>
       </article>
     </div>

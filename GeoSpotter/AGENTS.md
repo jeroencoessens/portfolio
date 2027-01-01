@@ -28,7 +28,7 @@ A browser location game (Pokémon GO meets a field guide) with a **pro-animal, n
 - **Rescue animals** at zoos and other captive places, factory farms, symbolic scenes and sanctuaries. They recover while you walk; then wild animals go back to the wild and farm animals to a sanctuary.
 - **Walk:** a buddy from your collection, a signpost every km, weekly goals, a calendar, badges, stamps per place and area.
 
-It lives in the owner's portfolio repository as `GeoSpotter/`, hosted on GitHub Pages (https://jeroencoessens.github.io/portfolio/GeoSpotter/, case-sensitive) and linked from the portfolio's **Field tests** section (`../index.html`, `../styles.css`, `../images/geospotter.jpg`).
+It lives in the owner's portfolio repository as `GeoSpotter/`, hosted on GitHub Pages (https://jeroencoessens.github.io/portfolio/GeoSpotter/, case-sensitive) and linked from the portfolio's **Extra projects** section (`../index.html`, `../styles.css`, `../images/geospotter.jpg`).
 
 ## Working agreements (from the owner)
 

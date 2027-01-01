@@ -2,7 +2,7 @@
 
 A location-based nature game: **Pokémon GO meets a field guide**, on the side of the animals. Walk through your own town, photograph the wildlife that lives there, collect it on film, and free animals from places that use them. You never feed, bait, call, catch or touch a wild animal.
 
-- **Live:** https://jeroencoessens.github.io/portfolio/GeoSpotter/ (the folder name is case-sensitive), also linked from the portfolio's **Field tests** section.
+- **Live:** https://jeroencoessens.github.io/portfolio/GeoSpotter/ (the folder name is case-sensitive), also linked from the portfolio's **Extra projects** section.
 - **Demo at a desk:** add `?sim=1&debug=1` to the URL.
 - **Which version?** The debug panel's header shows the build number (`js/version.js`).
 - **Stack:** static ES modules, no build step, no backend, no API keys. MapLibre GL JS 6.18.0, three.js r187, @mapbox/vector-tile 2.0.4 and pbf 4.0.1, pinned on jsDelivr in `index.html`.
@@ -95,7 +95,7 @@ Open the demo URL above. Make the window tall and narrow, like a phone (or use t
 
 ### B. On your phone (after deploying)
 
-1. Open the portfolio → **Field tests** → **Play** → **Use my location**. Check the build number.
+1. Open the portfolio → **Extra projects** → **Play** → **Use my location**. Check the build number.
 2. **Is everything still there?** Your photos, stamps, film, animals in care, buddy, and the level you had.
 3. **The loading card:** how long does it stay on mobile data (7 s at most)? Does anything still pop in after it?
 4. **Outside:** can you read every screen in the sun, at arm's length? Do you find what to do without reading (it's gold)? The same after dark, with the screen dimmed. Which pictograms did you have to guess?

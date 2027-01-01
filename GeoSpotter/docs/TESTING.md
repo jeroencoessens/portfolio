@@ -71,4 +71,4 @@ what must always pass is in [PROJECT.md](PROJECT.md#what-must-always-pass).
 
 ## What only a phone shows
 
-The owner plays each build there (deploy → Field tests → Play). When something is odd: Debug › Log › Copy log; when movement feels off: Export GPS log.
+The owner plays each build there (deploy → Extra projects → Play). When something is odd: Debug › Log › Copy log; when movement feels off: Export GPS log.

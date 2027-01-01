@@ -178,13 +178,22 @@ main {
   max-width: calc(var(--wide) + 2 * var(--side));
   margin: 0 auto;
 }
-/* Field tests lie on a band of their own. */
-.field-tests {
+/* The extra projects lie on a band of their own, with a line on top: a clear end to the main ones. */
+.extra {
   --floor: var(--band);
+  position: relative;
+}
+.extra::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+  --floor: var(--leaf);
 }
 /* The colour runs on to both edges of the screen. */
 main,
-.field-tests {
+.extra,
+.extra::before {
   background: var(--floor);
   box-shadow: 0 0 0 100vmax var(--floor);
   clip-path: inset(0 -100vmax);
@@ -194,10 +203,6 @@ section {
 }
 .section-title {
   font-size: 1.625rem;
-}
-.section-intro {
-  margin-top: 2px;
-  color: var(--quiet);
 }
 
 .projects {
@@ -391,8 +396,14 @@ footer {
     column-gap: var(--pad);
   }
   .projects .card:first-child:nth-last-child(odd) .card-image {
+    position: relative;
     grid-row: 1 / -1;
+    min-height: 27vw;
     margin: calc(-1 * var(--pad)) 0 calc(-1 * var(--pad)) calc(-1 * var(--pad));
+    aspect-ratio: auto; /* as high as the card, also when the words need more room */
+  }
+  .projects .card:first-child:nth-last-child(odd) img {
+    position: absolute;
   }
 }
 
