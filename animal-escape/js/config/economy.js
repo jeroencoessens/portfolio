@@ -75,7 +75,7 @@ export const PLACES = [
   { id: 'lookout', cost: 0.95, bonus: 0.3, watch: [1, 3, 5] }, // more neighbours at these steps, and more for a lap
 ];
 /** What the first step of a place costs, by planet, in hearts of the first planet. Later ones cost the last. */
-export const COST = [260, 860, 2300, 5000, 8500, 13000];
+export const COST = [260, 880, 2450, 5400, 9300, 14300];
 /** When a planet is free: dice, and how many more animals come out of the sheds. */
 export const FREE = { dice: 15, more: 5, animals: 40 };
 
@@ -93,8 +93,31 @@ export const SURPRISES = {
   rainbow: { weight: 0.8, more: 2 }, // the next roll brings so many times the hearts
 };
 
-/** Every morning. */
-export const DAY = { dice: 20, more: 3, hearts: 500, task: 6, all: 12 };
+/**
+ * The sanctuary, where everybody with a name lives once their planet is free. What lies on the route for them is extra:
+ * nobody there is ever hungry. A friend gets up to FLOWERS flowers, one for every time you bring something.
+ */
+export const FLOWERS = 3;
+export const TREATS = {
+  found: 3, // on the route, in every lap
+  basket: 18, more: 8, // the first time you come there, and for every planet that was free already
+  flowers: [[6, 10, 16], [7, 12, 19], [9, 14, 23], [10, 17, 27], [12, 19, 31], [16, 25, 41]], // what each flower takes, by planet; the last goes for all that follow
+  snack: 5, // and after the last flower, just because
+  hearts: 40, // for every treat, because people see how well they are
+  dice: 3, // with the last flower
+  hour: 1, // visitors bring some while you are away
+};
+/** Whoever has all flowers leaps so many times in a lap when they run in front. */
+export const LEAPS = { one: 1, best: 2 };
+
+/**
+ * A parade, on a planet that is free. It takes no dice, and brings something only once for every star: the treats for one
+ * flower there, and some dice. So you can walk as often as you like, just to do better.
+ */
+export const PARADE = { throws: 10, from: 2, stars: [200, 350, 500], dice: [0, 2, 4] }; // from: the first tile where somebody stands
+
+/** Every morning. `family`: dice for every home in the sanctuary where all four have all their flowers. */
+export const DAY = { dice: 20, more: 3, family: 1, hearts: 500, task: 6, all: 12 };
 export const TASKS = [
   { id: 'roll', n: 20 },
   { id: 'plant', n: 8 },
@@ -104,9 +127,11 @@ export const TASKS = [
   { id: 'shed', n: 2 },
   { id: 'surprise', n: 2 },
   { id: 'truck', n: 1 },
+  { id: 'feed', n: 3 }, // these two only when there is a planet that is free
+  { id: 'parade', n: 1 },
 ];
 /** Visitors leave something while you are away: hearts an hour for every step you built. */
 export const VISITORS = { hearts: 12, hours: 8, least: 0.25 };
 
 /** What a demo gives. */
-export const DEMO = { dice: 300 };
+export const DEMO = { dice: 300, treats: 150 };

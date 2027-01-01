@@ -2,7 +2,7 @@
  * The animals: toys with big heads, short legs and glossy eyes. Everybody looks along +z and is about 1.5 long.
  *
  * Parts are bones: 0 body, 1 head, 2 and 3 front legs, 4 and 5 hind legs (a bird only has 2 and 3), 6 tail,
- * 7 and 8 ears, 9 eyes, 10 and 11 wings. The shaders turn them: see BEAST in materials.js.
+ * 7 and 8 ears, 9 eyes, 10 and 11 wings, 12 the wreath. The shaders turn them: see BEAST in materials.js.
  */
 import * as THREE from 'three';
 import { Loft } from './loft.js';
@@ -55,11 +55,12 @@ function ears(s, root, { long, wide, thick = 0.05, turn, color: tint, inside = n
     const at = [root[0] * side, root[1], root[2]];
     s.group({ at, turn: [turn[0], turn[1] * side, turn[2] * side] }, () => {
       s.part(side > 0 ? 7 : 8);
-      s.add(new THREE.SphereGeometry(1, 12, 8).translate(0, 0.86, 0), tint, { size: [wide, long / 1.86, thick], ...SMOOTH });
-      if (inside) s.add(new THREE.SphereGeometry(1, 10, 7).translate(0, 0.86, 0), inside, { at: [0, long * 0.03, thick * 0.5], size: [wide * 0.66, (long / 1.86) * 0.82, thick * 0.62], ...SMOOTH });
+      s.add(round(s, 12, 8).translate(0, 0.86, 0), tint, { size: [wide, long / 1.86, thick], ...SMOOTH });
+      if (inside) s.add(round(s, 10, 7).translate(0, 0.86, 0), inside, { at: [0, long * 0.03, thick * 0.5], size: [wide * 0.66, (long / 1.86) * 0.82, thick * 0.62], ...SMOOTH });
     });
   });
 }
+const round = (s, wide, high) => new THREE.SphereGeometry(1, ...[wide, high].map((n) => (s.rough ? Math.ceil(n / 2) : n)));
 const nose = (s, at, size, tint) => s.part(1).ball(1, tint, { at, size, ...SMOOTH, detail: 2 });
 
 // ── Pigs ────────────────────────────────────────────────────────────────
@@ -82,7 +83,7 @@ function pig(s, { skin: pink, belly, snout, hoof, blush, spots = [], spot, head:
     const a = i * 0.72, r = 0.085;
     return new THREE.Vector3(Math.cos(a) * r - r * (i < 2 ? 0.5 : 0), 0.74 + Math.sin(a) * r, -0.72 - i * 0.017);
   }));
-  s.add(new THREE.TubeGeometry(curl, 26, 0.033, 7), pink, SMOOTH);
+  s.add(new THREE.TubeGeometry(curl, s.rough ? 10 : 26, 0.033, s.rough ? 4 : 7), pink, SMOOTH);
 }
 
 // ── Rabbits ─────────────────────────────────────────────────────────────
@@ -120,7 +121,7 @@ function feet(s, { x, z, hip, tint, web = false }) {
 function wings(s, { at, size, tint, tip }) {
   both((side) => {
     s.part(side > 0 ? 10 : 11, [side * at[0] * 0.9, at[1] + size[1] * 0.7, at[2]]);
-    s.add(new THREE.SphereGeometry(1, 14, 10), tint, {
+    s.add(round(s, 14, 10), tint, {
       at: [side * at[0], at[1], at[2]], size, turn: [-0.12, side * 0.08, 0], ...SMOOTH,
       paint: (x, y, z, out) => out.lerp(color.set(tip), THREE.MathUtils.smoothstep(-z, 0.15, 0.7)),
     });
@@ -272,8 +273,8 @@ function elephant(s, { hide, inside, tusk }) {
     const at = [side * 0.36, 1.42, 0.62];
     s.group({ at, turn: [0.05, side * 0.5, 0] }, () => {
       s.part(side > 0 ? 7 : 8);
-      s.add(new THREE.SphereGeometry(1, 16, 12), hide, { at: [side * 0.26, -0.06, -0.03], size: [0.34, 0.42, 0.055], ...SMOOTH });
-      s.add(new THREE.SphereGeometry(1, 14, 10), inside, { at: [side * 0.25, -0.07, 0.005], size: [0.25, 0.32, 0.045], ...SMOOTH });
+      s.add(round(s, 16, 12), hide, { at: [side * 0.26, -0.06, -0.03], size: [0.34, 0.42, 0.055], ...SMOOTH });
+      s.add(round(s, 14, 10), inside, { at: [side * 0.25, -0.07, 0.005], size: [0.25, 0.32, 0.045], ...SMOOTH });
     });
   });
   s.part(6, [0, 1.1, -0.8]);
@@ -400,9 +401,63 @@ export const YOUNG = { pig: 0.62, spotted: 0.62, rabbit: 0.66, cow: 0.62, brown:
 /** How big they are drawn. */
 export const sizeOf = (kind, young = false) => (KINDS[kind].size ?? 1) * (young ? YOUNG[kind] ?? 1 : 1);
 
+/** How high the head is there, seen from above. What is higher than `most` does not count: that is a horn, or a comb. */
+function onHead({ position, part }, x, z, most) {
+  let high = -Infinity;
+  for (let i = 0; i < part.length; i += 3) {
+    if (part[i] !== 1) continue;
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = position.slice(i * 3, i * 3 + 9), flat = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+    if (!flat) continue;
+    const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / flat, v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / flat;
+    const own = u * ay + v * by + (1 - u - v) * cy;
+    if (u >= 0 && v >= 0 && u + v <= 1 && own <= most) high = Math.max(high, own);
+  }
+  return high;
+}
+/** Between wide horns it is smaller, and on wool it may lie high. */
+const WREATH = { brown: { wide: 0.25, most: 1.2 }, sheep: { most: Infinity }, dark: { most: Infinity } };
+/**
+ * Flowers for who got all of them in the sanctuary. They lie on the head, as far to the front as they can without
+ * hanging over the eyes, so you also see them when somebody looks at you.
+ */
+function wreath(s, { wide, most = 1.35 } = {}) {
+  const { data } = s, { position, part } = data;
+  const all = (own, k) => part.flatMap((one, i) => (one === own ? [position[i * 3 + k]] : []));
+  const r = wide ?? Math.max(...all(1, 0)) * 0.7, big = 0.045 + r * 0.19, eyes = Math.max(...all(9, 1)), [back, front] = [Math.min(...all(1, 2)), Math.max(...all(1, 2))];
+  const highAt = (x, z) => onHead(data, x, z, eyes + r * most);
+  // From the back of the head to the front, as long as the first flowers are above the eyes.
+  let z = back + r, top = highAt(0, z);
+  for (let to = z; to < front; to += 0.02) {
+    if ([0.25, 0.5, 0.75].every((a) => highAt(Math.cos(a * Math.PI) * r, to + Math.sin(a * Math.PI) * r) > eyes + big * 0.6)) [z, top] = [to, highAt(0, to)];
+  }
+  s.part(12, [0, top, z]);
+  for (let i = 0; i < 9; i++) {
+    const on = (angle) => {
+      const x = Math.cos(angle) * r, out = z + Math.sin(angle) * r, high = highAt(x, out);
+      return [x, high > -Infinity ? high : top - r * 0.6, out];
+    };
+    const a = ((i + 0.25) / 9) * Math.PI * 2, [x, y, out] = on(a);
+    s.ball(big * 0.95, '#78ad4c', { at: on(a + 0.35), size: [1, 0.6, 1], detail: 0 });
+    s.ball(big, ['#fffaf0', '#f59ab4', '#ffd35a'][i % 3], { at: [x, y + big * 0.3, out], size: [1.05, 0.8, 1.05], detail: 1, vary: 0.1 });
+    s.ball(big * 0.42, i % 3 === 2 ? '#fff6dc' : '#f6c02f', { at: [x * 1.05, y + big * 0.9, out + Math.sin(a) * big * 0.25], detail: 0 });
+  }
+}
+
 const made = new Map();
-/** The model of a kind. Everybody shares it. */
-export function beast(kind) {
-  if (!made.has(kind)) made.set(kind, model((s) => KINDS[kind].draw(s, KINDS[kind].paint)));
-  return made.get(kind);
+/** The model of a kind. Everybody shares it. @param {string} kind @param {boolean} [rough] with fewer faces, for far away */
+export function beast(kind, rough = false) {
+  const name = rough ? `${kind}, rough` : kind;
+  if (!made.has(name)) {
+    let tall = 0;
+    Loft.rough = rough;
+    const geometry = model((s) => {
+      KINDS[kind].draw(s, KINDS[kind].paint);
+      tall = s.data.position.reduce((high, v, i) => (i % 3 === 1 ? Math.max(high, v) : high), 0);
+      wreath(s, WREATH[kind]);
+    }, { rough });
+    Loft.rough = false;
+    geometry.userData.tall = tall; // without the wreath
+    made.set(name, geometry);
+  }
+  return made.get(name);
 }

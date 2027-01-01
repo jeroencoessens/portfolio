@@ -8,6 +8,9 @@ const spline = (a, b, c, d, t) =>
   0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 
 export class Loft {
+  /** While this is on they get fewer faces: for a model that you only see from far away. */
+  static rough = false;
+
   /**
    * @param {number[][]} ovals
    * @param {{round?:number, steps?:number}} [o] round: 1 is an oval, less is more like a box. steps: rings between two ovals
@@ -48,7 +51,9 @@ export class Loft {
   }
 
   geometry(sides = 18) {
-    const { rings } = this, position = [], index = [], p = new THREE.Vector3();
+    const { rough } = Loft, rings = rough ? this.rings.filter((_, i, { length }) => i % 3 === 0 || i === length - 1) : this.rings;
+    const position = [], index = [], p = new THREE.Vector3();
+    if (rough) sides = Math.max(5, Math.round(sides * 0.55));
     for (const ring of rings) for (let k = 0; k < sides; k++) position.push(...this.#point(ring, (k / sides) * Math.PI * 2, p).toArray());
     for (let i = 0; i < rings.length - 1; i++) {
       for (let k = 0; k < sides; k++) {

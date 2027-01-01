@@ -8,10 +8,15 @@ import { TOP } from './tiles.js';
 
 const { euclideanModulo: mod } = THREE.MathUtils;
 const between = (a, b) => mod(b - a + LENGTH / 2, LENGTH) - LENGTH / 2;
-/** How many of those that run along you see. */
+/** How many of those that run along you see. In a parade it is everybody. */
 const MOST = 5;
 /** Where they run, close behind you: [tiles back, to the side]. */
-const BEHIND = [[0.74, -0.82], [0.78, 0.82], [1.25, -0.78], [1.21, 0.8], [1.8, 0]];
+const BEHIND = [
+  [0.74, -0.82], [0.78, 0.82], [1.25, -0.78], [1.21, 0.8], [1.8, 0],
+  [2.05, -0.9], [2.1, 0.9], [2.5, -0.8], [2.55, 0.85], [3, 0], [3.3, -0.85], [3.35, 0.85],
+];
+/** Who waits for a parade stands beside the tile, left and right in turn. */
+const BESIDE = 2.15;
 /** Where friends live: [place, to the side, in front of it], by family and then by number. */
 const SPOTS = [
   [0, 1.7, 3.5], [0, -0.9, 3.9], [0, 3.5, 2.6], [0, -2.3, 4.4],
@@ -47,6 +52,14 @@ export class Crowd {
     this.along = [];
     this.follow(along, true);
     for (const one of home) this.settle(one, true);
+  }
+
+  /** Nobody is there. */
+  leave() {
+    this.herd.clear();
+    this.home.clear();
+    this.along = [];
+    this.me = null;
   }
 
   #on(tile, aside = 0) {
@@ -86,6 +99,24 @@ export class Crowd {
     beast.grazes = hash(who.n, 4) < 0.55;
     this.home.set(who.n, { beast, who, near: false });
     if (!now) beast.pop();
+  }
+
+  /** Everybody at home goes to stand along the route, for a parade. @param {Map<number, number>} waiting tile -> number of the friend */
+  line(waiting) {
+    let i = 0;
+    for (const [tile, n] of waiting) {
+      const { beast } = this.home.get(n), side = tile % 2 ? -1 : 1, { x, along, h } = this.#on(tile);
+      beast.put({ x: x + side * BESIDE, along, h: h - 0.25, turn: -side * Math.PI / 2 - heading(along), shown: 0 });
+      beast.grazes = false;
+      this.herd.motions.wait(0.05 * i++).then(() => beast.pop());
+    }
+  }
+  /** Somebody who waited jumps to the end of the line. */
+  async join(n) {
+    const one = this.home.get(n), { beast, who } = one, [back, aside] = BEHIND[this.along.length], to = this.#on(this.tile - back, aside);
+    this.home.delete(n);
+    this.along.push({ who, beast });
+    await beast.jump(to, { seconds: 0.5, high: 2, turn: to.turn });
   }
 
   /**

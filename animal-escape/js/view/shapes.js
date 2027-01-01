@@ -77,6 +77,7 @@ export class Shape {
     this.frame = null;
     this.faces = 0;
     this.lamps = [];
+    this.rough = false; // everything round gets fewer faces
   }
 
   /** What follows belongs to part `n`: a step of a building, or a bone. It grows or turns around `pivot`. */
@@ -167,8 +168,9 @@ export class Shape {
     return this.add(new THREE.ConeGeometry(r, h, sides, 1, open).translate(0, h / 2, 0), color, o);
   }
   ball(r, color, { detail = null, ...o } = {}) {
-    const faces = detail ?? (o.smooth ? (r > 0.3 ? 3 : 2) : 1);
-    return this.add(new THREE.IcosahedronGeometry(r, faces), color, o);
+    const faces = Math.max(0, (detail ?? (o.smooth ? (r > 0.3 ? 3 : 2) : 1)) - (this.rough ? 1 : 0)), g = new THREE.IcosahedronGeometry(r, faces);
+    if (o.smooth && !faces) g.setAttribute('normal', g.attributes.position.clone()); // with so few, three makes it flat
+    return this.add(g, color, o);
   }
   roof(w, h, d, color, { thick = 0.1, ...o } = {}) {
     return this.add(gable(w, h, d, thick), color, o);
@@ -206,9 +208,10 @@ export class Shape {
   }
 }
 
-/** Draw a model. @param {(s:Shape) => void} draw @returns {THREE.BufferGeometry} */
-export function model(draw) {
+/** Draw a model. @param {(s:Shape) => void} draw @param {{rough?:boolean}} [o] @returns {THREE.BufferGeometry} */
+export function model(draw, { rough = false } = {}) {
   const shape = new Shape();
+  shape.rough = rough;
   draw(shape);
   return shape.build();
 }

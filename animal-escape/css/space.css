@@ -1,0 +1,109 @@
+/* Away from the route: all planets with their names, and what is around you on a planet that is free. */
+
+/* ── All planets ── */
+.space {
+  position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: calc(var(--top) + 5vh) 0 calc(var(--bottom) + 2vh); color: #fffcf3; text-align: center; text-shadow: 0 3px 14px #0a123a;
+  opacity: 0; transition: opacity 0.35s;
+}
+.space.there { opacity: 1; }
+.space.there button { pointer-events: auto; }
+.space header { display: grid; justify-items: center; gap: 12px; padding: 0 20px; }
+.space h1 { font-size: clamp(2.8rem, 13vw, 4.6rem); line-height: 0.94; }
+.space h1.comes { animation: fall 0.5s var(--spring) both; }
+.space.titled h1 { font-size: clamp(2.9rem, 15.5vw, 5.6rem); animation: fall 0.9s 0.1s var(--spring) both; }
+.state { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 30px; font-size: 1.2rem; }
+.state .icon { width: 24px; height: 24px; filter: drop-shadow(0 2px 4px #0a123a80); }
+.state .bar { width: 130px; color: var(--ink); text-shadow: none; }
+.space footer { display: grid; justify-items: center; gap: 10px; width: 100%; }
+.space .button { color: var(--ink); text-shadow: none; min-width: 180px; }
+.space .button .icon { width: 24px; height: 24px; }
+.space.titled .button { animation: pop 0.6s 0.5s var(--spring) both; }
+
+/* Every planet is a little ball with its own colours. */
+.orbit {
+  display: flex; gap: 8px; max-width: 100%; padding: 14px max(16px, var(--left)) 20px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x;
+}
+.orbit::-webkit-scrollbar { display: none; }
+.orb { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; transition: transform 0.3s var(--spring); }
+.orb > span:first-child {
+  position: absolute; inset: 3px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, #ffffff8c, transparent 34%), linear-gradient(155deg, var(--light) 14%, var(--dark) 80%); box-shadow: inset -4px -6px 9px #0a123a55, 0 3px 10px #0a123a66;
+}
+.orb > .icon { position: relative; width: 19px; height: 19px; fill: #fff; filter: drop-shadow(0 1px 2px #0a123a99); }
+.orb::before { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 3px solid #fff; opacity: 0; transition: opacity 0.2s; }
+.orb.chosen { transform: scale(1.16); }
+.orb.chosen::before { opacity: 1; }
+.orb.now::before { opacity: 1; border: 0; background: conic-gradient(#b7dc74 calc(var(--part, 0) * 360deg), #ffffff59 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); mask: radial-gradient(closest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); }
+.orb.now.chosen::before { background: conic-gradient(#b7dc74 calc(var(--part, 0) * 360deg), #fff 0); }
+.orb.later > span:first-child { background: #7f8cc0; opacity: 0.4; box-shadow: none; }
+.orb.later > .icon { width: 15px; height: 15px; opacity: 0.7; }
+.dots { position: absolute; left: 50%; bottom: -12px; display: flex; gap: 2px; transform: translateX(-50%); }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: #ffd670; box-shadow: 0 0 5px #0a123a; }
+.orb .badge { top: -2px; right: -2px; }
+
+.stars { display: inline-flex; align-items: center; gap: 2px; }
+.stars .icon { fill: #ffffff59; }
+.stars .icon.on { fill: #ffd04f; }
+
+/* ── On a planet that is free ── */
+.walk { position: absolute; inset: 0; z-index: 1; opacity: 0; transition: opacity 0.3s; }
+.walk.there { opacity: 1; }
+.walk.there button { pointer-events: auto; }
+.walk .top { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+.walk .chip { height: 46px; border-radius: 23px; padding: 0 16px 0 12px; }
+.walk .chip .icon { width: 24px; height: 24px; }
+.walk .head { display: grid; justify-items: center; width: 100%; color: #fffcf3; text-shadow: 0 2px 8px #1d2814cc; text-align: center; }
+.walk .head h2 { font-size: 1.7rem; line-height: 1.1; }
+.walk .head .state { gap: 6px; font-size: 1.1rem; min-height: 24px; }
+.walk .head .icon { width: 21px; height: 21px; filter: drop-shadow(0 1px 3px #1d2814cc); }
+.walk .right { opacity: 0; transition: opacity 0.2s; }
+.walk.runs .right { opacity: 1; }
+.walk .bottom { justify-content: center; }
+.walk.runs .bottom > .button { display: none; }
+.walk .bottom .icon { width: 28px; height: 28px; }
+
+.score { display: grid; justify-items: center; gap: 6px; width: 100%; max-width: 230px; padding: 0 8px; }
+.many { font-size: 2.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.road { position: relative; width: 100%; height: 14px; border-radius: 7px; background: #1d281499; }
+.road::before { content: ''; position: absolute; inset: 3px; border-radius: inherit; background: #ffd04f; transform-origin: 0 50%; transform: scaleX(var(--part, 0)); transition: transform 0.2s; }
+.road .icon { position: absolute; top: 50%; margin: -11px 0 0 -11px; fill: #e9e6d6; transition: fill 0.2s, transform 0.4s var(--spring); }
+.road .icon.on { fill: #ffd04f; transform: scale(1.3); }
+
+.options { display: flex; align-items: flex-end; gap: 12px; padding-top: 34px; } /* room for who stands there */
+.option {
+  position: relative; display: grid; justify-items: center; align-content: end; gap: 3px; width: 98px; min-height: 92px; padding: 10px 6px 11px; border-radius: 26px;
+  background: var(--paper); box-shadow: 0 6px 0 var(--edge), var(--soft); animation: pop 0.34s var(--spring) both; transition: transform 0.12s, box-shadow 0.12s;
+}
+.option:nth-child(2) { animation-delay: 0.05s; }
+.option:nth-child(3) { animation-delay: 0.1s; }
+.option:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--edge), var(--soft); }
+.option b { font-size: 2.1rem; line-height: 1; }
+.option .dice { display: flex; gap: 3px; color: var(--quiet); }
+.option .dice .icon { width: 19px; height: 19px; }
+.option .who { width: 74px; height: 74px; margin-top: -42px; display: grid; place-items: center; border-radius: 50%; background: #dcebb4; border: 4px solid var(--paper); overflow: hidden; }
+.option .who img { width: 78px; height: 78px; max-width: none; }
+.option .who .icon { width: 40px; height: 40px; fill: #c9679a; }
+
+.marks { position: absolute; inset: 0; overflow: hidden; }
+.mark {
+  position: absolute; left: 0; top: 0; min-width: 40px; padding: 5px 10px; border-radius: 15px; background: var(--paper); box-shadow: 0 3px 0 var(--edge), var(--soft); font-weight: 900; font-size: 1.3rem; line-height: 1.1; text-align: center;
+}
+.mark::after { content: ''; position: absolute; left: 50%; bottom: -8px; width: 12px; height: 12px; background: var(--edge); border-radius: 3px; transform: translateX(-50%) rotate(45deg); z-index: -1; }
+
+@media (max-width: 374px) {
+  .option { width: 92px; }
+  .options { gap: 10px; }
+  .orbit { gap: 5px; padding-inline: 10px; }
+  .orb { width: 42px; height: 42px; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .space { padding: calc(var(--top) + 4px) var(--right) var(--bottom) var(--left); align-items: stretch; }
+  .space header { justify-items: start; text-align: left; padding: 0 14px; }
+  .space h1, .space.titled h1 { font-size: 2.9rem; }
+  .space footer { display: flex; align-items: center; justify-content: space-between; padding: 0 10px 2px; }
+  .orbit { padding-left: 4px; }
+  .walk .bottom { justify-content: flex-end; }
+  .score { width: 220px; grid-template-columns: auto 1fr; align-items: center; gap: 12px; }
+  .many { font-size: 2rem; }
+}

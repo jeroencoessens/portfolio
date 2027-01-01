@@ -11,6 +11,8 @@ const { clamp, damp, degToRad, euclideanModulo, lerp, smootherstep } = THREE.Mat
 /** The shortest way round the ring. */
 const wayTo = (a, b) => euclideanModulo(b - a + LENGTH / 2, LENGTH) - LENGTH / 2;
 
+const smoothly = (t) => smootherstep(t, 0, 1);
+
 const SIGHT = 700; // units
 const TURNS = 3.2; // units a second, for a planet seen from far away
 const OPENS = 0.45; // from here on the land gets flat, on the way down from space
@@ -47,15 +49,36 @@ export class Camera {
     this.tall = high > 500 ? 1 : 0;
   }
 
-  /** @param {{kind:'follow' | 'site' | 'ball', site?:object}} shot @param {number} [seconds] how long it takes */
-  to(shot, seconds = 1.4) {
+  /**
+   * @param {{kind:'follow' | 'site' | 'ball', site?:object, near?:number, turn?:number, aside?:number}} shot
+   * @param {number} [seconds] how long it takes @param {(t:number) => number} [ease]
+   */
+  to(shot, seconds = 1.4, ease = smoothly) {
     this.start = this.now;
     this.shot = shot;
+    this.ease = ease;
     this.t = seconds ? 0 : 1;
     this.seconds = seconds || 1;
   }
+  /** You see a whole planet, and do not go anywhere. */
+  get far() {
+    return this.shot.kind === 'ball' && !this.moving;
+  }
+  /** So far you are from a whole planet: there is room for words above it and buttons below it. */
+  get #space() {
+    return lerp(146, this.tall ? 136 : 116, this.wide);
+  }
+  /** So far to the side a planet is out of sight, in units. */
+  get beyond() {
+    return this.#space * Math.tan(degToRad(lerp(48, 42, this.wide) / 2)) * this.camera.aspect + BALL * 1.35;
+  }
   get moving() {
     return this.t < 1;
+  }
+  /** From which side it looks at a place. */
+  get yaw() {
+    const { eye, aim } = this.now;
+    return Math.atan2(eye.x - aim.x, eye.z - aim.z);
   }
   /** The runner is somewhere else at once. */
   jump(along) {
@@ -63,14 +86,14 @@ export class Camera {
     this.x = lane(along);
   }
 
-  #make({ kind, site, near = 1, turn = 0 }) {
+  #make({ kind, site, near = 1, turn = 0, aside = 0 }) {
     const { wide } = this, out = { eye: new THREE.Vector3(), aim: new THREE.Vector3(), ball: 0, focus: 0, fov: 60 };
     if (kind === 'ball') {
       out.ball = 1;
       out.focus = this.along + this.spin;
-      const away = lerp(146, 116, wide) * near;
-      out.eye.set(0, -BALL + away * 0.3, away * 0.954);
-      out.aim.set(0, -BALL + lerp(3, 0, wide), 0);
+      const away = this.#space * near;
+      out.eye.set(-aside, -BALL + away * 0.3, away * 0.954);
+      out.aim.set(-aside, -BALL + lerp(3, 0, wide), 0);
       out.fov = lerp(48, 42, wide);
       return out;
     }
@@ -98,7 +121,7 @@ export class Camera {
 
   /** From one shot to another over the same land. */
   #glide(a, b, time) {
-    const t = smootherstep(time, 0, 1);
+    const t = this.ease(time);
     return {
       eye: new THREE.Vector3().lerpVectors(a.eye, b.eye, t),
       aim: new THREE.Vector3().lerpVectors(a.aim, b.aim, t),
@@ -143,7 +166,7 @@ export class Camera {
       drag.yaw = damp(drag.yaw, 0, 1.6, dt);
       drag.pitch = damp(drag.pitch, 0, 1.6, dt);
     }
-    if (this.shot.kind === 'ball') this.spin += dt * TURNS;
+    if (this.shot.kind === 'ball' && !drag.held) this.spin += dt * TURNS;
     let now = this.#make(this.shot);
     if (this.t < 1) {
       this.t = Math.min(1, this.t + dt / this.seconds);

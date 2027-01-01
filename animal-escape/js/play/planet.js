@@ -1,6 +1,5 @@
 /** Building the places, and what happens when all of them are ready: the farm closes, and there is another planet. */
 import { look } from '../config/planets.js';
-import { friend } from '../sim/game.js';
 import { el } from '../ui/dom.js';
 import { alongOf } from '../view/route.js';
 import { SHED_SITES } from '../view/sites.js';
@@ -47,7 +46,7 @@ export async function freePlanet(stage) {
   stage.buzz([30, 60, 30, 60, 90]);
   particles.petalsToo = own.flower;
   const { kinds } = stage, freed = game.finish(); // the kinds of this planet, not of the next
-  const came = freed.filter(({ type }) => type === 'friend').map(({ who }) => friend(...who)), { ended } = freed.at(-1);
+  const came = freed.filter(({ type }) => type === 'friend').map(({ who }) => game.friend(...who)), { ended } = freed.at(-1);
   const dice = freed.reduce((all, event) => all + (event.dice ?? 0), 0);
   stage.save();
   // At the shed nearby the doors go open, one last time.
@@ -67,6 +66,7 @@ export async function freePlanet(stage) {
   sound.together();
   await sheets.free({ freed: game.state.freed, came, dice, ended });
   particles.petalsToo = null;
+  await stage.trip.moveIn();
   await nextPlanet(stage);
 }
 

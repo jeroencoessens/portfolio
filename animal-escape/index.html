@@ -10,16 +10,19 @@
 <link rel="stylesheet" href="css/base.css?v=1">
 <link rel="stylesheet" href="css/hud.css?v=1">
 <link rel="stylesheet" href="css/sheets.css?v=1">
+<link rel="stylesheet" href="css/space.css?v=1">
 <script>
   // Browsers keep files for a while. With a version on every one of them they never come from two builds at once:
   // change it here and in the style sheets above when something changes. tests/modules.js checks the list.
   (() => {
     const VERSION = '1';
     const MODULES = ['main', 'director', 'config/economy', 'config/friends', 'config/icons', 'config/look', 'config/planets', 'config/words',
-      'play/planet', 'play/shed', 'play/stage', 'play/turn', 'sim/game', 'sim/random', 'sim/save', 'ui/dom', 'ui/hud', 'ui/inside', 'ui/sheets', 'ui/sound',
-      'view/animals', 'view/bend', 'view/camera', 'view/copies', 'view/crowd', 'view/dice', 'view/ground', 'view/halos', 'view/herd', 'view/light', 'view/loft',
-      'view/materials', 'view/maths', 'view/motions', 'view/particles', 'view/places', 'view/plants', 'view/portraits', 'view/props', 'view/route', 'view/shapes',
-      'view/shed', 'view/signs', 'view/sites', 'view/sky', 'view/tiles', 'view/world'];
+      'play/feed', 'play/planet', 'play/shed', 'play/stage', 'play/trip', 'play/turn', 'sim/game', 'sim/parade', 'sim/random', 'sim/save',
+      'ui/dom', 'ui/hud', 'ui/inside', 'ui/sheets', 'ui/sound', 'ui/space', 'ui/stars', 'ui/walk',
+      'view/animals', 'view/bend', 'view/camera', 'view/copies', 'view/crowd', 'view/dice', 'view/food', 'view/ground', 'view/halos', 'view/herd',
+      'view/homes', 'view/light', 'view/loft', 'view/materials', 'view/maths', 'view/motions', 'view/particles', 'view/places', 'view/plants',
+      'view/portraits', 'view/props', 'view/residents', 'view/route', 'view/sanctuary', 'view/shapes', 'view/shed', 'view/signs', 'view/sites',
+      'view/sky', 'view/tiles', 'view/world'];
     const imports = { three: 'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.180.0/three.module.min.js' };
     for (const name of MODULES) imports[`./js/${name}.js`] = `./js/${name}.js?v=${VERSION}`;
     const map = document.createElement('script');
@@ -37,6 +40,8 @@
 <script type="module">
   import('./js/main.js').catch((error) => {
     console.error(error);
+    // All files have to come. When one of them did not, it mostly does the second time.
+    if (performance.getEntriesByType('navigation')[0]?.type !== 'reload') return location.reload();
     document.getElementById('boot').textContent = 'The game could not load. The first time it needs an internet connection.';
   });
 </script>

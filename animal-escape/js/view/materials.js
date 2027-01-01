@@ -7,12 +7,14 @@
  * MANY    copies, each with a `look`: how far it has popped up (0 to 1), how light it is, its moment in the wind
  * AIRY    a cloud
  * PIECES  a building that appears piece by piece: `part` is the step at which a piece comes, `built` how far it is
- * BEAST   animals: `part` says which bone a corner hangs on, and `gait` and `mood` how the bones are turned
+ * BEAST   animals: `part` says which bone a corner hangs on, and `gait` and `mood` how the bones are turned. Their `look`
+ *         has a tone instead of the wind, and 4 more for who wears a wreath
  */
 import * as THREE from 'three';
 import { BEND, LENGTH, SPACING, bend } from './bend.js';
 import { LANE, LANTERNS } from './route.js';
 import { NIGHT_SIDE, TONES } from '../config/look.js';
+import { LOOKS } from '../config/planets.js';
 
 /** The colours are the ones you see, so mixing them is simple. */
 THREE.ColorManagement.enabled = false;
@@ -21,7 +23,7 @@ const color = (value) => ({ value: new THREE.Color(value) });
 export const uniforms = {
   ...bend,
   time: { value: 0 },
-  fresh: { value: 0 }, // 0 = farmland, 1 = land that is cared for
+  fresh: { value: LOOKS.map(() => 0) }, // 0 = farmland, 1 = land that is cared for, for every part of a planet
   haze: color('#ffffff'), // the air far away
   shine: color('#ffffff'), // and what it gets from the sun
   skylight: color('#ffffff'), // on edges
@@ -54,7 +56,8 @@ varying vec3 vStrip;
 #ifdef LAND
   attribute float seam;
   attribute vec3 worn;
-  uniform float fresh;
+  attribute float region;
+  uniform float fresh[ ${LOOKS.length} ];
 #endif
 #if defined( MANY ) || defined( BEAST )
   attribute vec4 look;
@@ -106,10 +109,11 @@ void findPlace() {
       return v;
     }
     if ( isPart( 6.0 ) ) v = p + turnX( turnY( v - p, mood.z ), gait.y * 0.5 );
-    if ( part > 9.5 ) v = p + turnZ( v - p, ( part < 10.5 ? 1.0 : - 1.0 ) * mood.y );
+    if ( part > 9.5 && part < 11.5 ) v = p + turnZ( v - p, ( part < 10.5 ? 1.0 : - 1.0 ) * mood.y );
+    if ( isPart( 12.0 ) ) v = p + ( v - p ) * mix( 1.0, step( 3.5, look.z ), here ); // not everybody wears a wreath
     if ( isPart( 7.0 ) || isPart( 8.0 ) ) v = p + turnX( v - p, - mood.y );
     if ( isPart( 9.0 ) ) v.y = mix( v.y, p.y, 0.92 * mood.x * here );
-    if ( isPart( 1.0 ) || ( part > 6.5 && part < 9.5 ) ) {
+    if ( isPart( 1.0 ) || isPart( 12.0 ) || ( part > 6.5 && part < 9.5 ) ) {
       vec3 n = neck.xyz * here;
       v = n + turnY( turnX( v - n, gait.z ), mood.w );
     }
@@ -168,13 +172,13 @@ const PLACE_IN_WORLD = 'vec4 worldPosition = vec4( inWorld, 1.0 );';
 const PAINT = /* glsl */ `
 #include <color_vertex>
 #ifdef LAND
-  vColor.rgb = mix( worn, vColor.rgb, fresh );
+  vColor.rgb = mix( worn, vColor.rgb, fresh[ int( region + 0.5 ) ] );
 #endif
 #ifdef MANY
   vColor.rgb *= look.y * mix( vec3( 1.0 ), tone, tinted );
 #endif
 #ifdef BEAST
-  vColor.rgb *= look.y * TONES[ int( look.z + 0.5 ) ];
+  vColor.rgb *= look.y * TONES[ int( mod( look.z + 0.5, ${TONES.length.toFixed(1)} ) ) ];
 #endif
 `;
 

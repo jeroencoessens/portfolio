@@ -1,12 +1,12 @@
 /** What everybody who shows something needs: the rules, the world, the screen, and small things they all do. */
 import { HINTS } from '../config/words.js';
-import { friend } from '../sim/game.js';
 import { pick } from '../sim/random.js';
 import { forget, save, saveSettings } from '../sim/save.js';
 import { alongOf, lane } from '../view/route.js';
 import { TOP } from '../view/tiles.js';
 
 const IRIS = 0.5; // seconds, as in css/base.css
+const TOUCH = 52; // pixels around an animal
 const FRIENDS = 12;
 
 export class Stage {
@@ -15,6 +15,7 @@ export class Stage {
     Object.assign(this, parts);
     this.picture = parts.world.renderer.domElement;
     this.taught = null; // the hint you see now
+    this.touched = this.swiped = null; // what a touch or a swipe does, when you are not on the route
   }
 
   // ── Where things are ──────────────────────────────────────────────────
@@ -74,16 +75,16 @@ export class Stage {
 
   // ── Hints, each until you did it once ─────────────────────────────────
 
-  /** @returns {boolean} whether it is there now */
-  teach(id, target = null) {
+  /** @param {HTMLElement} [target] what it is about @param {boolean} [points] or else it only is above it @returns {boolean} whether it is there now */
+  teach(id, target = null, points = true) {
     if (this.settings.seen[id] || this.taught) return false;
-    this.point(id, target);
+    this.point(id, target, points);
     return true;
   }
   /** Also when you have seen it before. */
-  point(id, target) {
+  point(id, target, points = true) {
     this.taught = id;
-    this.hud.hint(HINTS[id], target);
+    this.hud.hint(HINTS[id], target, points);
   }
   /** You know it now. */
   learned(id) {
@@ -107,7 +108,7 @@ export class Stage {
   get company() {
     const { planet, home, runner } = this.game.state, all = home.map((n) => [planet, n]).reverse();
     for (let p = planet - 1; p >= 0 && all.length < 7; p--) for (let n = FRIENDS - 1; n >= 0; n--) all.push([p, n]);
-    return all.filter(([p, n]) => runner?.[0] !== p || runner[1] !== n).map((who) => friend(...who));
+    return all.filter(([p, n]) => runner?.[0] !== p || runner[1] !== n).map((who) => this.game.friend(...who));
   }
   along(times = this.game.times) {
     return this.company.slice(0, times - 1);
@@ -115,7 +116,7 @@ export class Stage {
   /** Everybody where they belong, at once. */
   gather() {
     const { game, world } = this, { planet, home, runner, at } = game.state;
-    const there = home.filter((n) => runner?.[0] !== planet || runner[1] !== n).map((n) => friend(planet, n));
+    const there = home.filter((n) => runner?.[0] !== planet || runner[1] !== n).map((n) => game.friend(planet, n));
     world.crowd.set({ runner: game.runner, tile: at, along: this.along(), home: there }, world.ground);
   }
   /** The world as it is in the game. */
@@ -128,9 +129,39 @@ export class Stage {
     this.hud.setTruck(truck ? 40 - truck.at : null);
   }
 
+  /**
+   * Who you touch. @param {{beast:object, who:object}[]} all @param {number} x @param {number} y in pixels
+   * @returns {{beast:object, who:object} | null}
+   */
+  touching(all, x, y) {
+    let best = null, near = TOUCH;
+    for (const one of all) {
+      if (one.beast.shown < 0.9) continue;
+      const { x: bx, h, along, size } = one.beast, p = this.world.view.onScreen(bx, h, along, 0.7 * size);
+      if (p.z > 1) continue;
+      const far = Math.hypot(((p.x + 1) / 2) * window.innerWidth - x, ((1 - p.y) / 2) * window.innerHeight - y);
+      if (far < near) [near, best] = [far, one];
+    }
+    return best;
+  }
+  /** Somebody likes that, and you read who it is. */
+  pet({ beast, who }) {
+    const at = { x: beast.x, h: beast.h, along: beast.along };
+    beast.cheer(2, 0.4);
+    this.world.particles.hearts({ ...at, h: at.h + 1.2 }, 4);
+    this.sound.heart(Math.floor(Math.random() * 5));
+    this.say(who.name, at, { up: 1.9 });
+  }
+  /** You touch the world: an animal nearby likes that. @returns {boolean} whether there was one */
+  greet(x, y) {
+    const { crowd } = this.world, one = this.touching([{ beast: crowd.me, who: this.game.runner }, ...crowd.along, ...crowd.home.values()], x, y);
+    if (one) this.pet(one);
+    return Boolean(one);
+  }
+
   /** Who can be in the sheds here. @returns {{kind:string, young:boolean}[]} */
   get kinds() {
-    return Array.from({ length: FRIENDS }, (_, n) => friend(this.game.state.planet, n));
+    return Array.from({ length: FRIENDS }, (_, n) => this.game.friend(this.game.state.planet, n));
   }
 
   /**

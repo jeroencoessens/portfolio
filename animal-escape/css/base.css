@@ -105,6 +105,7 @@ button:disabled { cursor: default; }
   font-style: normal; transform: scale(0); transition: transform 0.3s var(--spring);
 }
 .badge.there { transform: scale(1); }
+.badge.dot { top: -2px; right: -2px; min-width: 15px; width: 15px; height: 15px; padding: 0; box-shadow: 0 0 0 3px var(--paper); }
 
 .bar {
   position: relative; display: grid; place-items: center; height: 24px; border-radius: 12px; overflow: hidden; background: var(--line);

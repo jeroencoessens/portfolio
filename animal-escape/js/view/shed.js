@@ -289,7 +289,7 @@ export class Shed {
   update(dt) {
     this.time += dt;
     uniforms.time.value += dt;
-    this.herd.update(dt, true);
+    this.herd.update(dt);
     const { time } = this, flicker = 0.94 + 0.06 * Math.sin(time * 9) * Math.sin(time * 5.3);
     this.alarm = Math.max(0, this.alarm - dt * 0.9);
     const red = Math.min(1, this.lit * 0.22 + this.alarm * 0.5);

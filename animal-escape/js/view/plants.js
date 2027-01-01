@@ -8,7 +8,7 @@ import { noise } from './ground.js';
 import { material } from './materials.js';
 import { alongOf, heading, lane } from './route.js';
 import { model } from './shapes.js';
-import { toPlot, toRoute, toView, toWater } from './sites.js';
+import { toRoute } from './sites.js';
 
 const TAU = Math.PI * 2;
 const shade = (color, much) => `#${new THREE.Color(color).multiplyScalar(much).getHexString()}`;
@@ -194,8 +194,6 @@ const WAYS = {
   hay: { clear: 4.6, size: [1, 1.3], first: 1, far: 20 },
 };
 const TREES = new Set(['oak', 'birch', 'willow', 'fir', 'snowfir', 'cypress', 'olive', 'palm']);
-/** Plants are drawn in parts of the ring of so many units, because you only see what lies ahead. */
-const PART = LENGTH / 10;
 /** A model that shares its corners with another one. */
 function shared(geometry) {
   const own = new THREE.BufferGeometry();
@@ -210,29 +208,37 @@ const TALL = new Set(['bush', 'hedge', 'rock', 'hay', 'reed']);
 const roomFor = (kind) => (kind === 'tree' || TREES.has(kind) ? 3.3 : TALL.has(kind) ? 2 : 0);
 
 export class Plants {
-  /** @param {import('./ground.js').Ground} ground */
-  constructor(look, ground, seed) {
+  /**
+   * @param {import('./ground.js').Ground} ground
+   * @param {{from?:number, long?:number, parts?:number, yards?:object[]}} [o] on which part of the ring they grow. They are
+   *   drawn in so many parts, because you only see what lies ahead. `yards`: beds with flowers, and not those on the route
+   */
+  constructor(look, ground, seed, { from = 0, long = LENGTH, parts = 10, yards = null } = {}) {
     this.group = new THREE.Group();
     this.material = material(['MANY']);
     this.busy = new Map(); // those that are growing now
     this.progress = -1;
+    this.from = from;
+    this.part = long / parts;
     const random = seeded(seed * 77 + 5), plants = Object.fromEntries(Object.keys(look.plants).map((kind) => [kind, []]));
     const between = ([a, b]) => a + random() * (b - a);
-    for (const [kind, count] of Object.entries(look.plants)) {
+    for (const [kind, all] of Object.entries(look.plants)) {
+      const count = Math.round((all * long) / LENGTH);
       for (let i = 0, tries = count * 14; i < count && tries > 0; tries--) {
-        const plant = this.#find(kind, ground, random, seed, between);
+        const plant = this.#find(kind, ground, random, seed, between, long);
         if (!plant) continue;
         if (WAYS[kind].flowers) plant.color = look.flower[Math.floor(random() * look.flower.length)];
         plants[kind].push(plant);
         i++;
       }
     }
-    this.#plantMeadows(look, ground, random, between, plants);
+    if (yards) this.#plantBeds(look, ground, random, yards, plants);
+    else this.#plantMeadows(look, ground, random, between, plants);
     this.kinds = Object.entries(plants).flatMap(([kind, all]) => {
       if (!all.length) return [];
       const geometry = model((s) => MODELS[kind](s, look)), casts = kind !== 'tuft' && kind !== 'wheat';
-      return Array.from({ length: LENGTH / PART }, (_, part) => {
-        const list = all.filter(({ along }) => Math.floor(THREE.MathUtils.euclideanModulo(along, LENGTH) / PART) === part);
+      return Array.from({ length: parts }, (_, part) => {
+        const list = all.filter(({ along }) => this.#partOf(along, parts) === part);
         if (!list.length) return null;
         list.sort((a, b) => (a.step ?? a.need) - (b.step ?? b.need)); // who comes first is first
         const copies = new Copies(shared(geometry), this.material, list.length, { casts });
@@ -243,12 +249,17 @@ export class Plants {
     });
   }
 
-  #find(kind, ground, random, seed, between) {
-    const { clear, size, groups, first, far = 38, water, spread = 1.5, rows } = WAYS[kind];
-    const along = random() * LENGTH, side = random() < 0.5 ? -1 : 1, wide = TREES.has(kind) && random() < 0.14 ? 62 : far;
+  #partOf(along, parts) {
+    const at = THREE.MathUtils.euclideanModulo(along - this.from, LENGTH), before = at > (LENGTH + this.part * parts) / 2;
+    return before ? 0 : Math.min(parts - 1, Math.floor(at / this.part));
+  }
+
+  #find(kind, ground, random, seed, between, long) {
+    const { clear, size, groups, first, far = 38, water, spread = 1.5, rows } = WAYS[kind], { layout } = ground;
+    const along = this.from + random() * long, side = random() < 0.5 ? -1 : 1, wide = TREES.has(kind) && random() < 0.14 ? 62 : far;
     const x = lane(along) + side * (clear + (wide - clear) * random() ** spread);
-    if (toRoute(x, along) < clear || toPlot(x, along) < (TREES.has(kind) ? 0.9 : 0.2) || toView(x, along) < roomFor(kind)) return null;
-    const wet = toWater(x, along);
+    if (toRoute(x, along) < clear || layout.toPlot(x, along) < (TREES.has(kind) ? 0.9 : 0.2) || layout.toView(x, along) < roomFor(kind)) return null;
+    const wet = layout.toWater(x, along);
     if (wet < 0.5 || (water && wet > water * (0.4 + random()))) return null;
     if (groups && noise(x, along, 16, seed + 9) < groups * (0.6 + random() * 0.6)) return null;
     const turn = rows ? (random() < 0.5 ? 0 : Math.PI / 2) + (random() - 0.5) * 0.2 : random() * TAU;
@@ -270,8 +281,8 @@ export class Plants {
           for (let tries = 0; tries < 20; tries++) {
             const a = alongOf(tile), along = a + (random() - 0.5) * 3.4, side = (tile + i + step) % 2 ? 1 : -1;
             const aside = what === 'tree' ? 4.3 + random() * 0.6 : what === 'bush' ? 2.9 + random() * 0.5 : 2 + random() * 1.5;
-            const x = lane(along) + side * aside;
-            if (toWater(x, along) < 0.5 || (what !== 'flower' && toPlot(x, along) < -1.2) || toView(x, along) < roomFor(what)) continue;
+            const x = lane(along) + side * aside, { layout } = ground;
+            if (layout.toWater(x, along) < 0.5 || (what !== 'flower' && layout.toPlot(x, along) < -1.2) || layout.toView(x, along) < roomFor(what)) continue;
             plants[kind].push({
               x, along, h: ground.height(x, along) - 0.04, turn: random() * TAU - heading(a), tile, step,
               size: what === 'tree' ? 0.62 + random() * 0.12 : between(WAYS[kind].size) * (what === 'bush' ? 0.72 : 1.05),
@@ -282,6 +293,21 @@ export class Plants {
         }
       }
     });
+  }
+
+  /** In the sanctuary: a few flowers for everyone that somebody there has. `tile` is the home then, and `step` which one. */
+  #plantBeds(look, ground, random, yards, plants) {
+    for (const { home, beds } of yards) {
+      beds.forEach(({ x, along }, i) => {
+        for (const [dx, da] of [[0, 0], [0.42, 0.22], [-0.3, 0.38]]) {
+          const at = { x: x + dx + (random() - 0.5) * 0.2, along: along + da + (random() - 0.5) * 0.2 };
+          plants.flower.push({
+            ...at, h: ground.height(at.x, at.along) - 0.04, turn: random() * TAU, size: 1.25 + random() * 0.5, tile: home, step: i + 1,
+            color: look.flower[(i + (random() < 0.3 ? 1 : 0)) % look.flower.length],
+          });
+        }
+      });
+    }
   }
 
   /**
@@ -313,7 +339,7 @@ export class Plants {
   /** @param {number} dt @param {number} focus what you look at */
   update(dt, focus) {
     for (const { part, casts, copies } of this.kinds) {
-      const ahead = THREE.MathUtils.euclideanModulo((part + 0.5) * PART - focus + 40, LENGTH) - 40;
+      const ahead = THREE.MathUtils.euclideanModulo(this.from + (part + 0.5) * this.part - focus + 40, LENGTH) - 40;
       copies.object.visible = copies.object.count > 0 && inView(ahead);
       copies.object.castShadow = casts && inShade(ahead);
     }

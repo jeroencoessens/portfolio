@@ -5,6 +5,7 @@ import { ICONS } from '../config/icons.js';
 import { hash, seeded } from '../sim/random.js';
 import { HALF, LENGTH, toWorld } from './bend.js';
 import { Copies } from './copies.js';
+import { apple } from './food.js';
 import { Halos } from './halos.js';
 import { material, mesh } from './materials.js';
 import { ramp } from './maths.js';
@@ -97,7 +98,7 @@ const campfire = () => model((s) => {
     });
   }
 });
-const lantern = () => model((s) => {
+export const lantern = () => model((s) => {
   s.box(0.13, 1.95, 0.13, WOOD.dark, { edge: 0.035 });
   s.box(0.24, 0.16, 0.24, WOOD.deep, { edge: 0.04 });
   s.box(0.42, 0.08, 0.1, WOOD.dark, { at: [0.15, 1.86, 0], edge: 0.02 });
@@ -217,7 +218,7 @@ const heart = () => model((s) => s.group({ turn: [Math.PI / 2, 0, 0] }, () => {
   s.flat(signShapes(ICONS.heart, 0.95), 0.2, '#f0574a', { at: [0, -0.1, 0], glow: '#7a201a' });
   s.flat(signShapes(ICONS.heart, 0.66), 0.25, '#f98a72', { at: [0, -0.125, 0], glow: '#8a3020' });
 }));
-const cloud = () => model((s) => {
+export const cloud = () => model((s) => {
   for (const [x, y, z, r] of [[0, 0, 0, 1.6], [1.7, -0.2, 0.2, 1.15], [-1.7, -0.25, -0.1, 1.1], [0.6, 0.55, -0.2, 1.1], [-0.8, 0.4, 0.3, 0.95], [2.7, -0.4, 0, 0.7], [-2.6, -0.45, 0.1, 0.65]]) {
     s.ball(r, '#ffffff', { at: [x, y, z], size: [1.15, 0.66, 1], detail: 2, vary: 0.012, under: '#dfe6f2' });
   }
@@ -248,7 +249,7 @@ const bird = () => model((s) => {
 
 // ── In the world ────────────────────────────────────────────────────────
 
-const LAMP_POSTS = Array.from({ length: LENGTH / LANTERNS.every }, (_, i) => {
+export const LAMP_POSTS = Array.from({ length: LENGTH / LANTERNS.every }, (_, i) => {
   const along = LANTERNS.first + i * LANTERNS.every, side = i % 2 ? -1 : 1;
   return { x: lane(along) + side * (LANTERNS.aside + 0.3), along, turn: -heading(along) + (side > 0 ? Math.PI : 0) };
 });
@@ -256,6 +257,34 @@ const CLOUDS = 30, BUTTERFLIES = 16, BIRDS = 7;
 const spot = new THREE.Vector3();
 const WINGS = ['#ffd23a', '#ff9a5c', '#fff6dc', '#9fd8ff', '#ff9db0', '#c9a0f0'];
 const GONE = { x: 0, h: -60, along: 0 };
+
+/** Hearts or treats on the route: they hover, and whoever takes one sees it fly up. */
+class Lying {
+  /** @param {Copies} copies @param {{size:number, high:number, turns?:number}} o */
+  constructor(copies, { size, high, turns = 1.6 }) {
+    Object.assign(this, { copies, size, high, turns, tiles: [], leaving: [] });
+    for (let i = 0; i < copies.count; i++) copies.light(i, 1.3);
+  }
+  take(tile) {
+    if (!this.tiles.includes(tile)) return;
+    this.tiles = this.tiles.filter((one) => one !== tile);
+    this.leaving.push({ tile, t: 0 });
+  }
+  update(dt, time) {
+    const { copies, size, tiles, leaving } = this;
+    for (const one of leaving) one.t += dt * 2.6;
+    for (let i = 0; i < copies.count; i++) {
+      const { tile, t } = i < tiles.length ? { tile: tiles[i], t: 0 } : leaving[i - tiles.length] ?? { tile: null };
+      if (tile === null) {
+        copies.put(i, { ...GONE, size: 0.001 });
+        continue;
+      }
+      const along = alongOf(tile), h = TOP + this.high + (t ? t * 2.4 : Math.sin(time * 2.2 + tile) * 0.1);
+      copies.put(i, { x: lane(along), h, along, turn: time * this.turns + tile + t * 9, size: size * Math.max(0, 1 - t) + 0.001 });
+    }
+    this.leaving = leaving.filter(({ t }) => t < 1);
+  }
+}
 /** The neighbours stand at the three posts: first one at each, then a second. */
 const NEIGHBOUR_PLACES = [[0, -0.55, 0.25], [1, -0.55, 0.25], [2, -0.55, 0.25], [1, 1.15, 0.55], [2, 1.15, 0.55]].map(([site, dx, dz]) => {
   const { x, along, turn } = WATCH_SITES[site], c = Math.cos(turn), s = Math.sin(turn);
@@ -310,10 +339,8 @@ export class Props {
     this.birds = on(bird(), Array(BIRDS).fill(GONE), { casts: false });
     for (let i = 0; i < BUTTERFLIES; i++) this.butterflies.put(i, { ...GONE, color: WINGS[i % WINGS.length] });
     this.flowers = [];
-    this.hearts = on(heart(), Array(10).fill(GONE));
-    for (let i = 0; i < 10; i++) this.hearts.light(i, 1.3);
-    this.found = [];
-    this.leaving = [];
+    this.hearts = new Lying(on(heart(), Array(10).fill(GONE)), { size: 0.82, high: 0.95 });
+    this.treats = new Lying(on(model(apple), Array(5).fill(GONE)), { size: 1.3, high: 0.5, turns: 1.1 });
 
     this.truck = new THREE.Group();
     this.truckBody = mesh(truck(), this.solid);
@@ -348,18 +375,17 @@ export class Props {
   }
 
   /**
-   * @param {{progress:number, watch:number, found:number[], meadows:number[]}} state
+   * @param {{progress:number, watch:number, found:number[], fruit:number[], meadows:number[]}} state
    */
-  set({ progress, watch, found, meadows }, now = false) {
+  set({ progress, watch, found, fruit, meadows }, now = false) {
     SHED_SITES.forEach((_, i) => this.ivy.show(i, Math.max(0, (progress - 0.35) / 0.65)));
     this.watching = watch;
     if (now) {
       this.people = watch;
       this.#showPeople();
-      this.leaving = [];
+      this.hearts.leaving = this.treats.leaving = [];
     }
-    // Hearts on the route. Those that somebody took fly up first.
-    this.found = [...found];
+    this.lay(found, fruit);
     this.flowers = meadows.flatMap((grown, tile) => (grown > 1 ? [tile] : []));
   }
   #showPeople() {
@@ -380,11 +406,15 @@ export class Props {
     if (!n) this.#showPeople();
   }
 
-  /** Somebody takes the heart that lies there. */
+  /** Hearts and treats on the route. Those that somebody took fly up first. @param {number[]} found @param {number[]} fruit */
+  lay(found, fruit) {
+    this.hearts.tiles = [...found];
+    this.treats.tiles = [...fruit];
+  }
+  /** Somebody takes what lies there. */
   take(tile) {
-    if (!this.found.includes(tile)) return;
-    this.found = this.found.filter((one) => one !== tile);
-    this.leaving.push({ tile, t: 0 });
+    this.hearts.take(tile);
+    this.treats.take(tile);
   }
 
   /** The truck stands or drives there. @param {number | null} along */
@@ -444,20 +474,8 @@ export class Props {
       this.people += Math.sign(this.watching - this.people) * Math.min(Math.abs(this.watching - this.people), dt * 2.4);
       this.#showPeople();
     }
-    // Hearts hover and turn.
-    for (let i = 0; i < 10; i++) {
-      const tile = this.found[i];
-      const gone = this.leaving[i - this.found.length];
-      if (tile !== undefined) {
-        const along = alongOf(tile);
-        this.hearts.put(i, { x: lane(along), h: TOP + 0.95 + Math.sin(time * 2.2 + tile) * 0.1, along, turn: time * 1.6 + tile, size: 0.82 });
-      } else if (gone) {
-        gone.t += dt * 2.6;
-        const along = alongOf(gone.tile), t = Math.min(1, gone.t);
-        this.hearts.put(i, { x: lane(along), h: TOP + 0.95 + t * 2.4, along, turn: time * 1.6 + t * 9, size: 0.82 * (1 - t) + 0.001 });
-      } else this.hearts.put(i, { ...GONE, size: 0.001 });
-    }
-    this.leaving = this.leaving.filter(({ t }) => t < 1);
+    this.hearts.update(dt, time);
+    this.treats.update(dt, time);
     this.#fly(runner);
   }
 

@@ -1,12 +1,13 @@
 /** Pages that come up from below, and cards in the middle. One at a time; each says what you chose when it closes. */
-import { DAY, PLACES as RULES, STEPS } from '../config/economy.js';
+import { DAY, FLOWERS, PLACES as RULES, STEPS } from '../config/economy.js';
 import { HERO } from '../config/friends.js';
 import { look } from '../config/planets.js';
 import { CARDS, LABELS, LOOKOUT, PLACES, SHEETS, TASKS } from '../config/words.js';
-import { friend } from '../sim/game.js';
+import { HOMES } from '../sim/game.js';
 import { button, el, icon, short } from './dom.js';
 
-const gainOf = (name, amount) => el('span.gain', {}, icon(name === 'hearts' ? 'heart' : 'die', name === 'hearts' ? 'red' : ''), el('b', {}, `+${short(amount)}`));
+const SIGNS = { hearts: ['heart', 'red'], dice: ['die'], treats: ['apple', 'red'] };
+const gainOf = (name, amount) => el('span.gain', {}, icon(...SIGNS[name]), el('b', {}, `+${short(amount)}`));
 
 export class Sheets {
   /** @param {HTMLElement} root @param {{portraits:import('../view/portraits.js').Portraits, tap:() => void}} o */
@@ -40,12 +41,14 @@ export class Sheets {
   }
 
   /**
-   * @param {HTMLElement} node @param {{scrim?:boolean, label:string, closes?:boolean}} o closes: a tap beside it is enough
+   * @param {HTMLElement} node
+   * @param {{scrim?:boolean, label:string, closes?:boolean, kind?:string, over?:boolean}} o closes: a tap beside it is enough; over: what was open stays below it
    * @returns {Promise<any>} what `close` got
    */
-  #show(node, { scrim = true, label, closes = true, kind }) {
-    this.open?.close(null);
-    const before = document.activeElement;
+  #show(node, { scrim = true, label, closes = true, kind, over = false }) {
+    const below = over ? this.open : null, before = document.activeElement;
+    if (!over) this.open?.close(null);
+    if (below) below.layer.inert = true;
     return new Promise((done) => {
       const layer = el(`div.layer${kind ? `.${kind}` : ''}`, {}, node);
       if (!scrim) layer.classList.add('clear');
@@ -54,7 +57,8 @@ export class Sheets {
       node.setAttribute('aria-label', label);
       const close = (value) => {
         if (this.open !== own) return;
-        this.open = null;
+        this.open = below;
+        if (below) below.layer.inert = false;
         layer.classList.add('leaves');
         layer.inert = true;
         setTimeout(() => layer.remove(), 260);
@@ -63,6 +67,8 @@ export class Sheets {
       };
       const own = { close, layer, node };
       this.open = own;
+      // Only what is on top can be used, also where `inert` is not known yet.
+      layer.addEventListener('click', (event) => this.open !== own && event.stopImmediatePropagation(), true);
       if (closes && scrim) {
         layer.addEventListener('click', (event) => {
           if (event.target === layer) close(null);
@@ -83,17 +89,17 @@ export class Sheets {
   // ── Cards ─────────────────────────────────────────────────────────────
 
   /**
-   * @param {{picture?:Node, title:string, text?:string, gains?:{hearts?:number, dice?:number}, buttons?:{text?:string, icon?:string, gold?:boolean, value:any}[],
-   *   kind?:string, more?:Node, seconds?:number}} o
+   * @param {{picture?:Node, title:string, text?:string, gains?:{hearts?:number, dice?:number, treats?:number}, buttons?:{text?:string, icon?:string, gold?:boolean, value:any}[],
+   *   kind?:string, more?:Node, seconds?:number, over?:boolean}} o
    */
-  card({ picture = null, title, text = '', gains = {}, buttons = [{ icon: 'check', gold: true, value: true }], kind = '', more = null, seconds = 1.7 }) {
+  card({ picture = null, title, text = '', gains = {}, buttons = [{ icon: 'check', gold: true, value: true }], kind = '', more = null, seconds = 1.7, over = false, closes = buttons.length < 2 }) {
     const row = Object.entries(gains).filter(([, n]) => n > 0).map(([name, n]) => gainOf(name, n));
     const node = el(`section.card${kind ? `.${kind}` : ''}`, {},
       picture && el('div.medal', {}, picture), el('h2', {}, title), text && el('p', {}, text), more, row.length ? el('div.gains', {}, row) : null,
       el('div.choices', {}, buttons.map((one) =>
         button(`button${one.gold ? '.gold' : ''}`, { label: one.text ? undefined : LABELS.ok, 'data-first': one.gold, on: { click: () => this.#close(one.value) } },
           one.icon && icon(one.icon, one.tone ?? ''), one.text ?? null))));
-    const shown = this.#show(node, { label: title, closes: buttons.length < 2 });
+    const shown = this.#show(node, { label: title, closes, over });
     if (this.quick && buttons.length < 2) {
       const own = this.open;
       setTimeout(() => this.open === own && own.close(true), seconds * 1000);
@@ -105,9 +111,8 @@ export class Sheets {
     return el('span.symbol', {}, icon(name));
   }
 
-  /** Somebody new: the number falls off, and there is a name. @param {object} who a friend @param {number[]} home who is free already */
-  friend(who, home) {
-    const first = who.family * 4, family = Array.from({ length: 4 }, (_, i) => friend(who.planet, first + i));
+  /** Somebody new: the number falls off, and there is a name. @param {object} who a friend @param {object[]} family all four @param {number[]} home who is free already */
+  friend(who, family, home) {
     const more = el('div.family', {}, family.map((one) => {
       const there = one.n === who.n || home.includes(one.n);
       return el(`span${there ? '' : '.hidden'}${one.n === who.n ? '.new' : ''}`, {}, this.picture(one));
@@ -121,10 +126,12 @@ export class Sheets {
     const picture = el('div.meet', {}, this.picture({ kind: 'pig' }), el('span.tag', { 'aria-hidden': 'true' }, String(number)));
     return this.card({ picture, title: name, text, kind: 'friend', buttons: [{ text: go, gold: true, value: true }] });
   }
-  together(who, dice) {
-    const family = Array.from({ length: 4 }, (_, i) => friend(who.planet, who.family * 4 + i));
-    const picture = el('div.all', {}, family.map((one) => this.picture(one)));
-    return this.card({ picture, title: CARDS.together.title, text: family.map(({ name }) => name).join(', '), gains: { dice }, kind: 'together', seconds: 2.4 });
+  /** All four of them. */
+  family(friends) {
+    return el('div.all', {}, friends.map((one) => this.picture(one)));
+  }
+  together(family, dice) {
+    return this.card({ picture: this.family(family), title: CARDS.together.title, text: family.map(({ name }) => name).join(', '), gains: { dice }, kind: 'together', seconds: 2.4 });
   }
 
   // ── Who is free ───────────────────────────────────────────────────────
@@ -160,7 +167,7 @@ export class Sheets {
     const planets = [];
     for (let planet = state.planet; planet >= Math.max(0, state.planet - 11); planet--) {
       const free = (n) => planet < state.planet || state.home.includes(n);
-      const list = Array.from({ length: 12 }, (_, n) => friend(planet, n));
+      const list = Array.from({ length: 12 }, (_, n) => game.friend(planet, n));
       planets.push(el('section', {}, el('h3', {}, look(planet).name, el('small', {}, `${list.filter(({ n }) => free(n)).length} / 12`)), el('div.faces', {}, list.map((one) => face(one, free(one.n))))));
     }
     const node = el('section.sheet.friends', {},
@@ -191,7 +198,7 @@ export class Sheets {
         });
         return own;
       };
-      const signs = { roll: 'die', plant: 'flower', lap: 'home', free: 'paw', build: 'build', shed: 'shed', surprise: 'butterfly', truck: 'truck' };
+      const signs = { roll: 'die', plant: 'flower', lap: 'home', free: 'paw', build: 'build', shed: 'shed', surprise: 'butterfly', truck: 'truck', feed: 'apple', parade: 'star' };
       node.replaceChildren(this.#head(words.title),
         row('sun', words.gift, null, [gainOf('dice', breakfast.dice), gainOf('hearts', breakfast.hearts)], day.gift ? 'done' : 'ready', 'gift'),
         ...day.tasks.map(({ id, n, have, paid: done }, i) => row(signs[id], TASKS[id], [have, n], [gainOf('dice', DAY.task)], done ? 'done' : have >= n ? 'ready' : 'waits', i)),
@@ -281,6 +288,90 @@ export class Sheets {
     draw();
     choose(chosen);
     return this.#show(node, { label: LABELS.build, scrim: false, closes: false, kind: 'building' });
+  }
+
+  // ── The sanctuary ─────────────────────────────────────────────────────
+
+  /**
+   * A home, and who lives there. The world stays in sight above it.
+   * @param {import('../sim/game.js').Game} game
+   * @param {{home:number, family:(home:number) => object, look:(who:object) => void, feed:(who:object) => Promise, go:(home:number) => Promise,
+   *   bind:(pick:(who:object) => void) => void, hint:() => string | null}} on
+   *   bind gets what you can call when somebody in the world is touched; hint: a text for the first time
+   */
+  yard(game, { home, family, look: show, feed, go, bind, hint }) {
+    const words = SHEETS.yard, node = el('section.panel.yard'), flowers = ({ planet, n }) => game.flowers(planet, n);
+    let at = home, busy = false, chosen = null;
+    const members = () => family(at).members.map((n) => game.friend(family(at).planet, n)), enough = (who) => Boolean(who) && game.canFeed(who.planet, who.n);
+    /** Whoever still wants something, and the least. */
+    const next = () => members().filter((who) => flowers(who) < FLOWERS).sort((a, b) => game.treat(a.planet, a.n) - game.treat(b.planet, b.n))[0] ?? null;
+    const step = (way) => {
+      let to = at;
+      do to = (to + way + HOMES) % HOMES; while (!family(to));
+      return to;
+    };
+    const during = async (what) => {
+      busy = true;
+      draw();
+      await what();
+      busy = false;
+      if (this.open?.node === node) draw();
+    };
+    const move = (to) => during(async () => {
+      this.tap();
+      at = to;
+      await go(to);
+      chosen = next();
+    });
+    const pick = (who) => {
+      if (busy || !members().some(({ n, planet }) => n === who.n && planet === who.planet)) return;
+      chosen = members().find(({ n }) => n === who.n);
+      show(chosen);
+      draw();
+    };
+    const draw = () => {
+      const can = enough(chosen), [first] = game.hungry, elsewhere = !can && game.meal && (first.home !== at || !chosen);
+      const gold = (className, label, ...children) => button(`button.gold.go${className}`, { 'data-first': true, disabled: busy || className === '.short', 'aria-label': label }, children);
+      let act = el('span.ready', {}, icon('check'));
+      if (elsewhere) {
+        act = gold('', LABELS.next, icon('apple', 'red'), icon('next'));
+        act.addEventListener('click', () => move(first.home));
+      } else if (chosen) {
+        const cost = game.treat(chosen.planet, chosen.n);
+        act = gold(can ? '' : '.short', `${words.give}: ${cost}`, icon('apple', 'red'), el('b', {}, String(cost)));
+        act.addEventListener('click', () => during(async () => {
+          await feed(chosen);
+          // Go on with the same one, unless what is left is only enough for somebody else.
+          const same = flowers(chosen) < FLOWERS ? members().find(({ n }) => n === chosen.n) : null, other = next();
+          chosen = same && (enough(same) || !enough(other)) ? same : other;
+        }));
+      }
+      const faces = members().map((who) => {
+        const one = button(`face${chosen?.n === who.n ? '.chosen' : ''}`, { label: who.name, 'aria-pressed': String(chosen?.n === who.n), disabled: busy }, this.picture(who), el('span', {}, who.name),
+          el('span.blooms', {}, Array.from({ length: FLOWERS }, (_, i) => icon('flower', i < flowers(who) ? 'on' : ''))));
+        one.addEventListener('click', () => {
+          this.tap();
+          pick(who);
+        });
+        return one;
+      });
+      const way = (name, sign, by) => button('round.small', { label: LABELS[name], disabled: busy || step(by) === at, on: { click: () => move(step(by)) } }, icon(sign));
+      node.replaceChildren(el('div.tools', {}, way('previous', 'previous', -1), way('next', 'next', 1), button('round.small', { label: LABELS.close, disabled: busy, on: { click: () => this.#close(null) } }, icon('close'))),
+        el('div.faces', {}, faces), el('div.about', {}, el('p', {}, chosen ? hint() ?? (chosen.about || CARDS.friend.once(chosen.number)) : words.full), act));
+      if (hint()) act.classList.add('pointed');
+      if (!this.root.contains(document.activeElement) || document.activeElement === document.body) node.querySelector('[data-first]')?.focus({ preventScroll: true });
+    };
+    chosen = next();
+    draw();
+    bind(pick);
+    return this.#show(node, { label: words.title, scrim: false, closes: false, kind: 'building' });
+  }
+  /** More friends live there now. @returns {Promise<boolean>} whether you want to see them first */
+  moved(meal) {
+    const { visit, next } = CARDS.moved;
+    const node = el('section.moved', {}, button(`button${meal ? '.badged' : ''}`, { on: { click: () => this.#close(true) } }, icon('heart', 'red'), visit),
+      button('button.gold.large', { 'data-first': true, on: { click: () => this.#close(false) } }, next, icon('next')));
+    return this.#show(node, { label: CARDS.moved.title, kind: 'sky', closes: false });
   }
 
   // ── A planet is free ──────────────────────────────────────────────────

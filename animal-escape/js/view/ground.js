@@ -5,7 +5,7 @@ import { BEND, LENGTH } from './bend.js';
 import { AIR, material, mesh, uniforms } from './materials.js';
 import { ramp } from './maths.js';
 import { lane } from './route.js';
-import { toPlot, toRoute, toWater } from './sites.js';
+import { ROUTE, toRoute } from './sites.js';
 
 const ROWS = 100, STEP = LENGTH / ROWS;
 /** Columns, from the route to the side. Beyond 40 they only show on a wide screen. */
@@ -13,6 +13,9 @@ const ASIDE = [0, 1.15, 2.35, 3.6, 5, 6.7, 8.6, 10.8, 13.2, 16, 19.2, 23, 27.5, 
 const COLUMNS = [...ASIDE.slice(1).reverse().map((x) => -x), ...ASIDE];
 export const WATER_LEVEL = -0.5;
 const FIELD = 10; // the size of a field
+
+/** Land where nobody lives yet. */
+const PALE = '#d5d3c2';
 
 const { clamp, euclideanModulo: mod, lerp } = THREE.MathUtils;
 const soft = (t) => t * t * (3 - 2 * t);
@@ -26,23 +29,46 @@ export function noise(x, along, size, seed) {
 }
 
 export class Ground {
-  /** @param {import('../config/planets.js').LOOKS[0]} look @param {number} seed */
-  constructor(look, seed) {
-    this.look = look;
+  /**
+   * @param {import('../config/planets.js').LOOKS} looks one, or more: then every part of the planet looks like another
+   * @param {number} seed
+   * @param {typeof ROUTE} [layout] where the water is, and what has to stay flat
+   */
+  constructor(looks, seed, layout = ROUTE) {
+    this.looks = looks;
     this.seed = seed;
+    this.layout = layout;
     this.material = material(['LAND']);
     this.mesh = mesh(this.#land(), this.material, { casts: false });
     this.water = this.#water();
   }
 
-  /** How high the ground is. */
-  height(x, along) {
-    const { high, wide, peaked } = this.look.hills, { seed } = this;
-    const fromRoute = toRoute(x, along), fromWater = toWater(x, along), fromPlot = toPlot(x, along);
+  /** Which of the looks it has there. The border between two is ragged. */
+  #part(x, along) {
+    const { length } = this.looks;
+    if (length === 1) return 0;
+    return Math.floor((mod(along + (noise(x, along, 5, this.seed + 8) - 0.5) * 8, LENGTH) / LENGTH) * length);
+  }
+  #hill({ high, wide, peaked }, x, along) {
+    const { seed } = this, up = ramp(toRoute(x, along), 7.5, 30);
     let hill = noise(x, along, wide, seed) * 0.72 + noise(x, along, 16, seed + 1) * 0.28;
     hill = lerp(hill, 1 - Math.abs(hill * 2 - 1), peaked);
-    const up = ramp(fromRoute, 7.5, 30);
-    let h = high * up * (0.3 + hill * 1.05) + high * 0.5 * ramp(Math.abs(x), 40, 110);
+    return high * up * (0.3 + hill * 1.05) + high * 0.5 * ramp(Math.abs(x), 40, 110);
+  }
+  /** Where one look goes over into the next, so do the hills. */
+  #hills(x, along) {
+    const { looks } = this, { length } = looks;
+    if (length === 1) return this.#hill(looks[0].hills, x, along);
+    const at = (mod(along, LENGTH) / LENGTH) * length - 0.5, i = Math.floor(at);
+    const [a, b] = [i, i + 1].map((n) => this.#hill(looks[mod(n, length)].hills, x, along));
+    return lerp(a, b, ramp(at - i, 0.2, 0.8));
+  }
+
+  /** How high the ground is. */
+  height(x, along) {
+    const { seed, layout } = this;
+    const fromRoute = toRoute(x, along), fromWater = layout.toWater(x, along), fromPlot = layout.toPlot(x, along);
+    let h = this.#hills(x, along);
     h += (noise(x, along, 8, seed + 2) - 0.32) * 1.5 * ramp(fromRoute, 3.4, 11);
     h *= ramp(fromPlot, 0, 5) * ramp(fromWater, 0.6, 13);
     h *= ramp(fromRoute, 2.4, 6);
@@ -50,23 +76,25 @@ export class Ground {
     return lerp(-1.5, h, ramp(fromWater, -0.9, 1.1));
   }
 
-  /** The colour where it is cared for, and where it is farmed. */
-  #paint(x, along, h, slope, fresh, worn) {
-    const { look, seed } = this, [low, middle, high] = look.land;
-    const fromRoute = toRoute(x, along), fromWater = toWater(x, along), fromPlot = toPlot(x, along);
+  /** The colour where it is cared for, and where it is farmed or empty. */
+  #paint(look, x, along, h, slope, fresh, worn) {
+    const { seed, layout } = this, [low, middle, high] = look.land;
+    const fromRoute = toRoute(x, along), fromWater = layout.toWater(x, along), fromPlot = layout.toPlot(x, along);
     const spots = noise(x, along, 6.4, seed + 3), patches = noise(x, along, 20, seed + 4);
     fresh.set(low).lerp(tint.set(middle), clamp(patches * 1.5 - 0.2 + spots * 0.3, 0, 1));
     fresh.lerp(tint.set(high), clamp(h / (look.hills.high * 0.9), 0, 1) * 0.8 + spots * 0.12);
-    // Fields lie in rows, a different crop in every one.
-    const i = Math.floor(mod(along, LENGTH) / FIELD), j = Math.floor((x + (i % 2) * 4) / (FIELD * 1.3));
-    worn.set(look.crops[Math.floor(hash(i, j, seed + 5) * look.crops.length)]);
-    worn.multiplyScalar(Math.floor(mod(along, LENGTH) / STEP) % 2 ? 1 : 0.94);
-    const verge = ramp(fromRoute, 8.5, 4.5);
-    worn.lerp(tint.set(look.crops[2]).lerp(blend.set(low), 0.35), Math.max(verge, 0.18));
-    worn.lerp(blend.copy(fresh), 0.14 + 0.3 * ramp(Math.abs(x), 24, 40));
+    if (layout.farmed) {
+      // Fields lie in rows, a different crop in every one.
+      const i = Math.floor(mod(along, LENGTH) / FIELD), j = Math.floor((x + (i % 2) * 4) / (FIELD * 1.3));
+      worn.set(look.crops[Math.floor(hash(i, j, seed + 5) * look.crops.length)]);
+      worn.multiplyScalar(Math.floor(mod(along, LENGTH) / STEP) % 2 ? 1 : 0.94);
+      const verge = ramp(fromRoute, 8.5, 4.5);
+      worn.lerp(tint.set(look.crops[2]).lerp(blend.set(low), 0.35), Math.max(verge, 0.18));
+      worn.lerp(blend.copy(fresh), 0.14 + 0.3 * ramp(Math.abs(x), 24, 40));
+    } else worn.copy(fresh).lerp(tint.set(PALE), 0.74);
     const steep = ramp(slope, 0.95, 1.7);
-    const shore = ramp(fromWater, 1.9, 0.5), path = ramp(fromRoute + (spots - 0.5) * 0.9, 2.75, 1.9);
-    const yard = ramp(fromPlot, -0.6, -3) * 0.5;
+    const shore = ramp(fromWater, 1.9, 0.5), path = ramp(fromRoute + (spots - 0.5) * 0.9, layout.path, layout.path - 0.85);
+    const yard = ramp(fromPlot, -0.6, -3) * (layout.farmed ? 0.5 : 0.2);
     for (const color of [fresh, worn]) {
       color.lerp(tint.set(look.rock), steep * 0.8);
       color.lerp(tint.set(look.shore), shore);
@@ -87,7 +115,7 @@ export class Ground {
       }
     }
     const wide = COLUMNS.length, n = ROWS * (wide - 1) * 6;
-    const data = { position: [], normal: [], color: [], worn: [], seam: [] };
+    const data = { position: [], normal: [], color: [], worn: [], seam: [], region: [] };
     const a = new THREE.Vector3(), b = new THREE.Vector3(), normal = new THREE.Vector3();
     const fresh = new THREE.Color(), worn = new THREE.Color();
     for (let r = 0; r < ROWS; r++) {
@@ -100,19 +128,21 @@ export class Ground {
           b.set(three[0] - one[0], three[1] - one[1], one[2] - three[2]);
           normal.crossVectors(a, b).normalize();
           const x = (one[0] + two[0] + three[0]) / 3, h = (one[1] + two[1] + three[1]) / 3, along = (one[2] + two[2] + three[2]) / 3;
-          this.#paint(x, along, h, Math.hypot(normal.x, normal.z) / normal.y, fresh, worn);
+          const part = this.#part(x, along);
+          this.#paint(this.looks[part], x, along, h, Math.hypot(normal.x, normal.z) / normal.y, fresh, worn);
           for (const [vx, vh, va] of face) {
             data.position.push(vx, vh, -va);
             data.normal.push(normal.x, normal.y, normal.z);
             data.color.push(fresh.r, fresh.g, fresh.b);
             data.worn.push(worn.r, worn.g, worn.b);
             data.seam.push(r * STEP);
+            data.region.push(part);
           }
         }
       }
     }
     const g = new THREE.BufferGeometry();
-    for (const [name, size] of Object.entries({ position: 3, normal: 3, color: 3, worn: 3, seam: 1 })) {
+    for (const [name, size] of Object.entries({ position: 3, normal: 3, color: 3, worn: 3, seam: 1, region: 1 })) {
       g.setAttribute(name, new THREE.Float32BufferAttribute(data[name], size));
     }
     g.setAttribute('glow', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
@@ -128,7 +158,7 @@ export class Ground {
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cells; c++) {
         const x = -side + c * size, along = r * size;
-        if (toWater(x + size / 2, along + size / 2) > size * 1.5) continue;
+        if (this.layout.toWater(x + size / 2, along + size / 2) > size * 1.5) continue;
         const corners = [[x, along], [x + size, along], [x + size, along + size], [x, along + size]];
         for (const i of [0, 1, 2, 0, 2, 3]) {
           const [vx, va] = corners[i];
@@ -142,7 +172,7 @@ export class Ground {
     g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
     g.setAttribute('seam', new THREE.Float32BufferAttribute(seam, 1));
     g.setAttribute('depth', new THREE.Float32BufferAttribute(depth, 1));
-    const [shallow, dark] = this.look.water;
+    const [shallow, dark] = this.looks[0].water;
     const object = new THREE.Mesh(g, new THREE.ShaderMaterial({
       ...WATER, uniforms: { ...uniforms, shallow: { value: new THREE.Color(shallow) }, dark: { value: new THREE.Color(dark) } },
     }));
@@ -150,9 +180,9 @@ export class Ground {
     return object;
   }
 
-  /** @param {number} progress of the planet, 0 to 1 */
+  /** @param {number | number[]} progress of the planet, 0 to 1, or of every part of it */
   set fresh(progress) {
-    uniforms.fresh.value = progress;
+    uniforms.fresh.value.forEach((_, i, all) => (all[i] = Array.isArray(progress) ? progress[i] : progress));
   }
 
   dispose() {

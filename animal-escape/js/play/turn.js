@@ -1,7 +1,6 @@
 /** Shows what happened in a turn: one method for every kind of event of the rules, each until the next may begin. */
-import { BOARD, TRUCK } from '../config/economy.js';
+import { BOARD, FRIENDS, TRUCK } from '../config/economy.js';
 import { CARDS, SURPRISES } from '../config/words.js';
-import { friend } from '../sim/game.js';
 import { el, icon, short } from '../ui/dom.js';
 import { EASE } from '../view/motions.js';
 import { alongOf, heading, lane } from '../view/route.js';
@@ -74,7 +73,7 @@ export class Turn {
             if (last) this.#land(step.tile);
           },
         });
-        if (step.found) this.#take(step);
+        if (step.found || step.treats) this.#take(step);
         if (step.home) await this.#home(step.home, steps.slice(i + 1));
       }
     }
@@ -86,15 +85,17 @@ export class Turn {
     stage.shake(0.12);
     stage.buzz(15);
   }
-  #take({ tile, found }) {
-    this.stage.world.props.take(tile);
-    this.stage.gain('hearts', found, this.stage.at(tile));
+  #take({ tile, found, treats }) {
+    const { stage } = this;
+    stage.world.props.take(tile);
+    if (found) stage.gain('hearts', found, stage.at(tile));
+    if (treats) stage.gain('treats', treats, stage.at(tile));
   }
   /** One leap over all of it. */
   async #fly(steps) {
     const { stage } = this, { crowd, tiles, particles } = stage.world, n = steps.length, last = steps[n - 1];
     const seconds = 0.5 + n * 0.035;
-    steps.forEach((step, i) => step.found && stage.wait((seconds * (i + 1)) / n).then(() => this.#take(step)));
+    steps.forEach((step, i) => (step.found || step.treats) && stage.wait((seconds * (i + 1)) / n).then(() => this.#take(step)));
     await crowd.hop(last.tile, {
       seconds, high: 2.4 + n * 0.28,
       land: () => {
@@ -113,8 +114,9 @@ export class Turn {
     particles.petals({ ...place, h: 2.6 }, look.flower, 26);
     particles.stars(place, exact ? 18 : 8);
     stage.gain('hearts', hearts, place);
-    // New hearts along the route, also those that you take in this turn.
-    props.found = [...game.state.found, ...rest.filter(({ found }) => found).map(({ tile }) => tile)];
+    // New things along the route, also those that you take in this turn.
+    const taken = (name) => rest.filter((step) => step[name]).map(({ tile }) => tile);
+    props.lay([...game.state.found, ...taken('found')], [...game.state.fruit, ...taken('treats')]);
     if (!exact) return stage.wait(0.18);
     await crowd.cheer();
   }
@@ -297,16 +299,17 @@ export class Turn {
   }
 
   async friend({ who, together, dice, opens }) {
-    const { stage } = this, { sheets, sound, hud, game, world } = stage, [planet, n] = who, one = friend(planet, n);
+    const { stage } = this, { sheets, sound, hud, game, world } = stage, [planet, n] = who, one = game.friend(planet, n);
     const { home } = game.state;
     sound.friend();
     stage.buzz([15, 50, 15]);
-    await sheets.friend(one, planet === game.state.planet ? home.slice(0, home.indexOf(n) + 1) : []);
+    const family = Array.from({ length: FRIENDS.family }, (_, i) => game.friend(planet, one.family * FRIENDS.family + i));
+    await sheets.friend(one, family, planet === game.state.planet ? home.slice(0, home.indexOf(n) + 1) : []);
     if (planet === game.state.planet) world.crowd.settle(one);
     hud.friendsNew();
     if (together) {
       sound.together();
-      await sheets.together(one, dice);
+      await sheets.together(family, dice);
       stage.gain('dice', dice);
       await stage.wait(0.3);
     }

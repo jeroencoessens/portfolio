@@ -8,18 +8,20 @@
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 8px;
   transform: translateY(-30px); transition: transform 0.5s var(--spring);
 }
-.hud.there .top, .hud.there .bottom { transform: none; }
+.there > .top, .there > .bottom { transform: none; }
 .hud.quiet :is(.bottom, .right, .truck) { opacity: 0; pointer-events: none; }
-.hud.quiet :is(.bottom, .right, .truck) * { pointer-events: none !important; }
+.hud.quiet :is(.bottom, .right, .truck, .left) * { pointer-events: none !important; }
+.hud.quiet .badge { display: none; }
+.hud.quiet .watch { opacity: 0; }
 .left { display: grid; gap: 8px; justify-items: start; }
 .right { display: grid; gap: 12px; justify-items: end; transition: opacity 0.25s; }
 
 .purse {
-  display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px 0 11px; border-radius: 23px;
+  position: relative; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px 0 11px; border-radius: 23px;
   background: var(--paper); box-shadow: 0 4px 0 var(--edge), var(--soft); font-size: 1.3rem; font-variant-numeric: tabular-nums;
 }
 .purse .icon { width: 25px; height: 25px; }
-.watch { display: flex; gap: 1px; padding: 4px 9px; border-radius: 18px; background: #2a3424a6; }
+.watch { display: flex; gap: 1px; padding: 4px 9px; border-radius: 18px; background: #2a3424a6; transition: opacity 0.25s; }
 .watch .icon { width: 23px; height: 23px; fill: #ffffff40; transition: fill 0.4s; }
 .watch .on { fill: #ffd670; }
 
@@ -65,6 +67,11 @@
 .leap:disabled { opacity: 0.55; filter: saturate(0.4); }
 .busy .leap:disabled { opacity: 0.9; filter: none; }
 .times, .leap { transition: scale 0.25s var(--spring); }
+.leap.twice::before { /* there is another one below it */
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--paper); box-shadow: 0 4px 0 var(--edge), var(--soft); transform: translate(-7px, -5px);
+}
+.leap.twice { isolation: isolate; }
+.leap.twice::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--paper); box-shadow: -2px -1px 0 var(--edge); }
 .penned .times, .penned .leap { scale: 0; } /* only the dice help here */
 
 /* A ring that fills up around a button. */
@@ -81,6 +88,7 @@
 .flyer { position: absolute; left: 0; top: 0; width: 30px; height: 30px; filter: drop-shadow(0 2px 3px #0004); will-change: transform; }
 .flyer.hearts { fill: #f0574a; stroke: #fff; stroke-width: 1.6px; paint-order: stroke; }
 .flyer.dice { fill: #fff3d4; stroke: #6b4c08; stroke-width: 1.3px; }
+.flyer.treats { fill: #ee5140; stroke: #fff; stroke-width: 1.4px; paint-order: stroke; }
 .note {
   position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-weight: 900; font-size: 1.7rem; color: #fff;
   text-shadow: 0 2px 0 #2a3424, 0 0 10px #2a3424b0, 2px 0 0 #2a3424, -2px 0 0 #2a3424, 0 -2px 0 #2a3424;
@@ -90,7 +98,7 @@
 .note .icon { width: 1.1em; height: 1.1em; filter: drop-shadow(0 2px 0 #2a3424); }
 
 .tip {
-  position: absolute; z-index: 3; max-width: min(310px, calc(100vw - 20px)); padding: 11px 17px; border-radius: 20px; text-align: center; text-wrap: balance;
+  position: absolute; z-index: 3; width: max-content; max-width: min(310px, calc(100vw - 20px)); padding: 11px 17px; border-radius: 20px; text-align: center; text-wrap: balance;
   background: var(--ink); color: #fff; font-weight: 900; line-height: 1.25; opacity: 0; transform: translateY(8px) scale(0.94); transition: opacity 0.2s, transform 0.35s var(--spring);
 }
 .tip.there { opacity: 1; transform: none; }

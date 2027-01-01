@@ -1,6 +1,6 @@
 /** One planet with everything on it, and the picture of it. */
 import * as THREE from 'three';
-import { look } from '../config/planets.js';
+import { LOOKS, look } from '../config/planets.js';
 import { SPACING, bend } from './bend.js';
 import { Camera } from './camera.js';
 import { Crowd } from './crowd.js';
@@ -16,7 +16,9 @@ import { Places } from './places.js';
 import { Plants } from './plants.js';
 import { Portraits } from './portraits.js';
 import { Props } from './props.js';
+import { Sanctuary, partOf } from './sanctuary.js';
 import { Shed } from './shed.js';
+import { YARDS } from './sites.js';
 import { Sky } from './sky.js';
 import { Tiles } from './tiles.js';
 
@@ -42,8 +44,11 @@ export class World {
     this.portraits = new Portraits(this.renderer);
     this.shed = new Shed(this.motions);
     this.inside = false; // in the shed
+    this.away = false; // in the sanctuary
     this.built = new THREE.Group();
-    this.scene.add(this.tiles.group, this.herd.group, this.built, this.dice.group, this.particles.group);
+    this.route = new THREE.Group(); // everything that is only on the planet you are freeing
+    this.route.add(this.tiles.group, this.built);
+    this.scene.add(this.route, this.herd.group, this.dice.group, this.particles.group);
     this.time = 0;
     this.pace = 0;
     this.rainbow = 0; // 1 = there is one
@@ -51,20 +56,54 @@ export class World {
     this.resize();
   }
 
-  /** Another planet. */
+  /** Another planet, or back on this one. */
   setPlanet(planet) {
+    if (planet === this.planet) return this.leave();
     for (const part of [this.ground, this.plants, this.places, this.props]) part?.dispose();
-    if (this.ground) this.scene.remove(this.ground.mesh, this.ground.water, this.plants.group, this.props.group);
+    if (this.ground) this.route.remove(this.ground.mesh, this.ground.water, this.plants.group, this.props.group);
     const own = look(planet), seed = planet + 3;
+    this.planet = planet;
     this.look = own;
-    this.light.look = own;
-    this.sky.look = own;
-    this.particles.look = own;
-    this.ground = new Ground(own, seed);
+    this.ground = new Ground([own], seed);
     this.plants = new Plants(own, this.ground, seed);
     this.places = new Places(own, this.built);
     this.props = new Props(own, this.ground);
-    this.scene.add(this.ground.mesh, this.ground.water, this.plants.group, this.props.group);
+    this.route.add(this.ground.mesh, this.ground.water, this.plants.group, this.props.group);
+    this.leave();
+  }
+
+  /** You are in the sanctuary now. @param {(object | null)[]} families as the rules describe them @param {(object[] | null)[]} friends in every home */
+  enter(families, friends) {
+    if (!this.sanctuary) {
+      this.sanctuary = new Sanctuary(this.herd);
+      this.scene.add(this.sanctuary.group);
+    }
+    this.crowd.leave();
+    this.sanctuary.residents.set(friends, this.sanctuary.ground);
+    this.sanctuary.set(families, true);
+    this.#go(true);
+  }
+  /** And back. Then everybody has to come back to the route as well. */
+  leave() {
+    this.#go(false);
+    this.#air = this.look;
+  }
+  #go(away) {
+    this.away = away;
+    this.route.visible = !away;
+    if (this.sanctuary) this.sanctuary.group.visible = away;
+  }
+  set #air(look) {
+    this.light.look = this.sky.look = this.particles.look = look;
+  }
+  /** The yard you look at, or nothing when you see the whole planet. */
+  visit(home) {
+    this.sanctuary.residents.look(home);
+    if (home === null) return;
+    const { x, along } = YARDS[home];
+    this.view.runner = { x, along };
+    this.#air = LOOKS[partOf(home)];
+    uniforms.me.value.set(x, 1, along);
   }
 
   /** Everything stands as it is in the game. @param {{places:number[], broken:boolean[], meadows:number[], watch:number, found:number[]}} state */
@@ -109,11 +148,13 @@ export class World {
       return;
     }
     uniforms.time.value = this.time;
-    this.tiles.update(dt);
-    this.places.update(dt);
-    const { view, crowd, light } = this;
+    const { view, crowd, light, away } = this;
+    if (!away) {
+      this.tiles.update(dt);
+      this.places.update(dt);
+    }
     crowd.update(light.now.lamps, this.greet);
-    this.herd.update(dt);
+    this.herd.update(dt, this.view.now.eye);
     if (crowd.me) {
       const { x, h, y, along } = crowd.me;
       view.runner = { along, x };
@@ -122,8 +163,11 @@ export class World {
     view.update(dt);
     const { focus, ball, eye } = view.now;
     bend.focus.value = focus;
-    this.props.update(dt, view.runner, ball, eye);
-    this.plants.update(dt, focus);
+    if (away) this.sanctuary.update(dt, { focus, night: light.now.lamps, yaw: view.yaw, eye });
+    else {
+      this.props.update(dt, view.runner, ball, eye);
+      this.plants.update(dt, focus);
+    }
     // It is as late as it is for your animal, wherever you look.
     light.update({ tile: view.along / SPACING, ball, focus, middle: 12 * (1 - ball), yaw: -THREE.MathUtils.radToDeg(view.turned), camera: view.camera });
     const { rainbow } = this.sky.uniforms;

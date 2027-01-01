@@ -14,7 +14,7 @@ import { signShapes } from './signs.js';
 import { PLACE_SITES } from './sites.js';
 
 const TAU = Math.PI * 2;
-const dim = (color, much) => `#${new THREE.Color(color).multiplyScalar(much).getHexString()}`;
+export const dim = (color, much) => `#${new THREE.Color(color).multiplyScalar(much).getHexString()}`;
 const GLASS = '#a9d8e0', WARM = '#ffcf7a';
 
 /** A board on a post with the pictogram of the place. */
@@ -26,19 +26,19 @@ function sign(s, id, at, turn = 0) {
   });
 }
 /** Lights on a string between two points. */
-function lights(s, from, to, count, sag = 0.35) {
+export function lights(s, from, to, count, sag = 0.35) {
   const at = (t) => [0, 1, 2].map((i) => from[i] + (to[i] - from[i]) * t - (i === 1 ? Math.sin(t * Math.PI) * sag : 0));
   for (let i = 0; i < 6; i++) s.limb(at(i / 6), at((i + 1) / 6), 0.014, 0.014, WOOD.deep, { sides: 4 });
   for (let i = 1; i <= count; i++) s.lamp(at(i / (count + 1)).map((v, k) => (k === 1 ? v - 0.07 : v)), { size: 0.07, halo: 0.5 });
 }
 /** Little flags on a string. */
-function flags(s, from, to, count, colors, sag = 0.3) {
+export function flags(s, from, to, count, colors, sag = 0.3) {
   const at = (t) => [0, 1, 2].map((i) => from[i] + (to[i] - from[i]) * t - (i === 1 ? Math.sin(t * Math.PI) * sag : 0));
   const turn = Math.atan2(-(to[2] - from[2]), to[0] - from[0]);
   for (let i = 0; i < 5; i++) s.limb(at(i / 5), at((i + 1) / 5), 0.013, 0.013, WOOD.white, { sides: 4 });
   for (let i = 0; i < count; i++) s.cone(0.14, 0.26, colors[i % colors.length], { at: at((i + 0.5) / count), turn: [Math.PI, turn, 0], size: [1, 1, 0.16], sides: 4, sway: 0.8 });
 }
-function windowAt(s, at, turn, [w, h], frame = WOOD.white) {
+export function windowAt(s, at, turn, [w, h], frame = WOOD.white) {
   s.group({ at, turn: [0, turn, 0] }, () => {
     s.box(w + 0.16, h + 0.16, 0.09, frame, { at: [0, -0.08, 0], edge: 0.025 });
     s.box(w, h, 0.06, GLASS, { at: [0, 0, 0.04], edge: 0.01, glow: WARM, vary: 0 });
@@ -47,7 +47,7 @@ function windowAt(s, at, turn, [w, h], frame = WOOD.white) {
     s.lamps.push({ at: s.out([0, h / 2, 0.15]), size: 0.7, part: s.current });
   });
 }
-function leafy(s, r, color, at, { size = [1, 0.85, 1], sway = 0.4 } = {}) {
+export function leafy(s, r, color, at, { size = [1, 0.85, 1], sway = 0.4 } = {}) {
   const g = new THREE.IcosahedronGeometry(r, 1), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const k = 0.88 + 0.26 * hash(Math.round(p.getX(i) * 80), Math.round(p.getY(i) * 80), Math.round(p.getZ(i) * 80));
@@ -55,7 +55,7 @@ function leafy(s, r, color, at, { size = [1, 0.85, 1], sway = 0.4 } = {}) {
   }
   s.add(g, color, { at, size, under: dim(color, 0.62), sway });
 }
-function bloom(s, at, color, r = 0.11) {
+export function bloom(s, at, color, r = 0.11) {
   s.limb([at[0], at[1] - 0.25, at[2]], at, 0.02, 0.02, '#6f9a45', { sides: 4, sway: 0.5 });
   for (let i = 0; i < 5; i++) s.ball(r * 0.6, color, { at: [at[0] + Math.cos((i / 5) * TAU) * r * 0.65, at[1], at[2] + Math.sin((i / 5) * TAU) * r * 0.65], size: [1, 0.5, 1], detail: 0, sway: 0.5 });
   s.ball(r * 0.42, '#f6c642', { at: [at[0], at[1] + 0.03, at[2]], detail: 0, sway: 0.5 });

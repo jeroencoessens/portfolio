@@ -3,15 +3,19 @@
  * The state is plain data, so it can be saved at any moment, also halfway a shed.
  */
 import {
-  BOARD, COST, DAY, DEMO, DICE, FOUND, FREE, FRIENDS, GIFTS, GROWS, GROWTH, HEARTS, MUD, PEN, PLACES, PLANT, SHED, STEPS,
-  SURPRISES, TASKS, TIMES, TRUCK, VISIT, VISITORS, WATCH,
+  BOARD, COST, DAY, DEMO, DICE, FLOWERS, FOUND, FREE, FRIENDS, GIFTS, GROWS, GROWTH, HEARTS, LEAPS, MUD, PARADE, PEN, PLACES, PLANT,
+  SHED, STEPS, SURPRISES, TASKS, TIMES, TREATS, TRUCK, VISIT, VISITORS, WATCH,
 } from '../config/economy.js';
 import { FAMILIES, HERO, LEAP, MORE } from '../config/friends.js';
+import { starsFor } from './parade.js';
 import { hash, pick, seeded, shuffle, weighted } from './random.js';
 
 const HOUR = 3600e3;
 const LAP = BOARD.length;
 export const PLANETS = FAMILIES.length;
+/** In the sanctuary every family of the first planets has a home. Who comes later moves in with their own kind. */
+export const HOMES = (PLANETS * FRIENDS.planet) / FRIENDS.family;
+const HOMES_EACH = HOMES / PLANETS;
 /** The first rolls of a new player: a shed, a meadow and another roll, neighbours, a meadow. */
 const FIRST_ROLLS = [[2, 3], [4, 4], [3, 2], [5, 4]];
 const FIRST_SHED = ['animal', 'animal', 'animal', 'lamp', 'animal', 'lamp', 'animal', 'animal', 'lamp'];
@@ -52,8 +56,10 @@ const fresh = (now) => ({
   version: 1, planet: 0, at: 0, laps: 0, rolls: 0,
   dice: DICE.start, diceAt: now, hearts: 0, watch: WATCH.start, times: 0,
   ...planetState(),
-  unlucky: 0, freed: 0, gifts: 0, leap: true, runner: null,
+  unlucky: 0, freed: 0, gifts: 0, leap: LEAPS.one, runner: null,
   again: 0, rainbow: false, reporter: false, truck: null, waiting: null, found: [],
+  treats: 0, fruit: [], flowers: [], settled: 0, // fruit: tiles with a treat; settled: planets whose friends live in the sanctuary
+  best: [], // the most steps of a parade, for every planet that is free
   day: null, away: now, visits: 0, sheds: 0, won: false,
 });
 
@@ -64,6 +70,7 @@ export class Game {
     this.random = random;
     this.state = saved ? { ...fresh(now()), ...saved } : fresh(now());
     if (!saved?.found) this.#scatter();
+    else if (!saved.fruit) this.#lay(); // saved before there was a sanctuary
     this.morning();
   }
 
@@ -110,14 +117,19 @@ export class Game {
   }
   get runner() {
     const { runner } = this.state;
-    return runner ? friend(...runner) : { ...HERO, leaps: LEAP[HERO.kind], young: false };
+    return runner ? this.friend(...runner) : { ...HERO, leaps: LEAP[HERO.kind], young: false };
   }
   get canRoll() {
     const { waiting, again, dice } = this.state;
     return !waiting && !this.done && (again > 0 || dice >= 1);
   }
   get canLeap() {
-    return this.state.leap && !this.state.waiting && !this.state.again && !this.done && this.state.rolls > 2;
+    return this.state.leap > 0 && !this.state.waiting && !this.state.again && !this.done && this.state.rolls > 2;
+  }
+  /** How many times in a lap whoever runs in front can leap. */
+  get leaps() {
+    const { runner } = this.state;
+    return runner && this.flowers(...runner) === FLOWERS ? LEAPS.best : LEAPS.one;
   }
   /** Animals until the next gift, and the dice in it. */
   get gift() {
@@ -173,20 +185,22 @@ export class Game {
     return came;
   }
 
-  /** You are back. @returns {{hearts:number, visits:object[]} | null} */
+  /** You are back. @returns {{hearts:number, treats:number, visits:object[]} | null} */
   welcome() {
     const { state } = this, now = this.now(), hours = (now - state.away) / HOUR;
     state.away = now;
     this.refill();
     this.morning();
     if (hours < VISITORS.least || state.waiting) return null;
-    const hearts = tidy(Math.min(hours, VISITORS.hours) * VISITORS.hearts * this.built * this.scale);
+    const stayed = Math.min(hours, VISITORS.hours), hearts = tidy(stayed * VISITORS.hearts * this.built * this.scale);
+    const treats = this.sanctuary ? Math.floor(stayed * TREATS.hour) : 0;
     state.hearts += hearts;
+    state.treats += treats;
     state.visits += hours / VISIT.hours;
     const visits = [];
     for (let i = Math.min(VISIT.most, Math.floor(state.visits)); i > 0; i--) visits.push(this.#visit());
     state.visits %= 1;
-    return hearts || visits.length ? { hearts, visits } : null;
+    return hearts || treats || visits.length ? { hearts, treats, visits } : null;
   }
 
   /** A new day has a gift and three things to do. */
@@ -194,7 +208,8 @@ export class Game {
     const date = today(this.now());
     if (this.state.day?.date === date) return;
     const random = seeded(Math.floor(hash(...date.split('-').map(Number)) * 1e9));
-    const tasks = shuffle(TASKS, random).slice(0, 3).map(({ id, n }) => ({ id, n, have: 0, paid: false }));
+    const can = TASKS.filter(({ id }) => !['feed', 'parade'].includes(id) || this.sanctuary);
+    const tasks = shuffle(can, random).slice(0, 3).map(({ id, n }) => ({ id, n, have: 0, paid: false }));
     this.state.day = { date, gift: false, tasks, all: false };
   }
 
@@ -226,11 +241,11 @@ export class Game {
     return events;
   }
 
-  /** Once in every lap: exactly as far as this animal leaps, with the friends that ran along last. */
+  /** Once in every lap, or twice: exactly as far as this animal leaps, with the friends that ran along last. */
   leap() {
     if (!this.canLeap) return null;
     const { state } = this, events = [], { leaps } = this.runner;
-    state.leap = false;
+    state.leap--;
     events.push({ type: 'leap', leaps });
     this.#run(leaps, state.ran ?? 1, 1, events);
     return events;
@@ -249,6 +264,11 @@ export class Game {
       if (state.found.includes(tile)) {
         state.found = state.found.filter((t) => t !== tile);
         step.found = this.#earn(HEARTS.found, times * more);
+      }
+      if (state.fruit.includes(tile)) {
+        state.fruit = state.fruit.filter((t) => t !== tile);
+        state.treats += times;
+        step.treats = times;
       }
       if (tile === 0) step.home = this.#home(times * more, exact);
       steps.push(step);
@@ -274,16 +294,21 @@ export class Game {
   #home(times, exact) {
     const { state } = this;
     state.laps++;
-    state.leap = true;
+    state.leap = this.leaps;
     this.#count('lap', 1);
     this.#scatter();
     return { exact, hearts: this.#earn(HEARTS.lap * (1 + this.bonus('lookout')) * (exact ? 2 : 1), times) };
   }
 
-  /** New hearts along the route. */
+  /** New hearts along the route, and something for your friends. */
   #scatter() {
     const free = BOARD.map((kind, i) => i).filter((i) => i > 0);
     this.state.found = shuffle(free, this.random).slice(0, FOUND);
+    this.#lay();
+  }
+  #lay() {
+    const { state } = this, free = BOARD.map((kind, i) => i).filter((i) => i > 0 && !state.found.includes(i));
+    state.fruit = this.sanctuary ? shuffle(free, this.random).slice(0, TREATS.found) : [];
   }
 
   #land(tile, times, more) {
@@ -534,11 +559,140 @@ export class Game {
     const ended = state.planet === PLANETS - 1;
     state.won ||= ended;
     Object.assign(state, {
-      planet: state.planet + 1, ...planetState(), at: 0, truck: null, waiting: null, again: 0, leap: true,
+      planet: state.planet + 1, ...planetState(), at: 0, truck: null, waiting: null, again: 0, leap: this.leaps,
       rainbow: false, reporter: false, unlucky: 0, found: [],
     });
     this.#scatter();
     return [...events, { type: 'free', planet: state.planet - 1, dice, ended }];
+  }
+
+  // ── The sanctuary ─────────────────────────────────────────────────────
+
+  /** Whether somebody lives there: from the first planet that is free. */
+  get sanctuary() {
+    return this.state.planet > 0;
+  }
+  /** How many flowers a friend has. */
+  flowers(planet, n) {
+    return this.state.flowers[planet]?.[n] ?? 0;
+  }
+  /** Who a friend is, and whether they have all their flowers: then they wear a wreath. */
+  friend(planet, n) {
+    return { ...friend(planet, n), crowned: this.flowers(planet, n) === FLOWERS };
+  }
+  /** What they would like now: the treats for the next flower, or a snack. */
+  treat(planet, n) {
+    return last(TREATS.flowers, planet)[this.flowers(planet, n)] ?? TREATS.snack;
+  }
+  canFeed(planet, n) {
+    return planet < this.state.planet && this.state.treats >= this.treat(planet, n);
+  }
+  /** Everybody who lives there now and does not have all flowers yet: whoever wants the least comes first. */
+  get hungry() {
+    const all = Array.from({ length: HOMES }, (_, home) => ({ home, ...this.family(home) })).filter(({ members }) => members);
+    return all.flatMap(({ home, planet, members }) => members.filter((n) => this.flowers(planet, n) < FLOWERS).map((n) => ({ home, planet, n, cost: this.treat(planet, n) })))
+      .sort((a, b) => a.cost - b.cost || a.home - b.home);
+  }
+  /** Whether you have enough for a flower. */
+  get meal() {
+    const [first] = this.hungry;
+    return Boolean(first) && first.cost <= this.state.treats;
+  }
+  /** Whether there is something to do in the sanctuary: somebody new to see, or a flower. */
+  get calls() {
+    return this.state.settled < this.state.planet || this.meal;
+  }
+  /** How many flowers there can be with the treats you have. */
+  get meals() {
+    const all = this.hungry.flatMap(({ planet, n }) => last(TREATS.flowers, planet).slice(this.flowers(planet, n)));
+    let left = this.state.treats;
+    return all.sort((a, b) => a - b).filter((cost) => (left -= cost) >= 0).length;
+  }
+  /** All flowers in the sanctuary, and how many there can be. */
+  get meadow() {
+    const have = sum(this.state.flowers.map(sum));
+    return { have, all: this.state.planet * FRIENDS.planet * FLOWERS };
+  }
+
+  /**
+   * Who lives in a home: one family of every planet that it is for, the oldest first.
+   * @param {number} home @returns {{planet:number, members:number[], flowers:number, full:boolean}[]}
+   */
+  families(home) {
+    const members = Array.from({ length: FRIENDS.family }, (_, i) => (home % HOMES_EACH) * FRIENDS.family + i), all = [];
+    for (let planet = Math.floor(home / HOMES_EACH); planet < this.state.planet; planet += PLANETS) {
+      const flowers = sum(members.map((n) => this.flowers(planet, n)));
+      all.push({ planet, members, flowers, full: flowers === members.length * FLOWERS });
+    }
+    return all;
+  }
+  /** The family of a home that still wants something, or else the last one that came. Nothing when it is empty. */
+  family(home) {
+    const all = this.families(home);
+    return all.find(({ full }) => !full) ?? all.at(-1) ?? null;
+  }
+  /** Homes where the first family has all its flowers. */
+  get fullHomes() {
+    return Array.from({ length: HOMES }, (_, home) => this.families(home)[0]).filter((one) => one?.full).length;
+  }
+
+  /** You come there. @returns {{from:number, to:number, treats:number}} the planets whose friends are new, and your first basket */
+  arrive() {
+    const { state } = this, from = state.settled, to = state.planet;
+    const treats = from || !to ? 0 : TREATS.basket + TREATS.more * (to - 1);
+    state.settled = to;
+    state.treats += treats;
+    return { from, to, treats };
+  }
+
+  /**
+   * Somebody gets something.
+   * @returns {{cost:number, flowers:number, grown:boolean, hearts:number, dice:number, full:boolean, all:boolean} | null}
+   *   full: now the whole family has all flowers, and all: every home
+   */
+  feed(planet, n) {
+    if (!this.canFeed(planet, n)) return null;
+    const { state } = this, cost = this.treat(planet, n), before = this.flowers(planet, n), grown = before < FLOWERS;
+    state.treats -= cost;
+    this.#count('feed', 1);
+    const event = { cost, flowers: before, grown, hearts: this.#earn(TREATS.hearts * cost, 1), dice: 0, full: false, all: false };
+    if (!grown) return event;
+    while (state.flowers.length <= planet) state.flowers.push(Array(FRIENDS.planet).fill(0));
+    state.flowers[planet][n] = ++event.flowers;
+    if (event.flowers < FLOWERS) return event;
+    event.dice = this.#give(TREATS.dice);
+    const home = (planet % PLANETS) * HOMES_EACH + this.#family(n);
+    event.full = this.families(home).find((one) => one.planet === planet).full;
+    event.all = event.full && planet < PLANETS && this.fullHomes === HOMES;
+    return event;
+  }
+
+  // ── Planets that are free ─────────────────────────────────────────────
+
+  /** The most steps of a parade there, and how many stars that is. */
+  best(planet) {
+    return this.state.best[planet] ?? 0;
+  }
+  stars(planet) {
+    return starsFor(this.best(planet));
+  }
+  /**
+   * A parade is over. Every star brings something the first time: the treats for that flower on this planet, and dice.
+   * @returns {{best:number, better:boolean, stars:number, fresh:number, treats:number, dice:number}} fresh: stars you did not have yet
+   */
+  paraded(planet, steps) {
+    const { state } = this, before = this.best(planet), had = this.stars(planet), stars = starsFor(steps);
+    while (state.best.length <= planet) state.best.push(0);
+    state.best[planet] = Math.max(before, steps);
+    this.#count('parade', 1);
+    const event = { best: state.best[planet], better: steps > before, stars, fresh: Math.max(0, stars - had), treats: 0, dice: 0 };
+    for (let i = had; i < stars; i++) {
+      event.treats += last(TREATS.flowers, planet)[i];
+      event.dice += PARADE.dice[i];
+    }
+    state.treats += event.treats;
+    this.#give(event.dice);
+    return event;
   }
 
   // ── Today ─────────────────────────────────────────────────────────────
@@ -552,7 +706,7 @@ export class Game {
     return (gift ? 0 : 1) + tasks.filter(({ n, have, paid }) => have >= n && !paid).length;
   }
   get breakfast() {
-    return { dice: DAY.dice + DAY.more * Math.min(this.state.planet, PLANETS), hearts: tidy(DAY.hearts * this.scale) };
+    return { dice: DAY.dice + DAY.more * Math.min(this.state.planet, PLANETS) + DAY.family * this.fullHomes, hearts: tidy(DAY.hearts * this.scale) };
   }
   takeGift() {
     const { day } = this.state;
@@ -577,12 +731,14 @@ export class Game {
     const { state } = this;
     if (who && who[0] === state.planet && !state.home.includes(who[1])) return;
     state.runner = who;
+    state.leap = Math.min(state.leap, this.leaps);
   }
   setTimes(i) {
     this.state.times = Math.max(0, Math.min(this.steps.length - 1, i));
   }
   demo() {
     this.#give(DEMO.dice);
+    if (this.sanctuary) this.state.treats += DEMO.treats;
   }
   /** Everything on this planet gets built. */
   demoFinish() {

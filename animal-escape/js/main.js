@@ -1,11 +1,9 @@
 /** Puts everything together, and draws. */
-import { TITLE } from './config/words.js';
 import { Director } from './director.js';
 import { settle } from './play/planet.js';
 import { Stage } from './play/stage.js';
 import { Game } from './sim/game.js';
 import { load, loadSettings, saveSettings } from './sim/save.js';
-import { button, el, icon } from './ui/dom.js';
 import { Hud } from './ui/hud.js';
 import { Inside } from './ui/inside.js';
 import { Sheets } from './ui/sheets.js';
@@ -23,7 +21,7 @@ const game = new Game({ saved: load() }), world = new World(canvas), sound = new
 let director = null;
 const to = (name) => (...args) => director[name](...args);
 const hud = new Hud(root, {
-  ...Object.fromEntries(['roll', 'hold', 'times', 'leap', 'friends', 'build', 'today', 'settings', 'truck'].map((name) => [name, to(name)])),
+  ...Object.fromEntries(['roll', 'hold', 'times', 'leap', 'friends', 'build', 'today', 'settings', 'truck', 'sanctuary', 'planets'].map((name) => [name, to(name)])),
   arrive: (name, i) => (name === 'hearts' ? sound.heart(i) : i === 0 && sound.dice()),
 });
 const inside = new Inside(root), sheets = new Sheets(root, { portraits: world.portraits, tap: () => sound.tap() });
@@ -85,26 +83,35 @@ function frame(now) {
 
 // ── Fingers, mouse and keys ───────────────────────────────────────────────
 
+const ROLLS = 120; // units, for a finger over the whole screen
 const pointer = { id: null };
 canvas.addEventListener('pointerdown', (event) => {
   if (pointer.id !== null) return;
-  Object.assign(pointer, { id: event.pointerId, x: event.clientX, y: event.clientY, far: 0, at: performance.now(), yaw: world.view.drag.yaw, pitch: world.view.drag.pitch });
+  Object.assign(pointer, { id: event.pointerId, x: event.clientX, y: event.clientY, far: 0, at: event.timeStamp, yaw: world.view.drag.yaw, pitch: world.view.drag.pitch, last: event.clientY });
   canvas.setPointerCapture(event.pointerId);
   director.held = true;
 });
 canvas.addEventListener('pointermove', (event) => {
   if (event.pointerId !== pointer.id) return;
-  const dx = event.clientX - pointer.x, dy = event.clientY - pointer.y, { drag } = world.view;
+  const dx = event.clientX - pointer.x, dy = event.clientY - pointer.y, moved = event.clientY - pointer.last, { drag } = world.view;
   pointer.far = Math.max(pointer.far, Math.hypot(dx, dy));
   if (pointer.far < 8) return;
+  pointer.last = event.clientY;
   drag.held = true;
+  // A whole planet turns with your finger.
+  if (world.view.far) {
+    world.view.spin += (moved / window.innerHeight) * ROLLS;
+    return;
+  }
   drag.yaw = pointer.yaw - (dx / window.innerWidth) * 2.6;
   drag.pitch = Math.max(-0.35, Math.min(0.6, pointer.pitch + (dy / window.innerHeight) * 1.6));
 });
 for (const type of ['pointerup', 'pointercancel']) {
   canvas.addEventListener(type, (event) => {
     if (event.pointerId !== pointer.id) return;
-    if (type === 'pointerup' && pointer.far < 8 && performance.now() - pointer.at < 400) director.touch(event.clientX, event.clientY);
+    const dx = event.clientX - pointer.x, dy = event.clientY - pointer.y;
+    if (type === 'pointerup' && pointer.far < 8 && event.timeStamp - pointer.at < 400) director.touch(event.clientX, event.clientY);
+    else if (type === 'pointerup' && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) director.swipe(-Math.sign(dx));
     pointer.id = null;
     world.view.drag.held = director.held = false;
   });
@@ -139,7 +146,7 @@ document.addEventListener('visibilitychange', () => {
 
 settle(stage);
 world.view.to({ kind: 'ball' }, 0);
-world.view.spin = 50;
+director.trip.face();
 world.update(0.001);
 await world.prepare();
 world.render();
@@ -148,28 +155,15 @@ requestAnimationFrame((now) => {
   frame(now);
 });
 
-const play = button('button.gold.large', { on: { click: begin } }, TITLE.play, icon('next'));
-const title = el('div.title', {}, el('h1', {}, TITLE.name), play);
-root.append(title);
 boot.classList.add('leaves');
 setTimeout(() => boot.remove(), 700);
-play.focus({ preventScroll: true });
-
-function begin() {
-  if (!titled) return;
-  titled = false;
-  sound.tap();
-  title.classList.add('leaves');
-  title.inert = true;
-  setTimeout(() => title.remove(), 600);
-  director.start();
-}
+director.open(() => (titled = false));
 
 /** For testing: frames by hand, so it also runs where the browser draws nothing. */
 if (asked.has('debug')) {
   const late = () => new Promise((done) => setTimeout(done, 0));
   window.debug = {
-    game, world, hud, sheets, stage, director, inside, settings, tick, begin,
+    game, world, hud, sheets, stage, director, inside, settings, tick, begin: () => stage.trip.space.go.click(),
     hand: (on) => (byHand = on),
     /** @param {number} seconds of the game */
     play: async (seconds, dt = 1 / 30) => {

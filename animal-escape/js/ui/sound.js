@@ -138,6 +138,14 @@ export class Sound {
     this.#noise(1.5, 800, 0.07);
     this.#tone(196, { to: 392, time: 1.3, gain: 0.05 });
   }
+  /** Another planet comes by. */
+  pass() {
+    this.#noise(0.5, 620, 0.09);
+  }
+  /** Somebody eats. */
+  munch() {
+    for (const delay of [0, 0.09]) this.#noise(0.055, 950 + Math.random() * 500, 0.24, delay);
+  }
   tap() {
     this.#tone(660, { time: 0.05, gain: 0.07 });
   }
