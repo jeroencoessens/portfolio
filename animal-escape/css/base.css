@@ -1,0 +1,130 @@
+/* Colours, letters and buttons: cream toys with a dark edge below, as in GeoSpotter. */
+@font-face {
+  font-family: 'M PLUS Rounded 1c';
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://cdn.jsdelivr.net/npm/@fontsource/m-plus-rounded-1c@6.0.0/files/m-plus-rounded-1c-latin-500-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'M PLUS Rounded 1c';
+  font-weight: 900;
+  font-display: swap;
+  src: url(https://cdn.jsdelivr.net/npm/@fontsource/m-plus-rounded-1c@6.0.0/files/m-plus-rounded-1c-latin-900-normal.woff2) format('woff2');
+}
+
+:root {
+  --ink: #2a3424;
+  --quiet: #5e6657;
+  --paper: #fffcf3;
+  --wash: #f1eddb;
+  --line: #ddd8c0;
+  --edge: #cfc9ae;
+  --go: #f2c04f;
+  --go-edge: #c69621;
+  --leaf: #557c35;
+  --leaf-edge: #365c11;
+  --red: #e0533f;
+  --small: 0.875rem;
+  --text: 1.0625rem;
+  --title: 1.375rem;
+  --big: 2rem;
+  --card: 26px;
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --soft: 0 6px 22px #1d28143d;
+  --top: max(12px, env(safe-area-inset-top));
+  --bottom: max(16px, env(safe-area-inset-bottom));
+  --left: max(12px, env(safe-area-inset-left));
+  --right: max(12px, env(safe-area-inset-right));
+}
+
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html { background: #14131f; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body {
+  position: fixed; inset: 0;
+  color: var(--ink);
+  font: 500 var(--text)/1.35 'M PLUS Rounded 1c', ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+}
+canvas#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+/* The picture closes to a dot, and opens again: into a shed, and out of it. */
+canvas#world.moves { clip-path: circle(72%); transition: clip-path 0.5s cubic-bezier(0.6, 0, 0.3, 1); }
+canvas#world.shut { clip-path: circle(0%); }
+/* A bit darker in the corners, like looking out of a window. */
+.vignette {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 85% 75% at 50% 48%, transparent 60%, #20163026 100%);
+}
+/* Fingers reach the world through it. What you can press turns this on again for itself. */
+#ui { position: absolute; inset: 0; pointer-events: none; }
+
+b, h1, h2, h3 { font-weight: 900; }
+h1 { font-size: clamp(2rem, 9vw, 3.25rem); line-height: 1.05; letter-spacing: -0.01em; }
+h2 { font-size: var(--title); line-height: 1.2; }
+h3 { font-size: var(--text); line-height: 1.25; }
+small { font-size: var(--small); }
+img { display: block; -webkit-user-drag: none; }
+button, a { color: inherit; font: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px var(--ink); }
+[hidden] { display: none !important; }
+
+.icon { width: 1.5em; height: 1.5em; fill: currentColor; fill-rule: evenodd; flex: none; display: block; }
+.icon.red { fill: var(--red); }
+.icon.quiet { fill: #a9ab95; }
+
+/* A round toy button, and a wide one. */
+.round {
+  position: relative; display: grid; place-items: center; flex: none;
+  width: 66px; height: 66px; border-radius: 50%;
+  background: var(--paper); box-shadow: 0 5px 0 var(--edge), var(--soft);
+  transition: transform 0.12s, box-shadow 0.12s, opacity 0.25s, filter 0.25s;
+}
+.round .icon { width: 32px; height: 32px; }
+.round:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--edge), var(--soft); }
+.round.small { width: 46px; height: 46px; box-shadow: 0 4px 0 var(--edge), var(--soft); }
+.round.small .icon { width: 21px; height: 21px; }
+
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 54px; padding: 8px 24px; border-radius: 27px;
+  background: var(--paper); box-shadow: 0 5px 0 var(--edge);
+  font-weight: 900; white-space: nowrap;
+  transition: transform 0.12s, box-shadow 0.12s, opacity 0.2s;
+}
+.button:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--edge); }
+.button.gold { background: var(--go); box-shadow: 0 5px 0 var(--go-edge); }
+.button.gold:active:not(:disabled) { box-shadow: 0 1px 0 var(--go-edge); }
+.button.large { min-height: 64px; padding: 10px 34px; border-radius: 32px; font-size: var(--title); }
+
+.badge {
+  position: absolute; top: -5px; right: -5px; min-width: 25px; height: 25px; padding: 0 6px; border-radius: 13px;
+  display: grid; place-items: center; background: var(--red); color: #fff; font: 900 var(--small)/1 inherit; font-family: inherit;
+  font-style: normal; transform: scale(0); transition: transform 0.3s var(--spring);
+}
+.badge.there { transform: scale(1); }
+
+.bar {
+  position: relative; display: grid; place-items: center; height: 24px; border-radius: 12px; overflow: hidden; background: var(--line);
+}
+.bar::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; background: #a9cc6c;
+  transform: translateX(calc((min(1, var(--part, 0)) - 1) * 100%)); transition: transform 0.5s;
+}
+.bar > * { position: relative; font-size: var(--small); line-height: 1; }
+
+.gain { display: inline-flex; align-items: center; gap: 6px; font-size: 1.2rem; white-space: nowrap; }
+
+/* The first picture, and when something goes wrong. */
+.boot {
+  position: absolute; inset: 0; display: grid; place-items: center; padding: 30px; text-align: center; color: #dfe6ff; background: #101b44;
+  transition: opacity 0.6s;
+}
+.boot.leaves { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01s !important; transition-duration: 0.01s !important; }
+}
+.calm *, .calm *::before, .calm *::after { animation-duration: 0.01s !important; transition-duration: 0.01s !important; }

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Animal Escape</title>
+<meta name="description" content="A dice game about farm animals that got out, and go back for the others. Roll round a little planet, open the sheds, and build a place to live.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101b44">
+<style>html { background: #101b44; }</style>
+<link rel="stylesheet" href="css/base.css?v=1">
+<link rel="stylesheet" href="css/hud.css?v=1">
+<link rel="stylesheet" href="css/sheets.css?v=1">
+<script>
+  // Browsers keep files for a while. With a version on every one of them they never come from two builds at once:
+  // change it here and in the style sheets above when something changes. tests/modules.js checks the list.
+  (() => {
+    const VERSION = '1';
+    const MODULES = ['main', 'director', 'config/economy', 'config/friends', 'config/icons', 'config/look', 'config/planets', 'config/words',
+      'play/planet', 'play/shed', 'play/stage', 'play/turn', 'sim/game', 'sim/random', 'sim/save', 'ui/dom', 'ui/hud', 'ui/inside', 'ui/sheets', 'ui/sound',
+      'view/animals', 'view/bend', 'view/camera', 'view/copies', 'view/crowd', 'view/dice', 'view/ground', 'view/halos', 'view/herd', 'view/light', 'view/loft',
+      'view/materials', 'view/maths', 'view/motions', 'view/particles', 'view/places', 'view/plants', 'view/portraits', 'view/props', 'view/route', 'view/shapes',
+      'view/shed', 'view/signs', 'view/sites', 'view/sky', 'view/tiles', 'view/world'];
+    const imports = { three: 'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.180.0/three.module.min.js' };
+    for (const name of MODULES) imports[`./js/${name}.js`] = `./js/${name}.js?v=${VERSION}`;
+    const map = document.createElement('script');
+    map.type = 'importmap';
+    map.textContent = JSON.stringify({ imports });
+    document.currentScript.after(map);
+  })();
+</script>
+</head>
+<body>
+<canvas id="world" aria-label="A little planet with a route around it"></canvas>
+<div class="vignette"></div>
+<div id="ui"></div>
+<div class="boot" id="boot" role="status">One moment…</div>
+<script type="module">
+  import('./js/main.js').catch((error) => {
+    console.error(error);
+    document.getElementById('boot').textContent = 'The game could not load. The first time it needs an internet connection.';
+  });
+</script>
+</body>
+</html>
