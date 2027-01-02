@@ -3,18 +3,17 @@
  * the start: a plot with a sign on it. The front is +z. Everything fits in a circle of about 3 units.
  */
 import * as THREE from 'three';
-import { PLACES, STEPS } from '../config/economy.js';
+import { PLACES } from '../config/economy.js';
 import { ICONS } from '../config/icons.js';
 import { WOOD } from '../config/look.js';
 import { hash } from '../sim/random.js';
 import { Halos } from './halos.js';
 import { material, mesh } from './materials.js';
-import { model } from './shapes.js';
+import { TAU } from './maths.js';
+import { dim, lumpy, model } from './shapes.js';
 import { signShapes } from './signs.js';
-import { PLACE_SITES } from './sites.js';
+import { PLACE_SITES, placeAt } from './sites.js';
 
-const TAU = Math.PI * 2;
-export const dim = (color, much) => `#${new THREE.Color(color).multiplyScalar(much).getHexString()}`;
 const GLASS = '#a9d8e0', WARM = '#ffcf7a';
 
 /** A board on a post with the pictogram of the place. */
@@ -25,15 +24,18 @@ function sign(s, id, at, turn = 0) {
     s.group({ at: [0, 1.26, 0.1], turn: [Math.PI / 2, 0, 0] }, () => s.flat(signShapes(ICONS[id], 0.66), 0.05, WOOD.deep));
   });
 }
-/** Lights on a string between two points. */
+/** A string between two points that sags in the middle: where it is, from 0 to 1. */
+const string = (from, to, sag) => (t) =>
+  [0, 1, 2].map((i) => from[i] + (to[i] - from[i]) * t - (i === 1 ? Math.sin(t * Math.PI) * sag : 0));
+/** Lights on a string. */
 export function lights(s, from, to, count, sag = 0.35) {
-  const at = (t) => [0, 1, 2].map((i) => from[i] + (to[i] - from[i]) * t - (i === 1 ? Math.sin(t * Math.PI) * sag : 0));
+  const at = string(from, to, sag);
   for (let i = 0; i < 6; i++) s.limb(at(i / 6), at((i + 1) / 6), 0.014, 0.014, WOOD.deep, { sides: 4 });
   for (let i = 1; i <= count; i++) s.lamp(at(i / (count + 1)).map((v, k) => (k === 1 ? v - 0.07 : v)), { size: 0.07, halo: 0.5 });
 }
 /** Little flags on a string. */
 export function flags(s, from, to, count, colors, sag = 0.3) {
-  const at = (t) => [0, 1, 2].map((i) => from[i] + (to[i] - from[i]) * t - (i === 1 ? Math.sin(t * Math.PI) * sag : 0));
+  const at = string(from, to, sag);
   const turn = Math.atan2(-(to[2] - from[2]), to[0] - from[0]);
   for (let i = 0; i < 5; i++) s.limb(at(i / 5), at((i + 1) / 5), 0.013, 0.013, WOOD.white, { sides: 4 });
   for (let i = 0; i < count; i++) s.cone(0.14, 0.26, colors[i % colors.length], { at: at((i + 0.5) / count), turn: [Math.PI, turn, 0], size: [1, 1, 0.16], sides: 4, sway: 0.8 });
@@ -48,12 +50,7 @@ export function windowAt(s, at, turn, [w, h], frame = WOOD.white) {
   });
 }
 export function leafy(s, r, color, at, { size = [1, 0.85, 1], sway = 0.4 } = {}) {
-  const g = new THREE.IcosahedronGeometry(r, 1), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const k = 0.88 + 0.26 * hash(Math.round(p.getX(i) * 80), Math.round(p.getY(i) * 80), Math.round(p.getZ(i) * 80));
-    p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k);
-  }
-  s.add(g, color, { at, size, under: dim(color, 0.62), sway });
+  s.add(lumpy(r, [0.88, 1.14]), color, { at, size, under: dim(color, 0.62), sway });
 }
 export function bloom(s, at, color, r = 0.11) {
   s.limb([at[0], at[1] - 0.25, at[2]], at, 0.02, 0.02, '#6f9a45', { sides: 4, sway: 0.5 });
@@ -236,7 +233,7 @@ const DRAW = {
     for (let i = 0; i < 4; i++) bloom(s, [0.42 + i * 0.22, 1.02 + (i % 2) * 0.07, 1.1], flower[(i + 1) % 4]);
     // A bath with foam.
     s.ball(0.56, '#fbfaf5', { at: [1.35, 0.38, 2], size: [1.3, 0.62, 0.8], detail: 2, vary: 0.01 });
-    for (let i = 0; i < 8; i++) s.ball(0.15 + hash(i, 1) * 0.1, '#eefaff', { at: [1.35 + (hash(i, 2) - 0.5) * 1, 0.68 + hash(i, 3) * 0.12, 2 + (hash(i, 4) - 0.5) * 0.55], detail: 1, vary: 0.02 });
+    for (let i = 0; i < 8; i++) s.ball(0.15 + hash(i, 1) * 0.1, '#eefaff', { at: [0.85 + hash(i, 2), 0.68 + hash(i, 3) * 0.12, 2 + (hash(i, 4) - 0.5) * 0.55], detail: 1, vary: 0.02 });
     for (const [x, z] of [[-1.5, 1.7], [-1.95, 1.2], [2.15, 0.7]]) leafy(s, 0.42, leaf[1], [x, 0.3, z]);
     for (let i = 0; i < 5; i++) bloom(s, [-1.95 + i * 0.13, 0.66 + (i % 2) * 0.1, 1.52 + (i % 3) * 0.14], flower[i % 4]);
     lights(s, [-1.95, 2.02, 1.3], [1.95, 2.02, 1.3], 7, 0.22);
@@ -273,8 +270,8 @@ const LOOKOUTS = {
     for (const z of [-0.1, 0.35]) s.limb([1.72, 3.7, z], [1.78, 0.62, z], 0.02, 0.02, WOOD.deep, { sides: 4, sway: 0.2 });
     s.box(0.32, 0.07, 0.66, WOOD.light, { at: [1.78, 0.56, 0.12], edge: 0.02, sway: 0.2 });
   },
-  windmill: (s, look) => mill(s, look, { body: look.wall, cap: look.roof, sails: '#fbf7ee', wide: 1.2 }),
-  mill: (s, look) => mill(s, look, { body: '#e9b98a', cap: look.roof, sails: '#fff1d6', wide: 1.3 }),
+  windmill: (s, look) => mill(s, look, { body: look.wall, cap: look.roof, wide: 1.2 }),
+  mill: (s, look) => mill(s, look, { body: '#e9b98a', cap: look.roof, wide: 1.3 }),
   belltower(s, { roof, wall, rock, leaf }) {
     s.part(1);
     s.box(2.3, 0.4, 2.3, rock, { edge: 0.08 });
@@ -351,7 +348,7 @@ const LOOKOUTS = {
     for (const x of [-2.3, 2.3]) s.limb([x, 0, 2], [x, 0.95, 2], 0.05, 0.045, WOOD.dark);
   },
 };
-function mill(s, { roof, flower, leaf, rock }, { body, cap, sails, wide }) {
+function mill(s, { flower, leaf, rock }, { body, cap, wide }) {
   s.part(1);
   s.tube(wide * 1.12, wide * 1.2, 0.6, rock, { sides: 10, vary: 0.07 });
   s.box(0.72, 1.1, 0.14, WOOD.deep, { at: [0, 0.3, wide * 1.06], edge: 0.05 });
@@ -359,15 +356,15 @@ function mill(s, { roof, flower, leaf, rock }, { body, cap, sails, wide }) {
   s.tube(wide * 0.74, wide * 1.05, 2.9, body, { at: [0, 0.58, 0], sides: 10, vary: 0.03 });
   windowAt(s, [0, 2.1, wide * 0.88], 0, [0.4, 0.5]);
   s.part(3, [0, 3.4, 0]);
-  s.tube(wide * 1, wide * 0.92, 0.16, WOOD.plain, { at: [0, 3.36, 0], sides: 10 });
+  s.tube(wide, wide * 0.92, 0.16, WOOD.plain, { at: [0, 3.36, 0], sides: 10 });
   s.cone(wide * 0.98, 1.3, cap, { at: [0, 3.5, 0], sides: 10 });
   s.part(4, [0, 3.7, 1]);
   s.add(new THREE.CylinderGeometry(0.13, 0.13, 0.9, 8).rotateX(Math.PI / 2), WOOD.dark, { at: [0, 3.72, 0.9] });
   s.part(5, [0, 0, 1.4]);
   for (const [x, z] of [[-1.7, 1], [1.7, 1.05], [-2, 0.3], [2, 0.2]]) leafy(s, 0.42, leaf[1], [x, 0.28, z]);
   for (let i = 0; i < 6; i++) bloom(s, [(i - 2.5) * 0.3 + (i < 3 ? -0.75 : 0.75), 0.5 + (i % 2) * 0.1, 1.72], flower[i % 4]);
-  lights(s, [-wide * 1, 3.34, 0.4], [-2.4, 0.9, 1.9], 7, 0.35);
-  lights(s, [wide * 1, 3.34, 0.4], [2.4, 0.9, 1.9], 7, 0.35);
+  lights(s, [-wide, 3.34, 0.4], [-2.4, 0.9, 1.9], 7, 0.35);
+  lights(s, [wide, 3.34, 0.4], [2.4, 0.9, 1.9], 7, 0.35);
   for (const x of [-2.4, 2.4]) s.limb([x, 0, 1.9], [x, 0.95, 1.9], 0.05, 0.045, WOOD.dark);
 }
 /** The sails turn, so they are on their own. */
@@ -382,9 +379,11 @@ const sails = (cloth) => model((s) => {
     });
   }
 });
+/** The cloth on them. */
 const MILLS = { windmill: '#fbf7ee', mill: '#fff1d6' };
 /** How high the middle of a place is: where the camera looks when you build. */
 const HIGH = [1.9, 1.1, 0.5, 1.7, 2.9];
+const GROWS = 1.7; // steps a second
 
 export class Places {
   /** @param {object} look of the planet */
@@ -404,15 +403,15 @@ export class Places {
         parts.push(turning);
         this.turning = turning;
       }
-      return { id, site, built, own, parts, shown: 0, goal: 0, halos: new Halos(geometry.userData.lamps, site, built) };
+      return { built, own, parts, goal: 0, halos: new Halos(geometry.userData.lamps, site, built) };
     });
     for (const { halos } of this.all) group.add(halos.points);
     this.time = 0;
   }
 
   #stand(geometry, own, site, [x, y, z] = [0, 0, 0]) {
-    const object = mesh(geometry, own), c = Math.cos(site.turn), sin = Math.sin(site.turn);
-    object.position.set(site.x + x * c + z * sin, y, -site.along - x * sin + z * c);
+    const object = mesh(geometry, own), at = placeAt(site, [x, z]);
+    object.position.set(at.x, y, -at.along);
     object.rotation.set(0, site.turn, 0, 'YXZ');
     this.group.add(object);
     return object;
@@ -429,8 +428,9 @@ export class Places {
   update(dt) {
     this.time += dt;
     for (const place of this.all) {
-      const { built, goal } = place;
-      if (built.value !== goal) built.value += Math.sign(goal - built.value) * Math.min(Math.abs(goal - built.value), dt * 1.5);
+      const { built, goal } = place, rest = goal - built.value;
+      // When you build on quickly it comes up faster, so it never falls behind.
+      if (rest) built.value += Math.sign(rest) * Math.min(Math.abs(rest), dt * GROWS * Math.max(1, Math.abs(rest) * 1.6));
     }
     if (this.turning) this.turning.rotation.z = -this.time * 0.55;
   }
@@ -448,4 +448,3 @@ export class Places {
     }
   }
 }
-export const MOST_STEPS = STEPS.length;

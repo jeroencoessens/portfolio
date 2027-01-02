@@ -217,9 +217,6 @@ export class Particles {
   splash(at, colors = ['#7a5238', '#94664a']) {
     this.burst(at, { count: 22, shape: 5, colors, size: [0.14, 0.34], speed: 3.4, up: 4.8, falls: 13, seconds: 0.75, wide: 0.7, glow: 0 });
   }
-  leavesUp(at, colors, count = 14) {
-    this.petals(at, colors, count);
-  }
   puff(at, count = 12) {
     this.burst(at, { count, shape: 6, colors: ['#ffffff', '#f3ead6'], size: [0.6, 1.2], speed: 2.6, up: 1.6, falls: 0.6, seconds: 0.8, wide: 1, glow: 0.1 });
   }

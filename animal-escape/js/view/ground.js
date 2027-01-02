@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { hash } from '../sim/random.js';
 import { BEND, LENGTH } from './bend.js';
 import { AIR, material, mesh, uniforms } from './materials.js';
-import { ramp } from './maths.js';
+import { ramp, soft } from './maths.js';
 import { lane } from './route.js';
 import { ROUTE, toRoute } from './sites.js';
 
@@ -18,7 +18,6 @@ const FIELD = 10; // the size of a field
 const PALE = '#d5d3c2';
 
 const { clamp, euclideanModulo: mod, lerp } = THREE.MathUtils;
-const soft = (t) => t * t * (3 - 2 * t);
 
 /** Hills that fit in the ring, from 0 to 1. `size` goes a whole number of times into it. */
 export function noise(x, along, size, seed) {
@@ -154,7 +153,7 @@ export class Ground {
   #water() {
     const size = 1.6, side = 56, cells = Math.ceil((2 * side) / size), rows = Math.round(LENGTH / size);
     const position = [], seam = [], depth = [];
-    const deep = (x, along) => Math.min(1, Math.max(0, (WATER_LEVEL - this.height(x, along)) / 1));
+    const deep = (x, along) => clamp(WATER_LEVEL - this.height(x, along), 0, 1);
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cells; c++) {
         const x = -side + c * size, along = r * size;

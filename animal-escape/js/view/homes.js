@@ -12,10 +12,10 @@ import { hash } from '../sim/random.js';
 import { ahead, inShade, inView } from './bend.js';
 import { Halos } from './halos.js';
 import { material, mesh } from './materials.js';
-import { bloom, dim, flags, leafy, lights, windowAt } from './places.js';
-import { model } from './shapes.js';
+import { bloom, flags, leafy, lights, windowAt } from './places.js';
+import { dim, lumpy, model } from './shapes.js';
 import { signShapes } from './signs.js';
-import { YARDS } from './sites.js';
+import { YARDS, YARD_POOLS, partOf } from './sites.js';
 
 /** The middle of a house: behind the middle of the yard. */
 const BACK = -1.9;
@@ -23,17 +23,11 @@ const EARTH = '#8a6244', DARK = '#3a2a2c';
 
 const straw = (s, wide, z) => {
   for (let i = 0; i < 8; i++) {
-    s.ball(0.42 + hash(i, 1) * 0.16, i % 2 ? '#f0cf74' : '#e2b95a', { at: [(i / 7 - 0.5) * wide, 0.16, z + (hash(i, 2) - 0.3) * 1], size: [1.25, 0.36, 1.1], detail: 1, vary: 0.08 });
+    s.ball(0.42 + hash(i, 1) * 0.16, i % 2 ? '#f0cf74' : '#e2b95a', { at: [(i / 7 - 0.5) * wide, 0.16, z + hash(i, 2) - 0.3], size: [1.25, 0.36, 1.1], detail: 1, vary: 0.08 });
   }
 };
-const rock = (s, color, [x, y, z], r, size = [1, 0.8, 1]) => {
-  const g = new THREE.IcosahedronGeometry(r, 1), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const k = 0.84 + 0.3 * hash(Math.round(p.getX(i) * 50), Math.round(p.getY(i) * 50), Math.round((p.getZ(i) + x) * 50));
-    p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k);
-  }
-  s.add(g, color, { at: [x, y, z], size, vary: 0.06, under: dim(color, 0.7) });
-};
+const rock = (s, color, at, r, size = [1, 0.8, 1]) =>
+  s.add(lumpy(r, [0.84, 1.14], { grain: 50, seed: Math.round(at[0] * 50) }), color, { at, size, vary: 0.06, under: dim(color, 0.7) });
 
 /** Open in front, and out of the wind. @param {{top?:'gable' | 'arc' | 'lean', wide?:number, walls?:string, over?:string}} o */
 function stable(s, { wall, roof }, { top = 'gable', wide = 3.5, walls = wall, over = roof } = {}) {
@@ -70,7 +64,7 @@ function stable(s, { wall, roof }, { top = 'gable', wide = 3.5, walls = wall, ov
 /** A hill with round doors in it. @param {{earth:string, door?:string, doors?:number[][], snow?:string | null}} o doors: [angle, how high, radius] */
 function burrow(s, { earth, door = WOOD.plain, doors = [[0, 0, 0.62], [-0.72, 0.05, 0.42], [0.72, 0.5, 0.34]], snow = null }) {
   s.ball(1, earth, { at: [0, -0.1, BACK], size: [2.35, 1.85, 1.75], detail: 3, vary: 0.05, under: dim(earth, 0.78) });
-  if (snow) s.ball(1, snow, { at: [0.05, 0.12, BACK - 0.06], size: [2.2, 1.8, 1.55], detail: 3, vary: 0.02, paint: null });
+  if (snow) s.ball(1, snow, { at: [0.05, 0.12, BACK - 0.06], size: [2.2, 1.8, 1.55], detail: 3, vary: 0.02 });
   for (const [angle, up, r] of doors) {
     const out = (1.75 - up * 0.42) * (1 + Math.abs(Math.sin(angle)) * 0.24);
     s.group({ at: [Math.sin(angle) * out, up, BACK + Math.cos(angle) * out * 0.94], turn: [-0.16 - up * 0.3, angle, 0] }, () => {
@@ -239,7 +233,7 @@ const TOYS = [
 ];
 /** What comes with the flowers, next to every house. */
 function more(s, look, home) {
-  const side = home % 2 ? 1 : -1, pool = [5, 11, 14, 15, 17].includes(home);
+  const side = home % 2 ? 1 : -1, pool = YARD_POOLS.has(home);
   s.part(2, [side * 2.75, 0, 0]);
   s.box(0.13, 1.5, 0.13, WOOD.dark, { at: [side * 2.85, 0, -0.35], edge: 0.03 });
   s.lamp([side * 2.85, 1.62, -0.35], { size: 0.15, halo: 1.5 });
@@ -259,13 +253,13 @@ function more(s, look, home) {
   s.group({ at: [0, top + 0.02, -0.72], turn: [Math.PI / 2, 0, 0] }, () => s.flat(signShapes(ICONS.heart, 0.66), 0.1, '#e0533f', { at: [0, -0.04, 0] }));
 }
 
-/** How far a house is, by the flowers of who lives there. */
-const stepsOf = (family) => (family ? 1 + Math.floor((family.flowers / (FRIENDS.family * 3)) * 3 + 0.001) : 0);
+/** How far a house is, by the flowers of who lives there: there is something new for every four. */
+const stepsOf = (family) => (family ? 1 + Math.floor(family.flowers / FRIENDS.family) : 0);
 
 export class Homes {
   constructor(group) {
     this.all = Array.from({ length: HOMES }, (_, home) => {
-      const look = LOOKS[Math.floor((home * LOOKS.length) / HOMES)], site = YARDS[home], built = { value: 0 };
+      const look = LOOKS[partOf(home)], site = YARDS[home], built = { value: 0 };
       const geometry = model((s) => {
         s.part(1, [0, 0, BACK]);
         DRAW[home](s, look);

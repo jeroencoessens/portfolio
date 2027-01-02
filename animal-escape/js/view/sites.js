@@ -1,13 +1,20 @@
 /** Where everything stands beside the route. Distances are in units; `aside` is to the right of the route. */
 import { BOARD } from '../config/economy.js';
+import { LOOKS } from '../config/planets.js';
 import { HOMES } from '../sim/game.js';
-import { LENGTH } from './bend.js';
+import { wayAlong } from './bend.js';
 import { alongOf, heading, lane } from './route.js';
 
 /** A plot at a tile, looking at the route and a bit at who comes along. */
-export function beside(tile, aside, room, turn = 0.5) {
+function beside(tile, aside, room, turn = 0.5) {
   const along = alongOf(tile);
   return { tile, along, aside, x: lane(along) + aside, room, turn: -heading(along) - Math.sign(aside) * turn };
+}
+
+/** A place at one of those, turned the same way: so far to the side, and in front of its middle. */
+export function placeAt({ x, along, turn }, [aside, front]) {
+  const c = Math.cos(turn), s = Math.sin(turn);
+  return { x: x + aside * c + front * s, along: along + aside * s - front * c, turn };
 }
 
 /** The five places, in the order of PLACES. `from`: the side you look from, where the plain way is blocked. */
@@ -23,7 +30,6 @@ export const SHED_SITES = Object.entries(SHED_SIDES).map(([tile, aside]) => besi
 /** The neighbours, who look at the route from their gate. */
 export const WATCH_SITES = BOARD.flatMap((kind, tile) =>
   kind === 'watch' ? [beside(tile + 0.2, tile === 28 ? -5.2 : 5.2, 2.8, 0.7)] : []);
-export const PEN_SITE = beside(20, 0, 0);
 /** You live left and right of the gate. */
 export const HOME_SITE = beside(0, 0, 5);
 
@@ -40,19 +46,15 @@ export const BRIDGE = { from: 42.6, to: 49.6 };
  */
 const YARD_TILES = BOARD.length / HOMES;
 export const YARDS = Array.from({ length: HOMES }, (_, i) => beside((i + 0.5) * YARD_TILES, i % 2 ? -6.9 : 6.9, 4.9, 0.42));
-/** A place in a yard: so far to the side, and in front of its middle. */
-export function inYard({ x, along, turn }, [aside, front]) {
-  const c = Math.cos(turn), s = Math.sin(turn);
-  return { x: x + aside * c + front * s, along: along + aside * s - front * c };
-}
+/** Every part of the sanctuary looks like one of the planets. This is the one for a home. */
+export const partOf = (home) => Math.floor((home * LOOKS.length) / HOMES);
 /** Who likes water has it in the yard: [to the side, in front, radius]. */
 export const YARD_POOLS = new Map(Object.entries({ 5: [0.8, 1.5, 1.9], 11: [-0.7, 1.5, 1.9], 14: [-1.3, 1.1, 1.6], 15: [1.5, 0.8, 1.7], 17: [-1.6, 0.9, 1.5] })
-  .map(([yard, [aside, front, radius]]) => [Number(yard), { ...inYard(YARDS[yard], [aside, front]), radius }]));
+  .map(([yard, [aside, front, radius]]) => [Number(yard), { ...placeAt(YARDS[yard], [aside, front]), radius }]));
 /** Flowers stand around the yard, three for everyone who lives there: [degrees from the front, how far]. */
 const BEDS = [-34, 34, -52, 52, -70, 70, -88, 88, -106, 106, -124, 124].map((angle) => (angle / 180) * Math.PI);
-export const bedsOf = (yard) => BEDS.map((a) => inYard(YARDS[yard], [Math.sin(a) * 3.55, 0.5 + Math.cos(a) * 3.3]));
+export const bedsOf = (yard) => BEDS.map((a) => placeAt(YARDS[yard], [Math.sin(a) * 3.55, 0.5 + Math.cos(a) * 3.3]));
 
-const around = (d) => Math.abs(((d + LENGTH * 1.5) % LENGTH) - LENGTH / 2);
 export const toRoute = (x, along) => Math.abs(x - lane(along));
 /** From which side the camera looks at a place. */
 export const sideOf = (site) => site.from ?? site.turn * 0.55;
@@ -74,19 +76,19 @@ class Layout {
   toWater(x, along) {
     let far = this.river ? Math.abs(along - this.river.at(x)) - this.river.wide : Infinity;
     for (const [at, side, radius] of this.lakes) {
-      const dz = around(along - at), dx = x - side;
+      const dz = Math.abs(wayAlong(at, along)), dx = x - side;
       far = Math.min(far, Math.hypot(dx, dz) - radius * (1 + 0.14 * Math.sin(3 * Math.atan2(dx, dz) + at)));
     }
     return far;
   }
   /** How far a place is from the nearest plot, less than 0 on it. */
   toPlot(x, along) {
-    return this.plots.reduce((far, site) => Math.min(far, Math.hypot(x - site.x, around(along - site.along)) - site.room), Infinity);
+    return this.plots.reduce((far, site) => Math.min(far, Math.hypot(x - site.x, wayAlong(site.along, along)) - site.room), Infinity);
   }
   /** How far a place is from what you look through when you look at a plot. Nothing tall should stand there. */
   toView(x, along) {
     return this.views.reduce((far, { x: sx, along: sa, dx, da }) => {
-      const ax = x - sx, aa = ((along - sa + LENGTH * 1.5) % LENGTH) - LENGTH / 2, t = Math.max(0, Math.min(16, ax * dx + aa * da));
+      const ax = x - sx, aa = wayAlong(sa, along), t = Math.max(0, Math.min(16, ax * dx + aa * da));
       return Math.min(far, Math.hypot(ax - t * dx, aa - t * da));
     }, Infinity) - this.open;
   }

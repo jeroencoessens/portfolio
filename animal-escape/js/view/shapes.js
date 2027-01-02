@@ -12,6 +12,23 @@ const FIELDS = {
   position: 3, normal: 3, color: 3, glow: 3, part: 1, pivot: 3, sway: 1, tinted: 1,
 };
 
+/** A darker or a lighter colour. */
+export const dim = (color, much) => `#${new THREE.Color(color).multiplyScalar(much).getHexString()}`;
+/**
+ * A ball with bumps, for leaves and rocks. Corners at the same place stay together, so it gets no holes.
+ * @param {number} r
+ * @param {number[]} out how far from the middle its points are at least and at most, in parts of `r`
+ * @param {{detail?:number, grain?:number, seed?:number}} [o]
+ */
+export function lumpy(r, [least, most], { detail = 1, grain = 80, seed = 0 } = {}) {
+  const g = new THREE.IcosahedronGeometry(r, detail), p = g.attributes.position, near = (v) => Math.round(v * grain);
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], far = least + (most - least) * hash(near(x), near(y) + seed, near(z));
+    p.setXYZ(i, x * far, y * far, z * far);
+  }
+  return g;
+}
+
 /** A box with its edges taken off, as if somebody sanded it. */
 function sanded(w, h, d, c) {
   const x = w / 2, y = h / 2, z = d / 2, out = [];
@@ -69,7 +86,7 @@ const wedge = (w, h, d) => {
   ]);
 };
 
-export class Shape {
+class Shape {
   constructor() {
     this.data = Object.fromEntries(Object.keys(FIELDS).map((name) => [name, []]));
     this.current = 0;

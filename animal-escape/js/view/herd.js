@@ -2,20 +2,21 @@
 import * as THREE from 'three';
 import { TONES, toneOf } from '../config/look.js';
 import { KINDS, beast, sizeOf } from './animals.js';
-import { LENGTH, ahead, inShade, inView, toWorld } from './bend.js';
+import { ahead, inShade, inView, toWorld, wayAlong } from './bend.js';
 import { Copies } from './copies.js';
 import { material } from './materials.js';
+import { TAU, wayTo } from './maths.js';
 import { EASE } from './motions.js';
 
 const ROOM = 14; // of a kind at the same time
 const CLOSE = 27; // units. Farther away nobody sees how round somebody is
-const { damp, euclideanModulo, lerp } = THREE.MathUtils;
+const { damp, lerp } = THREE.MathUtils;
+const spot = new THREE.Vector3();
 const chance = (perSecond, dt) => Math.random() < perSecond * dt;
 /** Turn the short way. */
-const spot = new THREE.Vector3();
-const turnTo = (a, b, t) => a + (euclideanModulo(b - a + Math.PI, Math.PI * 2) - Math.PI) * t;
+const turnTo = (a, b, t) => a + wayTo(a, b, TAU) * t;
 
-export class Beast {
+class Beast {
   constructor(herd, { kind, young = false, n, crowned = false }) {
     Object.assign(this, {
       herd, kind, young, crowned, size: sizeOf(kind, young), tone: toneOf(n),
@@ -40,7 +41,7 @@ export class Beast {
    */
   async jump(to, { seconds = 0.3, high = 0.9, turn = null, land } = {}) {
     const from = { x: this.x, along: this.along, h: this.h, turn: this.turn };
-    const far = euclideanModulo(to.along - from.along + LENGTH / 2, LENGTH) - LENGTH / 2;
+    const far = wayAlong(from.along, to.along);
     await this.herd.motions.run(seconds, (t) => {
       this.x = lerp(from.x, to.x, t);
       this.along = from.along + far * t;
@@ -65,7 +66,7 @@ export class Beast {
   /** Walks there. @param {{x:number, along:number, h?:number}} to @param {{speed?:number, turn?:number}} [o] units a second */
   async walk(to, { speed = 3, turn = null } = {}) {
     const from = { x: this.x, along: this.along, h: this.h, turn: this.turn };
-    const along = euclideanModulo(to.along - from.along + LENGTH / 2, LENGTH) - LENGTH / 2, far = Math.hypot(to.x - from.x, along);
+    const along = wayAlong(from.along, to.along), far = Math.hypot(to.x - from.x, along);
     if (far < 0.05) return;
     const way = Math.atan2(to.x - from.x, -along), bounce = this.size < 0.8 ? 0.1 : 0.06;
     await this.herd.motions.run(far / speed, (t) => {

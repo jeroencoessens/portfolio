@@ -36,6 +36,7 @@ const die = (wood, dark) => model((s) => {
 });
 
 const spin = new THREE.Quaternion(), axis = new THREE.Vector3(), flat = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
+const { lerp } = THREE.MathUtils;
 const hop = (t) => 4 * t * (1 - t);
 /** Three arcs, each lower and shorter: [until, how high]. */
 const ARCS = [[0.5, 1], [0.78, 0.26], [0.95, 0.05]];
@@ -68,7 +69,7 @@ export class Dice {
       const side = i ? 1 : -1, end = along + ahead + (Math.random() - 0.5) * 1.1 + i * 0.5;
       const from = { x: x + way * aside + side * 0.5, h: 2.2, along: along - 1.5 };
       const to = { x: lane(end) + side * (0.95 + Math.random() * 0.25), h: TOP + HALF + 0.02, along: end };
-      const end4 = onTop[faces[i]], twist = (Math.random() - 0.5) * 0.9;
+      const face = onTop[faces[i]], twist = (Math.random() - 0.5) * 0.9;
       axis.set(Math.random() - 0.5, (Math.random() - 0.5) * 0.5, Math.random() - 0.5).normalize();
       const around = axis.clone(), turns = (2.5 + Math.random()) * Math.PI * 2;
       let arc = 0;
@@ -78,19 +79,19 @@ export class Dice {
         const far = 1 - (1 - Math.min(1, t / 0.95)) ** 1.7;
         const n = ARCS.findIndex(([until]) => t < until), [until, high] = ARCS[n] ?? [1, 0], start = n > 0 ? ARCS[n - 1][0] : 0;
         if (n !== arc && arc >= 0) {
-          touch?.([0.9, 0.5, 0.25][arc] ?? 0.2, i);
+          touch?.([0.9, 0.5, 0.25][arc], i);
           arc = n;
         }
-        const low = THREE.MathUtils.lerp(n === 0 ? THREE.MathUtils.lerp(from.h, to.h, t / until) : to.h, to.h, 0);
+        const low = n === 0 ? lerp(from.h, to.h, t / until) : to.h;
         die.position.set(
-          THREE.MathUtils.lerp(from.x, to.x, far),
+          lerp(from.x, to.x, far),
           low + (n < 0 ? 0 : hop((t - start) / (until - start)) * high * 2.6),
-          -THREE.MathUtils.lerp(from.along, to.along, far),
+          -lerp(from.along, to.along, far),
         );
         // It turns fast, then slower, and lands on its side with what was thrown.
         spin.setFromAxisAngle(around, turns * (1 - Math.min(1, t / 0.9)) ** 1.6);
         flat.setFromAxisAngle(UP, twist);
-        die.quaternion.copy(spin).multiply(flat).multiply(end4);
+        die.quaternion.copy(spin).multiply(flat).multiply(face);
       });
     }));
   }

@@ -122,13 +122,13 @@ export class Sound {
 
   // ── Building and menus ────────────────────────────────────────────────
 
-  /** @param {number} step of the place, 1 to 5 */
+  /** Two knocks, and it stands. @param {number} step of the place, 1 to 5 */
   build(step) {
-    for (const delay of [0, 0.13, 0.26]) {
+    for (const delay of [0, 0.11]) {
       this.#noise(0.05, 1100, 0.26, delay);
       this.#tone(190, { to: 130, time: 0.07, gain: 0.2, delay });
     }
-    this.#chord([step - 1, step + 1, step + 3], 0.08, { gain: 0.15, delay: 0.42 });
+    this.#chord([step - 1, step + 1, step + 3], 0.07, { gain: 0.15, delay: 0.24 });
   }
   finished() {
     this.#chord([0, 2, 4, 5, 7, 9, 10, 12], 0.11, { gain: 0.19 });

@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { BOARD } from '../config/economy.js';
+import { wayTo } from './maths.js';
 
 export const SPACING = 4; // units between two tiles
 export const LENGTH = BOARD.length * SPACING;
@@ -44,6 +45,8 @@ export function shape(ball) {
   bend.behind.value = ball > HIGH ? BEHIND.far : BEHIND.near;
 }
 
+/** The shortest way from one place on the route to another: the ring closes. Less than 0 is back. */
+export const wayAlong = (from, to) => wayTo(from, to, LENGTH);
 /** How far ahead something is, from a bit behind you to nearly the whole way round. */
 export function ahead(along) {
   const { focus, behind } = bend;

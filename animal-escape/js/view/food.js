@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { hash } from '../sim/random.js';
 import { Copies } from './copies.js';
 import { material } from './materials.js';
+import { TAU } from './maths.js';
 import { model } from './shapes.js';
 
-const TAU = Math.PI * 2;
 const ROUND = { smooth: true, detail: 2 };
 const LEAF = '#6fae48';
 

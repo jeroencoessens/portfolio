@@ -1,13 +1,19 @@
 /** What everybody who shows something needs: the rules, the world, the screen, and small things they all do. */
+import { BOARD, FRIENDS } from '../config/economy.js';
 import { HINTS } from '../config/words.js';
 import { pick } from '../sim/random.js';
 import { forget, save, saveSettings } from '../sim/save.js';
+import { el } from '../ui/dom.js';
+import { guidePage } from '../ui/guide.js';
+import { LENGTH } from '../view/bend.js';
 import { alongOf, lane } from '../view/route.js';
 import { TOP } from '../view/tiles.js';
 
 const IRIS = 0.5; // seconds, as in css/base.css
-const TOUCH = 52; // pixels around an animal
-const FRIENDS = 12;
+const TOUCH = { beast: 52, place: 60 }; // pixels around an animal, and around a place
+const TOLD = 3; // after so many turns with the same hint you know it
+const READS = 4.5; // seconds, for a short answer
+const COMPANY = 8; // friends: more never come to the route at once
 
 export class Stage {
   /** @param {{game, world, hud, sheets, inside, sound, settings:object, root:HTMLElement}} parts */
@@ -15,6 +21,8 @@ export class Stage {
     Object.assign(this, parts);
     this.picture = parts.world.renderer.domElement;
     this.taught = null; // the hint you see now
+    this.answer = null; // or what you read because you touched something
+    this.told = {}; // after which turns you saw a hint
     this.touched = this.swiped = null; // what a touch or a swipe does, when you are not on the route
   }
 
@@ -48,7 +56,7 @@ export class Stage {
   gain(name, amount, place = null) {
     this.hud.gain(name, amount, place ? this.pixels(place, 1.3) : this.middle);
   }
-  /** @param {{sign?:string | number, large?:boolean, up?:number}} [o] */
+  /** @param {{x:number, h:number, along:number} | null} place @param {object} [o] as in Hud.float, and `up`: how far above that place */
   say(text, place, { up = 2, ...o } = {}) {
     this.hud.float(text, place ? this.pixels(place, up) : this.middle, o);
   }
@@ -57,6 +65,15 @@ export class Stage {
   }
   shake(much) {
     if (!this.calm) this.world.view.shake = much;
+  }
+  /** Large words over the world. @param {string} title @param {string} [text] @returns {() => void} takes them away again */
+  banner(title, text = null) {
+    const node = el(`div.name${text ? '.tells' : ''}`, {}, el('h1', {}, title), text && el('p', {}, text));
+    this.root.append(node);
+    return () => {
+      node.classList.add('leaves');
+      setTimeout(() => node.remove(), 600);
+    };
   }
   save() {
     if (this.over) return;
@@ -75,9 +92,17 @@ export class Stage {
 
   // ── Hints, each until you did it once ─────────────────────────────────
 
-  /** @param {HTMLElement} [target] what it is about @param {boolean} [points] or else it only is above it @returns {boolean} whether it is there now */
+  /**
+   * @param {HTMLElement} [target] what it is about @param {boolean} [points] or else it only is above it
+   * @returns {boolean} whether it is there now
+   */
   teach(id, target = null, points = true) {
     if (this.settings.seen[id] || this.taught) return false;
+    this.told[id] = (this.told[id] ?? new Set()).add(this.game.state.rolls);
+    if (this.told[id].size > TOLD) {
+      this.learned(id);
+      return false;
+    }
     this.point(id, target, points);
     return true;
   }
@@ -98,8 +123,37 @@ export class Stage {
   }
   /** It comes back later. */
   hush() {
-    this.taught = null;
+    this.taught = this.answer = null;
     this.hud.hint(null);
+  }
+  /**
+   * What something is, because you touched it. It goes by itself. @param {HTMLElement | {x:number, y:number}} target
+   * @returns {Promise<boolean>} whether nothing else came in between
+   */
+  async tell(text, target) {
+    this.hush();
+    const own = (this.answer = {});
+    this.hud.hint(text, target);
+    await this.wait(READS);
+    if (this.answer !== own) return false;
+    this.hush();
+    return true;
+  }
+  /**
+   * A card with all about something new, the first time. @param {string} id of LESSONS @param {object} [o] as in Sheets.lesson
+   * @returns {Promise<boolean>} whether it was there
+   */
+  async lesson(id, o) {
+    const known = `lesson ${id}`; // a hint can have the same name
+    if (this.settings.seen[known]) return false;
+    await this.sheets.lesson(id, o);
+    this.learned(known);
+    return true;
+  }
+  /** "How to play", at the page you need. @param {{at?:string, planet?:number}} [o] */
+  guide(o) {
+    this.sound.tap();
+    return guidePage(this.sheets, this.game, o);
   }
 
   // ── Who is there ──────────────────────────────────────────────────────
@@ -107,7 +161,7 @@ export class Stage {
   /** Everybody who can run along, the newest first. */
   get company() {
     const { planet, home, runner } = this.game.state, all = home.map((n) => [planet, n]).reverse();
-    for (let p = planet - 1; p >= 0 && all.length < 7; p--) for (let n = FRIENDS - 1; n >= 0; n--) all.push([p, n]);
+    for (let p = planet - 1; p >= 0 && all.length < COMPANY; p--) for (let n = FRIENDS.planet - 1; n >= 0; n--) all.push([p, n]);
     return all.filter(([p, n]) => runner?.[0] !== p || runner[1] !== n).map((who) => this.game.friend(...who));
   }
   along(times = this.game.times) {
@@ -126,7 +180,7 @@ export class Stage {
     world.rainbow = Number(game.state.rainbow);
     const { truck } = game.state;
     if (now) world.props.driveTo(truck ? alongOf(truck.at) : null);
-    this.hud.setTruck(truck ? 40 - truck.at : null);
+    this.hud.setTruck(truck ? BOARD.length - truck.at : null);
   }
 
   /**
@@ -134,7 +188,7 @@ export class Stage {
    * @returns {{beast:object, who:object} | null}
    */
   touching(all, x, y) {
-    let best = null, near = TOUCH;
+    let best = null, near = TOUCH.beast;
     for (const one of all) {
       if (one.beast.shown < 0.9) continue;
       const { x: bx, h, along, size } = one.beast, p = this.world.view.onScreen(bx, h, along, 0.7 * size);
@@ -143,6 +197,23 @@ export class Stage {
       if (far < near) [near, best] = [far, one];
     }
     return best;
+  }
+  /** Which place you touch. @param {{x:number, h:number, along:number}[]} places @param {number} [most] pixels @returns {number | null} */
+  nearest(places, x, y, most = TOUCH.place) {
+    const { view } = this.world, { innerWidth: wide, innerHeight: high } = window;
+    let best = null, near = most;
+    places.forEach((place, i) => {
+      const p = view.onScreen(place.x, place.h, place.along);
+      // On a whole planet half of them are behind it.
+      if (p.z > 1 || (view.far && this.#hidden(place.along))) return;
+      const far = Math.hypot(((p.x + 1) / 2) * wide - x, ((1 - p.y) / 2) * high - y);
+      if (far < near) [near, best] = [far, i];
+    });
+    return best;
+  }
+  #hidden(along) {
+    const { focus } = this.world.view.now, d = (((along - focus + LENGTH / 2) % LENGTH) + LENGTH) % LENGTH - LENGTH / 2;
+    return Math.abs(d) > LENGTH * 0.2;
   }
   /** Somebody likes that, and you read who it is. */
   pet({ beast, who }) {
@@ -161,7 +232,7 @@ export class Stage {
 
   /** Who can be in the sheds here. @returns {{kind:string, young:boolean}[]} */
   get kinds() {
-    return Array.from({ length: FRIENDS }, (_, n) => this.game.friend(this.game.state.planet, n));
+    return Array.from({ length: FRIENDS.planet }, (_, n) => this.game.friend(this.game.state.planet, n));
   }
 
   /**

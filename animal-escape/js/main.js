@@ -21,10 +21,10 @@ const game = new Game({ saved: load() }), world = new World(canvas), sound = new
 let director = null;
 const to = (name) => (...args) => director[name](...args);
 const hud = new Hud(root, {
-  ...Object.fromEntries(['roll', 'hold', 'times', 'leap', 'friends', 'build', 'today', 'settings', 'truck', 'sanctuary', 'planets'].map((name) => [name, to(name)])),
+  ...Object.fromEntries(['roll', 'hold', 'times', 'leap', 'friends', 'build', 'today', 'menu', 'truck', 'sanctuary', 'planets', 'about'].map((name) => [name, to(name)])),
   arrive: (name, i) => (name === 'hearts' ? sound.heart(i) : i === 0 && sound.dice()),
 });
-const inside = new Inside(root), sheets = new Sheets(root, { portraits: world.portraits, tap: () => sound.tap() });
+const inside = new Inside(root), sheets = new Sheets(root, { portraits: world.portraits, tap: () => sound.tap(), makeRoom: (...parts) => world.view.makeRoom(...parts) });
 const stage = new Stage({ game, world, hud, sheets, inside, sound, settings, root });
 director = new Director(stage);
 
@@ -87,7 +87,8 @@ const ROLLS = 120; // units, for a finger over the whole screen
 const pointer = { id: null };
 canvas.addEventListener('pointerdown', (event) => {
   if (pointer.id !== null) return;
-  Object.assign(pointer, { id: event.pointerId, x: event.clientX, y: event.clientY, far: 0, at: event.timeStamp, yaw: world.view.drag.yaw, pitch: world.view.drag.pitch, last: event.clientY });
+  const { pointerId: id, clientX: x, clientY: y, timeStamp: at } = event, { yaw, pitch } = world.view.drag;
+  Object.assign(pointer, { id, x, y, at, yaw, pitch, last: y, far: 0 });
   canvas.setPointerCapture(event.pointerId);
   director.held = true;
 });
@@ -129,6 +130,7 @@ function resize() {
   world.resize();
   inside.place(world.shed.places);
   hud.place();
+  sheets.place();
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', resize);

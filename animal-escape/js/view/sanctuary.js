@@ -26,7 +26,6 @@ const PARTS = LOOKS.length, LONG = LENGTH / PARTS, EACH = HOMES / PARTS;
 /** How green a part is when its families move in. The rest comes with the flowers. */
 const FIRST = 0.34;
 const CLOUDS = 5; // for every part
-export const partOf = (home) => Math.floor(home / EACH);
 const spot = new THREE.Vector3();
 
 export class Sanctuary {

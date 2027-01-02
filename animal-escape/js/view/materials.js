@@ -19,6 +19,8 @@ import { LOOKS } from '../config/planets.js';
 /** The colours are the ones you see, so mixing them is simple. */
 THREE.ColorManagement.enabled = false;
 
+/** How strong the lanterns are, and the light around you. */
+export const LANTERNLIGHT = [0.95, 0.28];
 const color = (value) => ({ value: new THREE.Color(value) });
 export const uniforms = {
   ...bend,
@@ -32,7 +34,7 @@ export const uniforms = {
   clouds: { value: 0.14 }, // how dark their shadows are
   toSun: { value: new THREE.Vector3(0, 1, 0) }, // as the camera sees it
   me: { value: new THREE.Vector3() }, // where you are on the strip: fireflies light you up
-  lanternlight: { value: new THREE.Vector2(0.95, 0.28) }, // how strong the lanterns are, and the light around you
+  lanternlight: { value: new THREE.Vector2(...LANTERNLIGHT) },
   sunlight: color('#ffffff'), // all light together, for what is not painted wood: water, smoke
   sky: color('#ffffff'), // what water mirrors
 };
@@ -182,6 +184,14 @@ const PAINT = /* glsl */ `
 #endif
 `;
 
+const [dusk, dark, dawn, day] = NIGHT_SIDE.map((tile) => tile.toFixed(1));
+/** From far away one side of the planet is dark. */
+export const NIGHT = /* glsl */ `
+float nightSide( float along ) {
+  float tile = mod( along, ${LENGTH.toFixed(1)} ) / ${SPACING.toFixed(1)};
+  return bend.w * smoothstep( ${dusk}, ${dark}, tile ) * smoothstep( ${day}, ${dawn}, tile );
+}
+`;
 /** What the air and the lanterns do to a colour. Water uses it too. */
 export const AIR = /* glsl */ `
 uniform vec4 bend;
@@ -199,11 +209,7 @@ uniform vec3 sunlight;
 varying vec3 vGlow;
 varying vec3 vStrip;
 ${LANE}
-/** From far away one side of the planet is dark. */
-float nightSide( float along ) {
-  float tile = mod( along, ${LENGTH.toFixed(1)} ) / ${SPACING.toFixed(1)};
-  return bend.w * smoothstep( ${NIGHT_SIDE[0].toFixed(1)}, ${NIGHT_SIDE[1].toFixed(1)}, tile ) * smoothstep( ${NIGHT_SIDE[3].toFixed(1)}, ${NIGHT_SIDE[2].toFixed(1)}, tile );
-}
+${NIGHT}
 vec3 byLanterns( vec3 at, float on ) {
   float n = floor( ( at.z - ${LANTERNS.first.toFixed(1)} ) / ${LANTERNS.every.toFixed(1)} + 0.5 );
   float along = ${LANTERNS.first.toFixed(1)} + n * ${LANTERNS.every.toFixed(1)};
@@ -295,5 +301,3 @@ export function mesh(geometry, { main, depth }, { casts = true, takes = true } =
   object.frustumCulled = false; // three.js does not know where the bend puts it
   return object;
 }
-
-export const SOLID = material(['RIM']);

@@ -1,41 +1,59 @@
 /** Building the places, and what happens when all of them are ready: the farm closes, and there is another planet. */
+import { PLACES, STEPS } from '../config/economy.js';
 import { look } from '../config/planets.js';
-import { el } from '../ui/dom.js';
+import { HINTS, PLACES as WORDS } from '../config/words.js';
+import { Building } from '../ui/building.js';
 import { alongOf } from '../view/route.js';
 import { SHED_SITES } from '../view/sites.js';
 
-const FAR = 9; // so far away you hardly see that it is another planet
-const SUNNY = 7; // the tile in the middle of the day side, with most of what you built
+const MIDDLE = 7; // the tile in front when a planet is free: there is most of what you built
 const STAND = [2.4, 1.8, 3]; // where stars come from: units to the sides, up, and to the front
+const MANY = 5; // with so many times the hearts for a step you can build a lot
 
-/** The bar at the bottom, with the camera at the place you choose. @param {import('./stage.js').Stage} stage */
-export async function buildPlaces(stage, first = null) {
-  const { game, world, hud, sheets, sound } = stage;
+/** The panel at the bottom, with the camera at the place you choose. @param {import('./stage.js').Stage} stage */
+export async function buildPlaces(stage) {
+  const { game, world, hud, sheets, sound, settings } = stage, { hearts } = game.state;
+  if (game.done) return freePlanet(stage);
+  // Something to know: what it is all for, and later how to build a lot at once.
+  const cheapest = Math.min(...game.state.places.map((_, i) => game.cost(i) ?? Infinity));
+  const lesson = !settings.seen.goal ? 'goal' : !settings.seen.more && hearts > cheapest * MANY ? 'more' : null;
   hud.quiet(true);
-  await sheets.build(game, {
-    first,
-    choose: (i) => stage.lookAt(world.places.sites[i], 1.1),
-    build: async (i) => {
-      const { step, repaired, done } = game.build(i), { x, along } = world.places.sites[i];
-      stage.save();
-      stage.learned('build');
-      hud.sync(game);
-      sound.build(repaired ? 1 : step);
-      stage.buzz([15, 110, 15, 110, 30]);
-      world.particles.puff({ x, h: 0.3, along: along - 1 }, 14);
-      await stage.wait(0.36);
-      stage.sync();
-      stage.shake(0.14);
-      await stage.wait(0.34);
-      for (const side of [-1, 1]) world.particles.stars({ x: x + side * STAND[0], h: STAND[1], along: along - STAND[2] }, step === 5 ? 20 : 9);
-      await stage.wait(done ? 0.9 : 0.3);
-      if (done) sheets.open.close(null);
-      return !done;
+  await new Building(sheets, game, {
+    note: lesson && HINTS[lesson],
+    look: (i) => stage.lookAt(world.places.sites[i], 0.9),
+    build: (i) => raise(stage, i),
+    lacks: () => {
+      sound.no();
+      hud.lack('hearts');
     },
-  });
+    held: () => stage.learned('more'),
+  }).open();
+  if (lesson === 'goal') stage.learned(lesson);
   hud.quiet(false);
-  if (game.done) await freePlanet(stage);
-  else stage.follow();
+  if (game.done) return freePlanet(stage);
+  stage.follow();
+}
+
+/** One more step of a place. It grows at once, so you can go on, and then you see what it brings. */
+function raise(stage, i) {
+  const { game, world, hud, sound } = stage, { particles, look: own } = world, { x, along, high } = world.places.sites[i];
+  const cost = game.cost(i), { step, repaired } = game.build(i), ready = step === STEPS.length, { id, bonus } = PLACES[i];
+  stage.save();
+  stage.learned('build');
+  hud.spend('hearts', cost, stage.pixels({ x, h: high * 0.5, along }));
+  sound.build(repaired ? 1 : step);
+  stage.buzz(ready ? [20, 50, 20, 50, 40] : 20);
+  stage.shake(0.13);
+  particles.puff({ x, h: 0.3, along: along - 1 }, 12);
+  stage.sync();
+  stage.wait(0.3).then(() => {
+    for (const side of [-1, 1]) particles.stars({ x: x + side * STAND[0], h: STAND[1], along: along - STAND[2] }, ready ? 20 : 8);
+    if (ready) {
+      particles.petals({ x, h: high + 1.4, along: along - 1 }, own.flower, 26);
+      sound.home();
+    }
+    stage.say(`+${Math.round(bonus * step * 100)}%`, { x, h: high, along }, { sign: WORDS[id].sign, up: 1.2, alone: true });
+  });
 }
 
 /** Everybody comes out of the sheds, and the whole planet is theirs. */
@@ -59,7 +77,7 @@ export async function freePlanet(stage) {
   const out = { x: site.x + Math.sin(site.turn) * 1.7, along: site.along - Math.cos(site.turn) * 1.7, turn: site.turn };
   stage.burst(out, 12, { gap: 0.11, kinds });
   await stage.wait(1.9);
-  view.spin = alongOf(SUNNY) - view.along;
+  view.spin = alongOf(MIDDLE) - view.along;
   view.to({ kind: 'ball' }, 2.6);
   sound.fly();
   await stage.wait(1.9);
@@ -72,20 +90,12 @@ export async function freePlanet(stage) {
 
 /** The planet goes, and the next one comes. */
 async function nextPlanet(stage) {
-  const { game, world, hud, sound } = stage, { view } = world;
-  sound.fly();
-  view.to({ kind: 'ball', near: FAR }, 1.5);
-  await stage.wait(1.5);
-  settle(stage);
-  view.spin = 0;
-  view.to({ kind: 'ball', near: FAR }, 0);
-  await stage.wait(0.05);
-  view.to({ kind: 'ball' }, 1.7);
-  const name = el('div.name', {}, el('h1', {}, look(game.state.planet).name));
-  stage.root.append(name);
+  const { game, world, hud, trip } = stage, { planet } = game.state;
+  await trip.change(planet, 1.5);
+  world.view.to({ kind: 'ball' }, 1.7);
+  const leave = stage.banner(look(planet).name);
   await stage.wait(2.1);
-  name.classList.add('leaves');
-  setTimeout(() => name.remove(), 600);
+  leave();
   await land(stage);
   hud.show(true);
 }

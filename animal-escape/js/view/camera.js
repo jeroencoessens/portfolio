@@ -3,19 +3,17 @@
  * where the eye is. Going from one to another blends the two, and both keep moving meanwhile.
  */
 import * as THREE from 'three';
-import { BALL, LENGTH, above, drop, edgeBelow, lift, shape, turnIn, turnOut } from './bend.js';
+import { BALL, above, drop, edgeBelow, lift, shape, turnIn, turnOut, wayAlong } from './bend.js';
 import { heading, lane } from './route.js';
 import { sideOf } from './sites.js';
 
-const { clamp, damp, degToRad, euclideanModulo, lerp, smootherstep } = THREE.MathUtils;
-/** The shortest way round the ring. */
-const wayTo = (a, b) => euclideanModulo(b - a + LENGTH / 2, LENGTH) - LENGTH / 2;
-
+const { clamp, damp, degToRad, lerp, smootherstep } = THREE.MathUtils;
 const smoothly = (t) => smootherstep(t, 0, 1);
 
 const SIGHT = 700; // units
 const TURNS = 3.2; // units a second, for a planet seen from far away
 const OPENS = 0.45; // from here on the land gets flat, on the way down from space
+const TALL = 8.5; // units: so high is what you want to see of a place, also above a panel
 
 /** A shot as a pilot would say it: above what you are, how high, where you look, and where on the screen the land ends. */
 function pilot({ eye, aim, fov, ball }) {
@@ -37,6 +35,7 @@ export class Camera {
     this.spin = 0; // how far the planet has turned, while you see all of it
     this.shake = 0;
     this.close = 0; // 1 = near the runner
+    this.room = { beside: 0, below: 0, asked: [0, 0] }; // parts of the screen that a panel takes
     this.to({ kind: 'follow' }, 0);
     this.now = this.#make(this.shot);
   }
@@ -80,6 +79,10 @@ export class Camera {
     const { eye, aim } = this.now;
     return Math.atan2(eye.x - aim.x, eye.z - aim.z);
   }
+  /** A panel takes a part of the screen: what you look at moves to the middle of the rest. @param {number} beside @param {number} below 0 to 1 */
+  makeRoom(beside, below) {
+    this.room.asked = [beside, below];
+  }
   /** The runner is somewhere else at once. */
   jump(along) {
     this.along = along;
@@ -98,13 +101,13 @@ export class Camera {
       return out;
     }
     if (kind === 'site') {
-      const { drag } = this;
+      const { drag, room: { beside, below } } = this, free = clamp(1 - (beside + below) * 4, 0, 1);
       out.focus = site.along;
-      const yaw = sideOf(site) + turn + drag.yaw, away = lerp(17.5, 15, wide) * near, pitch = clamp(0.4 + drag.pitch, 0.12, 1.1);
-      const high = site.high ?? 2;
-      out.eye.set(site.x + Math.sin(yaw) * Math.cos(pitch) * away, high + Math.sin(pitch) * away, Math.cos(yaw) * Math.cos(pitch) * away);
-      out.aim.set(site.x, high - lerp(1.3, 0.4, wide), 0);
       out.fov = lerp(50, 42, wide);
+      const far = lerp(17.5, 15, wide), sees = 2 * far * Math.tan(degToRad(out.fov / 2)) * (1 - below), away = far * near * Math.max(1, TALL / sees);
+      const yaw = sideOf(site) + turn + drag.yaw, pitch = clamp(0.4 + drag.pitch, 0.12, 1.1), high = site.high ?? 2;
+      out.eye.set(site.x + Math.sin(yaw) * Math.cos(pitch) * away, high + Math.sin(pitch) * away, Math.cos(yaw) * Math.cos(pitch) * away);
+      out.aim.set(site.x, high - lerp(1.3, 0.4, wide) * free, 0); // a bit above the middle, as there are buttons below
       return out;
     }
     // Behind the runner, a bit above it.
@@ -126,7 +129,7 @@ export class Camera {
       eye: new THREE.Vector3().lerpVectors(a.eye, b.eye, t),
       aim: new THREE.Vector3().lerpVectors(a.aim, b.aim, t),
       fov: lerp(a.fov, b.fov, t),
-      focus: a.focus + wayTo(a.focus, b.focus) * t,
+      focus: a.focus + wayAlong(a.focus, b.focus) * t,
       ball: b.ball,
     };
   }
@@ -144,7 +147,7 @@ export class Camera {
     // High up you go a long way in no time, and near the ground there is only a bit left.
     const left = from.high > to.high ? (high - to.high) / (from.high - to.high) : 1 - near;
     const rel = lerp(from.rel, to.rel, near), x = lerp(from.x, to.x, near), aside = lerp(from.aside, to.aside, near);
-    const along = low.focus + to.rel - wayTo(top.focus + from.rel, low.focus + to.rel) * left;
+    const along = low.focus + to.rel - wayAlong(top.focus + from.rel, low.focus + to.rel) * left;
     shape(ball);
     const down = edgeBelow(high) + Math.atan(lerp(from.edge, to.edge, near) * Math.tan(degToRad(fov / 2)));
     const aim = new THREE.Vector3(-Math.sin(aside) * Math.cos(down), -Math.sin(down), -Math.cos(aside) * Math.cos(down));
@@ -157,7 +160,7 @@ export class Camera {
   update(dt) {
     const { runner, drag } = this;
     // Come after the runner.
-    const rest = wayTo(this.along, runner.along);
+    const rest = wayAlong(this.along, runner.along);
     this.along += rest * (1 - Math.exp(-dt * 4.2));
     const ahead = lane(this.along + 9);
     this.x = damp(this.x, lerp(runner.x, ahead, 0.3), 4.2, dt);
@@ -181,7 +184,10 @@ export class Camera {
     camera.position.copy(now.eye);
     camera.position.y -= this.shake * 0.5;
     camera.lookAt(now.aim);
-    camera.updateProjectionMatrix();
+    const { room } = this, { aspect } = camera, [beside, below] = room.asked;
+    room.beside = damp(room.beside, beside, 5, dt);
+    room.below = damp(room.below, below, 5, dt);
+    camera.setViewOffset(aspect, 1, (room.beside / 2) * aspect, room.below / 2, aspect, 1);
     camera.updateMatrixWorld();
   }
 

@@ -1,12 +1,16 @@
 /** Your buttons, one move at a time: the rules say what happens, and the turn shows it. */
-import { CARDS, NOTES } from './config/words.js';
+import { BOARD, DEMO } from './config/economy.js';
+import { ABOUT, CARDS, NOTES, TILES } from './config/words.js';
 import { Turn } from './play/turn.js';
 import { buildPlaces, freePlanet, land, settle } from './play/planet.js';
 import { Trip } from './play/trip.js';
 import { el } from './ui/dom.js';
+import { friendsPage, menuPage, todayPage } from './ui/pages.js';
 
 const PAUSE = 0.22; // seconds between two turns when you keep rolling
-const SPEED = { plain: 1, keeps: 1.35, fast: 2.2 };
+const SPEED = { plain: 1, keeps: 1.35, fast: 2.2, eats: 3 };
+const SIGHT = 12; // so many tiles you can ask about: from the one behind you
+const CALM = { hold: 3, leap: 4 }; // rolls: these hints can wait until you know what rolling is
 
 export class Director {
   /** @param {import('./play/stage.js').Stage} stage */
@@ -26,6 +30,7 @@ export class Director {
 
   /** How fast the world goes. */
   get speed() {
+    if (this.trip.hurries) return SPEED.eats;
     if (!this.busy || this.trip.away || this.stage.sheets.busy || this.stage.world.inside) return SPEED.plain;
     return this.held || this.next ? SPEED.fast : this.keeps ? SPEED.keeps : SPEED.plain;
   }
@@ -59,7 +64,7 @@ export class Director {
     world.crowd.follow(stage.along());
     this.busy = false;
     hud.busy(false);
-    if (this.wish) return this.#page(this.wish);
+    if (this.wish) return this.wish();
     if ((this.keeps || this.next) && game.canRoll) {
       await stage.wait(this.keeps ? PAUSE : 0.02);
       if ((this.keeps || this.next) && !this.busy) this.#roll();
@@ -73,8 +78,10 @@ export class Director {
   /** Something went wrong in the picture. The rules are still right, so start from there. */
   #repair(error) {
     console.error(error);
-    const { stage } = this, { world, hud, sheets, inside } = stage;
-    this.wish = null;
+    const { stage } = this, { game, world, hud, sheets, inside } = stage;
+    game.drop();
+    stage.save();
+    this.#forget();
     sheets.open?.close(null);
     if (world.inside) world.shed.close();
     world.inside = false;
@@ -107,7 +114,7 @@ export class Director {
     if (this.busy) {
       if (stage.sheets.busy) return;
       this.next = true;
-      this.wish = null;
+      this.#forget();
       return;
     }
     stage.sound.tap();
@@ -118,6 +125,7 @@ export class Director {
     const { stage } = this;
     if (this.keeps) return;
     if (!stage.game.canRoll && !this.busy) return this.roll();
+    stage.learned('hold');
     this.keeps = true;
     stage.sheets.quick = true;
     stage.hud.rolling(true);
@@ -160,15 +168,16 @@ export class Director {
     stage.save();
     hud.sync(game);
     world.crowd.follow(stage.along());
+    this.#tell(ABOUT.times(game.times), hud.times);
   }
 
   // ── Pages ─────────────────────────────────────────────────────────────
 
-  /** While a page is open nothing else happens. */
-  async #page(show) {
+  /** While a page is open nothing else happens. @param {() => Promise} show @param {HTMLElement} [node] the button you pressed */
+  async #page(show, node) {
     const { stage } = this, { hud } = stage;
-    if (this.busy) return this.#later(show);
-    this.wish = null;
+    if (this.busy) return this.#later(show, node);
+    this.#forget();
     this.#begin();
     stage.sound.tap();
     try {
@@ -179,26 +188,32 @@ export class Director {
     this.busy = false;
     hud.busy(false);
     hud.sync(stage.game);
-    if (this.wish) return this.#page(this.wish);
+    if (this.wish) return this.wish();
     if (this.missed) return this.#missed();
     this.#teach();
   }
   /** You ask for it during a turn: then it comes right after that. */
-  #later(show) {
-    const { sheets, sound } = this.stage;
+  #later(show, node) {
+    const { sheets, sound, hud } = this.stage;
     if (this.trip.away || sheets.busy) return;
     sound.tap();
     this.stop();
-    this.wish = show;
+    this.wish = () => this.#page(show, node);
+    hud.ask(node ?? null);
+  }
+  #forget() {
+    this.wish = null;
+    this.stage.hud.ask(null);
   }
   build() {
-    this.#page(() => buildPlaces(this.stage));
+    this.#page(() => buildPlaces(this.stage), this.stage.hud.build);
   }
   friends() {
+    const { stage } = this, { game, hud, sheets, world } = stage;
     this.#page(async () => {
-      const { stage } = this, { game, hud, sheets, world } = stage;
       hud.friendsSeen();
-      const who = await sheets.friends(game);
+      stage.learned('gift');
+      const who = await friendsPage(sheets, game);
       if (!who) return;
       game.lead(who === 'pip' ? null : who);
       stage.save();
@@ -206,13 +221,13 @@ export class Director {
       stage.sound.friend();
       stage.gather();
       world.crowd.me.pop(0.5);
-    });
+    }, hud.friends);
   }
   today() {
+    const { stage } = this, { game, sheets, sound, hud } = stage;
     this.#page(async () => {
-      const { stage } = this, { game, sheets, sound, hud } = stage;
       game.morning();
-      await sheets.today(game, (what, node) => {
+      await todayPage(sheets, game, (what, node) => {
         const got = what === 'gift' ? game.takeGift() : game.takeTask(what), box = node.getBoundingClientRect();
         if (!got) return;
         stage.save();
@@ -220,38 +235,40 @@ export class Director {
         const from = { x: box.right - 40, y: box.top + box.height / 2 };
         for (const name of ['dice', 'hearts']) if (got[name]) hud.gain(name, got[name], from);
       });
-    });
+    }, hud.today);
   }
-  settings() {
+  menu() {
+    const { stage } = this, { game, sheets, sound, hud } = stage;
     this.#page(async () => {
-      const { stage } = this, { game, sheets, sound } = stage;
-      const what = await sheets.settings(stage.settings, (name) => stage.change(name));
-      if (what === 'dice') {
+      const what = await menuPage(sheets, stage.settings, () => stage.change());
+      if (what === 'guide') await stage.guide();
+      else if (what === 'dice') {
         game.demo();
         stage.save();
         sound.gift();
-        stage.gain('dice', 300);
+        stage.gain('dice', DEMO.dice);
       } else if (what === 'finish') {
         game.demoFinish();
         stage.sync();
         await freePlanet(stage);
       } else if (what === 'again' && await sheets.sure()) await stage.startOver();
-    });
+    }, hud.menu);
   }
   /** Up to where you see all planets. */
   planets() {
     this.stage.learned('planets');
-    this.#page(() => this.trip.go({ to: 'space' }));
+    this.#page(() => this.trip.go({ to: 'space' }), this.stage.hud.planets);
   }
   /** Straight to whoever wants something. */
   sanctuary() {
     this.stage.learned('treats');
-    this.#page(() => this.trip.go({ to: 'sanctuary' }));
+    this.#page(() => this.trip.go({ to: 'sanctuary' }), this.stage.hud.treats);
   }
   /** Where is it now? */
   truck() {
+    const { stage } = this;
     this.#page(async () => {
-      const { stage } = this, { truck } = stage.game.state;
+      const { truck } = stage.game.state;
       stage.learned('truck');
       if (!truck) return;
       const place = stage.at(truck.at);
@@ -259,7 +276,7 @@ export class Director {
       await stage.wait(2);
       stage.follow();
       await stage.wait(0.8);
-    });
+    }, stage.hud.truck);
   }
   /** No dice. */
   #empty() {
@@ -283,6 +300,7 @@ export class Director {
 
   // ── What you can do next ──────────────────────────────────────────────
 
+  /** One hint after every turn, for the first thing you do not know yet. */
   #teach() {
     const { stage } = this, { game, hud, settings } = stage, { state } = game;
     if (stage.taught) return;
@@ -290,11 +308,24 @@ export class Director {
     if (state.places.some((_, i) => game.canBuild(i)) && stage.teach('build', hud.build)) return;
     if (state.truck && stage.teach('truck', hud.truck)) return;
     if (game.steps.length > 1 && !state.times && stage.teach('times', hud.times)) return;
-    if (game.canLeap && state.rolls > 4 && stage.teach('leap', hud.leap)) return;
+    if (state.rolls > CALM.hold && game.canRoll && stage.teach('hold', hud.roll)) return;
+    if (state.rolls > CALM.leap && game.canLeap && stage.teach('leap', hud.leap)) return;
+    if (state.gifts && stage.teach('gift', hud.friends)) return;
     if (!game.sanctuary) return;
     if (!state.settled && stage.teach('sanctuary', hud.treats)) return;
     if (game.meal && stage.teach('treats', hud.treats)) return;
     if (settings.seen.treats) stage.teach('planets', hud.planets);
+  }
+
+  /** You touched something: a short answer, and after that there may be a hint again. */
+  async #tell(text, target) {
+    if (await this.stage.tell(text, target) && !this.busy) this.#teach();
+  }
+  /** What is this counter? @param {'hearts' | 'watch'} what @param {HTMLElement} node */
+  about(what, node) {
+    if (this.busy) return;
+    this.stage.sound.tap();
+    this.#tell(ABOUT[what], node);
   }
 
   // ── The world itself ──────────────────────────────────────────────────
@@ -308,7 +339,19 @@ export class Director {
   touch(x, y) {
     const { stage } = this;
     if (stage.touched) return stage.touched(x, y);
-    return !stage.world.inside && !this.busy && stage.greet(x, y);
+    if (stage.world.inside || this.busy) return false;
+    return stage.greet(x, y) || this.#ask(x, y);
+  }
+  /** What happens on that tile? */
+  #ask(x, y) {
+    const { stage } = this, { crowd, tiles } = stage.world, around = Array.from({ length: SIGHT }, (_, i) => (crowd.tile - 1 + i + BOARD.length) % BOARD.length);
+    const i = stage.nearest(around.map((tile) => stage.at(tile)), x, y);
+    if (i === null) return false;
+    const tile = around[i], { name, text } = TILES[BOARD[tile]];
+    tiles.press(tile);
+    stage.sound.tap();
+    this.#tell([el('b', {}, name), el('span', {}, text)], stage.pixels(stage.at(tile), 0.5));
+    return true;
   }
   /** And this is a swipe over a whole planet. @param {number} way 1 = to the next one */
   swipe(way) {
@@ -320,7 +363,7 @@ export class Director {
     const { stage } = this, { game, hud, sound, world } = stage;
     sound.nature(dt, world.inside ? 1 : world.light.now.lamps);
     this.trip.update();
-    if (this.waits || world.inside) this.wish = null; // that was for right after this move
+    if (this.wish && (this.waits || world.inside)) this.#forget(); // that was for right after this move
     if ((this.until -= dt) > 0) return;
     this.until = 0.5;
     const came = game.refill();

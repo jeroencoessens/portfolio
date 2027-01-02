@@ -10,7 +10,7 @@ import { beast } from './animals.js';
 import { shape } from './bend.js';
 import { Copies } from './copies.js';
 import { Herd } from './herd.js';
-import { material, mesh, uniforms } from './materials.js';
+import { LANTERNLIGHT, material, mesh, uniforms } from './materials.js';
 import { EASE } from './motions.js';
 import { model } from './shapes.js';
 import { signShapes } from './signs.js';
@@ -79,7 +79,7 @@ const inside = () => model((s) => {
   s.box(wide + 0.2, 0.1, deep, '#543630', { at: [0, high / 2, -deep / 2], edge: 0.01 });
   s.box(wide + 0.2, 0.12, deep, '#b8924c', { at: [0, -high / 2 - 0.1, -deep / 2], edge: 0.01 });
   for (let i = 0; i < 14; i++) {
-    s.box(0.6, 0.06, 0.08, ['#f0cf74', '#e0b552'][i % 2], { at: [(hash(i, 1) - 0.5) * 1, -high / 2 + 0.03 + hash(i, 2) * 0.07, -0.25 - hash(i, 3) * 1.1], turn: [0, hash(i, 4) * 3, (hash(i, 5) - 0.5) * 0.3], edge: 0.01 });
+    s.box(0.6, 0.06, 0.08, ['#f0cf74', '#e0b552'][i % 2], { at: [hash(i, 1) - 0.5, -high / 2 + 0.03 + hash(i, 2) * 0.07, -0.25 - hash(i, 3) * 1.1], turn: [0, hash(i, 4) * 3, (hash(i, 5) - 0.5) * 0.3], edge: 0.01 });
   }
 });
 /** Hangs on its left side. */
@@ -188,7 +188,7 @@ export class Shed {
     this.open = Array(9).fill(0);
     for (let i = 0; i < 9; i++) {
       this.#swing(i, 0);
-      this.insides.put(i, { ...this.#strip(hatch(i)) });
+      this.insides.put(i, this.#strip(hatch(i)));
       this.insides.light(i, 0.3);
     }
     for (let i = 0; i < 3; i++) {
@@ -306,7 +306,7 @@ export class Shed {
   }
   /** The world gets its own light back. */
   close() {
-    uniforms.lanternlight.value.set(0.95, 0.28);
+    uniforms.lanternlight.value.set(...LANTERNLIGHT);
     this.herd.clear();
   }
 

@@ -24,7 +24,7 @@ const last = (list, i) => list[Math.min(i, list.length - 1)];
 const sum = (list) => list.reduce((all, n) => all + n, 0);
 
 /** Two digits that count, and the rest zeros. */
-export function tidy(n) {
+function tidy(n) {
   const unit = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, n))) - 1);
   return Math.round(Math.round((n / unit) * 2) / 2 * unit);
 }
@@ -97,7 +97,7 @@ export class Game {
     while (i > 0 && TIMES[i].times > dice) i--;
     return TIMES[i].times;
   }
-  /** The next step of the multiplier, or nothing. */
+  /** The step of the multiplier that comes next, if there is one. */
   get nextTimes() {
     return TIMES[this.steps.length];
   }
@@ -124,7 +124,12 @@ export class Game {
     return !waiting && !this.done && (again > 0 || dice >= 1);
   }
   get canLeap() {
-    return this.state.leap > 0 && !this.state.waiting && !this.state.again && !this.done && this.state.rolls > 2;
+    const { leap, waiting, again, rolls } = this.state;
+    return leap > 0 && !waiting && !again && !this.done && rolls >= LEAPS.from;
+  }
+  /** Dice for a family when all four are free. */
+  get reunion() {
+    return FRIENDS.together + Math.min(this.state.planet, PLANETS);
   }
   /** How many times in a lap whoever runs in front can leap. */
   get leaps() {
@@ -215,6 +220,10 @@ export class Game {
 
   // ── Turns ─────────────────────────────────────────────────────────────
 
+  /** A move that waits for you is over. Only for when something went wrong with it, or you could never go on. */
+  drop() {
+    this.state.waiting = null;
+  }
   roll() {
     if (!this.canRoll) return null;
     this.refill();
@@ -328,7 +337,7 @@ export class Game {
         }
         return [{ type: 'watch', watch: state.watch, full: true, hearts: this.#earn(HEARTS.watch, times * more) }];
       }
-      case 'mud': return [{ type: 'mud', dice: this.#give(Math.round((MUD.dice + this.bonus('pond')) * times)) }];
+      case 'mud': return [{ type: 'mud', dice: this.#give(Math.round(MUD.dice * (1 + this.bonus('pond')) * times)) }];
       case 'shed': {
         const lamps = state.reporter ? SHED.kind : SHED.lamps;
         const behind = Array.from({ length: SHED.doors }, (_, i) => (i < lamps ? 'lamp' : 'animal'));
@@ -401,7 +410,7 @@ export class Game {
 
   #surprise(times, more) {
     const { state } = this;
-    const id = state.rolls < 4 ? 'neighbour' : weighted(SURPRISES, this.random), rule = SURPRISES[id];
+    const id = state.rolls < FIRST_ROLLS.length ? 'neighbour' : weighted(SURPRISES, this.random), rule = SURPRISES[id];
     const event = { type: 'surprise', id }, all = [event];
     this.#count('surprise', 1);
     switch (id) {
@@ -467,7 +476,7 @@ export class Game {
       state.unlucky = 0;
       // Somebody of a family that waits for them, more often than not.
       const waited = left.filter((n) => state.home.some((m) => this.#family(m) === this.#family(n)));
-      events.push(this.#welcome(pick(waited.length && this.random() < 0.6 ? waited : left, this.random)));
+      events.push(this.#welcome(pick(waited.length && this.random() < FRIENDS.waited ? waited : left, this.random)));
     }
     return events;
   }
@@ -483,7 +492,7 @@ export class Game {
     const together = state.home.filter((m) => this.#family(m) === this.#family(n)).length === FRIENDS.family;
     return {
       type: 'friend', who: [state.planet, n], together,
-      dice: together ? this.#give(FRIENDS.together + Math.min(state.planet, PLANETS)) : 0,
+      dice: together ? this.#give(this.reunion) : 0,
       opens: TIMES.find(({ friends }) => friends === this.known)?.times,
     };
   }
@@ -500,7 +509,7 @@ export class Game {
 
   /** It drives on, or a new one leaves one of the sheds ahead. */
   #drive(events) {
-    const { state } = this, { chance, speed, ahead: [near, far], toHome } = TRUCK;
+    const { state } = this, { from: first, chance, speed, ahead: [near, far], toHome } = TRUCK;
     if (state.truck) {
       const from = state.truck.at;
       state.truck.at += speed;
@@ -512,7 +521,7 @@ export class Game {
       } else events.push({ type: 'drive', from, to: state.truck.at });
       return;
     }
-    if (state.rolls < 7 || state.waiting || this.random() >= chance) return;
+    if (state.rolls < first || state.waiting || this.random() >= chance) return;
     const at = BOARD.findIndex((kind, i) =>
       kind === 'shed' && i - state.at >= near && i - state.at <= far && LAP - i >= toHome);
     if (at < 0) return;
@@ -676,8 +685,12 @@ export class Game {
   stars(planet) {
     return starsFor(this.best(planet));
   }
+  /** What a star brings there, the first time: the treats for one flower on that planet, and dice. @param {number} i 0 to 2 */
+  prize(planet, i) {
+    return { treats: last(TREATS.flowers, planet)[i], dice: PARADE.dice[i] };
+  }
   /**
-   * A parade is over. Every star brings something the first time: the treats for that flower on this planet, and dice.
+   * A parade is over. Every star that is new brings something.
    * @returns {{best:number, better:boolean, stars:number, fresh:number, treats:number, dice:number}} fresh: stars you did not have yet
    */
   paraded(planet, steps) {
@@ -687,8 +700,9 @@ export class Game {
     this.#count('parade', 1);
     const event = { best: state.best[planet], better: steps > before, stars, fresh: Math.max(0, stars - had), treats: 0, dice: 0 };
     for (let i = had; i < stars; i++) {
-      event.treats += last(TREATS.flowers, planet)[i];
-      event.dice += PARADE.dice[i];
+      const { treats, dice } = this.prize(planet, i);
+      event.treats += treats;
+      event.dice += dice;
     }
     state.treats += event.treats;
     this.#give(event.dice);

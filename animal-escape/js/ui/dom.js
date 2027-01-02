@@ -40,6 +40,35 @@ export function button(classes, { label, ...props } = {}, ...children) {
   return el(`button.${classes}`, { type: 'button', ...(label ? { 'aria-label': label, title: label } : {}), ...props }, ...children);
 }
 
+const HOLD = 420; // milliseconds until a press is a hold: also in css/hud.css
+/**
+ * A button you can also hold.
+ * @param {HTMLElement} node @param {{tap:() => void, hold:() => void, release?:() => void}} on hold: after a moment; release: after that, when you let go
+ */
+export function press(node, { tap, hold, release = () => {} }) {
+  let timer = 0, held = false;
+  const end = () => {
+    clearTimeout(timer);
+    node.classList.remove('down');
+    if (held) release();
+  };
+  node.addEventListener('pointerdown', (event) => {
+    if (event.button) return;
+    held = false;
+    node.classList.add('down');
+    timer = setTimeout(() => {
+      held = true;
+      hold();
+    }, HOLD);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) node.addEventListener(type, end);
+  node.addEventListener('contextmenu', (event) => event.preventDefault());
+  node.addEventListener('click', () => {
+    if (!held) tap();
+    held = false;
+  });
+}
+
 /** 950, 12.4K, 3.1M: always short. */
 export function short(n) {
   const units = ['', 'K', 'M', 'B', 'T'];

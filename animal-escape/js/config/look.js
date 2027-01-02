@@ -72,15 +72,15 @@ export const SPACE = { top: '#101b44', middle: '#1d3068', horizon: '#33508f', wa
 /** And the light there, as the camera sees it. */
 export const OVER_THE_SHOULDER = { from: [-138, 40], sun: '#fff0d0', power: 1.1, shade: '#a8b6e6', ground: '#7d7c94', fill: 0.59, shadow: 0.5 };
 
-/** What lies on the route. `tile` is the slab, `sign` the pictogram on it. */
+/** What lies on the route. `tile` is the slab, and `icon` the pictogram on it, in the colour `sign`. `carved`: in the wood itself. */
 export const TILES = {
-  home: { tile: '#f2bf4f', sign: '#fffaf0', edge: '#c98f27' },
-  meadow: { tile: '#efdcb2', sign: null, edge: '#c9ab74' },
-  surprise: { tile: '#9a78cf', sign: '#fffaf0', edge: '#6d4fa3' },
-  shed: { tile: '#b8503a', sign: '#fff2e0', edge: '#853524' },
-  watch: { tile: '#4079b8', sign: '#fff6d8', edge: '#2a568a' },
-  mud: { tile: '#8a6244', sign: '#fbe9cf', edge: '#62432c' },
-  pen: { tile: '#5d6675', sign: '#f4f1e6', edge: '#414855' },
+  home: { icon: 'home', tile: '#f2bf4f', sign: '#fffaf0', edge: '#c98f27' },
+  meadow: { icon: 'flower', tile: '#efdcb2', sign: '#e0c48c', edge: '#c9ab74', carved: true },
+  surprise: { icon: 'butterfly', tile: '#9a78cf', sign: '#fffaf0', edge: '#6d4fa3' },
+  shed: { icon: 'shed', tile: '#b8503a', sign: '#fff2e0', edge: '#853524' },
+  watch: { icon: 'lantern', tile: '#4079b8', sign: '#fff6d8', edge: '#2a568a' },
+  mud: { icon: 'mud', tile: '#8a6244', sign: '#fbe9cf', edge: '#62432c' },
+  pen: { icon: 'pen', tile: '#5d6675', sign: '#f4f1e6', edge: '#414855' },
 };
 
 export const WOOD = { light: '#dcb37c', plain: '#b98a58', dark: '#8a6040', deep: '#5c4030', white: '#f7efdf', iron: '#5f6772' };

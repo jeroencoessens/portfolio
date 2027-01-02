@@ -6,25 +6,20 @@ import { LENGTH, inShade, inView } from './bend.js';
 import { Copies } from './copies.js';
 import { noise } from './ground.js';
 import { material } from './materials.js';
+import { TAU } from './maths.js';
 import { alongOf, heading, lane } from './route.js';
-import { model } from './shapes.js';
+import { dim, lumpy, model } from './shapes.js';
 import { toRoute } from './sites.js';
 
-const TAU = Math.PI * 2;
-const shade = (color, much) => `#${new THREE.Color(color).multiplyScalar(much).getHexString()}`;
 const mixed = (a, b, t) => `#${new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()}`;
 
 /** A ball of leaves: lumpy, lighter on top. */
-function leaves(s, r, color, { at, size = [1, 0.9, 1], sway = 0.5, seed = 0, detail = 1, tinted = true }) {
-  const g = new THREE.IcosahedronGeometry(r, detail), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], k = 0.86 + 0.3 * hash(Math.round(x * 90), Math.round(y * 90) + seed, Math.round(z * 90));
-    p.setXYZ(i, x * k, y * k, z * k);
-  }
-  s.add(g, color, { at, size, vary: 0.05, under: mixed(shade(color, 0.68), '#2f5a6a', 0.14), sway, tinted });
+function leaves(s, r, color, { at, size = [1, 0.9, 1], sway = 0.5, seed }) {
+  const under = mixed(dim(color, 0.68), '#2f5a6a', 0.14);
+  s.add(lumpy(r, [0.86, 1.16], { grain: 90, seed }), color, { at, size, vary: 0.05, under, sway, tinted: true });
 }
 const blade = (s, color, { at, lean, turn, high, wide = 0.07, tip = color, sway = 1 }) =>
-  s.cone(wide, high, tip, { at, turn: [lean, turn, 0], sides: 3, under: shade(color, 0.72), vary: 0.03, sway, tinted: true, soft: true });
+  s.cone(wide, high, tip, { at, turn: [lean, turn, 0], sides: 3, under: dim(color, 0.72), vary: 0.03, sway, tinted: true, soft: true });
 
 /** A flower seen from above, with petals that point up a bit. */
 function petals(n, r) {
@@ -65,7 +60,7 @@ const MODELS = {
       leaves(s, 0.32, leaf[i % 2 ? 1 : 2], { at: [0.1 + Math.cos(a) * r, 2.45 - long * 0.36, Math.sin(a) * r], size: [0.95, long * 1.25, 0.95], sway: 1, seed: 20 + i });
     }
   },
-  fir: (s, { leaf, trunk }) => {
+  fir: (s, { trunk }) => {
     s.tube(0.13, 0.17, 0.8, trunk, { sides: 6 });
     [[1.15, 1.35, 0.55], [0.9, 1.25, 1.3], [0.64, 1.1, 2.05], [0.38, 0.85, 2.75]].forEach(([r, h, y], i) =>
       s.cone(r, h, '#4f8f58', { at: [0, y, 0], turn: [0, i * 0.5, 0], sides: 8, under: '#2b5f50', vary: 0.06, sway: 0.25, tinted: true }));
@@ -73,7 +68,7 @@ const MODELS = {
   snowfir: (s, { leaf, trunk }) => {
     s.tube(0.13, 0.17, 0.8, trunk, { sides: 6 });
     [[1.15, 1.35, 0.55], [0.9, 1.25, 1.3], [0.64, 1.1, 2.05], [0.38, 0.85, 2.75]].forEach(([r, h, y], i) => {
-      s.cone(r, h, leaf[1], { at: [0, y, 0], turn: [0, i * 0.5, 0], sides: 8, under: shade(leaf[2], 0.7), vary: 0.06, sway: 0.25 });
+      s.cone(r, h, leaf[1], { at: [0, y, 0], turn: [0, i * 0.5, 0], sides: 8, under: dim(leaf[2], 0.7), vary: 0.06, sway: 0.25 });
       s.cone(r * 0.78, h * 0.72, '#fbfdff', { at: [0, y + h * 0.33, 0], turn: [0, i * 0.5 + 0.3, 0], sides: 8, under: '#cfdff2', vary: 0.03, sway: 0.25 });
     });
   },
@@ -139,7 +134,7 @@ const MODELS = {
   },
   flower: (s, { land }) => {
     for (const [i, [x, z, h, r]] of [[0, 0, 0.5, 0.17], [0.24, 0.13, 0.34, 0.14], [-0.2, 0.18, 0.38, 0.13]].entries()) {
-      s.limb([x * 0.5, 0, z * 0.5], [x, h, z], 0.022, 0.018, shade(land[0], 0.85), { sides: 3, sway: 1, soft: true });
+      s.limb([x * 0.5, 0, z * 0.5], [x, h, z], 0.022, 0.018, dim(land[0], 0.85), { sides: 3, sway: 1, soft: true });
       s.add(petals(5, r * 1.18), '#ffffff', { at: [x, h, z], turn: [0, i * 0.7, 0], tinted: true, sway: 1, vary: 0.05 });
       s.cone(r * 0.4, r * 0.34, '#f6c642', { at: [x, h + r * 0.1, z], sides: 5, sway: 1 });
     }
@@ -152,12 +147,9 @@ const MODELS = {
     }
   },
   rock: (s, { rock, land }) => {
-    const g = new THREE.IcosahedronGeometry(0.55, 1), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const k = 0.78 + 0.4 * hash(Math.round(p.getX(i) * 50), Math.round(p.getY(i) * 50), Math.round(p.getZ(i) * 50));
-      p.setXYZ(i, p.getX(i) * k, Math.max(-0.15, p.getY(i) * k * 0.78), p.getZ(i) * k);
-    }
-    s.add(g, rock, { at: [0, 0.16, 0], vary: 0.07, under: shade(rock, 0.72) });
+    const g = lumpy(0.55, [0.78, 1.18], { grain: 50 }), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, Math.max(-0.15, p.getY(i) * 0.78)); // flat below
+    s.add(g, rock, { at: [0, 0.16, 0], vary: 0.07, under: dim(rock, 0.72) });
     s.ball(0.24, land[1], { at: [0.05, 0.5, 0], size: [1.2, 0.28, 1], detail: 1 });
   },
   mushroom: (s) => {
@@ -168,8 +160,8 @@ const MODELS = {
     }
   },
   hay: (s, { crops }) => {
-    s.add(new THREE.CylinderGeometry(0.62, 0.62, 1.15, 12).rotateZ(Math.PI / 2), crops[3], { at: [0, 0.6, 0], vary: 0.08, under: shade(crops[1], 0.8) });
-    for (const x of [-0.3, 0.3]) s.add(new THREE.CylinderGeometry(0.635, 0.635, 0.06, 12).rotateZ(Math.PI / 2), shade(crops[1], 0.75), { at: [x, 0.6, 0] });
+    s.add(new THREE.CylinderGeometry(0.62, 0.62, 1.15, 12).rotateZ(Math.PI / 2), crops[3], { at: [0, 0.6, 0], vary: 0.08, under: dim(crops[1], 0.8) });
+    for (const x of [-0.3, 0.3]) s.add(new THREE.CylinderGeometry(0.635, 0.635, 0.06, 12).rotateZ(Math.PI / 2), dim(crops[1], 0.75), { at: [x, 0.6, 0] });
   },
 };
 
@@ -203,8 +195,8 @@ function shared(geometry) {
 /** What grows at a meadow where you land: [kind, how many, at which step]. */
 const PLANTED = [['flower', 3, 1], ['flower', 4, 2], ['bush', 1, 2], ['bush', 1, 3], ['flower', 3, 3], ['tree', 1, 3]];
 
-/** How far it stays from the view on a place, so nothing hides that. */
 const TALL = new Set(['bush', 'hedge', 'rock', 'hay', 'reed']);
+/** How far it stays from the view on a place, so nothing hides that. */
 const roomFor = (kind) => (kind === 'tree' || TREES.has(kind) ? 3.3 : TALL.has(kind) ? 2 : 0);
 
 export class Plants {

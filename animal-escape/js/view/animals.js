@@ -8,16 +8,17 @@ import * as THREE from 'three';
 import { Loft } from './loft.js';
 import { model } from './shapes.js';
 
+const { smoothstep } = THREE.MathUtils;
 const SMOOTH = { smooth: true };
 const color = new THREE.Color();
 const both = (draw) => [1, -1].forEach(draw);
-const near = (x, y, z, [a, b, c, r]) => THREE.MathUtils.smoothstep(r + 0.045 - Math.hypot(x - a, y - b, z - c), 0, 0.09);
+const near = (x, y, z, [a, b, c, r]) => smoothstep(r + 0.045 - Math.hypot(x - a, y - b, z - c), 0, 0.09);
 
 /** Paint for a skin. `belly` comes up to `low`, and `spots` are [x, y, z, radius]. */
 const coat = ({ belly = null, low = 0.4, soft = 0.16, spots = [], spot = '#4a3c3a', tip = null, from = 0 } = {}) => (x, y, z, out) => {
-  if (belly) out.lerp(color.set(belly), THREE.MathUtils.smoothstep(low + soft - y, 0, soft * 2));
+  if (belly) out.lerp(color.set(belly), smoothstep(low + soft - y, 0, soft * 2));
   for (const one of spots) out.lerp(color.set(spot), near(x, y, z, one));
-  if (tip) out.lerp(color.set(tip), THREE.MathUtils.smoothstep(z, from - 0.05, from + 0.05));
+  if (tip) out.lerp(color.set(tip), smoothstep(z, from - 0.05, from + 0.05));
 };
 const skin = (s, loft, paint, options = {}) => s.add(loft.geometry(options.sides), options.color, { ...SMOOTH, paint, ...options });
 
@@ -43,7 +44,7 @@ function legs(s, { x, front, back, hip, r, foot = r * 0.86, color: tint, hoof, h
       s.part(n, [side * x, hip, z]);
       const row = new Loft([[z, hip + r * 0.5, 0.02, 0.02], [z, hip + r * 0.35, r, r], [z, hip * 0.55, r * 0.95, r * 0.95], [z, high, foot, foot]], { steps: 2 });
       // The row goes down, so its ovals lie flat.
-      s.add(row.geometry(12), tint, { at: [side * x, 0, 0], ...SMOOTH, paint: sock && ((_, y, __, out) => out.lerp(color.set(sock), THREE.MathUtils.smoothstep(hip * 0.72 - y, -0.03, 0.05))) });
+      s.add(row.geometry(12), tint, { at: [side * x, 0, 0], ...SMOOTH, paint: sock && ((_, y, __, out) => out.lerp(color.set(sock), smoothstep(hip * 0.72 - y, -0.03, 0.05))) });
       const shoe = new Loft([[z, high + 0.02, foot * 0.98, foot * 0.98], [z + 0.01, high * 0.5, foot * 1.12, foot * 1.12], [z + 0.01, 0.015, foot * 1.1, foot * 1.1], [z + 0.01, 0, foot * 0.9, foot * 0.9]], { steps: 2 });
       s.add(shoe.geometry(12), hoof, { at: [side * x, 0, 0], ...SMOOTH });
     });
@@ -91,8 +92,8 @@ function pig(s, { skin: pink, belly, snout, hoof, blush, spots = [], spot, head:
 function rabbit(s, { fur, belly, inside }) {
   const body = new Loft([[-0.5, 0.36, 0.02, 0.02], [-0.45, 0.37, 0.22, 0.22], [-0.24, 0.38, 0.33, 0.33], [0.04, 0.4, 0.3, 0.3], [0.26, 0.46, 0.22, 0.24], [0.36, 0.52, 0.02, 0.02]]);
   skin(s, body, coat({ belly, low: 0.24 }), { color: fur });
-  s.part(2, [0.13, 0.3, 0.24]).add(new Loft([[0.24, 0.34, 0.02, 0.02], [0.24, 0.3, 0.08, 0.08], [0.25, 0.06, 0.065, 0.065], [0.28, 0.01, 0.07, 0.1]]).geometry(10), fur, { at: [0.13, 0, 0], ...SMOOTH });
-  s.part(3, [-0.13, 0.3, 0.24]).add(new Loft([[0.24, 0.34, 0.02, 0.02], [0.24, 0.3, 0.08, 0.08], [0.25, 0.06, 0.065, 0.065], [0.28, 0.01, 0.07, 0.1]]).geometry(10), fur, { at: [-0.13, 0, 0], ...SMOOTH });
+  const paw = new Loft([[0.24, 0.34, 0.02, 0.02], [0.24, 0.3, 0.08, 0.08], [0.25, 0.06, 0.065, 0.065], [0.28, 0.01, 0.07, 0.1]]);
+  both((side) => s.part(side > 0 ? 2 : 3, [side * 0.13, 0.3, 0.24]).add(paw.geometry(10), fur, { at: [side * 0.13, 0, 0], ...SMOOTH }));
   both((side) => {
     s.part(side > 0 ? 4 : 5, [side * 0.22, 0.3, -0.2]);
     s.ball(0.2, fur, { at: [side * 0.24, 0.26, -0.2], size: [0.62, 1, 1.15], ...SMOOTH });
@@ -123,7 +124,7 @@ function wings(s, { at, size, tint, tip }) {
     s.part(side > 0 ? 10 : 11, [side * at[0] * 0.9, at[1] + size[1] * 0.7, at[2]]);
     s.add(round(s, 14, 10), tint, {
       at: [side * at[0], at[1], at[2]], size, turn: [-0.12, side * 0.08, 0], ...SMOOTH,
-      paint: (x, y, z, out) => out.lerp(color.set(tip), THREE.MathUtils.smoothstep(-z, 0.15, 0.7)),
+      paint: (x, y, z, out) => out.lerp(color.set(tip), smoothstep(-z, 0.15, 0.7)),
     });
   });
 }
@@ -145,7 +146,7 @@ function hen(s, { feather, wing, tail, comb = 1, leg = '#eda13a' }) {
 function duck(s, { feather, wing, tail, neck = 0, head: cap = feather, bill = '#f2a03a' }) {
   const top = 0.92 + neck;
   const body = new Loft([[-0.66, 0.72, 0.02, 0.02], [-0.58, 0.64, 0.1, 0.07], [-0.38, 0.5, 0.26, 0.2], [-0.04, 0.44, 0.34, 0.28], [0.24, 0.5, 0.27, 0.26], [0.35, 0.66, 0.16, 0.16], [0.36, 0.72 + neck * 0.6, 0.125, 0.125], [0.37, top, 0.12, 0.12], [0.38, top + 0.06, 0.02, 0.02]]);
-  skin(s, body, (x, y, z, out) => out.lerp(color.set(cap), THREE.MathUtils.smoothstep(y, 0.74, 0.8)), { color: feather });
+  skin(s, body, (x, y, z, out) => out.lerp(color.set(cap), smoothstep(y, 0.74, 0.8)), { color: feather });
   feet(s, { x: 0.13, z: 0.02, hip: 0.22, tint: bill, web: true });
   wings(s, { at: [0.3, 0.5, -0.1], size: [0.08, 0.17, 0.34], tint: wing, tip: tail });
   s.part(6, [0, 0.6, -0.5]).ball(1, tail, { at: [0, 0.69, -0.64], size: [0.1, 0.045, 0.16], turn: [0.6, 0, 0], ...SMOOTH, detail: 2 });
@@ -181,7 +182,7 @@ function cow(s, { coat: fur, belly, spots = [], spot, muzzle, horn, horns = 1, h
   s.part(1);
   skin(s, head, (x, y, z, out) => {
     coat({ spots: face, spot })(x, y, z, out);
-    out.lerp(color.set(muzzle), THREE.MathUtils.smoothstep(z, 1.02, 1.1));
+    out.lerp(color.set(muzzle), smoothstep(z, 1.02, 1.1));
   }, { color: fur });
   both((side) => s.ball(0.034, '#8a5650', { at: [side * 0.1, 1.2, 1.265], size: [1.1, 0.9, 0.5], ...SMOOTH, detail: 1 }));
   cheeks(s, head, 0.6, -18, 0.085, muzzle);
@@ -203,7 +204,7 @@ function goat(s, { coat: fur, belly, face, horn, hoof, beard }) {
   legs(s, { x: 0.2, front: 0.32, back: -0.42, hip: 0.5, r: 0.1, color: fur, hoof, sock: face });
   const head = new Loft([[0.32, 1.26, 0.02, 0.02], [0.37, 1.26, 0.18, 0.18], [0.52, 1.26, 0.27, 0.26], [0.7, 1.21, 0.22, 0.21], [0.86, 1.14, 0.15, 0.14], [0.95, 1.11, 0.12, 0.11], [1, 1.1, 0.02, 0.02]]);
   s.part(1);
-  skin(s, head, (x, y, z, out) => out.lerp(color.set(face), THREE.MathUtils.smoothstep(z, 0.74, 0.84)), { color: fur });
+  skin(s, head, (x, y, z, out) => out.lerp(color.set(face), smoothstep(z, 0.74, 0.84)), { color: fur });
   nose(s, [0, 1.15, 0.975], [0.05, 0.035, 0.03], '#8a5f5a');
   cheeks(s, head, 0.64, -16, 0.07, '#eeb3a0');
   eyes(s, head, 0.6, 24, 0.055);
@@ -241,20 +242,20 @@ function fox(s, { fur, white, sock, tip, inside = '#f0c9b4', long = 1, low = 0, 
   const body = new Loft([[-0.56 * L, y, 0.02, 0.02], [-0.5 * L, y, 0.18, 0.19], [-0.28 * L, y, 0.26, 0.26], [0.04, y - 0.01, 0.26, 0.25], [0.3 * L, y + 0.05, 0.23, 0.24], [0.42 * L, y + 0.18, 0.17, 0.18], [0.46 * L, y + 0.32, 0.02, 0.02]]);
   skin(s, body, (x, py, z, out) => {
     coat({ belly: white, low: y - 0.15, soft: 0.07 })(x, py, z, out);
-    out.lerp(color.set(white), THREE.MathUtils.smoothstep(z - Math.abs(x) * 0.9, 0.3 * L, 0.36 * L)); // the chest
+    out.lerp(color.set(white), smoothstep(z - Math.abs(x) * 0.9, 0.3 * L, 0.36 * L)); // the chest
   }, { color: fur });
   legs(s, { x: 0.15, front: 0.27 * L, back: -0.36 * L, hip: 0.4 - low * 0.9, r: 0.085, color: fur, hoof: sock, sock, high: 0.06 });
   const hz = 0.24 * L, hy = y + 0.45;
   const head = new Loft([[hz, hy, 0.02, 0.02], [hz + 0.05, hy, 0.2, 0.19], [hz + 0.2, hy, 0.31, 0.27], [hz + 0.37, hy - 0.04, 0.24, 0.21], [hz + 0.5, hy - 0.09, 0.12, 0.11], [hz + 0.64, hy - 0.11, 0.065, 0.06], [hz + 0.68, hy - 0.11, 0.02, 0.02]]);
   s.part(1);
-  skin(s, head, (x, py, z, out) => out.lerp(color.set(white), THREE.MathUtils.smoothstep(hy - 0.02 - py + Math.abs(x) * 0.34, 0, 0.07)), { color: fur });
+  skin(s, head, (x, py, z, out) => out.lerp(color.set(white), smoothstep(hy - 0.02 - py + Math.abs(x) * 0.34, 0, 0.07)), { color: fur });
   nose(s, [0, hy - 0.085, hz + 0.68], [0.045, 0.038, 0.035], '#2c2326');
   eyes(s, head, 0.56, 19, 0.054);
   ears(s, [0.17, hy + 0.17, hz + 0.16], { long: 0.38 * ear, wide: 0.135, thick: 0.055, turn: [-0.05, 0.1, -0.22], color: fur, inside });
   const a = -0.5 * L;
   s.part(6, [0, y + 0.04, a]);
   skin(s, new Loft([[a + 0.02, y + 0.04, 0.05, 0.05], [a - 0.16, y - 0.02, 0.1 * bushy, 0.1 * bushy], [a - 0.4, y - 0.02, 0.17 * bushy, 0.17 * bushy], [a - 0.64, y + 0.08, 0.14 * bushy, 0.14 * bushy], [a - 0.8, y + 0.19, 0.02, 0.02]]),
-    (x, py, z, out) => out.lerp(color.set(tip), THREE.MathUtils.smoothstep(-z, -a + 0.52, -a + 0.6)), { color: fur });
+    (x, py, z, out) => out.lerp(color.set(tip), smoothstep(-z, -a + 0.52, -a + 0.6)), { color: fur });
 }
 
 // ── Who had to do tricks ────────────────────────────────────────────────
@@ -293,7 +294,7 @@ function lion(s, { fur, belly, mane, tip }) {
   }
   for (const [x, y, z, r] of ring) s.ball(r, mane, { at: [x, y, z], ...SMOOTH, detail: 2 });
   const head = new Loft([[0.3, 1.2, 0.02, 0.02], [0.37, 1.2, 0.26, 0.25], [0.56, 1.2, 0.35, 0.32], [0.74, 1.15, 0.29, 0.26], [0.88, 1.08, 0.19, 0.165], [0.97, 1.06, 0.15, 0.13], [1, 1.06, 0.02, 0.02]]);
-  skin(s, head, (x, y, z, out) => out.lerp(color.set(belly), THREE.MathUtils.smoothstep(z - (y - 1.1) * 0.8, 0.84, 0.92)), { color: fur });
+  skin(s, head, (x, y, z, out) => out.lerp(color.set(belly), smoothstep(z - (y - 1.1) * 0.8, 0.84, 0.92)), { color: fur });
   nose(s, [0, 1.13, 0.99], [0.065, 0.045, 0.035], '#8a4a44');
   eyes(s, head, 0.6, 22, 0.058);
   ears(s, [0.25, 1.44, 0.5], { long: 0.2, wide: 0.11, thick: 0.05, turn: [0, 0.1, -0.5], color: fur, inside: belly });
@@ -307,7 +308,7 @@ function bear(s, { fur, face, inside, claw }) {
   legs(s, { x: 0.25, front: 0.33, back: -0.42, hip: 0.44, r: 0.17, foot: 0.165, color: fur, hoof: claw, high: 0.08 });
   const head = new Loft([[0.34, 1.2, 0.02, 0.02], [0.4, 1.2, 0.27, 0.26], [0.6, 1.2, 0.38, 0.35], [0.79, 1.15, 0.31, 0.29], [0.93, 1.07, 0.18, 0.16], [1.03, 1.05, 0.14, 0.12], [1.07, 1.05, 0.02, 0.02]]);
   s.part(1);
-  skin(s, head, (x, y, z, out) => out.lerp(color.set(face), THREE.MathUtils.smoothstep(z, 0.86, 0.94)), { color: fur });
+  skin(s, head, (x, y, z, out) => out.lerp(color.set(face), smoothstep(z, 0.86, 0.94)), { color: fur });
   nose(s, [0, 1.11, 1.055], [0.065, 0.048, 0.04], '#2e2524');
   cheeks(s, head, 0.66, -18, 0.08, '#dd9a80');
   eyes(s, head, 0.63, 24, 0.056);
@@ -319,7 +320,7 @@ function bear(s, { fur, face, inside, claw }) {
 
 function squirrel(s, { fur, belly }) {
   const body = new Loft([[-0.2, 0.2, 0.02, 0.02], [-0.18, 0.22, 0.14, 0.12], [-0.08, 0.34, 0.2, 0.19], [0.03, 0.5, 0.16, 0.16], [0.08, 0.62, 0.02, 0.02]]);
-  skin(s, body, (x, y, z, out) => out.lerp(color.set(belly), THREE.MathUtils.smoothstep(z - Math.abs(x) * 0.8, 0.02, 0.09)), { color: fur });
+  skin(s, body, (x, y, z, out) => out.lerp(color.set(belly), smoothstep(z - Math.abs(x) * 0.8, 0.02, 0.09)), { color: fur });
   both((side) => {
     s.part(side > 0 ? 4 : 5, [side * 0.14, 0.2, -0.02]).ball(0.12, fur, { at: [side * 0.15, 0.16, 0], size: [0.6, 1, 1.1], ...SMOOTH });
     s.ball(0.06, fur, { at: [side * 0.15, 0.04, 0.12], size: [0.8, 0.6, 2], ...SMOOTH });
@@ -397,7 +398,7 @@ export const KINDS = {
   deer: { draw: deer, paint: { fur: '#c08a58', belly: '#f7e6cd', horn: '#8a6a50' }, neck: [0, 1.5, 0.5], hip: 0.6, size: 1.05 },
 };
 /** How big a young one is, compared with who is grown up. */
-export const YOUNG = { pig: 0.62, spotted: 0.62, rabbit: 0.66, cow: 0.62, brown: 0.62, goat: 0.64, sheep: 0.64, dark: 0.64, fox: 0.64, arctic: 0.66, mink: 0.7, elephant: 0.56, lion: 0.6, bear: 0.58 };
+const YOUNG = { pig: 0.62, spotted: 0.62, rabbit: 0.66, cow: 0.62, brown: 0.62, goat: 0.64, sheep: 0.64, dark: 0.64, fox: 0.64, arctic: 0.66, mink: 0.7, elephant: 0.56, lion: 0.6, bear: 0.58 };
 /** How big they are drawn. */
 export const sizeOf = (kind, young = false) => (KINDS[kind].size ?? 1) * (young ? YOUNG[kind] ?? 1 : 1);
 

@@ -7,7 +7,7 @@ import { alongOf, heading, lane } from '../view/route.js';
 import { HOME_SITE } from '../view/sites.js';
 import { visitShed } from './shed.js';
 
-const LAP = BOARD.length;
+const LAP = BOARD.length, NEAR = 12; // tiles: from there you hear the truck
 const { max, min } = Math;
 /** Who sits in the pen with you: [to the side, ahead]. */
 const INMATES = [[-1.05, 0.95], [1.05, 0.8], [1, -0.95]];
@@ -170,7 +170,7 @@ export class Turn {
     const { stage } = this, { world, sound, hud, game } = stage, { props, dice, motions, herd, crowd } = world;
     const { x, h, along } = stage.at(tile), way = heading(along);
     const inmates = INMATES.map(([aside, ahead], i) => {
-      const one = herd.add(stage.kinds[(i * 5 + game.state.rolls) % 12]).put({ x: x + aside + Math.tan(way) * ahead, h, along: along + ahead, turn: (i - 1) * 0.7 });
+      const one = herd.add(stage.kinds[(i * 5 + game.state.rolls) % FRIENDS.planet]).put({ x: x + aside + Math.tan(way) * ahead, h, along: along + ahead, turn: (i - 1) * 0.7 });
       one.pop(0.3);
       return one;
     });
@@ -304,7 +304,7 @@ export class Turn {
     sound.friend();
     stage.buzz([15, 50, 15]);
     const family = Array.from({ length: FRIENDS.family }, (_, i) => game.friend(planet, one.family * FRIENDS.family + i));
-    await sheets.friend(one, family, planet === game.state.planet ? home.slice(0, home.indexOf(n) + 1) : []);
+    await sheets.friend(one, family, planet === game.state.planet ? home.slice(0, home.indexOf(n) + 1) : [], game.reunion);
     if (planet === game.state.planet) world.crowd.settle(one);
     hud.friendsNew();
     if (together) {
@@ -316,7 +316,7 @@ export class Turn {
     if (opens) {
       sound.gift();
       const more = el('div.more', {}, icon('paw'), el('b', {}, `×${opens}`));
-      await sheets.card({ picture: more, title: CARDS.times.title, text: CARDS.times.text });
+      if (!await stage.lesson('along', { n: opens })) await sheets.card({ picture: more, title: CARDS.times.title, text: CARDS.times.text(opens) });
     }
   }
 
@@ -350,11 +350,11 @@ export class Turn {
   }
 
   async drive({ from, to }) {
-    const { stage } = this, { world, hud, sound, game } = stage, a = alongOf(from), b = alongOf(to);
+    const { stage } = this, { world, hud, sound, game } = stage, a = alongOf(from), b = alongOf(to), near = from - game.state.at < NEAR;
     hud.setTruck(to < LAP ? LAP - to : 0);
     this.driving = world.motions.run(0.9, (t) => world.props.driveTo(a + (b - a) * t), EASE.calm);
-    if (from - game.state.at < 12) sound.truck();
-    await stage.wait(from - game.state.at < 12 && !this.quick ? 0.5 : 0.05);
+    if (near) sound.truck();
+    await stage.wait(near && !this.quick ? 0.5 : 0.05);
   }
 
   /** You are in front of it. Whoever is in it gets out. */

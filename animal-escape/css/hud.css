@@ -21,6 +21,8 @@
   background: var(--paper); box-shadow: 0 4px 0 var(--edge), var(--soft); font-size: 1.3rem; font-variant-numeric: tabular-nums;
 }
 .purse .icon { width: 25px; height: 25px; }
+button.purse, .chip { transition: transform 0.12s, box-shadow 0.12s; }
+:is(button.purse, .chip):active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge), var(--soft); }
 .watch { display: flex; gap: 1px; padding: 4px 9px; border-radius: 18px; background: #2a3424a6; transition: opacity 0.25s; }
 .watch .icon { width: 23px; height: 23px; fill: #ffffff40; transition: fill 0.4s; }
 .watch .on { fill: #ffd670; }
@@ -47,7 +49,7 @@
 }
 .roll .face { display: flex; height: 44px; align-items: center; }
 .roll .icon { width: 42px; height: 42px; }
-.roll[class~='free'] .face .icon + .icon { margin-left: -4px; }
+.roll .icon + .icon { margin-left: -4px; }
 .roll b { font-size: 1.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .roll small { height: 17px; line-height: 17px; white-space: pre; font-weight: 900; color: #6b4c08; font-variant-numeric: tabular-nums; }
 .roll small:empty { display: none; }
@@ -55,6 +57,13 @@
 .roll.free { background: radial-gradient(circle at 50% 32%, #c9e28e, #9cc257 62%); box-shadow: 0 8px 0 #6c9130, var(--soft); }
 .roll.free small { color: #33501a; }
 .roll.empty { filter: saturate(0.35) brightness(0.96); }
+/* While you hold it a ring goes round, and then it keeps rolling. The time is also in js/ui/dom.js. */
+.roll::before {
+  --hole: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+  content: ''; position: absolute; inset: -11px; border-radius: 50%; opacity: 0; background: conic-gradient(#fff var(--held), #ffffff4d 0);
+  -webkit-mask: var(--hole); mask: var(--hole);
+}
+.roll.down:not(.keeps)::before { animation: holds 0.3s 0.12s linear forwards; }
 .roll.keeps::after {
   content: ''; position: absolute; inset: -9px; border-radius: 50%; border: 5px solid transparent; border-top-color: #fff; border-right-color: #fff8;
   animation: round 0.9s linear infinite;
@@ -67,8 +76,10 @@
 .leap:disabled { opacity: 0.55; filter: saturate(0.4); }
 .busy .leap:disabled { opacity: 0.9; filter: none; }
 .times, .leap { transition: scale 0.25s var(--spring); }
-.leap.twice::before { /* there is another one below it */
-  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--paper); box-shadow: 0 4px 0 var(--edge), var(--soft); transform: translate(-7px, -5px);
+/* There is another one below it. */
+.leap.twice::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--paper); box-shadow: 0 4px 0 var(--edge), var(--soft);
+  transform: translate(-7px, -5px);
 }
 .leap.twice { isolation: isolate; }
 .leap.twice::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--paper); box-shadow: -2px -1px 0 var(--edge); }
@@ -83,6 +94,9 @@
 .ring::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--paper); z-index: -1; }
 .ring:active:not(:disabled) { box-shadow: 0 0 0 1px #2a34241a; }
 .calls .icon { animation: knock 2.6s infinite; transform-origin: 70% 70%; }
+/* You pressed it during a turn: it comes right after that. */
+.asked { animation: asks 0.5s infinite alternate ease-in-out; }
+.asked::after, .asked:not(.ring) { background: var(--go); }
 
 .air { position: absolute; inset: 0; overflow: hidden; }
 .flyer { position: absolute; left: 0; top: 0; width: 30px; height: 30px; filter: drop-shadow(0 2px 3px #0004); will-change: transform; }
@@ -98,10 +112,12 @@
 .note .icon { width: 1.1em; height: 1.1em; filter: drop-shadow(0 2px 0 #2a3424); }
 
 .tip {
-  position: absolute; z-index: 3; width: max-content; max-width: min(310px, calc(100vw - 20px)); padding: 11px 17px; border-radius: 20px; text-align: center; text-wrap: balance;
-  background: var(--ink); color: #fff; font-weight: 900; line-height: 1.25; opacity: 0; transform: translateY(8px) scale(0.94); transition: opacity 0.2s, transform 0.35s var(--spring);
+  position: absolute; z-index: 3; width: max-content; max-width: min(310px, calc(100vw - 20px)); padding: 11px 17px; border-radius: 20px;
+  background: var(--ink); color: #fff; font-weight: 900; line-height: 1.25; text-align: center; text-wrap: balance;
+  opacity: 0; transform: translateY(8px) scale(0.94); transition: opacity 0.2s, transform 0.35s var(--spring);
 }
 .tip.there { opacity: 1; transform: none; }
+.tip b { display: block; color: #ffd670; }
 .tip.points::after {
   content: ''; position: absolute; left: var(--point, 50%); bottom: -8px; width: 20px; height: 20px; background: inherit; border-radius: 4px;
   transform: translateX(-50%) rotate(45deg);
@@ -109,10 +125,10 @@
 .tip.below::after { bottom: auto; top: -8px; }
 .pointed { animation: nod 1.1s infinite; }
 
-.pops { animation: pops 0.28s; }
-
+@property --held { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes holds { from { opacity: 1; --held: 0deg; } to { opacity: 1; --held: 360deg; } }
 @keyframes round { to { transform: rotate(1turn); } }
-@keyframes pops { 40% { scale: 1.12; } }
+@keyframes asks { from { scale: 0.96; } to { scale: 1.07; } }
 @keyframes nod { 50% { translate: 0 -5px; } }
 @keyframes knock { 0%, 78%, 100% { rotate: 0deg; } 84% { rotate: -24deg; } 89% { rotate: 7deg; } 94% { rotate: -14deg; } }
 @keyframes rise {

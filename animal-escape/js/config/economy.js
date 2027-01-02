@@ -50,7 +50,7 @@ export const PLANT = { most: 3, steps: [[1, 1], [5, 2], [20, 3]] }; // from so m
 /** A shed at night: doors with somebody behind them, and doors with a lamp. At the second lamp you run. */
 export const SHED = { doors: 9, lamps: 3, run: 2, kind: 2 }; // kind: lamps when a reporter was there first
 export const PEN = { tries: 3, animals: 4 };
-export const TRUCK = { chance: 0.12, animals: 3, speed: 4, ahead: [7, 20], toHome: 9 };
+export const TRUCK = { from: 7, chance: 0.12, animals: 3, speed: 4, ahead: [7, 20], toHome: 9 }; // from: not in your first rolls
 export const MUD = { dice: 2 }; // a bath, and a rest
 
 /** Neighbours who keep watch. Every one of them sends the truck away once. */
@@ -58,19 +58,23 @@ export const WATCH = { start: 1, most: 2 };
 /** While you are away the truck comes by: once in so many hours, and not more than `most` times. */
 export const VISIT = { hours: 7, most: 2, repair: 0.35 }; // repair: part of what the step cost
 
-/** Friends with a name. `chance` is for every shed, truck or pen, by planet; the last one goes for all that follow. */
+/**
+ * Friends with a name. `chance` is for every shed, truck or pen, by planet; the last one goes for all that follow.
+ * `waited`: how often it is somebody of a family that misses them. `together`: dice when all four are free.
+ */
 export const FRIENDS = {
-  planet: 12, family: 4, chance: [1, 0.62, 0.34, 0.2, 0.14, 0.1], patience: 2.2, most: 4, together: 6,
+  planet: 12, family: 4, chance: [1, 0.62, 0.34, 0.2, 0.14, 0.1], patience: 2.2, most: 4, waited: 0.6, together: 6,
 };
 /** On the way you get dice for everybody you freed, named or not. The steps grow to `most` animals. */
 export const GIFTS = { first: 10, more: 5, most: 60, dice: 0.08 };
 
 /** Five places on every planet, in five steps. A planet is free when all of them are ready. */
 export const STEPS = [1, 1.5, 2.2, 3.2, 4.6];
+/** `bonus`: so much more of something with every step, as a part of what there is without it. */
 export const PLACES = [
   { id: 'shelter', cost: 1.1, bonus: 0.12 }, // more hearts for everybody you free
   { id: 'garden', cost: 0.9, bonus: 0.08 }, // more hearts on meadows
-  { id: 'pond', cost: 1, bonus: 0.4 }, // more dice in the mud
+  { id: 'pond', cost: 1, bonus: 0.2 }, // more dice in the mud
   { id: 'clinic', cost: 1.05, bonus: 0.1 }, // more chance to meet a friend
   { id: 'lookout', cost: 0.95, bonus: 0.3, watch: [1, 3, 5] }, // more neighbours at these steps, and more for a lap
 ];
@@ -107,8 +111,8 @@ export const TREATS = {
   dice: 3, // with the last flower
   hour: 1, // visitors bring some while you are away
 };
-/** Whoever has all flowers leaps so many times in a lap when they run in front. */
-export const LEAPS = { one: 1, best: 2 };
+/** How often you leap in a lap: `best` when whoever runs in front has all flowers. `from`: not in your first rolls. */
+export const LEAPS = { one: 1, best: 2, from: 3 };
 
 /**
  * A parade, on a planet that is free. It takes no dice, and brings something only once for every star: the treats for one

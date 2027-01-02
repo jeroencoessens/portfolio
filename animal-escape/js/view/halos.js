@@ -1,8 +1,7 @@
 /** The glow around lamps, when they are on. */
 import * as THREE from 'three';
-import { BEND, LENGTH, SPACING } from './bend.js';
-import { uniforms } from './materials.js';
-import { NIGHT_SIDE } from '../config/look.js';
+import { BEND } from './bend.js';
+import { NIGHT, uniforms } from './materials.js';
 
 const scale = { value: 800 };
 /** @param {number} pixels high the screen is, times the zoom of the camera */
@@ -11,6 +10,7 @@ export const setHaloScale = (pixels) => (scale.value = pixels);
 const SHADER = {
   vertexShader: /* glsl */ `
 ${BEND}
+${NIGHT}
 attribute vec3 root;
 attribute vec2 info; // size, and the step at which it comes
 uniform float built, scale, lamps, time;
@@ -18,8 +18,7 @@ varying float vOn;
 void main() {
   stand( vec3( root.x, root.y, aheadOf( - root.z ) ) );
   vec4 view = viewMatrix * vec4( atPlace + bent( position ) * big, 1.0 );
-  float tile = mod( - root.z, ${LENGTH.toFixed(1)} ) / ${SPACING.toFixed(1)};
-  float dark = bend.w * smoothstep( ${NIGHT_SIDE[0].toFixed(1)}, ${NIGHT_SIDE[1].toFixed(1)}, tile ) * smoothstep( ${NIGHT_SIDE[3].toFixed(1)}, ${NIGHT_SIDE[2].toFixed(1)}, tile );
+  float dark = nightSide( - root.z );
   vOn = max( lamps * ( 1.0 - bend.w ), dark ) * step( info.y - 0.3, built ) * ( 0.94 + 0.06 * sin( time * 2.3 + root.z * 3.0 + position.x * 5.0 ) );
   gl_PointSize = vOn > 0.01 ? scale * info.x * 1.9 / - view.z : 0.0;
   // As much closer as it is wide: then it is not half inside its lamp, and the ground does not cut it off.

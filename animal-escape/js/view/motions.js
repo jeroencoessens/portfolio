@@ -1,8 +1,9 @@
 /** Everything that moves for a while. It runs on the time of the world, so it can also go faster. */
-const calmly = (t) => t * t * (3 - 2 * t);
+import { soft } from './maths.js';
+
 export const EASE = {
   plain: (t) => t,
-  calm: calmly,
+  calm: soft,
   out: (t) => 1 - (1 - t) ** 3,
   in: (t) => t ** 2.4,
   back: (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2, // a bit too far, and back

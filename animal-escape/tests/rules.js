@@ -51,6 +51,13 @@ const checks = {
     assert.equal(game.state.freed, out);
     assert.ok(out >= 1 && out <= SHED.doors - SHED.lamps);
   },
+  'a move that went wrong never blocks the game': () => {
+    const game = new Game({ now: () => START, random: seeded(3) });
+    game.roll();
+    assert.ok(game.state.waiting && !game.canRoll);
+    game.drop();
+    assert.ok(game.canRoll && game.roll().length);
+  },
   'the sanctuary opens with the first planet, and nobody there ever loses anything': () => {
     let now = START;
     const game = new Game({ now: () => now, random: seeded(4) });

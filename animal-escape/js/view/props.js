@@ -8,15 +8,12 @@ import { Copies } from './copies.js';
 import { apple } from './food.js';
 import { Halos } from './halos.js';
 import { material, mesh } from './materials.js';
-import { ramp } from './maths.js';
+import { TAU, ramp } from './maths.js';
 import { LANTERNS, alongOf, heading, lane } from './route.js';
-import { model } from './shapes.js';
+import { dim, model } from './shapes.js';
 import { signShapes } from './signs.js';
-import { BRIDGE, SHED_SITES, WATCH_SITES } from './sites.js';
+import { BRIDGE, SHED_SITES, WATCH_SITES, placeAt } from './sites.js';
 import { TOP } from './tiles.js';
-
-const TAU = Math.PI * 2;
-const dim = (color, much) => `#${new THREE.Color(color).multiplyScalar(much).getHexString()}`;
 
 // ── Models ──────────────────────────────────────────────────────────────
 
@@ -108,7 +105,7 @@ export const lantern = () => model((s) => {
   s.lamps.push({ at: [0.3, 1.6, 0], size: 1.5, part: 0 });
 });
 const bridge = () => model((s) => {
-  const long = BRIDGE.to - BRIDGE.from, middle = (BRIDGE.to + BRIDGE.from) / 2;
+  const long = BRIDGE.to - BRIDGE.from;
   for (const x of [-1.95, 1.95]) {
     s.box(0.24, 0.26, long + 0.8, WOOD.dark, { at: [x, -0.2, 0], edge: 0.05 });
     for (let i = 0; i < 4; i++) {
@@ -119,7 +116,6 @@ const bridge = () => model((s) => {
     for (const y of [0.42, 0.82]) s.box(0.09, 0.1, long, WOOD.light, { at: [x, y, 0], edge: 0.025 });
   }
   for (let i = 0; i < 16; i++) s.box(4.1, 0.1, 0.38, i % 2 ? WOOD.plain : WOOD.light, { at: [0, -0.08, -long / 2 + 0.2 + i * ((long - 0.4) / 15)], edge: 0.025 });
-  return middle;
 });
 /** A neighbour: a wooden doll with a lantern. */
 const NEIGHBOURS = [
@@ -129,21 +125,19 @@ const NEIGHBOURS = [
   { coat: '#8f6bb0', skin: '#c98d62', hair: '#3a2a28', hat: '#4f9a8c', dog: '#e9b566' },
   { coat: '#d9605a', skin: '#f2c49c', hair: '#e9e4dc', hat: '#f7efdf', dog: '#8a6040' },
 ];
-function person(s, { coat, skin, hair, hat }, at = [0, 0, 0], size = 1, turn = 0) {
-  s.group({ at, size, turn: [0, turn, 0] }, () => {
-    s.add(new THREE.CylinderGeometry(0.19, 0.36, 0.95, 14).translate(0, 0.475, 0), coat, { smooth: true });
-    s.ball(0.19, coat, { at: [0, 0.95, 0], smooth: true });
-    s.ball(0.27, skin, { at: [0, 1.28, 0], smooth: true });
-    s.ball(0.285, hair, { at: [0, 1.345, -0.045], size: [1, 0.86, 0.95], smooth: true });
-    for (const x of [-0.095, 0.095]) s.ball(0.035, '#2a2022', { at: [x, 1.27, 0.25], smooth: true, detail: 1 });
-    for (const x of [-0.16, 0.16]) s.ball(0.05, '#ee9a84', { at: [x, 1.2, 0.205], size: [1, 0.7, 0.5], smooth: true, detail: 1 });
-    if (hat) {
-      s.tube(0.4, 0.42, 0.05, hat, { at: [0, 1.43, -0.02], sides: 16 });
-      s.add(new THREE.SphereGeometry(0.25, 14, 7, 0, TAU, 0, Math.PI / 2), hat, { at: [0, 1.46, -0.02], size: [1, 0.85, 1], smooth: true });
-    }
-    for (const side of [-1, 1]) s.limb([side * 0.2, 0.93, 0.02], [side * 0.36, 0.6, 0.2], 0.075, 0.065, coat, { sides: 8, smooth: true });
-    s.ball(0.075, skin, { at: [0.37, 0.56, 0.22], smooth: true, detail: 1 });
-  });
+function person(s, { coat, skin, hair, hat }) {
+  s.add(new THREE.CylinderGeometry(0.19, 0.36, 0.95, 14).translate(0, 0.475, 0), coat, { smooth: true });
+  s.ball(0.19, coat, { at: [0, 0.95, 0], smooth: true });
+  s.ball(0.27, skin, { at: [0, 1.28, 0], smooth: true });
+  s.ball(0.285, hair, { at: [0, 1.345, -0.045], size: [1, 0.86, 0.95], smooth: true });
+  for (const x of [-0.095, 0.095]) s.ball(0.035, '#2a2022', { at: [x, 1.27, 0.25], smooth: true, detail: 1 });
+  for (const x of [-0.16, 0.16]) s.ball(0.05, '#ee9a84', { at: [x, 1.2, 0.205], size: [1, 0.7, 0.5], smooth: true, detail: 1 });
+  if (hat) {
+    s.tube(0.4, 0.42, 0.05, hat, { at: [0, 1.43, -0.02], sides: 16 });
+    s.add(new THREE.SphereGeometry(0.25, 14, 7, 0, TAU, 0, Math.PI / 2), hat, { at: [0, 1.46, -0.02], size: [1, 0.85, 1], smooth: true });
+  }
+  for (const side of [-1, 1]) s.limb([side * 0.2, 0.93, 0.02], [side * 0.36, 0.6, 0.2], 0.075, 0.065, coat, { sides: 8, smooth: true });
+  s.ball(0.075, skin, { at: [0.37, 0.56, 0.22], smooth: true, detail: 1 });
 }
 const neighbour = (looks) => model((s) => {
   person(s, looks);
@@ -240,7 +234,7 @@ const butterfly = () => model((s) => {
 const bird = () => model((s) => {
   const g = new THREE.BufferGeometry(), v = [];
   for (const side of [-1, 1]) {
-    const wing = [[0, 0, 0.16], [side * 0.5, 0.16, 0.05], [side * 1, 0.02, -0.16], [side * 0.48, 0.1, -0.14], [0, 0, -0.16]];
+    const wing = [[0, 0, 0.16], [side * 0.5, 0.16, 0.05], [side, 0.02, -0.16], [side * 0.48, 0.1, -0.14], [0, 0, -0.16]];
     for (const [a, b, c] of [[0, 1, 4], [1, 3, 4], [1, 2, 3]]) v.push(wing[a], wing[b], wing[c], wing[c], wing[b], wing[a]);
   }
   g.setAttribute('position', new THREE.Float32BufferAttribute(v.flat(), 3));
@@ -286,11 +280,8 @@ class Lying {
   }
 }
 /** The neighbours stand at the three posts: first one at each, then a second. */
-const NEIGHBOUR_PLACES = [[0, -0.55, 0.25], [1, -0.55, 0.25], [2, -0.55, 0.25], [1, 1.15, 0.55], [2, 1.15, 0.55]].map(([site, dx, dz]) => {
-  const { x, along, turn } = WATCH_SITES[site], c = Math.cos(turn), s = Math.sin(turn);
-  return { x: x + dx * c + dz * s, along: along + dx * s - dz * c, turn };
-});
-
+const NEIGHBOUR_PLACES = [[0, -0.55, 0.25], [1, -0.55, 0.25], [2, -0.55, 0.25], [1, 1.15, 0.55], [2, 1.15, 0.55]]
+  .map(([i, ...spot]) => placeAt(WATCH_SITES[i], spot));
 /** And here they stand when they stop the truck: [to the side, ahead of your gate]. */
 const IN_THE_WAY = [[0.35, 4.5], [-1.6, 4.2], [2.2, 4.1], [-2.9, 3.2], [3.4, 2.9]];
 
@@ -364,10 +355,10 @@ export class Props {
     return halos;
   }
 
-  /** @param {number} open 0 to 1 */
-  #door({ x, along, turn }, i, open) {
-    const side = i ? 1 : -1, c = Math.cos(turn), s = Math.sin(turn), dx = side * 1.13, dz = 1.24;
-    return { x: x + dx * c + dz * s, h: 0.04, along: along + dx * s - dz * c, turn: turn + (i ? Math.PI : 0) - side * open * 2.1 * -1 };
+  /** One half of the doors of a shed. @param {number} i 0 is left, 1 is right @param {number} open 0 to 1 */
+  #door(site, i, open) {
+    const side = i ? 1 : -1;
+    return { ...placeAt(site, [side * 1.13, 1.24]), h: 0.04, turn: site.turn + (i ? Math.PI : 0) + side * open * 2.1 };
   }
   /** @param {number} i which shed @param {number} open 0 to 1 */
   openShed(i, open) {
@@ -490,8 +481,9 @@ export class Props {
       this.butterflies.put(i, { x, h, along, turn: time * 0.7 + i * 2 + Math.sin(time + i) * 0.8, size: [0.3 + flap * 0.95, 1.25, 1.25] });
     }
     for (let i = 0; i < BIRDS; i++) {
-      const t = time * 0.035 + 0.3, along = runner.along + 46 + Math.sin(t * 1.3) * 12 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * -1.1;
-      const x = ((time * 1.7 + 30) % 90) - 45 + Math.ceil(i / 2) * 1.5 * -1;
+      // They fly in the shape of a V.
+      const row = Math.ceil(i / 2), side = i % 2 ? -1 : 1, x = ((time * 1.7 + 30) % 90) - 45 - row * 1.5;
+      const along = runner.along + 46 + Math.sin(time * 0.0455 + 0.39) * 12 + side * row * 1.1;
       const flap = Math.sin(time * 6 + i * 0.9);
       this.birds.put(i, { x, h: 11 + i * 0.22 + Math.sin(time * 0.8 + i) * 0.3, along, turn: Math.PI / 2, size: [0.8 * (0.55 + 0.45 * Math.abs(flap)), 0.8 * flap * 2.2, 0.8] });
     }

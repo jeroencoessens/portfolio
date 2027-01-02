@@ -14,18 +14,16 @@ const WIDE = 3.3, THICK = 0.42;
 export const TOP = 0.36;
 
 function slab(kind) {
-  const { tile, sign, edge } = TILES[kind];
+  const { icon, tile, sign, edge, carved } = TILES[kind];
   return model((s) => {
     s.box(WIDE, THICK - 0.06, WIDE, edge, { at: [0, -0.06, 0], edge: 0.11 });
     s.box(WIDE - 0.16, 0.2, WIDE - 0.16, tile, { at: [0, THICK - 0.26, 0], edge: 0.1, vary: 0.02 });
-    if (sign) s.flat(signShapes(ICONS[kind === 'watch' ? 'lantern' : kind === 'surprise' ? 'butterfly' : kind], 2.2), 0.07, sign, { at: [0, THICK - 0.07, 0] });
-    else {
-      // A frame and a flower, in the wood itself.
-      s.flat(signShapes(ICONS.flower, 1.5), 0.02, '#e0c48c', { at: [0, THICK - 0.07, 0] });
-      for (const side of [-1, 1]) {
-        s.box(0.06, 0.014, WIDE - 0.62, '#dcc088', { at: [side * 1.31, THICK - 0.064, 0], edge: 0.002, vary: 0 });
-        s.box(WIDE - 0.62, 0.014, 0.06, '#dcc088', { at: [0, THICK - 0.064, side * 1.31], edge: 0.002, vary: 0 });
-      }
+    s.flat(signShapes(ICONS[icon], carved ? 1.5 : 2.2), carved ? 0.02 : 0.07, sign, { at: [0, THICK - 0.07, 0] });
+    if (!carved) return;
+    // With a frame around it.
+    for (const side of [-1, 1]) {
+      s.box(0.06, 0.014, WIDE - 0.62, '#dcc088', { at: [side * 1.31, THICK - 0.064, 0], edge: 0.002, vary: 0 });
+      s.box(WIDE - 0.62, 0.014, 0.06, '#dcc088', { at: [0, THICK - 0.064, side * 1.31], edge: 0.002, vary: 0 });
     }
   });
 }

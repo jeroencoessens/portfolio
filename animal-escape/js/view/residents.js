@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { HOMES } from '../sim/game.js';
 import { hash } from '../sim/random.js';
 import { WATER_LEVEL } from './ground.js';
-import { SANCTUARY, YARDS, YARD_POOLS, inYard } from './sites.js';
+import { TAU, wayTo } from './maths.js';
+import { SANCTUARY, YARDS, YARD_POOLS, placeAt } from './sites.js';
 
-const { clamp, euclideanModulo } = THREE.MathUtils;
+const { clamp } = THREE.MathUtils;
 /** Where they stand when you come: who is grown up behind, and the young ones in front. */
 const SPOTS = [[-1.35, 0.5], [1.4, 0.35], [-0.75, 2.35], [1.05, 2.3]];
 /** Where the water or the rocks are in the way of that. */
@@ -68,7 +69,7 @@ export class Residents {
 
   /** A place in the yard, and how high somebody is there. Who does not swim stays out of the water. */
   #place(home, spot, kind = null) {
-    const site = YARDS[home], pool = YARD_POOLS.get(home), at = inYard(site, spot);
+    const site = YARDS[home], pool = YARD_POOLS.get(home), at = placeAt(site, spot);
     let wet = SANCTUARY.toWater(at.x, at.along);
     if (pool && wet < 0.9 && !(SWIMS.has(kind) && wet < -0.2)) {
       const dx = at.x - pool.x, da = at.along - pool.along, far = Math.hypot(dx, da) || 1, out = pool.radius * 1.14 + 0.8;
@@ -132,7 +133,7 @@ export class Residents {
       beast.sleeps = night > 0.75 && !here && hash(who.n, 8) < 0.7;
       // Now and then they look at you.
       const looks = here && !one.busy && !beast.eats && (one === this.still || Math.sin(this.time * 0.6 + i * 1.9) > 0.1);
-      beast.looks = looks ? clamp(euclideanModulo(yaw - beast.turn + Math.PI, Math.PI * 2) - Math.PI, -0.95, 0.95) : undefined;
+      beast.looks = looks ? clamp(wayTo(beast.turn, yaw, TAU), -0.95, 0.95) : undefined;
       if (!here || one.busy || one === this.still || (one.rest -= dt) > 0) return;
       one.rest = 4 + Math.random() * 7;
       this.#stroll(one);

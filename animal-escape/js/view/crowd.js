@@ -1,13 +1,13 @@
 /** You, the friends that run along, and everybody who lives here already. */
 import * as THREE from 'three';
 import { hash } from '../sim/random.js';
-import { LENGTH } from './bend.js';
+import { LENGTH, wayAlong } from './bend.js';
+import { TAU, wayTo } from './maths.js';
 import { alongOf, heading, lane } from './route.js';
-import { PLACE_SITES } from './sites.js';
+import { PLACE_SITES, placeAt } from './sites.js';
 import { TOP } from './tiles.js';
 
-const { euclideanModulo: mod } = THREE.MathUtils;
-const between = (a, b) => mod(b - a + LENGTH / 2, LENGTH) - LENGTH / 2;
+const { clamp, euclideanModulo: mod } = THREE.MathUtils;
 /** How many of those that run along you see. In a parade it is everybody. */
 const MOST = 5;
 /** Where they run, close behind you: [tiles back, to the side]. */
@@ -22,15 +22,12 @@ const SPOTS = [
   [0, 1.7, 3.5], [0, -0.9, 3.9], [0, 3.5, 2.6], [0, -2.3, 4.4],
   [1, -1.5, 3.4], [1, 0.9, 3.5], [2, 2.6, 3.9], [2, -3.4, 3.3],
   [3, 1.6, 3.6], [3, -2.5, 3.2], [4, -1.6, 3.7], [4, 1.9, 3.5],
-].map(([i, dx, dz]) => {
-  const { x, along, turn } = PLACE_SITES[i], c = Math.cos(turn), s = Math.sin(turn);
-  return { x: x + dx * c + dz * s, along: along + dx * s - dz * c, turn };
-});
+].map(([i, ...spot]) => placeAt(PLACE_SITES[i], spot));
 /** An animal looks along +z, so going ahead is half a turn. */
-export const facing = (along) => Math.PI - heading(along);
+const facing = (along) => Math.PI - heading(along);
 
 export class Crowd {
-  /** @param {import('./herd.js').Herd} herd @param {import('./ground.js').Ground} ground */
+  /** @param {import('./herd.js').Herd} herd */
   constructor(herd) {
     this.herd = herd;
     this.home = new Map(); // number of the friend -> who stands there
@@ -41,6 +38,7 @@ export class Crowd {
   /**
    * Everybody stands where they belong.
    * @param {{runner:object, tile:number, along:object[], home:object[]}} o friends as the rules describe them
+   * @param {import('./ground.js').Ground} ground
    */
   set({ runner, tile, along, home }, ground) {
     this.herd.clear();
@@ -88,7 +86,7 @@ export class Crowd {
       one.fresh = false;
     });
     // Those who run along are not at home.
-    for (const [n, { beast, who }] of this.home) beast.shown = this.along.some((one) => key(one.who) === key(who)) ? 0 : 1;
+    for (const { beast, who } of this.home.values()) beast.shown = this.along.some((one) => key(one.who) === key(who)) ? 0 : 1;
   }
 
   /** A friend moves in. */
@@ -152,13 +150,12 @@ export class Crowd {
     const { me } = this;
     if (!me) return;
     for (const one of this.home.values()) {
-      const { beast, who } = one, far = between(me.along, beast.along), close = Math.abs(far) < 7.5;
+      const { beast, who } = one, far = wayAlong(me.along, beast.along), close = Math.abs(far) < 7.5;
       beast.sleeps = night > 0.75 && !close && hash(who.n, 8) < 0.75;
       // They look at you when you come by.
       if (close) {
-        const way = Math.atan2(me.x - beast.x, far * 1);
-        const aside = mod(Math.PI - way - beast.turn + Math.PI, Math.PI * 2) - Math.PI;
-        beast.looks = Math.max(-0.95, Math.min(0.95, aside));
+        const way = Math.PI - Math.atan2(me.x - beast.x, far);
+        beast.looks = clamp(wayTo(beast.turn, way, TAU), -0.95, 0.95);
       } else beast.looks = undefined;
       if (close && !one.near && beast.shown > 0.9) greet(beast);
       one.near = close;

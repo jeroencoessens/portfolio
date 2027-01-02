@@ -3,8 +3,7 @@ import { FLOWERS } from '../config/economy.js';
 import { LOOKS } from '../config/planets.js';
 import { CARDS } from '../config/words.js';
 import { BITES, CRUMBS, likes } from '../view/food.js';
-import { partOf } from '../view/sanctuary.js';
-import { YARDS, bedsOf, sideOf } from '../view/sites.js';
+import { YARDS, bedsOf, partOf, sideOf } from '../view/sites.js';
 
 const BITE = 0.44; // seconds
 const { max, min } = Math;
@@ -14,7 +13,7 @@ export function lookAtHome(stage, home, seconds = 0.9) {
   const { world } = stage;
   world.visit(home);
   world.sanctuary.residents.still = null;
-  stage.lookAt({ ...YARDS[home], high: world.view.tall ? 0.1 : 1.2 }, seconds, { near: 0.92 });
+  stage.lookAt({ ...YARDS[home], high: 0.9 }, seconds, { near: 0.92 });
 }
 /** And somebody in it, where they are or where they go. @param {{planet:number, n:number}} who @param {{x:number, along:number}} [place] */
 export function lookAtSomebody(stage, who, place = null, seconds = 0.8) {
@@ -22,7 +21,7 @@ export function lookAtSomebody(stage, who, place = null, seconds = 0.8) {
   if (!one) return;
   residents.still = one;
   const { beast, home } = one, { x, along } = place ?? beast;
-  stage.lookAt({ x, along, from: sideOf(YARDS[home]), high: world.view.tall ? 0.4 : 1.1 }, seconds, { near: max(0.44, min(0.68, 0.36 + beast.size * 0.2)) });
+  stage.lookAt({ x, along, from: sideOf(YARDS[home]), high: 0.9 * beast.size }, seconds, { near: max(0.44, min(0.68, 0.36 + beast.size * 0.2)) });
 }
 
 /** Somebody has all flowers, and wears them. The first time you read what that means. */

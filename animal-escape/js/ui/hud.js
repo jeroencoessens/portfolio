@@ -2,8 +2,9 @@
  * The buttons and counters around the world. What they show runs behind the rules: a heart only counts when it has
  * flown to the counter. `sync` sets everything right at the end of a turn.
  */
+import { LEAPS } from '../config/economy.js';
 import { LABELS } from '../config/words.js';
-import { again, button, clock, el, icon, short } from './dom.js';
+import { again, button, clock, el, icon, press, short } from './dom.js';
 
 /** What flies to a counter: how it looks, and how many at most. */
 const KINDS = {
@@ -11,7 +12,6 @@ const KINDS = {
   dice: { picture: () => 1 + Math.floor(Math.random() * 6), many: (n) => n },
   treats: { picture: () => 'apple', many: (n) => n },
 };
-const HOLD = 420; // milliseconds until a press means: keep rolling
 const FLYERS = 7;
 
 /** Where a button is once it has stopped moving. */
@@ -22,7 +22,7 @@ function atRest(node) {
 }
 
 export class Hud {
-  /** @param {HTMLElement} root @param {Record<string, Function>} on roll, hold, stop, times, leap, friends, build, today, settings, truck, sanctuary, planets */
+  /** @param {HTMLElement} root @param {Record<string, Function>} on roll, hold, times, leap, friends, build, today, menu, truck, sanctuary, planets, about, arrive */
   constructor(root, on) {
     this.on = on;
     this.shown = { hearts: 0, dice: 0, treats: 0 };
@@ -31,53 +31,30 @@ export class Hud {
     this.flying = { hearts: 0, dice: 0, treats: 0 }; // groups that are on their way to a counter
     this.calm = false;
 
-    this.hearts = el('output.purse', { title: LABELS.hearts, 'aria-label': LABELS.hearts }, icon('heart', 'red'), (this.numbers.hearts = el('b', {}, '0')));
-    this.watch = el('div.watch', { role: 'img' });
-    this.treats = button('purse.treats', { label: LABELS.treats, on: { click: on.sanctuary } }, icon('apple', 'red'), (this.numbers.treats = el('b', {}, '0')), (this.treatsBadge = el('i.badge.dot')));
+    for (const name of Object.keys(KINDS)) this.numbers[name] = el('b', {}, '0');
+    this.hearts = button('purse', { title: LABELS.hearts, on: { click: () => on.about('hearts', this.hearts) } }, icon('heart', 'red'), this.numbers.hearts);
+    this.watch = button('watch', { on: { click: () => on.about('watch', this.watch) } });
+    this.treats = button('purse', { title: LABELS.treats, on: { click: on.sanctuary } }, icon('apple', 'red'), this.numbers.treats, (this.treatsBadge = el('i.badge.dot')));
     this.truck = button('chip.truck', { label: LABELS.truck, on: { click: on.truck } }, icon('truck'), (this.far = el('b')));
     this.today = button('round.small', { label: LABELS.today, on: { click: on.today } }, icon('sun'), (this.todayBadge = el('i.badge')));
-    this.settings = button('round.small', { label: LABELS.settings, on: { click: on.settings } }, icon('menu'));
+    this.menu = button('round.small', { label: LABELS.menu, on: { click: on.menu } }, icon('menu'));
     this.planets = button('round.small', { label: LABELS.planets, on: { click: on.planets } }, icon('planet'));
 
     this.friends = button('round.ring', { label: LABELS.friends, on: { click: on.friends } }, icon('paw'), (this.friendsBadge = el('i.badge')));
     this.build = button('round.ring', { label: LABELS.build, on: { click: on.build } }, icon('build'), (this.buildBadge = el('i.badge')));
     this.picture = el('span.face');
-    this.roll = button('roll', { label: LABELS.roll }, this.picture, (this.numbers.dice = el('b', {}, '0')), (this.timer = el('small')));
+    this.roll = button('roll', { label: LABELS.roll }, this.picture, this.numbers.dice, (this.timer = el('small')));
     this.times = button('chip.times', { label: LABELS.times, on: { click: on.times } }, icon('paw'), (this.timesText = el('b')));
     this.leap = button('round.leap', { label: LABELS.leap, on: { click: on.leap } }, icon('leap'), (this.leapText = el('i.badge')));
-    this.#press();
+    press(this.roll, { tap: on.roll, hold: on.hold }); // holding it keeps rolling, until the next tap
 
     this.node = el('div.hud', {},
-      el('div.top', {}, el('div.left', {}, this.hearts, this.treats, this.watch), this.truck, el('div.right', {}, this.settings, this.today, this.planets)),
+      el('div.top', {}, el('div.left', {}, this.hearts, this.treats, this.watch), this.truck, el('div.right', {}, this.menu, this.today, this.planets)),
       el('div.bottom', {}, this.friends, el('div.middle', {}, this.leap, this.roll, this.times), this.build));
     this.air = el('div.air', { 'aria-hidden': 'true' });
     this.tip = el('div.tip', { role: 'status' });
     root.append(this.node, this.air, this.tip);
     this.face('die');
-  }
-
-  /** A tap rolls. Holding it keeps rolling, until the next tap. */
-  #press() {
-    let timer = 0, held = false;
-    const end = () => {
-      clearTimeout(timer);
-      this.roll.classList.remove('down');
-    };
-    this.roll.addEventListener('pointerdown', (event) => {
-      if (event.button) return;
-      held = false;
-      this.roll.classList.add('down');
-      timer = setTimeout(() => {
-        held = true;
-        this.on.hold();
-      }, HOLD);
-    });
-    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) this.roll.addEventListener(type, end);
-    this.roll.addEventListener('contextmenu', (event) => event.preventDefault());
-    this.roll.addEventListener('click', () => {
-      if (!held) this.on.roll();
-      held = false;
-    });
   }
 
   // ── What it shows ─────────────────────────────────────────────────────
@@ -93,8 +70,16 @@ export class Hud {
     if (!busy && this.game) this.#leap(this.game);
   }
   rolling(on) {
+    this.keeps = on;
     this.roll.classList.toggle('keeps', on);
     this.roll.setAttribute('aria-label', on ? LABELS.stop : LABELS.roll);
+    if (this.game) this.tick(this.game);
+  }
+  /** You asked for a page during a turn: its button waits with you. @param {HTMLElement | null} node */
+  ask(node) {
+    this.asked?.classList.remove('asked');
+    this.asked = node;
+    node?.classList.add('asked');
   }
 
   /** What is on the roll button: 'die', 'again' after a double, or the two dice for the pen. */
@@ -130,7 +115,7 @@ export class Hud {
     this.tick(game);
   }
   #leap(game) {
-    this.leap.hidden = game.state.rolls < 3;
+    this.leap.hidden = game.state.rolls < LEAPS.from;
     this.leap.disabled = !game.canLeap;
     this.leapText.textContent = game.runner.leaps;
     this.leap.classList.toggle('twice', game.state.leap > 1);
@@ -139,9 +124,11 @@ export class Hud {
     node.textContent = n || '';
     node.classList.toggle('there', n > 0);
   }
+  /** Who came along from the planet before stays, also when there are fewer places here. */
   #watch(n, most) {
-    this.watch.setAttribute('aria-label', `${LABELS.watch}: ${n} / ${most}`);
-    this.watch.replaceChildren(...Array.from({ length: most }, (_, i) => icon('lantern', i < n ? 'on' : 'off')));
+    const places = Math.max(n, most);
+    this.watch.setAttribute('aria-label', `${LABELS.watch}: ${n} / ${places}`);
+    this.watch.replaceChildren(...Array.from({ length: places }, (_, i) => icon('lantern', i < n ? 'on' : 'off')));
   }
   watching(n, most) {
     this.#watch(n, most);
@@ -154,9 +141,9 @@ export class Hud {
     this.#badge(this.friendsBadge, 0);
   }
 
-  /** The time until the next die, or how many tries are left in the pen. */
+  /** Below the dice: how many tries are left in the pen, how to stop, or the time until the next die. */
   tick(game) {
-    const left = game.nextDie, text = this.tries ?? (left ? `+1  ${clock(left / 1000)}` : '');
+    const left = game.nextDie, text = this.tries ?? (this.keeps ? LABELS.stop : left ? `+1  ${clock(left / 1000)}` : '');
     if (this.timer.textContent !== text) this.timer.textContent = text;
   }
   /** @param {number | null} left @param {number} [all] */
@@ -180,7 +167,7 @@ export class Hud {
   set(name, value) {
     this.counting.delete(name);
     this.shown[name] = value;
-    if (this.numbers[name]) this.numbers[name].textContent = short(value);
+    this.numbers[name].textContent = short(value);
   }
   #count(name, to) {
     this.counting.set(name, { from: this.shown[name], to, t: 0 });
@@ -189,6 +176,15 @@ export class Hud {
   /** These are gone at once. */
   pay(name, amount) {
     this.set(name, Math.max(0, this.shown[name] - amount));
+  }
+  /** And these fly to what you give them to. @param {{x:number, y:number}} to in pixels */
+  spend(name, amount, to) {
+    this.#count(name, Math.max(0, this.shown[name] - amount));
+    this.#fly(name, this.#counter(name), to, 5, { wide: 0.35 });
+  }
+  /** There are not enough of them. */
+  lack(name) {
+    again(this[name], 'shakes');
   }
   update(dt) {
     for (const [name, one] of this.counting) {
@@ -204,9 +200,7 @@ export class Hud {
    */
   gain(name, amount, from) {
     if (!amount) return;
-    const counter = { hearts: this.hearts, dice: this.roll, treats: this.treats }[name], { picture, many: most } = KINDS[name];
-    const to = (name === 'dice' ? this.picture : counter.firstChild).getBoundingClientRect();
-    const end = { x: to.left + to.width / 2, y: to.top + to.height / 2 };
+    const counter = name === 'dice' ? this.roll : this[name];
     const arrive = (i) => {
       if (!i) {
         // Never more than there is: the counter may have been set right while this was on its way.
@@ -217,12 +211,24 @@ export class Hud {
       this.on.arrive?.(name, i);
     };
     this.flying[name]++;
-    if (!from || this.calm || document.hidden) return arrive(0);
-    const many = Math.min(FLYERS, most(amount));
+    if (!from) return arrive(0);
+    this.#fly(name, from, this.#counter(name), Math.min(FLYERS, KINDS[name].many(amount)), { arrive });
+  }
+  /** The middle of the picture of a counter, in pixels. */
+  #counter(name) {
+    const { left, top, width, height } = (name === 'dice' ? this.picture : this[name].firstChild).getBoundingClientRect();
+    return { x: left + width / 2, y: top + height / 2 };
+  }
+  /**
+   * Some of them fly from one point on the screen to another.
+   * @param {{wide?:number, arrive?:(i:number) => void}} [o] wide: how far they go apart first; arrive: for every one, or without flying only the first
+   */
+  #fly(name, from, end, many, { wide = 1, arrive = () => {} } = {}) {
+    if (this.calm || document.hidden) return arrive(0);
     for (let i = 0; i < many; i++) {
-      const flyer = icon(picture(), `flyer ${name}`);
+      const flyer = icon(KINDS[name].picture(), `flyer ${name}`);
       this.air.append(flyer);
-      const a = (i / many) * 6.28 + Math.random(), r = 26 + Math.random() * 34;
+      const a = (i / many) * 6.28 + Math.random(), r = (26 + Math.random() * 34) * wide;
       const out = { x: from.x + Math.cos(a) * r, y: from.y + Math.sin(a) * r * 0.8 };
       const place = ({ x, y }, size) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${size})`;
       const flight = flyer.animate([
@@ -237,9 +243,13 @@ export class Hud {
     }
   }
 
-  /** A short text that floats up, with a picture if you want. @param {{x:number, y:number}} at in pixels */
-  float(text, { x, y }, { sign = null, large = false } = {}) {
+  /**
+   * A short text that floats up. @param {{x:number, y:number}} at in pixels
+   * @param {{sign?:string | number, large?:boolean, alone?:boolean}} [o] sign: an icon before it; alone: the texts that are still there go
+   */
+  float(text, { x, y }, { sign = null, large = false, alone = false } = {}) {
     const note = el(`div.note${large ? '.large' : ''}`, {}, sign && icon(sign), text);
+    if (alone) for (const one of this.air.querySelectorAll('.note')) one.remove();
     this.air.append(note);
     const half = Math.min(window.innerWidth / 2, note.offsetWidth / 2 + 8);
     note.style.left = `${Math.max(half, Math.min(window.innerWidth - half, x))}px`;
@@ -250,27 +260,30 @@ export class Hud {
 
   // ── Hints ─────────────────────────────────────────────────────────────
 
-  /** A balloon that points at a button. @param {string | null} text @param {HTMLElement} [target] @param {boolean} [points] */
+  /**
+   * A balloon that points at something. @param {string | Node[] | null} text
+   * @param {HTMLElement | {x:number, y:number}} [target] a button, or a point on the screen @param {boolean} [points] or else it only is above it
+   */
   hint(text, target = null, points = true) {
     this.tip.classList.toggle('there', Boolean(text));
-    this.pointed?.classList.remove('pointed');
+    this.pointed?.classList?.remove('pointed');
     this.pointed = text ? target : null;
     this.points = points && Boolean(target);
     if (!text) return;
-    this.tip.textContent = text;
-    if (points) target?.classList.add('pointed');
+    this.tip.replaceChildren(...[text].flat());
+    if (points) target?.classList?.add('pointed');
     this.place();
   }
   /** Where the balloon is: above its button, or below it when the button is at the top. */
   place() {
     const { tip, pointed } = this;
     if (!tip.classList.contains('there')) return;
-    const wide = window.innerWidth, { offsetWidth: width, offsetHeight: height } = tip;
-    // Without a button it lies low, out of the way.
-    const box = pointed ? atRest(pointed) : { left: wide / 2, width: 0, top: window.innerHeight * 0.95 };
+    const { innerWidth: wide, innerHeight: high } = window, { offsetWidth: width, offsetHeight: height } = tip;
+    // A point has no size. And without one it lies low, out of the way.
+    const { x, y } = pointed ?? { x: wide / 2, y: high * 0.95 }, box = pointed instanceof HTMLElement ? atRest(pointed) : { left: x, width: 0, top: y, bottom: y };
     tip.classList.toggle('points', this.points);
     const middle = box.left + box.width / 2, left = Math.max(10, Math.min(wide - width - 10, middle - width / 2));
-    const below = box.top < window.innerHeight * 0.35;
+    const below = box.top < high * 0.35;
     tip.style.left = `${left}px`;
     tip.style.top = `${below ? box.bottom + 16 : box.top - height - 18}px`;
     tip.style.setProperty('--point', `${Math.max(22, Math.min(width - 22, middle - left))}px`);

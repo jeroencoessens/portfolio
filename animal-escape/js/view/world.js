@@ -16,9 +16,9 @@ import { Places } from './places.js';
 import { Plants } from './plants.js';
 import { Portraits } from './portraits.js';
 import { Props } from './props.js';
-import { Sanctuary, partOf } from './sanctuary.js';
+import { Sanctuary } from './sanctuary.js';
 import { Shed } from './shed.js';
-import { YARDS } from './sites.js';
+import { YARDS, partOf } from './sites.js';
 import { Sky } from './sky.js';
 import { Tiles } from './tiles.js';
 

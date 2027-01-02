@@ -18,7 +18,7 @@ python3 -m http.server 8080
 
 Open http://localhost:8080. The first time you need an internet connection, because three.js and the typeface come from other websites.
 
-To look around quickly, open Settings in the game: it can give you 300 dice and 150 treats, or finish the planet you are on.
+To look around quickly, open the menu in the game: it can give you 300 dice and 150 treats, or finish the planet you are on.
 
 ## What it is about
 
@@ -33,7 +33,7 @@ To look around quickly, open Settings in the game: it can give you 300 dice and 
 
 1. **Roll.** You hop over the tiles, and a day goes by: morning at home, night in the last part.
 2. **See where you land** (below).
-3. **Build** with the hearts: a shelter, a garden, a pond, a clinic and a lookout, in five steps each.
+3. **Build** with the hearts: a shelter, a garden, a pond, a clinic and a lookout, in five steps each. You never wait for it: every tap is a step, and while you hold the button it builds on, also at the next place.
 4. **All five ready?** The farm closes, and everybody moves into the sanctuary. From there you fly to the next planet. There are six, with an ending, and after that they go on.
 
 | Tile | What happens |
@@ -70,6 +70,14 @@ The button with the planet takes you up, to where you see all planets in a row. 
 4. At 200, 350 and 500 steps you get a star. Every star brings treats and dice, but only the first time. After that you walk for your own best.
 
 During a parade the button at the top left says "Finish". What you have until then counts.
+
+## How it explains itself
+
+- **One hint at a time.** A balloon points at the first thing you do not know yet. It goes when you have done that, or after three turns.
+- **A card for what needs more words:** friends who run along, the sanctuary and the parade. You see each of them once.
+- **Touch something, and it says what it is:** a tile of the route, the hearts, the neighbours, or how many run along.
+- **"How to play"** is in the menu, and behind every question mark. It has a page for a round, the tiles, friends and building, and later also for the sanctuary and the parade.
+- **A card that comes by itself does not listen for a second and a half,** so you never tap it away by accident. Its button fills up, and then it works. While you keep rolling, cards close by themselves.
 
 ## From Monopoly GO to here
 
@@ -143,11 +151,11 @@ With `?debug` in the address, `debug` in the console gives you the game, and `de
 
 | | |
 |---|---|
-| `js/config` | Numbers, texts, animals, planets, colours and icons. Most changes only need this |
+| `js/config` | Numbers, texts, animals, planets, colours and icons. Most changes only need this. Hints, cards and "How to play" are in `words.js` |
 | `js/sim` | The rules, without any graphics, and saving. A parade has its own file |
-| `js/play` | Shows what the rules say happened. `turn.js` is the route, and `trip.js` everything away from it |
+| `js/play` | Shows what the rules say happened. `turn.js` is the route, `trip.js` everything away from it, and `visit.js` a planet that is free |
 | `js/view` | The 3D world. Everything is built flat, and `bend.js` bends it round the planet while drawing |
-| `js/ui` | Buttons, cards, pages and sound |
+| `js/ui` | Buttons, cards, pages and sound. `building.js` and `yard.js` are the two panels at the bottom |
 
 All models, pictures and sounds are made in code, so there is nothing else to load.
 

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { DAY, HOURS, OVER_THE_SHOULDER, SPACE } from '../config/look.js';
 import { SPACING, direct, toWorld } from './bend.js';
 import { uniforms } from './materials.js';
-
+import { wayTo } from './maths.js';
 
 const { clamp, degToRad, euclideanModulo, lerp } = THREE.MathUtils;
 const COLORS = ['sun', 'shade', 'ground', 'top', 'middle', 'horizon', 'haze', 'shine'];
@@ -15,7 +15,7 @@ const space = {
   ...Object.fromEntries(Object.entries({ ...SPACE, ...OVER_THE_SHOULDER }).map(([name, value]) =>
     [name, typeof value === 'string' ? new THREE.Color(value) : value])),
 };
-const turnTo = (a, b, t) => a + (euclideanModulo(b - a + 180, 360) - 180) * t;
+const turnTo = (a, b, t) => a + wayTo(a, b, 360) * t;
 /** Degrees to the right of where you go and above the horizon, as a direction. */
 export function towards([right, up], out) {
   const a = degToRad(right), b = degToRad(up);
@@ -23,7 +23,7 @@ export function towards([right, up], out) {
 }
 
 /** @param {number} tile may be halfway two @returns {number} the hour there */
-export function hourAt(tile) {
+function hourAt(tile) {
   const t = euclideanModulo(tile, DAY.at(-1)[0]);
   const i = DAY.findIndex(([at]) => at > t), [from, a] = DAY[i - 1], [to, b] = DAY[i];
   return lerp(a, b, (t - from) / (to - from));
